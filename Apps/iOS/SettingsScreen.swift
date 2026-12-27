@@ -20,6 +20,7 @@ struct SettingsScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.openWelcome) private var openWelcome
+    @Environment(\.watchGrantKeeper) private var watchGrantKeeper
     @FocusState private var isSetupCodeFocused: Bool
     /// What is open and typed. The root screen holds it, so a window that
     /// turns or narrows keeps it; a proof or a test lets the screen hold its own.
@@ -151,7 +152,10 @@ struct SettingsScreen: View {
                     .task { await decayPauseStore.refresh() }
             }
         case .page(let page): settingsLink(page, detail: detail(of: page))
-        case .sound: CelebrationSoundsRow(settings: settings)
+        case .sound:
+            CelebrationSoundsRow(settings: settings)
+            // Draws its own line above itself, and nothing at all without a Watch.
+            if let watchGrantKeeper { SettingsWatchChangesRow(keeper: watchGrantKeeper) }
         case .welcome:
             Button { openWelcome() } label: {
                 settingsRow(SettingsCopy.welcomeTitle, detail: SettingsCopy.welcomeDetail, icon: "play")

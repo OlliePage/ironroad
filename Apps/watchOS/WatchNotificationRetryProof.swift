@@ -14,7 +14,7 @@ struct WatchNotificationRetryProof: View {
             if fixture.ready {
                 NavigationStack {
                     WatchSettingsScreen(settings: fixture.settings, notifications: fixture.coordinator,
-                        source: fixture.source, refresh: {})
+                        source: fixture.source, outings: WatchOutingProof.store(fixture.settings), refresh: {})
                 }
             } else {
                 ProgressView()

@@ -14,6 +14,9 @@ public enum OutfitCopy {
         "\(percent(multiplier)) \(skill.displayName) XP from every lift"
     }
 
+    /// Beside whatever puts a piece on or takes it off, and in the guide.
+    public static let whatCounts = "What you have on when your lifts arrive is what counts."
+
     /// One outfit in the guide's table.
     public struct GuideRow: Equatable, Sendable, Identifiable {
         public let grade: OutfitGrade
@@ -39,7 +42,7 @@ public enum OutfitCopy {
         return [
             "Wearing a lifting outfit raises the XP you earn from every lift. Each outfit has five pieces: head, body, legs, hands and feet. You can mix pieces from different outfits, and their boosts multiply together.",
             outfits.joined(separator: "\n"),
-            "Each piece asks for a level you have reached in any lifting skill. Lifts still earn XP without an outfit, but much less. What you have on when your lifts arrive is what counts.",
+            "Each piece asks for a level you have reached in any lifting skill. Lifts still earn XP without an outfit, but much less. \(whatCounts)",
             "You find pieces by lifting: the more you lift at once, the better your chance. A lost fight never takes them."
         ]
     }

@@ -714,7 +714,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
     }
 }
 
-private final class EnergyLogRecorder: @unchecked Sendable {
+final class EnergyLogRecorder: @unchecked Sendable {
     struct Entry { let message: String; let metadata: Logger.Metadata }
     private let lock = NSLock()
     private var recorded: [Entry] = []
@@ -722,7 +722,7 @@ private final class EnergyLogRecorder: @unchecked Sendable {
     func record(_ entry: Entry) { lock.withLock { recorded.append(entry) } }
 }
 
-private struct EnergyCapturingLogHandler: LogHandler {
+struct EnergyCapturingLogHandler: LogHandler {
     let recorder: EnergyLogRecorder
     var metadata: Logger.Metadata = [:]
     var logLevel: Logger.Level = .trace

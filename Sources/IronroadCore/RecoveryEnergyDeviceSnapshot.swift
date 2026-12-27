@@ -35,6 +35,9 @@ public struct RecoveryEnergyDeviceSnapshot: Codable, Sendable, Equatable {
     public let entries: [RecoveryEnergyLedgerEntry]
     public let sleepState: SleepRecoveryConnectionState
     public let refreshedAt: Date
+    /// Whether the reading this Energy carries on from counts the player's real
+    /// nights, on another device. Nil from an iPhone app that did not say.
+    public let sleepCountsElsewhere: Bool?
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion
@@ -45,6 +48,7 @@ public struct RecoveryEnergyDeviceSnapshot: Codable, Sendable, Equatable {
         case entries
         case sleepState
         case refreshedAt
+        case sleepCountsElsewhere
     }
 
     public init(
@@ -55,7 +59,8 @@ public struct RecoveryEnergyDeviceSnapshot: Codable, Sendable, Equatable {
         band: RecoveryEnergyBand,
         entries: [RecoveryEnergyLedgerEntry],
         sleepState: SleepRecoveryConnectionState,
-        refreshedAt: Date
+        refreshedAt: Date,
+        sleepCountsElsewhere: Bool? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.storeInstanceID = storeInstanceID
@@ -67,6 +72,7 @@ public struct RecoveryEnergyDeviceSnapshot: Codable, Sendable, Equatable {
         )
         self.sleepState = sleepState
         self.refreshedAt = refreshedAt
+        self.sleepCountsElsewhere = sleepCountsElsewhere
     }
 
     /// Decoding is itself a privacy boundary. The public initializer already
@@ -92,6 +98,13 @@ public struct RecoveryEnergyDeviceSnapshot: Codable, Sendable, Equatable {
             forKey: .sleepState
         )
         refreshedAt = try container.decode(Date.self, forKey: .refreshedAt)
+        sleepCountsElsewhere = try container.decodeIfPresent(Bool.self, forKey: .sleepCountsElsewhere)
+    }
+
+    /// "Not enabled" and "no sleep data yet" are about this iPhone, and would
+    /// say too much while the reading it follows counts real nights.
+    public var sleepIsInLatestReading: Bool {
+        sleepCountsElsewhere == true && (sleepState == .notEnabled || sleepState == .enabledNoData)
     }
 
     public static func initial(now: Date = Date()) -> Self {

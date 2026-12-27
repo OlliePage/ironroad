@@ -12,7 +12,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
     case hevy, appleHealth
     case revisedLinked, revisedConfirmedSame, revisedSeparated, revisedCorrection, revisedAfterDeletion
     case revisedFullerReading
-    case questionPrompt, questionDetail, answerSame, answerSeparate, questionWaitingOnWatch
+    case questionPrompt, questionDetail, answerSame, answerSeparate
     case findsPending, findsSealed, noFinds
     case time, totalTime, distance, averageSpeed, averagePace, averagePower
     case workingTitle, workingTotal, energyMultiplier, fromHeartRate, flexibilityCurve
@@ -38,7 +38,6 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .questionDetail: "Hevy and Apple Health both recorded something like this. It counts once until you choose."
         case .answerSame: "Same"
         case .answerSeparate: "Separate"
-        case .questionWaitingOnWatch: "Counted once. Answer Same activity? on your iPhone or iPad."
         case .findsPending: "Finds for this activity are still being decided."
         case .findsSealed: "A loot box is waiting to be opened."
         case .noFinds: "No finds this time."

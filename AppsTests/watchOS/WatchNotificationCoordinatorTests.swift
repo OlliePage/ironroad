@@ -716,8 +716,8 @@ struct WatchNotificationCoordinatorTests {
         )
         let payload = watchPushPayload(eventID: outcome.id)
 
-        await coordinator.receive(userInfo: payload, isForeground: true)
-        await coordinator.receive(userInfo: payload, isForeground: true)
+        await coordinator.receive(userInfo: payload, isTapped: false)
+        await coordinator.receive(userInfo: payload, isTapped: false)
         #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
         #expect(await api.outcomeRequestCount() == 1)
         #expect(haptics.played == [.levelUp])
@@ -743,12 +743,11 @@ struct WatchNotificationCoordinatorTests {
         // Ollie, 25 Sep: "things inside the app ignore quiet hours." During
         // quiet hours the visible alert is held, so this push carries no
         // `aps.alert` at all (content-available only) — exactly what the
-        // silent quiet-hours wake-up sends. The app is open
-        // (`isForeground: true`, matching the delegate's background handler
-        // when `WKApplication.shared().applicationState == .active`), the
-        // same code path a foreground alert uses today.
+        // silent quiet-hours wake-up sends. Nobody taps one
+        // (`isTapped: false`, as the delegate says for every silent push), so
+        // it takes the same path as an alert that arrives with the app open.
         let silentPayload = watchSilentPushPayload(eventID: outcome.id)
-        await coordinator.receive(userInfo: silentPayload, isForeground: true)
+        await coordinator.receive(userInfo: silentPayload, isTapped: false)
 
         #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
         #expect(await api.outcomeRequestCount() == 1)
@@ -768,7 +767,7 @@ struct WatchNotificationCoordinatorTests {
         )
         var payload = watchPushPayload(eventID: outcome.id)
         payload["route"] = "unsafe"
-        await coordinator.receive(userInfo: payload, isForeground: false)
+        await coordinator.receive(userInfo: payload, isTapped: true)
 
         #expect(coordinator.presentedOutcome == .routeFallback)
         #expect(await api.outcomeRequestCount() == 0)
@@ -794,7 +793,7 @@ struct WatchNotificationCoordinatorTests {
             "aps": ["alert": ["title": "Barbell Diary", "body": "Medium tier complete"]],
             "ironroad": ["kind": "diaryTier", "diary": "barbell", "tier": "medium", "diaryComplete": false]
         ]
-        await coordinator.receive(userInfo: payload, isForeground: false)
+        await coordinator.receive(userInfo: payload, isTapped: true)
 
         #expect(haptics.played == [.diaryTier])
         #expect(coordinator.presentedOutcome == nil)
@@ -814,7 +813,7 @@ struct WatchNotificationCoordinatorTests {
         let payload: [AnyHashable: Any] = [
             "ironroad": ["kind": "diaryTier", "diary": "hills", "tier": "elite", "diaryComplete": true]
         ]
-        await coordinator.receive(userInfo: payload, isForeground: false)
+        await coordinator.receive(userInfo: payload, isTapped: true)
 
         #expect(haptics.played == [.diaryComplete])
     }
@@ -834,7 +833,7 @@ struct WatchNotificationCoordinatorTests {
                 title: String(repeating: "T", count: 200),
                 body: String(repeating: "B", count: 700)
             ),
-            isForeground: false
+            isTapped: true
         )
         guard case .connectionRequired(let routedID, let envelope)? =
                 coordinator.presentedOutcome else {
@@ -857,7 +856,7 @@ struct WatchNotificationCoordinatorTests {
             let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
                                               api: api, haptics: haptics)
             if mode == 0 { coordinator.configure(clientProvider: { nil }, retryImmediately: false) }
-            await coordinator.receive(userInfo: payload, isForeground: false)
+            await coordinator.receive(userInfo: payload, isTapped: true)
             let envelope: WatchNotificationEnvelope?
             switch coordinator.presentedOutcome {
             case .connectionRequired(let id, let value)?:
@@ -891,10 +890,10 @@ struct WatchNotificationCoordinatorTests {
             center: WatchNotificationCenterFake(state: .authorized),
             application: WatchRemoteApplicationFake(), api: oldAPI, haptics: haptics
         )
-        let held = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: old.id), isForeground: false) }
+        let held = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: old.id), isTapped: true) }
         await oldAPI.waitUntilOutcomeHeld()
         coordinator.configure(clientProvider: { newAPI }, retryImmediately: false)
-        await coordinator.receive(userInfo: watchPushPayload(eventID: new.id), isForeground: false)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: new.id), isTapped: true)
         await oldAPI.releaseOutcome()
         await held.value
         #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(new))
@@ -909,7 +908,7 @@ struct WatchNotificationCoordinatorTests {
         let haptics = WatchHapticFake()
         let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
                                           api: api, haptics: haptics)
-        await coordinator.receive(userInfo: watchPushPayload(eventID: digest.id), isForeground: true)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: digest.id), isTapped: false)
         let rendered = try #require(coordinator.presentedOutcome?.canonical)
         #expect(rendered.item == .decayDigest(digest))
         #expect(coordinator.storedAction(for: rendered) == .viewSkill)
@@ -927,7 +926,7 @@ struct WatchNotificationCoordinatorTests {
         let haptics = WatchHapticFake()
         let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
                                           api: api, haptics: haptics)
-        await coordinator.receive(userInfo: watchPushPayload(eventID: correction.id), isForeground: true)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: correction.id), isTapped: false)
         let rendered = try #require(coordinator.presentedOutcome?.canonical)
         #expect(rendered.item == .correction(correction))
         #expect(haptics.played.isEmpty)
@@ -944,13 +943,13 @@ struct WatchNotificationCoordinatorTests {
         let old = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
         let current = WatchOutcomeAPIFake(corrections: [correction.id: correction])
         let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(), api: old)
-        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: false)
         let oldRender = try #require(coordinator.presentedOutcome?.canonical)
         #expect(coordinator.storedAction(for: oldRender) == .viewLevels)
         await coordinator.didRenderCanonical(oldRender)
         coordinator.configure(clientProvider: { current }, retryImmediately: false,
                               connection: .init(readScope: "other", configurationVersion: 1))
-        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: false)
         let newRender = try #require(coordinator.presentedOutcome?.canonical)
         #expect(newRender.id != oldRender.id)
         #expect(coordinator.storedAction(for: oldRender) == nil)
@@ -971,7 +970,7 @@ struct WatchNotificationCoordinatorTests {
                               connection: .init(readScope: "watch-hosted-render", configurationVersion: 0))
         defer { coordinator.configure(clientProvider: { nil }, retryImmediately: false) }
         #expect(await api.markedEventIDs().isEmpty)
-        await coordinator.receive(userInfo: watchPushPayload(eventID: correction.id), isForeground: false)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: correction.id), isTapped: true)
         // No direct didRenderCanonical call: only the real App's sheet task
         // can acknowledge this canonical result.
         for _ in 0..<100 {
@@ -993,7 +992,7 @@ struct WatchNotificationCoordinatorTests {
         let outcome = try watchLevelOutcome()
         let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
         let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(), api: api)
-        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: false)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: true)
         let original = try #require(coordinator.presentedOutcome?.canonical)
         #expect(coordinator.isCurrentPresentation(original))
         let changed = WatchCanonicalPresentation(
@@ -1026,7 +1025,7 @@ struct WatchNotificationCoordinatorTests {
         #expect(await api.markedEventIDs().isEmpty)
         #expect(haptics.played.isEmpty)
         // The existing native action still uses the normal canonical route.
-        await coordinator.receive(userInfo: try watchLevelUpNotificationContent().userInfo, isForeground: false)
+        await coordinator.receive(userInfo: try watchLevelUpNotificationContent().userInfo, isTapped: true)
         #expect(await api.outcomeRequestCount() == 1)
         #expect(coordinator.presentedOutcome?.canonical?.item.id == watchEventID(81))
         #expect(await api.markedEventIDs().isEmpty)
@@ -1041,7 +1040,7 @@ struct WatchNotificationCoordinatorTests {
         coordinator.configure(clientProvider: { api }, retryImmediately: false,
                               connection: .init(readScope: "watch-hosted-parchment", configurationVersion: 0))
         defer { coordinator.configure(clientProvider: { nil }, retryImmediately: false) }
-        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: false)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: true)
         for _ in 0..<100 {
             if await api.markedEventIDs() == [outcome.id] { break }
             try await Task.sleep(for: .milliseconds(50))
@@ -1062,12 +1061,47 @@ struct WatchNotificationCoordinatorTests {
         let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(), api: api)
         var connected = false
         coordinator.configure(clientProvider: { connected ? api : nil }, retryImmediately: false)
-        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: false)
         #expect(coordinator.presentedOutcome?.canonical == nil)
         connected = true
-        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: false)
         #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
         #expect(await api.outcomeRequestCount() == 1)
+    }
+
+    @Test("A notice for a result opened by hand leaves its page as it is")
+    func noticeForAResultOpenedByHand() async throws {
+        let outcome = try watchLevelOutcome()
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome]), haptics = WatchHapticFake()
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(), api: api, haptics: haptics)
+        await coordinator.openResult(eventID: outcome.id)
+        let shown = try #require(coordinator.presentedOutcome?.id)
+        // One for each level gained, and the page may have the player's chest open on top of it.
+        for _ in 0..<2 {
+            await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: false)
+        }
+        #expect(coordinator.presentedOutcome?.id == shown, "Another ID closes the page and opens it again.")
+        #expect(await api.outcomeRequestCount() == 1)
+        #expect(haptics.played == [.levelUp])
+        // A notice the player taps opens it, whatever was opened before.
+        coordinator.presentedOutcome = nil
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: true)
+        #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
+    }
+
+    @Test("A notice nobody tapped, for a result that cannot be read, takes away no result on show",
+          arguments: [WorkoutOutcomeClientError.transport, .notFound])
+    func failedNoticeLeavesTheResultOnShow(error: WorkoutOutcomeClientError) async throws {
+        let outcome = try watchLevelOutcome(), other = watchEventID(98)
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome], outcomeErrors: [other: error])
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(), api: api)
+        await coordinator.openResult(eventID: outcome.id)
+        let shown = try #require(coordinator.presentedOutcome?.id)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: other), isTapped: false)
+        #expect(coordinator.presentedOutcome?.id == shown)
+        // Tapped, it is what the player asked for, and they are told.
+        await coordinator.receive(userInfo: watchPushPayload(eventID: other), isTapped: true)
+        #expect(coordinator.presentedOutcome != nil && coordinator.presentedOutcome?.canonical == nil)
     }
 
     @Test("The Watch foreground refresh retries a rendered receipt without its view")
@@ -1076,7 +1110,7 @@ struct WatchNotificationCoordinatorTests {
         let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
         await api.setReceiptError(.transport)
         let coordinator = makeCoordinator(center: .init(state: .denied), application: .init(), api: api)
-        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: false)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: true)
         await coordinator.didRenderCanonical(try #require(coordinator.presentedOutcome?.canonical))
         #expect(coordinator.receiptSyncMessage != nil)
         coordinator.presentedOutcome = nil
@@ -1095,7 +1129,7 @@ struct WatchNotificationCoordinatorTests {
         let haptics = WatchHapticFake()
         let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
                                           api: api, haptics: haptics)
-        await coordinator.receive(userInfo: watchPushPayload(eventID: requested), isForeground: false)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: requested), isTapped: true)
         #expect(coordinator.presentedOutcome?.canonical == nil)
         #expect(haptics.played.isEmpty)
         #expect(await api.markedEventIDs().isEmpty)
@@ -1108,7 +1142,7 @@ struct WatchNotificationCoordinatorTests {
         let haptics = WatchHapticFake()
         let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
                                           api: api, haptics: haptics)
-        let task = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true) }
+        let task = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: false) }
         await api.waitUntilOutcomeHeld()
         task.cancel()
         await api.releaseOutcome()
@@ -1124,10 +1158,10 @@ struct WatchNotificationCoordinatorTests {
         let haptics = WatchHapticFake()
         let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
                                           api: api, haptics: haptics)
-        let old = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true) }
+        let old = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: false) }
         await api.waitUntilOutcomeHeld()
         old.cancel()
-        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: false)
         #expect(await api.outcomeRequestCount() == 2)
         #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
         let acceptedID = coordinator.presentedOutcome?.id
@@ -1144,12 +1178,12 @@ struct WatchNotificationCoordinatorTests {
         let haptics = WatchHapticFake()
         let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(),
                                           api: api, haptics: haptics)
-        let old = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true) }
+        let old = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: false) }
         await api.waitUntilOutcomeHeld()
         var joining = false
         let current = Task { @MainActor in
             joining = true
-            await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+            await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: false)
         }
         while !joining { await Task.yield() }
         old.cancel()
@@ -1168,14 +1202,14 @@ struct WatchNotificationCoordinatorTests {
         let current = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome])
         await current.setReceiptError(.transport)
         let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(), api: old)
-        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: false)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: true)
         let captured = try #require(coordinator.presentedOutcome?.canonical)
         let oldReceipt = Task { await coordinator.didRenderCanonical(captured) }
         await old.waitUntilReceiptHeld()
         coordinator.configure(clientProvider: { current }, retryImmediately: false,
                               connection: .init(readScope: changesReadScope ? "other" : "isolated", configurationVersion: 1))
         if changesReadScope {
-            await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: false)
+            await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: true)
             await coordinator.didRenderCanonical(try #require(coordinator.presentedOutcome?.canonical))
         } else {
             await coordinator.retryPendingReceipts()
@@ -1206,14 +1240,14 @@ struct WatchNotificationCoordinatorTests {
         coordinator.configure(settings: settings, clientFactory: { _, key, _ in
             key == "old-fixture-read" ? old : current
         }, retryImmediately: false)
-        let task = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true) }
+        let task = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: false) }
         await old.waitUntilOutcomeHeld()
         #expect(applyWatchPhoneFixture(settings, serverURLString: "https://watch-fixture.invalid", readKey: "new-fixture-read",
                               notificationWriteKey: "fixture-notification"))
         await old.releaseOutcome()
         await task.value
         #expect(coordinator.presentedOutcome == nil)
-        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: false)
         #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
         #expect(await current.outcomeRequestCount() == 1)
     }
@@ -1587,7 +1621,7 @@ private let fixedWatchUUID: @Sendable () -> UUID = {
     UUID(uuidString: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")!
 }
 
-private func watchPushPayload(
+func watchPushPayload(
     eventID: String,
     title: String = "Level up!",
     body: String = "Chest reached level 4."

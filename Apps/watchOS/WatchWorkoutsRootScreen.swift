@@ -27,7 +27,8 @@ struct WatchWorkoutsRootScreen: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         if settings.configuration == nil {
                             WatchWorkoutPanel(title: "YOUR TRAINING", seed: 3_721) {
-                                Text("Set up Ironroad on your iPhone. Your settings sync to this Watch automatically.")
+                                Text(settings.isSignedOut || settings.signInHasEnded ? ConnectionCopy.signInEndedOnWatch
+                                     : "Set up Ironroad on your iPhone. Your settings sync to this Watch automatically.")
                                 Button("Check setup", action: onConnect)
                                     .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
                                     .accessibilityIdentifier("watch.workouts.connect")
@@ -112,11 +113,13 @@ struct WatchWorkoutsListScreen: View {
 
     var body: some View {
         WatchMasterScreen(title: "History") {
+            WatchHistoryOutings(store: hub.outings)
             WatchDatedWorkouts(settings: settings, history: hub.history, onWorkout: onWorkout)
             if let message = notifications.receiptSyncMessage { Text(message) }
             Button(hub.isRefreshing ? "Refreshing…" : "Refresh") { Task { await hub.refresh() } }
                 .buttonStyle(WatchWorkoutButtonStyle()).disabled(hub.isRefreshing)
                 .accessibilityIdentifier("watch.workouts.list.refresh")
+            WatchOutingFootLine()
         }.refreshable { await hub.refresh() }.accessibilityIdentifier("watch.workouts.list")
     }
 

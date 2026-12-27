@@ -50,8 +50,7 @@ enum EquipmentDiscoveryProof {
         return EquipmentDiscoveryStore(settings: settings,
             list: { _, _, unseen, workoutID in await fixture.list(unseen: unseen, workoutID: workoutID) },
             detail: { _, _, id in try await fixture.detail(id: id) },
-            action: { _, _, _, id, request in try await fixture.action(id: id, request: request) },
-            operationPersistence: .ephemeral)
+            operationPersistence: .ephemeral, send: { id, request in try await fixture.action(id: id, request: request) })
     }
 }
 

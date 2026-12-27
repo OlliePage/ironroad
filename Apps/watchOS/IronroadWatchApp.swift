@@ -25,10 +25,12 @@ struct IronroadWatchApp: App {
                 notifications = WatchCelebrationOutcomeProof.coordinator()
             } else if WatchCelebrationNotificationProof.isRequested {
                 notifications = WatchCelebrationNotificationProof.coordinator
+            } else if WatchOutingProof.isRequested {
+                notifications = WatchOutingProof.coordinator(settings)
             } else {
                 notifications = WatchNotificationCoordinator.shared
             }
-            if !WatchCelebrationOutcomeProof.isRequested && !WatchCelebrationNotificationProof.isRequested && !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested {
+            if !WatchOutingProof.isRequested && !WatchCelebrationOutcomeProof.isRequested && !WatchCelebrationNotificationProof.isRequested && !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested {
                 notifications.configure(settings: settings, retryImmediately: false)
             }
             let hub = WatchMasterProof.hub(settings: settings, notifications: notifications)
@@ -62,9 +64,11 @@ struct IronroadWatchApp: App {
             } else if EquipmentArtProof.isRequested {
                 EquipmentArtProof()
             } else if EquipmentDiscoveryProof.isRequested {
-                NavigationStack { WatchEquipmentDiscoveryScreen(settings: settings) }
+                NavigationStack {
+                    WatchEquipmentDiscoveryScreen(settings: settings, actions: workouts.actions, reread: {})
+                }
             } else {
-                rootScreen.overlay(alignment: .bottomTrailing) { LampRitualReviewAnswer() }
+                rootScreen.overlay(alignment: .bottomTrailing) { LampRitualReviewAnswer(); WatchOutingProofSignal() }
             }
             #else
             rootScreen
@@ -97,14 +101,19 @@ struct IronroadWatchApp: App {
                         } else if screen == "receipt" {
                             WatchWorkoutDetailScreen(workoutID: "proof-push", settings: settings,
                                 readModel: WatchMasterProof.detail(settings: settings))
+                        } else if WatchBoxProof.isEntry {
+                            WatchWorkoutDetailScreen(workoutID: WatchBoxProof.entryID, settings: settings, onResult: openResult,
+                                readModel: WatchBoxProof.entry(settings: settings), hub: workouts)
                         } else if screen == "item" {
                             // Matches the copy id `WatchMasterProof`'s fixture equipment read
                             // actually returns ("\(item)@proof-push"), so the demo route still
                             // resolves a real owned copy rather than falling through to
                             // "item unavailable".
                             WatchEquipmentItemScreen(model: workouts.equipment,
-                                itemID: "\(EquipmentItemID.ironboundBarbell.rawValue)@proof-push",
+                                itemID: "\(EquipmentItemID.ironboundBarbell.rawValue)@proof-push", gear: workouts.gear,
                                 refresh: { await workouts.refreshEquipment() })
+                        } else if let gear = WatchGearProof.shared {
+                            gear.page(workouts)
                         } else if let snapshot = viewModel.snapshots.first(where: { $0.skill == .shoulders }) {
                             // Shoulders has gear still to earn, so "Next to wear" names a piece.
                             WatchSkillDetailScreen(snapshot: snapshot, settings: settings,
@@ -125,7 +134,7 @@ struct IronroadWatchApp: App {
                         WatchConnectionScreen(settings: settings, onSaved: didSaveConnection)
                     case .tab(.settings):
                         WatchSettingsScreen(settings: settings, notifications: notifications,
-                            source: workouts.source, refresh: { await workouts.refresh() })
+                            source: workouts.source, outings: workouts.outings, refresh: { await workouts.refresh() })
                     case .results:
                         WatchResultsScreen(settings: settings, notifications: notifications,
                             store: workouts.results, refresh: { await workouts.refresh() },
@@ -135,9 +144,10 @@ struct IronroadWatchApp: App {
                             hub: workouts, onWorkout: { outcomePath.append(.workout($0)) })
                     case .tab(.inventory):
                         WatchInventoryScreen(model: workouts.equipment, skills: viewModel, settings: settings,
-                            bag: workouts.bag, lampRitual: workouts.lampRitual, refresh: { await workouts.refreshEquipment() })
+                            bag: workouts.bag, gear: workouts.gear, lampRitual: workouts.lampRitual,
+                            refresh: { await workouts.refreshEquipment() })
                     case .tab(.wornEquipment):
-                        WatchEquipmentScreen(model: workouts.equipment, bag: workouts.bag,
+                        WatchEquipmentScreen(model: workouts.equipment, bag: workouts.bag, gear: workouts.gear,
                             refresh: { await workouts.refreshEquipment() })
                     case .tab(.quests):
                         WatchQuestsScreen(model: workouts.quests, refresh: { await workouts.refresh() })
@@ -162,10 +172,15 @@ struct IronroadWatchApp: App {
                             .navigationTitle("Ironroad")
                     case .workout(let id):
                         WatchWorkoutDetailScreen(workoutID: id, settings: settings,
-                            resultID: workouts.results.result(for: id)?.id, onResult: openResult)
+                            resultID: workouts.results.result(for: id)?.id, onResult: openResult, hub: workouts)
                             .id(ReadRequestIdentity.current(settings).scope + ":" + id)
+                    case .box(let dropID, let entryID):
+                        WatchBoxScreen(hub: workouts, box: workouts.box(dropID), entryID: entryID,
+                            onInventory: { outcomePath.append(.tab(.inventory)) })
+                            .id(ReadRequestIdentity.current(settings).scope + ":" + dropID)
                     case .discovery(let workoutID, let findID):
-                        WatchEquipmentDiscoveryScreen(settings: settings, workoutID: workoutID, initialID: findID)
+                        WatchEquipmentDiscoveryScreen(settings: settings, actions: workouts.actions, workoutID: workoutID,
+                            initialID: findID, reread: { await workouts.reread([.equipment, .bag]) })
                             .id(ReadRequestIdentity.current(settings).scope + ":" + (findID ?? workoutID ?? "all"))
                     }
                     }
@@ -219,7 +234,7 @@ struct IronroadWatchApp: App {
                             notifications.presentedOutcome = nil
                             outcomePath = []
                         },
-                        readDrops: { try await workouts.drops() }
+                        hub: workouts
                     )
                 }
             }
@@ -299,6 +314,13 @@ struct IronroadWatchApp: App {
                     Task { await notifications.refreshAuthorizationAndRegistration() }
                 }
             }
+            .onChange(of: workouts.outingResult) { _, item in
+                // Now or not at all: opened later, it would come out of nowhere.
+                guard let item else { return }
+                workouts.outingResult = nil
+                if WatchOutingResultPlace.isFree(outcomePath) { notifications.openArrived(item) }
+            }
+            .environment(\.watchOutingsTaken, workouts.outingsTaken)
             .onChange(of: settings.configurationVersion) { _, _ in
                 // Retire navigation from the old account before handling the
                 // latest automatically-synced iPhone configuration.

@@ -4,22 +4,30 @@ import IronroadCore
 import SwiftUI
 
 /// The Watch's outstanding lamp rubs, one per account. A rub is saved before
-/// sending and cleared only when the iPhone confirms it, refuses it, or proves
-/// it never reached the server on the first send, so a restart or a lost reply
-/// leaves Check result and never a second, different spend. Another account's
-/// record is never read, replaced or deleted.
+/// sending and cleared only when the player has read what the server gave for
+/// it, the server refuses it, or the first send proves it never got that far.
+/// So a restart, a lost reply or a reward nobody saw leaves Check result and
+/// never a second, different spend. Another account's record is never read,
+/// replaced or deleted.
+///
+/// It is kept as the iPhone used to be sent it, so a rub that was waiting when
+/// the Watch began to send its own is finished under the ID it already has.
 @MainActor
 final class WatchLampRitualStore: ObservableObject {
     enum Status: Equatable {
-        case idle, sending, confirmed(LampSpendResponse), refused, phoneAway, pending
-        /// The iPhone sent nothing, and why, so the Watch can say what to do about it.
-        case notAccepted(LampRelayNotAccepted)
+        case idle, sending, confirmed(LampSpendResponse), refused, pending
+        /// A first send that changed nothing, and why, so the Watch can say what to do about it.
+        case notSent(WatchNotSent)
     }
-    typealias Send = @MainActor (LampRelayRequest) async throws -> LampRelayReply
+    typealias Send = @MainActor (LampSpendRequest) async -> WatchActionResult<LampSpendResponse, LampSpendRefusal>
 
-    @Published private(set) var status: Status = .idle
-    /// The last Check result could not reach the iPhone; the rub is still unknown.
-    @Published private(set) var checkNeedsPhone = false
+    @Published private(set) var status: Status = .idle { didSet { outcomeIsRead = false } }
+    /// The player has had what came of the last rub in front of them. An answer can
+    /// come after the page was left, and then only the next visit can show it.
+    @Published private var outcomeIsRead = false
+    /// Why the last Check result changed nothing. The rub itself is still
+    /// unknown: this says nothing about the time it was first sent.
+    @Published private(set) var checkStopped: WatchNotSent?
     /// When this account's latest rub settled, whichever way it went. Levels and
     /// stock read before then may be from before the rub.
     private(set) var settledAt: Date?
@@ -38,8 +46,15 @@ final class WatchLampRitualStore: ObservableObject {
 
     private var currentScope: String { ReadRequestIdentity.current(settings).scope }
 
-    /// The current account's waiting rub, if any.
-    var outstanding: LampRelayRequest? { saved[currentScope] }
+    /// The current account's rub that waits for an answer, if any.
+    var outstanding: LampRelayRequest? { isAnswered ? nil : saved[currentScope] }
+
+    /// The rub has its reward. It stays saved until that has been read: after a
+    /// restart Check result asks again, and the server repeats what it gave.
+    private var isAnswered: Bool {
+        if case .confirmed = status { return statusScope == currentScope }
+        return false
+    }
 
     struct Rub: Equatable {
         let grade: LampGrade, skill: Skill
@@ -58,24 +73,25 @@ final class WatchLampRitualStore: ObservableObject {
         switch status {
         case .sending, .pending: outstanding.flatMap { Rub(itemID: $0.itemID, skill: $0.skill) }
         case .confirmed(let response): Rub(itemID: response.itemID, skill: response.skill)
-        case .phoneAway, .notAccepted, .refused: failed
+        case .notSent, .refused: failed
         case .idle: nil
         }
     }
     private var failed: Rub?
 
-    /// Check result is asking the iPhone about the waiting rub, as opposed to a new rub being sent.
+    /// The rub the player has not heard the end of: on its way, waiting for Check
+    /// result, or over without its outcome having been read. Inventory leads back to it.
+    var unread: Rub? { outcomeIsRead ? nil : rubOnShow }
+
+    /// Check result is asking about the waiting rub, as opposed to a new rub being sent.
     var isChecking: Bool { status == .sending && checking.contains(currentScope) }
 
-    init(settings: ConnectionSettings, defaults: UserDefaults = .standard, send: Send? = nil,
+    init(settings: ConnectionSettings, defaults: UserDefaults = .standard, send: @escaping Send,
          now: @escaping () -> Date = Date.init) {
         self.settings = settings
         self.defaults = defaults
         self.now = now
-        self.send = send ?? { [weak settings] request in
-            guard let settings else { throw LampRelayTransportError.phoneUnavailable }
-            return try await settings.relayLampSpend(request)
-        }
+        self.send = send
         let stored = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode([String: Data].self, from: $0) } ?? [:]
         raw = stored
         saved = stored.compactMapValues { try? JSONDecoder().decode(LampRelayRequest.self, from: $0) }
@@ -94,7 +110,7 @@ final class WatchLampRitualStore: ObservableObject {
         let scope = currentScope
         guard scope != statusScope else { return }
         statusScope = scope
-        checkNeedsPhone = false
+        checkStopped = nil
         settledAt = nil
         status = restingStatus(scope)
     }
@@ -120,64 +136,70 @@ final class WatchLampRitualStore: ObservableObject {
         await deliver(request, isRetry: true)
     }
 
+    /// The page has had this outcome in front of the player. What has no outcome
+    /// yet is never over because somebody looked at it.
+    func outcomeWasRead() {
+        refresh()
+        switch status {
+        case .confirmed, .notSent, .refused:
+            if isAnswered { save(nil, scope: statusScope) }
+            outcomeIsRead = true
+        case .idle, .sending, .pending: break
+        }
+    }
+
+    /// The store outlives the page. One opened again starts on choosing, unless
+    /// something has come of the last rub that nobody has read.
+    func pageOpened() {
+        refresh()
+        if outcomeIsRead { status = .idle }
+    }
+
     /// After the result has been shown, the screen returns to choosing.
     func acknowledge() {
         refresh()
         guard outstanding == nil, status != .sending else { return }
+        if isAnswered { save(nil, scope: statusScope) }
         status = .idle
     }
 
-    /// Dismisses a failure that proved nothing was spent (phone away, phone
-    /// busy, refused). A pending rub stays until Check result settles it.
-    func acknowledgeAway() {
+    /// Dismisses a failure that proved nothing was spent (never sent, or
+    /// refused). A pending rub stays until Check result settles it.
+    func acknowledgeFailure() {
         refresh()
         guard outstanding == nil else { return }
         switch status {
-        case .phoneAway, .notAccepted, .refused: status = .idle
+        case .notSent, .refused: status = .idle
         default: break
         }
     }
 
     private func deliver(_ request: LampRelayRequest, isRetry: Bool) async {
         let scope = request.readScope
-        let identity = ReadRequestIdentity.current(settings)
         inFlight.insert(scope)
         if isRetry { checking.insert(scope) }
-        checkNeedsPhone = false
+        checkStopped = nil
         status = .sending
-        let reply: LampRelayReply
-        do {
-            reply = try await send(request)
-        } catch LampRelayTransportError.phoneUnavailable {
-            if isRetry {
-                finish(.pending, scope: scope)
-                if currentScope == scope { checkNeedsPhone = true }
-            } else {
-                save(nil, scope: scope)
-                finish(.phoneAway, scope: scope, failed: request)
-            }
-            return
-        } catch {
-            finish(.pending, scope: scope)
-            return
-        }
-        guard identity == ReadRequestIdentity.current(settings) else { finish(.pending, scope: scope); return }
-        switch reply {
-        case .confirmed(let response) where response.requestID == request.serverRequestID:
-            save(nil, scope: scope)
+        let answer = await send(request.spend)
+        // An answer that comes under another account settles nothing: the rub
+        // waits for its own, and Check result asks again.
+        guard currentScope == scope else { finish(.pending, scope: scope); return }
+        switch answer {
+        case .done(let response) where response.requestID == request.serverRequestID:
             finish(.confirmed(response), scope: scope)
-        case .confirmed, .pending:
+        case .done, .unanswered, .superseded:
             finish(.pending, scope: scope)
         case .refused:
             save(nil, scope: scope)
             finish(.refused, scope: scope, failed: request)
-        case .notAccepted(let reason):
-            // A retry may follow a first send that did reach the server, so only a first send is proven unsent.
+        case .notSent(let reason):
+            // A retry may follow a first send that did reach the server, so only a first send is proven unspent.
             if isRetry {
                 finish(.pending, scope: scope)
+                checkStopped = reason
             } else {
                 save(nil, scope: scope)
-                finish(.notAccepted(LampRelayNotAccepted(reason: reason)), scope: scope, failed: request)
+                finish(.notSent(reason), scope: scope, failed: request)
             }
         }
     }
@@ -204,4 +226,9 @@ final class WatchLampRitualStore: ObservableObject {
             defaults.set(data, forKey: Self.key)
         }
     }
+}
+
+extension LampRelayRequest {
+    /// What the server is asked. The ID is the rub's own, however often it goes.
+    var spend: LampSpendRequest { .init(requestID: serverRequestID, itemID: itemID, skill: skill, quantity: quantity) }
 }

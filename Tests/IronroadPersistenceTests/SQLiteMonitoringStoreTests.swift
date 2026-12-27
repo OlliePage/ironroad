@@ -90,7 +90,7 @@ struct SQLiteMonitoringStoreTests {
     func snapshotEvidenceAgeBoundaries() async throws {
         for (age, expected): (Double, MonitoringSignalStatus) in [
             (72 * 3_600 - 1, .ok), (72 * 3_600, .warn),
-            (7 * 86_400 - 1, .warn), (7 * 86_400, .critical)
+            (14 * 86_400 - 1, .warn), (14 * 86_400, .critical)
         ] {
             let database = try IronroadDatabase.inMemory()
             try await database.writer.write { db in
@@ -122,7 +122,7 @@ struct SQLiteMonitoringStoreTests {
         #expect(missing.note?.lowercased().contains("missing") == true)
         // A foreign fresh snapshot must not mask the owner's stale evidence.
         try await database.writer.write { db in
-            try writeSnapshot(asOf: Self.now.addingTimeInterval(-7 * 86_400), to: db)
+            try writeSnapshot(asOf: Self.now.addingTimeInterval(-14 * 86_400), to: db)
         }
         #expect(try await energySignal("energySnapshotStale", database: database).status == .critical)
     }
@@ -148,6 +148,14 @@ struct SQLiteMonitoringStoreTests {
             #expect(signal.value == Double(count))
             #expect(signal.status == (count == 5 ? .critical : .warn))
         }
+        // Another account's fresh reading says nothing about this iPhone.
+        try await database.writer.write { db in try writeSnapshot(asOf: Self.now, user: other, to: db) }
+        #expect(try await energySignal("energyProvisionalScores", database: database).status == .critical)
+        // Its own reading, five days old, says it was only left at home.
+        try await database.writer.write { db in
+            try writeSnapshot(asOf: Self.now.addingTimeInterval(-5 * 86_400), to: db)
+        }
+        #expect(try await energySignal("energyProvisionalScores", database: database).status == .warn)
     }
 
     private func writeIngest(

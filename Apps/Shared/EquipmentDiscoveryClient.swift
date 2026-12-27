@@ -19,11 +19,6 @@ struct EquipmentDiscoveryRelayRequest: Codable, Sendable {
     }
 }
 
-enum EquipmentDiscoveryRelayResponse: Sendable {
-    case payload(Data)
-    case error(String)
-}
-
 @MainActor
 struct EquipmentDiscoveryOperationPersistence {
     let defaults: UserDefaults?
@@ -90,7 +85,7 @@ final class EquipmentDiscoveryChangeSignal: ObservableObject {
 enum EquipmentDiscoveryClientError: Error, LocalizedError, Equatable {
     case notConfigured, writeNotConfigured, invalidRequest, unauthorized, notFound
     case itemNotOwned, requirementNotMet, staleSlot, operationConflict
-    case transport, malformedResponse, server(Int), phoneUnavailable, connectionChanged
+    case transport, malformedResponse, server(Int)
 
     var errorDescription: String? {
         switch self {
@@ -106,18 +101,17 @@ enum EquipmentDiscoveryClientError: Error, LocalizedError, Equatable {
         case .transport: "Couldn't reach the server. Retry to check the same action."
         case .malformedResponse: "The server returned an unreadable item result. Retry to check the same action."
         case .server(let code): "The server returned HTTP \(code). Retry to check the same action."
-        case .phoneUnavailable: "iPhone is unreachable. Bring it nearby and retry the same action."
-        case .connectionChanged: "The connected server changed. Open this find again."
         }
     }
 
     var canRetrySameOperation: Bool {
         switch self {
-        case .transport, .malformedResponse, .server, .phoneUnavailable: true
+        case .transport, .malformedResponse, .server: true
         default: false
         }
     }
 
+    /// What an older Watch app is told when it asks the iPhone to act on a find.
     var relayCode: String {
         switch self {
         case .notConfigured: "notConfigured"
@@ -132,29 +126,20 @@ enum EquipmentDiscoveryClientError: Error, LocalizedError, Equatable {
         case .transport: "transport"
         case .malformedResponse: "malformedResponse"
         case .server(let code): "server:\(code)"
-        case .phoneUnavailable: "phoneUnavailable"
-        case .connectionChanged: "connectionChanged"
         }
     }
+}
 
-    init(relayCode: String) {
-        switch relayCode {
-        case "notConfigured": self = .notConfigured
-        case "writeNotConfigured": self = .writeNotConfigured
-        case "invalidRequest": self = .invalidRequest
-        case "unauthorized": self = .unauthorized
-        case "notFound": self = .notFound
-        case "itemNotOwned": self = .itemNotOwned
-        case "requirementNotMet": self = .requirementNotMet
-        case "staleSlot": self = .staleSlot
-        case "operationConflict": self = .operationConflict
-        case "transport": self = .transport
-        case "malformedResponse": self = .malformedResponse
-        case "phoneUnavailable": self = .phoneUnavailable
-        case "connectionChanged": self = .connectionChanged
-        default:
-            if relayCode.hasPrefix("server:"), let code = Int(relayCode.dropFirst(7)) { self = .server(code) }
-            else { self = .malformedResponse }
+/// A choice sent from the Watch that settled nothing. It is kept, so that the
+/// next try asks the server about the same operation.
+enum EquipmentDiscoveryUnsettled: Error, Equatable {
+    case notSent(WatchNotSent), unanswered
+
+    /// `isRetry`: this choice has been sent before.
+    func message(isRetry: Bool) -> String {
+        switch self {
+        case .notSent(let reason): WatchActionCopy.message(for: reason, isRetry: isRetry)
+        case .unanswered: WatchActionCopy.unanswered
         }
     }
 }
@@ -282,17 +267,22 @@ struct EquipmentDiscoveryClient: Sendable {
 final class EquipmentDiscoveryStore: ObservableObject {
     typealias List = @Sendable (URL, String, Bool, String?) async throws -> EquipmentDiscoveryPage
     typealias Detail = @Sendable (URL, String, String) async throws -> EquipmentDiscoveryPayload
-    typealias Action = @Sendable (URL, String, String?, String, EquipmentDiscoveryActionRequest) async throws -> EquipmentDiscoveryPayload
+    /// Sends the choice made about one find. Each app has a way of its own.
+    typealias Send = @MainActor (String, EquipmentDiscoveryActionRequest) async throws -> EquipmentDiscoveryPayload
 
     @Published private(set) var items: [EquipmentDiscoveryPayload] = []
     @Published private(set) var selected: EquipmentDiscoveryPayload?
     @Published private(set) var errorMessage: String?
     @Published private(set) var isLoading = false
     @Published private(set) var isActing = false
+    /// The last try to read the list failed, or this app does not know what is
+    /// in it. An empty one then does not mean that nothing was found.
+    @Published private(set) var listCouldNotBeRead = false
     private let settings: ConnectionSettings
     private let listRequest: List
     private let detailRequest: Detail
-    private let actionRequest: Action
+    private let whyNot: @MainActor () -> EquipmentDiscoveryClientError?
+    private let send: Send
     private let operationPersistence: EquipmentDiscoveryOperationPersistence
     private var generation = 0
     private var identity: ReadRequestIdentity?
@@ -306,20 +296,16 @@ final class EquipmentDiscoveryStore: ObservableObject {
         celebratedFindIDs.insert(id).inserted
     }
 
-    init(settings: ConnectionSettings, list: List? = nil, detail: Detail? = nil, action: Action? = nil,
-         operationPersistence: EquipmentDiscoveryOperationPersistence = .standard) {
+    /// `whyNot` is asked before a choice is made into a request: this device cannot send one now.
+    init(settings: ConnectionSettings, list: List? = nil, detail: Detail? = nil,
+         operationPersistence: EquipmentDiscoveryOperationPersistence = .standard,
+         whyNot: @escaping @MainActor () -> EquipmentDiscoveryClientError? = { nil }, send: @escaping Send) {
         self.settings = settings
         self.operationPersistence = operationPersistence
         listRequest = list ?? { try await EquipmentDiscoveryClient(baseURL: $0, readKey: $1).list(unseen: $2, workoutID: $3) }
         detailRequest = detail ?? { try await EquipmentDiscoveryClient(baseURL: $0, readKey: $1).detail(id: $2) }
-        #if os(iOS)
-        actionRequest = action ?? { try await EquipmentDiscoveryClient(baseURL: $0, readKey: $1, appWriteKey: $2).action(id: $3, request: $4) }
-        #else
-        actionRequest = action ?? { [weak settings] _, _, _, id, request in
-            guard let settings else { throw EquipmentDiscoveryClientError.phoneUnavailable }
-            return try await settings.relayEquipmentDiscoveryAction(id: id, request: request)
-        }
-        #endif
+        self.whyNot = whyNot
+        self.send = send
         identity = ReadRequestIdentity.current(settings)
     }
 
@@ -332,6 +318,7 @@ final class EquipmentDiscoveryStore: ObservableObject {
         selected = nil
         pending = nil
         errorMessage = nil
+        listCouldNotBeRead = false
         isActing = false
         isLoading = false
     }
@@ -349,6 +336,7 @@ final class EquipmentDiscoveryStore: ObservableObject {
         connectionDidChange()
         guard let configuration = settings.configuration else {
             errorMessage = EquipmentDiscoveryClientError.notConfigured.errorDescription
+            listCouldNotBeRead = true
             return
         }
         generation &+= 1
@@ -358,12 +346,18 @@ final class EquipmentDiscoveryStore: ObservableObject {
         defer { if owner == generation { isLoading = false } }
         do {
             let page = try await listRequest(configuration.url, configuration.key, unseen, workoutID)
-            guard accepts(owner, scope), page.items.allSatisfy(EquipmentDiscoveryClient.valid) else { return }
+            guard accepts(owner, scope) else { return }
+            guard page.items.allSatisfy(EquipmentDiscoveryClient.valid) else {
+                listCouldNotBeRead = true
+                return
+            }
             items = page.items
             errorMessage = nil
+            listCouldNotBeRead = false
         } catch {
             guard accepts(owner, scope) else { return }
             errorMessage = Self.message(error)
+            listCouldNotBeRead = true
         }
     }
 
@@ -384,12 +378,7 @@ final class EquipmentDiscoveryStore: ObservableObject {
             let find = try await detailRequest(configuration.url, configuration.key, id)
             guard accepts(owner, scope), find.id == id, EquipmentDiscoveryClient.valid(find) else { return }
             selected = find
-            if let pendingAction = pending?.request,
-               (pendingAction.choice == .keep && find.seenAt != nil
-                || pendingAction.choice == .equip && find.isEquipped) {
-                pending = nil
-                operationPersistence.save(nil, scope: scope.scope, id: id)
-            }
+            settlePending(shownBy: find, scope: scope)
             errorMessage = nil
         } catch {
             guard accepts(owner, scope) else { return }
@@ -397,29 +386,24 @@ final class EquipmentDiscoveryStore: ObservableObject {
         }
     }
 
-    func choose(_ choice: EquipmentDiscoveryChoice) async {
+    /// Whether the server confirmed it.
+    @discardableResult
+    func choose(_ choice: EquipmentDiscoveryChoice) async -> Bool {
         connectionDidChange()
-        guard !isActing, let find = selected, let configuration = settings.configuration else { return }
+        guard !isActing, let find = selected, settings.configuration != nil else { return false }
         let scope = ReadRequestIdentity.current(settings)
-        let writeKey: String?
-        #if os(iOS)
-        writeKey = settings.writeConfiguration?.url == configuration.url ? settings.writeConfiguration?.key : nil
-        if writeKey == nil {
-            errorMessage = EquipmentDiscoveryClientError.writeNotConfigured.errorDescription
-            return
+        if let reason = whyNot() {
+            errorMessage = reason.errorDescription
+            return false
         }
-        #else
-        writeKey = nil
-        #endif
-        let request: EquipmentDiscoveryActionRequest
         if pending == nil, let saved = operationPersistence.load(scope: scope.scope, id: find.id) {
             pending = (find.id, saved)
         }
-        if let pending, pending.id == find.id, pending.request.choice != choice {
-            errorMessage = "A previous choice is still awaiting confirmation. Retry that choice first."
-            return
-        }
-        if let pending, pending.id == find.id, pending.request.choice == choice {
+        // The other choice takes the place of one that never got its answer. The server
+        // judges each by itself, and the page may no longer offer the one before.
+        let request: EquipmentDiscoveryActionRequest
+        let isRetry = pending?.id == find.id && pending?.request.choice == choice
+        if isRetry, let pending {
             request = pending.request
         } else {
             request = .init(operationID: UUID().uuidString.lowercased(), choice: choice,
@@ -432,9 +416,9 @@ final class EquipmentDiscoveryStore: ObservableObject {
         isActing = true
         defer { if owner == generation { isActing = false } }
         do {
-            let updated = try await actionRequest(configuration.url, configuration.key, writeKey, find.id, request)
+            let updated = try await send(find.id, request)
             guard accepts(owner, scope), updated.id == find.id,
-                  EquipmentDiscoveryClient.valid(updated) else { return }
+                  EquipmentDiscoveryClient.valid(updated) else { return false }
             selected = updated
             if let index = items.firstIndex(where: { $0.id == updated.id }) { items[index] = updated }
             pending = nil
@@ -442,8 +426,18 @@ final class EquipmentDiscoveryStore: ObservableObject {
             errorMessage = nil
             EquipmentDiscoveryChangeSignal.shared.publish(.init(findID: find.id,
                 scope: scope.scope, configurationVersion: settings.configurationVersion))
+            return true
+        } catch let unsettled as EquipmentDiscoveryUnsettled {
+            guard accepts(owner, scope) else { return false }
+            errorMessage = unsettled.message(isRetry: isRetry)
+            guard unsettled == .unanswered else { return false }
+            // It may have been done all the same, and the find itself would say so.
+            await reloadSelected(id: find.id, owner: owner, scope: scope)
+            guard accepts(owner, scope), let selected, settlePending(shownBy: selected, scope: scope) else { return false }
+            errorMessage = nil
+            return true
         } catch {
-            guard accepts(owner, scope) else { return }
+            guard accepts(owner, scope) else { return false }
             let typed = error as? EquipmentDiscoveryClientError
             errorMessage = Self.message(error)
             if typed?.canRetrySameOperation != true {
@@ -453,7 +447,19 @@ final class EquipmentDiscoveryStore: ObservableObject {
                     await reloadSelected(id: find.id, owner: owner, scope: scope)
                 }
             }
+            return false
         }
+    }
+
+    /// Lets go of a choice still waiting for its answer once the find shows it was made.
+    @discardableResult
+    private func settlePending(shownBy find: EquipmentDiscoveryPayload, scope: ReadRequestIdentity) -> Bool {
+        guard let pending, pending.id == find.id,
+              pending.request.choice == .keep && find.seenAt != nil
+                || pending.request.choice == .equip && find.isEquipped else { return false }
+        self.pending = nil
+        operationPersistence.save(nil, scope: scope.scope, id: find.id)
+        return true
     }
 
     private func reloadSelected(id: String, owner: Int, scope: ReadRequestIdentity) async {
