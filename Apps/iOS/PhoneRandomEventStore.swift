@@ -172,7 +172,8 @@ final class PhoneRandomEventStore: ObservableObject {
         repeat {
             refreshQueued = false
             await performRefresh()
-        } while active && refreshQueued && !Task.isCancelled
+            // What waits for the lock is the player's; a queued read can follow it.
+        } while active && refreshQueued && waiters.isEmpty && !Task.isCancelled
     }
 
     @discardableResult
