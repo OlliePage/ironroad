@@ -4,10 +4,11 @@ import IronroadCore
 import SwiftUI
 
 /// The Watch's outstanding lamp rubs, one per account. A rub is saved before
-/// sending and cleared only when the server confirms it, refuses it, or the
-/// first send proves it never got that far, so a restart or a lost reply
-/// leaves Check result and never a second, different spend. Another account's
-/// record is never read, replaced or deleted.
+/// sending and cleared only when the player has read what the server gave for
+/// it, the server refuses it, or the first send proves it never got that far.
+/// So a restart, a lost reply or a reward nobody saw leaves Check result and
+/// never a second, different spend. Another account's record is never read,
+/// replaced or deleted.
 ///
 /// It is kept as the iPhone used to be sent it, so a rub that was waiting when
 /// the Watch began to send its own is finished under the ID it already has.
@@ -45,8 +46,15 @@ final class WatchLampRitualStore: ObservableObject {
 
     private var currentScope: String { ReadRequestIdentity.current(settings).scope }
 
-    /// The current account's waiting rub, if any.
-    var outstanding: LampRelayRequest? { saved[currentScope] }
+    /// The current account's rub that waits for an answer, if any.
+    var outstanding: LampRelayRequest? { isAnswered ? nil : saved[currentScope] }
+
+    /// The rub has its reward. It stays saved until that has been read: after a
+    /// restart Check result asks again, and the server repeats what it gave.
+    private var isAnswered: Bool {
+        if case .confirmed = status { return statusScope == currentScope }
+        return false
+    }
 
     struct Rub: Equatable {
         let grade: LampGrade, skill: Skill
@@ -133,7 +141,9 @@ final class WatchLampRitualStore: ObservableObject {
     func outcomeWasRead() {
         refresh()
         switch status {
-        case .confirmed, .notSent, .refused: outcomeIsRead = true
+        case .confirmed, .notSent, .refused:
+            if isAnswered { save(nil, scope: statusScope) }
+            outcomeIsRead = true
         case .idle, .sending, .pending: break
         }
     }
@@ -149,6 +159,7 @@ final class WatchLampRitualStore: ObservableObject {
     func acknowledge() {
         refresh()
         guard outstanding == nil, status != .sending else { return }
+        if isAnswered { save(nil, scope: statusScope) }
         status = .idle
     }
 
@@ -175,7 +186,6 @@ final class WatchLampRitualStore: ObservableObject {
         guard currentScope == scope else { finish(.pending, scope: scope); return }
         switch answer {
         case .done(let response) where response.requestID == request.serverRequestID:
-            save(nil, scope: scope)
             finish(.confirmed(response), scope: scope)
         case .done, .unanswered, .superseded:
             finish(.pending, scope: scope)

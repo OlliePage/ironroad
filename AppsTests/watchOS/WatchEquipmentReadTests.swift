@@ -434,6 +434,29 @@ struct WatchInventoryCapacityTests {
         #expect(page.lampResult == nil)
     }
 
+    @Test("The way back to a rub does not say that a lamp is being rubbed while it only asks about the last one")
+    func theWayBackSaysWhatIsGoingOn() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in .empty })
+        var answers: [CheckedContinuation<WatchActionResult<LampSpendResponse, LampSpendRefusal>, Never>] = []
+        let lamps = WatchLampRitualStore(settings: fixture.settings, defaults: fixture.defaults) { _ in
+            await withCheckedContinuation { answers.append($0) }
+        }
+        let page = inventory(model, fixture, lamps: lamps)
+        let rubbing = Task { await lamps.rub(grade: .greater, skill: .back) }
+        while answers.isEmpty { await Task.yield() }
+        #expect(page.lampResultTitle == LampRitualCopy.rubbing)
+        answers[0].resume(returning: .unanswered)
+        await rubbing.value
+        #expect(page.lampResultTitle == LampRitualCopy.checkResult)
+        let checking = Task { await lamps.checkResult() }
+        while answers.count < 2 { await Task.yield() }
+        #expect(page.lampResultTitle == LampRitualCopy.checking)
+        answers[1].resume(returning: .unanswered)
+        await checking.value
+    }
+
     @Test("The page says that it is reading, or what went wrong, until all it shows is in")
     func saysHowItsReadsWent() async throws {
         let fixture = EquipmentReadFixture()

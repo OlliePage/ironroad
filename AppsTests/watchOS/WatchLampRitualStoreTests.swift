@@ -408,6 +408,38 @@ struct WatchLampRitualStoreTests {
         }
     }
 
+    @Test("A reward nobody has read outlives the app: Check result brings it back, and no second lamp goes")
+    func unreadRewardAfterARestart() async throws {
+        defer { cleanUp() }
+        var asked: [LampSpendRequest] = []
+        func launch() -> WatchLampRitualStore {
+            WatchLampRitualStore(settings: makeSettings(), defaults: defaults) { request in
+                asked.append(request)
+                return .done(response(for: request, duplicate: asked.count > 1))
+            }
+        }
+        let rub = WatchLampRitualStore.Rub(grade: .lesser, skill: .quads)
+        let first = launch()
+        await first.rub(grade: .lesser, skill: .quads)
+        #expect(first.unread == rub && first.outstanding == nil, "It has its answer, and waits for nothing.")
+
+        let second = launch()
+        #expect(second.status == .pending && second.unread == rub)
+        await second.checkResult()
+        guard case .confirmed(let reward) = second.status else { Issue.record("\(second.status)"); return }
+        #expect(reward.xp == 412 && reward.skill == .quads)
+        #expect(asked.count == 2 && asked[0] == asked[1])
+
+        // Read, by looking at it or by leaving it for the next lamp, it is over for good.
+        second.outcomeWasRead()
+        #expect(launch().status == .idle)
+        await second.rub(grade: .lesser, skill: .back)
+        #expect(asked.count == 3 && asked[2].requestID != asked[0].requestID)
+        #expect(launch().unread == .init(grade: .lesser, skill: .back))
+        second.acknowledge()
+        #expect(second.status == .idle && launch().status == .idle)
+    }
+
     @Test("A rub on its way or waiting for Check result is never over because its page was looked at")
     func nothingToReadYet() async {
         defer { cleanUp() }

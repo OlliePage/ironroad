@@ -237,7 +237,8 @@ never queued.
 *Added 27 December 2026 after review:* Inventory shows a row, "Check result", for as long as the player has not
 heard the end of a rub: on its way, waiting for Check result, or over with nobody looking. It does not depend on
 the bag, because the last lamp takes its space with it. An outcome counts as read once the page has had it in
-view for a second; until then the next visit shows it.
+view for a second; until then the next visit shows it. A rub whose reward has come stays saved until it has been
+read, so after a restart Check result asks again under the same ID and the server repeats what it gave.
 
 ## Gear, finds, shakes
 
