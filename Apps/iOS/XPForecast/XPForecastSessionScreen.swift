@@ -228,7 +228,7 @@ struct XPForecastSetScreen: View {
     private var sets: [XPForecastScoringContextPayload.SetInput] { edit?.sets ?? [] }
     /// A bodyweight exercise has no weight of the plan's to change.
     private var editsWeight: Bool { editingWeight && exercise?.usesBodyMass != true }
-    private var openSet: HomeOpenSet? { selected.map { HomeOpenSet(index: $0, editsWeight: editingWeight) } }
+    private var openSet: HomeOpenSet? { selected.map { HomeOpenSet(exerciseID: exerciseID, index: $0, editsWeight: editingWeight) } }
 
     /// The page's sizes, and the pane's: a finger and an eye further away.
     private struct Measures {
@@ -263,7 +263,7 @@ struct XPForecastSetScreen: View {
             if edit == nil, let exercise, let opening {
                 owner = store.connection
                 edit = XPForecastSetEdit(exercise, sets: opening.sets, routine: opening.routine)
-                if let kept = keptSet?.wrappedValue, opening.sets.indices.contains(kept.index) {
+                if let kept = keptSet?.wrappedValue, kept.exerciseID == exerciseID, opening.sets.indices.contains(kept.index) {
                     selected = kept.index
                     editingWeight = kept.editsWeight
                 } else if !exercise.usesBodyMass, let empty = opening.sets.firstIndex(where: { $0.weightKilograms <= 0 }) {

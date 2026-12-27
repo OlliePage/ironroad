@@ -52,6 +52,8 @@ struct PadLogWorkout: View {
         .allowsHitTesting(place.drop == nil)
         .background(alignment: .leading) { if place.drop != nil { pane(width: whole) } }
         .frame(width: whole, height: height, alignment: .topLeading)
+        // It stands beside its row, so what changes the one changes the other.
+        .onChange(of: summary) { Task { await model.refresh() } }
     }
 
     /// The pane is drawn apart from what stands in it: the page reaches over

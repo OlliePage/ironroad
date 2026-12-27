@@ -27,6 +27,8 @@ final class LogPlace {
     @ObservationIgnored private var lifts: PhoneLogLiftsViewModel?
     @ObservationIgnored private var details: [String: PhoneWorkoutDetailViewModel] = [:]
     @ObservationIgnored private var histories: [String: PadLiftHistory] = [:]
+    /// The one on show beside the lifts.
+    @ObservationIgnored private weak var shownHistory: PadLiftHistory?
     @ObservationIgnored private var summaries: [String: WorkoutSummaryPayload] = [:]
     @ObservationIgnored private var connection: Int?
     /// How far down each open page is, for a pane that moves to another column.
@@ -78,6 +80,15 @@ final class LogPlace {
         case .set(_, let exercise, let index, _): selection.toggle(set: index, of: exercise)
         case .lift: break
         }
+    }
+
+    /// From Home. A chest opened while the Log was out of sight has not been
+    /// looked into yet, so it comes first, with the workout behind it.
+    func arrive(at workoutID: String) {
+        let unseen = drop.flatMap { $0.chest.isUnseen ? $0 : nil }
+        tab = .workouts
+        open(.workout(workoutID))
+        if let unseen { drop = unseen }
     }
 
     /// Whether a row's contents are what stands beside it. `first` is the
@@ -204,7 +215,7 @@ final class LogPlace {
     func history(of record: LiftRecordPayload, settings: ConnectionSettings) -> PadLiftHistory {
         renew(settings.configurationVersion)
         let id = "\(record.skill.rawValue).\(record.key)"
-        if let kept = histories[id] { return kept }
+        if let kept = histories[id] { shownHistory = kept; return kept }
         let live: PadLiftHistory.Read = {
             try await PhoneLiftRecordScreen.readHistory(of: record, skill: record.skill, settings: settings)
         }
@@ -214,7 +225,17 @@ final class LogPlace {
         let model = PadLiftHistory(read: live)
         #endif
         histories[id] = model
+        shownHistory = model
         return model
+    }
+
+    /// Reads again what stands open on the tab in front, for a list that is.
+    func refreshOpen() async {
+        switch tab {
+        case .workouts: if let id = selection.workoutID { await details[id]?.refresh() }
+        case .lifts: await shownHistory?.refresh()
+        case .collections: break
+        }
     }
 
     /// A workout stays open after its row has gone, as last seen.

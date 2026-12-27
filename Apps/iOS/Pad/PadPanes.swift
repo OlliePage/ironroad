@@ -123,6 +123,17 @@ extension EnvironmentValues {
     /// False while the Power level card, the notifications or a whole screen
     /// lies over the shell's pages.
     @Entry var pageTakesKeys = true
+    /// False on iPad while a page is only kept. Made narrow, the window lays
+    /// every kept page out as an iPhone's, and what was a card on one of them
+    /// would come up as a sheet over whichever page is being read.
+    @Entry var pageIsInFront = true
+}
+
+extension Binding {
+    /// What a sheet shows, while its page is in front. Behind another it waits.
+    func waiting<Item>(unless isInFront: Bool) -> Binding where Value == Item? {
+        Binding(get: { isInFront ? wrappedValue : nil }, set: { if isInFront { wrappedValue = $0 } })
+    }
 }
 
 private struct PadPageKeys<Keys: View>: ViewModifier {

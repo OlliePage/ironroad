@@ -129,12 +129,21 @@ struct LogSelectionTests {
         #expect(selection.part == nil)
     }
 
-    @Test("The arrow keys stop at the ends of the list")
-    func neighbours() {
-        var selection = settled()
-        #expect(selection.neighbour(-1, in: ["c", "b", "a"]) == nil)
-        #expect(selection.neighbour(1, in: ["c", "b", "a"]) == "b")
-        selection.open("a")
-        #expect(selection.neighbour(1, in: ["c", "b", "a"]) == nil)
+    @Test("The arrow keys go on from the open row and stop at the ends of the list")
+    func arrowKeys() {
+        let rows = ["c", "b", "a"]
+        #expect(LogArrowKeys.row(-1, from: "c", in: rows) == nil)
+        #expect(LogArrowKeys.row(1, from: "c", in: rows) == 1)
+        #expect(LogArrowKeys.row(-1, from: "a", in: rows) == 1)
+        #expect(LogArrowKeys.row(1, from: "a", in: rows) == nil)
+    }
+
+    @Test("Down opens the first row where none is open, or the open one is not among a search's matches",
+          arguments: [nil, "z"])
+    func arrowKeysFromNothing(open: String?) {
+        #expect(LogArrowKeys.row(1, from: open, in: ["c", "b", "a"]) == 0)
+        #expect(LogArrowKeys.row(1, from: open, in: ["c"]) == 0)
+        #expect(LogArrowKeys.row(-1, from: open, in: ["c", "b", "a"]) == nil)
+        #expect(LogArrowKeys.row(1, from: open, in: []) == nil)
     }
 }

@@ -123,7 +123,7 @@ struct PadDiaryBook: View {
         }
         .shadow(color: .black.opacity(0.28), radius: 5, y: 3)
         .padWorkPane(padding: isCompact ? 7 : 12)
-        .onChange(of: diary) { _, diary in place.update(from: diary) }
+        .onChange(of: diary, initial: true) { _, diary in place.update(from: diary) }
         .containerIdentifier("notice-board.diary-page.\(diary.id.rawValue)")
     }
 

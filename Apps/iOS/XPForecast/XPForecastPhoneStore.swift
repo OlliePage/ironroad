@@ -644,7 +644,12 @@ final class XPForecastPhoneStore {
     /// as soon as it is known whether the plan has them now.
     func save(_ edit: XPForecastSetEdit, planID: String, for owner: Connection? = nil,
               whenAnswered: @escaping (_ isSaved: Bool) -> Void = { _ in }) async {
-        await update(planID, for: owner, whenAnswered: whenAnswered) { (edit.applied(to: $0.overrides), $0.plannedAt) }
+        // Its sets have the places of the routine's version they were read in.
+        let version = plan(id: planID)?.sourceRevision
+        await update(planID, for: owner, whenAnswered: whenAnswered) { plan in
+            guard version == nil || plan.sourceRevision == version else { throw PlanWasUpdated() }
+            return (edit.applied(to: plan.overrides), plan.plannedAt)
+        }
     }
 
     /// Takes the routine's newer version into the plan ("Update").
@@ -660,16 +665,16 @@ final class XPForecastPhoneStore {
     }
 
     private struct PlanIsGone: Error {}
+    private struct PlanWasUpdated: Error {}
 
     private func update(_ planID: String, for owner: Connection? = nil, refreshSource: Bool = false,
                         whenAnswered: @escaping (Bool) -> Void = { _ in },
-                        _ values: @escaping (XPForecastPlanPayload) -> (overrides: [XPForecastOverridePayload], plannedAt: Date)) async {
+                        _ values: @escaping (XPForecastPlanPayload) throws -> (overrides: [XPForecastOverridePayload], plannedAt: Date)) async {
         await change(for: owner, updating: refreshSource ? planID : nil, whenAnswered: whenAnswered) { client in
-            // The plans may not have been read yet, or their read failed.
-            var held = self.plan(id: planID)
-            if held == nil { held = try await client.xpForecastPlans().plans.first { $0.id == planID } }
-            guard let plan = held else { throw PlanIsGone() }
-            let new = values(plan)
+            // The whole plan is sent, so it is read first: another of the
+            // player's devices may have changed it since this one read it.
+            guard let plan = try await client.xpForecastPlans().plans.first(where: { $0.id == planID }) else { throw PlanIsGone() }
+            let new = try values(plan)
             let saved: XPForecastPlanPayload
             do {
                 saved = try await client.updateXPForecastPlan(id: planID, .init(
@@ -754,7 +759,7 @@ final class XPForecastPhoneStore {
     /// other failure the change may be saved, and only its answer lost.
     private static func isRefusal(_ error: any Error) -> Bool {
         switch error {
-        case is PlanIsGone, is XPForecastPlanIsFull, is XPForecastRoutineIsGone, SkillsAPIError.invalidRequest,
+        case is PlanIsGone, is PlanWasUpdated, is XPForecastPlanIsFull, is XPForecastRoutineIsGone, SkillsAPIError.invalidRequest,
              SkillsAPIError.unauthorised, SkillsAPIError.conflict, SkillsAPIError.writeNotConfigured: true
         case SkillsAPIError.server(let status): (400..<500).contains(status)
         default: false
@@ -804,6 +809,7 @@ final class XPForecastPhoneStore {
     static func message(_ error: any Error) -> String {
         switch error {
         case is PlanIsGone: "That session is no longer in your plan."
+        case is PlanWasUpdated: "Its routine was updated on another device. Check the sets, then change them again."
         case is XPForecastPlanIsFull: "Your plan is full. Remove something from it first."
         case is XPForecastRoutineIsGone: "That routine is no longer in your list."
         // Off and in trouble both answer 503.

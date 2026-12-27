@@ -23,6 +23,19 @@ struct HomeRoutesTests {
             == .session(planID: "p", exerciseID: "e"))
     }
 
+    @Test("Back from a session leaves it chosen in a week with room for it, and otherwise uncovers Home")
+    func backFromASession() {
+        let session = HomeRoute.session(planID: "p"), sets = HomeRoute.sets(planID: "p", exerciseID: "e")
+        for path in [[session], [session, sets]] {
+            #expect(path.leavingSession(staysInWeek: true) == [session])
+            #expect(path.leavingSession(staysInWeek: false).isEmpty)
+        }
+        for staysInWeek in [true, false] {
+            #expect([.month, session].leavingSession(staysInWeek: staysInWeek) == [.month])
+            #expect([.month, session, sets].leavingSession(staysInWeek: staysInWeek) == [.month])
+        }
+    }
+
     @Test("everything of the forecast's belongs to its card on the left")
     func cards() {
         #expect(HomeWork.month.isForecast && HomeWork.compare.isForecast && HomeWork.week(breakdown: nil).isForecast)

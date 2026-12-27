@@ -60,6 +60,15 @@ struct SettingsScreen: View {
         _ownForm = State(initialValue: form ?? SettingsForm(settings: settings))
     }
 
+    /// An iPad's two layouts each ask as they appear. The second leaves the
+    /// switches alone, for the player may have changed some and not saved yet.
+    func readAlerts() async {
+        await notifications.refreshAuthorizationAndRegistration()
+        let version = settings.configurationVersion
+        if UIDevice.current.userInterfaceIdiom == .pad, form.alertsRead == version { return }
+        if await notifications.loadPreferences() { form.alertsRead = version }
+    }
+
     /// A full code moves on to Home; a read-only one stays here to say what it
     /// cannot do.
     private func finish(_ answer: SettingsForm.Answer) {
@@ -122,10 +131,7 @@ struct SettingsScreen: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: SettingsPage.self) { page($0) }
             .accessibilityIdentifier("phone.settings.screen")
-            .task {
-                await notifications.refreshAuthorizationAndRegistration()
-                await notifications.loadPreferences()
-            }
+            .task(id: settings.configurationVersion) { await readAlerts() }
         }
         .tint(IronroadStyle.figure)
         .transaction { $0.animation = nil }

@@ -64,6 +64,7 @@ private struct PhoneSealedRewardPanel: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.shellLayout) private var layout
     @State private var isVisible = false
+    @State private var id = UUID()
     /// Chests opened while another was on show, to be shown in turn. Kept by
     /// the caller where its page can be laid out afresh while one is opening.
     let keptUnseen: Binding<[PhoneSealedRewardDetail]>?
@@ -82,13 +83,14 @@ private struct PhoneSealedRewardPanel: ViewModifier {
                 PhoneSealedRewardPage(title: shown.title, chest: shown.chest, isActive: isActive,
                                       open: { open(shown) }, close: { detail = nil })
             }
-            .onAppear { isVisible = true }
+            .onAppear { isVisible = true; look() }
             .onDisappear {
                 isVisible = false
-                detail?.chest.leave()
+                detail?.chest.hidden(in: id)
             }
-            .onChange(of: isActive) { _, active in if !active { detail?.chest.leave() } }
-            .onChange(of: scenePhase) { _, phase in if phase != .active { detail?.chest.leave() } }
+            .onChange(of: isActive) { _, active in if active { look() } else { detail?.chest.leave() } }
+            .onChange(of: scenePhase) { _, phase in if phase == .active { look() } else { detail?.chest.leave() } }
+            .onChange(of: detail.map { ObjectIdentifier($0.chest) }) { look() }
             .onChange(of: detail == nil) { _, isClosed in
                 if isClosed, !unseen.isEmpty { detail = unseen.removeFirst() }
             }
@@ -98,9 +100,15 @@ private struct PhoneSealedRewardPanel: ViewModifier {
             }
     }
 
+    private func look() {
+        guard isVisible, let chest = detail?.chest else { return }
+        chest.shown(in: id)
+        if isActive, scenePhase == .active { chest.seen() }
+    }
+
     private func open(_ shown: PhoneSealedRewardDetail) {
         shown.chest.open(settings: settings, itemLog: itemLog, feedback: feedback,
-                         isOnScreen: { isVisible && detail?.chest === shown.chest },
+                         isOnScreen: { shown.chest.isOnShow && detail?.chest === shown.chest },
                          request: shown.request,
                          answered: { returnIfOpened(shown) },
                          opened: shown.opened)

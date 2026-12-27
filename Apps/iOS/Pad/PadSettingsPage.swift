@@ -38,13 +38,20 @@ struct PadSettingsPage: View {
                 screen
             }
         }
-        .task(id: presentation) {
+        // Again whenever Notifications is chosen: what was once read is not read twice.
+        .task(id: "\(presentation)-\(settings.configurationVersion)-\(isActive && form.chosen == .notifications)") {
             #if DEBUG
             await form.samples?.start()
             #endif
-            await screen.notifications.refreshAuthorizationAndRegistration()
-            await screen.notifications.loadPreferences()
+            await screen.readAlerts()
         }
+        // The pause may have been started or ended on the player's iPhone.
+        .task(id: isActive) { if isActive { await screen.decayPauseStore?.refresh() } }
+        .padRefreshes(isActive) {
+            await screen.readAlerts()
+            await screen.decayPauseStore?.refresh()
+        }
+        .onChange(of: isActive) { if !isActive { form.weight.dropUnusedPick() } }
         .transaction { $0.animation = nil }
     }
 }
@@ -288,7 +295,6 @@ private struct PadDecayRow: View {
             Task { if paused { await store.start() } else { await store.end() } }
         }), isDisabled: store.isSaving, identifier: "phone.settings.decay.toggle")
         return row
-            .task { await store.refresh() }
     }
 }
 

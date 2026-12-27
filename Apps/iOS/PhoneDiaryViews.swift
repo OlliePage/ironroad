@@ -85,6 +85,7 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
 struct PhoneAchievementsScreen: View {
     @ObservedObject var diaries: PhoneDiaryStore
     @Bindable var place: ChallengesPlace
+    @Environment(\.pageIsInFront) private var isInFront
     // DEBUG-only: a full-shell review screenshot can push straight to a
     // diary page (and scroll it to a task or reward) with no simulator
     // interaction — `IRONROAD_DIARY_REVIEW_PUSH_ID` names the diary,
@@ -158,7 +159,7 @@ struct PhoneAchievementsScreen: View {
             .navigationDestination(for: DiaryID.self) { id in
                 if let diary = diaries.book?.diaries.first(where: { $0.id == id }) {
                     PhoneDiaryPageScreen(
-                        diary: diary, diaries: diaries, openedTask: $place.task, example: $place.example,
+                        diary: diary, diaries: diaries, openedTask: $place.task.waiting(unless: isInFront), example: $place.example,
                         scrollToTaskID: id == reviewPushDiaryID ? reviewScrollID : nil
                     )
                 }

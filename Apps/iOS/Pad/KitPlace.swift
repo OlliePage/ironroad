@@ -149,9 +149,25 @@ final class KitPlace {
 @MainActor @propertyWrapper
 struct KitKept<Value>: DynamicProperty {
     @Environment(ShellPlace.self) private var shell: ShellPlace?
+    @Environment(\.pageIsInFront) private var isInFront
     private let path: ReferenceWritableKeyPath<KitPlace, Value>
+    /// What a sheet is told while its page is behind another.
+    private let closed: Value?
 
-    init(_ path: ReferenceWritableKeyPath<KitPlace, Value>) { self.path = path }
+    init(_ path: ReferenceWritableKeyPath<KitPlace, Value>) {
+        self.path = path
+        closed = nil
+    }
+
+    init(sheet path: ReferenceWritableKeyPath<KitPlace, Value>) where Value == Bool {
+        self.path = path
+        closed = false
+    }
+
+    init<Item>(sheet path: ReferenceWritableKeyPath<KitPlace, Value>) where Value == Item? {
+        self.path = path
+        closed = .some(nil)
+    }
 
     private var place: KitPlace { shell?.kit ?? .standalone }
 
@@ -161,9 +177,10 @@ struct KitKept<Value>: DynamicProperty {
     }
 
     var projectedValue: Binding<Value> {
-        let place = place, path = path
+        let place = place, path = path, waiting = isInFront ? nil : closed
         // A sheet taken down with its page can still report itself closed. By
         // then the iPad's page has what it showed, and must not lose it.
-        return Binding(get: { place[keyPath: path] }, set: { if place.shown != .pad { place[keyPath: path] = $0 } })
+        return Binding(get: { waiting ?? place[keyPath: path] },
+                       set: { if place.shown != .pad, waiting == nil { place[keyPath: path] = $0 } })
     }
 }

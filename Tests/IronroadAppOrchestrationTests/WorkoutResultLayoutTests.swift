@@ -1,4 +1,5 @@
 import CoreGraphics
+import IronroadCore
 import Testing
 @testable import IronroadAppOrchestration
 
@@ -137,13 +138,23 @@ struct ForgeSceneLayoutTests {
     @Test("Every skill of a full day's training fits, and the words with them", arguments: windows)
     func skills(window: CGSize) {
         let panel = CGSize(width: window.width - 16, height: window.height - 10)
-        for count in 0...9 {
+        for count in 0...Skill.allCases.count {
             let layout = ForgeSceneLayout.make(panel: panel, skillCount: count)
-            #expect(layout.skills.rows == (count + 2) / 3)
+            #expect(layout.skills.rows * layout.skills.columns >= count)
+            #expect(count > 9 || layout.skills.columns == 3)
             #expect(ForgeSceneLayout.effortHeight + layout.skills.height <= layout.sharedHeight + 0.001, "\(count) skills")
             #expect(layout.sharedHeight + ForgeSceneLayout.fixedHeight <= layout.words.height + 0.001, "\(count) skills")
             #expect(layout.scene.contains(layout.contact))
         }
         #expect(ForgeSceneLayout.make(panel: panel, skillCount: 3).skills.icon == 64)
+    }
+
+    @Test("In the shortest window the skills scroll and the button keeps its place")
+    func shortest() {
+        let panel = CGSize(width: 984, height: 657)
+        let layout = ForgeSceneLayout.make(panel: panel, skillCount: Skill.allCases.count)
+        #expect(layout.skills.height > layout.sharedHeight - ForgeSceneLayout.effortHeight)
+        #expect(layout.sharedHeight + ForgeSceneLayout.fixedHeight <= layout.words.height)
+        #expect(ForgeSceneLayout.make(panel: panel, skillCount: 9).skills.columns == 5)
     }
 }

@@ -16,6 +16,19 @@ enum HomeRoute: Hashable, Sendable {
     case plan(day: Date)
 }
 
+extension [HomeRoute] {
+    /// Without the session on top and its sets, which are one page on iPad and
+    /// two on iPhone. `staysInWeek`: the week has the session's breakdown
+    /// beside it, so a session opened from there stays chosen in it. Where the
+    /// week has no room for that, the session covers Home and Back uncovers it.
+    func leavingSession(staysInWeek: Bool) -> [HomeRoute] {
+        var kept = self
+        if case .sets = kept.last { kept.removeLast() }
+        if kept.count > 1 || !staysInWeek { _ = kept.popLast() }
+        return kept
+    }
+}
+
 /// What the work area beside Home shows on iPad.
 enum HomeWork: Equatable, Sendable {
     /// The week. `breakdown` is the session the player asked for; without one

@@ -12,16 +12,17 @@ struct PhoneInventoryScreen: View {
     private let itemLog: PhoneItemLogStore?
     private let isActive: Bool
     @KitKept(\.mixingFrom) private var mixingFrom
-    @KitKept(\.selectedBagItem) private var selectedBagItem
+    @KitKept(sheet: \.selectedBagItem) private var selectedBagItem
     @KitKept(\.rubbingLamp) private var rubbingLamp
-    @KitKept(\.showsOverflow) private var showsOverflow
-    @KitKept(\.showsLampRecovery) private var showsLampRecovery
+    @KitKept(sheet: \.showsOverflow) private var showsOverflow
+    @KitKept(sheet: \.showsLampRecovery) private var showsLampRecovery
     @KitKept(\.examinedCopyID) private var examinedCopyID
     @KitKept(\.menuIndex) private var menuIndex
     @KitKept(\.pendingDrop) private var pendingDrop
     @KitKept(\.readingClueID) private var readingClueID
     @KitKept(\.casket) private var casket
     @KitKept(\.wearNotice) private var wearNotice
+    @Environment(\.pageIsInFront) private var isInFront
     @State private var arrangement = InventoryArrangement()
     @State private var arrangementScope: String?
     @State private var slotFrames: [Int: CGRect] = [:]
@@ -242,8 +243,8 @@ struct PhoneInventoryScreen: View {
         .confirmationDialog(
             pendingDrop.map(InventoryCopy.dropQuestion) ?? "Drop this item?",
             isPresented: Binding(
-                get: { pendingDrop != nil },
-                set: { isPresented in if !isPresented { $pendingDrop.wrappedValue = nil } }
+                get: { isInFront && pendingDrop != nil },
+                set: { isPresented in if !isPresented, isInFront { $pendingDrop.wrappedValue = nil } }
             ),
             titleVisibility: .visible
         ) {

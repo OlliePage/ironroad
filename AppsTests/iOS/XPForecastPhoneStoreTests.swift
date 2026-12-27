@@ -381,9 +381,10 @@ private func forecast(from: Date, to: Date, asOf: Date, trained: Bool, changed: 
 
 /// Today's planned session as the player saved it, with any changes to its sets.
 private func todaysPlan(_ changes: [XPForecastOverridePayload] = [], updatedAt: Date = fixedNow,
-                        source: XPForecastPlanSource = .current) -> XPForecastPlanPayload {
-    .init(id: "plan-today", routineID: "push", routineTitle: "Push A", folderTitle: nil, sourceRevision: nil,
-          plannedAt: date("2026-10-07T17:00:00Z"), timeZone: london.identifier, day: "2026-10-07", overrides: changes,
+                        source: XPForecastPlanSource = .current, revision: String? = nil,
+                        plannedAt: Date = date("2026-10-07T17:00:00Z")) -> XPForecastPlanPayload {
+    .init(id: "plan-today", routineID: "push", routineTitle: "Push A", folderTitle: nil, sourceRevision: revision,
+          plannedAt: plannedAt, timeZone: london.identifier, day: "2026-10-07", overrides: changes,
           source: source, createdAt: fixedNow, updatedAt: updatedAt)
 }
 
@@ -409,6 +410,10 @@ private actor DrivenServer {
     func changeElsewhere() {
         plan = todaysPlan([.init(exerciseIndex: 0, setIndex: 0, weightKilograms: 62.5, repetitions: 8, kind: "normal")])
     }
+    /// The session is moved to Friday on another device.
+    func moveElsewhere() { plan = todaysPlan(plannedAt: date("2026-10-09T17:00:00Z")) }
+    /// The plan has the routine as it was at `revision`.
+    func plan(at revision: String) { plan = todaysPlan(revision: revision) }
     /// The routine that today's session was planned from is changed in Hevy.
     func changeRoutine() { plan = todaysPlan(source: .newerAvailable) }
     /// What today holds instead of the plan's own session.
@@ -488,7 +493,8 @@ private actor DrivenServer {
             let change = try APIJSONCoding.decode(XPForecastPlanUpdateRequest.self, from: request.httpBody ?? Data())
             savedChanges += 1
             let changed = todaysPlan(change.overrides, updatedAt: fixedNow.addingTimeInterval(Double(savedChanges)),
-                                     source: change.refreshSource ? .current : plan?.source ?? .current)
+                                     source: change.refreshSource ? .current : plan?.source ?? .current,
+                                     revision: plan?.sourceRevision, plannedAt: change.plannedAt)
             plan = changed
             changedWith.append(request.value(forHTTPHeaderField: "Authorization"))
             if losesAnswer { losesAnswer = false; throw URLError(.timedOut) }
@@ -1033,6 +1039,47 @@ struct XPForecastPhoneStoreChangeTests {
         #expect(await server.plan?.overrides.map(\.exerciseIndex).sorted() == [0, 1])
     }
 
+    /// The whole plan is sent with each change, so it has to be the plan as it is now.
+    @Test("A set changed here takes back nothing that another device changed since the plan was read")
+    func changedOnBothDevices() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await server.changeElsewhere()
+        await subject.save(visit(exercise: 1, kilograms: 65), planID: "plan-today")
+        #expect(await server.plan?.overrides.map(\.weightKilograms) == [62.5, 65])
+        await server.moveElsewhere()
+        await subject.save(visit(exercise: 0, kilograms: 70), planID: "plan-today")
+        #expect(await server.plan?.plannedAt == date("2026-10-09T17:00:00Z"))
+        #expect(subject.actionMessage == nil)
+    }
+
+    @Test("A session moved here keeps the sets another device changed since the plan was read")
+    func movedAfterAChangeElsewhere() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await server.changeElsewhere()
+        await subject.move(planID: "plan-today", to: date("2026-10-08T12:00:00Z"))
+        #expect(await server.plan?.overrides.map(\.weightKilograms) == [62.5])
+        #expect(await server.plan?.plannedAt == date("2026-10-08T17:00:00Z"))
+    }
+
+    /// The routine's new version can have the same sets in other places.
+    @Test("A set changed here is not saved to a plan another device has updated from its routine")
+    func updatedOnAnotherDevice() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await server.plan(at: "one")
+        await subject.refreshWeek()
+        await server.plan(at: "two")
+        var answers: [Bool] = []
+        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today") { answers.append($0) }
+        #expect(await server.plan == todaysPlan(revision: "two"))
+        #expect(answers == [false])
+        #expect(subject.actionMessage == "That change wasn't saved. Its routine was updated on another device. Check the sets, then change them again.")
+    }
+
     @Test("Sets changed before the plans were ever read are saved all the same")
     func plansNeverRead() async throws {
         let server = DrivenServer()
@@ -1177,6 +1224,10 @@ struct XPForecastPhoneStoreChangeTests {
         await server.fail(thisWeek)
         await server.hold(.plans)
         let updating = Task { await subject.refreshSource(planID: "plan-today") }
+        // The plan is read before the change, and all of them again after it.
+        try await server.waitUntilHeld(.plans)
+        await server.hold(.plans)
+        await server.letGo(.plans)
         try await server.waitUntilHeld(.plans)
         #expect(subject.plan(id: "plan-today") == nil)
         #expect(subject.week == nil && subject.thisWeek == nil)

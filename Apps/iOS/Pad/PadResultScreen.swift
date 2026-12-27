@@ -68,9 +68,11 @@ extension PhoneWorkoutOutcomeScreen {
             footer: {
                 padActions(.outcome(outcome), title: outcome.workoutTitle,
                            date: outcome.occurredAt.formatted(date: .abbreviated, time: .shortened),
-                           takesKeys: reveal == nil)
+                           takesKeys: reveal == nil && displayedPhase >= 3)
                     .padArrives(displayedPhase >= 3)
             })
+        // Until the button has come, its keys bring the rest of the page, as Skip does.
+        .padMainKeys(reveal == nil && canSkipReveal) { skipReveal() }
         // Everyday items need less room than the chest they were found in.
         .animation(.easeOut(duration: 0.3), value: reveal.map(PadDrop.isEveryday))
         .animation(.easeOut(duration: 0.3), value: outcome.id)

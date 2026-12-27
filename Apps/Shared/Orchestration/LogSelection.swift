@@ -12,6 +12,16 @@ public enum LogRoute: Hashable, Sendable {
     case lift(String)
 }
 
+/// What an arrow key opens in one of the Log's lists.
+public enum LogArrowKeys {
+    /// The row `steps` on from the `open` one, or nil at the ends. With none
+    /// open, or one that a search has taken off the list, Down opens the first.
+    public static func row(_ steps: Int, from open: String?, in rows: [String]) -> Int? {
+        guard let place = open.flatMap(rows.firstIndex(of:)) else { return steps > 0 ? rows.indices.first : nil }
+        return rows.indices.contains(place + steps) ? place + steps : nil
+    }
+}
+
 /// Which workout is open in the Log, and what is open inside it.
 public struct LogSelection: Equatable, Sendable {
     public enum Part: Hashable, Sendable {
@@ -60,12 +70,6 @@ public struct LogSelection: Equatable, Sendable {
 
     /// Back to the list, which then settles on the newest again.
     public mutating func closeWorkout() { reset(to: order.first) }
-
-    /// The workout `steps` rows further down the list, or nil at its ends.
-    public func neighbour(_ steps: Int, in ids: [String]) -> String? {
-        guard let id = workoutID, let place = ids.firstIndex(of: id) else { return ids.first }
-        return ids.indices.contains(place + steps) ? ids[place + steps] : nil
-    }
 
     // MARK: - Inside the workout
 

@@ -16,6 +16,8 @@ public final class SealedRewardOpening {
     /// The drop's id while this screen may play the opening it has just made.
     /// Nil for a drop opened before, unseen, or left since.
     public private(set) var freshOpenID: String?
+    /// Opened with nobody looking, and not looked into since.
+    public private(set) var isUnseen = false
     /// The opening itself, as far as it has got. It lives here, with the once
     /// that it may be played, and not in whichever view is drawing the chest.
     public private(set) var show = ChestOpeningShow()
@@ -26,6 +28,8 @@ public final class SealedRewardOpening {
     /// How often the player has left. An answer that arrives on a later visit
     /// than its tap cannot celebrate.
     @ObservationIgnored private var visit = 0
+    /// The panel that has the chest on show.
+    @ObservationIgnored private var panel: UUID?
 
     public static let noticeSeconds = 2.0
 
@@ -40,6 +44,26 @@ public final class SealedRewardOpening {
         visit &+= 1
         freshOpenID = nil
     }
+
+    public var isOnShow: Bool { panel != nil }
+
+    /// `panel` has the chest now. A window that changes its layout has another
+    /// panel take the chest over from the first.
+    public func shown(in panel: UUID) { self.panel = panel }
+
+    /// `panel` is gone, and the player with it, unless another has the chest by
+    /// the time the window is drawn.
+    @discardableResult
+    public func hidden(in panel: UUID) -> Task<Void, Never> {
+        Task { @MainActor in
+            guard self.panel == panel else { return }
+            self.panel = nil
+            leave()
+        }
+    }
+
+    /// The player is looking at the chest as it now is.
+    public func seen() { if isUnseen { isUnseen = false } }
 
     /// The chest is on the screen: for the first time, back after the player
     /// left, or drawn afresh because the window changed. Only the last still has
@@ -126,6 +150,7 @@ public final class SealedRewardOpening {
             }
             if case .failed = reveal.state { show.failed(at: now()) }
             let watching = visit == self.visit && isOnScreen()
+            if case .opened = reveal.state { isUnseen = !watching }
             answered()
             // Only an open the server just performed; an already-opened or
             // empty answer is not a new reward.

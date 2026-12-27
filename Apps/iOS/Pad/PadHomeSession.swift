@@ -10,13 +10,30 @@ struct PadHomeSession: View {
     /// The exercise the player chose; otherwise the page picks one.
     let exerciseID: String?
     let size: CGSize
+    /// The week beside Home has room for the session's breakdown.
+    let staysInWeek: Bool
 
     private let gap = PadPanes.gap
-    private var showsSets: Bool { size.width >= PadPanes.twoPanes - 40 }
+    private var showsSets: Bool { Self.showsSets(in: size) }
     private var listWidth: CGFloat { size.width >= 720 ? 350 : (size.width * 0.44).rounded(.down) }
-    private var shownExerciseID: String? {
-        if let exerciseID, session.exercises.contains(where: { $0.exerciseID == exerciseID }) { return exerciseID }
-        return session.openingExerciseID
+    private var shownExerciseID: String? { Self.shownExerciseID(exerciseID, of: session, at: place, in: size) }
+    /// The page has an exercise of its own choosing to show, and has not yet settled on it.
+    private var isOpening: Bool { showsSets && exerciseID == nil && place.openingExerciseID == nil }
+
+    static func showsSets(in size: CGSize) -> Bool { size.width >= PadPanes.twoPanes - 40 }
+
+    /// The exercise whose sets are on show: the player's, or beside the
+    /// session the one the page picks.
+    static func shownExerciseID(_ chosen: String?, of session: XPForecastSessionPayload, at place: HomePlace,
+                                in size: CGSize) -> String? {
+        func planned(_ id: String?) -> String? { session.exercises.contains { $0.exerciseID == id } ? id : nil }
+        if let chosen = planned(chosen) { return chosen }
+        return showsSets(in: size) ? planned(place.openingExerciseID) ?? session.openingExerciseID : nil
+    }
+
+    /// What Back does here, by its button or by its key.
+    static func leave(_ place: HomePlace, size: CGSize, staysInWeek: Bool) {
+        if showsSets(in: size) { place.leaveSession(staysInWeek: staysInWeek) } else { place.back() }
     }
 
     var body: some View {
@@ -41,6 +58,7 @@ struct PadHomeSession: View {
             }
         }
         .containerIdentifier("phone.forecast.session")
+        .onChange(of: isOpening, initial: true) { if isOpening { place.opened(at: session.openingExerciseID) } }
     }
 
     private func sets(_ exerciseID: String, width: CGFloat) -> some View {
@@ -52,7 +70,7 @@ struct PadHomeSession: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            PadHomeBack { if showsSets { place.leaveSession() } else { place.back() } }
+            PadHomeBack { Self.leave(place, size: size, staysInWeek: staysInWeek) }
             VStack(alignment: .leading, spacing: 4) {
                 Text(session.title).font(IronroadStyle.gameFont(size: 26)).lineLimit(1).minimumScaleFactor(0.7)
                     .foregroundStyle(IronroadStyle.figure)

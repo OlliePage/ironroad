@@ -1,6 +1,7 @@
 import Foundation
 @testable import Ironroad
 import IronroadCore
+import SwiftUI
 import Testing
 
 /// What the iPad's pages and the iPhone's keep between them.
@@ -76,6 +77,103 @@ struct PadPlacesTests {
         path.wrappedValue = [.skill(.endurance)]
         path.wrappedValue = [.skill(.endurance), workout]
         #expect(place.workout(destination, run, skill: .endurance, settings: settings) !== read)
+    }
+
+    private static func drop(_ id: String, isOnScreen: Bool) async -> PhoneSealedRewardDetail {
+        let chest = SealedRewardOpening(SealedRewardReveal(reward: .sealed(dropID: id))!)
+        await chest.open(connection: { 0 }, request: { .init(workoutID: $0, items: [], opened: true, duplicate: false) },
+                         failureMessage: { _ in "" }, newItems: { _, _ in [] }, isOnScreen: { isOnScreen }, celebrate: { _ in },
+                         opened: {}, refreshItemLog: {})?.value
+        return PhoneSealedRewardDetail(title: "Workout", chest: chest, request: { _ in throw CancellationError() }, opened: {})
+    }
+
+    @Test("A chest opened while the Log was out of sight comes before the workout asked for on Home, and one seen does not",
+          arguments: [false, true])
+    func chestBeforeTheWorkout(isSeen: Bool) async {
+        let place = LogPlace(tab: .lifts)
+        place.open(await Self.drop("a", isOnScreen: isSeen), over: "a")
+        place.arrive(at: "b")
+        #expect(place.tab == .workouts && place.selection.workoutID == "b" && place.selection.isOpened)
+        #expect((place.drop == nil) == isSeen)
+    }
+
+    @Test("Folding Settings away hides the keys and any world only looked at, and keeps the page and the code")
+    func settingsFoldedAway() {
+        let place = SettingsPlace(), settings = Self.settings()
+        let form = place.form(for: UUID(), on: .pad, opensConnection: false, settings: settings)
+        let address = form.serverURLString
+        form.chosen = .connection
+        form.setupCode = "half"
+        form.showsDeveloperSettings = true
+        form.showsIndividualKeys = true
+        form.serverURLString = "https://elsewhere.invalid"
+        form.alertsRead = 0
+        place.wasFoldedAway()
+        let next = place.form(for: UUID(), on: .pad, opensConnection: false, settings: settings)
+        #expect(next === form && next.chosen == .connection && next.setupCode == "half")
+        #expect(!next.showsDeveloperSettings && !next.showsIndividualKeys && next.alertsRead == nil)
+        #expect(next.serverURLString == address)
+    }
+
+    @Test("The weight box empties for its own reading, and keeps what was typed since for another's")
+    func weightConfirmed() {
+        let entry = WeightEntry()
+        entry.kilogramsText = "82.3"
+        entry.wasConfirmed("mass-old")
+        entry.wasConfirmed(nil)
+        #expect(entry.kilogramsText == "82.3")
+        entry.sentReadingID = "mass-new"
+        entry.wasConfirmed("mass-old")
+        #expect(entry.kilogramsText == "82.3")
+        entry.wasConfirmed("mass-new")
+        #expect(entry.kilogramsText.isEmpty && entry.sentReadingID == nil)
+    }
+
+    @Test("A time picked for a weight that was never typed goes when Body weight is left, and one with its weight stays",
+          arguments: ["", "82.3"])
+    func unusedPick(typed: String) {
+        let form = SettingsForm(settings: Self.settings(), opens: .bodyWeight)
+        let yesterday = Date(timeIntervalSinceNow: -86_400)
+        form.weight.kilogramsText = typed
+        form.weight.pick(yesterday)
+        form.chosen = .bodyWeight
+        #expect(form.weight.pickedAt == yesterday)
+        form.chosen = .sleep
+        #expect(form.weight.pickedAt == (typed.isEmpty ? nil : yesterday))
+    }
+
+    @Test("What the last setup code did is not said again the next time Settings is opened")
+    func setupCodeAnswer() {
+        let place = SettingsPlace(), settings = Self.settings()
+        let form = place.form(for: UUID(), on: .pad, opensConnection: false, settings: settings)
+        #expect(form.apply("not a code") == .refused)
+        #expect(form.setupCodeFailed && form.setupCodeMessage != nil)
+        place.wasFoldedAway()
+        #expect(!form.setupCodeFailed && form.setupCodeMessage == nil && form.pendingReplacement == nil)
+    }
+
+    @Test("A sheet waits while its page is behind another, and is not taken for closed")
+    func sheetsWait() {
+        var open: Int? = 3
+        let sheet = Binding(get: { open }, set: { open = $0 })
+        #expect(sheet.waiting(unless: true).wrappedValue == 3)
+        let behind = sheet.waiting(unless: false)
+        #expect(behind.wrappedValue == nil)
+        behind.wrappedValue = nil
+        #expect(open == 3)
+        sheet.waiting(unless: true).wrappedValue = nil
+        #expect(open == nil)
+    }
+
+    @Test("The exercise a session opened at is kept until another page is opened")
+    func openingExercise() {
+        let place = HomePlace()
+        place.open(.session(planID: "a"))
+        place.opened(at: "bench")
+        place.open(.session(planID: "a"))
+        #expect(place.openingExerciseID == "bench", "The same page again is no change.")
+        place.choose(exerciseID: "row", planID: "a")
+        #expect(place.openingExerciseID == nil)
     }
 
     @Test("Something of the bag's is under way only while it is open or half done")

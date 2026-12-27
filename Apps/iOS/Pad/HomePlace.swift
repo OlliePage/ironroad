@@ -13,6 +13,10 @@ final class HomePlace {
     /// The month's chosen day, and the set open for changing.
     var monthDay: Date?
     var openSet: HomeOpenSet?
+    /// The exercise the open session began at, when the player named none. It
+    /// stays, though a session opens at whichever still has no weight, and this
+    /// one has just been given its own.
+    private(set) var openingExerciseID: String?
 
     #if DEBUG
     /// Pictures of what no demo's data can bring about.
@@ -43,20 +47,16 @@ final class HomePlace {
         set(kept + [.sets(planID: planID, exerciseID: exerciseID)])
     }
 
-    /// Back from a session that has its sets beside it, which are one page
-    /// here and two on iPhone.
-    func leaveSession() {
-        var kept = path
-        if case .sets = kept.last { kept.removeLast() }
-        // Alone, it stays chosen in the week it was opened from.
-        if kept.count > 1 { kept.removeLast() }
-        set(kept)
-    }
+    /// Back from a session that has its sets beside it.
+    func leaveSession(staysInWeek: Bool) { set(path.leavingSession(staysInWeek: staysInWeek)) }
+
+    func opened(at exerciseID: String?) { openingExerciseID = exerciseID }
 
     private func set(_ new: [HomeRoute]) {
         guard new != path else { return }
         path = new
         openSet = nil
+        openingExerciseID = nil
     }
 
     /// The iPhone's pages over Home, in the order they were opened, with
@@ -144,7 +144,7 @@ final class HomePlace {
             open(.session(planID: words[1]))
             if words.count > 2 {
                 push(.sets(planID: words[1], exerciseID: words[2]))
-                openSet = words.dropFirst(3).first.flatMap(Int.init).map { HomeOpenSet(index: $0, editsWeight: true) }
+                openSet = words.dropFirst(3).first.flatMap(Int.init).map { HomeOpenSet(exerciseID: words[2], index: $0, editsWeight: true) }
             }
         default: break
         }
@@ -154,6 +154,7 @@ final class HomePlace {
 
 /// The set of an exercise that is open for changing, and which of its figures.
 struct HomeOpenSet: Equatable {
+    let exerciseID: String
     let index: Int
     let editsWeight: Bool
 }

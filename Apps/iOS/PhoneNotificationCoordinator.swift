@@ -293,8 +293,18 @@ final class PhoneNotificationCoordinator: ObservableObject {
             guard let settings else { return }
             // @Published emits before assigning its stored value. The fields
             // are already saved, so use the emitted version synchronously.
-            self?.inbox.connectionDidChange(.current(settings, version: version))
+            self?.connectionDidChange(.current(settings, version: version))
         }
+    }
+
+    /// The switches are the last account's, and nothing to save, until this
+    /// one's have been read.
+    func connectionDidChange(_ identity: PhoneOutcomeConnectionIdentity) {
+        inbox.connectionDidChange(identity)
+        preferences = .defaults
+        preferenceRevision = nil
+        preferenceMessage = nil
+        hasPreferenceConflict = false
     }
 
     func configure(
@@ -416,21 +426,27 @@ final class PhoneNotificationCoordinator: ObservableObject {
         )
     }
 
-    func loadPreferences() async {
+    /// Whether the switches are now this account's.
+    @discardableResult
+    func loadPreferences() async -> Bool {
         guard let client = clientProvider() else {
             preferenceMessage = WorkoutOutcomeClientError.readNotConfigured.localizedDescription
-            return
+            return false
         }
+        let connection = registrationIdentityProvider()
         isLoadingPreferences = true
         defer { isLoadingPreferences = false }
         do {
             let payload = try await client.notificationPreferences()
+            guard connection == registrationIdentityProvider() else { return false }
             preferences = payload.preferences
             preferenceRevision = payload.revision
             preferenceMessage = nil
             hasPreferenceConflict = false
+            return true
         } catch {
-            preferenceMessage = Self.message(for: error)
+            if connection == registrationIdentityProvider() { preferenceMessage = Self.message(for: error) }
+            return false
         }
     }
 
@@ -464,13 +480,16 @@ final class PhoneNotificationCoordinator: ObservableObject {
             preferenceMessage = "Load notification preferences before saving."
             return
         }
+        let connection = registrationIdentityProvider()
         isLoadingPreferences = true
         defer { isLoadingPreferences = false }
         do {
-            switch try await client.replaceNotificationPreferences(
+            let answer = try await client.replaceNotificationPreferences(
                 preferences,
                 expectedRevision: preferenceRevision
-            ) {
+            )
+            guard connection == registrationIdentityProvider() else { return }
+            switch answer {
             case .updated(let payload):
                 preferences = payload.preferences
                 self.preferenceRevision = payload.revision
@@ -484,7 +503,7 @@ final class PhoneNotificationCoordinator: ObservableObject {
                 hasPreferenceConflict = true
             }
         } catch {
-            preferenceMessage = Self.message(for: error)
+            if connection == registrationIdentityProvider() { preferenceMessage = Self.message(for: error) }
         }
     }
 

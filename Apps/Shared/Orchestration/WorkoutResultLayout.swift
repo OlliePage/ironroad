@@ -210,7 +210,8 @@ public struct ForgeSceneLayout: Equatable, Sendable {
     /// it loses.
     private static func above(_ panel: CGSize, _ skillCount: Int) -> Self {
         let room = panel.height * 0.52 - foot - fixedHeight
-        let skills = ForgeSkillGrid.make(count: skillCount, available: room - effortHeight)
+        // The scene gives way to three rows of words, and no further.
+        let skills = ForgeSkillGrid.make(count: skillCount, available: max(room - effortHeight, ForgeSkillGrid.threeRows))
         let shared = max(leastShared, effortHeight + skills.height)
         let wordsHeight = shared + foot + fixedHeight
         let sceneHeight = panel.height - wordsHeight
@@ -229,19 +230,25 @@ public struct ForgeSceneLayout: Equatable, Sendable {
 public struct ForgeSkillGrid: Equatable, Sendable {
     public let icon: CGFloat
     public let rows: Int
-    public static let columns = 3
+    public let columns: Int
     public static let rowGap: CGFloat = 18
     /// A skill's name and what it earned, without its picture.
     static let words: CGFloat = 46
+    static let threeRows = 3 * words + 2 * rowGap
 
     public var height: CGFloat {
         guard rows > 0 else { return 0 }
         return CGFloat(rows) * ((icon > 0 ? icon + 10 : 0) + Self.words) + CGFloat(rows - 1) * Self.rowGap
     }
 
+    /// Three to a row while they fit, with the largest pictures that do. Then
+    /// more to a row without them. In the shortest windows even those are too
+    /// tall, and scroll.
     public static func make(count: Int, available: CGFloat) -> Self {
-        let rows = (count + columns - 1) / columns
-        let sizes: [CGFloat] = [64, 48, 36]
-        return sizes.map { Self(icon: $0, rows: rows) }.first { $0.height <= available } ?? Self(icon: 0, rows: rows)
+        func grid(_ columns: Int, icon: CGFloat) -> Self {
+            Self(icon: icon, rows: (count + columns - 1) / columns, columns: columns)
+        }
+        let pictures = [64, 48, 36, 0].map { grid(3, icon: $0) }
+        return (pictures + [grid(4, icon: 0)]).first { $0.height <= available } ?? grid(5, icon: 0)
     }
 }

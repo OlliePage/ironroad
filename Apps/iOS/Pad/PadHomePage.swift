@@ -76,8 +76,7 @@ private struct HomeForecastPage: View {
     var body: some View {
         switch route {
         case .month: XPForecastMonthScreen(store: store, keptDay: $place.monthDay)
-        case .compare:
-            if let week = store.week { XPForecastCompareScreen(payload: week, calendar: store.calendar) }
+        case .compare: XPForecastCompare(store: store)
         case .session(let planID):
             if let session = store.session(planID: planID) { XPForecastSessionScreen(store: store, session: session, isHomes: true) }
         case .sets(let planID, let exerciseID):
@@ -188,12 +187,14 @@ struct PadHomePage: View {
             .environment(\.padHomeIsShort, isWide && !layout.isRoomy)
             .opacity(plan.isOpen ? 0 : 1)
             .allowsHitTesting(!plan.isOpen)
+            .padPageKeys(isOpen && !plan.isOpen) {
+                PadHomeKeys(home: home, place: place, work: work, size: layout.work, staysInWeek: layout.band != .narrow)
+            }
             if let forecast, let day = plan.openedOn {
                 PadPlanPage(store: forecast, initialDay: day) { plan.close() }
                     .frame(width: layout.size.width, height: layout.size.height)
             }
         }
-        .padPageKeys(isOpen && !plan.isOpen) { PadHomeKeys(home: home, place: place, plan: plan) }
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("phone.home.screen")
         .onAppear { home.syncForecast() }
@@ -202,7 +203,7 @@ struct PadHomePage: View {
         .onChange(of: energyStore.isKnown) { forecast?.energy = home.energyTier }
         .task(id: forecast?.connection?.scope) { await forecast?.readWeekIfNeeded() }
         .onChange(of: forecast?.nudgeDestination, initial: true) { place.follow(forecast, plan: plan) }
-        .onChange(of: isGone) { if isGone { place.close() } }
+        .onChange(of: isGone, initial: true) { if isGone { place.close() } }
     }
 
     // MARK: What is open
@@ -232,7 +233,8 @@ struct PadHomePage: View {
     /// The open session has been done or taken out of the plan, and the page
     /// that has it no longer says which it is.
     private var isGone: Bool {
-        guard let forecast, let planID = place.openPlanID, forecast.unread == nil, !forecast.isUpdating(planID: planID) else { return false }
+        guard let forecast, forecast.week != nil, forecast.unread == nil,
+              let planID = place.openPlanID, !forecast.isUpdating(planID: planID) else { return false }
         return !forecast.holds(planID: planID)
     }
 
@@ -375,16 +377,17 @@ struct PadHomePage: View {
     private func page(_ work: HomeWork, _ layout: PadHomeLayout, covers: Bool) -> some View {
         switch work {
         case .energy:
-            PadHomeEnergy(store: energyStore, home: home, knownAt: energyKnownAt, back: covers ? { place.back() } : nil, size: layout.work)
+            // Unconnected, it stands where the gate would, so Back is needed there too.
+            PadHomeEnergy(store: energyStore, home: home, knownAt: energyKnownAt,
+                          back: covers || !isConnected ? { place.back() } : nil, size: layout.work)
         case .month:
             if let forecast { PadHomeMonth(store: forecast, place: place, plan: plan, isCovering: covers, size: layout.work) }
         case .compare:
-            if let forecast, let week = forecast.week {
-                PadHomeCompare(payload: week, calendar: forecast.calendar, size: layout.work) { place.back() }
-            }
+            if let forecast { PadHomeCompare(store: forecast, size: layout.work) { place.back() } }
         case .session(let planID, let exerciseID):
             if let forecast, let session = forecast.session(planID: planID) {
-                PadHomeSession(store: forecast, place: place, session: session, exerciseID: exerciseID, size: layout.work)
+                PadHomeSession(store: forecast, place: place, session: session, exerciseID: exerciseID, size: layout.work,
+                               staysInWeek: layout.band != .narrow)
             }
         case .week, .workout: EmptyView()
         }
@@ -393,22 +396,28 @@ struct PadHomePage: View {
 
 /// The plan against a week of rest, beside Home.
 private struct PadHomeCompare: View {
-    let payload: XPForecastPayload
-    let calendar: XPForecastCalendar
+    let store: XPForecastPhoneStore
     let size: CGSize
     let back: () -> Void
 
     var body: some View {
-        let screen = XPForecastCompareScreen(payload: payload, calendar: calendar,
-                                             pane: CGSize(width: size.width, height: size.height - 56))
+        let screen = store.week.map {
+            XPForecastCompareScreen(payload: $0, calendar: store.calendar, pane: CGSize(width: size.width, height: size.height - 56))
+        }
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 PadHomeBack(action: back)
                 PadHomePageTitle(name: XPForecastCompareScreen.title)
                 Spacer(minLength: 4)
-                SectionLabel("By \(screen.endLabel)", colour: IronroadStyle.muted, size: PadPanes.Size.caption).lineLimit(1)
+                if let screen {
+                    SectionLabel("By \(screen.endLabel)", colour: IronroadStyle.muted, size: PadPanes.Size.caption).lineLimit(1)
+                }
             }
-            PadHomeFitted(scrolls: true) { _ in screen }
+            if let screen {
+                PadHomeFitted(scrolls: true) { _ in screen }
+            } else {
+                PadHomeUnread(load: store.weekLoad, what: "Reading your plan.") { Task { await store.refreshWeek() } }
+            }
         }
     }
 }
@@ -450,18 +459,22 @@ private struct PadHomeGate: View {
     }
 }
 
-/// Home's keys. The left and right arrows move the chosen day and with Command
-/// the week; T is today; in a session the up and down arrows change exercise.
+/// Home's keys, by what stands in the work area. In the week the left and
+/// right arrows move the chosen day and with Command the week, and T is today;
+/// in a session the up and down arrows change exercise.
 private struct PadHomeKeys: View {
     let home: PhoneHomeScreen
     let place: HomePlace
-    let plan: PlanPlace
+    let work: HomeWork
+    /// The work area's, and whether the week in it has room for a breakdown.
+    let size: CGSize
+    let staysInWeek: Bool
 
     var body: some View {
         ZStack {
-            if !place.path.isEmpty { key("Back", "[", .command) { place.back() } }
+            if !place.path.isEmpty { key("Back", "[", .command) { back() } }
             if let store = home.forecast {
-                switch place.path.last {
+                switch work {
                 case .month:
                     key("Day before", .leftArrow) { moveInMonth(-1, store) }
                     key("Day after", .rightArrow) { moveInMonth(1, store) }
@@ -471,16 +484,19 @@ private struct PadHomeKeys: View {
                     key("Month before", .leftArrow, .command) {
                         if store.monthOffset > 0 { Task { await store.showMonth(offset: store.monthOffset - 1) } }
                     }
-                case .sets:
-                    key("Exercise before", .upArrow) { moveExercise(-1, store) }
-                    key("Next exercise", .downArrow) { moveExercise(1, store) }
-                case .session, nil:
+                case .session(let planID, let chosen):
+                    if let session = store.session(planID: planID),
+                       let shown = PadHomeSession.shownExerciseID(chosen, of: session, at: place, in: size) {
+                        key("Exercise before", .upArrow) { moveExercise(-1, from: shown, in: session) }
+                        key("Next exercise", .downArrow) { moveExercise(1, from: shown, in: session) }
+                    }
+                case .week:
                     key("Day before", .leftArrow) { move(-1, store) }
                     key("Day after", .rightArrow) { move(1, store) }
                     key("Week before", .leftArrow, .command) { PadHomeWeek.turn(-1, store: store, place: place) }
                     key("Next week", .rightArrow, .command) { PadHomeWeek.turn(1, store: store, place: place) }
                     key("Today", "t", []) { PadHomeWeek.showToday(store: store, place: place) }
-                default: EmptyView()
+                case .compare, .energy, .workout: EmptyView()
                 }
             }
         }
@@ -488,6 +504,10 @@ private struct PadHomeKeys: View {
 
     private func key(_ words: String, _ key: KeyEquivalent, _ modifiers: EventModifiers = [], action: @escaping () -> Void) -> some View {
         Button(words, action: action).keyboardShortcut(key, modifiers: modifiers)
+    }
+
+    private func back() {
+        if case .session = work { PadHomeSession.leave(place, size: size, staysInWeek: staysInWeek) } else { place.back() }
     }
 
     private func move(_ days: Int, _ store: XPForecastPhoneStore) {
@@ -500,15 +520,18 @@ private struct PadHomeKeys: View {
 
     private func moveInMonth(_ days: Int, _ store: XPForecastPhoneStore) {
         let cells = store.monthModel.cells.filter(\.inMonth)
-        guard let now = cells.firstIndex(where: { $0.day.start == place.monthDay }) ?? cells.firstIndex(where: \.isToday) ?? cells.indices.first,
-              cells.indices.contains(now + days), cells[now + days].canBeChosen else { return }
-        place.monthDay = cells[now + days].day.start
+        guard let now = cells.firstIndex(where: { $0.day.start == place.monthDay }) ?? cells.firstIndex(where: \.isToday) ?? cells.indices.first
+        else { return }
+        // Past days with nothing done in them are stepped over.
+        var next = now + days
+        while cells.indices.contains(next), !cells[next].canBeChosen { next += days }
+        if cells.indices.contains(next) { place.monthDay = cells[next].day.start }
     }
 
-    private func moveExercise(_ steps: Int, _ store: XPForecastPhoneStore) {
-        guard case .sets(let planID, let exerciseID) = place.path.last, let exercises = store.session(planID: planID)?.exercises,
-              let now = exercises.firstIndex(where: { $0.exerciseID == exerciseID }), exercises.indices.contains(now + steps) else { return }
-        place.choose(exerciseID: exercises[now + steps].exerciseID, planID: planID)
+    private func moveExercise(_ steps: Int, from shown: String, in session: XPForecastSessionPayload) {
+        let exercises = session.exercises
+        guard let now = exercises.firstIndex(where: { $0.exerciseID == shown }), exercises.indices.contains(now + steps) else { return }
+        place.choose(exerciseID: exercises[now + steps].exerciseID, planID: session.planID)
     }
 }
 

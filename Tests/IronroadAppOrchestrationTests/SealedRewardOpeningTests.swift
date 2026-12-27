@@ -144,6 +144,34 @@ struct SealedRewardOpeningTests {
         #expect(screen.events == [.request("w1"), .opened, .itemLog])
     }
 
+    @Test("A window that changes its layout while the chest opens still celebrates; one that puts it away does not",
+          arguments: [true, false])
+    func layoutChangesWhileItOpens(anotherPanelTakesIt: Bool) async throws {
+        let screen = try Screen(.clue), first = UUID(), second = UUID()
+        screen.chest.shown(in: first)
+        // Both wait their turn: the first panel's going is looked at before the answer comes.
+        let hiding = screen.chest.hidden(in: first)
+        let opening = try #require(screen.tap(), "The first tap must send the request.")
+        if anotherPanelTakesIt { screen.chest.shown(in: second) }
+        await hiding.value
+        #expect(screen.chest.isOnShow == anotherPanelTakesIt)
+        await opening.value
+        #expect(screen.chest.reveal.state == .opened(lamp))
+        #expect(screen.events.contains(.celebrate(.medium)) == anotherPanelTakesIt)
+    }
+
+    @Test("A drop opened with nobody looking is unseen until somebody does", arguments: [true, false])
+    func unseen(isWatched: Bool) async throws {
+        let screen = try Screen(.loot)
+        screen.isOnScreen = isWatched
+        let opening = try #require(screen.tap(), "The first tap must send the request.")
+        #expect(!screen.chest.isUnseen, "There is nothing to look into yet.")
+        await opening.value
+        #expect(screen.chest.isUnseen == !isWatched)
+        screen.chest.seen()
+        #expect(!screen.chest.isUnseen)
+    }
+
     @Test("The screen hears of the answer the moment it can be shown, opened or refused, and never of another account's",
           arguments: [true, false], [true, false])
     func theAnswerIsAnnounced(succeeds: Bool, sameAccount: Bool) async throws {

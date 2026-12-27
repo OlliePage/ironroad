@@ -32,7 +32,7 @@ struct PadSettingsBodyWeight: View {
             .onChange(of: store.connectionIdentity) { entry.reset() }
             // The page stays open here after a reading is taken, so the next
             // one starts from an empty box and the time it then is.
-            .onChange(of: store.lastConfirmedReading) { _, confirmed in if confirmed != nil { entry.reset() } }
+            .onChange(of: store.lastConfirmedReading, initial: true) { _, confirmed in entry.wasConfirmed(confirmed?.readingID) }
             .onDisappear { entry.padDidClose() }
     }
 
@@ -236,7 +236,9 @@ struct PadSettingsBodyWeight: View {
         let submission = store.submissionIdentity
         let measuredAt = entry.measuredAt(now: Date())
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        Task { await store.save(kilograms: kilograms, measuredAt: measuredAt, submission: submission) }
+        let id = BodyMassReadings.newReadingID()
+        entry.sentReadingID = id
+        Task { await store.save(kilograms: kilograms, measuredAt: measuredAt, submission: submission, readingID: id) }
     }
 
     // MARK: What became of it

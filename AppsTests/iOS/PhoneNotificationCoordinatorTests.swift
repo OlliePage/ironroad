@@ -987,6 +987,36 @@ struct PhoneNotificationCoordinatorTests {
         #expect(!coordinator.preferences.levelUps)
     }
 
+    @Test("One account's switches are never shown or saved as another's")
+    func preferencesOfTheLastAccount() async throws {
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let coordinator = makeCoordinator(center: PhoneNotificationCenterFake(state: .authorized),
+                                          application: PhoneRemoteApplicationFake())
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+        #expect(await coordinator.loadPreferences())
+        coordinator.set(.levelUps, enabled: false)
+        coordinator.connectionDidChange(.init(scope: "account-b", configurationVersion: 2))
+        #expect(coordinator.preferences == .defaults)
+        #expect(coordinator.preferenceRevision == nil)
+        await coordinator.savePreferences()
+        #expect(coordinator.preferenceMessage == "Load notification preferences before saving.")
+    }
+
+    @Test("Switches that arrive after the connection changed are not taken for the new account's")
+    func preferencesThatArriveLate() async throws {
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let coordinator = makeCoordinator(center: PhoneNotificationCenterFake(state: .authorized),
+                                          application: PhoneRemoteApplicationFake())
+        var version = 0
+        // Asked once for the request and once at its answer, a change apart.
+        coordinator.configure(clientProvider: { api }, retryImmediately: false, identityProvider: {
+            version += 1
+            return .init(readScope: "account", configurationVersion: version)
+        })
+        #expect(await coordinator.loadPreferences() == false)
+        #expect(coordinator.preferenceRevision == nil)
+    }
+
     private func makeCoordinator(
         center: PhoneNotificationCenterFake,
         application: PhoneRemoteApplicationFake

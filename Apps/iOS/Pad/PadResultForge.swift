@@ -90,7 +90,7 @@ extension PhoneKineticsForgeView {
             }
             .frame(height: ForgeSceneLayout.headlineHeight, alignment: .top)
             ZStack(alignment: .top) {
-                padEffort(motion, grid: layout.skills)
+                padEffort(motion, grid: layout.skills, room: layout.sharedHeight - ForgeSceneLayout.effortHeight)
                     .opacity(1 - motion.effortFade)
                     .offset(y: motion.effortFade * 30)
                 padForged
@@ -107,26 +107,34 @@ extension PhoneKineticsForgeView {
         .multilineTextAlignment(.center)
     }
 
-    private func padEffort(_ motion: ForgeMotion, grid: ForgeSkillGrid) -> some View {
-        VStack(spacing: 0) {
+    private func padEffort(_ motion: ForgeMotion, grid: ForgeSkillGrid, room: CGFloat) -> some View {
+        let fits = grid.height <= room
+        return VStack(spacing: 0) {
             VStack(spacing: 10) {
                 IronroadStyle.numberText(XPFormat.whole(totalXP * motion.countUp), size: 64)
                     .foregroundStyle(IronroadStyle.figure)
                 Text("workout XP earned").font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.cream)
             }
             .frame(height: ForgeSceneLayout.effortHeight, alignment: .top)
-            // Fewer than a row stand in the middle, as wide apart as a full one.
-            PadCentredRows(items: awards, columns: ForgeSkillGrid.columns, spacing: ForgeSkillGrid.rowGap) { index, award in
-                VStack(spacing: 6) {
-                    if grid.icon > 0 {
-                        SkillIcon(skill: award.skill).frame(width: grid.icon, height: grid.icon).padding(.bottom, 4)
+            ScrollView {
+                // Fewer than a row stand in the middle, as wide apart as a full one.
+                PadCentredRows(items: awards, columns: grid.columns, spacing: ForgeSkillGrid.rowGap) { index, award in
+                    VStack(spacing: 6) {
+                        if grid.icon > 0 {
+                            SkillIcon(skill: award.skill).frame(width: grid.icon, height: grid.icon).padding(.bottom, 4)
+                        }
+                        Text(award.skill.displayName).font(IronroadStyle.gameFont(size: 17))
+                            .foregroundStyle(IronroadStyle.muted).lineLimit(1).minimumScaleFactor(0.7)
+                        IronroadStyle.numberText("+\(XPFormat.whole(award.xpAwarded * motion.skillCountUp(index)))", size: 22)
+                            .foregroundStyle(IronroadStyle.figure).lineLimit(1).minimumScaleFactor(0.7)
                     }
-                    Text(award.skill.displayName).font(IronroadStyle.gameFont(size: 17))
-                        .foregroundStyle(IronroadStyle.muted).lineLimit(1).minimumScaleFactor(0.7)
-                    IronroadStyle.numberText("+\(XPFormat.whole(award.xpAwarded * motion.skillCountUp(index)))", size: 22)
-                        .foregroundStyle(IronroadStyle.figure).lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, 3)
                 }
+                .frame(height: grid.height)
             }
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled(fits)
+            .allowsHitTesting(!fits)
         }
     }
 

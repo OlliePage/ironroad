@@ -31,6 +31,11 @@ final class SettingsPlace {
         return form
     }
 
+    /// Folded away. An iPad keeps the page for next time, with anything half
+    /// typed on it, but nobody should come back to the keys in plain sight or
+    /// to a world that was only looked at.
+    func wasFoldedAway() { held?.form.putAway() }
+
     /// The next showing starts clean on iPad too: a full setup code was
     /// accepted, and the player has gone Home with it.
     func startAfresh() { held = nil }
@@ -55,7 +60,7 @@ final class SettingsPlace {
 final class SettingsForm {
     /// The page the player chose. Nil until then: an iPad shows a page of its
     /// own choosing meanwhile, and a narrowed window shows the list.
-    var chosen: SettingsPage?
+    var chosen: SettingsPage? { didSet { if oldValue == .bodyWeight, chosen != .bodyWeight { weight.dropUnusedPick() } } }
 
     var serverURLString = ""
     var readKey = ""
@@ -82,6 +87,8 @@ final class SettingsForm {
         let canWrite: Bool
     }
     var pendingReplacement: PendingReplacement?
+    /// The connection whose alert switches this showing of Settings has read.
+    @ObservationIgnored var alertsRead: Int?
 
     let weight: WeightEntry
     let cardio: HeartRateEntry
@@ -140,18 +147,35 @@ final class SettingsForm {
         notificationWriteKey = fields.notificationWriteKey
     }
 
+    private var differsFromSaved: Bool {
+        (serverURLString, readKey, appWriteKey, notificationWriteKey)
+            != (settings.serverURLString, settings.readKey, settings.appWriteKey, settings.notificationWriteKey)
+    }
+
+    fileprivate func putAway() {
+        showsDeveloperSettings = false
+        showsIndividualKeys = false
+        alertsRead = nil
+        forgetAnswer()
+        weight.dropUnusedPick()
+        if differsFromSaved { readSavedConnection() }
+    }
+
+    /// What the last code did, and the question it left, are of that moment only.
+    private func forgetAnswer() {
+        setupCodeMessage = nil
+        setupCodeFailed = false
+        pendingReplacement = nil
+    }
+
     func forgetAccount() {
         weight.reset()
         cardio.reset()
         // A code or a save on this page has already put the new connection in the fields.
-        guard (serverURLString, readKey, appWriteKey, notificationWriteKey)
-            != (settings.serverURLString, settings.readKey, settings.appWriteKey, settings.notificationWriteKey)
-        else { return }
+        guard differsFromSaved else { return }
         // Changed from somewhere else, so a code typed here was for the old one.
         setupCode = ""
-        setupCodeMessage = nil
-        setupCodeFailed = false
-        pendingReplacement = nil
+        forgetAnswer()
         readSavedConnection()
     }
 
@@ -190,7 +214,7 @@ final class SettingsForm {
         fill(from: world)
     }
 
-    enum Answer { case connected(canWrite: Bool), refused, asksToReplace }
+    enum Answer: Equatable { case connected(canWrite: Bool), refused, asksToReplace }
 
     /// One paste connects: the code is decoded and saved at once, through
     /// the same save and remember calls as "Save connection". The fields and
@@ -242,6 +266,7 @@ final class SettingsForm {
         settings.remember(ServerWorldCredentials(urlString: serverURLString,
             readKey: readKey, appWriteKey: appWriteKey,
             notificationWriteKey: notificationWriteKey), for: selectedWorld)
+        forgetAnswer()
         return true
     }
 
@@ -279,6 +304,9 @@ final class WeightEntry {
     /// The first of the month the calendar shows, or nil for the measurement's own.
     var month: Date?
     var showsMonth = false
+    /// The reading last sent from here. Its weight stays in the box until it is
+    /// confirmed, which can be while another page is in front.
+    var sentReadingID: String?
 
     var phoneMeasuredAt: Date {
         get { pickedAt ?? openedAt }
@@ -292,8 +320,17 @@ final class WeightEntry {
     /// become an iPhone's. That page starts from this moment.
     func padDidClose() { openedAt = Date() }
 
+    /// A time picked for a weight that was never typed is not the next one's.
+    func dropUnusedPick() { if kilogramsText.isEmpty { reset() } }
+
+    /// Empties the box for the next reading once its own has been taken.
+    func wasConfirmed(_ readingID: String?) {
+        if let readingID, readingID == sentReadingID { reset() }
+    }
+
     func reset() {
         kilogramsText = ""
+        sentReadingID = nil
         pickedAt = nil
         openedAt = Date()
         month = nil

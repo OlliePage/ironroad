@@ -12,6 +12,7 @@ struct XPForecastPlanScreen: View {
     @Environment(\.dismiss) private var dismiss
 
     private var plan: PlanPlace { place.plan }
+    @Environment(\.pageIsInFront) private var isInFront
 
     /// What is open on this page, from the place it shares with the iPad's.
     private func opened<Value>(_ value: ReferenceWritableKeyPath<PlanPlace, Value?>) -> Binding<Value?> {
@@ -48,7 +49,7 @@ struct XPForecastPlanScreen: View {
             hasOpened = true
             if isNew { await store.showPlan(on: initialDay) }
         }
-        .modifier(XPForecastPickerSheet(store: store, plan: plan, pickerDay: opened(\.pickerDay)))
+        .modifier(XPForecastPickerSheet(store: store, plan: plan, pickerDay: opened(\.pickerDay).waiting(unless: isInFront)))
         .xpForecastReveal(store: store, plan: plan, isReady: hasOpened) { dismiss() }
         .navigationDestination(item: opened(\.dayPage)) { page in
             XPForecastPlanDayPage(store: store, page: page)
@@ -194,14 +195,31 @@ struct XPForecastPlanDayPage: View {
     var body: some View {
         switch page {
         case .session(let planID):
-            if let session = store.week?.sessions.first(where: { $0.planID == planID }) {
+            // As last read, while its week is being read again.
+            if let session = store.week?.sessions.first(where: { $0.planID == planID }) ?? store.session(planID: planID) {
                 XPForecastSessionScreen(store: store, session: session)
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
             }
         case .compare:
-            if let week = store.week {
-                XPForecastCompareScreen(payload: week, calendar: store.calendar)
-                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+            XPForecastCompare(store: store).phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+        }
+    }
+}
+
+/// The plan against a week of rest, or why that week is not on hand.
+struct XPForecastCompare: View {
+    let store: XPForecastPhoneStore
+
+    var body: some View {
+        if let week = store.week {
+            XPForecastCompareScreen(payload: week, calendar: store.calendar)
+        } else {
+            XPForecastScreen(title: XPForecastCompareScreen.title, identifier: "phone.forecast.compare") {
+                if let message = store.weekLoad.failureMessage {
+                    XPForecastStateView(title: "FORECAST UNAVAILABLE", message: message, retry: { Task { await store.refreshWeek() } })
+                } else {
+                    XPForecastStateView(title: "WORKING IT OUT...", message: "Reading your week.", showsProgress: true)
+                }
             }
         }
     }

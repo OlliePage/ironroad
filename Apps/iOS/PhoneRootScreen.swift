@@ -387,6 +387,7 @@ struct PhoneRootScreen: View {
                             if $0 == .settings {
                                 settingsOpensConnection = false
                                 settingsPresentationID = UUID()
+                                place.settings.wasFoldedAway()
                             }
                         },
                         accessory: { titleAccessory(for: $0) }
@@ -545,6 +546,10 @@ struct PhoneRootScreen: View {
         }
         .onChange(of: shell.openDestination) { old, destination in
             if destination != .skills { widgetDefersRandomEvent = false }
+            // A page is only kept, so a field on the last one would hold on to the keyboard.
+            if shellLayout.style == .pad {
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
             // The strip under the bag drops its last result on leaving; a refused mix's is kept here.
             if old.map({ page(for: $0, in: shellLayout) }) == .inventory,
                destination.map({ page(for: $0, in: shellLayout) }) != .inventory { bagStore.forgetMixRefusal() }
@@ -674,6 +679,11 @@ struct PhoneRootScreen: View {
             await forecastNudgeRouter.open { nudge in
                 guard XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled else { return }
                 openDestination(.home)
+                // An iPad keeps what an earlier one opened over the week.
+                if UIDevice.current.userInterfaceIdiom == .pad {
+                    place.plan.close()
+                    place.home.close()
+                }
                 await xpForecast.open(nudge)
             }
         }
@@ -1118,6 +1128,7 @@ struct PhoneRootScreen: View {
         place.refreshRequests += 1
         guard runsLiveRefreshes else { return }
         Task {
+            await decayPause.refresh()
             await workoutCoordinator.refresh()
             await xpForecast.refreshShown()
         }
@@ -1183,6 +1194,9 @@ struct PhoneRootScreen: View {
         let destination: ShellDestination
         switch outcome.presentation.actionIdentifier {
         case .viewWorkout:
+            // The iPhone's Log opens at its list. An iPad's has a workout beside the list: this one.
+            if shellLayout.style == .pad, let id = outcome.workoutOutcome?.workoutID,
+               workoutHistory.workouts.contains(where: { $0.id == id }) { place.log.arrive(at: id) }
             destination = .adventureLog
         case .viewLevels, .viewSkill:
             destination = .skills
@@ -1225,8 +1239,8 @@ struct PhoneRootScreen: View {
 
     /// Whether a key is for the page, and not for something lying over it.
     private var pageTakesKeys: Bool {
-        fitnessGuideSource == nil && !outcomeInbox.isShowingInbox && outcomeInbox.presentedDetail == nil
-            && !presentsRandomEvent && !diaryCelebration.isPresenting
+        !firstRunHidesGame && fitnessGuideSource == nil && !outcomeInbox.isShowingInbox
+            && outcomeInbox.presentedDetail == nil && !presentsRandomEvent && !diaryCelebration.isPresenting
     }
 
     @ViewBuilder
@@ -1252,6 +1266,7 @@ struct PhoneRootScreen: View {
             }
             .containerBackground(.clear, for: .navigation)
             .environment(\.pageTakesKeys, pageTakesKeys)
+            .environment(\.pageIsInFront, UIDevice.current.userInterfaceIdiom != .pad || displayed == destination)
             .opacity(displayed == destination ? 1 : 0)
             .animation(nil, value: displayed)
             .allowsHitTesting(open == destination)
@@ -1331,8 +1346,7 @@ struct PhoneRootScreen: View {
                 ),
                 place: place.home, plan: place.plan, isOpen: shell.openDestination == .home,
                 openLog: { id in
-                    place.log.tab = .workouts
-                    place.log.open(.workout(id))
+                    place.log.arrive(at: id)
                     openDestination(.adventureLog)
                 }
             )

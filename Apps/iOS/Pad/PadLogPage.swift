@@ -123,20 +123,23 @@ struct PadLogPage: View {
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
             .environment(\.logLook, look(layout))
+            .padPageKeys(isActive && !isSearching) { shortcuts(layout) }
         }
         .environment(place)
         .id(settings.configurationVersion)
         .preferredColorScheme(.dark)
         .tint(IronroadStyle.figure)
-        .padPageKeys(isActive && !isSearching) { shortcuts }
-        .padRefreshes(isActive) {
-            let lifts = place.lifts(settings: settings)
-            if lifts.hasLoadedOnce { await lifts.refresh() }
-        }
+        .padRefreshes(isActive) { await refreshBesideTheList() }
         .modifier(LogUpkeep(place: place, viewModel: viewModel, isActive: isActive, showDrop: showDrop))
         .onChange(of: viewModel.workouts.map(\.id), initial: true) { _, _ in
             place.settle(on: viewModel.workouts)
         }
+        // Another key for the same account clears the choice and keeps the list.
+        .onChange(of: place.selection.workoutID == nil) { _, isEmpty in
+            if isEmpty { place.settle(on: viewModel.workouts) }
+        }
+        // The keyboard would stay over the lift that was found.
+        .onChange(of: place.lift?.key) { isSearching = false }
         // A drop opened from the iPhone's list, or one whose answer came back
         // after the player had moved on, is shown beside its own workout.
         .onChange(of: place.drop?.chest.reveal.dropID, initial: true) { _, dropID in
@@ -226,13 +229,18 @@ struct PadLogPage: View {
     }
 
     private func showDrop(_ dropID: String) {
-        guard let drop = viewModel.sealedReward(for: dropID, opened: dropOpened) else { return }
+        guard let drop = viewModel.sealedReward(for: dropID, opened: dropOpened) else {
+            // The drop has gone, so a shut chest of its own could never be opened.
+            if place.drop?.chest.reveal.dropID == dropID { place.drop = nil }
+            return
+        }
         place.open(drop, over: viewModel.drops.row(of: dropID))
     }
 
     private func delete(_ id: String) {
         Task {
             guard await viewModel.removeWorkout(id: id) else { return }
+            if let chest = place.drop?.chest.reveal, chest.isShut, viewModel.drops.row(of: chest.dropID) == id { place.drop = nil }
             outcomeInbox?.workoutWasDeleted(id)
             await removed()
         }
@@ -240,48 +248,60 @@ struct PadLogPage: View {
 
     private func refreshAll() async {
         await refresh()
+        await refreshBesideTheList()
+    }
+
+    /// The lifts, and whatever stands open beside its row.
+    private func refreshBesideTheList() async {
         let lifts = place.lifts(settings: settings)
         if lifts.hasLoadedOnce { await lifts.refresh() }
+        await place.refreshOpen()
     }
 
     // MARK: - Keys
 
     @ViewBuilder
-    private var shortcuts: some View {
-        Button("") { step(-1) }.keyboardShortcut(.upArrow, modifiers: [])
-        Button("") { step(1) }.keyboardShortcut(.downArrow, modifiers: [])
-        if place.tab == .lifts { Button("Search lifts") { isSearching = true }.keyboardShortcut("f", modifiers: .command) }
+    private func shortcuts(_ layout: LogPageLayout) -> some View {
+        // With one column the list stands alone until a row is opened.
+        let isAlone = layout.columns == .one
+        Button("") { step(-1, isAlone: isAlone) }.keyboardShortcut(.upArrow, modifiers: [])
+        Button("") { step(1, isAlone: isAlone) }.keyboardShortcut(.downArrow, modifiers: [])
+        if place.tab == .lifts {
+            Button("Search lifts") {
+                // The field is in the list, which an open lift covers there.
+                if isAlone { place.closeLift() }
+                isSearching = true
+            }
+            .keyboardShortcut("f", modifiers: .command)
+        }
         Button("") { escape() }.keyboardShortcut(.escape, modifiers: [])
     }
 
-    private func step(_ rows: Int) {
+    private func step(_ steps: Int, isAlone: Bool) {
         switch place.tab {
         case .workouts:
-            guard let id = place.selection.neighbour(rows, in: viewModel.workouts.map(\.id)) else { return }
-            place.open(.workout(id))
+            let ids = viewModel.workouts.map(\.id)
+            let open = isAlone && !place.selection.isOpened ? nil : place.selection.workoutID
+            if let row = LogArrowKeys.row(steps, from: open, in: ids) { place.open(.workout(ids[row])) }
         case .lifts:
-            let model = place.lifts(settings: settings)
-            let shown = LogLiftsPresentation.rows(LogLiftsPresentation.merge(model.payloads), query: place.liftQuery,
-                                                  diaries: diaries.book).map(\.lift)
-            let key = (place.lift ?? shown.first)?.key
-            let next = shown.firstIndex { $0.key == key }.map { $0 + rows } ?? 0
-            if shown.indices.contains(next) { place.openLift(shown[next]) }
+            let all = LogLiftsPresentation.merge(place.lifts(settings: settings).payloads)
+            func lifts(_ query: String) -> [LiftRecordPayload] {
+                LogLiftsPresentation.rows(all, query: query, diaries: diaries.book).map(\.lift)
+            }
+            let shown = lifts(place.liftQuery)
+            // Until one is opened the most-done lift of all stands in the pane, whatever the search leaves.
+            let open = isAlone && !place.isLiftOpened ? nil : (place.lift ?? lifts("").first)?.key
+            if let row = LogArrowKeys.row(steps, from: open, in: shown.map(\.key)) { place.openLift(shown[row]) }
         case .collections: break
         }
     }
 
-    private func refreshShown() async {
-        if place.tab == .collections {
-            async let petRefresh: Void = pets.refresh()
-            async let itemRefresh: Void = itemLog.refresh()
-            _ = await (petRefresh, itemRefresh)
-        } else {
-            await refreshAll()
-        }
-    }
-
     private func escape() {
-        if place.collectionDetail != nil { place.collectionDetail = nil } else if place.tab == .workouts { place.drop = nil }
+        switch place.tab {
+        case .workouts: place.drop = nil
+        case .collections: place.collectionDetail = nil
+        case .lifts: break
+        }
     }
 }
 
@@ -340,9 +360,10 @@ private struct PadLogWorkoutList: View {
             .refreshable { await refresh() }
             .mask(PhonePanelViewportFade())
             .onAppear { if let id = place.selection.workoutID, place.selection.isOpened { list.scrollTo(id) } }
-            // An arrow key can choose one that is out of sight.
+            // An arrow key can choose one that is out of sight. Back opens none,
+            // and leaves the list where it was.
             .onChange(of: place.selection.workoutID) { _, id in
-                if let id { withAnimation(.easeOut(duration: 0.15)) { list.scrollTo(id) } }
+                if let id, place.selection.isOpened { withAnimation(.easeOut(duration: 0.15)) { list.scrollTo(id) } }
             }
         }
         .containerIdentifier("pad.log.list")
