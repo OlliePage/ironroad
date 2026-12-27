@@ -222,6 +222,9 @@ This revises decision 25, under which live cardio on the Watch has no haptics.
 
 ## iPad
 
+While lifting, the exercises are on the left with Swap and Finish beneath them, and the set table is on the
+right with the current set given the most room.
+
 Exercise list on the left, the same table and an eight-cell ladder on the right. Rest is a sunrise:
 the road starts dark and full daylight means lift, so it reads across a gym without the number.
 What waits on the road follows the same rule as the iPhone. The −15 and +15 buttons are large (**Ollie**).
