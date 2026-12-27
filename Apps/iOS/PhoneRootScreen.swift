@@ -1232,6 +1232,7 @@ struct PhoneRootScreen: View {
     private func titleAccessory(for destination: ShellDestination) -> some View {
         switch destination {
         case .quests: PadChallengesSwitch(presentation: $challengesPresentation)
+        case .adventureLog: PadLogTitleSwitch(place: place.log)
         default: EmptyView()
         }
     }
@@ -1361,11 +1362,10 @@ struct PhoneRootScreen: View {
                 .id("\(settings.configurationVersion):\(skillsPresentationID)")
             }
         case .adventureLog:
-            PhoneAdventureLogScreen(
+            AdventureLogPage(
                 settings: settings,
+                place: place.log,
                 xpFinalizationRevision: workoutProgressRevision,
-                unseenOutcomeCount: 0,
-                openOutcomeInbox: { outcomeInbox.openInbox() },
                 viewModel: workoutHistory,
                 refresh: { await workoutCoordinator.refresh() },
                 removed: {
@@ -1377,6 +1377,7 @@ struct PhoneRootScreen: View {
                 // The log's drop and the bag's clue casket are two doors onto
                 // one bundle, so both must learn it has been opened.
                 dropOpened: { await bagStore.refresh(); await clueScrolls.refresh() },
+                openOutcomeInbox: { outcomeInbox.openInbox() },
                 outcomeInbox: outcomeInbox,
                 detailRequest: activityDetailRequest,
                 activityAnswerRequest: activityAnswerRequest,

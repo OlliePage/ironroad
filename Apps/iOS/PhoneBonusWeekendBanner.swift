@@ -85,13 +85,15 @@ private struct BonusWeekendPennant: Shape {
 /// One reason a session paid more XP than its own: a bonus weekend or a comeback.
 struct PhoneBonusWeekendReceiptLine: View {
     let bonus: SessionBonus
-    var nameSize: CGFloat = 11
+    /// Set where the page has a size of its own.
+    var nameSize: CGFloat?
+    @Environment(\.logLook) private var look
 
     var body: some View {
         HStack {
-            Text(bonus.name.uppercased()).font(IronroadStyle.font(.label, size: nameSize)).lineLimit(1)
+            Text(bonus.name.uppercased()).font(IronroadStyle.font(.label, size: nameSize ?? look.size(11, 15))).lineLimit(1)
             Spacer()
-            Text(bonus.figure).font(IronroadStyle.gameFont(size: 17))
+            Text(bonus.figure).font(IronroadStyle.gameFont(size: look.size(17, 18)))
         }
         .foregroundStyle(IronroadStyle.header)
         .padding(10)

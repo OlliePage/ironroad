@@ -44,9 +44,10 @@ struct PhoneNewBestSentence: View {
     let text: String
     var image: Image?
     var size: CGFloat = 14
+    var rosette: CGFloat = 24
     var body: some View {
         HStack(spacing: 5) {
-            PhoneNewBestRosette(image: image)
+            PhoneNewBestRosette(image: image, size: rosette)
             IronroadStyle.numberText(text, size: size)
                 .foregroundStyle(IronroadStyle.cream)
                 .fixedSize(horizontal: false, vertical: true)
@@ -71,7 +72,7 @@ struct PhoneWorkoutNewBests: View {
             PhoneLogSectionTitle(title: LiftRecordCopy.newBestHeading(bests.count),
                                  detail: isCompact ? LiftRecordCopy.newBestMeasure : LiftRecordCopy.newBestHint)
             ForEach(bests) { item in
-                NavigationLink {
+                PhoneLogLink(route: .exercise(workout: detail.id, item.exercise.index, under: nil), bestSet: item.set.index) {
                     PhoneExerciseDetailScreen(
                         exercise: item.exercise,
                         activityReceipt: receipts[item.exercise.index],
@@ -83,7 +84,6 @@ struct PhoneWorkoutNewBests: View {
                     PhoneNewBestCard(item: item, opensExercise: true, isCompact: isCompact)
                 }
                 .buttonStyle(.plain)
-                .phoneLinkIndicatorHidden()
                 .accessibilityIdentifier("phone.workout.new-best.\(item.exercise.index)")
             }
         }
@@ -96,6 +96,7 @@ struct PhoneNewBestCard: View {
     let item: PresentableNewBest
     var opensExercise = false
     var isCompact = false
+    @Environment(\.logLook) private var look
 
     private var beforeAndAfter: String {
         LiftRecordCopy.newBestEstimate(
@@ -121,12 +122,12 @@ struct PhoneNewBestCard: View {
                     .foregroundStyle(IronroadStyle.figure)
                     .lineLimit(1)
                     .fixedSize()
-                    if opensExercise { PhoneLinkChevron().foregroundStyle(IronroadStyle.header) }
+                    if opensExercise { PhoneLinkChevron().foregroundStyle(look.isPad ? IronroadStyle.cream : IronroadStyle.header) }
                 }
                 if !isCompact {
-                    IronroadStyle.numberText(PhoneLogFormat.primaryMetric(item.set), size: 15)
+                    IronroadStyle.numberText(PhoneLogFormat.primaryMetric(item.set), size: look.size(15, 16))
                         .foregroundStyle(IronroadStyle.muted)
-                    IronroadStyle.numberText(beforeAndAfter, size: 14)
+                    IronroadStyle.numberText(beforeAndAfter, size: look.size(14, 15))
                         .foregroundStyle(IronroadStyle.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }

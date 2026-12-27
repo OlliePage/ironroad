@@ -47,9 +47,10 @@ extension View {
     /// out of sight, which SwiftUI does not report as a disappearance.
     func sealedRewardDetail(_ detail: Binding<PhoneSealedRewardDetail?>, identifier: String,
                             isActive: Bool = true, settings: ConnectionSettings,
-                            itemLog: PhoneItemLogStore?) -> some View {
+                            itemLog: PhoneItemLogStore?,
+                            unseen: Binding<[PhoneSealedRewardDetail]>? = nil) -> some View {
         modifier(PhoneSealedRewardPanel(detail: detail, identifier: identifier, isActive: isActive,
-                                        settings: settings, itemLog: itemLog))
+                                        settings: settings, itemLog: itemLog, keptUnseen: unseen))
     }
 }
 
@@ -63,8 +64,16 @@ private struct PhoneSealedRewardPanel: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.shellLayout) private var layout
     @State private var isVisible = false
-    /// Chests opened while another was on show, to be shown in turn.
-    @State private var unseen: [PhoneSealedRewardDetail] = []
+    /// Chests opened while another was on show, to be shown in turn. Kept by
+    /// the caller where its page can be laid out afresh while one is opening.
+    let keptUnseen: Binding<[PhoneSealedRewardDetail]>?
+    @State private var ownUnseen: [PhoneSealedRewardDetail] = []
+    private var unseen: [PhoneSealedRewardDetail] {
+        get { keptUnseen?.wrappedValue ?? ownUnseen }
+        nonmutating set {
+            if let keptUnseen { keptUnseen.wrappedValue = newValue } else { ownUnseen = newValue }
+        }
+    }
 
     func body(content: Content) -> some View {
         content
