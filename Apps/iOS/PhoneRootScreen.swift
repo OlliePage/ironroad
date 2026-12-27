@@ -787,7 +787,6 @@ struct PhoneRootScreen: View {
             if Self.previewsWorld { await journey.refresh() }
         }
         .onAppear {
-            outcomeInbox.isOnScreen = { UIApplication.shared.applicationState != .background }
             outcomeInbox.configureSmallXP(credentialsProvider: { [weak settings] in
                 guard let settings else { return nil }
                 return .current(settings)

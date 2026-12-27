@@ -143,6 +143,15 @@ struct PhoneVisitorsOnTwoDevicesTests {
         #expect(await server.switched == [true])
     }
 
+    @Test func heIsAskedForAgainWhenAnotherDeviceSendsHimAwayTwice() async throws {
+        let server = VisitorServer(enabled: false, clock: clock); await server.set(active: visit(1))
+        let phone = try await Device(server, cardioOn: true); defer { phone.close() }
+        await phone.refresh()
+        _ = try await server.register(false)
+        await phone.refresh()
+        #expect(await server.switched == [true, false, true] && phone.store.currentEvent?.id == 1)
+    }
+
     @Test func turningCardioOffHereSendsHimAwayOnceAcrossRelaunches() async throws {
         let server = VisitorServer(clock: clock)
         let phone = try await Device(server, cardioOn: true); defer { phone.close() }
@@ -243,6 +252,12 @@ struct PhoneVisitorsOnTwoDevicesTests {
         #expect(await phone.store.setPresentationStage("finished"))
         await phone.refresh(3)
         #expect(await seen(server, count: 1) == ["1:true"])
+        // Updated while this app stayed in memory: told when it is next opened.
+        await server.answerSeen(with: nil)
+        phone.store.setActive(false)
+        phone.store.setActive(true)
+        await phone.refresh()
+        #expect(await seen(server, count: 2) == ["1:true", "1:true"])
     }
 
     @Test func rewardsFinishedBeforeTheUpdateAreReported() async throws {

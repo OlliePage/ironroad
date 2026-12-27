@@ -103,6 +103,8 @@ final class PhoneRandomEventStore: ObservableObject {
 
     func setActive(_ value: Bool) {
         active = value
+        // The server may have been updated since it was last told.
+        if value { seenSent = [] }
         if !value { expiryTask?.cancel() } else { scheduleExpiry() }
     }
 
@@ -285,7 +287,8 @@ final class PhoneRandomEventStore: ObservableObject {
         do {
             if choice, !fetched.enabled, !askedForRoadwarden {
                 answer = try await registerCapability(write.url, write.key, true)
-                askedForRoadwarden = true
+                // Asked again if another device sends him away after this.
+                askedForRoadwarden = !answer.enabled
             } else if !choice, document.hasRoadwarden == true {
                 answer = try await registerCapability(write.url, write.key, false)
             }

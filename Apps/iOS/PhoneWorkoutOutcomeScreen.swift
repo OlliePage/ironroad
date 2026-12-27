@@ -106,7 +106,7 @@ struct PhoneWorkoutOutcomeScreen: View {
 
     private var shouldForge: Bool {
         guard case .canonical(let outcome) = detail else { return false }
-        return (outcome.kinetics?.eligibleUnits ?? 0) > 0 && (outcome.seenAt == nil || inbox.pendingForgeIDs.contains(outcome.id)) && forgeFinishedID != outcome.id
+        return (outcome.kinetics?.eligibleUnits ?? 0) > 0 && inbox.pendingForgeIDs.contains(outcome.id) && forgeFinishedID != outcome.id
     }
 
     var body: some View {

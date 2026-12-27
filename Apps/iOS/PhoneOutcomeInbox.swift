@@ -327,6 +327,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         self.receiptPersistence = receiptPersistence
         self.notificationArchive = notificationArchive
         loadNotificationHistory()
+        resumeFromHistory()
         _ = loadReceipts()
     }
 
@@ -435,8 +436,8 @@ final class PhoneOutcomeInbox: ObservableObject {
         if scopeChanged {
             renderedEventIDs = pendingReceiptIDs
             canonicalByID = [:]
-            pendingForgeIDs = []
             checkedElsewhereIDs = []
+            resumeFromHistory()
         }
         receiptsLoaded = false
         receiptSyncMessage = nil
@@ -546,6 +547,12 @@ final class PhoneOutcomeInbox: ObservableObject {
                     accept(outcome, automaticallyPresent: !evaluatesLaunch && !launchBacklog,
                            smallXPContext: arrivalContext)
                 }
+                // Nobody has seen these yet, so from now on an answer about one means something.
+                if notificationHistory.unaskedIDs?.isDisjoint(with: page.items.map(\.id)) == false {
+                    var next = notificationHistory
+                    next.unaskedIDs?.subtract(page.items.map(\.id))
+                    saveNotificationHistory(next)
+                }
                 publishPage()
                 errorMessage = nil
                 if evaluatesLaunch { evaluateLaunch() }
@@ -633,14 +640,14 @@ final class PhoneOutcomeInbox: ObservableObject {
         canonicalByID[outcome.id] = outcome
         retainNotification(outcome)
         if isNew || updatesProgression { canonicalRevision &+= 1 }
-        if isNew, outcome.seenAt == nil, (outcome.workoutOutcome?.kinetics?.eligibleUnits ?? 0) > 0 {
-            pendingForgeIDs.insert(outcome.id)
+        if outcome.seenAt == nil, Self.forges(outcome), previous.map({ !Self.forges($0) }) ?? true {
+            setForge(outcome.id, waits: true)
         }
         envelopeStore.discard(eventID: outcome.id)
         // Seen, and not by this device: nothing here may celebrate it again. When
         // this device showed it, the id is here already and its forge plays on.
         if outcome.seenAt != nil, renderedEventIDs.insert(outcome.id).inserted {
-            pendingForgeIDs.remove(outcome.id)
+            setForge(outcome.id, waits: false)
             queuedBanners.removeAll { $0.id == outcome.id }
         }
         if let index = queuedBanners.firstIndex(where: { $0.id == outcome.id }) {
@@ -691,7 +698,24 @@ final class PhoneOutcomeInbox: ObservableObject {
 
     func finishForge(_ eventID: String, identity: PhoneOutcomePresentationIdentity) {
         guard isCurrent(identity) else { return }
-        pendingForgeIDs.remove(eventID)
+        setForge(eventID, waits: false)
+    }
+
+    private static func forges(_ item: ProgressionInboxItem) -> Bool {
+        (item.workoutOutcome?.kinetics?.eligibleUnits ?? 0) > 0
+    }
+
+    /// Kept with the bell, so closing the app does not lose a forge.
+    private func setForge(_ eventID: String, waits: Bool) {
+        guard pendingForgeIDs.contains(eventID) != waits else { return }
+        if waits { pendingForgeIDs.insert(eventID) } else { pendingForgeIDs.remove(eventID) }
+        saveNotificationHistory(notificationHistory)
+    }
+
+    /// What this device still owed, and had shown, when it last stopped.
+    private func resumeFromHistory() {
+        pendingForgeIDs = notificationHistory.waitingForgeIDs ?? []
+        renderedEventIDs.formUnion(notificationHistory.entries.filter { $0.seenAt != nil }.map(\.id))
     }
 
     func openOldest() {
@@ -739,6 +763,11 @@ final class PhoneOutcomeInbox: ObservableObject {
             // The tray keeps its own copy of a seen result and never fetches it
             // again, so the server's restored figures would not reach it.
             history.entries = history.entries.map { $0.restoringProgressionBeforeAward() }.withoutDeletedWorkouts()
+            if history.waitingForgeIDs == nil {
+                let new = history.entries.filter { $0.seenAt == nil && !history.readIDs.contains($0.id) }
+                history.waitingForgeIDs = Set(new.filter(Self.forges).map(\.id))
+                history.unaskedIDs = Set(new.map(\.id))
+            }
             notificationHistory = history
             notificationHistoryLoaded = true
         }
@@ -750,6 +779,9 @@ final class PhoneOutcomeInbox: ObservableObject {
         guard notificationHistoryLoaded, activeIdentity == identityProvider() else { return false }
         var next = next
         next.entries = next.entries.withoutDeletedWorkouts(and: deletedWorkoutIDs)
+        let kept = Set(next.entries.map(\.id))
+        next.waitingForgeIDs = pendingForgeIDs.intersection(kept)
+        next.unaskedIDs?.formIntersection(kept)
         do {
             try notificationArchive.save(next, scope: activeIdentity.readScope)
             notificationHistory = next
@@ -953,6 +985,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         return Set(held.filter {
             $0.seenAt == nil && now.timeIntervalSince($0.finalizedAt) < Self.elsewhereWindow
         }.map(\.id)).subtracting(pendingReceiptIDs).subtracting(checkedElsewhereIDs)
+            .subtracting(notificationHistory.unaskedIDs ?? [])
     }
 
     private func settleSeenElsewhere(_ ids: Set<String>, client: any PhoneWorkoutOutcomeAPI,
@@ -961,12 +994,13 @@ final class PhoneOutcomeInbox: ObservableObject {
             let item: ProgressionInboxItem
             do { item = try await client.inboxItem(eventID: id) }
             catch WorkoutOutcomeClientError.notFound { checkedElsewhereIDs.insert(id); continue }
-            catch { continue } // Offline: the next refresh asks again.
+            catch { return } // Offline: the next refresh asks again.
             guard isCurrent(identity), activeRefresh?.token == request else { return }
             checkedElsewhereIDs.insert(id)
             guard item.seenAt != nil else { continue } // Deleted, not opened: leave it.
             accept(item, automaticallyPresent: false)
-            if presentedDetail?.id != id { pendingForgeIDs.remove(id) }
+            // A page already open here is left to finish.
+            if presentedDetail?.id != id { setForge(id, waits: false) }
             var next = notificationHistory
             if next.entries.contains(where: { $0.id == id }), next.readIDs.insert(id).inserted {
                 saveNotificationHistory(next)
