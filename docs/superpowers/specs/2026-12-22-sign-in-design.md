@@ -906,7 +906,7 @@ the three shared ones are deleted. Section 7 of the
 | 9 | Stable file names | `accountTag` everywhere in section 7, unused until there are personal keys. Built as `AccountTag` beside `RecoveryEnergyScopeIdentity`, and `ConnectionSettings.accountScope`, which every store now asks; `PlayerFileNameScanTests` keeps it that way | – | Yes |
 | 10 | Apple set-up | Capability, entitlement, profile, build check; the Watch mark tested with the phone off | – | Yes |
 | 11 | Sign-in screen | Button and waiting state; hiding the keys and forgetting the shared ones. In Developer settings, and tried against the test server first. One real note read by hand. | – | Yes |
-| 12 | Notifications follow the sign-in | Server: registrations go off when a sign-in starts or ends, with the new reason `signed_out`; newest token wins | – | No |
+| 12 | Notifications follow the sign-in | Server: registrations go off when a sign-in starts or ends, with the new reason `signed_out`; newest token wins. A phone's registration also passes to the next player with its level-up deliveries removed, so the clean start in step 21 is no longer the only thing that makes it work. Built as `SQLiteDevicePushRegistrationStore.switchOffAll`, called by `SQLiteSignInStore.end` | – | No |
 | 13 | Signing out, app | The order in section 7, the sign-out that is owed, and registering again after a sign-in | – | Yes |
 | 14 | Being signed out | What the iPhone, Watch, widget and complication do with a refused key (section 7), and the check with Apple at launch (section 8) | – | Yes |
 | 15 | Ollie moves over | See below | `IRONROAD_SIGN_IN=owner` | No |

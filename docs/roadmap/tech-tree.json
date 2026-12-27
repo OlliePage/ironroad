@@ -3389,7 +3389,7 @@
       "id": "pl-auth",
       "area": "platform",
       "title": "Authentication and registration",
-      "status": "paused",
+      "status": "active",
       "size": "L",
       "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and the first 9 are built: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, a script lets them in, and the app keeps each player's files under a name that survives a change of keys. Two made-up people have each sent a run, an Energy reading, an item and a phone through the whole test server, and nothing of one reached the other. Sign-in is still switched off on the live server. Next: deploy the test server, then Apple's set-up (step 10), which needs Ollie's Apple developer account, then the sign-in screen. Nothing changes for the installed apps until step 15. Decision 26.",
       "depends": [
@@ -3412,7 +3412,7 @@
       ],
       "updated": "2026-12-27",
       "branch": "claude/festive-babbage-29houx",
-      "pauseReason": "The first 9 of 25 steps are built. Next: deploy the test server once Ollie says so, then Apple's set-up (step 10)"
+      "session": "claude/festive-babbage-29houx — making notifications follow whoever is signed in (step 12)"
     },
     {
       "id": "pl-hevy-per-user",

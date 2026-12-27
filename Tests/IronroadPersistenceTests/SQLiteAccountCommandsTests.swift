@@ -234,6 +234,16 @@ struct SQLiteAccountCommandsTests {
         #expect(try await door.user("sam") == sam)
     }
 
+    @Test("Signing everyone out switches off a device whose player was not signed in")
+    func everyonesDevices() async throws {
+        let door = try await door()
+        let devices = SQLiteDevicePushRegistrationStore(database: door.database), phone = "11111111-1111-1111-1111-111111111111"
+        _ = try await devices.register(installationID: phone, platform: .ios, environment: .production,
+            token: PushToken(hexadecimal: "01"), expectedRevision: nil, appVersion: "1", at: Self.now, for: .owner)
+        #expect(try door.commands.signOutEveryone(unlinking: false, at: Self.now).hasPrefix("0 players were signed out."))
+        #expect(try await devices.status(installationID: phone, platform: .ios, for: .owner)?.disabledReason == .signedOut)
+    }
+
     // MARK: -
 
     @Test("A database from before sign-in is refused, and nothing is made in it")

@@ -1559,8 +1559,9 @@ else, both programs offer the account commands (`AccountCommandRunner`), and
 `TwoPlayersTests` plays two people through the whole server. It is not deployed
 yet; [how to use it](docs/operations/dev-server.md#playing-as-somebody-made-up).
 Step 9 names each player's files on the phone by a tag that survives a change of
-keys (`AccountTag`). Step 10, Apple's set-up, is next. Step 12 switches off a player's notification registrations in the place
-marked in `SQLiteSignInStore.end`.
+keys (`AccountTag`). Step 10, Apple's set-up, is next. Step 12 is built too: every sign-in, and every
+end of one, switches off all of that player's devices (`SQLiteSignInStore.end`),
+and a token or a phone that changes hands stops getting the last player's notices.
 
 Friends see the grid and are ranked on total level. Authentication, per-user
 Hevy keys, webhook routing by secret, push tokens per user, deletion and a

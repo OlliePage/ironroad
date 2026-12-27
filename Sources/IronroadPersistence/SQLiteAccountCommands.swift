@@ -124,9 +124,12 @@ public struct SQLiteAccountCommands: Sendable {
     ///   people who had left. Nobody can sign in again until they are linked.
     public func signOutEveryone(unlinking: Bool, at date: Date) throws -> String {
         try write { db in
-            let users = try String.fetchAll(db, sql: "SELECT user_id FROM sign_in WHERE ended_at IS NULL")
-            for user in users { try SQLiteSignInStore.end(for: UserID(user), because: .operator, at: date, in: db) }
-            var text = users.count == 1 ? "1 player was signed out." : "\(users.count) players were signed out."
+            // Every account, and not only those signed in, so that no device is
+            // left getting notifications.
+            let ended = try String.fetchAll(db, sql: "SELECT user_id FROM account").filter {
+                try SQLiteSignInStore.end(for: UserID($0), because: .operator, at: date, in: db)
+            }.count
+            var text = ended == 1 ? "1 player was signed out." : "\(ended) players were signed out."
             if unlinking {
                 try db.execute(sql: "UPDATE account SET apple_subject = NULL WHERE apple_subject IS NOT NULL")
                 let links = db.changesCount
