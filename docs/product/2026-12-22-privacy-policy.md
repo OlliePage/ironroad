@@ -54,7 +54,9 @@ could give me a rough idea of how long and how well you slept.
 counted stays on my server until you ask me to delete it. That can include something you have since deleted in
 Apple Health or Hevy, or removed in the app.
 
-**From you:** the weight you type in, the sessions you plan and the choices you make in the game. What you choose
+**From you:** the weight you type in, the workouts you log in Ironroad, the sessions you plan and the choices you make
+in the game. A workout you log is kept as you sent it: its name, times, exercises and sets, with the weights,
+repetitions, times and distances you typed. Ironroad does not pass it on to Hevy. What you choose
 on your Watch goes straight from it to my server, unless you turn off "Watch can make changes" on your iPhone.
 
 **From your iPhone, iPad and Watch:** what notifications need, which is the address Apple uses to reach your device,

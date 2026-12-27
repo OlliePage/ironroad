@@ -347,6 +347,7 @@ struct Entrypoint {
                     bonusWeekends: storeSet.bonusWeekends,
                     playerTemplates: storeSet.stores.playerTemplates),
                 xpForecastEnabled: configuration.xpForecastEnabled,
+                trainParts: configuration.trainParts,
                 mixingEnabled: configuration.mixingEnabled,
                 outfits: configuration.outfits,
                 fetchAppleKeys: standInApple.transport(beside: { try await appleKeys.fetch($0) }, logger: logger),

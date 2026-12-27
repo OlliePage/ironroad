@@ -864,7 +864,11 @@ struct PhoneRootScreen: View {
         .modifier(workoutLifecycle)
         .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame))
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
-        .onChange(of: showsTrain, initial: true) { _, shows in keyboard?.showsTrain = shows }
+        .onChange(of: showsTrain, initial: true) { _, shows in
+            keyboard?.showsTrain = shows
+            // Its tab has gone, so nothing would say which page this is.
+            if !shows, shell.openDestination == .train { openDestination(.home) }
+        }
         .onChange(of: keyboard?.request) { _, request in
             switch request?.action {
             // A sheet would go on covering the page the key had changed.

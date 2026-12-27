@@ -109,6 +109,15 @@ public struct QAStashedTemplatesPayload: Codable, Sendable, Equatable {
     }
 }
 
+/// Confirms the routines were stashed, with how many there now are.
+public struct QAStashedRoutinesPayload: Codable, Sendable, Equatable {
+    public let count: Int
+
+    public init(count: Int) {
+        self.count = count
+    }
+}
+
 /// `POST /dev/fights/replay`'s request body: a fixture, not a state poke —
 /// an input and the play list the caller wants to run through the real
 /// engine.

@@ -72,6 +72,12 @@ public enum LoggedWorkoutLimits {
     public static let bodyBytes = 65_536
     public static let kilograms = 1_000.0
     public static let repetitions = 1_000
+    /// In one set. Above it a sum of distances could pass what a number holds,
+    /// and the Log could not show the workout.
+    public static let metres = 1_000_000.0
+    /// The shortest set, in seconds. A hold is scored by its time divided, which
+    /// must not come to nothing.
+    public static let shortest = 0.001
     /// Seconds: the longest workout, how long ago one may have ended, and how
     /// far ahead of the server the phone's clock may be.
     public static let length = 86_400.0
@@ -105,8 +111,14 @@ public enum LoggedWorkouts {
         try require(UUID(uuidString: submission.id)?.uuidString.lowercased() == submission.id, "id")
         try require((1...LoggedWorkoutLimits.exercises).contains(submission.exercises.count), "exercises")
         try require(submission.exercises.reduce(0) { $0 + $1.sets.count } <= LoggedWorkoutLimits.sets, "sets")
+        // SQLite ends a text at a NUL. A title that came back empty would stop
+        // every Energy cost of the player's from being read.
+        func isWhole(_ text: String) -> Bool { !text.utf8.contains(0) }
+        try require(isWhole(submission.title), "title")
+        try require(isWhole(submission.routineID ?? ""), "routineID")
         for exercise in submission.exercises {
-            try require(!exercise.templateID.isEmpty, "templateID")
+            try require(!exercise.templateID.isEmpty && isWhole(exercise.templateID), "templateID")
+            try require(isWhole(exercise.title), "title")
             try require((1...LoggedWorkoutLimits.setsPerExercise).contains(exercise.sets.count), "sets")
             for set in exercise.sets {
                 try require(kinds.contains(set.kind), "kind")
@@ -114,8 +126,9 @@ public enum LoggedWorkouts {
                 try require(set.weightKilograms.map { $0 >= 0 && $0 <= LoggedWorkoutLimits.kilograms } ?? true,
                             "weightKilograms")
                 try require(set.repetitions.map { (1...LoggedWorkoutLimits.repetitions).contains($0) } ?? true, "repetitions")
-                try require(set.durationSeconds.map { $0 > 0 && $0 <= LoggedWorkoutLimits.length } ?? true, "durationSeconds")
-                try require(set.distanceMetres.map { $0 > 0 && $0.isFinite } ?? true, "distanceMetres")
+                try require(set.durationSeconds.map { $0 >= LoggedWorkoutLimits.shortest && $0 <= LoggedWorkoutLimits.length } ?? true,
+                            "durationSeconds")
+                try require(set.distanceMetres.map { $0 > 0 && $0 <= LoggedWorkoutLimits.metres } ?? true, "distanceMetres")
                 try require(set.repetitions != nil || set.durationSeconds != nil || set.distanceMetres != nil, "sets")
             }
         }
@@ -136,6 +149,11 @@ public enum LoggedWorkouts {
         let shared = min(a.end, b.end).timeIntervalSince(max(a.start, b.start))
         return shared >= 0 && shared * 2 >= min(a.duration, b.duration)
     }
+
+    /// Whether what was logged here in the same time holds enough of a workout
+    /// from Hevy to be the same one: half its sets. The player is not asked, so
+    /// a set or two tried here must not cost them an hour logged in Hevy.
+    public static func isCopy(sets theirs: Int, ofSetsLoggedHere ours: Int) -> Bool { ours * 2 >= theirs }
 }
 
 /// What the server answers when it has a logged workout. `pending` means it is

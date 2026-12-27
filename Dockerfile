@@ -54,6 +54,7 @@ COPY assets/world ./assets/world
 COPY content ./content
 COPY qa/calibration ./qa/calibration
 COPY qa/fixtures ./qa/fixtures
+COPY qa/practice ./qa/practice
 COPY qa/push ./qa/push
 
 # `ironroad-calibrate` stamps each report with `git rev-parse HEAD` and

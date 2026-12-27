@@ -98,6 +98,9 @@ struct OperatorSummaryTests {
             workoutImport: set.workoutImport, workoutImportConfigured: true,
             workoutXPFinalizationPolicy: .energyEvidence,
             xpForecast: wired("xpForecast", forecast), xpForecastEnabled: true,
+            train: wired("train", TrainService(
+                forecasts: forecast, workouts: set.loggedWorkouts, history: set.workoutHistory,
+                templates: set.stores.playerTemplates, parts: [.lift], now: { instant })),
             now: { instant })
         return (router, writeStores)
     }

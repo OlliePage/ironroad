@@ -13,10 +13,10 @@ public struct TrainService: Sendable {
     static let instants = -86_400.0...120.0
 
     private let forecasts: XPForecastService
-    private let workouts: any LoggedWorkoutStore
+    let workouts: any LoggedWorkoutStore
     private let history: any WorkoutHistoryStore
     private let templates: PlayerExerciseTemplates
-    private let on: Set<TrainPart>
+    let on: Set<TrainPart>
     private let now: @Sendable () -> Date
 
     public init(forecasts: XPForecastService, workouts: any LoggedWorkoutStore, history: any WorkoutHistoryStore,

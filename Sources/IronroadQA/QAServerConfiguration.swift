@@ -200,6 +200,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
     public let diariesEnabled: Bool
     /// On by default here as well, so that a report about the forecast can be replayed.
     public let xpForecastEnabled: Bool
+    /// Lifting is on by default here, so that it can be tried before a player has it.
+    public let trainParts: Set<TrainPart>
     public let liftingVisitorsEnabled: Bool
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
@@ -247,6 +249,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         decayDigestEnabled: Bool = false,
         diariesEnabled: Bool = false,
         xpForecastEnabled: Bool = false,
+        trainParts: Set<TrainPart> = [],
         liftingVisitorsEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
         mixingEnabled: Bool = false,
@@ -281,6 +284,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.decayDigestEnabled = decayDigestEnabled
         self.diariesEnabled = diariesEnabled
         self.xpForecastEnabled = xpForecastEnabled
+        self.trainParts = trainParts
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.roadwardenEnabled = roadwardenEnabled
         self.mixingEnabled = mixingEnabled
@@ -429,6 +433,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         // typo is rejected exactly as it would be in production.
         derived["DIARIES_ENABLED"] = environment["DIARIES_ENABLED"] ?? "true"
         derived["IRONROAD_XP_FORECAST"] = environment["IRONROAD_XP_FORECAST"] ?? "true"
+        derived["IRONROAD_TRAIN_PARTS"] = environment["IRONROAD_TRAIN_PARTS"] ?? "lift"
         // Activity scoring defaults ON for a different reason: the current
         // scoring version carries activity rules, so with the flag off the
         // server refuses to boot at all.
@@ -488,6 +493,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             decayDigestEnabled: base.decayDigestEnabled,
             diariesEnabled: base.diariesEnabled,
             xpForecastEnabled: base.xpForecastEnabled,
+            trainParts: base.trainParts,
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
             roadwardenEnabled: base.roadwardenEnabled,
             mixingEnabled: base.mixingEnabled,

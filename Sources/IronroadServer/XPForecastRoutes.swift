@@ -220,10 +220,10 @@ private func collectXPForecastBody(_ request: Request) async throws -> Data {
     }
 }
 
-/// Query parameters for the forecast routes. Unknown values are refused
+/// Query parameters for the forecast and Train routes. Unknown values are refused
 /// rather than defaulted, except a missing Energy tier, which is an explicit
 /// "unknown" the forecast labels.
-private struct ForecastQuery {
+struct ForecastQuery {
     let parameters: [String: String]
 
     init(_ request: Request) {

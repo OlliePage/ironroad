@@ -235,6 +235,9 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// forecast routes answer 503 until the phone's screens ship.
     public let mixingEnabled: Bool
     public let xpForecastEnabled: Bool
+    /// `IRONROAD_TRAIN_PARTS`: the parts of Train that are switched on, by name
+    /// with commas between. Empty unless set.
+    public let trainParts: Set<TrainPart>
     /// `IRONROAD_XP_FORECAST_NUDGES` (`pr-xp-forecast-nudges`). Off by
     /// default; only acts when the forecast itself is on. Nudges are queued
     /// as pushes only when `PUSH_ENABLED` is also on.
@@ -344,6 +347,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         liftHistoryImportEnabled: Bool = true,
         outfits: OutfitLadder? = nil,
         xpForecastEnabled: Bool = false,
+        trainParts: Set<TrainPart> = [],
         mixingEnabled: Bool = false,
         bonusWeekendsEnabled: Bool = false,
         comebackBonusEnabled: Bool = false,
@@ -398,6 +402,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.outfits = outfits
         self.mixingEnabled = mixingEnabled
         self.xpForecastEnabled = xpForecastEnabled
+        self.trainParts = trainParts
         self.bonusWeekendsEnabled = bonusWeekendsEnabled
         self.comebackBonusEnabled = comebackBonusEnabled
         self.xpForecastNudgesEnabled = xpForecastNudgesEnabled
@@ -702,6 +707,15 @@ public struct ServerConfiguration: Sendable, Equatable {
         default:
             throw ConfigurationError.invalid(variable: "IRONROAD_XP_FORECAST", reason: "Use true, false, 1 or 0.")
         }
+        let trainNames = environment["IRONROAD_TRAIN_PARTS"].flatMap { $0.isEmpty ? nil : $0 }?.split(separator: ",", omittingEmptySubsequences: false)
+        let trainParts = Set(try (trainNames ?? []).map { name in
+            guard let part = TrainPart(rawValue: name.trimmingCharacters(in: .whitespaces)) else {
+                throw ConfigurationError.invalid(
+                    variable: "IRONROAD_TRAIN_PARTS",
+                    reason: "Use names from \(TrainPart.allCases.map(\.rawValue).joined(separator: ", ")), with commas between.")
+            }
+            return part
+        })
         let bonusWeekendsEnabled: Bool
         switch environment["IRONROAD_BONUS_WEEKENDS"]?.lowercased() ?? "false" {
         case "true", "1": bonusWeekendsEnabled = true
@@ -1019,6 +1033,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             liftHistoryImportEnabled: liftHistoryImportEnabled,
             outfits: outfits,
             xpForecastEnabled: xpForecastEnabled,
+            trainParts: trainParts,
             mixingEnabled: mixingEnabled,
             bonusWeekendsEnabled: bonusWeekendsEnabled,
             comebackBonusEnabled: comebackBonusEnabled,
