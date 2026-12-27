@@ -21,7 +21,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
     public func skillLifts(_ skill: Skill, historyEnabled: Bool, for user: UserID) async throws -> SkillLiftsPayload {
         let (templates, observations, history) = try await database.writer.read { db in
             (
-                try Self.readTemplates(from: db),
+                try Self.readTemplates(from: db, for: user),
                 try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user),
                 try Self.readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
             )
@@ -37,7 +37,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
     ) async throws -> LiftSessionsPayload? {
         let (templates, observations, history) = try await database.writer.read { db in
             (
-                try Self.readTemplates(from: db),
+                try Self.readTemplates(from: db, for: user),
                 try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user),
                 try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
             )
@@ -61,7 +61,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
             ) ?? false
             guard known else { return nil }
 
-            let templates = try Self.readTemplates(from: db)
+            let templates = try Self.readTemplates(from: db, for: user)
             let observations = try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user)
             return LiftRecords.workoutCounts(workoutID: workoutID, templates: templates, observations: observations,
                 history: try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user),
@@ -74,7 +74,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
         return try await database.writer.read { db in
             let history = try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
             guard history.state == .complete else { return [:] }
-            let all = LiftRecords.newBests(templates: try Self.readTemplates(from: db),
+            let all = LiftRecords.newBests(templates: try Self.readTemplates(from: db, for: user),
                 observations: try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user),
                 history: history, epleyRepetitionDivisor: epleyRepetitionDivisor)
             let requested = Set(workoutIDs)
@@ -92,10 +92,20 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
         return .init(state: state, workoutsCounted: status.workoutsCounted, countedFrom: status.countedFrom)
     }
 
-    private static func readTemplates(from db: Database) throws -> [LiftTemplate] {
-        let rows = try Row.fetchAll(
-            db, sql: "SELECT id, title, type, primary_muscle_group, is_custom FROM exercise_template ORDER BY id"
-        )
+    /// The exercises are everyone's, but one somebody made up is theirs alone:
+    /// any other player gets those only from workouts of their own. The owner
+    /// gets all of them, since they came from the owner's Hevy account until each
+    /// player has one (`pl-hevy-per-user`). An exercise that does not say whether
+    /// it was made up counts as if it was.
+    private static func readTemplates(from db: Database, for user: UserID) throws -> [LiftTemplate] {
+        let id = user.rawValue
+        let rows = try Row.fetchAll(db, sql: """
+            SELECT id, title, type, primary_muscle_group, is_custom FROM exercise_template
+            WHERE ? OR is_custom = 0
+                OR id IN (SELECT template_id FROM workout_exercise WHERE user_id = ?)
+                OR id IN (SELECT template_id FROM lift_history_exercise WHERE user_id = ?)
+            ORDER BY id
+            """, arguments: [user == .owner, id, id])
         return rows.map { row in
             let id: String = row["id"]
             let title: String? = row["title"]
