@@ -49,13 +49,8 @@ struct PadVisitorEncounter: View {
     /// at the painting's edge; a note or reward alone stands in a panel.
     private func ground(_ window: CGSize, safeTop: CGFloat) -> some View {
         let panel = VisitorEncounterLayout.panel(window: window, safeTop: safeTop)
-        // The gate stands clear of the rail, which a visit covers, so it is moved back to the middle.
-        let rail = ShellLayout.outerMargin + ShellLayout.railWidth
         return PadGateBackdrop(isDimmed: false)
-            .frame(width: window.width + rail, height: window.height)
-            .offset(x: -rail)
-            .frame(width: window.width, height: window.height, alignment: .topLeading)
-            .clipped()
+            .frame(width: window.width, height: window.height)
             .overlay(alignment: .topLeading) {
                 if showsPainting {
                     LinearGradient(colors: [Self.dark.opacity(0.93), Self.brown.opacity(0.86)],
