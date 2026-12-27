@@ -64,7 +64,9 @@ page. XP Forecast stays on Home, and finished workouts land in Log.
 - **Rep strip.** One cell for each rep count with the XP it pays. Tapping the rep
   you stopped on logs the set. The fewest reps that would beat your best
   estimated one-rep max carry a rosette, and it moves as the weight changes (**Ollie** asked how it
-  forms: it is the app's own record arithmetic, never a prediction). No level icon on a rep (**Ollie**). Tapping the last finished row undoes it. A logged set never needs a second screen.
+  forms: it is the app's own record arithmetic in `LiftRecords.swift`, never a prediction; one rep counts
+  as the weight itself). It marks the one-rep max record only, not a heaviest weight. On the iPad the
+  weight button opens the loaded bar above the strip, so the rosette is seen moving. No level icon on a rep (**Ollie**). Tapping the last finished row undoes it. A logged set never needs a second screen.
 - **Session road.** One thin XP line across the workout, with the levels it reaches and a tick for
   last time. A reached level is ringed, not awarded.
 - **Weight.** Tapping it opens a drawn bar that loads the plates for that weight.
