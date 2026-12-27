@@ -194,6 +194,8 @@ private struct XPForecastPickerSheet: ViewModifier {
                 .environment(\.isPhoneShellOverlay, false)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
+                .onAppear { plan.isListUp = true }
+                .onDisappear { plan.isListUp = false }
         }
     }
 

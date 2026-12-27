@@ -41,12 +41,17 @@ struct PadPlanPage: View {
                 .scrollIndicators(.hidden)
                 .frame(width: layout.viewport.width, height: layout.viewport.height)
                 .offset(y: layout.viewport.minY)
-                navigation.placed(at: layout.navigation)
-                PadPlanStrip(store: store, plan: plan, layout: layout).placed(at: layout.strip)
+                Group {
+                    navigation.placed(at: layout.navigation)
+                    PadPlanStrip(store: store, plan: plan, layout: layout).placed(at: layout.strip)
+                }
+                .opacity(layout.coversWeek ? 0 : 1)
+                .allowsHitTesting(!layout.coversWeek)
                 foot(layout).placed(at: layout.foot)
             }
             .contentMargins(.bottom, 0, for: .scrollContent)
             .animation(.easeOut(duration: 0.25), value: layout.coversDay)
+            .animation(.easeOut(duration: 0.25), value: layout.coversWeek)
         }
         .padKeyboardRoom($keyboardRoom)
         // The keyboard would stay over the routine that was found.

@@ -66,7 +66,16 @@ struct PlanWeekLayoutTests {
         #expect(searching.routines.height >= 240)
         #expect(!searching.scrolls && searching.contentHeight == size.height)
         // The week stays where it was, and a day of it can still be chosen or dropped on.
-        #expect(searching.strip == layout.strip && searching.navigation == layout.navigation)
+        #expect(searching.strip == layout.strip && searching.navigation == layout.navigation && !searching.coversWeek)
+    }
+
+    @Test("In a wide but low window a search goes up over the week as well",
+          arguments: [(CGSize(width: 645, height: 679), 385), (CGSize(width: 645, height: 640), 340)] as [(CGSize, CGFloat)])
+    func searchingInALowWindow(size: CGSize, covered: CGFloat) {
+        let searching = PlanPageLayout.make(size: size).searching(covered: covered)
+        #expect(searching.coversDay && searching.coversWeek)
+        #expect(searching.routines == CGRect(x: 0, y: 0, width: 645, height: size.height - covered - PlanPageLayout.gap))
+        #expect(searching.routines.height >= 240)
     }
 
     @Test("Nothing moves for a hardware keyboard's low bar, a floating keyboard, or with the routines beside the week")

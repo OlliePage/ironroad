@@ -1141,12 +1141,30 @@ struct XPForecastPadPlanTests {
         try await server.waitUntilHeld(.save)
         _ = plan.arriveOnPhone(on: fixedNow, hasPicked: subject.hasPicked)
         #expect(plan.pickerDay != nil)
+        plan.isListUp = true
         await server.letGo(.save)
         #expect(await adding.value == false)
         // An alert does not show behind the list, so that goes first.
         #expect(plan.pickerDay == nil && subject.actionMessage == nil)
         #expect(plan.notAdded == "Nothing was added. That routine is no longer in your list.")
         #expect(subject.pickedRoutineIDs == ["push"])
+    }
+
+    @Test("It is told at once when another tab is in front, where the list has not come up")
+    func refusedOnceNarrowBehindATab() async throws {
+        let server = DrivenServer(), subject = store(server), plan = PlanPlace()
+        await server.refuseChanges(with: 404)
+        await server.hold(.save)
+        subject.pickedRoutineIDs = ["push"]
+        _ = plan.arriveOnPad(scope: nil)
+        let adding = Task { await plan.save(.adding(routineIDs: ["push"], pastSessionIDs: []), to: fixedNow, in: subject) }
+        try await server.waitUntilHeld(.save)
+        _ = plan.arriveOnPhone(on: fixedNow, hasPicked: subject.hasPicked)
+        await server.letGo(.save)
+        #expect(await adding.value == false)
+        #expect(subject.actionMessage == "Nothing was added. That routine is no longer in your list.")
+        // The list is there on the way back, with its ticks.
+        #expect(plan.notAdded == nil && plan.pickerDay != nil && subject.pickedRoutineIDs == ["push"])
     }
 
     @Test("A day shows a routine it is given once: dimmed until the week has it, and then the real thing")

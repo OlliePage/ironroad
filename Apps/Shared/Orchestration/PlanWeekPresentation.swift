@@ -15,6 +15,8 @@ struct PlanPageLayout: Equatable, Sendable {
     private(set) var routines: CGRect
     /// The routines stand over the day while they are searched.
     private(set) var coversDay = false
+    /// And over the week too, in a window too low for that to be enough.
+    private(set) var coversWeek = false
     /// The week's totals and Save.
     let foot: CGRect
     let saveWidth: CGFloat
@@ -47,8 +49,10 @@ struct PlanPageLayout: Equatable, Sendable {
         let bottom = foot.maxY - covered - Self.gap
         guard !isBeside, covered >= Self.lowestKeyboard, min(bottom, viewport.maxY) - routines.minY < Self.shortestSearch else { return self }
         var layout = self
-        layout.routines = CGRect(x: 0, y: day.minY, width: routines.width, height: max(0, bottom - day.minY))
         layout.coversDay = true
+        layout.coversWeek = bottom - day.minY < Self.shortestSearch
+        let top = layout.coversWeek ? 0 : day.minY
+        layout.routines = CGRect(x: 0, y: top, width: routines.width, height: max(0, bottom - top))
         layout.viewport = CGRect(x: 0, y: 0, width: navigation.width, height: foot.maxY)
         layout.scrolls = false
         return layout

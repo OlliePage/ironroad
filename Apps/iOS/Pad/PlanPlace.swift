@@ -61,6 +61,8 @@ final class PlanPlace {
     var routinePage: RoutinePage?
     var search = ""
     var pickerDay: PickerDay?
+    /// That list is on screen. `pickerDay` waits for it while another tab is in front.
+    @ObservationIgnored var isListUp = false
     /// The player closed that list, so what was typed in it is done with.
     @ObservationIgnored private var isPickerDone = false
     /// What the iPhone's list could not add, told once it has gone.
@@ -160,10 +162,10 @@ final class PlanPlace {
     }
 
     /// With what to say if something was not added: once the list has gone, as
-    /// an alert does not show behind it, or at once when an iPad's window has
-    /// put its own page there in the meantime.
+    /// an alert does not show behind it, or at once when it is not up. An iPad's
+    /// window may have put its own page there, or another tab be in front.
     func closePicker(notAdded: String?, in store: XPForecastPhoneStore) {
-        guard pickerDay != nil else {
+        guard pickerDay != nil, isListUp else {
             if let notAdded { store.actionMessage = notAdded }
             return
         }
