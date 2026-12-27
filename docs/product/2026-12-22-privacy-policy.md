@@ -1,6 +1,6 @@
 # Ironroad privacy policy
 
-**Last changed:** 24 December 2026 · **Draft, not published yet**
+**Last changed:** 27 December 2026 · **Draft, not published yet**
 
 Ironroad is a game that turns your training into experience points (XP). I run it as a hobby, for myself and
 friends I invite. I decide how your information is used and I am responsible for it. The law calls that the
@@ -54,7 +54,8 @@ could give me a rough idea of how long and how well you slept.
 counted stays on my server until you ask me to delete it. That can include something you have since deleted in
 Apple Health or Hevy, or removed in the app.
 
-**From you:** the weight you type in, the sessions you plan and the choices you make in the game.
+**From you:** the weight you type in, the sessions you plan and the choices you make in the game. What you choose
+on your Watch goes straight from it to my server, unless you turn off "Watch can make changes" on your iPhone.
 
 **From your iPhone and Watch:** what notifications need, which is the address Apple uses to reach your device,
 random numbers that stand for the app on it, and the app's version. Also your time zone, so that they stay quiet
@@ -108,10 +109,11 @@ Nobody else gets your information, unless the law makes me hand it over.
 - **After you ask:** I delete it within one month. Fly.io's daily copies go within 15 days of that, its logs
   within about 30 and its traffic samples within 60. Any copy I made by hand goes within 30 days too.
 - **On your iPhone and Watch:** until you delete the app. Your Watch also keeps an outing it has not been able to
-  send yet, until it is sent or you turn Recorded workouts off. What the iPhone keeps includes how long you slept on each night that
-  counted, and when it ended, even after you switch Sleep recovery off. An iPhone backup may still hold some of
-  what the app keeps, such as recent workouts, your weight and past notifications. The app's connection details,
-  and the levels shown on your Watch face, can stay in the Keychain, where your devices store passwords.
+  send yet, until it is sent, or you turn off Recorded workouts or "Watch can make changes". What the iPhone keeps
+  includes how long you slept on each night that counted, and when it ended, even after you switch Sleep recovery
+  off. An iPhone backup may still hold some of what the app keeps, such as recent workouts, your weight and past
+  notifications. The app's connection details, and the levels shown on your Watch face, can stay in the Keychain,
+  where your devices store passwords.
 
 ## Your rights
 

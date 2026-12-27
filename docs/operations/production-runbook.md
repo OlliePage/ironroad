@@ -1231,15 +1231,16 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    a new client.
 6. On a normally signed physical iPhone, save the canonical server URL and
    existing read, app-write and notification-write keys in normal Settings.
-   Only URL/read/notification-write transfer automatically to Watch; app-write
-   and HealthKit sleep data remain on iPhone.
+   URL/read/notification-write transfer automatically to Watch, with the Watch's
+   own narrow key; app-write and HealthKit sleep data remain on iPhone.
 7. Open the app and verify serialized refresh without a request loop or
    `409`/`412` error. New `immediateNeutral` workouts already have their terminal
    1.00x outcome without a phone request. Existing `energyEvidence` rows retain
    their evidence/deadline behavior; never manually force an Energy tier.
 8. Install/open the paired Watch build and verify automatic connection adoption,
    the revisioned Energy snapshot, Skills and Adventure Log. Verify fresh direct
-   reads with the phone away after initial transfer.
+   reads with the phone away after initial transfer, and one change: put a piece
+   of gear on from the Watch and take it off again.
 9. Complete one small real Hevy workout. Verify one debit, one terminal outcome
    under the stored policy and one append-only award. New immediate-neutral
    workouts do not require a pending-to-terminal phone submission. Equipment
