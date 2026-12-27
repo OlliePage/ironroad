@@ -1,0 +1,368 @@
+import Combine
+import Foundation
+import IronroadCore
+import Security
+import UIKit
+
+/// The iPhone's half of the Watch's own key
+/// (`docs/superpowers/specs/2026-12-26-watch-key-design.md`, "On the iPhone").
+///
+/// It asks the server for the key, keeps what it last told the Watch in one
+/// Keychain item, and ends the key when the player turns Watch changes off or
+/// unpairs the Watch. Everything that waits for the server goes through one
+/// queue, so a key is never made while an older request to end it is still out.
+///
+/// Made at launch, not by a screen: the Watch can wake the iPhone app with no
+/// screen at all.
+@MainActor
+final class WatchGrantKeeper: ObservableObject {
+    /// What is saved. `grant` always stays, because its number must only rise.
+    struct Record: Codable, Equatable {
+        /// The switch in Settings, whether or not a key can be had.
+        var isOn = true
+        var grant: WatchGrant?
+        /// The connection that last asked for a key, or was told to end one. A
+        /// key made with any other is no longer the Watch's.
+        var askedWith: String?
+        var askedAt: Date?
+        /// False after a 404, so the Watch is not told "on" at each launch
+        /// before the server says no again.
+        var isOffered = true
+        /// Connections whose key must still be ended. Each keeps what it needs
+        /// to ask, because the player may connect elsewhere before a signal
+        /// returns, and "off" would then be untrue for the first server.
+        var endingsOwed: [WatchKeyConnection] = []
+
+        mutating func owe(_ connection: WatchKeyConnection) {
+            if !endingsOwed.contains(connection) { endingsOwed.append(connection) }
+        }
+    }
+
+    /// The switch shows when a Watch is paired, or a key exists or may.
+    @Published private(set) var isShown = false
+    @Published private(set) var isOn = true
+    /// Off here, but no server has said so yet.
+    @Published private(set) var isTurningOff = false
+
+    private let settings: ConnectionSettings
+    private let load: () -> ConnectionSettings.KeychainDataLoadResult
+    private let save: (Data) -> OSStatus
+    private let transport: SkillsAPIClient.Transport
+    private let presence: () -> WatchPresence?
+    private let savedOutingsSwitch: (_ scope: String) async -> Bool?
+    private let sendToWatch: () -> Void
+    private let now: () -> Date
+    private let retryDelay: @Sendable () async throws -> Void
+    private let permitsWork: () -> Bool
+
+    /// Nil until the Keychain item could be read.
+    private var record: Record?
+    private var switchMoves = 0
+    /// Connections that answered 404 since launch. They are asked again at the next.
+    private var notOfferedSinceLaunch: Set<String> = []
+    private var lastWork: Task<WatchGrant?, Never>?
+    private var isWorkWaiting = false
+    private var retry: Task<Void, Never>?
+    private var observations: Set<AnyCancellable> = []
+
+    init(
+        settings: ConnectionSettings,
+        load: @escaping () -> ConnectionSettings.KeychainDataLoadResult = {
+            ConnectionSettings.loadDataResult(account: WatchGrantKeeper.keychainAccount)
+        },
+        save: @escaping (Data) -> OSStatus = {
+            ConnectionSettings.storeData($0, account: WatchGrantKeeper.keychainAccount)
+        },
+        transport: @escaping SkillsAPIClient.Transport = { try await URLSession.shared.data(for: $0) },
+        presence: (() -> WatchPresence?)? = nil,
+        savedOutingsSwitch: @escaping (_ scope: String) async -> Bool? = { await CardioAwardStore.savedSwitch(scope: $0) },
+        sendToWatch: (() -> Void)? = nil,
+        now: @escaping () -> Date = Date.init,
+        retryDelay: @escaping @Sendable () async throws -> Void = { try await Task.sleep(for: .seconds(30)) },
+        permitsWork: @escaping () -> Bool = { true }
+    ) {
+        self.settings = settings
+        self.load = load
+        self.save = save
+        self.transport = transport
+        self.presence = presence ?? { [weak settings] in settings?.watchPresence }
+        self.savedOutingsSwitch = savedOutingsSwitch
+        self.sendToWatch = sendToWatch ?? { [weak settings] in settings?.sendConfigurationToWatch() }
+        self.now = now
+        self.retryDelay = retryDelay
+        self.permitsWork = permitsWork
+
+        settings.watchPresenceDidChange = { [weak self] in self?.refresh() }
+        settings.$configurationVersion.dropFirst().sink { [weak self] _ in self?.refresh() }.store(in: &observations)
+        NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)
+            .sink { [weak self] _ in self?.refresh() }.store(in: &observations)
+        // The last grant goes with the first message of this launch.
+        if permitsWork(), readRecord() { publish() }
+        refresh()
+    }
+
+    static let keychainAccount = "ironroad.watchGrant.phone.v1"
+
+    // MARK: - What the app asks of it
+
+    /// Puts right whatever has changed: the connection, the paired Watch, the
+    /// "Recorded workouts" switch, an ending still owed.
+    func refresh() {
+        guard permitsWork(), !isWorkWaiting else { return }
+        isWorkWaiting = true
+        enqueue(nil)
+    }
+
+    /// Tells the Watch when "Recorded workouts" is turned on or off. The store's
+    /// own word is only a sign to look: it says off until a screen starts it.
+    func follow(_ cardio: CardioAwardStore) {
+        cardio.$enabled.dropFirst().removeDuplicates().sink { [weak self] _ in self?.refresh() }.store(in: &observations)
+    }
+
+    /// The Watch's request. Nil when the iPhone has nothing to say yet: it is
+    /// not connected, or has not been unlocked since a restart.
+    func answer(_ request: WatchGrantRequest) async -> WatchGrant? {
+        await enqueue(request).value
+    }
+
+    /// The player's switch. Off is saved before anything is sent, and the
+    /// Watch hears of it before the server does.
+    func setOn(_ on: Bool) {
+        guard permitsWork(), readRecord(), var next = record, next.isOn != on else { return }
+        next.isOn = on
+        notOfferedSinceLaunch = []
+        if on {
+            // A new key at once, whenever the last one was asked for.
+            next.askedAt = nil
+        } else if let connection {
+            next.owe(connection)
+            next.askedWith = connection.fingerprint
+        }
+        let last = next.grant.flatMap { $0.scope == scope ? $0.readsOutings : nil }
+        guard tell(next, readsOutings: last) else {
+            // Not saved, so not so. The switch on the screen goes back.
+            objectWillChange.send()
+            return
+        }
+        switchMoves += 1
+        refresh()
+    }
+
+    /// Returns once nothing is waiting for the server any more.
+    func finishWork() async {
+        while let work = lastWork {
+            _ = await work.value
+            if lastWork == work { lastWork = nil }
+        }
+    }
+
+    // MARK: - The queue
+
+    @discardableResult
+    private func enqueue(_ request: WatchGrantRequest?) -> Task<WatchGrant?, Never> {
+        let earlier = lastWork
+        let work = Task { [weak self] () -> WatchGrant? in
+            _ = await earlier?.value
+            if request == nil { self?.isWorkWaiting = false }
+            return await self?.work(for: request)
+        }
+        lastWork = work
+        return work
+    }
+
+    private func work(for request: WatchGrantRequest?) async -> WatchGrant? {
+        guard permitsWork(), readRecord(), let opened = record else { return nil }
+        let scope = scope, connection = connection
+        let isPaired = request != nil || presence()?.isPaired != false
+        var next = opened
+        if let connection {
+            if !next.isOn, next.askedWith != connection.fingerprint {
+                // Connected here since it was turned off, so this server has not heard.
+                next.owe(connection)
+                next.askedWith = connection.fingerprint
+            }
+            if !isPaired, holdsKey(next) { next.owe(connection) }
+        }
+        let readsOutings = await savedOutingsSwitch(scope)
+        guard record == opened, self.scope == scope, self.connection == connection else {
+            // The player moved the switch or connected elsewhere meanwhile.
+            return await work(for: request)
+        }
+        tell(next, readsOutings: readsOutings, dropsKey: !isPaired)
+        await endKeysOwed()
+        if needsKey(request, heldRevision: opened.grant?.revision ?? 0) {
+            await askForKey(readsOutings: readsOutings)
+        }
+        if let request, let record, let grant = record.grant, passes(request, grant) {
+            tell(record, readsOutings: grant.readsOutings, watchHolds: request.revision)
+        }
+        publish()
+        guard let grant = record?.grant, grant.scope == self.scope else { return nil }
+        return grant
+    }
+
+    /// Whether the Watch would not take this grant though it needs it: its own
+    /// number is higher, after a clock was put right or the iPhone was replaced.
+    private func passes(_ request: WatchGrantRequest, _ grant: WatchGrant) -> Bool {
+        request.revision > grant.revision
+            || (request.revision == grant.revision && request.reason == .none && grant.watchKey != nil)
+    }
+
+    // MARK: - Asking the server
+
+    private func needsKey(_ request: WatchGrantRequest?, heldRevision: Int64) -> Bool {
+        guard let record, record.isOn, let connection,
+              !notOfferedSinceLaunch.contains(connection.fingerprint),
+              // The same player may be connected here in another way. Ending
+              // that key after making this one would end this one.
+              !record.endingsOwed.contains(where: { $0 != connection && $0.url == connection.url }),
+              // A Watch that asks is there, whatever this session says.
+              request != nil || presence().map({ $0.isPaired && $0.hasIronroad }) == true
+        else { return false }
+        let mayAsk = WatchGrantRequest.mayAsk(lastAsked: record.askedAt, now: now())
+        if holdsKey(record) { return mayAsk && request?.refusesKey(numbered: heldRevision) == true }
+        return mayAsk || record.askedWith != connection.fingerprint
+    }
+
+    private func askForKey(readsOutings: Bool?) async {
+        guard let connection, var next = record else { return }
+        next.askedWith = connection.fingerprint
+        next.askedAt = now()
+        guard store(next) else { return }
+        let moves = switchMoves
+        let answer = await WatchKeyClient(connection: connection, transport: transport).make()
+        // The key belongs to the switch and the connection that asked for it.
+        // If the switch moved, ending it is already owed.
+        guard var next = record, next.isOn, switchMoves == moves, self.connection == connection else { return }
+        switch answer {
+        case .key(let key):
+            next.isOffered = true
+            // Making a key ends the one before it.
+            next.endingsOwed.removeAll { $0 == connection }
+            tell(next, readsOutings: readsOutings, newKey: key)
+        case .notOffered:
+            notOfferedSinceLaunch.insert(connection.fingerprint)
+            next.isOffered = false
+            tell(next, readsOutings: readsOutings)
+        case .noKey:
+            break
+        }
+    }
+
+    private func endKeysOwed() async {
+        for owed in record?.endingsOwed ?? [] where !notOfferedSinceLaunch.contains(owed.fingerprint) {
+            let answer = await WatchKeyClient(connection: owed, transport: transport).end()
+            switch answer {
+            case .ended:
+                settle(owed)
+            case .refused where owed != connection:
+                // A full key the server no longer knows took its Watch key with it.
+                settle(owed)
+            case .notOffered:
+                notOfferedSinceLaunch.insert(owed.fingerprint)
+            case .refused:
+                break
+            case .noAnswer:
+                tryAgainLater()
+            }
+        }
+    }
+
+    private func settle(_ owed: WatchKeyConnection) {
+        guard var next = record else { return }
+        next.endingsOwed.removeAll { $0 == owed }
+        store(next)
+    }
+
+    /// "Turning off…" keeps trying while the app is open, and at each launch.
+    private func tryAgainLater() {
+        guard retry == nil else { return }
+        retry = Task { [weak self, retryDelay] in
+            try? await retryDelay()
+            guard !Task.isCancelled, let self else { return }
+            self.retry = nil
+            self.refresh()
+        }
+    }
+
+    // MARK: - Telling the Watch
+
+    private var scope: String { ReadRequestIdentity.current(settings).scope }
+
+    private var connection: WatchKeyConnection? {
+        settings.writeConfiguration.map { .init(url: $0.url, appWriteKey: $0.key) }
+    }
+
+    private func holdsKey(_ record: Record) -> Bool {
+        record.grant?.watchKey != nil && record.askedWith != nil && record.askedWith == connection?.fingerprint
+    }
+
+    /// Saves `next` and, if the Watch has something new to hear, a new grant
+    /// with it, then sends that. False if it could not be saved: nothing is
+    /// sent then, and nothing here has changed.
+    @discardableResult
+    private func tell(_ next: Record, readsOutings: Bool?, newKey: String? = nil, dropsKey: Bool = false,
+                      watchHolds: Int64? = nil) -> Bool {
+        guard scope != RecoveryEnergyScopeIdentity.unconfigured else { return store(next) }
+        let last = next.grant
+        let changes: WatchGrant.Changes = if !next.isOn {
+            .off
+        } else if let connection, next.isOffered || next.askedWith != connection.fingerprint {
+            .on
+        } else {
+            .unavailable
+        }
+        let key = newKey ?? (holdsKey(next) && !dropsKey ? last?.watchKey : nil)
+        let grant = WatchGrant(scope: scope,
+            revision: WatchGrant.nextRevision(after: last?.revision ?? 0, now: now(), watchHolds: watchHolds ?? 0),
+            watchKey: key, changes: changes, readsOutings: readsOutings)
+        if watchHolds == nil, let last, last.scope == grant.scope, last.watchKey == grant.watchKey, last.changes == changes,
+           readsOutings == nil || last.readsOutings == readsOutings {
+            return store(next)
+        }
+        var next = next
+        next.grant = grant
+        guard store(next) else { return false }
+        sendToWatch()
+        return true
+    }
+
+    // MARK: - The saved record
+
+    /// False while the Keychain cannot be read, which is not the same as
+    /// holding nothing: nothing is asked, said or saved until it can.
+    private func readRecord() -> Bool {
+        guard record == nil else { return true }
+        switch load() {
+        case .missing:
+            record = Record()
+        case .found(let data):
+            // Damaged: no telling whether the player had turned it off, so it is
+            // off until they say otherwise.
+            record = (try? JSONDecoder().decode(Record.self, from: data)) ?? Record(isOn: false)
+        case .unavailable:
+            return false
+        }
+        settings.watchGrantToSend = record?.grant
+        return true
+    }
+
+    @discardableResult
+    private func store(_ next: Record) -> Bool {
+        guard next != record else { return true }
+        guard let data = try? JSONEncoder().encode(next), save(data) == errSecSuccess else { return false }
+        record = next
+        settings.watchGrantToSend = next.grant
+        publish()
+        return true
+    }
+
+    private func publish() {
+        guard let record else { return }
+        let shown = presence()?.isPaired == true || record.grant?.watchKey != nil || !record.endingsOwed.isEmpty
+        let turningOff = !record.isOn && record.endingsOwed.contains { !notOfferedSinceLaunch.contains($0.fingerprint) }
+        if isShown != shown { isShown = shown }
+        if isOn != record.isOn { isOn = record.isOn }
+        if isTurningOff != turningOff { isTurningOff = turningOff }
+    }
+}

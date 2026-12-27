@@ -1,0 +1,79 @@
+import CryptoKit
+import Foundation
+
+/// The server and the iPhone's full key: what a Watch key is made with, and
+/// ended with.
+struct WatchKeyConnection: Codable, Sendable, Equatable {
+    let url: URL
+    let appWriteKey: String
+
+    /// Says whether it is the same connection without holding the key again.
+    var fingerprint: String {
+        SHA256.hash(data: Data("\(url.absoluteString)\n\(appWriteKey)".utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+extension WatchKeyConnection: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    var description: String { "<redacted connection>" }
+    var debugDescription: String { description }
+    var customMirror: Mirror { Mirror(self, children: [:]) }
+}
+
+/// Asks the server to make the Watch's key, or to end it. Only the iPhone's
+/// full key may, so this is not in `Apps/Shared`.
+struct WatchKeyClient: Sendable {
+    enum Made: Sendable {
+        case key(String)
+        /// 404: a server without Watch keys, or with them switched off.
+        case notOffered
+        /// Refused, busy, unreadable or no signal. Ask again later.
+        case noKey
+    }
+
+    enum Ended: Sendable {
+        case ended, notOffered
+        /// The full key itself is no longer known.
+        case refused
+        case noAnswer
+    }
+
+    private struct Reply: Decodable {
+        let schemaVersion: Int
+        let watchKey: String
+    }
+
+    let connection: WatchKeyConnection
+    let transport: SkillsAPIClient.Transport
+
+    func make() async -> Made {
+        guard let (data, status) = await send("POST") else { return .noKey }
+        switch status {
+        case 200:
+            guard let reply = try? JSONDecoder().decode(Reply.self, from: data), reply.schemaVersion == 1,
+                  WatchGrant.isWatchKey(reply.watchKey) else { return .noKey }
+            return .key(reply.watchKey)
+        case 404: return .notOffered
+        default: return .noKey
+        }
+    }
+
+    func end() async -> Ended {
+        switch await send("DELETE")?.status {
+        case 204: .ended
+        case 404: .notOffered
+        case 401: .refused
+        default: .noAnswer
+        }
+    }
+
+    private func send(_ method: String) async -> (data: Data, status: Int)? {
+        var request = URLRequest(url: connection.url.appendingPathComponent("watch").appendingPathComponent("key"))
+        request.httpMethod = method
+        request.setValue(connection.appWriteKey, forHTTPHeaderField: "Authorization")
+        // The Watch may be waiting for this answer, and gives up on a slow iPhone.
+        request.timeoutInterval = 15
+        guard let (data, response) = try? await transport(request),
+              let status = (response as? HTTPURLResponse)?.statusCode else { return nil }
+        return (data, status)
+    }
+}
