@@ -6,7 +6,9 @@ import SwiftUI
 struct FirstRunGatePage: View {
     let next: () -> Void
 
-    var body: some View {
+    var body: some View { FirstRunEither { column } pad: { pad($0) } }
+
+    private var column: some View {
         FirstRunPage(spacing: 14) {
             Spacer(minLength: 0)
             FirstRunHeading(FirstRunCopy.gateTitle, size: 70)
@@ -18,32 +20,23 @@ struct FirstRunGatePage: View {
 
 /// Tapping the bar is a set, so the player raises the level themselves.
 struct FirstRunLiftPage: View {
+    @Binding var lift: FirstRunLift
     let next: () -> Void
-    @State private var lift = FirstRunLift()
     @Environment(\.firstRunIsShort) private var isShort
 
-    var body: some View {
+    var body: some View { FirstRunEither { column } pad: { pad($0) } }
+
+    private var column: some View {
         FirstRunPage(spacing: isShort ? 12 : 20) {
             FirstRunHeading(FirstRunCopy.liftTitle)
-            Button {
-                withAnimation(.easeOut(duration: 0.35)) { lift.lift() }
-            } label: {
+            bar {
                 FirstRunBenchPress(size: isShort ? 164 : 214)
                     .frame(width: isShort ? 180 : 230, height: isShort ? 180 : 230)
                     .firstRunFrame()
             }
-            .buttonStyle(FirstRunBarPress())
-            .accessibilityIdentifier("phone.firstRun.lift")
-            HStack(spacing: 12) {
-                ForEach(0..<FirstRunLift.sets, id: \.self) { set in
-                    Rectangle()
-                        .fill(set < lift.setsDone ? IronroadStyle.progress : IronroadStyle.frame)
-                        .overlay { Rectangle().strokeBorder(FirstRunPalette.outline, lineWidth: 2) }
-                        .frame(width: 62, height: 14)
-                }
-            }
+            marks(width: 62, height: 14, spacing: 12)
             FirstRunLine(lift.hint, colour: FirstRunPalette.line)
-            chest
+            chest(scale: 1, name: 22, level: 52)
             Spacer(minLength: 0)
             FirstRunPips(current: 0)
             FirstRunPrimaryButton(FirstRunCopy.next, action: next)
@@ -59,26 +52,48 @@ struct FirstRunLiftPage: View {
         }
     }
 
-    private var chest: some View {
+    /// The bar: each tap is a set.
+    func bar(@ViewBuilder _ picture: () -> some View) -> some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.35)) { lift.lift() }
+        } label: { picture() }
+            .buttonStyle(FirstRunBarPress())
+            .accessibilityIdentifier("phone.firstRun.lift")
+    }
+
+    /// One mark for each set, green once it is done.
+    func marks(width: CGFloat, height: CGFloat, spacing: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            ForEach(0..<FirstRunLift.sets, id: \.self) { set in
+                Rectangle()
+                    .fill(set < lift.setsDone ? IronroadStyle.progress : IronroadStyle.frame)
+                    .overlay { Rectangle().strokeBorder(FirstRunPalette.outline, lineWidth: 2) }
+                    .frame(width: width, height: height)
+            }
+        }
+    }
+
+    /// Sizes are the iPhone's, times `scale`; an iPad says how large its words are.
+    func chest(scale: CGFloat, icon: CGFloat = 80, name: CGFloat, level: CGFloat) -> some View {
         ZStack {
-            SkillIcon(skill: .chest).frame(width: 80, height: 80)
+            SkillIcon(skill: .chest).frame(width: icon * scale, height: icon * scale)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .padding(.leading, 12).padding(.bottom, 22)
+                .padding(.leading, 12 * scale).padding(.bottom, 22 * scale)
             Text(Skill.chest.displayName)
-                .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
+                .font(IronroadStyle.gameFont(size: name)).foregroundStyle(IronroadStyle.figure)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .padding(.trailing, 12).padding(.top, 8)
+                .padding(.trailing, 12 * scale).padding(.top, 8 * scale)
             Text("\(lift.level)")
-                .font(IronroadStyle.gameFont(size: 52)).foregroundStyle(IronroadStyle.figure)
+                .font(IronroadStyle.gameFont(size: level)).foregroundStyle(IronroadStyle.figure)
                 .contentTransition(.numericText())
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                .padding(.trailing, 14).padding(.bottom, 16)
+                .padding(.trailing, 14 * scale).padding(.bottom, 16 * scale)
                 .accessibilityIdentifier("phone.firstRun.level")
             FirstRunBar(progress: lift.progress, height: 5)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .padding(8)
         }
-        .frame(width: 214, height: 128)
+        .frame(width: 214 * scale, height: 128 * scale)
         .background(IronroadStyle.skillStone)
         .overlay {
             RoundedRectangle(cornerRadius: 6)
@@ -89,7 +104,7 @@ struct FirstRunLiftPage: View {
 }
 
 /// The bar dips under the thumb.
-private struct FirstRunBarPress: ButtonStyle {
+struct FirstRunBarPress: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.offset(y: configuration.isPressed ? 5 : 0)
     }
@@ -101,6 +116,11 @@ struct FirstRunLootPage: View {
     @Environment(\.firstRunIsShort) private var isShort
 
     var body: some View {
+        FirstRunEither { column } pad: { pad($0) }
+            .onAppear { isOut = true }
+    }
+
+    private var column: some View {
         FirstRunPage(spacing: isShort ? 14 : 20) {
             FirstRunHeading(FirstRunCopy.lootTitle)
             Spacer(minLength: 0)
@@ -114,66 +134,84 @@ struct FirstRunLootPage: View {
             FirstRunPips(current: 1)
             FirstRunPrimaryButton(FirstRunCopy.next, action: next)
         }
-        .onAppear { isOut = true }
     }
 
-    /// Each prize rises out of the casket in turn.
-    private func loot(_ picture: String, _ name: String, after delay: Double) -> some View {
+    /// Each prize rises out of the casket in turn. `zoom` makes up for a
+    /// painting that leaves room round its subject.
+    func loot(_ picture: String, _ name: String, after delay: Double, size: CGFloat = 84, zoom: CGFloat = 1,
+              words: CGFloat = 23, width: CGFloat = 104, rise: CGFloat = 190) -> some View {
         VStack(spacing: 8) {
-            Image(picture).resizable().scaledToFit().frame(width: 84, height: 84)
-            Text(name).font(IronroadStyle.gameFont(size: 23)).foregroundStyle(IronroadStyle.figure)
+            Image(picture).resizable().scaledToFit().frame(width: size * zoom, height: size * zoom)
+                .frame(width: size, height: size)
+            Text(name).font(IronroadStyle.gameFont(size: words)).foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)
         }
-        .frame(maxWidth: 104)
+        .frame(maxWidth: width)
         .scaleEffect(isOut ? 1 : 0.2)
-        .offset(y: isOut ? 0 : 190)
+        .offset(y: isOut ? 0 : rise)
         .animation(.easeOut(duration: 0.6).delay(delay), value: isOut)
     }
 }
 
 struct FirstRunRestPage: View {
+    @Binding var hasSlept: Bool
     let next: () -> Void
-    @State private var hasSlept = false
     @Environment(\.firstRunIsShort) private var isShort
 
     private var energy: Int { hasSlept ? 100 : 18 }
     private var colour: Color { hasSlept ? IronroadStyle.progress : IronroadStyle.decayText }
+    var feeling: String { hasSlept ? FirstRunCopy.restReady : FirstRunCopy.restWorn }
 
-    var body: some View {
+    var body: some View { FirstRunEither { column } pad: { pad($0) } }
+
+    private var column: some View {
         FirstRunPage(spacing: isShort ? 10 : 22) {
             FirstRunHeading(FirstRunCopy.restTitle)
             Spacer(minLength: 0)
-            ZStack {
-                Circle().fill(IronroadStyle.inset)
-                Circle().stroke(IronroadStyle.diaryBarEmpty, lineWidth: 18)
-                Circle().trim(from: 0, to: Double(energy) / 100)
-                    .stroke(colour, lineWidth: 18)
-                    .rotationEffect(.degrees(-90))
-                RecoveryEnergyBootIcon().frame(width: isShort ? 84 : 112, height: isShort ? 84 : 112)
-            }
-            .frame(width: isShort ? 156 : 208, height: isShort ? 156 : 208)
-            .padding(isShort ? 10 : 14)
-            Text("\(energy)")
-                .font(IronroadStyle.gameFont(size: 54)).foregroundStyle(colour)
-                .contentTransition(.numericText())
-                .accessibilityIdentifier("phone.firstRun.energy")
-            FirstRunLine(hasSlept ? FirstRunCopy.restReady : FirstRunCopy.restWorn, size: 26)
-            Button {
-                withAnimation(.easeInOut(duration: 1)) { hasSlept.toggle() }
-            } label: {
-                VStack(spacing: 4) {
-                    RecoverySleepMoonIcon().frame(width: 60, height: 60)
-                    Text(hasSlept ? FirstRunCopy.restAgain : FirstRunCopy.restSleep)
-                        .font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.cream)
-                }
-                .frame(width: 120, height: 104)
-                .firstRunFrame()
-            }
-            .buttonStyle(FirstRunBarPress())
-            .accessibilityIdentifier("phone.firstRun.sleep")
+            ring(size: isShort ? 156 : 208, band: 18, boot: isShort ? 84 : 112)
+                .padding(isShort ? 10 : 14)
+            figure(size: 54)
+            FirstRunLine(feeling, size: 26)
+            sleep(width: 120, height: 104, moon: 60, words: 20)
             Spacer(minLength: 0)
             FirstRunPips(current: 2)
             FirstRunPrimaryButton(FirstRunCopy.next, action: next)
         }
+    }
+
+    /// The Energy left, round the boot. The band lies half inside `size` and half outside.
+    func ring(size: CGFloat, band: CGFloat, boot: CGFloat) -> some View {
+        ZStack {
+            Circle().fill(IronroadStyle.inset)
+            Circle().stroke(IronroadStyle.diaryBarEmpty, lineWidth: band)
+            Circle().trim(from: 0, to: Double(energy) / 100)
+                .stroke(colour, lineWidth: band)
+                .rotationEffect(.degrees(-90))
+            RecoveryEnergyBootIcon().frame(width: boot, height: boot)
+        }
+        .frame(width: size, height: size)
+    }
+
+    func figure(size: CGFloat) -> some View {
+        Text("\(energy)")
+            .font(IronroadStyle.gameFont(size: size)).foregroundStyle(colour)
+            .contentTransition(.numericText())
+            .accessibilityIdentifier("phone.firstRun.energy")
+    }
+
+    func sleep(width: CGFloat, height: CGFloat, moon: CGFloat, trim: CGFloat = 0, words: CGFloat) -> some View {
+        Button {
+            withAnimation(.easeInOut(duration: 1)) { hasSlept.toggle() }
+        } label: {
+            VStack(spacing: 4) {
+                RecoverySleepMoonIcon().frame(width: moon, height: moon).padding(-trim)
+                Text(hasSlept ? FirstRunCopy.restAgain : FirstRunCopy.restSleep)
+                    .font(IronroadStyle.gameFont(size: words)).foregroundStyle(IronroadStyle.cream)
+            }
+            .frame(width: width, height: height)
+            .firstRunFrame()
+        }
+        .buttonStyle(FirstRunBarPress())
+        .accessibilityIdentifier("phone.firstRun.sleep")
     }
 }

@@ -43,6 +43,9 @@ struct PhoneFirstRunHost: ViewModifier {
             .animation(.easeOut(duration: 0.25), value: showing)
             .onChange(of: showing) { _, now in hidesGame = now != nil }
             .task {
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { showing = .tour }
+                #endif
                 if Self.opensOnLaunch(defaults: .standard, isConnected: settings.configuration != nil,
                                       arguments: ProcessInfo.processInfo.arguments) {
                     showing = .firstRun

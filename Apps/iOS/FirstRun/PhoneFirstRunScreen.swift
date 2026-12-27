@@ -1,6 +1,16 @@
 import IronroadCore
 import SwiftUI
 
+/// What the player has done on the screens so far. It is held above them, so
+/// turning an iPad or resizing its window undoes none of it.
+struct FirstRunProgress {
+    var lift = FirstRunLift()
+    var hasSlept = false
+    var weight = FirstRunWeight()
+    var health = FirstRunHealthChoice(canWrite: true)
+    var hevy: FirstRunHevyConnection?
+}
+
 /// The first run (`sh-welcome-frames`, `sh-onboarding`): full-screen pictures,
 /// one idea each. The rules for what comes next are in `FirstRunFlow` and the
 /// words in `FirstRunCopy`; this only draws them.
@@ -10,23 +20,32 @@ struct PhoneFirstRunScreen: View {
 
     @State private var flow: FirstRunFlow
     @State private var words: [String]
-    @State private var hevy: FirstRunHevyConnection?
+    @State private var progress: FirstRunProgress
+    /// Which side of the iPad's width the window was last on, as the shell remembers it.
+    @State private var style: ShellLayout.Style?
 
-    init(startingAt step: FirstRunStep = .gate, isTourOnly: Bool = false,
+    init(startingAt step: FirstRunStep = .gate, isTourOnly: Bool = false, progress: FirstRunProgress = .init(),
          services: FirstRunServices, onFinish: @escaping () -> Void) {
         self.services = services
         self.onFinish = onFinish
         _flow = State(initialValue: FirstRunFlow(startingAt: step, isTourOnly: isTourOnly))
         _words = State(initialValue: services.waitingWords() ?? [])
+        _progress = State(initialValue: progress)
     }
 
     var body: some View {
         GeometryReader { proxy in
+            let edges = proxy.safeAreaInsets
+            let arrangement = FirstRunArrangement.make(size: proxy.size, top: edges.top, leading: edges.leading,
+                                                       bottom: edges.bottom, trailing: edges.trailing, previous: style)
             ZStack {
                 page.id(flow.step).transition(.opacity)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .firstRunStage(arrangement, step: flow.step)
             .environment(\.firstRunIsShort, proxy.size.height < 700)
+            .environment(\.firstRunArrangement, arrangement)
+            .onChange(of: arrangement.style, initial: true) { _, new in style = new }
         }
         .background { backdrop }
         .containerIdentifier("phone.firstRun.\(flow.step.rawValue)")
@@ -52,18 +71,18 @@ struct PhoneFirstRunScreen: View {
     @ViewBuilder private var page: some View {
         switch flow.step {
         case .gate: FirstRunGatePage(next: next)
-        case .levelUp: FirstRunLiftPage(next: next)
+        case .levelUp: FirstRunLiftPage(lift: $progress.lift, next: next)
         case .loot: FirstRunLootPage(next: next)
-        case .rest: FirstRunRestPage(next: next)
+        case .rest: FirstRunRestPage(hasSlept: $progress.hasSlept, next: next)
         case .signIn: FirstRunSignInPage(privacyPolicy: services.privacyPolicy, signIn: signIn)
         case .waiting: FirstRunWaitingPage(words: words, signIn: signIn)
-        case .weight: FirstRunWeightPage(save: services.saveWeight, next: next)
+        case .weight: FirstRunWeightPage(weight: $progress.weight, save: services.saveWeight, next: next)
         case .hevy:
-            FirstRunHevyPage(connection: hevy, connect: connectHevy,
+            FirstRunHevyPage(connection: progress.hevy, connect: connectHevy,
                 refused: { flow.refuseHevyKey() }, noPro: { flow.lacksHevyPro() }, next: next)
         case .hevyRefused: FirstRunKeyRefusedPage(noPro: { flow.lacksHevyPro() }, next: next)
         case .noHevyPro: FirstRunNoProPage(back: { flow.returnToHevy() }, next: next)
-        case .health: FirstRunHealthPage(turnOn: services.turnOnHealth, next: next)
+        case .health: FirstRunHealthPage(choice: $progress.health, turnOn: services.turnOnHealth, next: next)
         case .alerts: FirstRunAlertsPage(turnOn: services.turnOnAlerts, next: next)
         case .firstSession: FirstRunSessionPage(session: services.session(), next: next)
         }
@@ -84,14 +103,14 @@ struct PhoneFirstRunScreen: View {
         }
     }
 
-    private func connectHevy() async -> String? {
-        guard let key = services.copiedKey() else {
+    private func connectHevy(_ dropped: String?) async -> String? {
+        guard let key = dropped ?? services.copiedKey() else {
             flow.refuseHevyKey()
             return nil
         }
         switch await services.connectHevy(key) {
         case .connected(let connection):
-            hevy = connection
+            progress.hevy = connection
             return nil
         case .refused:
             flow.refuseHevyKey()
