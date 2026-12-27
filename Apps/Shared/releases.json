@@ -3,7 +3,12 @@
   "releases": [
     {
       "date": "2026-12-27",
+      "label": "Server v41",
       "notes": [
+        "Ironroad now fills an iPad, with every page made for the larger screen.",
+        "On iPad, drag a planned workout or a routine onto the day you want.",
+        "On iPad, put kit on by dragging it from your bag to your body.",
+        "With a keyboard on iPad, Command 1 to 9 opens each page and Command F searches.",
         "Your Energy now shows the same figure on every device you play on.",
         "Energy no longer restarts at 100 when you install Ironroad again or move to a new device.",
         "Mindful minutes, weigh-ins and outings that two of your devices both read now count once.",

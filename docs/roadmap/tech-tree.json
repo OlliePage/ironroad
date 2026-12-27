@@ -12785,6 +12785,24 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-ipad-on",
+      "area": "shell",
+      "title": "Ironroad opens full size on an iPad",
+      "status": "branch",
+      "size": "S",
+      "summary": "The small change that switches the iPad on: the app fills an iPad in every direction, opens in one window that can be resized, and starts dark rather than white. It goes in last, once the pages and the rules for two devices are in, so that nobody meets half an iPad app.",
+      "depends": [
+        "sh-ipad-native"
+      ],
+      "evidence": [
+        "Tests/iOSUITests/IronroadPadTests.swift",
+        "design/concepts/ipad/README.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "Part of the iPad addition; the iPhone game does not wait for it.",
+      "branch": "claude/sh-ipad-on"
     }
   ],
   "branches": [

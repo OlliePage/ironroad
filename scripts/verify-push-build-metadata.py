@@ -62,10 +62,12 @@ def check_bundle(bundle, identifier, expected_environment, baseline=None):
             "healthUsageDescription": isinstance(info.get("NSHealthShareUsageDescription"), str)
                 and bool(info["NSHealthShareUsageDescription"]),
             "sceneManifest": isinstance(info.get("UIApplicationSceneManifest"), dict),
+            "oneWindow": (info.get("UIApplicationSceneManifest") or {}).get("UIApplicationSupportsMultipleScenes") is False,
             "launchScreen": isinstance(info.get("UILaunchScreen"), dict),
-            "phoneDeviceFamily": info.get("UIDeviceFamily") == [1],
+            "phoneAndPadDeviceFamily": info.get("UIDeviceFamily") == [1, 2],
             "portraitOrientation": info.get("UISupportedInterfaceOrientations~iphone")
                 == ["UIInterfaceOrientationPortrait"],
+            "everyPadOrientation": len(set(info.get("UISupportedInterfaceOrientations~ipad", []))) == 4,
         })
     return info, {
         "bundleIdentifier": identifier,
