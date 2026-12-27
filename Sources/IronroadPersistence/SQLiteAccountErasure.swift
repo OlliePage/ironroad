@@ -252,7 +252,7 @@ public struct SQLiteAccountErasure: Sendable {
         "The app on the player's iPhone and Watch, which sends their Health activities, Energy and notification token again."
     ]
 
-    public static func previewText(_ contents: Contents) -> String {
+    public static func previewText(_ contents: Contents, program: String = "ironroad-server") -> String {
         let user = contents.user
         let counts = """
             Dry run for \(user). Nothing was changed.
@@ -262,7 +262,7 @@ public struct SQLiteAccountErasure: Sendable {
             """
         let next = """
             To erase the account, stop what is listed above, then run:
-              ironroad-server account-erase --user \(user) --apply --confirm \(user)\(contents.isOwner ? " --erase-owner-account" : "")
+              \(program) account-erase --user \(user) --apply --confirm \(user)\(contents.isOwner ? " --erase-owner-account" : "")
             Only a snapshot taken beforehand can bring it back.
             """
         return ([counts] + (contents.isOwner ? [ownerNote] : []) + [afterwardsText, next]).joined(separator: "\n\n")

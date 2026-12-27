@@ -36,6 +36,26 @@ public struct QAClockSetRequest: Codable, Sendable, Equatable {
     }
 }
 
+/// `POST /dev/apple/note`'s request body: what the app gives Apple, and who the
+/// made-up person holding the phone is.
+public struct QAAppleNoteRequest: Codable, Sendable, Equatable {
+    /// Begins `test.`.
+    public let subject: String
+    public let nonce: String
+
+    public init(subject: String, nonce: String) {
+        self.subject = subject
+        self.nonce = nonce
+    }
+}
+
+/// `POST /dev/apple/note`'s response: the note, as Apple would hand it to the app.
+public struct QAAppleNotePayload: Codable, Sendable, Equatable {
+    public let identityToken: String
+
+    public init(identityToken: String) { self.identityToken = identityToken }
+}
+
 /// The wire shape of one `IngestLedger` entry, for the QA ingest-status
 /// route. `IngestStatus` itself is not `Codable` — it is an implementation
 /// type shared with production, not a wire format — so this flattens it

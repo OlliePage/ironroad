@@ -12,11 +12,12 @@ import Logging
 /// this type is what makes them reachable at all, and only where a QA
 /// server's own composition calls `mount`.
 ///
-/// Mounts ten routes from one call site: `POST /sync`; the three clock
+/// Mounts eleven routes from one call site: `POST /sync`; the three clock
 /// routes (`GET /clock`, `POST /clock/advance`, `POST /clock/set`); the
 /// three fixture-and-ingest routes (`POST /hevy/workouts`,
 /// `PUT /hevy/exercise-templates`, `GET /ingest/:workoutID`);
-/// `POST /fights/replay`; and, via `QAProjectionRoutes.mount`, two more
+/// `POST /fights/replay`; `POST /apple/note`, which signs a note for a made-up
+/// person (`StandInApple`); and, via `QAProjectionRoutes.mount`, two more
 /// (`POST /projection/replay`, `POST /projection/revision`). The
 /// fixture-and-ingest three write only through `FixtureStash` and read only
 /// through `IngestLedger.status(workoutID:)` — a stashed workout still
@@ -24,7 +25,7 @@ import Logging
 /// scorer and the ledger, the same as a live Hevy delivery would.
 /// `POST /fights/replay` is the fight's only dev affordance: it runs
 /// `FightEngine.run` over a caller-supplied input and play list and returns
-/// the log, never a kill, grant or drop override. Every one of the ten
+/// the log, never a kill, grant or drop override. Every one of the eleven
 /// requires the webhook secret verbatim in `Authorization`, with a missing
 /// and a wrong key both answering the identical bare 401
 /// (`QADevRouteAuthParityTests`, which derives the route list from
@@ -42,6 +43,7 @@ public enum QADevRoutes {
         public var maximumTemplatesBodyBytes: Int
         public var maximumFightBodyBytes: Int
         public var maximumProjectionBodyBytes: Int
+        public var maximumAppleNoteBodyBytes: Int
         /// A boot-time sanity ceiling on `sweepBatchLimit` — not a promise
         /// about what any given `WorkoutEnergyXPTimeoutStore` will accept.
         /// `WorkoutEnergyXPTimeoutStore` itself declares no range at all;
@@ -61,6 +63,7 @@ public enum QADevRoutes {
             maximumTemplatesBodyBytes: Int = 16 * 1_024 * 1_024,
             maximumFightBodyBytes: Int = 64 * 1_024,
             maximumProjectionBodyBytes: Int = 2 * 1_024,
+            maximumAppleNoteBodyBytes: Int = 1_024,
             sweepBatchLimitCeiling: Int = 100
         ) {
             self.pathPrefix = pathPrefix
@@ -69,6 +72,7 @@ public enum QADevRoutes {
             self.maximumTemplatesBodyBytes = maximumTemplatesBodyBytes
             self.maximumFightBodyBytes = maximumFightBodyBytes
             self.maximumProjectionBodyBytes = maximumProjectionBodyBytes
+            self.maximumAppleNoteBodyBytes = maximumAppleNoteBodyBytes
             self.sweepBatchLimitCeiling = sweepBatchLimitCeiling
         }
 
@@ -93,6 +97,7 @@ public enum QADevRoutes {
         skillDecay: (any SkillDecayStore)? = nil,
         decayDigest: (any DecayDigestStore)? = nil,
         currentUser: any CurrentUserResolving = SingleOwnerUserResolver(),
+        standInApple: StandInApple? = nil,
         constants: Constants = .default,
         logger: Logger = Logger(label: "ironroad.qa.dev")
     ) {
@@ -135,6 +140,22 @@ public enum QADevRoutes {
                 logger.warning("Fixture workout discovery did not complete")
                 return Response(status: .serviceUnavailable)
             }
+        }
+
+        // Signs what it is given, as Apple does. Whether the note is any good is
+        // for `/auth/apple/sign-in`, which checks it as it would a real one.
+        router.post(RouterPath(constants.pathPrefix + "/apple/note")) { request, _ -> Response in
+            guard isAuthenticated(request) else { return Response(status: .unauthorized) }
+            guard let standInApple else { return Response(status: .serviceUnavailable) }
+            guard let body = try? await request.body.collect(upTo: constants.maximumAppleNoteBodyBytes) else {
+                return Response(status: .contentTooLarge)
+            }
+            guard let asked = try? QADevJSON.decoder().decode(QAAppleNoteRequest.self, from: Data(body.readableBytesView)),
+                  let note = try? standInApple.note(for: asked.subject, nonce: asked.nonce)
+            else { return Response(status: .badRequest) }
+            let answer = try QADevJSON.encoder().encode(QAAppleNotePayload(identityToken: note))
+            return Response(status: .ok, headers: [.contentType: "application/json", .cacheControl: "no-store"],
+                            body: .init(byteBuffer: ByteBuffer(bytes: answer)))
         }
 
         @Sendable func clockPayload() -> QAClockPayload {

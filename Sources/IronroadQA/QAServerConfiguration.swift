@@ -172,10 +172,11 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// notification receipt and device-registration routes the rig will want
     /// to exercise, so QA holds a genuine value of its own.
     public let notificationWriteAPIKey: String?
-    /// Production's own `ownersReadKey` and `signIn`. Sign-in stays off here
-    /// too, except when signing in is itself being tested.
+    /// Production's own `ownersReadKey`, `signIn` and `publicURL`. Sign-in is
+    /// off here too unless a setting turns it on.
     public let ownersReadKey: String?
     public let signIn: SignInMode
+    public let publicURL: String?
     /// `POST /content` (Task 7). Optional, exactly as production's own is:
     /// `nil` when the operator has not set one, so a QA server can boot
     /// without it and serve the route as `content_publishing_unavailable`.
@@ -230,6 +231,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         notificationWriteAPIKey: String?,
         ownersReadKey: String?,
         signIn: SignInMode,
+        publicURL: String?,
         contentPublishAPIKey: String?,
         operatorAPIKey: String?,
         bodyMassKilograms: Double,
@@ -262,6 +264,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.notificationWriteAPIKey = notificationWriteAPIKey
         self.ownersReadKey = ownersReadKey
         self.signIn = signIn
+        self.publicURL = publicURL
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
         self.bodyMassKilograms = bodyMassKilograms
@@ -346,6 +349,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             contentPublishAPIKey: contentPublishAPIKey,
             operatorAPIKey: operatorAPIKey,
             signIn: signIn,
+            publicURL: publicURL,
             bodyMassKilograms: bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
@@ -468,6 +472,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             notificationWriteAPIKey: base.notificationWriteAPIKey,
             ownersReadKey: base.ownersReadKey,
             signIn: base.signIn,
+            publicURL: base.publicURL,
             contentPublishAPIKey: base.contentPublishAPIKey,
             operatorAPIKey: base.operatorAPIKey,
             bodyMassKilograms: base.bodyMassKilograms,

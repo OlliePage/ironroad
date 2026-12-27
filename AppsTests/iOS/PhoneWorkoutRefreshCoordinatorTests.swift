@@ -37,7 +37,8 @@ struct PhoneWorkoutRefreshCoordinatorTests {
         await fixture.coordinator.refresh()
         #expect(arrivals == [["later"]])
         #expect(fixture.reads.settings.save(serverURLString: "https://new-w3.invalid",
-            readKey: "account-b", appWriteKey: "app-key", notificationWriteKey: "notification-key"))
+            readKey: "account-b", appWriteKey: "app-key", notificationWriteKey: "notification-key",
+            accountTag: nil, appleUserID: nil))
         await fixture.coordinator.refresh()
         #expect(arrivals == [["later"]])
     }
@@ -103,7 +104,8 @@ struct PhoneWorkoutRefreshCoordinatorTests {
         #expect(changes == 1)
         await fixture.historyAPI.succeed(workoutHistoryFixture(id: "someone-else"))
         #expect(fixture.reads.settings.save(serverURLString: "https://new-w3.invalid",
-            readKey: "account-b", appWriteKey: "app-key", notificationWriteKey: "notification-key"))
+            readKey: "account-b", appWriteKey: "app-key", notificationWriteKey: "notification-key",
+            accountTag: nil, appleUserID: nil))
         await fixture.coordinator.refresh()
         #expect(changes == 1)
     }
@@ -376,7 +378,8 @@ struct PhoneWorkoutRefreshCoordinatorTests {
         try await fixture.skillsAPI.waitForCalls(1)
         await fixture.skillsAPI.succeed(workoutSkillsFixture(xp: 174))
         #expect(fixture.reads.settings.save(serverURLString: "https://new-w3.invalid",
-            readKey: "account-b", appWriteKey: "app-key", notificationWriteKey: "notification-key"))
+            readKey: "account-b", appWriteKey: "app-key", notificationWriteKey: "notification-key",
+            accountTag: nil, appleUserID: nil))
         await fixture.coordinator.refresh()
         #expect(fixture.coordinator.skills.totalLevel == 17)
         await fixture.skillsAPI.release(1)

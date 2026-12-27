@@ -84,7 +84,7 @@ Five secrets, none shared with production, all generated fresh at deployment:
 `NOTIFICATION_WRITE_API_KEY`, `BODY_MASS_KG`. Rotate one with
 `fly secrets set NAME=value -a ironroad-dev`.
 
-The webhook secret is also what the ten `/dev` routes require, sent verbatim
+The webhook secret is also what the eleven `/dev` routes require, sent verbatim
 in `Authorization`. A missing key and a wrong key are both a bare 401 —
 `QADevRouteAuthParityTests` proves it for every route by reading the list
 straight off the router (`Router.routes`) rather than a hand-typed copy, so a
@@ -117,6 +117,46 @@ curl -X POST -H "Authorization: $K" -H 'Content-Type: application/json' \
 # Did it land?
 curl -H "Authorization: $K" "$B/dev/ingest/<id>"
 ```
+
+## Playing as somebody made up
+
+Sign-in is switched on here (`IRONROAD_SIGN_IN = "friends"` in `fly.dev.toml`)
+and still off on the live server. The three shared keys go on working beside it.
+
+A stand-in for Apple, in `Sources/IronroadQA/StandInApple.swift`, signs notes for
+people whose identifier begins `test.`. Its key is made each time the server
+starts and is never saved, so a note stops working when the server restarts. It
+can never be part of the live server: `StandInAppleTests` fails if it ever is.
+Apple's own keys are accepted beside it, so a real iPhone can sign in here too.
+
+Save this as a file and run it with the server's address and the webhook secret
+in the environment. It prints two words the first time. Let them in with
+`python3 scripts/player_accounts.py`, choosing `test`, and run it again for the
+player's own keys.
+
+```python
+import hashlib, json, os, urllib.request
+
+server, secret = "https://ironroad-dev.fly.dev", os.environ["K"]
+
+def post(path, body=None, **headers):
+    request = urllib.request.Request(server + path, json.dumps(body).encode() if body else b"", headers, method="POST")
+    return json.load(urllib.request.urlopen(request))
+
+challenge = post("/auth/apple/challenge")
+nonce = hashlib.sha256(f"{server}\n{challenge['nonce']}".encode()).hexdigest()
+note = post("/dev/apple/note", {"subject": "test.sam", "nonce": nonce}, Authorization=secret)
+print(post("/auth/apple/sign-in", {"schemaVersion": 1, "ticket": challenge["ticket"],
+                                   "identityToken": note["identityToken"]}))
+```
+
+The account commands go by this server's own clock, so they still agree with it
+after the clock has been moved on. The ten minutes a note lasts are real minutes.
+Made-up people have no gym sessions of their own until each player has their own
+Hevy key (`pl-hevy-per-user`).
+
+**Deploy this version before using the commands here.** The server's program from
+before 27 December 2026 does not know them and would try to start a second server.
 
 ## Why XP reads as zero at first
 

@@ -68,6 +68,9 @@ public enum SetupCode {
         let r: String
         let a: String?
         let n: String?
+        /// Only beside one player's own key, for a made-up player on the test
+        /// server. The script makes codes from the shared keys, which have none.
+        let t: String?
     }
 
     /// Builds the code for one server's credentials.
@@ -77,7 +80,8 @@ public enum SetupCode {
             u: credentials.urlString.trimmingCharacters(in: .whitespacesAndNewlines),
             r: credentials.readKey.trimmingCharacters(in: .whitespacesAndNewlines),
             a: emptyToNil(credentials.appWriteKey),
-            n: emptyToNil(credentials.notificationWriteKey)
+            n: emptyToNil(credentials.notificationWriteKey),
+            t: AccountTag.effective(credentials.accountTag, for: credentials.readKey)
         )
         let encoder = JSONEncoder()
         // `.withoutEscapingSlashes` is load-bearing, not cosmetic: without
@@ -134,7 +138,8 @@ public enum SetupCode {
             urlString: url,
             readKey: readKey,
             appWriteKey: payload.a ?? "",
-            notificationWriteKey: payload.n ?? ""
+            notificationWriteKey: payload.n ?? "",
+            accountTag: AccountTag.effective(payload.t, for: readKey)
         )
     }
 
