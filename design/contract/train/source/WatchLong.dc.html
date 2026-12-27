@@ -45,8 +45,8 @@ img{display:block}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":416,"height":496}}'>
 
-class Component extends DCLogic { state={w:80,r:8};renderVals(){const{w,r}=this.state,T=101.34;let n=1;while(w*(1+n/30)<=T)n++;const W=d=>()=>this.setState(s=>({w:Math.max(72.5,Math.min(90,s.w+d))})),R=d=>()=>this.setState(s=>({r:Math.max(2,Math.min(15,s.r+d))}));
-return{wa:w-2.5,wb:w+' kg',wc:w+2.5,ra:'× '+(r-1),rb:'× '+r,rc:'× '+(r+1),wra:false,wrb:false,wrc:false,rra:n===r-1,rrb:n===r,rrc:n===r+1,wdn:W(-2.5),wup:W(2.5),rdn:R(-1),rup:R(1)}} }
+class Component extends DCLogic { state={w:80,r:8};renderVals(){const{w,r}=this.state,T=101.34;let n=1;while(w*(1+n/30)<=T)n++;const W=d=>()=>this.setState(s=>({w:Math.max(72,Math.min(90,s.w+d))})),R=d=>()=>this.setState(s=>({r:Math.max(2,Math.min(15,s.r+d))}));
+return{wa:w-2,wb:w+' kg',wc:w+2,ra:'× '+(r-1),rb:'× '+r,rc:'× '+(r+1),wra:false,wrb:false,wrc:false,rra:n===r-1,rrb:n===r,rrc:n===r+1,wdn:W(-2),wup:W(2),rdn:R(-1),rup:R(1)}} }
 </script>
 </body>
 </html>

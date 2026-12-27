@@ -20,12 +20,11 @@ app does when something happens", "Record pop-up", "Quiet rules"); [programme](2
 "Laid in slice 1" point 4: `TrainRecordMarks`, empty until now). Boards in `design/concepts/train/`: `01-lifting.png` (strip, row
 and pop-up), `05-ipad.png`, `03b-finish-and-level-up.png`, `03-before-and-after.png` (the TRAIN tile).
 
-**Roadmap node:** `sh-train-records` (shell, M, depends on `sh-train-finish` and `sh-train-rest-road`; `releaseExemption` worded
-as on `sh-watch-first`).
+**Roadmap nodes,** one for each pull request, each claimed when its work starts (`releaseExemption` worded as on `sh-watch-first`):
 
-**Pull requests, in order:**
-1. **The rule and the server** (Tasks 1 to 4). Changes no screen. Can merge while the pictures are being seen.
-2. **The screens** (Tasks 5 to 10). Carries the release note.
+1. `in-train-records` (depends on `sh-train-finish`, `sh-train-rest-road` and `sh-train-holds`): **the rule and the server** (Tasks 1
+   to 4). Changes no screen. Released `dark`, switched off by "no screen shows the records until sh-train-records".
+2. `sh-train-records` (depends on the first): **the screens** (Tasks 5 to 10). Carries the release note.
 
 **Names.** Those of [slice 1](2026-12-27-train-01-log-a-lift.md) and [slice 2](2026-12-27-train-02-the-finish.md) are used as
 their plans give them; `RestLine`, `RestRoad.Moment` and the rest road's screens are those of
@@ -34,6 +33,9 @@ against the merged code. The contents below do not change.
 
 ## Constraints
 
+- **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and timings
+  from `source/`. A fresh agent who built none of it compares each screen; the builder never records a verdict. Where this plan and
+  a board disagree, the board wins, unless the programme records the difference.
 - **Order:** best one-rep max, heaviest weight, most reps at a weight, biggest set. One pop-up per set: the first of those beaten.
 - **What can hold a record:** exercises of Hevy type `weight_reps` whose group has a skill, as `LiftRecords` does today. A warm-up
   never does. Normal, failure and drop sets do.
@@ -57,7 +59,9 @@ against the merged code. The contents below do not change.
 
 ## Pictures to draw first
 
-One sheet, `design/concepts/train/10-records.png`, with its prompt file and a row in `design/concepts/train/README.md`:
+Drawn on the canvas first, so that each joins `contract.json` under slice 4 with its device and what must be there, and its name joins
+`--ironroad-train-state`. Sent to Ollie as they are made; the work goes on. Also kept as one sheet,
+`design/concepts/train/10-records.png`, with its prompt file and a row in `design/concepts/train/README.md`:
 
 - iPhone (402 × 874): the lift's page with its four records, in the style of today's `PhoneLiftRecordScreen`, with a long two-line
   name.
@@ -79,6 +83,23 @@ Nothing else is undrawn: the strip's rosette, the row's rosette, the pop-up on i
    `notAgainstItself`.
 5. **A workout edited or deleted later.** Records are worked out from what is left, with no trace of the old one. Task 3,
    `deletedGivesBack`.
+
+## The contract for this slice
+
+[How it works](../../../design/contract/train/README.md). The lists are in `design/contract/train/contract.json`; the pictures are
+in `boards/`.
+
+- **iPhone screens this slice builds:** `Best`.
+- **Lines that fall due now on screens already built:** `Load` (rosette-follows); `LoadAdded` (record-rosette); `LoadAssist`
+  (record-rosette); `LoadDumbbell` (record-rosette); `LoadMachine` (record-rosette); `Main` (record-rosette); `PadSet`
+  (rosette-on-record-rep, record-pill); `PadTrainNarrow` (record-rosette); `PadTrainPortrait` (record-rosette); `RestCable`
+  (rosette-on-fourteen); `RestDumb` (rosette-on-twelve); `RestRoadStart` (history-line); `SetsCable` (rosette-on-fourteen);
+  `SetsDumbbell` (rosette-on-twelve); `SetsFirst` (no-rosette); `SetsLastOfExercise` (row-rosettes); `SetsOutOfOrder`
+  (record-rosette); `Train` (record-tile).
+- [ ] Each of these opens in the DEBUG app with `--ironroad-train-state <name>`, as the real screen with the board's figures.
+- [ ] `python3 tools/design/train_contract.py capture`, then `pair`, for slice 4. Mend until nothing differs. A fresh agent who
+  built none of it then answers every line with `record`, and `gate` passes, which looks again at every screen built before.
+- [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
 
 ## Files
 
@@ -107,7 +128,7 @@ Changed:
 
 ## Tasks
 
-Commands, with `N=sh-train-records` and `S=/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`:
+Commands, with `N` set to the pull request's own node and `S=/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`:
 
 ```
 PKG <Suite>  = ./scripts/test.sh --scratch-path "$S/swift" --filter <Suite>      # no match also exits 0: read the count
@@ -150,7 +171,7 @@ public enum LiftRecordRules {
 - **Biggest set** is weight × reps. **Rosette:** the smallest count from 1 to `through` whose estimate beats the mark, or nil.
 - A warm-up, a missing or zero weight, no reps, or a figure that is not finite gives no hit and moves no mark.
 
-- [ ] Claim the node, open the draft pull request, and correct this plan against slices 1 to 3 as merged, in its first commit.
+- [ ] Claim `in-train-records`, open the draft pull request, and correct this plan against slices 1 to 3 as merged, in its first commit.
 - [ ] Write these failing tests. `prior` is made from 80 × 8, 82.5 × 5 and 75 × 7, all `normal`.
 
 | Test | Asserts |
@@ -289,10 +310,12 @@ Every line must fit slice 3's 70 characters. A fact is sent only when:
   368 days ago give `yearAgo` and 361 none; 28 days gives `longGap` and 27 none; no history gives `[]`; two workouts
   on one day count as one time; one that ended earlier today is not counted; London's clocks changing does not move "a year ago
   today".
-- [ ] Run, see `cannot find 'LiftHistoryFacts'`, implement, run. Add the service test that the facts reach START. Commit. Open
-  pull request 1, ship it.
+- [ ] Run, see `cannot find 'LiftHistoryFacts'`, implement, run. Add the service test that the facts reach START. Commit. Ship
+  pull request 1 and release its node.
 
 ### Task 5: Records in the workout in progress
+
+Claim `sh-train-records` on a new branch, and draw the pictures above, before the first commit.
 
 **Files:** `LiveRecords.swift`, `LiveWorkout.swift` (one optional field), `LiveWorkoutStore.swift`,
 `AppsTests/iOS/TrainRecordsTests.swift`. **Produces:**
@@ -335,15 +358,15 @@ struct RecordAnnouncement: Codable, Equatable, Identifiable {
 
 | Where | Words |
 |---|---|
-| Pop-up | "Best one-rep max, 104 kg" · "Heaviest weight, 85 kg" · "Most reps at 82.5 kg, 6" · "Biggest set, 720 kg" · "More than you weigh, 82.5 kg" |
-| Finish and tiles | "Best one-rep max" · "Heaviest weight" · "Most reps at 82.5 kg" · "Biggest set" |
+| Pop-up, the words left and the figure right | "Best one-rep max" 104 kg · "Best weight" 85 kg · "Most reps" 6 · "Biggest set" 720 kg · "More than you weigh" 82.5 kg |
+| Finish and tiles | "Best one-rep max" · "Best weight" · "Most reps at 82.5 kg" · "Biggest set" |
 | Lift's page | heading "RECORDS"; "An estimate, from 80 kg × 9"; "+2.7 kg on 3 Dec"; "First set on 3 Dec"; empty: "Records start the second time you do this." |
 | TRAIN tile | the lift's name, then "80 × 9" |
 
 - [ ] Failing tests: every line above exactly; every line passes its tier; `historyLine(_:)` gives the eight sentences of Task 4
   and nil for an unknown kind; no line in either table takes a name as a parameter in this slice; estimates print "104 kg" and
   "101.3 kg" through `SkillLiftsPresentation.kilograms`; lifted weights go through a new `liftedKilograms(_:)` beside it, so 81.25
-  prints "Heaviest weight, 81.25 kg", 82.5 "82.5 kg" and 80 "80 kg". See them fail, implement, register in `sampleStrings()`,
+  prints "81.25 kg", 82.5 "82.5 kg" and 80 "80 kg". See them fail, implement, register in `sampleStrings()`,
   commit.
 
 ### Task 7: The rosette on the strip and in the row
@@ -351,12 +374,13 @@ struct RecordAnnouncement: Codable, Equatable, Identifiable {
 **Files:** `RepStrip.swift`, `LiveSetTable.swift`, `PadTrainWorkout.swift`, `TrainRecordsTests`. **Consumes:**
 `LiftRecordRules.rosetteRepetitions`, `LiveRecords`.
 
-- The cell for that rep carries `PhoneNewBestRosette(size: 14)` above its XP. It moves at once when the weight or an earlier row
+- The cell for that rep carries `PhoneNewBestRosette(size: 30)`, hanging over the cell's top edge in the room slice 1 left above the
+  strip, whole at both ends of a swipe. It moves at once when the weight or an earlier row
   changes, and is absent for a warm-up and when it falls beyond the strip. The strip's place and centring do not change.
-- A finished row with a hit shows the rosette where its number was. On a failure or drop set the letter stays and the rosette
+- A finished row with a hit shows the rosette, 28 points, where its number was. On a failure or drop set the letter stays and the rosette
   takes the tick's place.
 - [ ] Failing tests: `strip` (mark 104, exercise at 80 kg: identifier `train.rep.10.rosette` only; at 82.5: `train.rep.8.rosette`
-  only); `rowMark` for a normal, an `F` and a `D` row. Implement, run, compare with boards `01-lifting` and `05-ipad` at full
+  only); `rowMark` for a normal, an `F` and a `D` row. Implement, run, compare with the boards `Main`, `Best` and `PadSet` at full
   size. Commit.
 
 ### Task 8: The pop-up
@@ -368,26 +392,28 @@ struct RecordAnnouncement: Codable, Equatable, Identifiable {
 ```swift
 struct RecordPopUpTimeline: Sendable {   // seconds since it began, every value 0...1
     static let length: TimeInterval = 3.0
-    static func drop(at: TimeInterval) -> Double      // 0 above the screen, 1 in place: in over 0.0–0.35, back out over 2.65–3.0
-    static func edge(at: TimeInterval) -> Double      // how much of the edge is drawn, clockwise from the rosette: 0.35–1.45
-    static func spark(at: TimeInterval) -> Double     // 1.45–1.75, highest at 1.55
-    static func glow(at: TimeInterval) -> Double      // the drawn edge fades over 1.75–2.35
+    static func drop(at: TimeInterval) -> Double      // 0 above the screen, 1 in place: in over 0.0–0.32, back out over 2.74–3.0
+    static func edge(at: TimeInterval) -> Double      // how much of the edge is drawn, clockwise from the rosette: 0.30–1.65, on the
+                                                      //   board's curve (0.5, 0.05, 0.35, 1)
+    static func line(at: TimeInterval) -> Double      // the drawn edge's strength: 1, then fading over 2.15–2.70
+    static func spark(at: TimeInterval) -> Double     // 1.58–2.18, highest at 1.76
+    static func glow(at: TimeInterval) -> Double      // the pill's own glow, 1.60–2.35, highest at 1.79
 }
 ```
 
-- One line in a pill at the top of the page, over the row that holds the chevron, the title and Finish, as board 01 has it: the
-  rosette, the kind, the figure in `IronroadStyle.figure`. The XP total beneath stays readable. The same on iPad, centred over the
+- One line in a pill at the top of the page, over the row that holds the chevron, the title and Finish, 378 × 58 as the board `Best` has it:
+  the rosette, the kind, the figure in `IronroadStyle.figure`. The XP total beneath stays readable. The same on iPad, centred over the
   table's column. It is an overlay on the workout, moves nothing, never covers the current set's panel, and takes no touches, so
   Finish beneath it still works.
-- It starts as the row's flash ends, so it follows the XP and never overlaps it. A second record while one shows waits for it.
+- It starts 1.06 seconds after the tap, as the "+XP" plate goes, and never overlaps it. A second record while one shows waits for it.
 - `CelebrationFeedback.shared.celebrate(.small)` as the light meets its tail. The Sound switch already governs the sound.
-- The rest road opens 2 seconds after a set, or 0.3 seconds after `announcementEnded`, whichever is later: with a one-second flash
-  that is 4.3 seconds. `isBlocked` is true from the moment the row is logged until then. The rest clock starts at the set either
+- The rest road opens 2 seconds after a set, or 0.64 seconds after `announcementEnded`, whichever is later: 4.7 seconds after a
+  record, as on the board. `isBlocked` is true from the moment the row is logged until then. The rest clock starts at the set either
   way.
 - If the workout is shrunk or the app goes to the background, the announcement ends and is not shown late.
-- [ ] Failing timeline tests at 0, 0.35, 0.9, 1.45, 1.55, 2.0, 2.65 and 3.0: `drop` 0, 1, 1, 1, 1, 1, 1, 0; `edge` 0, 0, 0.5, 1,
-  1, 1, 1, 1; `spark` is 1 at 1.55 and 0 at 1.45 and 1.75; `glow` is 0 from 2.35. Failing app test: after a record set the road is
-  shut at 4.2 s and open at 4.4 s; after an ordinary set it is open at 2.1 s.
+- [ ] Failing timeline tests at 0, 0.32, 1.65, 2.0, 2.74 and 3.0: `drop` 0, 1, 1, 1, 1, 0. `edge` is 0 at 0.30, 0.52 to 0.01 at 0.9,
+  1 from 1.65. `line` is 1 at 2.15 and 0 at 2.70. `spark` is 1 at 1.76 and 0 at 1.58 and 2.18; `glow` is 0 at 1.60 and 2.35. Failing
+  app test: after a record set the road is shut at 4.6 s and open at 4.8 s; after an ordinary set it is open at 2.1 s.
 - [ ] Implement. Record the pop-up on both devices and step through it frame by frame beside the board. Commit.
 
 ### Task 9: The finish, TRAIN and the rest strip
@@ -437,8 +463,8 @@ public static func inReach(_ sets: [(templateID: String, title: String, weightKi
 - [ ] Screen test `testARecordFallsAndIsListed`, against the practice server: seed two past workouts, start, raise the weight and
   see the rosette's identifier move, log the rep it marks, see `train.record.popup`, finish, see the record listed, open the lift
   from the Log and see the new figure. On iPhone 17 Pro and an iPad.
-- [ ] Add the release note. Photograph every state beside its board, iPad wide, tall and narrow, and 375 × 667. Then the
-  programme's "Done, for every slice". Commit and ship.
+- [ ] Add the release note. Do the steps in "The contract for this slice", on both devices, the new states included. Read the pages at
+  iPad wide, tall and narrow. Then the programme's "Done, for every slice". Commit and ship.
 
 ## Server, storage and release notes
 

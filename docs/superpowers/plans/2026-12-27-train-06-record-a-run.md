@@ -18,11 +18,20 @@ scripted version. The finished run goes through today's `POST /activities/health
 `02b-run-paused-and-finished.png`, `02c-pick-any-past-run.png` ("How far" and START only), `05-ipad.png`.
 "Slice 1's" and "slice 2's" names below are those of plans 01 and 02.
 
-**Roadmap node:** `sh-train-run` (new; area `shell`, size L; depends on slice 2's node). **Pull requests:** 6a server (Tasks 3 to
-5), 6b recorder with no screen (6 to 13), 6c screens and release (14 to 17).
+**Roadmap nodes,** one for each pull request, because `claim.py` will not claim a node again once it is released:
+`in-train-track` (6a; area `ingest`, M; depends on `sh-train-finish`), `sh-train-run-recorder` (6b; `shell`, L; after it) and
+`sh-train-run` (6c; `shell`, L; after that, and the node later slices depend on). 6a and 6b are released as `dark`, switched off by
+"`run` is not in `IRONROAD_TRAIN_PARTS`".
+
+**Pull requests, merged in order:** 6a the server (Tasks 3 to 5). 6b the recorder, with no screen (6 to 11, and 13). 6c lifts to
+Apple Health, the screens and the release (12, and 14 to 17). **Beside slice 3** only 6a and Core work may be done: Tasks 3 to 5, 7,
+8 and 13, with Task 6's new files. The changes to the draft, the store and the host in Task 6, and all that lean on them, wait until
+3b has merged.
 
 ## Constraints
 
+- **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and
+  timings from `source/`. A fresh agent who built none of it compares each screen; the builder never records a verdict.
 - Ollie said yes on 27 December 2026 to saving workouts to Apple Health and to keeping a run's distance every ten seconds on the
   server. This widens decision 16 by the distance track and nothing else.
 - No latitude, longitude, altitude or heart rate leaves the device, or enters a log, the trial record, a fixture or a test name.
@@ -30,20 +39,27 @@ scripted version. The finished run goes through today's `POST /activities/health
   iPhone and iPad). On iOS 18 to 25 the Run tile is absent. The deployment target stays 18.
 - `workout-processing` is never added to the iPhone's background modes. `location` is.
 - One distance figure: the number on screen, the one in Health, the one paid and the one in the track are the same.
+- **No live distance** (indoors, location refused, an iPad) is the same page on iPhone and iPad: the clock, Pause and FINISH, with a
+  fresh heart rate and its zones if there is one. No distance, pace, split, XP or next level, and none shows as 0 or a dash. The distance is typed at the finish.
+- After Save a run never holds the place of the next workout: it waits in a file of its own until the server has it.
 - No ghost, road, strip or view switch here. They are slice 7. No map. No Lock Screen panel (slice 11). Heart rate from a Watch is
-  slice 12; here it comes only from a strap or earphones joined to the iPhone, and its place is empty otherwise.
+  slice 12; here it comes only from a strap or earphones joined to that iPhone or iPad. With none, nothing stands in its place.
 - Copy: "Outdoor run", "Indoor run", "Outdoor walk", "Indoor walk"; "XP waiting"; "Looking for you"; "How far did you go?".
 
 ## Pictures to draw first
 
+Drawn on the canvas first so that they join the contract, and sent to Ollie as they are made. The work goes on; a change Ollie asks
+for is made when it comes.
+
 | Device | Undrawn states |
 |---|---|
-| iPhone | Set-up: Run or Walk, Outdoor or Indoor, a set distance and "No distance". Numbers view with no ghost, no heart rate and no strip. "Looking for you" before the first fix. Clock only, no distance source. Paused with no ghost controls. Finish asking for the distance. Finish with "XP waiting" and no signal. Discard question. Location refused, Health refused (one line each on set-up) |
-| iPad | Set-up. Clock view wide, tall and narrow. Paused. Finish asking for the distance. After saving |
+| iPhone | Set-up: the kind on the "How far" line and its panel of four, a set distance and "No distance". Numbers view with no ghost, no heart rate and no strip. "Looking for you" before the first fix. Clock only, no distance source. Paused with no ghost controls. Finish asking for the distance. Finish with "XP waiting" and no signal. Discard question. Location refused, Health refused (one line each on set-up) |
+| iPad | Set-up. Clock view wide, tall and narrow, and wide with no heart rate. Paused. Finish asking for the distance. After saving |
 | Both | The finish when Ironroad's own run must wait for "Same activity?". Settings row "Send trial record" |
 
-Art pieces: `far.png`, `ground.png` and `run-paused.png` from `design/concepts/train/art/`, cleaned to the checklist, for the
-still finish picture only.
+Art pieces: `far.png` 536×180, `ground.png` 268×66 and `run-paused.png` 72×56 from `design/concepts/train/art/`, cleaned to the
+checklist, for the finish picture only. They go in a new catalogue, `Apps/iOS/TrainRunAssets.xcassets`, as `TrainRunFar`,
+`TrainRunGround` and `TrainRunPaused`. Slice 7 adds the rest there. Slice 3's `TrainAssets.xcassets` is not touched.
 
 ## Review focus
 
@@ -55,48 +71,69 @@ still finish picture only.
    when Ironroad's copy came second. Task 3; Task 9, `asksInsteadOfPouring`.
 5. Finish pressed, two minutes reading the screen, then Keep going. Those two minutes are a pause. Task 6, `finishIsAPause`.
 
+## The contract for this slice
+
+[How it works](../../../design/contract/train/README.md). The lists are in `design/contract/train/contract.json`; the pictures are
+in `boards/`.
+
+- **iPhone screens this slice builds:** `RunDoneRun`, `RunDoneWalk`, `RunPick`, `RunPlain`, `RunSavedRun`, `RunSavedWalk`.
+- **iPad screens this slice builds:** `PadRunDone`, `PadRunPlain`.
+- **Lines that fall due now on screens already built:** `Train` (run-tile).
+- [ ] Each of these opens in the DEBUG app with `--ironroad-train-state <name>`, as the real screen with the board's figures.
+- [ ] `python3 tools/design/train_contract.py capture`, then `pair`, for slice 6. Mend until nothing differs. A fresh agent who
+  built none of it then answers every line with `record`, and `gate` passes, which looks again at every screen built before.
+- [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
+
 ## Files
 
 - New in `Sources/IronroadCore/Train/`: `ActivityTrack.swift`, `ActiveClock.swift`, `RunBody.swift`, `RunDistanceFilter.swift`,
-  `RunSplits.swift`, `RunPreview.swift`, `HeartZones.swift`, `RunSaveStep.swift` (with `SavedWorkout`), `TrialRecord.swift`.
+  `RunSplits.swift`, `RunPreview.swift`, `HeartZones.swift`, `RunSaveStep.swift`, `TrialRecord.swift`, and `WorkoutRecording.swift`
+  (`DistanceReading`, `HeartRateReading`, `WorkoutRecordingKind`, `WorkoutRecorderState`, `RecordedFigures`, `SavedWorkout`,
+  `WorkoutRecorderSave`). `RunHistoryItem` and `RunHistoryPayload` are in `ActivityTrack.swift`.
 - New in `Sources/IronroadPersistence/`: `SQLiteActivityTrackStore.swift`.
 - New in `Sources/IronroadServer/`: `ActivityTrackRoutes.swift`, `ActivityTrackStore.swift` (protocol).
 - New in `Apps/Shared/Train/` (the Watch builds these too): `WorkoutRecorder.swift`, `RaceDistanceSource.swift`,
   `HeartRateSource.swift` (protocols), `ScriptedRun.swift` (all three scripted), `LiveRun.swift`, `RunSender.swift`,
   `RecordedRuns.swift`, `RouteFile.swift`, `TrialRecordFile.swift`, `ActivityTrackClient.swift`.
 - New in `Apps/iOS/Train/`: `AppleWorkoutRecorder.swift`, `GPSDistanceSource.swift`, `SessionHeartRateSource.swift`,
-  `LiftHealthWriter.swift`, `TrainRunSetUp.swift`, `TrainRunNumbers.swift`, `TrainRunPaused.swift`, `TrainRunFinish.swift`.
-- New in `Apps/iOS/Pad/`: `PadTrainRun.swift`.
-- Changed: `Sources/IronroadCore/ActivityMatching.swift`, `ActivityReceipts.swift`;
+  `LiftHealthWriter.swift`, `TrainRunSetUp.swift`, `TrainRunNumbers.swift`, `TrainRunPaused.swift`, `TrainRunFinish.swift`,
+  `TrainRunProof.swift` (DEBUG: the figures behind each state name of `--ironroad-train-state`).
+- New in `Apps/iOS/Pad/`: `PadTrainRun.swift`. New in `Apps/Shared/Orchestration/`: `RunCopy.swift`. New: `TrainRunAssets.xcassets`.
+- Changed in 6a: `Sources/IronroadCore/ActivityMatching.swift`, `ActivityReceipts.swift`;
   `Sources/IronroadPersistence/SQLiteActivityIdentity.swift`, `SQLiteHealthActivityStore.swift`, `SQLiteActivityReceipts.swift`,
-  `Database.swift`, `AccountTableManifest.swift`; `Sources/IronroadServer/WebhookRouter.swift`, `ServerStores.swift`,
-  `ServerComposition.swift`; slice 1's `TrainRoutes.swift`, `LiveWorkoutDraft.swift`, `LiveWorkoutFiles.swift`,
-  `LiveWorkoutStore.swift`, `LiveWorkoutHost.swift`; `Apps/iOS/PhoneOutcomeInbox.swift` (`isRecordedHere`),
-  `Apps/iOS/Pad/PadWindow.swift` (recovery), `Apps/iOS/SettingsScreen.swift`, `Apps/iOS/Pad/PadSettingsDetail.swift`;
-  `QAServerConfiguration.swift` and `fly.toml` (the switch); `docs/product/2026-09-06-grill-session-decisions.md` (decision 16);
-  `project.yml`; `scripts/prepare_testflight.py`; `scripts/verify-push-build-metadata.py`;
+  `SQLiteWorkoutHistoryStore.swift` (the badge of a recorded run), `Database.swift`, `AccountTableManifest.swift`;
+  `Sources/IronroadServer/WebhookRouter.swift`, `ServerStores.swift`, `ServerComposition.swift`; `docs/product/2026-09-06-grill-session-decisions.md` (decision 16).
+- Changed in 6b: slice 1's `LiveWorkoutDraft.swift`, `LiveWorkoutFiles.swift`, `LiveWorkoutStore.swift`, `LiveWorkoutHost.swift`;
+  `Apps/iOS/PhoneOutcomeInbox.swift` (what it is given), `Apps/iOS/Pad/PadWindow.swift` (recovery), `Apps/iOS/SettingsScreen.swift`,
+  `Apps/iOS/Pad/PadSettingsDetail.swift`; `project.yml`; `scripts/prepare_testflight.py`; `scripts/verify-push-build-metadata.py`;
   `Tests/IronroadCoreTests/HeartRateQueryScanTests.swift`; `docs/product/2026-12-22-privacy-policy.md`,
   `2026-12-22-privacy-audit.md`.
+- Changed in 6c: slice 1's `TrainPage.swift`, `TrainScreen.swift`, `Apps/iOS/Pad/PadTrainPage.swift`, `TrainPlace.swift` (the Run
+  tile and set-up) and `WorkoutLogCopy.swift` (the tile's word), `LiveWorkoutStore.swift` (a lift accepted goes to
+  `LiftHealthWriter`); `DisplayCopyPolicy.swift` and `DisplayCopyRegistryTests.swift`; `QAServerConfiguration.swift`,
+  `tools/qa/practice_world.py` and `fly.toml` (the switch); `releases.json`.
 
 ## Tasks
 
 ### Task 1: Read this plan again against that day's code
 
 - [ ] Slice 1: `LiveWorkoutDraft` and its `Reading`, `LiveWorkoutFiles`, `LiveWorkoutStore`, `LiveWorkoutHost`,
-  `WorkoutCoverPolicy`, `TrainPlayerFigures`, `GET /train/figures`, `LogBadge`, `IRONROAD_TRAIN_PARTS`. Slice 2: `claimResult`,
-  `releaseClaim`, `isRecordedHere`, `owesPour`, `WorkoutFinishSummary`, `WorkoutPourScreen`, `closeFinish`.
-- [ ] The next free migration number (v95 is slice 1's; v96 is the first guess here) and the pinned route count in
-  `PlayerRouteAccessTests.swift` and `WatchKeyRouteTests.swift` (87 on 27 December 2026; slice 1 makes it 91, slice 5 raises it).
+  `WorkoutCoverPolicy`, `TrainPlayerFigures`, `GET /train/figures`, `LogBadge`, `TrainParts`, `IRONROAD_TRAIN_PARTS`. Slice 2:
+  `claimResult`, `releaseClaim`, `isRecordedHere` and its `recordedRuns`, `owesPour`, `WorkoutFinishSummary`, `WorkoutPourScreen`,
+  `closeFinish`.
+- [ ] The migration is v96 (v95 is slice 1's; slice 5 takes v97 after this one) and the pinned route count in
+  `PlayerRouteAccessTests.swift` and `WatchKeyRouteTests.swift` goes from 91 to 94 here. Slice 5 comes later. If the order of
+  merging has changed, the numbers follow it.
 - [ ] `SQLiteHealthActivityStore.answerToARepeat`, `resolveActivity`, `readMatchCandidates`, `rematchLeftoverRecords` and
   `sameOuting` still behave as Task 3 says. `ScoringVersion.supported(id:)` still knows the version the server stamps.
-- [ ] If slice 8 merged first, it took `HeartRateSource`, `HeartRateReading` and `SavedWorkout` word for word from Task 6: use its
-  files.
-- [ ] Correct the plan in place, commit it, claim `sh-train-run`.
+- [ ] If slice 8 merged first, it took `HeartRateSource`, `HeartRateReading`, `SavedWorkout` and `WorkoutRecorderSave` word for word
+  from Task 6: use its files.
+- [ ] Correct the plan in place, commit it, claim `in-train-track`. Each later branch claims its own node.
 
 ### Task 2: The pictures
 
-- [ ] Draw the table above, pass `python3 tools/art/validate_art.py`, send Ollie one sheet before the release. No task waits for
-  an answer; a change he asks for is made when it comes.
+- [ ] Draw the table above on the canvas, pass `python3 tools/art/validate_art.py`, add each with its source, picture and what must be
+  there to `contract.json` under slice 6, add its name to `--ironroad-train-state`, and send them to Ollie. No task waits for an answer.
 
 ### Task 3: Two Apple Health recordings of one run ask first
 
@@ -162,9 +199,9 @@ away from `floor(activeSeconds / 10)`), `past_the_distance` (last point above di
 
 ### Task 5: Its table and three routes
 
-**Migration** (next free, `…-activity-track`):
+**Migration** `v96-activity-track`:
 ```sql
-CREATE TABLE activity_track (user_id TEXT NOT NULL, record_id TEXT NOT NULL, run_id TEXT NOT NULL, activity_type TEXT NOT NULL,
+CREATE TABLE activity_track (user_id TEXT NOT NULL REFERENCES account(user_id), record_id TEXT NOT NULL, run_id TEXT NOT NULL, activity_type TEXT NOT NULL,
   started_at REAL NOT NULL, active_seconds REAL NOT NULL, distance_metres REAL NOT NULL, is_indoor INTEGER NOT NULL,
   distance_source TEXT NOT NULL, step_seconds INTEGER NOT NULL, metres_json TEXT NOT NULL, body_sha256 TEXT NOT NULL,
   received_at REAL NOT NULL, PRIMARY KEY (user_id, record_id))
@@ -179,6 +216,22 @@ The run is found by `recordID`, else by `sameOuting` on activity, both ends and 
 was found by. That matters when a run was sent under `runID` but Health's copy had come first: the run was answered `duplicate`
 and `health-<runID>` was never stored.
 
+**Produces,** in `ActivityTrack.swift`, and in `ActivityTrackClient.swift` the three calls:
+```swift
+public struct RunHistoryItem: Codable, Sendable, Equatable, Identifiable {
+    public let id: String, recordID: String?, title: String, startedAt: Date, activeSeconds: Double, distanceMetres: Double
+    public let hasTrack: Bool, source: String        // source: the word slice 1's badge uses. Slice 15 adds isIndoor: Bool?
+}
+public struct RunHistoryPayload: Codable, Sendable, Equatable { public let items: [RunHistoryItem], next: String? }
+public struct ActivityTrackPayload: Codable, Sendable, Equatable {
+    public let activeSeconds: Double, distanceMetres: Double, stepSeconds: Int, metres: [Double]
+}
+extension SkillsAPIClient {
+    func activityHistory(kind: ActivityType, limit: Int, before: String?) async throws -> RunHistoryPayload
+    func activityTrack(recordID: String) async throws -> ActivityTrackPayload
+    func saveActivityTrack(_ track: ActivityTrackSubmission) async throws
+}
+```
 History has one row per activity, that of the record that pays. It leaves out deleted and pending records and any with no distance
 or no time. `id` is the row's own; `recordID` is optional in the app's type from the start, because slice 7 adds older runs that
 have none. `limit` is 1 to 200. `kind`, and a track's `activity`, may be any `ActivityType`; the app asks for running and walking
@@ -191,12 +244,12 @@ here. A stored track also sets slice 1's source badge to Ironroad.
 - [ ] Add `.account("activity_track")` after `activity_settlement` in `AccountTableManifest`, the ledger test's row, three routes
   to both pinned counts, `UnconfiguredWriteRouteTests`, `OperatorSummaryTests` and `TwoPlayersTests` where they list routes or
   tables.
-- [ ] `GET /train/figures` answers with no `ids` too: the player's figures and an empty list, while `lift` or `run` is on. Slice 1
-  answers 400 and looks only at `lift`. Failing `TrainRouteTests`: no `ids` with `run` alone on is 200; both off is 503.
+- [ ] Check that slice 1's test still holds: `GET /train/figures` with no `ids` and `run` alone on is 200 with an empty list.
 - [ ] Add a dated line under decision 16 in the decisions file: Ollie, 27 December 2026, the distance every ten seconds too.
 - [ ] Run `swift test --filter 'ActivityTrack|TrainRoute|MigrationLedger|MigrationPortability|PlayerRouteAccess|WatchKeyRoute'`,
   expect no such table and 404. Implement in the shape of `XPForecastRoutes.swift` (`registerActivityTrackRoutes`). Pass, then
-  `./scripts/linux-migration-gate.sh --work-dir <scratch>`, `./scripts/test.sh`, commit, open 6a, merge, release the server.
+  `./scripts/linux-migration-gate.sh --work-dir <scratch>`, `./scripts/test.sh`, commit, merge 6a, release the server, release
+  `in-train-track` as `dark`.
 
 ### Task 6: The run on disk, and the three protocols
 
@@ -209,18 +262,33 @@ public struct ActiveClock: Codable, Sendable, Equatable {       // running spans
 public struct RunBody: Codable, Sendable, Equatable {           // the body of slice 1's envelope, kind "run"
     public let runID: UUID, activity: ActivityType, isIndoor: Bool, plannedMetres: Double?
     public var clock: ActiveClock, distanceSource: ActivityDistanceSource, metres: Double?, track: [Double], splits: [RunSplit]
+    public var zones: HeartZoneClock     // Task 8's type, made here; on disk, so the five still add up after the app was closed
     public var finishPressedAt: Date?, typedMetres: Double?, highestXP: [Skill: Double], highestTotal: Double, save: RunSaveStep
     public var figures: TrainPlayerFigures?                     // read at START and again at Finish; nil while neither got through
 }
 public struct RunDraft: Codable, Sendable, Equatable {          // slice 1's envelope with another body
     public var schemaVersion: Int, kind: String, deviceID: String, revision: Int, updatedAt: Date, body: RunBody
 }                                                               // LiveWorkoutDraft.Reading gains `case run(RunDraft)`
+// WorkoutRecording.swift, in Core
 public struct SavedWorkout: Codable, Sendable, Equatable { public let id: String, start: Date, end: Date }
 public enum WorkoutRecorderSave: Codable, Sendable, Equatable { case saved(SavedWorkout), refused, noAnswer }  // noAnswer: 10 s went by
 public struct WorkoutRecordingKind: Sendable, Equatable { public let activity: ActivityType, isIndoor: Bool }
+public enum WorkoutRecorderState: Sendable, Equatable {
+    public enum Loss: String, Sendable { case refused, anotherApp, failed }
+    case idle, running, paused, lost(Loss)
+}
+public struct RecordedFigures: Sendable, Equatable {
+    public let clock: ActiveClock                                      // gives the active time, and each ten-second step its real time
+    public let metres: Double?, track: [Double], routeFile: URL?       // metres nil: nothing measured or typed; no file, no route
+}
+public struct DistanceReading: Sendable, Equatable {
+    public enum Signal: String, Sendable { case looking, good, lost, refused }     // slice 14 adds notShared
+    public let metres: Double, at: Date, signal: Signal                // metres: the total since START
+}
 public struct HeartRateReading: Sendable, Equatable { public let beats: Double, at: Date; public func isFresh(at: Date) -> Bool } // 10 s
+// Apps/Shared/Train
 @MainActor protocol WorkoutRecorder: AnyObject {
-    var state: WorkoutRecorderState { get }                            // idle, running, paused, lost(refused, anotherApp, failed)
+    var state: WorkoutRecorderState { get }
     func start(kind: WorkoutRecordingKind, workoutID: String, at: Date) async      // never throws
     func pause(at: Date); func resume(at: Date)
     func finish(_ figures: RecordedFigures, at: Date) async -> WorkoutRecorderSave // within 10 s
@@ -228,14 +296,14 @@ public struct HeartRateReading: Sendable, Equatable { public let beats: Double, 
 }
 @MainActor protocol RaceDistanceSource: AnyObject {
     var kind: ActivityDistanceSource { get }
-    func readings() -> AsyncStream<DistanceReading>                    // total metres, at, signal: looking, good, lost, refused
+    func readings() -> AsyncStream<DistanceReading>
     func start(from metres: Double, at: Date) async; func pause(at: Date); func resume(at: Date); func stop()
 }
 @MainActor protocol HeartRateSource: AnyObject { func readings() -> AsyncStream<HeartRateReading> }
 ```
-`RecordedFigures` carries active seconds, metres, the 10-second distances and the route file. Slices 8, 12, 13 and 14 use these
-names. **One live workout on a device:** a run uses the same draft file as a lift. With a run live, starting a lift brings the run
-forward, and the reverse. `run` at a newer `schemaVersion` is still `leftAlone`.
+Slices 8, 12, 13 and 14 use these names. **One live workout on a device:** a run uses the same draft file as a lift, from START to
+Save and no longer. With a run live, starting a lift brings the run forward, and the reverse. `run` at a newer `schemaVersion` is
+still `leftAlone`. The new files above may be made beside slice 3; the four changed ones wait for 3b.
 
 - [ ] Failing tests `ActiveClockTests`: 0 to 600 s, paused 600 to 648, resumed, at 700 gives 652 active; a clock moved back never
   goes below its last answer; `finishIsAPause`: Finish at 700, Keep going at 820, at 830 gives 662. `RunBodyTests`: round trip; an
@@ -283,42 +351,59 @@ These rules came within 1.1% on 200 seeds, 3.2% when the noise drifts.
 `WorkoutScoring.grade(...)` with the server's version and never multiplies XP per metre. Multipliers: weekend and comeback only; a
 run uses no Energy and no drink. Evidence is `activity`, active seconds and metres; `showsConditioning` is decided by the
 predicted finish: planned metres at the average pace so far, or, with no distance, the time so far (600 s or less Conditioning,
-then Endurance). No live distance means no figure until one is typed. No `figures`: "XP waiting", no number. The shown total is
-`max(now, highestTotal)` and each skill `max(now, highestXP)`. When the skill shown changes from Conditioning to Endurance,
-`highestXP` starts again but `highestTotal` does not, or the run would be counted under both. The finish shows the true figures.
+then Endurance). No live distance means no XP figure until a distance is typed. No `figures`: "XP waiting", no number. The shown
+total is `max(now, highestTotal)` and each skill `max(now, highestXP)`. When the skill shown changes from Conditioning to
+Endurance, `highestXP` starts again but `highestTotal` does not, or the run would be counted under both. The finish shows the true
+figures.
 
 - [ ] Failing tests with no multipliers: 3,000 m in 1,080 s has base 3,780; 60 s more standing still computes 3,581 but shows
   3,780, and the finish figure is 3,581. A 5 km plan at 6:00 pace shows Endurance at 100 s. No plan at 3 m/s: Conditioning and no
   Endurance at 599 s, the reverse at 601 s, and the total neither falls nor rises by more than 1% as it moves. 3,000 m typed for
   100 s is `.invalid` and returns "check the distance".
 - [ ] `HeartZones.zone(beats: Double, reference: CardioXP.HeartRateReference, constants: CardioXP.Constants) -> Int` is
-  `max(1, CardioXP.band(...))`, and `HeartZoneClock` (`seconds: [Double]`, `mutating func add(_ duration: Double, zone: Int?)`)
-  keeps five sums. `HeartZonesTests`: maximum 190 and resting 60, 80 beats is zone 1, 150 is 2, 165 is 4, 178 is 5; 60 s with a
-  reading and 10 s without add to 60. No maximum heart rate: the zones are left out. Every later slice uses this pair.
+  `max(1, CardioXP.band(...))`, and `HeartZoneClock` (`Codable, Sendable, Equatable`; `seconds: [Double]`, `mutating func add(_
+  duration: Double, zone: Int?)`) keeps five sums that **always add up to the active time**. It is given every active second from
+  START. `nil`, no fresh reading, counts in the last zone there was, or in zone 1 before the first reading. `HeartZonesTests`:
+  maximum 190 and resting 60, 80 beats is zone 1, 150 is 2, 165 is 4, 178 is 5; 20 s of nil, 60 s in zone 3 and 10 s of nil give
+  20, 0, 70, 0, 0, which is 90; a round trip through JSON goes on where it stopped. No maximum heart rate, or no reading in the whole
+  run: the zones are left out. Every later slice uses this pair.
 - [ ] Run, implement, commit.
 
 ### Task 9: The live run and its save steps
 
 **Produces:** `LiveRun` (`@MainActor`, no screen): `start`, `pause`, `resume`, `finish`, `keepGoing`, `type(metres:)`, `save`,
 `discard`. It writes the envelope at START, every 10 active seconds, and on every press, before any call to Apple or the server.
-`RunSaveStep`: `running, finished, healthAnswered(WorkoutRecorderSave), submissionWritten(Data), accepted(recordID), trackSent,
-done`. `RunSender` does each next step and writes it down before starting the one after. It is given its client and two closures,
-`willSend(activityID)` and `received(HealthActivityReceiptPayload)`, so the Watch can use it without an inbox:
+`RunSaveStep`: `running, finished, saving, healthAnswered(WorkoutRecorderSave), submissionWritten(Data), accepted(recordID),
+trackSent, done`. `RunSender` does each next step and writes it down before starting the one after. It is given its client and two
+closures, `willSend(activityID)` and `received(HealthActivityReceiptPayload)`, so the Watch can use it without an inbox:
 
-1. Finish press: freeze `finishPressedAt`, pause session and clock. Keep going resumes both.
-2. Save: `recorder.finish`, given ten seconds. `refused` or `noAnswer`: carry on without Health.
+1. Finish press: freeze `finishPressedAt`, pause session and clock. Keep going resumes both. The run is still the draft.
+2. Save: write the envelope, step `saving`, to its own unsent file named by `runID`; remove the draft; clear the workout. The place is
+   free at once, so another workout can start. Then `recorder.finish`, given ten seconds. `refused` or `noAnswer`: carry on without
+   Health.
 3. Write the exact bytes of `HealthActivitySubmission`: workout ID is Health's, or `runID` when there is none; dates are Health's,
    or ours; active seconds and metres always ours; `heartRateBaseXP` nil; `formulaVersion` the server's.
 4. Call `willSend`, then `POST /activities/health`; 200 and `duplicate` both count as accepted.
 5. `POST /activities/track`. No answer, 429 and 5xx are tried again. Any other refusal, 404 included, is written to the trial
    record and the track is dropped, so nothing is tried for ever.
-6. Delete the envelope and the route file.
+6. Delete the unsent file and the route file.
+
+Unsent runs lie beside slice 1's unsent lifts, one file each, and are sent the same way: after Save, on becoming active and on each
+`workoutCoordinator.cycleFinished`, oldest first, one at a time. TRAIN shows them in the same list with slice 1's sentence. A launch
+that finds both a draft and an unsent run with its `runID` removes the draft. `LiveWorkoutFiles` gains:
+```swift
+func unsentRuns(scope: String) throws -> [RunDraft]; func writeUnsent(_ run: RunDraft, scope: String) throws
+func removeUnsentRun(_ runID: UUID, scope: String) throws
+```
 
 **The finish** uses slice 2's claim, not slice 1's quiet opening. `willSend` claims `ActivityAwards.activityID(foundingRecordID:)`
 of the record about to be sent; if the receipt names another activity (`duplicate`), that one is claimed instead. The page is
 given a `WorkoutFinishSummary` made from the run (`sets` and `setsBeaten` 0, `skills` in the preview's order), then the ordinary
-refresh brings the result and it pours. `RecordedRuns`, a short list per account on this device, holds each activity ID sent, and
-`isRecordedHere` asks it: every Health activity has the same shape of ID, so the ID alone cannot say.
+refresh brings the result and it pours as a lift does: one skill at a time, with one banner for each skill that rose (programme).
+`RecordedRuns`, a short list per account on this device, holds each ID claimed, which is
+the result's `workoutID`. It is given to the inbox as slice 2's
+`recordedRuns: () -> Set<String>`, which `isRecordedHere(_:)` asks: every Health activity has the same shape of ID, so the ID alone
+cannot say.
 
 **Asked, not paid.** A receipt with `linkState == .pending` has no XP and no result is coming. The finish releases the claim and
 shows today's "Same activity?" question (`PhoneActivityReceiptView`'s) with both answers and "Later". Nothing waits for a pour.
@@ -330,11 +415,13 @@ sends the same ID and is told `duplicate`.
 
 - [ ] Failing tests in `AppsTests/iOS/LiveRunTests.swift` with `ScriptedRun` and a fake client: a 6 km run writes 200 points for
   2,000 s; `resumesFromEveryStep` stops after each step, rebuilds from disk and ends with one accepted submission of identical
-  bytes; Health refused sends `health-<runID>`; Health answering at 11 s still sends `runID` once; no signal keeps the envelope
-  and shows "XP waiting"; `willSend` comes before the request, and a receipt naming another activity moves the claim;
-  `asksInsteadOfPouring` for a `.pending` receipt; a track answered 503 is sent again and one answered 404 is dropped and the run
-  is `done`; START and Finish each ask for figures, and a failed second read keeps the first; Discard leaves no file and calls
-  `recorder.discard()`; a changed account cannot send the other player's run.
+  bytes; Health refused sends `health-<runID>`; Health answering at 11 s still sends `runID` once; no signal keeps the unsent file
+  and shows "XP waiting"; `anUnsentRunHoldsNothingUp`: a run saved with the server stopped, then START of a lift works and a
+  second run too, then the server is back and all arrive; files as left between writing and removing give one run; `willSend`
+  comes before the request, and a receipt naming another activity moves the claim; `asksInsteadOfPouring` for a `.pending`
+  receipt; a track answered 503 is sent again and one answered 404 is dropped and the run is `done`; START and Finish each ask for
+  figures, and a failed second read keeps the first; Discard leaves no file and calls `recorder.discard()`; a changed account
+  cannot send the other player's run.
 - [ ] `SQLiteHealthActivityStoreTests`: a run sent under `runID`, then Health's copy with the same times and another ID, answers
   `duplicate`; and the other way round, where the track sent next is found by its times.
 - [ ] `make app-check`, expect a build failure naming `LiveRun`. Implement, pass, commit.
@@ -375,16 +462,17 @@ energy) plus read of heart rate and of our own route (slice 16 draws it), by a r
 ### Task 11: A run that outlives the app
 
 - [ ] Failing tests: relaunching with a running envelope restores clock, metres and track to the last 10 s without a tap; missing
-  track points are filled by a straight line; `recover` returning false carries on with GPS alone; a crash after Finish goes on at
-  the save step; an envelope finished 12 h ago is offered as "Save or discard", never sent by itself.
+  track points are filled by a straight line, and the closed time joins the last heart zone; `recover` returning false carries on
+  with GPS alone; a crash after Finish goes on at the save step; a draft whose Finish was pressed 12 h ago, and Save never, is
+  offered as "Save or discard", never sent by itself.
 - [ ] `RouteFile` (Application Support, excluded from backup): the first line is the first fix's place in degrees, then one
   `RouteFix` a line, from which the adapter makes Apple's locations again. It exists because Apple loses an unfinished route when
   the app dies. Discard and `done` delete it. Entry: `IronroadSceneDelegate.scene(_:willConnectTo:options:)` in `PadWindow.swift`,
   with `shouldHandleActiveWorkoutRecovery` and `recoverActiveWorkoutSession`; the background activity session is made again first.
   A crash between Health's save and our writing of its ID: look in Health for our `runID` before saving again.
-- [ ] Commit; open 6b with 6 to 13.
+- [ ] Commit. With Task 13 done, merge 6b and release `sh-train-run-recorder` as `dark`. Nothing in the app starts a run yet.
 
-### Task 12: Lifts to Apple Health
+### Task 12: Lifts to Apple Health (the first of 6c)
 
 - [ ] `LiftHealthWriter.save(_:)` uses `HKWorkoutBuilder` (iOS 18), `.traditionalStrengthTraining`, the workout's start and end
   and its Ironroad ID as the external UUID, after the server accepts the lift, on the device it was logged on. Tests: a repeat
@@ -394,28 +482,45 @@ energy) plus read of heart rate and of our own route (slice 16 draws it), by a r
 
 ### Task 13: The trial record
 
-- [ ] `TrialRecord` keeps the newest 2,000 lines and at most 256 KB: `seconds since START, event`. Events: session state, app
-  asleep or awake, age of last reading, reading gap over 15 s, link dropped, each save step and its answer. Test: line 2,001 drops
-  the first; the enum has no case that can hold a coordinate or a heart rate. Settings, Workout diagnostics, both devices: a
-  `ShareLink`, "Send trial record".
+- [ ] `TrialRecord` keeps the newest 2,000 lines and at most 256 KB. Each workout's lines start with a header, then one line for each
+  event, `seconds since START, event`:
+  ```swift
+  public struct TrialRecordHeader: Codable, Sendable, Equatable {      // device: the model, "iPhone18,1", never its given name
+      public let build: String, device: String, system: String, kind: String, startedAt: Date
+  }
+  ```
+  Events: session state, app asleep or awake, age of last reading, reading gap over 15 s, link dropped, each save step and its answer.
+  Tests: a file always opens with a header that decodes to build, device, system and kind; line 2,001 drops the oldest event, and a
+  header goes only with its last event; the enum has no case that can hold a coordinate or a heart rate.
+- [ ] Settings, Workout diagnostics, both devices: a `ShareLink`, "Send trial record", given a **list** of files, because slice 8 adds
+  the Watch's beside this one. The row shows while `parts[.run]` is on.
 
 ### Task 14: iPhone screens
 
-- [ ] Set-up (`train.run.setup`): Run or Walk, Outdoor or Indoor, "How far" with − and + in half kilometres from 1 to 50, or No
-  distance; remembered per kind. START. Numbers: title, distance, five zones and heart only while `HeartRateReading.isFresh`,
-  Time, Pace, Average, XP and "62 in 820 m", split bars (green when faster than this run's average, orange when slower), Pause,
-  FINISH. Paused: still figure, "Paused 0:48", RESUME, Finish. Finish: still picture, five figures ("Last time" only if history
-  has one), typed distance when there is no source (starts at the set distance), SAVE WORKOUT, Keep going, Discard, then slice 2's
-  pour, or the question of Task 9. Leaving the finish runs slice 2's `finishClosed`. The Run tile needs `parts.run` and iOS 26.
+- [ ] Set-up (`train.run.setup`), board `RunPick`: "How far" at the top with − and + in whole kilometres from 1 to 42, and one step
+  below 1 is "No distance". The kind, "Outdoor run", is a button at the right of that line and opens the app's own panel with the
+  four; the board has no other room for it once slice 7's six rows are in. All remembered per kind. START at the foot.
+- [ ] Numbers, board `RunPlain`: "Run" or "Walk" at the top left, distance, five zones and heart only while
+  `HeartRateReading.isFresh`, Time, Pace, Average, XP and "62 in 820 m", split bars (longer when faster; green when as fast as
+  this run's average, amber when slower), Pause, FINISH. Paused: still figure, "Paused 0:48", RESUME, Finish. Finish, boards
+  `RunDoneRun` and `RunDoneWalk`: still picture, four figures (distance, Time, Pace, and "Last time" only if history has one:
+  today's metres less what that run's average gives in the same time), typed distance when there is no source (starts at the set
+  distance), SAVE WORKOUT, Keep going, Discard, then slice 2's pour, or the question of Task 9. Leaving the finish runs slice 2's
+  `finishClosed`. The Run tile needs `parts[.run]` and iOS 26.
+- [ ] Every fixed sentence goes into `RunCopy`. A second table registered under the name `workoutLog` would replace slice 1's, so it
+  registers as `trainRun`, a new name in the `workoutLog` tier's context set in `DisplayCopyPolicy` and in the required list of
+  `DisplayCopyRegistryTests`. Slices 7, 13, 14, 15 and 16 add their words to it.
 - [ ] Unit tests on the view values: a run's finish has no tile about sets; 100.05 km, a 3:04:09 clock and 1,234,567 XP fit 375
-  points; indoors never asks for location. Photograph each state beside its picture.
+  points; indoors never asks for location; with no live distance the page holds what Constraints say and no figure that is 0 or a dash. Photograph TRAIN with `run` on and `lift` off too, which slice 1's `showsTrain` allows.
 
 ### Task 15: iPad screens
 
-- [ ] `PadTrainRun` in slice 1's full-window host: wide has figures left and splits right; tall and narrow use the iPhone's
-  column. The clock runs live; distance is typed at the finish; no heart rate, no location question and none of their empty
-  places. The finish has picture left, XP and buttons right. Test at 1194×834, 834×1194 and 507×834: no text cut, both buttons on
-  screen.
+- [ ] `PadTrainRun` in slice 1's full-window host. Running is board `PadRunPlain` without a live distance: the clock large across
+  the window, "Time" under it, Pause and FINISH side by side at the foot, 66 high, with no empty half. Tall and narrow use the
+  iPhone's column. Distance is typed at the finish and location is never asked for. A fresh heart rate and its zones
+  stand where the board draws them; with none, the clock takes the room and no place is left empty. The big
+  distance and the split bars come with a machine in slice 15. The finish has picture left (the road with your runner), XP and
+  buttons right. Test at 1194×834, 834×1194 and 507×834: no text cut, both buttons on screen.
 
 ### Task 16: A whole run, driven
 
@@ -424,22 +529,24 @@ energy) plus read of heart rate and of our own route (slice 16 draws it), by a r
   Finish, Save, see "XP waiting", start the server, see the pour; the Log has one run with Ironroad's badge. Once more with the
   app closed at 1 km. On iPad: type 3.00 km. Then real GPS code: `xcrun simctl location <device> start --speed=3 …` round an
   invented loop near 0,0 for 600 s, app killed at 300 s: distance within 3% of the loop, and the track agrees.
-- [ ] `make app-check-full` once, one review of the branch, the eight points of the programme's "Done".
+- [ ] Do the steps in "The contract for this slice". `make app-check-full` once, one review of the branch, the eight points of the
+  programme's "Done".
 
 ### Task 17: Release
 
 - [ ] Server first (already out from Task 5), then the app, then `IRONROAD_TRAIN_PARTS = "lift,run"` in `fly.toml` and a deploy; it
-  is on for the owner only. Send Ollie one run's card.
+  is on for the owner only. Release `sh-train-run`. Send Ollie one run's card.
 
 ## Server, storage and release notes
 
-One migration, one table, three routes, and `GET /train/figures` with no `ids`. No new server variable: `run` joins the list in
-`IRONROAD_TRAIN_PARTS`. Task 3 changes what every player sees today, so its line ships with 6a. Lines for `releases.json`:
+One migration, one table, three routes. No new server variable: `run` joins the list in
+`IRONROAD_TRAIN_PARTS`. Task 3 changes what every player sees today, so its line ships with 6a; the other two with 6c. Lines for
+`releases.json`:
 - "Two recordings of the same run now ask which to count, instead of paying twice."
 - "Go for a run or walk in Ironroad on iPhone: distance, pace, splits and XP, saved to Apple Health."
 - "Lifts you log in Ironroad now count towards your rings in Apple Health."
 
-Way back: taking `run` out of the list hides the tile. Runs already saved stay, and an envelope on disk still sends.
+Way back: taking `run` out of the list hides the tile. Runs already saved stay, and an unsent one on disk still sends.
 
 ## Hands-on list
 

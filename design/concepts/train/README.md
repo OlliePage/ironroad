@@ -21,7 +21,7 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 | `06-where-it-fits` | Where the new tab and screens sit | Proposed |
 
 **Rejected by Ollie, 27 December 2026; do not bring back:** the forge scene and struck coin during
-a set, the red head splat, the full-screen medal, level-ups during a workout, "Bench taken?", a record
+a set, the red head splat, the iPhone's full-screen medal (the Watch's stays, with the light Ollie asked for round its edge), level-ups during a workout, "Bench taken?", a record
 pop-up that does not say which record, a record card crammed with five things, a bare XP number as
 the Watch's confirm button, a blank parchment run map, a "2 warm-ups" summary row, a level icon on a rep, a run route laid over
 the map without following it, the ghost's gap hidden or moved to the chart,

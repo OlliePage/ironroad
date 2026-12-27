@@ -16,12 +16,17 @@ no knowledge of where it came from. Nothing is written to Hevy, and no scoring r
 **Links:** [design, "Making a routine"](../specs/2026-12-27-train-in-ironroad-design.md),
 [programme](2026-12-27-train-0-programme.md), board `design/concepts/train/08-making-a-routine.png` (all but "Your own exercise").
 
-**Roadmap node:** `sh-train-routines` (new; shell, L, depends on `sh-train-any-exercise`; `releaseExemption` worded as on
-`sh-watch-first`).
+**Roadmap nodes,** one for each pull request, each claimed when its work starts (`releaseExemption` as on the other Train nodes):
+`in-train-routines` (depends on `sh-train-any-exercise`; released `dark`, switched off by "no screen uses it until
+`sh-train-routines`"), then `sh-train-routines` (depends on the first).
 
 **Pull requests:** (1) tasks 1 to 5, rules and server, nothing visible. (2) tasks 6 to 9, the screens. One release after both.
+Slice 8 may be under way beside the first. Its own first pull request (the route and the sender) must be on master before task 5
+here changes the router or task 6 the live store; after that slice 8 stays in `Apps/watchOS`.
 
 ## Constraints
+- **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and
+  timings from `source/`. A fresh agent who built none of it compares each screen; the builder never records a verdict.
 - IDs: a routine made here is `ir-` and a lowercase UUID, made on the device so a repeat is safe. A starter is `starter-push`,
   `starter-pull` or `starter-legs`. Any other ID is Hevy's.
 - Limits: 100 live routines a player, titles of 1 to 60 characters after trimming. Exercises, sets and figures obey slice 1's
@@ -33,18 +38,20 @@ no knowledge of where it came from. Nothing is written to Hevy, and no scoring r
 - Saves: 1 second after the last change, never later than 5 seconds after the first unsent one, one in flight. Leaving the page or
   the app sends at once. A player may make 300 requests a minute (`PlayerRequestLimiter`), so hold-to-repeat must not send each
   step.
-- A routine still Hevy's, and a starter, have no Delete.
+- A routine still Hevy's has no Delete. An own one and a starter can be deleted, with Undo.
 - No exercise name in code, or in any sentence or button. Starters hold template IDs only.
 - A routine's title is never in capitals and has a line limit on its own `Text` (`RoutineTitleCaseScanTests`).
 
 ## Pictures to draw first
-Sent to Ollie before tasks 6 to 9 are released. Nothing waits for them but the screen each one shows.
+Drawn while tasks 2 to 5 are built, on the canvas first so that they join the contract: each is pinned and added to `contract.json`
+under slice 9 with its device and what must be there, and its name to `--ironroad-train-state`, before its screen is built. They
+pass the art checklist and are sent to Ollie as they are made; the work does not stop for an answer.
 
 - **iPhone:** typing a name, and a 60-character name on the page and in the list; the Undo strip on the list and on the page; the
-  "your own version" line; "no weight yet" with a total ending in "+"; a routine with nothing in it; the exercise list opened from
+  "your own version" line; some exercises with "no weight yet" and a total ending in "+"; a routine with nothing in it; the exercise list opened from
   a routine, with rows dimmed; a row being dragged; "Not saved yet"; changed, and deleted, on another device; "Not deleted"; a
   hold and a body-weight exercise open.
-- **iPad:** the routine list; the three starters; a new routine (empty left, exercise list right); naming; Undo; upright (two
+- **iPad:** the three starters; a ticked exercise tapped again, with its Undo; a new routine (empty left, exercise list right); naming; Undo; upright (two
   panes) and one column.
 
 ## Review focus
@@ -56,6 +63,20 @@ Sent to Ollie before tasks 6 to 9 are released. Nothing waits for them but the s
 4. A list read before the change asks for the routine by Hevy's old ID, or a plan made from Hevy's copy says "deleted". (Task 4,
    `theOldNumberStillAnswers`, `plansFollowTheReplacement`)
 5. A weight typed on the page is ignored at START because last time's always wins. (Task 2, `offered`)
+
+## The contract for this slice
+
+[How it works](../../../design/contract/train/README.md). The lists are in `design/contract/train/contract.json`; the pictures are
+in `boards/`.
+
+- **iPhone screens this slice builds:** `RoutineEdit`, `RoutineFirst`, `RoutineLoad`, `RoutinePage`, `RoutineStart`, `Routines`.
+- **iPad screens this slice builds:** `PadRoutine`, `PadRoutineList`, `PadRoutineSets`.
+- **Lines that fall due now on screens already built:** `PadPlan` (picker-is-padroutine); `RoutinePick` (already-in); `Train`
+  (routines-tile).
+- [ ] Each of these opens in the DEBUG app with `--ironroad-train-state <name>`, as the real screen with the board's figures.
+- [ ] `python3 tools/design/train_contract.py capture`, then `pair`, for slice 9. Mend until nothing differs. A fresh agent who
+  built none of it then answers every line with `record`, and `gate` passes, which looks again at every screen built before.
+- [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
 
 ## Files
 New: `Sources/IronroadCore/Train/RoutineDocument.swift`, `RoutineEdits.swift` (carry-down, naming, filling in, offered weight,
@@ -70,7 +91,7 @@ Changed: `Database.swift`, `AccountTableManifest.swift`, `Stores.swift`, `Server
 `SkillsAPIClient+Train`, `LiveWorkoutStore`, `LiveWorkoutFiles`, `TrainPlace`, `TrainRoutineList`, `TrainPage`, `PadTrainPage`,
 `WorkoutLogCopy`; slice 5's `ExerciseListScreen` and `PadTrainExerciseList`; `releases.json`; the guard tests in task 5.
 
-`S` is `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-train-routines`. `PKG <pattern>` is `./scripts/test.sh
+`N` is the node in hand and `S` is `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`. `PKG <pattern>` is `./scripts/test.sh
 --scratch-path "$S/spm" --cache-path "$S/cache" --filter '<pattern>'`; no match also exits 0, so read the count. The Linux gate is
 `./scripts/linux-migration-gate.sh --work-dir "$S/linux"`. After adding a file under `Apps/`, run `scripts/regenerate-project.sh`.
 
@@ -79,10 +100,11 @@ Changed: `Database.swift`, `AccountTableManifest.swift`, `Stores.swift`, `Server
 - [ ] Recheck, and correct this page before writing code: (a) `TrainService.routines(for:)` is still slice 1's one reader, and
   `XPForecastService.currentLibrary` what it reads; at c83c17b7e `refreshLibrary` builds its answer from `cached` directly; (b)
   the fields of `TrainStartPayload`, `TrainRoutineCard` (`source`), `TrainExerciseFigures`, `LoggedSet`; (c) `LiftEntryKind`,
-  `LoggedWorkoutLimits`, the strict reader's name, `LoggedWorkoutStore.lastSets` and `runs`; (d) whether START still offers the
-  routine's weight before last time's; (e) `TrainExerciseListing.mainSkills`, `ExerciseListScreen.Choice`, and where slice 5 keeps
-  "three of 10"; (f) `LiveWorkoutStore.start`, its `Services`, `TrainPlace.Panel`, `TrainPageLayout`; (g) the next migration
-  number and both pinned route counts; (h) which `TrainPart` guards the lifting routes. Commit the corrections alone.
+  `LoggedWorkoutLimits`, the strict reader's name, `LoggedWorkoutStore.lastSets` and `runs`; (d) slice 1's one function for the
+  weight offered, `LastTime.offeredWeights(_:last:)`, which START and the TRAIN card use; (e) `TrainExerciseListing.mainSkills`,
+  `ExerciseListScreen.Choice`, and where slice 5 keeps "three of 10"; (f) `LiveWorkoutStore.start`, its `Services`, `TrainPlace.Panel`, `TrainPageLayout`; (g) the next migration
+  number (v98 if the order holds) and both pinned route counts (97 if it holds); (h) which `TrainPart` guards the lifting routes;
+  (i) whether slice 8's first pull request is on master. Commit the corrections alone, then start the pictures.
 
 ### Task 2: The document and its rules
 **Files:** the four in Core; `Tests/IronroadCoreTests/RoutineDocumentTests.swift`, `RoutineEditsTests.swift`,
@@ -109,7 +131,7 @@ enum RoutineEdits {
     static func offered(_ sets: [RoutineDocument.PlannedSet], last: [LoggedSet], lastDoneAt: Date?) -> [Double?]
     static func minutes(_ exercises: [RoutineDocument.Exercise], recentSeconds: [TimeInterval]) -> Int? }
 struct StarterRoutine {                                           // not Codable
-    id: String; title: String; exercises: [(templateID: String, sets: Int, repetitions: Int, restSeconds: Int)]
+    id: String; title: String; exercises: [(templateID: String, sets: Int, restSeconds: Int)]      // 10 reps each, no weight
     func document(at: Date) -> RoutineDocument }
 enum StarterRoutines { static let all: [StarterRoutine] }
 struct RoutineSaves {                                             // no clock and no network, so every order can be tested
@@ -121,30 +143,31 @@ struct RoutineSaves {                                             // no clock an
 
 - **Carry-down.** A new weight, rep count or time goes to every later set of that exercise with the same kind that still held the
   old value. A new kind changes that set only.
-- **Name.** The first of each exercise's `mainSkills`, in order of first appearance, joined "A", "A and B", "A, B and C". Four or
-  more is "Full Body", none is "Routine". Applied on each change while `titleIsTyped` is false; clearing a typed name returns to
-  it.
-- **Offered weight.** The nth warm-up takes last time's nth warm-up, the nth other set last time's nth other set, or the last of
-  that sort where there were fewer. The routine's own weight is used when there is no last time or no set of that sort. *Claude's
-  addition:* it is also used when it was typed after the last time the exercise was done, or a weight changed on this page would
-  do nothing. The page and START use this for every routine, Hevy's too (slice 1 offered the routine's first); the planner uses it
-  for routines made here and goes on pricing Hevy's as Hevy sent them.
-- **Minutes.** The median of the last three times it was done. Without any: 45 seconds a set, or a hold's own time, and the rest
-  after every set but the last of the routine, to the nearest minute. Nil if a distance set has no time.
+- **Name.** The first of each exercise's `mainSkills`, the one with most exercises first and then in order of appearance, joined
+  "A", "A and B", "A, B and C". Four or more is "Full Body", none is "New routine", as the board names them. Applied
+  on each change while `titleIsTyped` is false; clearing a typed name returns to it.
+- **Offered weight.** The rule is slice 1's (the programme's "The weight offered"), and `offered` calls `LastTime.offeredWeights`.
+  It adds one case for routines made here: a weight typed on this page after the last time the exercise was done is offered until it is
+  done again, because the board's weight "stays as set" (`RoutineLoad`, `close`). The page, START and the planner use it for them;
+  the planner goes on pricing Hevy's as Hevy sent them.
+- **Minutes.** The median of the last three times it was done. Without any, the board's sum: 54 seconds a set, or a hold's own
+  time, and the rest after every set, to the nearest minute. Nil if a distance set has no time. The number of sets shown leaves
+  warm-ups out; the minutes count them.
 - **Saves.** After `noAnswer` the same document and base go again 15 seconds later, or at launch, before anything newer.
   `changedElsewhere` replaces the document and drops what was unsent. `refused` goes back to the last saved copy, or, with none,
   keeps the document and sends nothing until it is changed. `gone` ends the document.
-- **Starters** (sets × reps, rest). Push `79D0BB3A` 4×8 150, `07B38369` 3×10 120, `7B8D84E8` 3×8 120, `94B7239B` 3×12 90. Pull
-  `6A6C31A5` 4×10 120, `55E6546F` 3×8 120, `BE640BA0` 3×15 90, `37FCC2BB` 3×12 90. Legs `D04AC939` 4×8 150, `2B4B7310` 3×8 120,
-  `C7973E0E` 3×12 120, `062AB91A` 3×15 90. They are the four drawn on each card; all have a picture, muscles and type
+- **Starters,** as the board has them (sets, rest). Push `79D0BB3A` 4, 150; `07B38369` 3, 120; `7B8D84E8` 3, 120; `94B7239B` 3, 90.
+  Pull `6A6C31A5` 3, 120; `55E6546F` 4, 120; `BE640BA0` 3, 60; `37FCC2BB` 3, 90. Legs `D04AC939` 4, 180; `2B4B7310` 3, 150;
+  `C7973E0E` 3, 150; `062AB91A` 3, 60. They are the four drawn on each card; all have a picture, muscles and type
   `weight_reps`. Titles come from `CanonicalLiftMovements.entry(for:)?.capturedTitle`, so its names need no look-up.
 
 - [ ] Failing tests. `carryDown`: 80, 80, 80, 70 with set 1 changed to 85 is 85, 85, 85, 70; a warm-up of 80 stays 80; changing
-  set 2 leaves set 1. `names`: [chest, chest, shoulders, triceps] is "Chest, Shoulders and Triceps"; two is "Chest and Triceps";
-  four is "Full Body"; [nil] is "Routine". `newToYou`: 3 sets of 10, weight nil, rest 120. `fromLastTime`: warm-up 40 × 10 and
-  three of 80 × 8 come back as those four sets. `offered`: routine 80, last 82.5 gives 82.5; 85 typed after the last time gives
-  85, and 82.5 again once the exercise has been done since; four sets against two of last time repeat the second; no last time
-  gives the routine's. `minutes`: Push with no history is 35 (13 × 45 + 1,500 = 2,085 s); 38, 52 and 50 minutes is 50.
+  set 2 leaves set 1. `names`: [chest, chest, shoulders, triceps] is "Chest, Shoulders and Triceps"; [back, chest, chest] is
+  "Chest and Back"; four is "Full Body"; [nil] is "New routine". `newToYou`: 3 sets of 10, weight nil, rest 120. `fromLastTime`: warm-up 40 × 10 and
+  three of 80 × 8 come back as those four sets. `offered`: routine 80
+  and last 82.5 gives 82.5, as `LastTime.offeredWeights` does; 85 typed after the last time gives 85, and 82.5 again once the
+  exercise has been done since. `minutes`: with no history Push is 38 (13 × 54 + 1,590 = 2,292 s), Pull 33 and Legs 42, as drawn; 38, 52 and
+  50 minutes is 50.
   `ownVersion`: source kept for Hevy's, nil for a starter; notes, superset and rest kept. `validated` refuses 61 characters, no
   title, rest 610, each limit plus one, a weight of -1; no exercises is allowed. `starters`: every ID has an attribution row and a
   title, 13 sets each.
@@ -157,7 +180,7 @@ struct RoutineSaves {                                             // no clock an
 
 ### Task 3: Kept on the server
 **Files:** the store and what registers it; `Tests/IronroadPersistenceTests/SQLiteOwnRoutineStoreTests.swift`. **Produces:**
-migration `vNN-train-routine`, next free number at merge:
+migration `v98-train-routine`, or the next free number at merge:
 
 ```sql
 CREATE TABLE train_routine(user_id TEXT NOT NULL REFERENCES account(user_id), routine_id TEXT NOT NULL, source_routine_id TEXT,
@@ -173,17 +196,19 @@ public protocol OwnRoutineStore: Sendable {
     func save(_ routine: RoutineDocument, baseRevision: Int, at: Date, for user: UserID) async throws -> OwnRoutineSaving
     func delete(id: String, at: Date, for user: UserID) async throws -> Bool         // true again for one already deleted
     func restore(id: String, for user: UserID) async throws -> OwnRoutineSaving?     // nil: no such routine
+    func removedStarters(for user: UserID) async throws -> Set<String>
 }
 ```
 
 One write transaction each. A new ID with base 0 is made at revision 1. `save` with the stored revision writes revision + 1. With
 another revision it returns `.saved` with the stored copy if that already equals what was sent, leaving out revision, else
 `.changed`. A second live version of one Hevy routine returns `.changed` with the first. A deleted routine, or an unknown one with
-a base above 0, returns `.gone`: only `restore` brings one back.
+a base above 0, returns `.gone`: only `restore` brings one back. A starter deleted is a row under its own ID, its body the starter's
+document and `deleted_at` set; `restore` takes that row away and returns the starter. Such a row is never in `live`.
 
 - [ ] Failing tests for each sentence above; 100 live routines then one more is `.tooMany`; another player's ID is separate;
-  restore brings the same revision back, and `.changed` when a second version now holds the source; export and erase include the
-  table.
+  restore brings the same revision back, and `.changed` when a second version now holds the source; `starter-push` deleted twice is one row and
+  in `removedStarters`, restored it is neither; export and erase include the table.
 - [ ] Add `.account("train_routine")` to the manifest and the name to `MigrationLedgerTests`. `PKG
   'SQLiteOwnRoutineStoreTests|MigrationLedgerTests|AccountTableManifestTests|MultiUserScopingTests'`, then the Linux gate. Commit.
 
@@ -204,6 +229,8 @@ public enum OwnRoutineAdapter {
 }
 // XPForecastService.init gains, defaulted nil, the second for lastSets:
 //   ownRoutines: (any OwnRoutineStore)? = nil, workouts: (any LoggedWorkoutStore)? = nil
+// TrainService.init gains, defaulted nil and passed by ServerComposition.swift, for what it lists, starts and (task 5) saves:
+//   ownRoutines: (any OwnRoutineStore)? = nil
 ```
 
 - An own version stands in its source's place and folder. The rest go into the one folder with no ID, before Hevy's loose ones; a
@@ -225,7 +252,7 @@ public enum OwnRoutineAdapter {
   forecasts from its own copy; `document(routine(d))` keeps order, kinds, rest, notes, supersets; the same exercise twice stays
   twice.
 - [ ] `PKG 'OwnRoutineAdapterTests|OwnRoutineLibraryTests|XPForecastServiceTests|TrainServiceTests'`. `XPForecastServiceTests`
-  must pass unchanged; in `TrainServiceTests` only the weight START offers may change. Commit.
+  and `TrainServiceTests` must pass unchanged. Commit.
 
 ### Task 5: Routes and what START sends
 **Files:** the routes, `TrainService`, `TrainPayloads`, the client; `Tests/IronroadServerTests/OwnRoutineRouteTests.swift`.
@@ -240,23 +267,25 @@ POST   /train/routines/:routineID/restore  200 as PUT | 404 | 409 routine_change
 All three: 503 service_unavailable while `lift` is off or the store is missing, then 403 logging_unavailable if not the owner
 ```
 
-- All `.appWrite`, ordinary cost, shut to a Watch. A path ID that differs from the document's, or does not start `ir-`, is 400.
+- All `.appWrite`, ordinary cost, shut to a Watch. A path ID that differs from the document's is 400. `PUT` takes `ir-` IDs only;
+  `DELETE` and `restore` take those and the three starters'; any other is 400.
 - `TrainStartPayload` gains `document: RoutineDocument?` (own, Hevy's and starters) and `recentSeconds: [Double]?`, the last three
   times. `TrainRoutineCard.source` gains `ironroad` and `starter`, and its `minutes` comes from `RoutineEdits.minutes`.
 - "Done before" for an own version is `LoggedWorkoutStore.runs` for its own ID and for its source's ID and title, joined by
   workout, newest first. So it keeps its place in slice 1's order (newest done first). One made here and never done stands above,
   newest first.
-- Starters are listed only when the merged library is empty. START answers for their IDs always, so one begun yesterday can be
+- Starters are listed only when the merged library is empty, less any the player deleted. START answers for their IDs always, so one begun yesterday can be
   begun again.
 - The client gains `saveRoutine(_:baseRevision:)`, `deleteRoutine(id:)`, `restoreRoutine(id:)` and
   `RoutineChangedElsewhere(routine:)`, read before `sendAPI` turns the 409 into `.conflict`, as `saveLoggedWorkout` does. A 404
   already throws `XPForecastRoutineIsGone`.
 
-- [ ] Failing tests: two exercises with three sets each is saved (the repeated-key trap); each status above; `{}` is 400 with the
+- [ ] Failing tests: two exercises with three sets each is saved (the repeated-key trap); each status above; `starter-push` deleted is
+  204, the list then shows two, restored it shows three, and another player's stays; a `PUT` to it is 400; `{}` is 400 with the
   store and 503 without; a non-owner stores nothing; a routine made here opens on START with last time's weights; a starter's
   START lists four exercises with figures, with Hevy down and no Hevy library too; a workout logged from `ir-…` counts in that
   routine's minutes and place, and so do its source's; saving a changed routine leaves a finished workout's page as it was.
-- [ ] Both pinned counts go up by 3. Add the routes to `UnconfiguredWriteRouteTests` and the store to `OperatorSummaryTests`.
+- [ ] Both pinned counts go up by 3 (97 to 100 in the programme's order). Add the routes to `UnconfiguredWriteRouteTests` and the store to `OperatorSummaryTests`.
   Update the privacy audit and policy pages (routines are kept). Run `./scripts/test.sh` whole, with the same two paths. Commit,
   ship pull request 1.
 
@@ -298,39 +327,49 @@ extension LiveWorkoutStore { func start(_ payload: TrainStartPayload) }     // s
 `PadTrainExerciseList.swift`, `UndoStrip.swift`, `WorkoutLogCopy.swift`; `AppsTests/iOS/RoutineScreensTests.swift`.
 
 - The list is flat, in the server's order, Hevy's badge on Hevy's only. Below it "NEW ROUTINE"; or, with starters, the line "Three
-  to start you off. Change anything you like." and "MAKE YOUR OWN". Both open the exercise list at once, and ADD then opens the
-  new routine's page. The design's Routines tile joins TRAIN and opens this list alone (`TrainPlace.showsRoutineList`).
-- iPhone: slice 5's list as it is, `.several(already:)`: gold numbers, rows already in the routine dimmed and dead, "ADD 2".
+  to start you off. Change anything you like." (without its first sentence once one is deleted, and absent with none left) and
+  "MAKE YOUR OWN". On iPhone both open the exercise list at once, and ADD then
+  opens the new routine's page. The design's Routines tile joins TRAIN and opens this list alone (`TrainPlace.showsRoutineList`).
+  On the iPad the cards stand three across and the last tile, "+ New routine", opens an empty routine with the list beside it.
+- iPhone: slice 5's list as it is, `.several(already:)`: gold numbers, a second tap unticks a row, "ADD 2"; rows already in the routine
+  are dimmed and say "In this routine", as on `RoutinePick`, and are taken out on the routine's page.
 - iPad, beside a routine, as drawn: `Choice` gains `adding(already: Set<String>)`. A tap adds that exercise at the end at once and
-  ticks it in green; there is no ADD, and a ticked tile does nothing. In one column the iPad uses the iPhone's way.
+  ticks it in green; there is no ADD. A tap on a ticked tile calls the screen's new `removed: ((TrainExerciseListing) -> Void)? = nil`: that exercise (the last, if it is there twice) leaves the
+  routine and "Exercise removed" stands with Undo. In one column the iPad uses the iPhone's way.
 - [ ] Failing tests: a list with only Hevy's shows no starters; each `source` has its badge or none; `.adding` calls `chosen` once
-  a tap and never for a ticked tile; "NEW ROUTINE" then ADD gives a document with those exercises in order. Implement, compare
-  with frames 1 to 3 and the iPad's, commit.
+  a tap; a ticked tile calls `removed` once, and Undo puts it back in its place with its sets; "NEW ROUTINE" then ADD gives a document with those exercises in order. Implement,
+  photograph beside `Routines`, `RoutineFirst` and `PadRoutineList`, mend, commit.
 
 ### Task 8: One routine
 **Files:** `RoutinePage.swift`, `RoutineExerciseCard.swift`, `PadTrainRoutine.swift`, `TrainPlace.swift`;
 `RoutineScreensTests.swift`, `Tests/iOSUITests/IronroadTrainRoutineTests.swift`.
 
 - One page to start from and to change: pencil for the name, up to four skills on iPhone and three on iPad, one card open at a
-  time, handle to reorder, Add exercises, START, and Delete routine on own ones only.
+  time (START and the handles are gone while it is open), handle to reorder, Add exercises, START, and Delete routine on own ones
+  and starters.
 - The open card reuses `LiveSetTable`'s row, `RepStrip`, `WeightPanel` and `SetKindPanel`, with −15 and +15 for rest, Swap, ✕ and
   Add a set (a copy of the last). A tap on the strip here sets the target and logs nothing. Holding + or − runs on after 0.4 s at
   8 steps a second. A hold steps by 5 seconds; a body-weight exercise shows no weight. Swap opens the list on the same muscles,
   keeps the rest and fills in the new exercise's sets.
-- Lines: "This is now your own version. Hevy's stays as it was." · "Routine deleted" · "Exercise removed" · "Not saved yet. It
+- With no weight on any exercise no XP is shown at all, and the skills stand without bars or figures. With a weight on some, the
+  total ends in "+".
+- Lines, the first four the board's: "Your own version now. The one in Hevy stays as it was." · "Routine deleted" · "Your version
+  is gone. The one from Hevy is back." (deleting an own version of Hevy's) · "Exercise removed" · "Not saved yet. It
   goes when there is signal." · "Changed on another device. This is the newest copy." Delete asks no question: Undo answers it.
 - iPad from slice 1's `TrainPageLayout`: two panes from 640 points, routine left, exercise list or the chosen exercise right.
-  Narrower is the iPhone's page. What is open lives in `TrainPlace`, so turning keeps it.
+  Narrower is the iPhone's page. The weight and set type panels open beside the button pressed, as on `PadSet`. What is open lives in `TrainPlace`, so turning keeps it.
 - [ ] Failing screen test on the practice server: make a routine of two exercises, change a weight, reorder, remove one and Undo,
   leave and return, START, log a set, finish; then change a Hevy routine and find the line and the missing badge; delete it and
   see Hevy's return without a Delete; and once with the server stopped for the edits and started again. Run it with Train 01's
   `UI` command as `-only-testing:IronroadUITests/IronroadTrainRoutineTests`, on an iPhone 17 Pro and an iPad.
-- [ ] Implement. Compare every state with its picture at full size, iPad wide, upright and at 375 points. Commit.
+- [ ] Implement. Photograph every state beside its board at full size, iPad wide, upright and at 375 points, and mend. Commit.
 
 ### Task 9: Finish and release
 - [ ] Plan an own routine in XP Forecast on the practice server. Check that the Watch app builds. If slice 8 is out, its list
-  shows a new routine on opening, with no Watch change. Release note, one review of the branch, full screen tests once, then the
-  programme's "Done, for every slice".
+  shows a new routine on opening, with no Watch change.
+- [ ] Do the steps in "The contract for this slice", with the states drawn for "Pictures to draw first" among them. It takes
+  in `routines-tile` on `Train`, `picker-is-padroutine` on `PadPlan` and `already-in` on `RoutinePick`.
+- [ ] Release note, one review of the branch, full screen tests once, then the programme's "Done, for every slice".
 
 ## Server, storage and release notes
 - One migration (`train_routine`, plain `CREATE`), three routes, no new switch: `lift` in `IRONROAD_TRAIN_PARTS` governs them.

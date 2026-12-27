@@ -46,8 +46,15 @@ to 11). 1c logging (12 to 16). 1d Save, the result, the badge, switched on (17 t
   behind `RestAlerting`, because slice 11a gives the alert to its Lock Screen panel whenever it can. Never both.
 - A figure on screen never falls because of the scorer. `shownXP` holds; the finish shows the true total. Undo, Remove set, a
   changed type or weight on a logged row are the player taking something back, so they set `shownXP` to the true total.
-- Rep target: the routine's reps, else the BOTTOM of its range (`HevyRoutineSet.plannedRepetitions`), else last time's same row,
-  else 8. Weight offered: the routine's, else last time's same row, else empty.
+- Rep target: the routine's reps, else the BOTTOM of its range (`HevyRoutineSet.plannedRepetitions`), else last time's set of the
+  same sort, else 8.
+- **Weight offered:** last time's set of the same sort (nth warm-up to nth warm-up, nth other set to nth other set, or the last of
+  that sort where there were fewer), else the routine's, else empty. One function, `LastTime.offeredWeights` (Task 5), for START
+  and the TRAIN card.
+- **A run, row or ride inside a lift** is as the Sprints board draws it: the distance and START NOW. Pressing it ends any rest and
+  runs a clock in the same card, and the button becomes DONE, which logs the time. The distance and the time can be tapped and
+  typed. No GPS and no ghost. Each finished one shows its own XP, priced by the rule the server uses; "XP waiting" only when it
+  cannot be known.
 - No `.sheet(` or `.fullScreenCover(` (`PresentationScanTests`). Menus are the app's own panels and take an anchor rectangle.
 - House font, `XPFormat`, `IronroadStyle.numberText`, `DeviceWords.kind`; ticks, plus and minus are pixel art or text. No exercise
   named in code.
@@ -77,22 +84,25 @@ New Swift files: `scripts/regenerate-project.sh`, then commit the project with t
 `public`, with public members and a public memberwise initialiser; structs and enums are `Codable, Sendable, Equatable`; fields
 are `let`.
 
-## Pictures to draw first
+## The pictures
 
-Drawn while 1a is built, on the canvas first so they join the contract, passed by the art checklist, and sent to Ollie as they are
-made (1b needs 1, 2, 14 to 18; 1c 3 to 7 and 20; 1d 8 to 13, 19, 21). The work does not stop for an answer; a change Ollie asks
-for is made when it comes. No tile appears on any of them.
+All drawn, on the canvas and in the contract. The numbers are the ones the tasks below use (1b needs 1, 2, 14 to 18; 1c 3 to 7, 20 and
+22; 1d 8 to 13, 19, 21). No tile for a later slice appears on any of them.
 
-iPhone, 402 × 874: (1) TRAIN with the suggested card and routine list; the same with no routine, and with no signal. (2) Choosing
-another routine to start, with its Hevy badge. (3) Weight panel for a dumbbell, a machine, added weight, assistance. (4) Rows for
-body-weight reps, a hold in seconds, a typed distance and time with one Done button. (5) A first-time lift with no figures, then
-its sum arriving. (6) After the last set of an exercise, and of the workout. (7) Moving to an exercise out of order. (8) Finish
-with nothing logged. (9) The Discard question. (10) Saved with no signal, and its row in the Log. (11) Saved, XP still coming.
-(12) "Already in your Log" with two buttons. (13) Log row and detail with the Ironroad badge.
+iPhone: (1) `TrainHome`, `TrainNoRoutine`, `TrainNoSignal`. (2) Another routine is chosen in place: its row goes into the big card
+(`TrainHome`, `list-scrolls`). (3) `LoadDumbbell`, `LoadMachine`, `LoadAdded`, `LoadAssist`. (4) `SetsBody`, `SetsHold`,
+`SetsSprintRunning`. (5) `SetsFirst`, `SetsFirstSum`. (6) `SetsLastOfExercise`, `SetsAllDone`. (7) `SetsOutOfOrder`. (8) `FinishEmpty`.
+(9) `FinishDiscard`. (10) `FinishNoSignal`, `LogRowWaiting`. (11) `FinishWaiting`. (12) `FinishTwice`. (13) `LogRowIronroad`,
+`LogDetailIronroad`.
 
-iPad: (14) TRAIN's landing page, 1210 wide. (15) Choosing a routine. (16) Portrait, two panes, 834. (17) One column with the rail,
-744. (18) The shrunk workout along the foot of the framed page. (19) The finish before saving. (20) After the last set. (21)
-Discard, no signal, and already in your Log.
+iPad: (14) `PadTrainHome`. (15) `PadTrainPick`. (16) `PadTrainPortrait`. (17) `PadTrainNarrow`. (18) `PadTrainShrunk`. (19)
+`PadFinish`. (20) `PadSetsAllDone`. (21) `PadFinishDiscard`, `PadFinishNoSignal`, `PadFinishTwice`. (22) The running clock in
+`PadSetsSprint`'s card, as `SetsSprintRunning` shows it.
+
+Where a task's words and a picture differ, the picture wins: a routine is chosen in place, with no page of its own; the rows show
+sets and minutes, not a date; a hold is logged from a strip of seconds in fives; after an exercise's last set a gold NEXT EXERCISE
+stands ready; with nothing logged KEEP GOING is the gold button; the finish says "Saved on this iPhone" and "Sends when there is
+signal", or "XP on its way" and "Saved"; and the two buttons for a workout already in the Log are "KEEP ONE" and "Keep both".
 
 ## Review focus
 
@@ -107,9 +117,28 @@ Discard, no signal, and already in your Log.
 5. The iPad window is narrowed below 690 points in the middle of a set with the weight panel open. Same row, same panel, same
    typed figure. Tasks 8 `narrowed`, 14 and 16.
 
+## The contract for this slice
+
+[How it works](../../../design/contract/train/README.md). The lists are in `design/contract/train/contract.json`; the pictures are
+in `boards/`.
+
+- **iPhone screens this slice builds:** `FinishDiscard`, `FinishEmpty`, `FinishNoSignal`, `FinishTwice`, `FinishWaiting`, `Hit`,
+  `Home`, `Kind`, `Load`, `LoadAdded`, `LoadAssist`, `LoadDumbbell`, `LoadMachine`, `LogDetailIronroad`, `LogRowIronroad`,
+  `LogRowWaiting`, `Main`, `Save`, `SetsAllDone`, `SetsBody`, `SetsCable`, `SetsDumbbell`, `SetsFirst`, `SetsFirstSum`, `SetsHold`,
+  `SetsLastOfExercise`, `SetsOutOfOrder`, `SetsSprint`, `SetsSprintRunning`, `Train`, `TrainHome`, `TrainNoRoutine`,
+  `TrainNoSignal`.
+- **iPad screens this slice builds:** `PadFinish`, `PadFinishDiscard`, `PadFinishNoSignal`, `PadFinishTwice`, `PadPlan`, `PadSet`,
+  `PadSetsAllDone`, `PadSetsCable`, `PadSetsDumbbell`, `PadSetsSprint`, `PadTrainHome`, `PadTrainNarrow`, `PadTrainPick`,
+  `PadTrainPortrait`, `PadTrainShrunk`.
+- [ ] Each of these opens in the DEBUG app with `--ironroad-train-state <name>`, as the real screen with the board's figures.
+- [ ] `python3 tools/design/train_contract.py capture`, then `pair`, for slice 1. Mend until nothing differs. A fresh agent who
+  built none of it then answers every line with `record`, and `gate` passes, which looks again at every screen built before.
+- [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
+
 ## Files
 
-New, `Sources/IronroadCore/Train/`: `LoggedWorkout.swift`, `LiftLoad.swift`, `TrainPayloads.swift`, `LiveWorkout.swift`,
+New, `Sources/IronroadCore/Train/`: `LoggedWorkout.swift`, `LiftLoad.swift`, `TrainPayloads.swift`, `LastTime.swift`,
+`LiveWorkout.swift`,
 `LiveWorkoutDraft.swift`, `LiveWorkoutScorer.swift`, `SetComparison.swift`.
 New, server: `Sources/HevyKit/LoggedWorkoutAdapter.swift`; `Sources/IronroadPersistence/SQLiteLoggedWorkoutStore.swift`;
 `Sources/IronroadServer/`: `LoggedWorkoutStore.swift`, `PlayerExerciseTemplates.swift`, `TrainService.swift`,
@@ -276,18 +305,24 @@ func submitLogged(workoutID: String) async -> LoggedWorkoutReceipt.State
   `SQLiteReconciliationStoreTests`, `SQLiteMonitoringStoreTests`, `SQLiteWorkoutImportStoreTests`, `DevForwardingTests`. Commit.
 
 ### Task 5: What the phone needs to price a set
-**Files:** `TrainPayloads.swift`, `XPForecastPayloads.swift` (257-395), `XPForecastService.swift` (loosen `store`, `now`,
+**Files:** `TrainPayloads.swift`, `LastTime.swift`, `XPForecastPayloads.swift` (257-395), `XPForecastService.swift` (loosen `store`, `now`,
 `scoringVersion`, `bonusWeekends`, `templatesFor`, `currentLibrary` to internal), `XPForecastService+Train.swift`,
-`TrainService.swift`, `Tests/IronroadCoreTests/TrainPayloadTests.swift`, `Tests/IronroadPersistenceTests/TrainServiceTests.swift`.
+`TrainService.swift`, `Tests/IronroadCoreTests/TrainPayloadTests.swift`, `LastTimeTests.swift`,
+`Tests/IronroadPersistenceTests/TrainServiceTests.swift`.
 **Produces:**
 ```swift
+enum LastTime {                                                                  // warm-ups pair with warm-ups, every other kind together
+    static func set(_ index: Int, of planned: [LoggedSet], in last: [LoggedSet]) -> LoggedSet?       // nil where there were fewer
+    static func offeredWeights(_ planned: [LoggedSet], last: [LoggedSet]) -> [Double?] }
 typealias Scoring = XPForecastScoringContextPayload                              // short here only; write it out in the code
 enum TrainPart: String, CaseIterable { case lift, run, watch, lockScreen, watchRun, machines }
 struct TrainParts { init(_ on: Set<TrainPart>); subscript(part: TrainPart) -> Bool { get } }   // six Bools; a missing one is false
 struct TrainPlayerFigures { schemaVersion: Int; scoringVersion: Int; instant: Date; bodyMassKilograms: Double?; energyMultiplier: Double
     trainingMultiplier: Double?; comebackMultiplier: Double?; drinkMultiplier: Double?; totalsBefore: [Scoring.Totals] }
 struct TrainRecordMarks { }                                                      // slice 4 adds optional fields
-struct TrainExerciseFigures { templateID: String; title: String; shortName: String?; mark: String?; entryKind: LiftEntryKind
+struct TrainExerciseFigures {
+    struct Activity { type: ActivityType; countsDistance: Bool }                 // how a run, row or ride is paid; nil for a lift
+    templateID: String; title: String; shortName: String?; mark: String?; entryKind: LiftEntryKind; activity: Activity?
     needsWeight: Bool; equipment: String?; shares: [Scoring.Share]; rollingBest: Scoring.Best?; modifiers: [Scoring.Modifier]
     lastSets: [LoggedSet]; lastDoneAt: Date?; restSeconds: Int?; marks: TrainRecordMarks? }        // marks nil until slice 4
 struct TrainFiguresPayload { player: TrainPlayerFigures; exercises: [TrainExerciseFigures] }
@@ -324,24 +359,33 @@ func credited(exercises: [Exercise]? = nil, at instant: Date? = nil) throws -> C
   begun. Weekend: the one live at `at`, else at `startedAt` (`stampBonusWeekend`); the forecast looks at the start alone.
   Comeback: `Comeback.earned(start: startedAt, previousEnd:paidGaps:)`; the forecast takes a start already past as now. Drink:
   `isUsed(withComeback:)`.
-- `at` further than 24 h back or 120 s ahead is out of range, so now is used. More than 40 IDs, or none, is 400. An unknown ID
+- `at` further than 24 h back or 120 s ahead is out of range, so now is used. More than 40 IDs is 400; no IDs gives the player's figures and an empty list (a run needs only those). An unknown ID
   comes back with no shares, so its sets wait.
 - A distance type, an unrecognised type, and a custom exercise the scorer refuses have `shares: []`. `needsWeight` is
   `TemplateScoring.weightedSetsOnly`.
+- `activity` comes from `HevyActivityAdapter.activityByTemplateID`, nil for a custom exercise; `countsDistance` is its
+  `measuresDistance` and not an indoor bike.
+- **Offered weights.** `start` fills each target's weight with `LastTime.offeredWeights(targets, last: lastSets)`, and `inReach` is
+  worked out from the same weights, handed to `RoutinePlanAdapter.plannedSession` as `RoutinePlanOverride`s. A paired set that had
+  no weight leaves the routine's.
 - `suggested`: today's planned routine, else the one done longest ago, else the first. `minutes`: median length of the last three
-  runs, nil without one. `lastXP`: `totalXPIncludingMuscleMemory` of the newest run. `inReach`: at most two levels, for the
-  suggested card only. `routines`: one flat list, most recently done first, `folderTitle` as small text.
+  runs, nil without one. `lastXP`: `totalXPIncludingMuscleMemory` of the newest run, and the credited XP of the runs, rows and rides
+  inside it, which are paid as awards of their own. `inReach`: at most two levels, for the suggested card only. `routines`: one flat list, most recently done first, `folderTitle` as small text.
 - No library read yet: `problem: "library_unavailable"` and an empty list, not an error.
 - [ ] Failing payload tests: `TrainParts` decodes `{}` as all false and ignores `"boats": true`; `credited().total ==
   creditedXP().total` and the sum of `xpBySkill` equals it, to 1e-9.
-- [ ] Failing service tests: body weight plus 10 kg gives `.weightedBodyweight`, `lastSets[0].weightKilograms == 10`; a set with
+- [ ] Failing `LastTimeTests`: planned W, W, 1, 2, 3, 4 at 60, 60, 80, 80, 80, 80 against last W 40, 82.5, 82.5, 85 gives 40, 40, 82.5,
+  82.5, 85, 85, and `set` is nil for the second warm-up and the fourth working set; no last time gives the routine's; neither gives nil.
+- [ ] Failing service tests: `offeredWeight`: routine 80, last time 82.5: the target is 82.5 and `inReach` equals a routine typed at
+  82.5; a sprints row has `activity` `.running` with `countsDistance` true, an indoor bike false, a bench press none; `lastXP` of a
+  workout with a treadmill row includes that row's; body weight plus 10 kg gives `.weightedBodyweight`, `lastSets[0].weightKilograms == 10`; a set with
   neither reps nor range still has shares; a range 6 to 10 targets 6; a treadmill row stays as `.distance` with `shares == []`; a
   routine of cardio alone starts; `player.scoringVersion` is 9 with outfits; a waiting drink and a comeback appear; started Friday
   23:50 UTC before a bonus weekend with `at` Saturday 00:10 gives 1.5, and so does Sunday 23:30 with `at` Monday 00:10; a workout
   started ten minutes short of the comeback gap and finished past it gives no comeback; figures with `at` 20 minutes ago answer and
   carry that instant; a second player reads every part false; a
   routine gone is `.routineNotFound`; superset numbers are kept.
-- [ ] `PKG TrainServiceTests` fails. Implement. Run it with `TrainPayloadTests`, `XPForecastServiceTests`,
+- [ ] `PKG TrainServiceTests` fails. Implement. Run it with `TrainPayloadTests`, `LastTimeTests`, `XPForecastServiceTests`,
   `XPForecastDemoFixtureTests`, all unchanged. Commit.
 
 ### Task 6: Four routes and a switch
@@ -357,7 +401,8 @@ GET  /train/figures?ids=a,b&startedAt=&at=&energy=   .read   400 invalid_request
 POST /train/workouts                                 .appWrite, cost .replay, watch: nil
   200 LoggedWorkoutReceipt | 400 logged_workout_invalid | 409 logged_workout_conflict | 409 already_in_log (AlreadyInLogPayload)
   | 413 payload_too_large
-The last three: 503 service_unavailable while `lift` is off or the store is missing, then 403 logging_unavailable if not the owner
+The last three: 503 service_unavailable while `lift` is off (figures: while `lift` and `run` are both off) or the store is missing,
+then 403 logging_unavailable if not the owner
 ```
 - `IRONROAD_TRAIN_PARTS`: a comma list of `TrainPart` names, empty unless set; an unknown name stops the server with
   `ConfigurationError.invalid`. QA defaults to `lift`. `fly.toml` carries `""` until 1d. The phone keeps a workout through a 503
@@ -371,7 +416,7 @@ The last three: 503 service_unavailable while `lift` is off or the store is miss
   `already_in_log` with its title and start and nothing stored, and the same with `keepBoth: true` is 200; two lifts from two
   devices the same way; `GET /workouts/ironroad-…` shows the typed weights; after `DELETE` the same POST does not bring it back;
   65,537 bytes is 413; `{}` is 400 with the store and 503 without it; switched off is 503 and stores nothing; a second player is
-  403 and stores nothing.
+  403 and stores nothing; figures with no `ids` is 200 with an empty list, 200 too with `run` alone on, and 503 with both off.
 - [ ] Change the pinned counts 87 to **91** in both files; the replay test's set gains `POST /train/workouts` and its title says
   three; `openToAWatch` stays at fifteen.
 - [ ] `PKG TrainRouteTests` fails. Implement. Run the named suites, then the whole of `./scripts/test.sh --scratch-path "$S/spm"
@@ -408,7 +453,7 @@ it is no top row and today's four at the foot. `watchDestinations` leaves `.trai
 ```swift
 static func make(size: CGSize, inFight: Bool, previous: Style? = nil, showsTrain: Bool = false, liveBarHeight: CGFloat = 0)
     -> ShellLayout
-let liveBar: CGRect?                    // nil at height 0. iPhone: over the bottom tabs. iPad: under the page's frame, as wide as it
+let liveBar: CGRect?                    // nil at height 0. iPhone: over the page's foot. iPad: under the page's frame, as wide as it
 enum WorkoutFill { case page, window }
 func workoutFrame(_ fill: WorkoutFill, in window: CGSize) -> CGRect
 // on ShellDestination; railGroups has two callers in PhoneRootScreen (419, 1189) and one in PadWindow (48)
@@ -420,12 +465,15 @@ struct TrainPageLayout { columns: Int; exercises: CGRect?; work: CGRect; finishB
 ```
 `railTabCount` becomes `railTabs: CGFloat` from the tabs shown. `workoutFrame(.page)` is the whole window on iPhone, and on iPad
 the panel below its title strip, moved right by `outerMargin`; `.window` is the whole window on both (slice 3 uses it). The bar is
-64 points high on both, shown only while a workout is shrunk. On iPhone it is taken from the well. On iPad the framed page is made
-64 shorter and the bar fills what it gave up, right of the rail, so no page has to know about it. `TrainPageLayout`: two columns
+shown only while a workout is shrunk. On iPhone, as the board Home draws it, it is 50 points high and 358 wide, floating over the
+foot of the page in the place of the bar of four levels, which is hidden meanwhile; the well and panel do not change. A name of two
+lines makes it taller, upwards, and `pageBottomMargin` grows by the same. On iPad it is 64: the framed page is made 64 shorter and
+the bar fills what it gave up, right of the rail, so no page has to know about it. `TrainPageLayout`: two columns
 from 640 points of content, the list 38 per cent of the width between 240 and 360, else one. Shortcuts number the first nine only;
 Settings keeps Command-comma.
-- [ ] Failing tests: `phoneFramesAreUnchanged` untouched; a 64-point bar takes 64 from the phone's well and panel and moves
-  neither rail; on iPad it takes 64 from the panel only; ten tabs give heights 985→86, 787→70, 697→61, 480→56 and scroll below
+- [ ] Failing tests: `phoneFramesAreUnchanged` untouched; a 50-point bar on the phone
+  is 358 wide, centred, ends 1 point above the bottom tabs and moves no other frame, and one of 70 adds 20 to `pageBottomMargin`; on iPad 64 comes
+  off the panel only; ten tabs give heights 985→86, 787→70, 697→61, 480→56 and scroll below
   560, nine as today; `workoutFrame(.page)` at 402 × 874 is the window and at 1210 lies inside the panel, right of the rail;
   `shortcuts(showsTrain: true)` has nine entries, 7 Home, 8 Train, 9 Log, none of them `"10"`, and with false 7 Home, 8 Log, 9
   Settings. `TrainPageLayout`: 1,043 and 679 wide give two, 589 and 347 × 560 one, and every rectangle stays inside the size.
@@ -444,13 +492,18 @@ struct LiveWorkout {
     struct Block: Identifiable { id: UUID; templateID: String; title: String; notes: String?; supersetID: Int?; restSeconds: Int
         var rows: [SetRow] }
     struct Rest { after: RowReference; startedAt: Date; var endsAt: Date }
-    enum Entry { case repetitions(Int), hold(seconds: Double), distance(metres: Double, seconds: Double) }
+    struct DistanceClock { row: RowReference; startedAt: Date }          // START NOW was pressed on this row
+    enum Entry { case repetitions(Int), hold(seconds: Double), distance(metres: Double?, seconds: Double) }
     id: UUID; routineID: String?; title: String; startedAt: Date; lastXP: Double?
     private(set) var blocks: [Block]; private(set) var rest: Rest?; private(set) var front: UUID?
+    private(set) var distanceClock: DistanceClock?
     var figures: TrainFiguresPayload; var shownXP: Double; var finishedAt: Date?
     init(_ start: TrainStartPayload, id: UUID, at: Date, makeID: () -> UUID = UUID.init)
     var current: RowReference? { get }                                  // nil once every row is logged
     mutating func log(_ entry: Entry, at: Date) throws                  // the current row
+    mutating func startClock(at: Date)                                  // the current row, a distance; ends the rest
+    mutating func logDistance(_ row: RowReference, at: Date) throws     // DONE: the typed time, else the clock's whole seconds
+    mutating func setDistance(_ metres: Double?, _ row: RowReference); mutating func setTime(_ seconds: Double?, _ row: RowReference)
     mutating func undoLast(in block: UUID)                              // that block's last logged row, and its rest
     mutating func setKind(_ kind: String, _ row: RowReference); mutating func setWeight(_ kg: Double?, _ row: RowReference)
     mutating func addSet(to block: UUID, id: UUID); mutating func removeSet(_ row: RowReference)
@@ -471,17 +524,25 @@ enum SetComparison { static func line(_ set: LoggedSet, last: LoggedSet?, kind: 
   last set. `moveRest` below now ends it. A new log replaces a rest still running.
 - `setWeight` also changes the block's later unlogged rows that held the same weight. A set added copies the last row. Only logged
   rows are submitted; blocks with none are left out.
+- **The distance clock** is a stored start, in the draft like everything else. A distance row opens with the routine's metres, else
+  last time's. A typed time ends the clock and stands. `logDistance` does nothing for a row already logged, or with neither clock nor
+  time, and `startClock` nothing within a second of a set being logged, so a second press of DONE neither logs again nor starts the
+  next. Removing the row, bringing another exercise forward and Discard end the clock and log nothing. Finish leaves it running, so
+  that Keep going returns everything as it was; only logged rows are sent.
 - `endedAt`: Finish, or 30 minutes after the last set if that is earlier.
 - [ ] Failing tests: log, undo and log leaves one logged row and one rest; logged at 18:00:00 with 90 s ends 18:01:30; -15 twice
   with 20 s left ends it; 120 s when the routine gives none; superset A(3) B(2) runs A1 B1 A2 B2 A3 and rests only after B1, B2;
   bringing the third exercise forward and finishing it returns to the first; finish 23:40 with the last set at 19:02 ends 19:32;
   nothing logged submits nil; weight 80 to 82.5 on row 2 moves rows 3 and 4 and not the logged row 1; removing a block's only row
-  leaves the block with none and it is not submitted; the same template in two blocks keeps its own rows. Draft: a round trip
-  keeps the rest; `kind: "run"` and `schemaVersion: 2` are `.leftAlone`; half a file is `.damaged`; a body with an extra unknown
+  leaves the block with none and it is not submitted; the same template in two blocks keeps its own rows. `theDistanceClock`:
+  with rest running, `startClock` at 18:00:00 leaves `rest == nil`; `logDistance` at 18:01:32.4 logs 400 m and 92 s and starts a rest;
+  the same call again changes nothing; `startClock` at 18:01:33 does nothing and at 18:01:34 starts. `aTypedTimeWins`: 95 typed at 40 s
+  ends the clock and logs 95. Draft: a round trip
+  keeps the rest and the clock; `kind: "run"` and `schemaVersion: 2` are `.leftAlone`; half a file is `.damaged`; a body with an extra unknown
   field reads.
 - [ ] Failing `SetComparisonTests`: 80 × 9 after 80 × 8 is "+1 rep"; 80 × 10 is "+2 reps"; 82.5 × 8 is "+2.5 kg"; 82.5 × 6 and 80
   × 7 are nil; assisted 15 after 20 is "5 kg less help"; a hold 50 s after 45 is "+5 s"; marks for warmup, normal, normal,
-  failure, normal, dropset are W, 1, 2, F, 3, D.
+  failure, normal, dropset are W, 1, 2, F, 4, D: as the board Kind says, F uses up a number, W and D do not.
 - [ ] `PKG LiveWorkoutTests` fails to compile. Implement. Run the three. Commit.
 
 ### Task 10: The client, the store's shell, and what is open
@@ -496,7 +557,8 @@ extension SkillsAPIClient {
     func trainStart(routineID: String, energy: RecoveryEnergyXPTier?) async throws -> TrainStartPayload
     func trainFigures(ids: [String], startedAt: Date, at: Date, energy: RecoveryEnergyXPTier?) async throws -> TrainFiguresPayload
     func saveLoggedWorkout(body: Data) async throws -> LoggedWorkoutReceipt }
-enum LoggedWorkoutRefusal: Error { case notOpenToThisPlayer, alreadyInLog(AlreadyInLogPayload), conflict, invalid }
+enum LoggedWorkoutRefusal: Error, Equatable, Sendable { case notOpenToThisPlayer, alreadyInLog(AlreadyInLogPayload), conflict, invalid,
+    tooLarge }
 enum TrainBuild { static let isReady = false }                          // 1d sets it true
 @MainActor @Observable final class LiveWorkoutStore {
     struct Services { var client: () -> SkillsAPIClient?; var scope: () -> String; var energy: () -> RecoveryEnergyXPTier?
@@ -504,22 +566,25 @@ enum TrainBuild { static let isReady = false }                          // 1d se
     init(_ services: Services)
     private(set) var workout: LiveWorkout?                              // in memory only until Task 13
     private(set) var home: TrainHomePayload?; private(set) var homeProblem: HomeProblem?      // .noSignal, .notConnected, .server
-    var showsTrain: Bool { get }        // isReady, and `lift` as last read for this account or a workout live or unsent
+    var showsTrain: Bool { get }        // isReady, and any part on as last read for this account, or a workout live or unsent
     func refreshHome() async; func start(routineID: String) async throws; func accountChanged() }
 @MainActor @Observable final class TrainPlace {                         // only what is OPEN: ShellPlace.clear() loses nothing
-    enum Panel: Equatable { case weight(LiveWorkout.RowReference), kind(LiveWorkout.RowReference), finish, discard }
+    enum EntryField { case distance, time }
+    enum Panel: Equatable { case weight(LiveWorkout.RowReference), kind(LiveWorkout.RowReference)
+        case entry(LiveWorkout.RowReference, EntryField), finish, discard }
     var isWorkoutOpen = false; var panel: Panel?; var typed: String?; var showsRoutineList = false; func clear() }
 ```
-`saveLoggedWorkout` reads the 400, 403 and 409 bodies itself before `sendAPI` can flatten them. A routine that is gone arrives as
+`saveLoggedWorkout` reads the 400, 403, 409 and 413 answers itself before `sendAPI` can flatten them. A routine that is gone arrives as
 today's `XPForecastRoutineIsGone`. `startedAt` and `at` are sent as `APIJSONCoding` writes dates, with milliseconds:
-`forecastDate` drops them, and the figures would then be for another instant than the one saved. The remembered answer is
-`ironroad.train.lift.<accountScope>`, as `ironroad.xpForecast.openFolders.` is kept. Opening TRAIN also starts
+`forecastDate` drops them, and the figures would then be for another instant than the one saved. The parts last read
+are remembered at `ironroad.train.parts.<accountScope>`, as `ironroad.xpForecast.openFolders.` is kept. With `lift` off and another part on,
+TRAIN shows no suggested card, no routines and no START, only what the other parts bring (slice 6's Run tile is the first). Opening TRAIN also starts
 `energyStore.refresh()`: a workout is paid from the newest Energy reading taken before it STARTED, so a reading sent after Save is
 too late.
 - [ ] Failing `TrainClientTests` over a stub transport: 403 is `.notOpenToThisPlayer`, not `.unauthorised`; the 409s are told
-  apart and `already_in_log` carries title and start; 401 stays `.unauthorised`; 503 is `.server(status: 503)`; the bytes sent
+  apart and `already_in_log` carries title and start; 413 is `.tooLarge`; 401 stays `.unauthorised`; 503 is `.server(status: 503)`; the bytes sent
   equal the bytes given; `at` 18:32:07.250 arrives as that; `ids` is one comma-joined item. Store: `showsTrain` false for a new
-  account, true after a reading, still true after a failed one, false for another account, and false while `isReady` is false
+  account, true after a reading with any one part on (each of the six alone), false with all off, still true after a failed one, false for another account, and false while `isReady` is false
   whatever the server says.
 - [ ] `APP TrainClientTests` fails. Implement. Run, then `WATCH`. Commit.
 
@@ -556,7 +621,8 @@ var shownElsewhere: String?                     // another screen shows it: no b
 - A fight closes the Train page (581-584) and hides the bar; the workout itself carries on.
 - TRAIN page: suggested card (title at any length on two lines, "16 sets, about 52 min", three skill icons, exercise pictures or
   `InterfacePixelArt.lift`, START, "Last time 11,571 XP", up to two levels in reach), then the plain list: title, small folder
-  name, Hevy badge, "Last done 3 December". A tap opens that routine's own card with START. Pull down: `POST
+  name, Hevy badge, "Last done 3 December". A tap opens that routine's own page with START: on iPad as the board PadPlan
+  draws it, the exercises down the left and nothing on the right. Pull down: `POST
   /forecast/routines/refresh` through today's client, then `refreshHome()`. No routines: "Your Hevy routines will show here." No
   signal: the kept page and "No signal", with Try again.
 - `--ironroad-train-state <name>` (DEBUG) opens the real screen with the figures of that board, for the contract's photographs.
@@ -582,11 +648,12 @@ var shownElsewhere: String?                     // another screen shows it: no b
 ```swift
 enum SetXP { case xp(Double), waiting }
 struct LiveWorkoutScorer {
-    struct Reading { total: Double; xpBySkill: [Skill: Double]; rows: [UUID: SetXP]; sums: [UUID: Double] }    // sums: first-time blocks
+    struct Reading { total: Double; xpBySkill: [Skill: Double]; rows: [UUID: SetXP]; sums: [UUID: Double]     // sums: first-time blocks
+        distanceXP: Double }                                            // the part of `total` paid outside the lifting award
     init?(_ figures: TrainFiguresPayload)                               // nil: this app does not know the server's scoring version
     func read(_ workout: LiveWorkout, at instant: Date, isFinishing: Bool = false) throws -> Reading
     func strip(_ workout: LiveWorkout, row: LiveWorkout.RowReference, through: Int, at instant: Date) throws -> [SetXP]
-    struct Road { end: Double; blocks: [UUID: Double]; levels: [Level] }
+    struct Road { end: Double; total: Double; xpBySkill: [Skill: Double]; blocks: [UUID: Double]; levels: [Level] }
     struct Level { skill: Skill; level: Int; at: Double }               // `at`: the workout's XP when it is reached
     func road(_ workout: LiveWorkout, at instant: Date) throws -> Road }
 ```
@@ -594,14 +661,19 @@ struct LiveWorkoutScorer {
   Loads from `LiftLoad`, a hold's reps from `LiftingXP.holdRepetitions`.
 - A row's figure is the total with the rows logged up to it, less the total without it, so the column always adds up to the total,
   muscle memory included. `strip` is the same sum for the row not yet logged, never below 0.
+- **A run, row or ride** (`activity` is set): `ActivityScoring.score` over the block's logged rows added together, warm-ups left out, with
+  metres only where `countsDistance`; then `WorkoutScoring.grade` on `totalsBefore`, times Energy, the weekend and the comeback, no
+  drink. That is what the server does with the same rows (`HevyActivityAdapter.rows`, `ActivityAwardRequest`), and why it is not in
+  the lifting award's own total. A row's figure is found as a lift's is, by taking the row away.
 - `total` is the rows that have a figure plus `sums`; a first-time lift not yet done is in neither. The same first-time lift in a
   later block waits again, and its sum is what that block adds.
-- `road` reads the workout as if each row still to do were done at its target weight and reps, in the order `current` would take
-  them. `end` is the greatest of that total, `lastXP` and `shownXP`, so the line never runs off. `blocks` is what each block still
+- `road` reads the workout as if each row still to do were done at its target weight and reps, or its distance in last time's time, in
+  the order `current` would take them. `total` and `xpBySkill` are that reading's. `end` is the greatest of `total`, `lastXP` and
+  `shownXP`, so the line never runs off. `blocks` is what each block still
   to come adds, none for a first-time lift. `levels` is the first two reached, by the level rule of `SkillTotals` on
   `totalsBefore`, each placed within its set in proportion.
-- `.waiting`: no shares, no body mass where the body is the load, no weight on a weighted lift, a distance row, or a first-time
-  lift (no `rollingBest`) that is not done. "Done" is every planned row logged, another block in front, or `isFinishing`. Its rows
+- `.waiting`: no shares, no body mass where the body is the load, no weight on a weighted lift, a distance that has no
+  `activity`, no time or a pace the rules refuse, or a first-time lift (no `rollingBest`) that is not done. "Done" is every planned row logged, another block in front, or `isFinishing`. Its rows
   stay waiting; its block's sum is in `sums`.
 - A nil scorer (old app, new version) shows "XP waiting" everywhere and stops nothing.
 - The strip runs 1 to 30, and 1 to 100 when the lift carries no weight.
@@ -609,14 +681,17 @@ struct LiveWorkoutScorer {
   after eight logs, an undo and a changed type; `xpBySkill` sums to `total`; `sameExerciseTwice`: two blocks with two warm-ups
   each do not throw, and the fourth warm-up is `.xp(0)`; failure pays 1.15 times normal in `bySet` with no muscle memory; a
   first-time lift gives `.waiting` for 40 × 10 and 60 × 5, then one sum for the block when done, and that sum changes when a set
-  is added; stopping after two of three sets gives the sum with `isFinishing`; a distance row is `.waiting`; version 99 gives nil.
+  is added; stopping after two of three sets gives the sum with `isFinishing`; `sprints`: three of 400 m in 90, 91 and 92 s each have a
+  figure, the three add up to the one score for 1,200 m in 273 s, and `distanceXP` is that; 400 m with no time, 400 m in 20 s and a
+  custom distance exercise are `.waiting`; version 99 gives nil.
   `road`: with nothing logged, `end` equals `read(...).total` of the same workout with every row logged at its target, within
   1e-6, and the blocks sum to it; a skill 100 XP short of a level gives one mark, where the workout has paid that skill 100; a
   larger `lastXP` becomes `end`.
 - [ ] Failing `PreviewMatchesServerTests` (figures from `TrainService`, saved through `submitLogged`, compared with the outcome's
   `totalXP`, never with `xp_event` alone, to 0.01): plain lifts; the same exercise twice; added weight; assisted; a hold; a
   first-time lift; worn gear; Energy at 0.75; a waiting drink; a comeback; a weekend that begins, and one that ends, during the
-  workout; muscle memory; lifts beside a treadmill row, less its own award.
+  workout; muscle memory; lifts beside a treadmill row, `total` less `distanceXP` against `totalXP`, and `distanceXP` against the credited XP of
+  that row's own award.
 - [ ] `PKG LiveWorkoutScorerTests` fails. Implement, building the context once in `init`. `read`, `road` and `strip(through: 30)`
   for 30 logged sets takes under 16 ms: measure in a release build and write the figure in the pull request. Commit.
 
@@ -654,7 +729,7 @@ func log(_ entry: LiveWorkout.Entry); func undoLast(in block: UUID); func discar
   \(DeviceWords.kind)."
 - `start` takes the live payload, else the kept one. A workout already live is never replaced.
 - `accountChanged()` drops what is in memory and loads the new scope. It deletes nothing.
-- [ ] Failing tests: a new store over the same folder has the same rows, `shownXP` and rest; each of log, undo, weight, kind, add,
+- [ ] Failing tests: a new store over the same folder has the same rows, `shownXP`, rest and distance clock; each of log, undo, weight, kind, add,
   remove, rest, bring forward raises `revision` by one on disk; a figures failure still logs; `shownXP` holds when a first-time
   sum lowers the total, and falls to the true total after an undo; account B sees neither A's draft nor its unsent, and A does
   again; a `run` draft is still there byte for byte after `load` and a refused START; a damaged one is moved aside and START
@@ -674,28 +749,36 @@ func log(_ entry: LiveWorkout.Entry); func undoLast(in block: UUID); func discar
   the framed panel: weight button and strip.
 - Strip: one shared view over `[SetXP]`, opens centred on the target, snaps to a whole rep, fades at a cut edge and not at an end,
   keeps its place when the weight changes. A tap logs; a swipe never does. The row flashes, "+1,747" rises, then the total counts
-  up, a second in all. A first-time set ticks and flashes, marked "First time"; when the exercise is done its one sum rises and
-  joins the total.
-- Tapping the block at the start of a row opens the type panel: Warm-up, Normal, Failure, Drop set, Remove set. Tapping the last
+  up, at the times on the board Hit: the plate gone at 1,050 ms, the total still by 1,270. A first-time set ticks and flashes, marked "First time"; when the exercise is done its one sum rises and
+  joins the total. The strip leaves the board's 18 points above its cells, where slice 4's rosette hangs.
+- Tapping the block at the start of a row opens the type panel, "Set type": "Warm-up set", "Normal set", "Failure set", "Drop set", "Remove set". Tapping the last
   finished row undoes it. "Add a set" under the table. The other exercises are listed below, each with its sets and weight and
   what it would pay at its targets (`road.blocks`, dimmed; none for a first-time lift); a tap brings one forward.
-- `WeightPanel(value:kind:mark:anchor:)`: typed, or steps of 2.5 kg; a comma or a full stop; 0.25 kg the finest; captions by
+- `WeightPanel(value:kind:mark:anchor:)`: typed, or steps of 2 kg for dumbbells (mark `DB`) and 2.5 for everything else; a comma or a
+  full stop; 0.25 kg the finest; captions by
   `LiftEntryKind` and `mark` ("kg", "kg each hand", "kg added", "kg of help"). No weight button on body-weight reps. A hold asks
-  for seconds, a distance row for metres and minutes, each with one Done button. The distance row reads "XP after you save".
+  for seconds, with one Done button, until slice 3 brings its ring.
+- **The distance card** (boards SetsSprint and PadSetsSprint) fills the current set's panel: "400 m" large, "Last 1:32", and START NOW
+  the width of the card. Pressed, the time counts up where last time's stood and the button reads DONE. A tap on the distance or on
+  the time opens `TypedEntryPanel`; with a time typed the button is DONE as well. The table's heads are Set, Last, m, time and XP. The
+  shrunk workout's bar shows this clock while it runs.
+- **The routine's page** (board PadPlan, and the same figures on iPhone's) reads `trainStart`, live or kept: each exercise's XP from
+  `road.blocks`, then one card with `road.total` and a bar for each skill in `road.xpBySkill`, longest first.
 - On iPhone a panel rises from the foot; on iPad it is a card beside its button by `LogPageLayout.floating(_:beside:gap:in:)`.
   Both read `TrainPlace.panel` and `typed`, so a changed window keeps them.
 - After the last set of an exercise the next comes forward by itself. After the last of all, the panel becomes "All sets done",
   with Finish and "Add a set".
 - `isIdleTimerDisabled` is true only while the workout is in front and the app active.
 - [ ] Failing presentation tests: the strip's opening rep for target 8, for none with last 11, for neither (8); it ends at 100 for
-  body-weight reps; "82,5" and "82.5" both give 82.5, "82.6" gives 82.5; captions for each kind; the longest title in
+  body-weight reps; "82,5" and "82.5" both give 82.5, "82.6" gives 82.5; captions for each kind; a step from 28 is 30 for `DB` and 30.5 without; the longest title in
   `qa/fixtures/exercise-templates.json` is whole in two lines at 375 and 402 points; a first-time row says "First time" and draws
   no figure.
 - [ ] `APP LiveWorkoutPresentationTests` fails. Implement.
 - [ ] Failing `IronroadTrainTests/testASetIsOneTap` on the fixture: START; tap rep 8 three times; undo one; change one to Failure;
-  weight 82.5 on the next; the superset pair alternates; a hold of 45 s and a distance of 400 m in 1:35; shrink, open the Log,
-  return: the table is as left. End the app and open it: the same. iPad: `testTheWeightPanelSurvivesANarrowWindow`. Then
-  photograph 3 to 7 and 20 and mend against the pictures. Commit.
+  weight 82.5 on the next; the superset pair alternates; a hold of 45 s; a distance: START NOW ends the rest, end the app and open it while the clock runs, DONE
+  twice logs one row, with its XP; the next with 1:35 typed; shrink, open the Log, return: the table is as left. End the app and open
+  it: the same. iPad: `testTheWeightPanelSurvivesANarrowWindow`. Then
+  photograph 3 to 7, 20 and 22 and mend against the pictures. Commit.
 
 ### Task 15: Rest, and the one alert
 **Files:** `RestClockBar.swift`, `RestAlerting.swift`, `LocalRestAlert.swift`, `Apps/Shared/RemoteNotificationRouting.swift`
@@ -708,12 +791,17 @@ func log(_ entry: LiveWorkout.Entry); func undoLast(in block: UUID); func discar
 - The bar runs along the foot of the workout, over the table: time left, -15, +15, a thin line that empties. At nought it reads
   "Rest over" and stays until the next set. Clocks come from `startedAt` and `endsAt`, never a counter.
 - Set as the scene goes to the background with rest left, moved with the rest, cancelled when it returns, and on undo, Save and
-  Discard. It never asks for permission itself; without permission there is no alert. Words: "Rest is over", then the exercise and
+  Discard. Without permission there is no alert. Words: "Rest is over", then the exercise and
   "Set 3 of 4".
+- **Permission is asked once,** the first time a rest runs with the app in front and the question never answered, through the app's own
+  `PhoneNotificationCoordinator.requestPermissionFromUser()`. The store reaches it by `Services.askForAlerts: () async -> Bool = { true }`,
+  true when alerts are allowed. If they are not, the rest bar says once, ever: "Notifications are off, so a locked
+  \(DeviceWords.kind) stays quiet when rest ends." (`ironroad.train.alertsOffShown`). Going to the background never asks.
 - The category must be handled first in `willPresent` (shows nothing) and in `tapRoute` (opens the workout). Today anything
   unknown is looked up as a result and opens the bell.
 - [ ] Failing tests with a scripted alert: background with 40 s left sets one for that instant; +15 first moves it; back cancels
-  it; the last set sets none; an undo, Save and Discard cancel; no permission sets none and asks for none; closed for 60 s and
+  it; the last set sets none; an undo, Save and Discard cancel; no permission sets none; two rests ask once; a refusal shows the
+  line once and a second store over the same defaults does not; START NOW cancels it; closed for 60 s and
   reopened, 90 s of rest shows 30 left. Routing: the category gives `.workout`, never `.outcome`.
 - [ ] `APP RestAlertTests` fails. Implement, run. Photograph the rest bar beside `01-lifting.png`. Commit.
 
@@ -742,19 +830,19 @@ func answer(_ id: String, saveBoth: Bool) async -> Saved?
 - Discard asks once and says what goes: "Discard 12 sets? They can't be brought back."
 - **Save, in this order:** write the unsent file; remove the draft; clear the workout; send. A launch that finds both a draft and
   an unsent file with its ID removes the draft.
-- 200 removes the file. `already_in_log` keeps it with its question. 400 and `logged_workout_conflict` keep it set aside, and say
+- 200 removes the file. `already_in_log` keeps it with its question. 400, 413 and `logged_workout_conflict` keep it set aside, and say
   so. 401, 403, 429, 503, a lost answer and no signal keep it and try the same bytes again: after Save, on becoming active, and on
   each `workoutCoordinator.cycleFinished`. One send at a time.
 - After an answer the host closes first, then `outcomeInbox.openResult(id:)`, or closing the result would return to an empty
-  workout. No `resultID`: refresh, then `canonicalWorkout(for:connection:)`. Nothing after 20 s: "Saved. Your XP is on its way.",
+  workout. No `resultID`: refresh, then `canonicalWorkout(for:connection:)`. Nothing after 20 s: "XP on its way" and "Saved",
   and the ordinary refresh announces it.
 - No signal: "Saved on this \(DeviceWords.kind). It will be sent when there is signal."
-- Already there: "This looks like one already in your Log.", its title and start, "Keep the one in your Log" (removes the file)
-  and "Save both" (rewrites the body with `keepBoth: true`, same ID, whole file, then sends). If the app closes on the question,
+- Already there: "Already in your Log", its title and when it ended, "KEEP ONE" (removes the file)
+  and "Keep both" (rewrites the body with `keepBoth: true`, same ID, whole file, then sends). If the app closes on the question,
   TRAIN and the Log show the row with it.
 - [ ] Failing store tests: `diedBetween`: files as left after writing and before removing give one workout and one send; a lost
-  answer then a retry sends identical bytes; 503 keeps, 400 sets aside, 409 keeps the question and `sendUnsent` skips it; "Save
-  both" sends the same `id` with `keepBoth` true; "Keep the one in your Log" leaves no file and sends nothing; sign-out with one
+  answer then a retry sends identical bytes; 503 keeps, 400 and 413 set aside, 409 keeps the question and `sendUnsent` skips it; "Save
+  both" sends the same `id` with `keepBoth` true; "KEEP ONE" leaves no file and sends nothing; sign-out with one
   unsent, sign-in again: it sends, and never under the other player's key; two `sendUnsent` at once send once.
 - [ ] Failing `FinishWorkoutTests`: each `Saved` gives its own sentence; none names a device literally; 52 min for 51 m 40 s;
   nothing logged has no Save button; the total on the finish is `reading.total`.
@@ -789,10 +877,9 @@ there), sent by the server on every row, those read from a frozen original too, 
 - [ ] `python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal`, then on that copy: `GET /train` lists the real routines,
   one workout is saved, and its result equals the preview to 1 XP. The copy uses a made-up body weight, so take the preview from
   the same copy.
-- [ ] The contract: `python3 tools/design/train_contract.py capture`, `pair`, a fresh checker's `record` for each state, then
-  `gate --slice 1`, on iPhone and iPad. Parts of a board that belong to a later slice (rosettes, Swap, the drawn bar, tiles) are
-  listed there under that slice, never called a match here. Each of the 21 new states goes through the same way; differences
-  mended. `python3 tools/art/validate_art.py`, `./scripts/test.sh`, `make app-check-full` once, on the branch. One review of the
+- [ ] Do the steps in "The contract for this slice", on iPhone and iPad, the new states included; differences mended. Parts of a board
+  that belong to a later slice (rosettes, Swap, the drawn bar, tiles) are listed under that slice, never called a match here.
+- [ ] `python3 tools/art/validate_art.py`, `./scripts/test.sh`, `make app-check-full` once, on the branch. One review of the
   branch.
 
 ### Task 20: Switch it on

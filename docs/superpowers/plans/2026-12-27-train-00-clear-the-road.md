@@ -271,8 +271,8 @@ weight on every set. It prints one line a step:
 `check_train.py phone --test <Class/testName> --simulator <id> --derived-data D --output-prefix P` and the three options above:
 seeds, then runs one named screen test with `test-without-building` and `TEST_RUNNER_IRONROAD_PRACTICE_SETUP_CODE`, `…_CONTROL`
 and `…_CONTROL_KEY`. The control is a second HTTPS listener on 127.0.0.1 with the same certificate; `POST /server/stop`,
-`/server/start` and `/hevy/down` with that key, 204 each. The simulator's name must start with `qa-train-` or `sh-train-`,
-so that every slice's own simulator passes and nobody else's does; `Secrets/worlds.json` must be absent, the app is
+`/server/start` and `/hevy/down` with that key, 204 each. The simulator's name must start with `qa-train-`, `sh-train-` or
+`nt-train-` (slice 11's nodes), and the refusal names all three, so that every slice's own simulator passes and nobody else's does; `Secrets/worlds.json` must be absent, the app is
 uninstalled first, and exactly one test must have run and passed.
 
 - [ ] **Failing tests** in `test_check_train.py` (no server, simulator or network). No gate runs the tests in
@@ -287,6 +287,8 @@ uninstalled first, and exactly one test must have run and passed.
   - `test_the_world_is_removed_after_a_failure`: a fake process that ends early raises `SystemExit`, and its folder is gone.
   - `test_one_passing_case_is_required`: 0 run, 2 run, 1 skipped, 1 expected failure and another test's name are each refused.
   - `test_the_control_needs_its_key`: no key gives 401 and does not call stop.
+  - `test_only_a_train_simulator_is_used`: "qa-train-routines iPhone", "sh-train-run iPad" and "nt-train-lock-screen iPhone" pass;
+    "iPhone 17 Pro" is refused.
 - [ ] Run. Expect `ModuleNotFoundError: No module named 'practice_world'`. Implement and run again.
 - [ ] Join master, with PR 0a in it. Make the practice certificate if there is none (`./scripts/make-qa-certificate.sh`), build
       `swift build --product ironroad-qa-server --scratch-path "$S/spm"`, and run `play` three times. Paste one run's lines into
@@ -484,7 +486,7 @@ separate profile was tried on 27 December and works.
       because it looks at the socket; the data disk is not.
 - [ ] Write these lines in `production-runbook.md` beside the 1 TB Mac's, and correct the three places that say
       `DOCKER_CONTEXT=colima` for the Mac mini: about :801 and :806 there, and the usage text of `linux-migration-gate.sh`
-      (:30). When the slice is released, stop the profile and keep it: slices 1, 6 and 9 need the gate. Nothing in the default
+      (:30). When the slice is released, stop the profile and keep it: slices 1, 5, 6, 9 and 10 need the gate. Nothing in the default
       profile is touched. Check: `colima list` still shows `default`, 20 GiB.
 
 ### Task 10: The release route

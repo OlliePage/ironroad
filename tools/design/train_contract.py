@@ -40,6 +40,8 @@ GRAPH = ROOT / "docs/roadmap/tech-tree.json"
 BUNDLES = {
     "iphone": "uk.co.ollie.ironroad",
     "ipad": "uk.co.ollie.ironroad",
+    "ipad-upright": "uk.co.ollie.ironroad",  # turn the simulator before photographing
+    "ipad-mini": "uk.co.ollie.ironroad",  # an iPad mini, upright
     "watch": "uk.co.ollie.ironroad.watch",
 }
 KINDS = {"words", "layout", "look", "art", "behaviour", "motion"}
@@ -153,7 +155,8 @@ def live_problems(home: Path, listing: dict) -> list[str]:
     }
     out = [f"{b}: changed on the canvas" for b in pinned if b in now and now[b] != pinned[b]]
     out += [f"{b}: gone from the canvas" for b in pinned if b not in now]
-    return out + [f"{b}: new on the canvas" for b in now if b not in pinned]
+    aside = load(home)["canvas"].get("notScreens", [])
+    return out + [f"{b}: new on the canvas" for b in now if b not in pinned and b not in aside]
 
 
 def difference(a: Path, b: Path) -> float:

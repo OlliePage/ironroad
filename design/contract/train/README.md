@@ -40,6 +40,8 @@ python3 $T record  --state Main --photo <photos>/Main.png --results main.json --
 python3 $T gate    --slice 1 --photos <photos>
 ```
 
+The devices are `iphone` (17 Pro), `ipad` (11-inch, on its side), `ipad-upright` (the same, turned first), `ipad-mini` (a mini, upright) and `watch`.
+
 `gate --slice N` covers the screens of slice N and of every slice the roadmap already calls built, on every device. A screen that has moved since it was accepted needs a new
 verdict, so a later slice cannot spoil an earlier one unnoticed. `scripts/test.sh` runs `check`, which refuses a slice the roadmap
 calls built when any of its screens has no passing verdict.

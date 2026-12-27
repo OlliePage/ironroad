@@ -28,10 +28,9 @@ and 3b are in. **3c never holds it:** the road works with notes alone, and whate
 
 - **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and
   timings from `source/`. A fresh agent who built none of it compares each screen; the builder never records a verdict.
-- **Where this differs from the boards.** The programme already records two: START NOW on `RestSprint` is replaced, and the guided
-  list on `Stretch` ("4 of 8", the sides, "Then", Skip) waits for `sh-train-stretches`. Two more stay `differs` in the contract
-  until Ollie agrees: the level card on `Stretch` is left out, and on the iPad's rest the exercise's name has its own line instead
-  of sharing one with the set number. Heart rate is listed there under slice 12.
+- **What the contract already settles.** On `Stretch` the guided list ("4 of 8", the sides, "Then", Skip) and the level card are
+  later work. On the iPad's rest the exercise's name has its own line. Heart rate is listed under slice 12. Nothing else differs:
+  where this plan and a board disagree, the board wins.
 - **Rest never covers a choice.** The road opens by itself 2 seconds after a set, once for each rest. Never over an open panel,
   never over a record pop-up (slice 4), never after the last set, and never when the player left the table showing.
 - **Ready** shows for 2 seconds when the clock ends. On iPad, where the road covers the sets, the set then opens by itself; a
@@ -42,12 +41,14 @@ and 3b are in. **3c never holds it:** the road works with notes alone, and whate
 - One bar: **20 kg**. Plates **20, 10, 5, 2.5 and 1.25 kg**, the five that are drawn. There is no picture of a 25 or a 15.
 - A trap bar, an EZ bar and a Smith machine have bars of other or unknown weights, so they get a clear road and no plate
   sentence.
-- One line for each rest, never the same one twice in a workout, and nothing when nothing fits.
-- Heart rate is absent. No live source exists until slice 12, and the iPad never shows one.
+- One line for each rest, never the same one twice in a workout, and nothing when nothing fits. It slides in 8 seconds after rest
+  starts, over 0.9 seconds, stays still, and is gone 22 seconds before the end. None in a rest under 45 seconds.
+- Heart rate is absent until slice 12, which brings it to iPhone and iPad alike.
 - A ring is for a hold inside a lifting workout. No stretch list, no left and right sides, no Flexibility, no Stretch tile.
-- A run, row or ride inside the workout keeps slice 1's typed time and distance and one Done button. No START NOW, though the
-  Sprints frame of the board draws one.
-- No sentence contains an exercise's name. The iPad's board joins "Bench Press, set 4 of 4"; the name gets a line of its own.
+- **A run, row or ride inside the workout** keeps slice 1's distance card, as `RestSprint` draws it: the distance and START NOW. On the
+  road START NOW calls slice 1's `startClock(at:)`, which ends the rest, so the road closes and the table shows the clock running, with
+  DONE. The rest after it opens the road as usual. On iPad the road holds no set: a tap goes to the sets, where START NOW is.
+- No sentence contains an exercise's name.
 
 **Names.** Slice 1 was planned but not built when this was written. `LiveWorkout` with its `Block`, `SetRow`, `Rest`,
 `RowReference` and `current`, `LiveWorkoutStore`, `LiveWorkoutScorer`, `TrainExerciseFigures`, `RestClockBar`, `LiveSetTable`,
@@ -59,7 +60,7 @@ code's.
 Drawn on the canvas first so that they join the contract, and sent to Ollie as they are made. The work goes on; a change Ollie
 asks for is made when it comes. Only Tasks 5 and 8 need the drawings.
 
-Rest, iPhone (402 by 874): (1) the same rest with no line on the strip; (2) the next set a hold, and a typed distance; (3) an
+Rest, iPhone (402 by 874): (1) the same rest with no line on the strip; (2) the next set a hold; (3) an
 exercise with no picture and a name of two lines; (4) a first set, "20 + 10 + 1.25 each side"; (5) the table with the clock
 along the foot at "Ready"; (6) 375 by 667.
 
@@ -90,6 +91,20 @@ boards 01b and 05b by matching the pieces against them, and agree to the pixel.
 3. +15 at Ready, or on the table's bar after rest has ended. Task 2, `moreRestAfterTheEnd`.
 4. A weight the plates cannot make, or one lighter than the bar. Task 1, `whatTheBarCannotHold`.
 5. The app is closed during a hold, past its target. Task 7, `theTargetLogsItselfWhileClosed`.
+
+## The contract for this slice
+
+[How it works](../../../design/contract/train/README.md). The lists are in `design/contract/train/contract.json`; the pictures are
+in `boards/`.
+
+- **iPhone screens this slice builds:** `RestCable`, `RestDumb`, `RestRoadEnd`, `RestRoadMid`, `RestRoadStart`, `RestSprint`,
+  `Stretch`.
+- **iPad screens this slice builds:** `PadRestEnd`, `PadRestMid`, `PadRestStart`.
+- **Lines that fall due now on screens already built:** `Hit` (clock-opens-road); `PadSetsDumbbell` (clock-goes-to-road).
+- [ ] Each of these opens in the DEBUG app with `--ironroad-train-state <name>`, as the real screen with the board's figures.
+- [ ] `python3 tools/design/train_contract.py capture`, then `pair`, for slice 3. Mend until nothing differs. A fresh agent who
+  built none of it then answers every line with `record`, and `gate` passes, which looks again at every screen built before.
+- [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
 
 ## Files
 
@@ -176,9 +191,12 @@ public enum PlateRule {
 public enum RestFace: String, Codable, Sendable { case road, table }
 public enum RestRoad {
     public static let secondsBeforeOpening = 2.0, secondsReady = 2.0
+    public static let lineAfter = 8.0, lineGoneBefore = 22.0, shortestRestWithLine = 45.0
     public enum Phase: Equatable, Sendable { case starting, resting(secondsLeft: Int), ready, over }
-    public static func phase(_ rest: LiveWorkout.Rest, now: Date) -> Phase
-    public static func light(_ rest: LiveWorkout.Rest, now: Date) -> Double          // 0 night, 1 day
+    public static func phase(startedAt: Date, endsAt: Date, now: Date) -> Phase
+    public static func light(startedAt: Date, endsAt: Date, now: Date) -> Double     // 0 night, 1 day
+    public static func showsLine(startedAt: Date, endsAt: Date, now: Date) -> Bool
+    // each also as (_ rest: LiveWorkout.Rest, now: Date). Slices 8, 11 and 12 have only the two dates
     public static func blend(_ light: Double) -> (lower: Int, upper: Int, mix: Double)   // of the nine paintings, 0...8
     public struct Moment: Equatable, Sendable {
         public var phase: Phase; public var face: RestFace; public var isShown: Bool; public var hasOpened: Bool   // for this rest
@@ -198,6 +216,8 @@ public var hold: HoldClock?                                            // Task 7
   `.resting`, its seconds rounded up.
 - `light` is `(now - startedAt) / (endsAt - startedAt)`, held between 0 and 1, and 1 when `endsAt` is not after `startedAt`.
   After +15 it steps back a little, which is true.
+- `showsLine` is false for a rest whose whole length is under 45 seconds, else true from `startedAt + 8` until `endsAt - 22`.
+- With no rest there is no road: START NOW and Undo shut it.
 - `showsRoad`, when it is up: true, except `.over` where the page does not carry the set. When it is not up: true only while
   `.resting`, with `face == .road`, not opened before in this rest, and not blocked.
 - A tap on the clock along the foot opens the road and sets the face to `.road`; on a page of two columns only until Ready ends,
@@ -215,6 +235,7 @@ public var hold: HoldClock?                                            // Task 7
     18:02:31.9 `.ready`; 18:02:32 `.over`. A rest of 1 second goes `.starting`, `.ready`, `.over`.
   - `lights`: 0 at 18:00:00, 0.5 at 18:01:15, 1 at 18:02:30 and after, and 1 for a rest that ended as it began. `blend(0.5)` is
     4, 5, 0; `blend(0.3)` is 2, 3 and 0.4 to 1e-9; `blend(1)` is 8, 8, 0.
+  - `lines`: false at 18:00:07.9, true at 18:00:08 and 18:02:07.9, false at 18:02:08; a rest of 44 seconds never, one of 45 at 8 s.
   - `neverOverAPanel`: resting and blocked is false; unblocked at 40 seconds is true; a panel opened while the road is up leaves
     it.
   - `onceForEachRest`: `hasOpened` and not shown is false. `theChoiceStands`: `face == .table` is false.
@@ -251,7 +272,7 @@ public struct RestLine: Codable, Equatable, Sendable {
   for any muscle.
 - Facts for one muscle stand in the file's order, starting `day % count` along, where `day` is the workout's start in whole days
   since 1970 in the player's time zone. Otherwise three facts would greet every session in the same order.
-- The store chooses as a rest starts and keeps the line in the draft, so a closed app shows the same one. Undo takes away the
+- The store chooses as a rest of 45 seconds or more starts, and keeps the line in the draft, so a closed app shows the same one. Undo takes away the
   rest but not the memory of the line.
 - Headings: "Your note" for a note, "Did you know?" for the others.
 
@@ -267,7 +288,7 @@ public struct RestLine: Codable, Equatable, Sendable {
 
 - [ ] Clean the pieces in the table above, make `TrainAssets.xcassets`, draw the sixteen states, run
   `python3 tools/art/validate_art.py`, add rows to the README and the decision log as `proposed`, add each to
-  `contract.json` under slice 3, and send them to Ollie with the two open differences in Constraints.
+  `contract.json` under slice 3 and its name to `--ironroad-train-state`, and send them to Ollie. The work goes on.
 
 ### Task 5: The road
 
@@ -292,11 +313,11 @@ struct RestRoadLayout: Equatable {
 - **One column** (board 01b): the scene, then the strip, then slice 1's framed panel for the next set, at the same height as on
   the table, so logging is one tap and the panel does not move. Its corner holds the advice: "Add 1.25 each side", "Take off 10
   each side", "20 + 10 + 1.25 each side", "Just the bar", "28 in each hand". Beneath, the XP so far, and "Last set" when it is.
-  A hold or a distance shows slice 1's own entry there.
+  A hold shows slice 1's own entry there, and a distance its card with START NOW.
 - **Two columns** (board 05b): the whole window, `WorkoutFill.window`, so the rail is covered and `tabKeys` are off. The clock
   very large, −15 and +15 large, then "82.5 kg × 8", the name on up to two lines, "Set 4 of 4" and the advice. The strip runs
   along the foot. A tap anywhere but the buttons goes to the sets.
-- The strip is see-through, slides in over 0.4 s, then stays still. Two lines at most, a long note ending in "…"; the note
+- The strip is see-through and comes and goes by `RestRoad.showsLine`, on the board's curve (0.9 s, `0.2, 0.8, 0.2, 1`). Two lines at most, a long note ending in "…"; the note
   stands whole under the exercise on the table. With no line there is no strip.
 - The clock is `m:ss`, and "Ready". The bar along the foot of the table now also says "Ready", then slice 1's "Rest over".
 - Whether it opened for this rest is kept in `TrainPlace` by `rest.after`, not on disk. So a set logged from the road starts a new
@@ -321,8 +342,8 @@ struct RestRoadLayout: Equatable {
 **Files:** `IronroadTrainRestTests.swift`, slice 0's `tools/qa/check_train.py` and its test, `qa/practice/short-rests.json` (new).
 
 - [ ] Slice 0's eight practice routines rest for 60 seconds or more and have no short hold, and other tests pin them. So add
-  `short-rests.json` in the same shape: one routine with a barbell lift, a dumbbell lift and a 10-second hold, exercises from
-  the practice list, 20-second rests, the last exercise not the hold. `check_train.py phone` gains `--routines <file>`, which it
+  `short-rests.json` in the same shape: one routine with a barbell lift, a dumbbell lift, a 10-second hold and a
+  sprint of 100 m, exercises from the practice list, 20-second rests but 60 after the dumbbell lift, the last exercise not the hold. `check_train.py phone` gains `--routines <file>`, which it
   sends through `PUT /dev/hevy/routines` in place of the eight; one test in `test_check_train.py` that the named file is what is
   sent.
 - [ ] `testTheRoadOpensAndTheSetIsOneTap`, on the practice server with that routine: log a set; the road is shut straight after
@@ -332,11 +353,12 @@ struct RestRoadLayout: Equatable {
 - [ ] `testTheSetOpensByItself`, iPad: at the end "Ready" shows, then the sets, with no touch, and the next rest opens the road
   again. −15 until nothing is left brings Ready at once. (+15 at Ready is `moreRestAfterTheEnd`: two seconds are too few for a
   screen test to hit.)
-- [ ] `testRestSurvivesAClosedApp`: terminate at 10 seconds left and launch: the right time left and the same line.
-- [ ] Turn the iPad and drag the window 1210, 834, 744, 600 in the middle of a rest. Then the contract, on both devices:
-  `python3 tools/design/train_contract.py capture`, `pair` and a fresh checker's `record` for `RestRoadStart`, `RestRoadMid`,
-  `RestRoadEnd`, `RestDumb`, `RestCable`, `RestSprint`, `PadRestStart`, `PadRestMid`, `PadRestEnd` and the drawn states. One review,
-  then merge 3a.
+- [ ] `testRestSurvivesAClosedApp`: in the 60-second rest, terminate while the line shows and launch: the right time left and the same
+  line.
+- [ ] `testStartNowEndsTheRest`, both devices: START NOW during the rest before the sprint (from the road on iPhone, from the sets on
+  iPad): no rest clock, the time counts up; DONE logs it and the next rest opens the road.
+- [ ] Turn the iPad and drag the window 1210, 834, 744, 600 in the middle of a rest. Do the steps in "The contract for this
+  slice" for every screen but the ring's, on both devices. One review, then merge 3a.
 
 ### Task 7: The clock of a hold
 
@@ -408,8 +430,8 @@ func startHold(); func holdLonger(); func stopHold(); func settleHold()
 - [ ] `testAHoldLogsItself`, with Task 6's routine: on both devices, start the 10-second hold, touch nothing: the row reads 0:10
   and rest is running. Then Hold longer once gives 0:25; Stop early; close the app in the middle and come back after the end.
   Start one with the seconds typed.
-- [ ] `APP HoldRingTests` fails to compile. Implement, commit. The contract again, for `Stretch` and the drawn
-  states, then `gate --slice 3`. One review, then merge 3b.
+- [ ] `APP HoldRingTests` fails to compile. Implement, commit. Do the steps in "The contract for this slice" for the
+  ring's screens, and its gate for the whole slice. One review, then merge 3b.
 
 ### Task 9: Facts in the content file
 
@@ -511,5 +533,5 @@ seconds enough to get down, and is the ring readable from the floor? Do the plat
 - The drawn bar (slice 5) uses `PlateRule.load`. Choosing your gym's plates, 15 and 25 kg plates, and the weights of other bars:
   version 2.
 - Heart rate beside the clock and turning green (slice 12). The Watch's rest (slice 8) and the Lock Screen's (slice 11) use
-  `RestRoad.phase`.
+  `RestRoad.phase(startedAt:endsAt:now:)`.
 - The guided stretch list and Flexibility (`sh-train-stretches`, after 1.0).

@@ -18,13 +18,16 @@ scoring rule or version changes. A re-scoring never looks an own exercise up: it
 [programme](2026-12-27-train-0-programme.md), [Train 09](2026-12-27-train-09-your-own-routines.md), board
 `design/concepts/train/08-making-a-routine.png`, frames 3 and 6.
 
-**Roadmap node:** `sh-train-own-exercise` (shell, M, depends on `sh-train-routines`; new; `releaseExemption` worded as on
-`sh-watch-first`).
+**Roadmap nodes,** one for each pull request, in a chain (`releaseExemption` as on the other Train nodes): `in-train-resplit`
+(depends on `sh-train-routines`; released `done`, because only the operator ever runs it), `in-train-own-exercise` (released
+`dark`, switched off by "no screen uses it until `sh-train-own-exercise`"), then `sh-train-own-exercise`.
 
 **Pull requests:** (1) tasks 1 and 2, the re-scoring that no longer refuses an account. (2) tasks 3 to 5, the server. (3) tasks 6
-and 7, the page. One release after all three.
+and 7, the page. One release after all three. Slice 11b may be built beside this one.
 
 ## Constraints
+- **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and
+  timings from `source/`. A fresh agent who built none of it compares each screen; the builder never records a verdict.
 - IDs: `own-` and a lowercase UUID, made on the device so a repeat is safe.
 - Name 1 to 60 characters after trimming. One main muscle and 0 to 5 others, all from `Skill.lifting`, no muscle twice. Five is
   the most any exercise in the built-in table has (counted 27 December 2026), so an own exercise cannot be set to pay every
@@ -36,12 +39,14 @@ and 7, the page. One release after all three.
 - The page needs the server's answer before the exercise joins anything. No workout can then hold an ID the server has never seen.
 
 ## Pictures to draw first
-Sent to Ollie before the release. Nothing waits for them but task 6.
+Drawn while the server is built, on the canvas first so that they join the contract: each is pinned and added to `contract.json`
+under slice 10 with its device and what must be there, and its name to `--ironroad-train-state`, before task 6 builds it. They pass
+the art checklist and are sent to Ollie as they are made; the work does not stop for an answer.
 
 - **iPhone:** the page before anything is chosen, with ADD waiting; typing a name; five others chosen and the rest dimmed; no
   signal; the same page opened to correct an exercise, with SAVE and Remove; an own exercise's row in the exercise list; Undo
   after Remove.
-- **iPad:** the page in the right pane beside a routine, beside a workout under way, and in one column.
+- **iPad:** the page beside a workout under way, and in one column (beside a routine is drawn: `PadRoutineOwn`).
 
 ## Review focus
 1. A later re-scoring refuses the whole account because one template is missing from the shared cache. (Task 2)
@@ -52,6 +57,19 @@ Sent to Ollie before the release. Nothing waits for them but task 6.
 4. One named like a barbell chest lift takes the Ironbound Barbell's boost, or passes a diary task or a strength standard. (Task
    4)
 5. It is removed, or its muscles are changed, in the middle of a workout that uses it. (Tasks 3 and 5)
+
+## The contract for this slice
+
+[How it works](../../../design/contract/train/README.md). The lists are in `design/contract/train/contract.json`; the pictures are
+in `boards/`.
+
+- **iPhone screens this slice builds:** `RoutineOwn`.
+- **iPad screens this slice builds:** `PadRoutineOwn`.
+- **Lines that fall due now on screens already built:** `PadRoutine` (make-your-own-tile); `RoutinePick` (make-own-row).
+- [ ] Each of these opens in the DEBUG app with `--ironroad-train-state <name>`, as the real screen with the board's figures.
+- [ ] `python3 tools/design/train_contract.py capture`, then `pair`, for slice 10. Mend until nothing differs. A fresh agent who
+  built none of it then answers every line with `record`, and `gate` passes, which looks again at every screen built before.
+- [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
 
 ## Files
 New: `Sources/IronroadCore/Train/OwnExerciseID.swift`, `OwnExercise.swift` · `Sources/HevyKit/OwnExerciseTemplate.swift` ·
@@ -65,7 +83,7 @@ Changed: `SQLiteLiftingReattribution.swift`, `EquipmentExerciseTags.swift`, `SQL
 `PadTrainExerciseList.swift`, `SkillsAPIClient+Train`, `WorkoutLogCopy`, `docs/operations/production-runbook.md`, `releases.json`,
 the guard tests in task 5.
 
-`S` is `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-train-own-exercise`. `PKG <pattern>` is
+`N` is the node in hand and `S` is `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`. `PKG <pattern>` is
 `./scripts/test.sh --scratch-path "$S/spm" --cache-path "$S/cache" --filter '<pattern>'`; no match also exits 0, so read the
 count. The Linux gate is `./scripts/linux-migration-gate.sh --work-dir "$S/linux"`. After adding a file under `Apps/`, run
 `scripts/regenerate-project.sh`. Swift is written short, as Train 01's "Reading the Swift below" explains.
@@ -79,7 +97,8 @@ count. The Linux gate is `./scripts/linux-migration-gate.sh --work-dir "$S/linux
   account export and erase, and the re-scoring, and slice 5 adds its list; a new reader needs a line in task 4; (d) slice 5's
   `TrainExerciseListing`, `TrainExerciseOrder` and `ExerciseListScreen.Choice` (slice 9 adds a case), and what slice 4 added to
   `readTemplates`; (e) that a Save whose scoring fails answers `pending` and `retryFailedWorkouts()` takes it later; (f) the next
-  migration number and both pinned route counts. Commit the corrections alone.
+  migration number (v99 if the order holds) and both pinned route counts (100 if it holds). Commit the corrections alone, then
+  start the pictures.
 
 ### Task 2: One missing exercise never refuses the account
 **Files:** `OwnExerciseID.swift`, `Sources/IronroadPersistence/SQLiteLiftingReattribution.swift`,
@@ -126,7 +145,7 @@ struct KeptOwnExercise { exercise: OwnExercise; madeAt: Date }
 enum OwnExerciseSaving { case saved(OwnExercise), countedIsFixed, tooMany }
 protocol OwnExerciseStore: Sendable {
     func listed(for user: UserID) async throws -> [KeptOwnExercise]
-    func templates(ids: Set<String>, for user: UserID) async throws -> [String: HevyExerciseTemplate]   // removed ones too
+    func templates(ids: [String], for user: UserID) async throws -> [String: HevyExerciseTemplate]      // slice 1's `Own`; removed too
     func save(_ exercise: OwnExercise, at: Date, for user: UserID) async throws -> OwnExerciseSaving    // brings a removed one back
     func remove(id: String, at: Date, for user: UserID) async throws -> Bool }
 ```
@@ -148,7 +167,7 @@ CREATE TABLE own_exercise(user_id TEXT NOT NULL REFERENCES account(user_id), own
   Validation: 0 and 61 characters, a sixth other, main among the others, endurance as main, a bad ID, all refused. Store: one
   player's rows are not another's; saving twice makes one row; changing `counted` is `.countedIsFixed`; the 201st is `.tooMany`; a
   removed one is not listed but `templates` still answers; export and erase include the table.
-- [ ] Add `.account("own_exercise")` and the migration `vNN-own-exercise`. `PKG
+- [ ] Add `.account("own_exercise")` and the migration `v99-own-exercise`, or the next free number at merge. `PKG
   'OwnExercise|MigrationLedgerTests|AccountTableManifestTests|MultiUserScopingTests'`, then the Linux gate. Commit.
 
 ### Task 4: Every place that looks an exercise up
@@ -204,7 +223,7 @@ Both: 503 service_unavailable while `lift` is off or the store is missing, then 
 - [ ] Failing tests: each status; a second player gets 403 and stores nothing; the list has it first, then below an
   exercise done later; figures give shares core 1.0, back 0.33, biceps 0.33; START of a routine holding a removed one still has
   its figures; a renamed one shows its new name at START; a workout holding it, saved after it was removed, is scored.
-- [ ] Both pinned counts go up by 2. Add both routes to `UnconfiguredWriteRouteTests` and the store to `OperatorSummaryTests`.
+- [ ] Both pinned counts go up by 2 (100 to 102 in the programme's order). Add both routes to `UnconfiguredWriteRouteTests` and the store to `OperatorSummaryTests`.
   Privacy audit and policy: names of own exercises are kept. Run `./scripts/test.sh` whole, with the same two paths. Commit, open
   pull request 2.
 
@@ -217,6 +236,7 @@ Skill); var exercise: OwnExercise? }`.
 
 - "Make your own / If yours is not here" stands last in the list, whether it was opened by New routine, Add, Swap or a workout
   under way. A search with no match shows it alone, and the page opens with the searched words as the name.
+  A muscle already lit in the list is already the main one, as on the board.
 - The first muscle tapped is the main one, with the bright border. Tapping the main one again removes it and the next in order
   takes its place. After five others the rest are dimmed.
 - ADD wakes when there is a name and a main muscle. It saves, then does what tapping a row would have done there: chosen with the
@@ -228,12 +248,14 @@ Skill); var exercise: OwnExercise? }`.
   clear road. Its name is the player's: never in capitals, two lines, never cut.
 - [ ] Failing tests: core, back, biceps gives core as main; tapping core again gives back as main with biceps; a seventh muscle is
   refused; a name of spaces gives nil; the longest name wraps whole at 375 points; no signal keeps the form. Implement, run
-  `python3 scripts/app_check.py`, compare with frame 6 and the new pictures on iPhone and iPad. Commit.
+  `python3 scripts/app_check.py`, photograph beside `RoutineOwn`, `PadRoutineOwn` and the new pictures, mend. Commit.
 
 ### Task 7: Whole way through, and release
 - [ ] Screen test `IronroadTrainOwnExerciseTests` on the practice server, on an iPhone 17 Pro and an iPad: make one from New
   routine, START, log two sets, finish, and find the main muscle's XP on the result; make another in the middle of a workout;
   remove the first and see that the routine still starts. Close the app after ADD and reopen: the exercise is in the list.
+- [ ] Do the steps in "The contract for this slice", with the states drawn for "Pictures to draw first" among them. It takes in
+  `make-your-own-tile` on `PadRoutine` and `make-own-row` on `RoutinePick`.
 - [ ] Release note, one review of the branch, full screen tests once, then the programme's "Done, for every slice".
 
 ## Server, storage and release notes

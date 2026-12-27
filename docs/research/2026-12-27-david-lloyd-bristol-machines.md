@@ -95,7 +95,7 @@ I found no document naming a setting a gym must switch on. Some machines need an
 
 ### What the plans do
 1. Build Concept2, using its own format first.
-2. Build the common standard. Read distance where it is sent; otherwise work it out from speed and say so.
+2. Build the common standard, and also list machines whose Bluetooth name starts "LF". Distance is only ever read from the machine, never worked out from its speed. Where a machine sends none there is no race, and the distance is typed.
 3. Keep typed distance on every machine.
 4. Before starting treadmill work, scan one treadmill and one bike in the club with a free Bluetooth scanner, once idle and once moving. Write down the badge, the screen type and whether distance climbs. That settles what the web cannot.
 

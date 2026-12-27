@@ -20,14 +20,14 @@ one point every Hevy workout passes before it is scored.
 "One log" decisions). Boards in `design/concepts/train/`: `03-before-and-after.png` (Every workout counts; Swap exercise),
 `08-making-a-routine.png` (Add exercises, iPhone and iPad), `01-lifting.png` (the bar), `05-ipad.png` (Swap and Finish).
 
-**Roadmap node:** `sh-train-any-exercise` (new; shell, L, depends on `sh-train-records`; `releaseExemption` worded as on
-`sh-watch-first`).
+**Roadmap nodes,** one for each pull request, in a chain, each claimed when its work starts (`releaseExemption` worded as on
+`sh-watch-first`). The first three are released `dark`, each switched off by "nothing uses it until <the node that does>":
 
-**Pull requests, in order:**
-1. **Hevy's switch on the server** (Tasks 2 to 4). Nothing changes until somebody turns it off.
-2. **The exercise list on the server** (Task 5).
-3. **Swap, add and the drawn bar** (Tasks 6 to 10).
-4. **Every workout counts** (Task 11). Carries the release note.
+1. `in-train-sources` (depends on `sh-train-records`): **Hevy's switch on the server** (Tasks 1 to 4). Nothing changes until somebody
+   turns it off.
+2. `in-train-exercise-list`: **the exercise list on the server** (Task 5).
+3. `sh-train-swap`: **swap, add and the drawn bar** (Tasks 6 to 10). Goes to players with the fourth, in one release.
+4. `sh-train-any-exercise`: **Every workout counts** (Task 11). Carries the release note.
 
 **Names.** Those of [slice 1](2026-12-27-train-01-log-a-lift.md) and [slice 4](2026-12-27-train-04-records.md) are used as their
 plans give them; `LiftKit`, `PlateRule`, `HoldClock` and `TrainAssets.xcassets` are [slice
@@ -36,6 +36,9 @@ against the merged code. The contents below do not change.
 
 ## Constraints
 
+- **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and timings
+  from `source/`. A fresh agent who built none of it compares each screen; the builder never records a verdict. Where this plan and
+  a board disagree, the board wins, unless the programme records the difference.
 - **Hevy off means:** a Hevy workout that **finished** while the switch was off is not brought in, then or later. One that
   finished before still counts, however late it arrives. What is already in the Log stays as it is: a change or deletion made in
   Hevy while it is off does nothing here.
@@ -58,7 +61,9 @@ against the merged code. The contents below do not change.
 
 ## Pictures to draw first
 
-One sheet, `design/concepts/train/11-any-exercise.png`, with its prompt file and a row in `design/concepts/train/README.md`:
+Drawn on the canvas first, so that each joins `contract.json` under slice 5 with its device and what must be there, and its name joins
+`--ironroad-train-state`. Sent to Ollie as they are made; the work goes on. Also kept as one sheet,
+`design/concepts/train/11-any-exercise.png`, with its prompt file and a row in `design/concepts/train/README.md`:
 
 - iPhone (402 × 874): where "Add exercise" sits in a workout, under the last exercise; the swap list with the longest name in
   `qa/fixtures/exercise-templates.json` and "Remove exercise"; an exercise that joined without signal; "Every workout counts" with
@@ -78,6 +83,22 @@ Pull requests 1 and 2 do not wait for it.
 4. **Swapping to something already later in the workout.** The two change places; it does not appear twice. Task 6, `laterToday`.
 5. **Figures that arrive after a set of the new exercise was logged.** The set gets its XP, and a weight typed by the player is
    not overwritten. Task 7, `figuresArriveLate`.
+
+## The contract for this slice
+
+[How it works](../../../design/contract/train/README.md). The lists are in `design/contract/train/contract.json`; the pictures are
+in `boards/`.
+
+- **iPhone screens this slice builds:** `Choice`, `RoutinePick`, `Swap`, `SwapLong`.
+- **Lines that fall due now on screens already built:** `Load` (drawn-bar, plates-match); `LoadAdded` (swap-button); `LoadAssist`
+  (swap-button); `LoadDumbbell` (swap-button); `LoadMachine` (swap-button); `Main` (swap-button); `PadSet` (swap-and-loaded-bar);
+  `PadTrainNarrow` (swap-beside-finish); `PadTrainPortrait` (swap-beside-finish); `SetsAllDone` (no-swap); `SetsBody` (swap-button);
+  `SetsFirst` (swap-button); `SetsFirstSum` (swap-button); `SetsHold` (swap-button); `SetsLastOfExercise` (swap-button);
+  `SetsOutOfOrder` (swap-button); `SetsSprintRunning` (swap-button).
+- [ ] Each of these opens in the DEBUG app with `--ironroad-train-state <name>`, as the real screen with the board's figures.
+- [ ] `python3 tools/design/train_contract.py capture`, then `pair`, for slice 5. Mend until nothing differs. A fresh agent who
+  built none of it then answers every line with `record`, and `gate` passes, which looks again at every screen built before.
+- [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
 
 ## Files
 
@@ -109,7 +130,7 @@ Changed:
 
 ## Tasks
 
-Commands, with `N=sh-train-any-exercise` and `S=/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`:
+Commands, with `N` set to the pull request's own node and `S=/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`:
 
 ```
 PKG <Suite>  = ./scripts/test.sh --scratch-path "$S/swift" --filter <Suite>      # no match also exits 0: read the count
@@ -121,8 +142,9 @@ Run `scripts/regenerate-project.sh` after adding a file under `Apps/`.
 
 ### Task 1: Today's code, and the pictures
 
-- [ ] Claim the node, open the draft pull request, and correct this plan against slices 1 to 4 as merged, in its first commit.
-- [ ] Draw the sheet, run `python3 tools/art/validate_art.py`, show Ollie once. Tasks 2 to 7 carry on.
+- [ ] Claim `in-train-sources`, open the draft pull request, and correct this plan against slices 1 to 4 as merged, in its first commit.
+- [ ] Draw the states, add them to the contract, run `python3 tools/art/validate_art.py`, and send them to Ollie. Tasks 2 to 7 do not
+  wait.
 
 ### Task 2: The switch, and what it leaves out
 
@@ -162,7 +184,7 @@ one place the webhook, the import and the retry all pass, and the end time is no
   Energy debit, one left-out row, ledger row `completed`); `backOn` (switched on at 20:00, the 18:30 one delivered again: still
   out; one that ended at 20:30 scores); `ourOwn` (an `ironroad-` workout scores while Hevy is off).
 - [ ] `PKG WorkoutSourcesTests` and the others; expected `cannot find 'HevySwitch' in scope`. Implement, add the migration's name
-  to `MigrationLedgerTests`, run the Linux migration check (`./scripts/linux-migration-gate.sh --work-dir "$S/linux"`). Commit.
+  (v97 as planned) to `MigrationLedgerTests`, run the Linux migration check (`./scripts/linux-migration-gate.sh --work-dir "$S/linux"`). Commit.
 
 ### Task 3: What is already in the Log stays, and no alarm rings
 
@@ -279,7 +301,7 @@ public extension LiveWorkout {
 
 - **Nothing logged:** the block is replaced where it stood, with a new block ID. **Part logged:** the logged rows stay in their
   block and the new one follows straight after it. Either way the one that arrives becomes `front`, a rest goes on, and a hold
-  running in the one that leaves (slice 3's `hold`) ends and logs nothing.
+  or a distance clock running in the one that leaves (`hold`, `distanceClock`) ends and logs nothing.
 - **How many sets:** the number of unlogged working sets that are leaving. Their figures are the new exercise's own last sets in
   order, the last one repeated, and at least one set. Warm-ups leave with the old exercise. Never done before: the reps that were
   aimed for, and no weight.
@@ -292,7 +314,7 @@ public extension LiveWorkout {
   `LiveRecords` work everything out again. It needs a `touched` mark on a row, optional in the draft.
 
 - [ ] Failing tests: `swapWhole` (four sets at 60 × 10 become the other's 40 × 12, 40 × 11, 40 × 10, 40 × 10 from three last sets,
-  rest still 150, `front` the new block); `swapPartWay`; `laterToday`; `neverDone`; `swapEndsAHold`; `addTwo` (order chosen, both
+  rest still 150, `front` the new block); `swapPartWay`; `laterToday`; `neverDone`; `swapEndsAHold` (and a distance clock); `addTwo` (order chosen, both
   at the end); `sameExerciseTwice` (adding one already done makes a second block with its own ID, and its gains continue the
   first's as the scorer's rule for repeats has it); `removeRefusesLogged`; `fillKeepsTouched`.
 - [ ] `supersetGoesOn` and `noRoom` (the 41st throws and changes nothing) complete the list. `PKG LiveWorkoutChangeTests`:
@@ -370,7 +392,7 @@ struct LoadedBarLayout: Equatable {
 - Under it, in slice 3's words: "20 + 10 + 1.25 each side"; for an empty bar "Just the bar"; for a weight below the bar's, no
   drawing and "Lighter than the bar"; for one the plates cannot make, "0.5 kg more than these plates make".
 - Shown when `LiftKit` is `.barbell`. Dumbbells and the rest, with the lifts that load one end of a bar, keep slice 1's panel.
-  −2.5 and +2.5 as before, and the figure can still be typed.
+  The steps are slice 1's, 2.5 kg here and 2 kg for dumbbells, and the figure can still be typed.
 - iPhone: in the panel from the foot. iPad: a card above the rep strip with its notch at the weight, so the strip and its rosette
   stay in view and move.
 
@@ -387,7 +409,8 @@ struct LoadedBarLayout: Equatable {
 - [ ] `testSwapAddAndSave`: start a routine, log one set, swap, log a set, add two exercises, bring a later one forward, close the
   app and open it again, stop the server, add one more and log it, start the server, save. The saved workout holds each exercise
   in order with its own sets, and the result's total equals the finish's. On iPhone 17 Pro and an iPad.
-- [ ] Photograph every state beside its board; iPad wide, tall and narrow; 375 × 667. Mend what differs. Ship pull request 3.
+- [ ] Do the steps in "The contract for this slice" for every screen but Every workout counts, on both devices, the new states included.
+  Read the pages at iPad wide, tall and narrow. Mend what differs. Ship pull request 3 and release its node.
 
 ### Task 11: Every workout counts
 
@@ -397,31 +420,35 @@ struct LoadedBarLayout: Equatable {
 
 - `SettingsPage.workoutsFromHealth` becomes `everyWorkoutCounts`, keeping its raw value `cardio` and its place third in the list,
   so today's identifiers stand. Title "Every workout counts"; detail "Ironroad, Apple Health and Hevy".
-- From the top: the newest three rows of the Log with their XP and slice 1's badges; **LOG HERE** with Ironroad, "Pays as you go";
-  **BRING IN THE REST** with two switches. Apple Health, "Swims, rides, anything your Watch records", is today's
+- From the top, as the board `Choice` has it: "EVERY WORKOUT COUNTS"; one list of the newest four workouts of the Log, mixed, with their
+  pictures, days, XP and slice 1's badges; "Log here" with Ironroad, "Pays as you go"; "Bring in the rest" with two switches. Apple Health, "Swims, rides, anything your Watch records", is today's
   `CardioAwardStore` switch (`phone.settings.cardio.toggle`); its heart-rate fields and notes stay beneath it when it is on. Hevy,
   "Any workout you save there" (`phone.settings.hevy.toggle`), reads and writes `/workout-sources`.
+- **A source switched off dims its past workouts in the list** (to 0.22, over 0.25 s) and never removes them. Their XP stays.
 - Off, the Hevy row says "Off since 3 Jan. What you have stays, and so do your routines." Back on, for that visit: "Workouts you
   finished while it was off stay out."
 - The Hevy row is absent when the server sends no `hevy`. A switch the server did not confirm goes back, with "Not changed. Try
   again when you have signal."
 - iPhone and iPad share the page's parts and its store; only the arrangement differs, as `PadSettingsWorkouts` does now.
-- **Not here:** the first run's copy of this screen, its DONE button, and its line "Lifts need Hevy Pro". They belong to the
-  sign-in work and are named in "Left for later".
+- **Not here:** the first run's copy of this screen, its DONE button, and its line "Lifts need Hevy Pro". They belong to
+  `sh-train-friends`.
 
 - [ ] Failing tests: the list's order and the new title in `SettingsPagesTests`; no em dash in the new words; the row's four
-  states; a refused switch goes back; no Hevy row for a second player. Change the old title in `CardioAwardStoreTests` (three
+  states; `offDimsNeverRemoves` (Hevy off: four rows still, the Hevy ones dimmed, the others not; the same for Apple Health); a refused
+  switch goes back; no Hevy row for a second player. Change the old title in `CardioAwardStoreTests` (three
   places).
 - [ ] Screen test `testSwitchHevyOffAndOn` against the practice server: switch off, deliver a Hevy workout that ended just now,
   see the Log unchanged; switch on, deliver one that ended after, see it arrive.
-- [ ] Add the release note. The programme's "Done, for every slice". Ship.
+- [ ] Do the steps in "The contract for this slice", on both devices, its gate for the whole slice.
+- [ ] Add the release note. The programme's "Done, for every slice". Ship. At the release, `shipped.py --also` names the first three
+  nodes, and the three things under "For `sh-train-friends`" below are written into that node's summary.
 
 ## Server, storage and release notes
 
-- **Migration:** `hevy-source`, two new tables, taking the next free number when it merges. Two `.account` lines in the manifest.
+- **Migration:** `hevy-source`, two new tables, v97 as planned, or the next free number when it merges. Two `.account` lines in the manifest.
   Passed on Linux first.
-- **Routes:** three more, so `PlayerRouteAccessTests` and `WatchKeyRouteTests` go up by 3 from whatever they hold that day (91
-  after slice 1 as planned, so 94). `PUT /workout-sources` joins the list in `UnconfiguredWriteRouteTests` and `writeStores`. None
+- **Routes:** three more, so `PlayerRouteAccessTests` and `WatchKeyRouteTests` go up by 3 from whatever they hold that day (94
+  after slice 6 as planned, so 97). `PUT /workout-sources` joins the list in `UnconfiguredWriteRouteTests` and `writeStores`. None
   opens to a Watch's write key; its read key may use both GETs, which slice 8 needs.
 - **Switches:** `lift` in `IRONROAD_TRAIN_PARTS` governs `/train/exercises` only.
 - **Order:** pull requests 1 and 2 are released to the server first, and must be live before the app. An older app never calls
@@ -438,8 +465,8 @@ struct LoadedBarLayout: Equatable {
 
 ## Left for later
 
-- **For the sign-in work:** the first run shows this same page, with DONE, and `FirstRunCopy.noProTitle` ("Lifts need Hevy Pro")
-  goes, because lifts can now be logged here.
+- **For `sh-train-friends`:** the first run shows this same page; it ends with DONE there; and `FirstRunCopy.noProTitle` ("Lifts need
+  Hevy Pro") goes, once a player who is not the owner can log lifts here.
 - 15 and 25 kg plates: no picture exists, and slice 3's rule does without them. Choosing which plates your gym has.
 - Making your own exercise: slice 10. Using this list for a routine: slice 9.
 - Reordering exercises by hand during a workout.

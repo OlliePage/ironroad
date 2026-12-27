@@ -31,6 +31,8 @@ nodes.
   it merges.
 - Only the server's figures are celebrated. The preview is never mixed with them, and the last frame equals the server's totals.
 - About 8 seconds. A tap anywhere goes to the end. Once for each result, on one device.
+- A level's banner drops the moment the bar reaches the top, stays 2 seconds, and the pour stands still until it goes, then
+  carries on from the same place (the programme; `Save.dc.html` plays it).
 - Two levels in one skill: the bar runs through both, then one banner names the last. Never two banners for one skill.
 - Workouts from Hevy and Apple Health keep today's result screen and today's forge, unchanged.
 - The 10 October 2026 ruling stands on today's screen. No WORKOUT XP, TOTAL LEVEL or POWER tiles come back.
@@ -51,7 +53,7 @@ names. If the code uses another, use the code's.
 Drawn at 402 by 874 (iPhone) and 1194 by 834 (iPad), on the canvas first so that they join the contract, and sent to Ollie
 as they are made. The work goes on; a change Ollie asks for is made when it comes.
 
-1. iPhone: the parchment banner over the pour, with the gold squares paused beneath it.
+1. iPhone: the pour and the parchment banner are drawn already (`Rush`, `RushUp`). Nothing more.
 2. iPhone: collected, with a best whose name takes two lines; and with two bests.
 3. iPhone: collected with no chest, no best and no last time, and only "Done".
 4. iPhone: nine skills, and the separate line for a treadmill row inside the workout.
@@ -72,6 +74,17 @@ Concept pieces used: none. The falling squares are drawn in code; `fireworks.png
    `aRowPaidByItselfHasItsOwnLine` and `aLevelWithNoAwardStillGetsItsBanner`.
 5. The player leaves in the middle of a pour, by the iPad's rail, a link or a notice. Task 6, `aWayOutClosesTheFinish`.
 
+## The contract for this slice
+
+[How it works](../../../design/contract/train/README.md). The lists are in `design/contract/train/contract.json`; the pictures are
+in `boards/`.
+
+- **iPhone screens this slice builds:** `Finish`, `Rush`, `RushUp`.
+- [ ] Each of these opens in the DEBUG app with `--ironroad-train-state <name>`, as the real screen with the board's figures.
+- [ ] `python3 tools/design/train_contract.py capture`, then `pair`, for slice 2. Mend until nothing differs. A fresh agent who
+  built none of it then answers every line with `record`, and `gate` passes, which looks again at every screen built before.
+- [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
+
 ## Files
 
 New:
@@ -79,8 +92,8 @@ New:
 - `Sources/IronroadCore/Train/WorkoutFinishSummary.swift`: what only the phone knows (minutes, sets, last time)
 - `Apps/iOS/Train/WorkoutPourScreen.swift`: the pour and the collected page, for any width
 - `Apps/iOS/Train/WorkoutPourPieces.swift`: a skill's row, the gold squares, the tiles
-- `Apps/iOS/Train/WorkoutPourProof.swift`: debug only, the figures behind each state name of `--ironroad-train-state`: `Rush`,
-  `RushUp`, `Finish` and the drawn ones. It opens the real screen, held at that moment
+- `Apps/iOS/Train/WorkoutPourProof.swift`: debug only, the figures behind each of this slice's state names for
+  `--ironroad-train-state`. It opens the real screen, held at that moment
 - `Tests/IronroadCoreTests/WorkoutPourPlanTests.swift`, `AppsTests/iOS/PhoneClaimedResultTests.swift`,
   `AppsTests/iOS/WorkoutPourScreenTests.swift`, `Tests/iOSUITests/IronroadTrainFinishTests.swift`
 
@@ -168,8 +181,10 @@ front. The rules:
 ```swift
 // PhoneOutcomeInbox
 func owesPour(_ outcome: WorkoutOutcomePayload) -> Bool        // recorded here, and still in pendingForgeIDs
-static func isRecordedHere(_ outcome: WorkoutOutcomePayload) -> Bool   // LoggedWorkouts.isLoggedHere(workoutID:); slice 6 adds its runs
+func isRecordedHere(_ outcome: WorkoutOutcomePayload) -> Bool  // LoggedWorkouts.isLoggedHere(workoutID:), or in recordedRuns()
+// init gains recordedRuns: @escaping () -> Set<String> = { [] }, the workout IDs of runs made here. Slice 6 passes `RecordedRuns`
 ```
+It is asked of the inbox, not of the ID alone, because every Apple Health activity has the same shape of ID.
 
 `pendingForgeIDs` already survives a relaunch (`waitingForgeIDs` in the notification archive), is dropped when another device
 opened the result, and is kept for each account. So `forges(_:)` also answers true for a result recorded here, with or without
@@ -181,6 +196,7 @@ lift logged here is stored as `hevy`.
   - `aPourStillOwedSurvivesARelaunch`: a result for `W` with `kinetics: nil`, accepted and not rendered; a new inbox over the
     same folder says `owesPour == true`; after `finishForge` a third inbox says false.
   - `openedOnTheIPadFirst`: the exact read then answers with `seenAt`; `owesPour == false`.
+  - `aRecordedRunOwesAPour`: an inbox with `recordedRuns: { ["health-1"] }` owes one for that workout and none for `"health-2"`.
   - `aHevyWorkoutWithoutKineticsOwesNothing`: `workoutID: "workout-1"` is false, and with Kinetics it is still in
     `pendingForgeIDs`.
 - [ ] Run, see "has no member 'owesPour'", implement, run the three suites of Task 1 again, commit. Merge pull request 2a after
@@ -196,6 +212,7 @@ lift logged here is stored as `hevy`.
 public struct WorkoutFinishSummary: Codable, Equatable, Sendable {      // taken before the draft is removed
     public let workoutID: String; public let title: String; public let minutes: Int; public let sets: Int
     public let lastXP: Double?; public let setsBeaten: Int; public let skills: [Skill]     // the rows, top to bottom
+    public let hasDistance: Bool                                        // a run, row or ride inside it, paid as an award of its own
 }
 public struct WorkoutPourPlan: Equatable, Sendable {
     public struct Row: Equatable, Sendable {
@@ -203,10 +220,10 @@ public struct WorkoutPourPlan: Equatable, Sendable {
     }
     public struct Frame: Equatable, Sendable {
         public let total: Double; public let rows: [Row]; public let pouring: Skill?
-        public let banner: LevelUpNotificationPreview?; public let isFinished: Bool
+        public let banner: LevelUpNotificationPreview?; public let bannerElapsed: TimeInterval; public let isFinished: Bool
     }
     public let duration: TimeInterval; public let levelUps: [LevelUpNotificationPreview]
-    public init(_ outcome: WorkoutOutcomePayload, order: [Skill])
+    public init(_ outcome: WorkoutOutcomePayload, order: [Skill], extraXP: Double = 0)      // the extra lines' XP, added up
     public func frame(at elapsed: TimeInterval) -> Frame
     public static func moreThanLastTime(total: Double, last: Double?) -> Int?
 }
@@ -228,12 +245,16 @@ public struct FinishExtraLine: Equatable, Sendable {                    // a run
   row's time. Level and progress come from `LevelCurve` at `Int(total)`; the finished row uses `levelAfter`. If the total did
   not rise, or the skill is at 99, the bar stays where it is and the number still counts up.
 - **The big figure** starts at `totalXP` and falls by what has been poured. This is the one place a figure counts down, as the
-  board shows. In the finished frame it is `totalXP` again.
-- **Banners** are exactly `notices(for:)`. A raised skill's banner follows its row. Skills with no row, then Power, follow the
-  last row. `levelUps` is in that same order, not in `Skill` order. If `notices(for:)` throws there are none.
-- **Times.** 0.3 s to open. A banner is 1.1 s (`PhoneLevelUpBannerFrame.duration`), and the squares wait for it. A row is
-  `min(1.2, max(0.4, (7.7 - 1.1 * banners) / rows))` s. If rows of 0.4 s still pass 8 s in all, each banner is
-  `max(0.6, (7.7 - 0.4 * rows) / banners)` s. With neither rows nor banners the plan is finished at 0.
+  board shows. In the finished frame it is `totalXP + extraXP`, the whole workout, as it stood before Save. Meanwhile the extra lines
+  show their own XP, so what is left and what has been gained always add up to the whole.
+- **Banners** are exactly `notices(for:)`. A raised skill's banner is due the moment its bar passes its last new level, or at the end
+  of its row if the bar never does. The rows stop while it is up: every figure and bar holds, `pouring` is nil, and the
+  row carries on from the same place when it goes. Skills with no row, then Power, follow the last row, one at a time. `levelUps` is in that same order, not in `Skill` order. If
+  `notices(for:)` throws there are none.
+- **Times.** 0.3 s to open. A row fills for 1.2 s and a banner stays 2 s, as on the board. If
+  `1.2 * rows + 2 * banners` is over 7.7 s, both shrink in proportion to fit, a row to no less than 0.3 s and a banner to no less
+  than 0.5. `PhoneLevelUpBannerFrame` draws the first 1.1 s of a banner and it then stands. `duration` is 0.3 plus every row and
+  every banner. With neither rows nor banners the plan is finished at 0.
 - **Tiles**, at most three, in this order: the best (`presentableNewBests`, one gives its name and figure, more give a count),
   Kinetics when `forged` is over 0, sets that beat last time when over 0. Slice 4 fills the first from its records.
 - `lines` reads `detail.activities`: each row's `title` and the sum of `credited.xp`, left out at under 1 XP.
@@ -243,8 +264,10 @@ public struct FinishExtraLine: Equatable, Sendable {                    // a run
   - `poursTopToBottom`: order `[.triceps, .chest]`: at 0.9 s `pouring == .triceps`. Order `[]`: `.chest`.
   - `halfWayDownTheFirstRow`: order `[.chest, .triceps]`, at 0.9 s: chest `xp` is 187.05 to 0.01, level 3, progress 13/102;
     triceps `xp` 0, level 1; `total` is 310.51 to 0.01.
-  - `oneBannerForThreeLevels`: `levelUps.map(\.finalLevel) == [4, 2]`; at 2.0 s the banner says "Your Chest level is now 4." and
-    triceps `xp` is still 0; `duration` is 4.9 to 0.001.
+  - `oneBannerForThreeLevels`: `levelUps.map(\.finalLevel) == [4, 2]`; no banner at 1.18 s; at 2.0 s it says "Your Chest level is now
+    4." with `bannerElapsed` 0.815 to 0.001, `pouring` nil, chest `xp` 276.00 to 0.01 and triceps `xp` 0. At 3.1 s chest `xp` is
+    still 276.00 and at 3.3 s it is more, with no banner. At 4.0 s triceps `xp` is 51.44 to 0.01. Its banner is up at 4.4 s and at
+    6.3 s, and gone at 6.4 s. `duration` is 6.7 to 0.001.
   - `theLastFrameIsTheServers`: at `duration` and at 1,000 s: `isFinished`, `total == 497.5621736206198`, levels 4 and 2,
     progress 98/112 and 40/91, both `hasRisen`, `banner == nil`.
   - `nothingToFill`: a skill at 13,100,000 XP given 500 keeps level 99 and progress 1; a skill whose before and after are both
@@ -252,9 +275,9 @@ public struct FinishExtraLine: Equatable, Sendable {                    // a run
   - `aLevelWithNoAwardStillGetsItsBanner`: a progression that also raises Endurance 10 to 11 and Power gives `levelUps` subjects
     chest, triceps, endurance, fitness, in that order. Endurance has no row.
   - `aRowPaidByItselfHasItsOwnLine`: three lifts and one `activities` entry crediting 600.4 and 219.8 gives one line with that
-    entry's title and 820.2; `total` does not include it.
-  - `elevenSkillsStayShort`: eleven skills, each raised, and Power: `duration` is 11.9 to 0.001. Eleven with no level: 8.0 to
-    0.001.
+    entry's title and 820.2. With `extraXP: 820.2`, `total` at 0 s is the three lifts' and in the finished frame 820.2 more.
+  - `elevenSkillsStayShort`: eleven skills, each passing its level half way down its row, and Power: `duration` is 9.6 to 0.001.
+    Eleven with no level: 8.0 to 0.001.
   - `onlyWhatWasMore`: (12,450, 11,571) is 879; (12,450.4, 12,450.0) is nil; (11,000, 11,571) is nil; (12,450, nil) is nil.
   - `tiles`: none for a bare result; one best gives its name and kilograms; two give `.bests(count: 2)`; `forged` 0 gives no
     coin tile; a missing detail gives the other two.
@@ -295,16 +318,17 @@ struct WorkoutPourScreen: View {
 - Order down the page: "Push A, 52 min, 16 sets" (the title alone, on two lines if long, when there is no summary), the total,
   its caption, the rows, the extra lines, the tiles, the chest, one button. The page scrolls when it must; the button does not.
   The banner hangs over the total and never over the row being filled.
+- With `summary.hasDistance` the pour starts when the detail has been read, or 2 seconds after the result without it; then the extra
+  lines and the whole total appear when it comes, and the caption is "XP" alone. `moreThanLastTime` compares whole with whole.
 - Captions: "XP waiting" before Save, "XP" while pouring, then "XP" or "XP, 879 more than last time". The finished level is
   green.
 - Tiles: "104 kg" with "best one-rep max" beneath and the name under that on up to two lines; "2 new bests"; "3 Kinetics" with
   "struck"; "4 sets" with "beat last time". The tile row's height is kept from the start, so a detail that answers late moves
   nothing.
-- With a total of 0, a workout that was only a treadmill row, the big figure and its caption are left out and the extra line
-  stands.
+- A workout of runs, rows or rides alone has nothing to pour: it opens finished, with its whole total and its lines.
 - The button is the chest's own, then "Done". With no chest it is "Done" at once. The chest is the existing one, opened by the
   existing route, and an opened or missing chest behaves as on today's result.
-- Each banner plays `celebrate(.medium)` once. A pour ended by a tap plays nothing more.
+- Each banner plays `celebrate(.medium)` once, as it drops. A pour ended by a tap plays nothing more.
 - On first draw it calls `inbox.didRenderCanonical`; when the pour ends or the view goes, `inbox.finishForge`.
 - Gold squares: at most 12, 10 points across, falling from the total to the row being filled, positions from the elapsed time
   and a fixed seed. Where `TrainPageLayout` gives two columns: total and rows on the left, tiles and chest on the right. On iPad
@@ -385,9 +409,8 @@ is no warm-up.
 - [ ] `testTheAppClosedBeforeTheResult`: stop the server, Save, close the app, start the server, open the app. The app looks for
   new results before the workout has been sent and scored, so wait for its banner or for the cover, whichever comes, and tap the
   banner. It pours once in the cover; opened again from the Log it does not.
-- [ ] Run both on an iPhone 17 Pro and an iPad, and open the iPad wide, tall and at 507 points while it pours. Then the contract:
-  `python3 tools/design/train_contract.py capture`, `pair`, a fresh checker's `record` for each state, and `gate --slice 2`, on both
-  devices. The best is slice 4's to complete, and the name on a line of its own is this plan's one change to `Finish`. Commit.
+- [ ] Run both on an iPhone 17 Pro and an iPad, and open the iPad wide, tall and at 507 points while it pours. Then do the
+  steps in "The contract for this slice", on both devices. The best is slice 4's to complete. Commit.
 
 ### Task 8: Ship
 
@@ -411,6 +434,6 @@ later.
 ## Left for later
 
 - Every kind of record on the collected page, and a page that lists them (slice 4).
-- Runs, rows and rides pouring here: slice 6 adds their IDs to `isRecordedHere` and passes its own summary.
+- Runs, rows and rides pouring here: slice 6 passes their IDs as `recordedRuns` and its own summary.
 - The Watch's own pour (slice 8), in the order of `WorkoutPourPlan`.
 - Keeping the summary for a result opened later, so that it too can say how it compares with last time.

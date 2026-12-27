@@ -61,8 +61,12 @@ change Ollie asks for is made when it comes. Widening access, spending money and
 
 **Three lanes, never more than two builders of the app at once,** plus one of the server, and none building during a release.
 Lifting: 1, 2, 3, 4, 5, 9, 10. Moving: 6, 7, 14, 15, 16. Watch and Lock Screen: 11a, 8, 11b, 12, 13. **11a comes straight after 3**, because Ollie wants the end of rest to
-come through that panel. Pairs that may run together:
-3 with 6. 4 with 7. 9 with 8. 10 with 11b. 13 with 14. 11a runs alone but for 4's record rules in Core. 16 with nothing. 2 runs alone, because it rewrites how a result opens.
+come through that panel.
+
+Pairs that may run together, and how far. 3 with 6's server and Core work (Tasks 3 to 5, 7, 8 and 13): 6's changes to the draft, the store
+and the host wait until 3b has merged. 4 with 7. 9's server beside 8: 8's first pull request (the route and the sender) merges before 9
+starts on the store or the router, and after that 8 stays in `Apps/watchOS`. 10 with 11b. 13 with 14a only: 14b and 14c start once 13 has
+merged. 11a runs alone but for 4's record rules in Core. 16 with nothing. 2 runs alone, because it rewrites how a result opens.
 4 and 5 never overlap: both change the set row and what an exercise's figures carry.
 
 **Ollie's acceptance rule for machines** ("just remember to include this in the plans when we start building it as an acceptance
@@ -113,16 +117,54 @@ one cell left and two rows down; the canvas already reaches that far, and the sh
 | Activities that can be started | Run and walk in 6; row in 14; bike in 15, indoors and out. Stairs and swims still arrive from Apple Health |
 | One workout on two devices | Each device keeps its own. "Carry on here" is version 2 |
 | Who saves when Watch and iPhone are both there | Only the device it was started on. The helper throws its own Health session away, or Health would hold two |
-| Heart rate on iPad | Left out. Apple passes a Watch workout to an iPhone only |
-| The iPad's run | The same screens in its own layout with typed distance and no ghost in 6 and 7. Its race arrives with the treadmill in 15 |
-| Machine rows and rides on the Watch | The Watch shows heart rate and time. The iPhone or iPad holds the machine. Watch joined to a machine is version 2 |
+| Heart rate on iPad | Shown wherever the boards draw it, whenever there is a reading: a strap or earphones joined to the iPad, the gym machine's own reading, or the Watch's reading passed on by the player's iPhone nearby (slice 12, never through the server). Apple gives a Watch workout to an iPhone only, so with none of the three the plain figures show |
+| The iPad's run | The same screens in its own layout. In 6 and 7 it has no live distance, so its ghost, gap and chart arrive with the treadmill in 15 and its map in 16. It is not called matched before then |
+| Machine rows and rides on the Watch | As drawn on the four Watch boards. The iPhone holds the machine and passes distance, gap, pace and stroke over the link slice 12 lays (14 the row, 15 the ride). With the machine on an iPad the Watch shows heart rate and time. A Watch joined to a machine by itself is version 2 |
+| A run with no live distance (indoors, location refused, an iPad) | The same on iPhone and iPad: the road moves at the set pace, else at 6:00 a kilometre (10:42 walking), with no ghost, badge, chart or metres. The two-part switch stays. The distance is typed at the finish |
+| A walk's figure | The runner's, with the stride driven by the walk's own metres, as the design says. A walking figure of its own is later art work |
+| What a timed workout does after Save | The same pour as a lift: one skill at a time, with one banner for each skill that rose. The row, ride and iPad boards, drawn earlier, fill all the bars at once; the run's finish was drawn later and stands for all |
+| The weight offered | Last time's set of the same sort: nth warm-up to nth warm-up, nth other set to nth other set, or the last of that sort. Else the routine's, else empty. One function for START and the TRAIN card |
+| Set type, Remove set and Undo on the Watch | A tap on the set's block opens a small page with Warm-up, Normal, Failure, Drop set and Remove set. Going back to a logged set shows Undo in place of the tick |
+| Any past run as the ghost, on the Watch | Version 2: pick it on the iPhone. The Watch offers Your usual, last time, the best and a pace |
 | Past runs as ghosts | A run recorded here races as it was run. An older one moves at its average pace, and says so |
-| Heart zones | Ironroad's own five, one shared function. Time below zone 1 counts in zone 1 on screen, so the five add up to the clock |
+| Heart zones | Ironroad's own five, one shared function. Time below zone 1, and time before the first reading, counts in zone 1. Time without a reading later stays in the last zone. So the five always add up to the clock |
 | Concept2 rower | Concept2's own format first, the common standard second; other machines the common standard |
 | Exercises with no picture (125 of 464) | The plain icon. Drawing the commonest is separate art work |
 | Moving figures and scenes | The approved concept art, cleaned to the art checklist, ships. Painted replacements are later art work. Each plan lists its pieces |
 | Minimum iOS | Stays 18. Recording a run appears on iOS 26 and later |
 | Personal-best XP bonus | Ollie wants it. It waits for a figure in `pr-personal-record-bonus`, once slice 4 can find records |
+
+## Where a plan had moved away from a board
+
+Found on 27 December 2026 by comparing every plan with every board. The board wins, so these hold whatever a plan says.
+
+| Where | What is built |
+|---|---|
+| The rosette on the rep strip (4) | About 30 points, hanging over the cell's top edge, with room left above the strip |
+| The level banner after Save (2) | It drops the moment the bar reaches the top, stays 2 seconds, and the pour stands still until it goes, then carries on from the same place |
+| The words along the foot while resting (3) | In 8 seconds after rest starts, sliding for 0.9 seconds; still; gone 22 seconds before the end. None in a rest under 45 seconds |
+| Sprints inside a lift (1) | Each finished sprint shows its own XP, priced by the rule the server uses. "XP waiting" only when it cannot be known |
+| Dumbbells (1, 5, 8, 9) | Step by 2 kg on every device; everything else by 2.5 |
+| The shrunk workout's bar on iPhone (1) | 50 points high |
+| Changing the ghost while paused (7, 13, 14, 15) | The ghost and its badge slide to their new place at each press, in about half a second. On the Watch the ghost slides and the badge stays away until RESUME, as drawn. RESUME keeps the choice; going back to the first one restores the old gap. From 5:38 the first press goes to 5:35, then in fives |
+| "Just ahead" (7) | Joins at 9 metres like every other change. Slower and Faster stay: a press turns it into a set pace from the player's present one |
+| "You're in front" (7) | At the crossing, for as long as the board holds it. It can come again only after falling 3 metres behind |
+| The best offered as a ghost (7) | With no best at the set distance, the nearest distance that has one, by its true name: "Your best 5 km" |
+| A run's finish (6) | Four figures: distance, time, pace, last time. Three with no history |
+| Last time, on every timed finish (6, 14, 15) | In metres. The row and ride boards said seconds and are corrected |
+| Rowing splits (14, 16) | Every 1,000 metres |
+| Titles (14, 15) | "Rowing machine" and "Stationary bike", as drawn, under the looser level of the copy rule |
+| What a ride pays | Endurance (Conditioning when short), Quads and Glutes. The boards drew Calves and are corrected |
+| The Watch's list of exercises (8) | Built. A card opens that exercise; turning past the last reaches the actions |
+| The Watch's crown on a set (8) | Starts on the reps; a tap moves it to the weight |
+| The Watch at a record (8) | The full screen as drawn, about 3 seconds, then rest. The medal Ollie rejected was the iPhone's |
+| Rest on the Watch (8) | No buttons |
+| Making a routine (9) | Tapping a ticked exercise takes it out again, with Undo. A starter can be deleted. A changed Hevy routine says "Your own version now. The one in Hevy stays as it was." |
+| Every workout counts (5) | The board's headings and four workouts; a source switched off dims its past workouts and never removes them |
+| The ghost on the map (16) | The mark in the board's own file |
+
+True limits, told to Ollie: the Lock Screen panel is at most 160 points high and only the system's own bar can move there; an iPad run on a treadmill has
+no route, so its finish shows the place picture and never an invented map.
 
 ## Laid in slice 1, not changed later
 
@@ -174,13 +216,20 @@ link dropped, save result; no heart rate and no location), with one "Send trial 
 
 **No accessibility work, no Reduce Motion variants, no exercise named in code.**
 
+**Numbers, in the order the slices are built.** Player routes: 87 today, 91 after 1, 94 after 6, 97 after 5, 100 after 9, 102 after 10.
+Migrations: v95 logged workout (1), v96 activity track (6), v97 workout sources (5), v98 own routine (9), v99 own exercise (10). Writes
+open to a Watch key: 15 today, 16 after 8, 17 after 13. If the order changes, the numbers follow it.
+
+**The trial record leaves the Watch too.** The Watch sends its file to the iPhone when a workout ends and when the app opens; "Send trial
+record" shares both. The first line of each names the build, the device, its system and the kind of workout.
+
 ## Files with one owner at a time
 
 `PhoneRootScreen.swift`, `PhoneOutcomeInbox.swift`, `PhoneShellOverlay.swift`, `ShellDestination.swift`, `ShellLayout.swift`,
 `DisplayCopyPolicy.swift`, `SkillsAPIClient.swift`, `WebhookRouter.swift`, `ServerComposition.swift`, `Database.swift`,
 `AccountTableManifest.swift`, `XPForecastService.swift`, `XPForecastPayloads.swift`, `HealthWorkoutMapping.swift`, `IronroadWatchApp.swift`,
-`WatchWorkoutHub.swift`, `WatchWorkoutDashboard.swift`, `WatchActions.swift`, both privacy files, `HeartRateQueryScanTests.swift`, `project.yml`,
-`releases.json`, the pinned route counts, and the shared Train files: the live workout, its store, its scorer, its payloads, its server
+`WatchWorkoutHub.swift`, `WatchWorkoutDashboard.swift`, `WorkoutLogCopy.swift`, `TrainPlace.swift`, `JourneyScene.swift`, `WatchActions.swift`, both privacy files, `HeartRateQueryScanTests.swift`, `project.yml`,
+`releases.json`, the pinned route counts, the practice tools (`practice_world.py`, `check_train.py`, `PracticeServer.swift`), and the shared Train files: the live workout, its store, its scorer, its payloads, its server
 service, the workout screen, the set table and the rep strip. The Xcode project and generated files are rebuilt after joining, never
 merged by hand. A migration takes its number when it merges; v95 is free today.
 
