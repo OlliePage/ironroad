@@ -111,7 +111,8 @@ func writeWorkoutCalculationReceipt(workout: WorkoutDetailPayload, scoringInput:
         let (stream, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
         let pauses = SkillDecay.effectiveIntervals(try rawPauseIntervals(in: db, for: user), rules: .default, now: recordedAt)
         trace = try Projection.replay(stream: stream, versions: ScoringVersion.registry,
-            evaluateDecayThrough: recordedAt, decayPauses: pauses, captureWorkoutID: id).workoutCalculation
+            evaluateDecayThrough: recordedAt, decayPauses: pauses,
+            decaySpeeds: try decaySpeeds(in: db, for: user), captureWorkoutID: id).workoutCalculation
     }
     let earned = try Row.fetchAll(db, sql: "SELECT skill,xp FROM xp_event WHERE user_id=? AND workout_id=? AND kind='earned'", arguments: args)
     let bonuses = try Row.fetchAll(db, sql: "SELECT skill,xp_bonus FROM muscle_memory_event WHERE user_id=? AND workout_id=?", arguments: args)

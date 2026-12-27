@@ -45,10 +45,15 @@ struct PadSettingsPage: View {
             #endif
             await screen.readAlerts()
         }
-        // The pause may have been started or ended on the player's iPhone.
-        .task(id: isActive) { if isActive { await screen.decayPauseStore?.refresh() } }
+        // Both may have been changed on the player's iPhone.
+        .task(id: isActive) {
+            guard isActive else { return }
+            await screen.fadingSpeedStore?.refresh()
+            await screen.decayPauseStore?.refresh()
+        }
         .padRefreshes(isActive) {
             await screen.readAlerts()
+            await screen.fadingSpeedStore?.refresh()
             await screen.decayPauseStore?.refresh()
         }
         .onChange(of: isActive) { if !isActive { form.putAway() } }
@@ -165,6 +170,14 @@ struct PadSettingsList: View {
                 switch page {
                 case .sleep: if let store = screen.energyStore { PadSleepRow(store: store, row: base(page)) }
                 case .mindfulness: if let store = screen.prayerStore { PadMindfulnessRow(store: store, row: base(page)) }
+                case .fadingSpeed:
+                    if let store = screen.fadingSpeedStore {
+                        SettingsFadingSpeedRow(store: store) { detail in
+                            var row = base(page)
+                            row.detail = detail
+                            return row
+                        }
+                    }
                 case .decay: if let store = screen.decayPauseStore { PadDecayRow(store: store, row: base(page)) }
                 default: base(page)
                 }

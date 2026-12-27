@@ -16,7 +16,7 @@ func evaluateProjectedDecay(at now: Date, in db: Database, for user: UserID,
     // workout history stands still exactly as one without does.
     let pauses = SkillDecay.effectiveIntervals(try rawPauseIntervals(in: db, for: user), rules: .default, now: now)
     let state = try Projection.replay(stream: entries, versions: ScoringVersion.registry, evaluateDecayThrough: now,
-                                      decayPauses: pauses)
+                                      decayPauses: pauses, decaySpeeds: try decaySpeeds(in: db, for: user))
     let result = try materializeProjectedDecay(state.decayEvents, in: db, for: user)
     guard result.changed else { return SkillDecayBatch(appendedRowCount: 0, totalXPRemoved: 0) }
     let after = try readTotals(in: db, for: user)

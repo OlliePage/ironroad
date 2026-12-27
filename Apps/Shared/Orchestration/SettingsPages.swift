@@ -10,6 +10,7 @@ public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
     case sleep
     case workoutsFromHealth = "cardio"
     case mindfulness
+    case fadingSpeed = "fading-speed"
     case decay
     case notifications
     case connection
@@ -34,6 +35,7 @@ public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
         case .sleep: "Sleep recovery"
         case .workoutsFromHealth: "Workouts from Health"
         case .mindfulness: "Mindfulness from Health"
+        case .fadingSpeed: "Fading speed"
         case .decay: "Pause decay"
         case .notifications: "Notifications"
         case .connection: "Connection"
@@ -51,6 +53,7 @@ public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
         case .sleep: "moon"
         case .workoutsFromHealth: "heart"
         case .mindfulness: "sparkles"
+        case .fadingSpeed: "hourglass"
         case .decay: "pause.circle"
         case .notifications: "bell"
         case .connection: "link"
@@ -90,7 +93,7 @@ public struct SettingsList: Equatable, Sendable {
         sections = [
             Section(title: "YOUR PREFERENCES", rows: present([
                 .page(.bodyWeight), .page(.sleep), .page(.workoutsFromHealth), .page(.mindfulness),
-                .page(.decay), .page(.notifications), .sound
+                .page(.fadingSpeed), .page(.decay), .page(.notifications), .sound
             ])),
             Section(title: "CONNECTION & SUPPORT", rows: present([
                 .page(.connection), .page(.diagnostics), .page(.whatsNew), .welcome

@@ -121,7 +121,7 @@ func projectionState(before entry: ProjectionEntry, at date: Date, in db: Databa
     let (stream, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
     let pauses = SkillDecay.effectiveIntervals(try rawPauseIntervals(in: db, for: user), rules: .default, now: date)
     return try Projection.replay(stream: stream.filter { $0.precedes(entry) }, versions: ScoringVersion.registry,
-                                 evaluateDecayThrough: date, decayPauses: pauses)
+                                 evaluateDecayThrough: date, decayPauses: pauses, decaySpeeds: try decaySpeeds(in: db, for: user))
 }
 
 /// Where a replay starts when a workout's Energy becomes known or changes: the
@@ -201,7 +201,7 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
     let (entries, context) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver, energyHistoryOwner: energyHistoryOwner)
     let pauses = SkillDecay.effectiveIntervals(try rawPauseIntervals(in: db, for: user), rules: .default, now: now)
     let state = try Projection.replay(stream: entries, versions: ScoringVersion.registry, evaluateDecayThrough: now,
-                                      decayPauses: pauses)
+                                      decayPauses: pauses, decaySpeeds: try decaySpeeds(in: db, for: user))
     let ids = context.occurredAtByWorkoutID.filter { anchor == nil || $0.value >= anchor! }.keys.sorted()
     for id in ids where !context.frozenWorkoutIDs.contains(id) {
         try db.execute(sql: "DELETE FROM xp_event WHERE user_id = ? AND workout_id = ? AND kind = 'earned'", arguments: [user.rawValue, id])

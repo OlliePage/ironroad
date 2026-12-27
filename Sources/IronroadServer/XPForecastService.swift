@@ -9,6 +9,7 @@ public struct XPForecastInputs: Sendable {
     /// The same raw stream `Projection.replay` folds for this player.
     public let stream: [ProjectionEntry]
     public let rawDecayPauses: [SkillDecay.PauseInterval]
+    public let decaySpeeds: [SkillDecay.SpeedChange]
     public let kineticsWallet: KineticsWallet
     /// The latest dated body mass, when one exists.
     public let bodyMassKilograms: Double?
@@ -25,7 +26,8 @@ public struct XPForecastInputs: Sendable {
     /// A shake or potion already drunk that no workout has used yet, while mixing is on.
     public let waitingDrink: WorkoutDrinkPayload?
 
-    public init(stream: [ProjectionEntry], rawDecayPauses: [SkillDecay.PauseInterval], kineticsWallet: KineticsWallet,
+    public init(stream: [ProjectionEntry], rawDecayPauses: [SkillDecay.PauseInterval],
+                decaySpeeds: [SkillDecay.SpeedChange] = [], kineticsWallet: KineticsWallet,
                 bodyMassKilograms: Double?, equippedItemIDs: [EquipmentItemID], wornItems: [WornSlot: ItemID] = [:],
                 titlesByEntryID: [String: String],
                 kineticsForgedByEntryID: [String: Int64] = [:], comebackGapStartedAt: Date? = nil,
@@ -36,6 +38,7 @@ public struct XPForecastInputs: Sendable {
         self.paidComebackGaps = paidComebackGaps
         self.stream = stream
         self.rawDecayPauses = rawDecayPauses
+        self.decaySpeeds = decaySpeeds
         self.kineticsWallet = kineticsWallet
         self.bodyMassKilograms = bodyMassKilograms
         self.equippedItemIDs = equippedItemIDs
@@ -758,7 +761,7 @@ public struct XPForecastService: Sendable {
         let farHorizon = asOf.addingTimeInterval(Self.maximumPlanningHorizon + Double(Self.milestoneWeeks) * 7 * 86_400)
         let pauses = XPForecast.decayPauses(raw: inputs.rawDecayPauses, rules: .default, through: farHorizon)
         let folded = try XPForecast.foldRecordingCredits(
-            stream: inputs.stream, versions: versions, decayPauses: pauses, asOf: asOf,
+            stream: inputs.stream, versions: versions, decayPauses: pauses, decaySpeeds: inputs.decaySpeeds, asOf: asOf,
             kineticsWallet: inputs.kineticsWallet, pendingEnergyMultiplier: multiplier,
             checkpoints: checkpoints, creditsFrom: creditsFrom)
         var state = folded.state
