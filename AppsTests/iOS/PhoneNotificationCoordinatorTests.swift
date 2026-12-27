@@ -995,7 +995,7 @@ struct PhoneNotificationCoordinatorTests {
         coordinator.configure(clientProvider: { api }, retryImmediately: false)
         #expect(await coordinator.loadPreferences())
         coordinator.set(.levelUps, enabled: false)
-        coordinator.connectionDidChange(.init(scope: "account-b", configurationVersion: 2))
+        coordinator.connectionDidChange(.init(readScope: "account-b", configurationVersion: 2))
         #expect(coordinator.preferences == .defaults)
         #expect(coordinator.preferenceRevision == nil)
         await coordinator.savePreferences()
