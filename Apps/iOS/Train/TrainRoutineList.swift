@@ -37,20 +37,18 @@ struct TrainRoutineList: View {
             HStack(spacing: sizes.row > 60 ? 12 : 10) {
                 TrainExerciseArt(templateID: card.templateIDs.first)
                     .frame(width: sizes.rowPicture, height: sizes.rowPicture)
-                VStack(alignment: .leading, spacing: 2) {
-                    IronroadStyle.wordsText(card.title, size: 26)
-                        .foregroundStyle(isChosen ? IronroadStyle.figure : IronroadStyle.cream)
-                    if !isChosen {
-                        IronroadStyle.wordsText(WorkoutLogCopy.size(sets: card.setCount, minutes: card.minutes), size: sizes.rowFacts)
-                            .foregroundStyle(IronroadStyle.muted)
-                    }
+                ZStack(alignment: .leading) {
+                    // As high as before it was chosen, or a long name's row would shrink and move those under it.
+                    if isChosen { words(card, isChosen: false).hidden() }
+                    words(card, isChosen: isChosen)
                 }
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
+                .padding(.vertical, sizes.rowInset.words)
+                // Not a Spacer, whose own gap would take from the room a long name has.
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if card.source == "hevy" { HevyMark() }
             }
-            .padding(sizes.rowPadding)
+            .padding(.leading, sizes.rowInset.leading)
+            .padding(.trailing, sizes.rowInset.trailing)
             .frame(minHeight: sizes.row)
             .background {
                 if isChosen { ground(TrainPalette.chosenRow, edge: IronroadStyle.figure, width: 2) }
@@ -60,6 +58,20 @@ struct TrainRoutineList: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("train.routine.\(card.routineID)")
+    }
+
+    private func words(_ card: TrainRoutineCard, isChosen: Bool) -> some View {
+        VStack(alignment: .leading, spacing: sizes.rowWordsGap) {
+            IronroadStyle.wordsText(card.title, size: 26)
+                .lineSpacing(1)
+                .foregroundStyle(isChosen ? IronroadStyle.figure : IronroadStyle.cream)
+            if !isChosen {
+                IronroadStyle.wordsText(WorkoutLogCopy.size(sets: card.setCount, minutes: card.minutes), size: sizes.rowFacts)
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+        }
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func ground(_ colour: Color, edge: Color, width: CGFloat) -> some View {

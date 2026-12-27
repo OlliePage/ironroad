@@ -293,8 +293,10 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                         .allowsHitTesting(false)
                 }
 
-                // TRAIN is full from its title to the figures, so its card stands nearer the title.
-                VStack(spacing: displayed == .train && layout.style == .phone ? 1 : 8) {
+                // TRAIN is full from its title to the figures, so its boards draw it nearer the title,
+                // and on an iPhone the title nearer the frame.
+                let isTrain = displayed == .train, isTrainOnPhone = isTrain && layout.style == .phone
+                VStack(spacing: isTrainOnPhone ? 9 : isTrain ? 4 : 8) {
                     HStack {
                         let custom = displayed.flatMap(title)
                         let words = PhoneShellTitleWords(title: custom, name: displayed?.title.uppercased() ?? "", layout: layout)
@@ -321,8 +323,8 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                         Spacer(minLength: 8)
                         if let displayed { trailing(displayed) }
                     }
-                    .padding(.trailing, layout.titleTrailingInset)
-                    .frame(height: layout.titleHeight)
+                    .padding(.trailing, layout.titleTrailingInset(on: displayed))
+                    .frame(height: isTrainOnPhone ? 36 : layout.titleHeight)
                     content(displayed)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .environment(\.isPhoneShellOverlay, true)
@@ -334,6 +336,8 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                             else { PhonePanelViewportFade() }
                         }
                         .environment(\.shellPageFades, footFades)
+                        // On a wide iPad its boards start the page's rows a little left of the title.
+                        .padding(.leading, isTrain ? min(0, ShellLayout.padTrainInset - layout.contentPadding) : 0)
                 }
                 .padding(.top, layout.titleTopPadding)
                 .padding([.horizontal, .bottom], layout.contentPadding)

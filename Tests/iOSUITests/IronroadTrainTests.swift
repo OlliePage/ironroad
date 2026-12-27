@@ -174,6 +174,15 @@ final class IronroadTrainTests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         launch("--ironroad-train-first-look")
         chooseTheLongName("first-look-ipad-long-name")
+        // Another routine changes the card beside the list, and moves nothing in the list.
+        let rows = { ["push-a", "pull-b", "legs", "shoulders"].map { self.element("train.routine.\($0)").frame } }
+        let stood = rows()
+        for (id, name) in [("shoulders", "Shoulders"), ("pull-b", "Pull B"), ("push-a", "Push A")] {
+            tap("train.routine.\(id)")
+            XCTAssertTrue(app.staticTexts["train.card.title"].label.hasPrefix(name), name)
+            XCTAssertEqual(rows(), stood, "Choosing \(name) moved the list")
+            XCTAssertFalse(element("train.workout").exists, "Choosing \(name) started it")
+        }
         startWorkout()
         lookRound()
         photograph("first-look-ipad")

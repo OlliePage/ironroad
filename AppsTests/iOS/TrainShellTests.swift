@@ -120,6 +120,34 @@ struct TrainShellTests {
         }
     }
 
+    /// Measured on the boards `TrainHome` and `PadTrainHome`, at the widths they draw.
+    @Test("TRAIN's card, tiles and rows are as high as the boards draw them")
+    func boardHeights() throws {
+        let home = TrainFixture.home, pushA = try #require(home.suggested)
+        func height(_ view: some View, _ width: CGFloat) -> CGFloat {
+            UIHostingController(rootView: view.frame(width: width)).sizeThatFits(in: CGSize(width: width, height: 2_000)).height
+        }
+        func card(_ sizes: TrainSizes) -> TrainRoutineBigCard { TrainRoutineBigCard(card: pushA, sizes: sizes, start: {}) }
+        let skills = SkillGridViewModel.trainReview(TrainFixture.skills).snapshots
+        func column(_ sizes: TrainSizes) -> some View {
+            VStack(spacing: 0) { card(sizes); TrainInReach(levels: pushA.inReach, snapshots: skills, sizes: sizes) }
+        }
+        func row(_ id: String, _ sizes: TrainSizes, chosen: String? = nil) -> some View {
+            TrainRoutineList(routines: home.routines.filter { $0.routineID == id }, chosenID: chosen, isEmpty: false, sizes: sizes) { _ in }
+        }
+        for (name, measured, board) in [
+            ("iPhone card", height(card(.phone), 348), 262), ("iPhone card and tiles", height(column(.phone), 348), 366),
+            ("iPhone row", height(row("pull-b", .phone), 348), 56),
+            ("iPad card", height(card(.pad), 684), 386), ("iPad card and tiles", height(column(.pad), 684), 550),
+            ("iPad row", height(row("pull-b", .pad), 340), 84), ("iPad chosen row", height(row("pull-b", .pad, chosen: "pull-b"), 340), 84),
+            ("iPad long row", height(row("shoulders", .pad), 340), 97.5),
+            // Or the rows under it would move when it is chosen.
+            ("iPad chosen long row", height(row("shoulders", .pad, chosen: "shoulders"), 340), 97.5),
+        ] as [(String, CGFloat, CGFloat)] {
+            #expect(abs(measured - board) <= 0.5, "\(name) is \(measured), not \(board)")
+        }
+    }
+
     @Test("A routine's page opened with no signal is filled in when the signal is back")
     func routinePageAfterSignal() async throws {
         var isOffline = false

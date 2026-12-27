@@ -822,7 +822,7 @@ struct PhoneRootScreen: View {
         let size = CGSize(width: min(ShellLayout.resourceMaxWidth, max(0, well.width - 44)), height: ShellLayout.resourceHeight)
         let saved = FloatingResourcePosition(horizontal: resourceHorizontal, vertical: resourceVertical)
         let origin = saved.frame(in: well, size: size)
-        let moved = layout.resources ?? FloatingResourcePosition(
+        let moved = layout.resources(on: shell.openDestination) ?? FloatingResourcePosition(
             center: CGPoint(x: origin.midX + resourceDrag.width, y: origin.midY + resourceDrag.height),
             in: well, size: size).frame(in: well, size: size)
         #if DEBUG
@@ -1430,7 +1430,8 @@ struct PhoneRootScreen: View {
     private var plansWeek: Bool { shell.openDestination == .home && place.plan.isOpen }
 
     private func title(for destination: ShellDestination, in layout: ShellLayout) -> PhoneShellTitle? {
-        guard layout.style == .pad else { return nil }
+        // On an iPhone the board gives only TRAIN's name another size.
+        guard layout.style == .pad else { return destination == .train ? PhoneShellTitle(text: "TRAIN", size: 26) : nil }
         switch destination {
         case .home where place.plan.isOpen: return PhoneShellTitle(text: "PLAN YOUR WEEK")
         case .train:
