@@ -24,6 +24,11 @@ and `sh-train-map` (16c; `shell`, L; after that). 16a and 16b are released as `d
 release (5 to 7).
 
 ## Constraints
+- **What the proof taught** (`tools/art/run_map_layout.py`, reviewed 27 December 2026). The board `RunMap` still wins on looks: its red is
+  brushed, with the paper showing through, and its trees keep a trace of green; the proof's red is flat and its road one even width.
+  A run with no movement (one point, or one repeated) divides by zero in `road()`: give it a plain answer and a test. Where a later lap joins
+  road already drawn the position hops, 43 units a lap on a track: the runner's mark must glide. Two strands crossing at a very narrow angle
+  are drawn as one short stretch. The land is slow to lay out: do it once for a run and keep it, and time it early.
 - **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and timings from
   `source/`. A fresh agent who built none of it compares each screen; the builder never records a verdict.
 - Runs alone: it edits the run, row and ride screens of slices 6, 7, 14 and 15.

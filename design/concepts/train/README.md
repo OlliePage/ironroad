@@ -19,6 +19,7 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 | `05b-ipad-rest-is-the-sunrise` | Rest on iPad, start to end | Proposed. Replaces a plain black version Ollie rejected. The strip along the bottom is Ollie's idea |
 | `08-making-a-routine` | No routines yet, the list, choosing exercises, one routine, an exercise open, your own exercise, and the same on iPad | Asked for by Ollie; look proposed |
 | `06-where-it-fits` | Where the new tab and screens sit | Proposed |
+| `map-proof/sheet`, `map-proof/growing` | Twenty made-up runs drawn as inked maps by `tools/art/run_map_proof.py`, and three filling in | Sent to Ollie on 27 December 2026. Not yet approved |
 
 **Rejected by Ollie, 27 December 2026; do not bring back:** the forge scene and struck coin during
 a set, the red head splat, the iPhone's full-screen medal (the Watch's stays, with the light Ollie asked for round its edge), level-ups during a workout, "Bench taken?", a record
