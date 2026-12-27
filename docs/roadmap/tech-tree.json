@@ -12330,16 +12330,19 @@
       "id": "qa-train-design-contract",
       "area": "quality",
       "title": "Built screens checked against the agreed design",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "The Train in Ironroad boards are the contract. Every agreed screen and moment has a pinned picture and a list of what must be there. A checker who did not build the screen compares it with its board, and no part is finished until every one matches or Ollie has agreed the change. Every release checks the earlier parts again.",
-      "session": "claude/unruffled-snyder-696a7e — Every screen of the first release is drawn and in the contract; next, merge it so every builder has it",
       "depends": [
         "qa-rig"
       ],
-      "evidence": [],
+      "evidence": [
+        "design/contract/train/README.md",
+        "tools/design/train_contract.py"
+      ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/unruffled-snyder-696a7e"
     },
     {
       "id": "qa-train-routines",
@@ -13283,10 +13286,9 @@
       "id": "sh-train-in-ironroad",
       "area": "shell",
       "title": "Train in Ironroad",
-      "status": "active",
+      "status": "designed",
       "size": "L",
       "summary": "Log every set, run and stretch in Ironroad and see the XP land as you do it, and let workouts from Hevy and Apple Health keep arriving in the same log, on the iPhone, the Watch and the iPad: each rep shows what it pays, a personal best says exactly what was beaten, and a run has a pacer and the next level ahead. Levels land only once the workout is saved. The XP and the loot odds are the same wherever a workout came from. A friend with no Hevy Pro could then score lifts.",
-      "session": "claude/unruffled-snyder-696a7e — the design is closed and split into 18 parts, each with its own plan. Ollie has approved them all to be built. The boards are now a contract: every built screen is compared with its board by somebody who did not build it",
       "depends": [
         "in-train-exercise-list",
         "in-train-log",
@@ -13308,6 +13310,7 @@
         "pr-xp-forecast-screens",
         "qa-train-design-contract",
         "qa-train-hands-on",
+        "qa-train-replay",
         "qa-train-routines",
         "sh-train-any-exercise",
         "sh-train-beside-link",
@@ -13322,6 +13325,7 @@
         "sh-train-map-painter",
         "sh-train-map-proof",
         "sh-train-own-exercise",
+        "sh-train-pad-beside",
         "sh-train-records",
         "sh-train-rest-facts",
         "sh-train-rest-road",
