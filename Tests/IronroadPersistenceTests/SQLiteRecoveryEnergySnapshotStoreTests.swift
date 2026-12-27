@@ -9,10 +9,13 @@ import Testing
 struct SQLiteRecoveryEnergySnapshotStoreTests {
     static let now = Date(timeIntervalSince1970: 1_791_158_400)
     func payload(id: String = UUID().uuidString.lowercased(), asOf: Date = Self.now,
-                 cursor: Int64 = 0, anchor: Date? = nil, balance: Int = 62) -> RecoveryEnergySnapshotUploadPayload {
-        .init(snapshotID: id, storeInstanceID: "private-ledger", ledgerRevision: 2,
+                 cursor: Int64 = 0, anchor: Date? = nil, balance: Int = 62, store: String = "private-ledger",
+                 sleep: RecoveryEnergySnapshotUploadPayload.SleepSource? = nil,
+                 continues: String? = nil) -> RecoveryEnergySnapshotUploadPayload {
+        .init(snapshotID: id, storeInstanceID: store, ledgerRevision: 2,
               balance: balance, asOf: asOf, workoutCursor: cursor,
-              passiveAnchor: anchor ?? asOf.addingTimeInterval(-86_400))
+              passiveAnchor: anchor ?? asOf.addingTimeInterval(-86_400), sleepSource: sleep,
+              timeZoneIdentifier: sleep == nil ? nil : "Europe/London", continuesSnapshotID: continues)
     }
     func store(_ payload: RecoveryEnergySnapshotUploadPayload, in database: IronroadDatabase,
                at: Date = Self.now, user: UserID = .owner, body: Data? = nil) async throws -> RecoveryEnergySnapshotStoreResult {

@@ -99,6 +99,52 @@ struct SQLiteEnergyCheckTests {
         #expect(try await store.pendingChallenges(limit: 50, for: .owner).challenges.count == 1)
     }
 
+    /// An iPad on an account whose Energy the iPhone keeps.
+    private func tabletAnswer(balance: Int? = 7, cursor: Int64 = 1) -> RecoveryEnergyXPAttestationPayload {
+        .init(formulaVersion: 1, evidenceVersion: 1, workoutID: "checked", challenge: "task10-challenge",
+              preWorkoutBalance: balance, energyRulesVersion: 1, storeInstanceID: "tablet", ledgerRevision: 2,
+              workoutCursor: cursor, computedAt: now, evidenceStatus: balance == nil ? .recoveryUnavailable : .complete)
+    }
+
+    /// Whichever way it answers, the question stays open for the keeper, and it
+    /// is never told "stale", which would make it refresh and ask again for ever.
+    @Test func aFollowersAnswerWaitsAndWritesNothing() async throws {
+        let database = try await fixture(balance: 22)
+        let store = SQLiteRecoveryEnergyXPStore(database: database, now: { now })
+        let before = try await snapshot(database)
+        for answer in [tabletAnswer(), tabletAnswer(cursor: 0), tabletAnswer(balance: nil)] {
+            guard case .pending(let outcome) = try await store.apply(answer, for: .owner) else {
+                Issue.record("A follower's answer must wait"); return
+            }
+            #expect(outcome.status == .pending && outcome.preWorkoutBalance == nil)
+            #expect(throws: Never.self) { try outcome.validated() }
+        }
+        #expect(try await snapshot(database) == before)
+        guard case .applied = try await store.apply(attestation(balance: 7), for: .owner) else { Issue.record("The keeper may answer"); return }
+        guard case .duplicate = try await store.apply(tabletAnswer(), for: .owner) else { Issue.record("The question is closed"); return }
+    }
+
+    @Test func theLedgerAWorkoutWasScoredFromMayStillAnswer() async throws {
+        let database = try await fixture(balance: 22)
+        let takenOver = RecoveryEnergySnapshotUploadPayload(snapshotID: UUID().uuidString.lowercased(),
+            storeInstanceID: "tablet", ledgerRevision: 1, balance: 30, asOf: start.addingTimeInterval(40 * 3_600),
+            workoutCursor: 0, passiveAnchor: start)
+        guard case .stored = try await SQLiteRecoveryEnergySnapshotStore(database: database).store(takenOver,
+            body: APIJSONCoding.encode(takenOver), receivedAt: takenOver.asOf, for: .owner) else {
+            Issue.record("The iPad should have taken over"); return
+        }
+        let store = SQLiteRecoveryEnergyXPStore(database: database, now: { now })
+        guard case .applied = try await store.apply(attestation(balance: 7), for: .owner) else {
+            Issue.record("The iPhone knows how the night before went"); return
+        }
+    }
+
+    @Test func withNoReadingAnyDeviceMayAnswer() async throws {
+        let database = try await fixture()
+        let store = SQLiteRecoveryEnergyXPStore(database: database, now: { now })
+        guard case .applied = try await store.apply(tabletAnswer(), for: .owner) else { Issue.record("Nobody keeps this Energy yet"); return }
+    }
+
     @Test(arguments: [false, true]) func disabledAndClosedAreInert(closed: Bool) async throws {
         let database = try await fixture(balance: 22)
         let clock = closed ? start.addingTimeInterval(604800) : now

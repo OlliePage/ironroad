@@ -897,6 +897,19 @@ from the workouts whenever a server starts. To tell the two apart, start the ima
 production runs now on another copy of the same download, with the same `boot.env`,
 and compare them.
 
+**Once, before the first release where one device keeps a player's Energy:** ask the
+downloaded copy which device that will be. The newest reading decides, so an iPad opened
+last would keep the Energy and the iPhone would be refused until it had been quiet for
+8 to 36 hours.
+
+```bash
+sqlite3 -readonly <downloaded-copy> "SELECT user_id, substr(store_instance_id, 1, 8) AS device, COUNT(*) AS readings, datetime(MAX(received_at), 'unixepoch') AS last_heard FROM recovery_energy_snapshot GROUP BY user_id, store_instance_id ORDER BY user_id, MAX(id) DESC;"
+```
+
+It passes when each player's first line is the iPhone they use and no other device was
+heard from in the last few days. If an iPad comes first, open Ironroad on the iPhone after
+the iPad has been closed, just before deploying. No data needs editing.
+
 1. **PRODUCTION MUTATION:** restore the snapshot into a *new*, explicitly named
    volume. Never overwrite or detach the canonical volume for a rehearsal.
 
@@ -1921,6 +1934,10 @@ from cached Energy` reports actual tier, `snapshot_age_minutes`, rolled
 `ticks` and `debits`; `Workout scored provisionally` reports a fixed reason.
 `Energy snapshot stored` reports disposition, evidence `age_seconds` and
 `cursor_gap`; `Energy snapshot rejected` reports a fixed reason.
+`Energy changed keeper` means another of a player's devices took over their
+Energy, and `Energy snapshot kept elsewhere` that a device which does not keep
+it was refused. Neither names a player or a device, and both are ordinary for
+a player with two devices.
 `Energy check applied` reports source, tier change, floored skills and floor
 credit. Sweep pass/row failures carry fixed `error_class` values, never raw
 database errors. Never add sleep facts, `storeInstanceID`, credentials or

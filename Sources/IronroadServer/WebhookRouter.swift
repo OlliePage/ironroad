@@ -1377,6 +1377,17 @@ public enum WebhookRouter {
             }
         }
 
+        players.get("/energy/reading", .read, refusal: .bare) { request, _, caller -> Response in
+            guard request.uri.queryParameters.isEmpty else { return Response(status: .badRequest) }
+            guard let energySnapshots else { return Response(status: .serviceUnavailable) }
+            do {
+                return try apiJSONResponse(.ok, try await energySnapshots.reading(for: caller.user).validated())
+            } catch {
+                logger.error("Could not read the Energy reading", metadata: ["error": .string(String(describing: error))])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
         players.put("/energy/snapshots/:snapshotID", .appWrite, refusal: .bare) { request, context, caller -> Response in
             guard let energySnapshots else { return Response(status: .serviceUnavailable) }
             let body: Data
@@ -1425,6 +1436,9 @@ public enum WebhookRouter {
                 case .conflict:
                     logger.warning("Energy snapshot rejected", metadata: ["reason": "conflict"])
                     return Response(status: .conflict)
+                case .keptElsewhere:
+                    return apiError(.conflict, code: "energy_kept_elsewhere",
+                        message: "Another device keeps this player's Energy.")
                 case .invalid:
                     return Response(status: .badRequest)
                 }

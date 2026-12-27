@@ -14,8 +14,13 @@ struct RecoveryEnergySnapshotRouteTests {
     struct NoProcessor: WorkoutProcessor { func process(workoutID: String) async throws {} }
     actor Store: RecoveryEnergySnapshotStore {
         let result: RecoveryEnergySnapshotStoreResult
+        let held: RecoveryEnergyReadingPayload
         var calls = 0
-        init(_ result: RecoveryEnergySnapshotStoreResult) { self.result = result }
+        init(_ result: RecoveryEnergySnapshotStoreResult, held: RecoveryEnergyReadingPayload = .init(keeper: nil, reading: nil)) {
+            self.result = result
+            self.held = held
+        }
+        func reading(for user: UserID) -> RecoveryEnergyReadingPayload { held }
         func store(_ payload: RecoveryEnergySnapshotUploadPayload, body: Data, receivedAt: Date, for user: UserID) -> RecoveryEnergySnapshotStoreResult {
             calls += 1
             return result
@@ -117,6 +122,48 @@ struct RecoveryEnergySnapshotRouteTests {
     func conflictsAndInvalidInputsMapToHTTP(result: RecoveryEnergySnapshotStoreResult) async throws {
         try await app(store: Store(result)).test(.router) { client in
             try await client.execute(uri: "/energy/snapshots/\(Self.id)", method: .put, headers: [.authorization: Self.writeKey], body: body()) { #expect($0.status == (result == .conflict ? .conflict : .badRequest)) }
+        }
+    }
+    /// A device kept out by another is told which of the two conflicts it met.
+    @Test(arguments: [RecoveryEnergySnapshotStoreResult.keptElsewhere, .conflict])
+    func aConflictSaysWhichKindItIs(result: RecoveryEnergySnapshotStoreResult) async throws {
+        try await app(store: Store(result)).test(.router) { client in
+            try await client.execute(uri: "/energy/snapshots/\(Self.id)", method: .put, headers: [.authorization: Self.writeKey], body: body()) { response in
+                #expect(response.status == .conflict)
+                #expect(String(buffer: response.body).contains("energy_kept_elsewhere") == (result == .keptElsewhere))
+            }
+        }
+    }
+    @Test func takingOverNamesTheReadingItCarriesOnFrom() async throws {
+        let store = Store(.stored(.init(snapshotID: Self.id, disposition: .stored, receivedAt: Self.now)))
+        let base = try Data(buffer: body()).dropLast()
+        try await app(store: store).test(.router) { client in
+            for (continues, status) in [(Self.id, HTTPResponse.Status.ok), (Self.id.uppercased(), .badRequest), ("last", .badRequest)] {
+                try await client.execute(uri: "/energy/snapshots/\(Self.id)", method: .put, headers: [.authorization: Self.writeKey],
+                    body: ByteBuffer(data: base + Data(",\"continuesSnapshotID\":\"\(continues)\"}".utf8))) { #expect($0.status == status) }
+            }
+        }
+        #expect(await store.calls == 1)
+    }
+    @Test func aDeviceCanReadWhereTheEnergyStands() async throws {
+        let held = RecoveryEnergyReadingPayload(
+            keeper: .init(storeInstanceID: "phone", sleepSource: .measured, heardFromAt: Self.now),
+            reading: .init(snapshotID: Self.id, storeInstanceID: "phone", energyRulesVersion: 3, balance: 41, asOf: Self.now,
+                           workoutCursor: 0, passiveAnchor: Self.now.addingTimeInterval(-60), sleepSource: .measured,
+                           timeZoneIdentifier: "Europe/London", costRevisionCursor: nil, receivedAt: Self.now))
+        for answer in [held, .init(keeper: nil, reading: nil)] {
+            try await app(store: Store(.conflict, held: answer)).test(.router) { client in
+                try await client.execute(uri: "/energy/reading", method: .get, headers: [.authorization: Self.readKey]) { response in
+                    #expect(response.status == .ok && response.headers[.cacheControl] == "no-store")
+                    let told = try APIJSONCoding.decode(RecoveryEnergyReadingPayload.self, from: Data(buffer: response.body))
+                    #expect(told == answer)
+                }
+                try await client.execute(uri: "/energy/reading", method: .get) { #expect($0.status == .unauthorized) }
+                try await client.execute(uri: "/energy/reading?limit=1", method: .get, headers: [.authorization: Self.readKey]) { #expect($0.status == .badRequest) }
+            }
+        }
+        try await app(store: nil).test(.router) { client in
+            try await client.execute(uri: "/energy/reading", method: .get, headers: [.authorization: Self.readKey]) { #expect($0.status == .serviceUnavailable) }
         }
     }
 }

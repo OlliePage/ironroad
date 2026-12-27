@@ -249,6 +249,9 @@ public enum RecoveryEnergySnapshotStoreResult: Sendable, Equatable {
     case stored(RecoveryEnergySnapshotReceiptPayload)
     case duplicate(RecoveryEnergySnapshotReceiptPayload)
     case conflict
+    /// Another ledger keeps this player's Energy and this one may not take
+    /// over yet, or carried on from a reading that is no longer the newest.
+    case keptElsewhere
     /// A fixed, privacy-safe reason; never request content or an identifier.
     case invalid(String)
 }
@@ -256,6 +259,8 @@ public enum RecoveryEnergySnapshotStoreResult: Sendable, Equatable {
 public protocol RecoveryEnergySnapshotStore: Sendable {
     func store(_ payload: RecoveryEnergySnapshotUploadPayload, body: Data, receivedAt: Date,
                for user: UserID) async throws -> RecoveryEnergySnapshotStoreResult
+    /// Who keeps this player's Energy, and the reading to carry on from.
+    func reading(for user: UserID) async throws -> RecoveryEnergyReadingPayload
 }
 
 /// Result of the narrow, idempotent Energy-XP write boundary.

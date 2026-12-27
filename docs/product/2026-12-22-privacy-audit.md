@@ -130,6 +130,8 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   `RecoveryEnergyPersistence.swift:300-304`). With the switch on, the balance includes what the player's sleep
   gave. With it off, each night counts as a standard eight hours (`RecoveryEnergy.swift:164-175`), and the
   balance still includes nights measured before.
+- **Comes back:** the newest balance, and whether its nights were measured or assumed, to the player's other
+  devices (`GET /energy/reading`), so that a second device carries on from it. Nothing about the sleep itself.
 - **Also sent:** the balance before each workout (`RecoveryEnergyXP.swift:332-345`,
   `WebhookRouter.swift:1534`). Requests for a forecast carry today's Energy band, which the server uses for that
   answer and does not keep (`SkillsAPIClient.swift:505-515`).
