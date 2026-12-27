@@ -30,7 +30,8 @@ public struct SkillPayload: Codable, Sendable, Equatable {
     /// When the skill next loses a level if it goes untrained, near or far. Nil
     /// when it cannot fall, when fading is paused, and from an older server.
     public let dropsAt: Date?
-    /// Each level after that one, in order, down to the lowest it can fall.
+    /// Each level after that one, in order, down to the lowest it can fall. Empty when
+    /// that one is the last, and nil from an older server.
     public let laterDropsAt: [Date]?
 
     public init(

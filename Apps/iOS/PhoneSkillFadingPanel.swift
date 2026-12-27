@@ -114,7 +114,8 @@ struct PhoneSkillStanding: View {
     let now: Date
 
     var body: some View {
-        if !isPaused, snapshot.fading?.drops.isEmpty == false {
+        // An older server names only the next drop, which says nothing of how low it can fall.
+        if !isPaused, snapshot.fading?.laterDropsAt != nil {
             PhoneSkillFadingPanel(snapshot: snapshot, lastTrained: ledger?.entries.filter { $0.kind == "earned" }.map(\.occurredAt).max(), now: now)
         } else {
             PhoneSkillStandingRow(snapshot: snapshot, isPaused: isPaused, now: now)
