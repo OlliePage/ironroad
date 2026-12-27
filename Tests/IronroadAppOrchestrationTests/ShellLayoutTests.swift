@@ -103,7 +103,7 @@ struct ShellLayoutTests {
         let bar = try #require(layout.liveBar)
         #expect(bar.width == 358 && bar.height == 50)
         #expect(bar.midX == size.width / 2)
-        #expect(bar.maxY == size.height - ShellLayout.bottomRailHeight - 1)
+        #expect(bar.maxY == size.height - ShellLayout.bottomRailHeight)
         #expect(layout.well == without.well)
         #expect(layout.panel == without.panel)
         #expect(layout.bell == without.bell)

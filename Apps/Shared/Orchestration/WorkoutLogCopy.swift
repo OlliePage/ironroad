@@ -62,7 +62,8 @@ public enum WorkoutLogCopy {
 
     /// 80, 27.5: no figure after the point that says nothing.
     private static func number(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(Locale(identifier: "en_GB")))
+        let kept = (value * 100).rounded() / 100
+        return kept == kept.rounded() ? String(Int(kept)) : String(kept)
     }
 
     static var all: [String] {

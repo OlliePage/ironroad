@@ -19,7 +19,7 @@ struct LiveWorkoutHost: ViewModifier {
                 if let workout = store.workout {
                     GeometryReader { proxy in
                         let frame = layout.workoutFrame(.page, in: proxy.size)
-                        LiveWorkoutOutline(workout: workout, isPad: isPad, contentPadding: layout.contentPadding,
+                        LiveWorkoutOutline(workout: workout, isInFront: isInFront, isPad: isPad, contentPadding: layout.contentPadding,
                                            shrink: { place.isWorkoutOpen = false })
                             .frame(width: frame.width, height: frame.height)
                             .background { if !isPad { IronroadStyle.background.ignoresSafeArea() } }
@@ -33,7 +33,7 @@ struct LiveWorkoutHost: ViewModifier {
                                 .fixedSize(horizontal: false, vertical: true)
                                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { place.barHeight = $0 }
                                 // The shell stands this far in from the window.
-                                .offset(x: bar.minX + ShellLayout.outerMargin, y: bar.maxY - max(bar.height, 0))
+                                .offset(x: bar.minX + ShellLayout.outerMargin, y: bar.minY)
                                 .transition(.opacity)
                         }
                     }
@@ -48,6 +48,7 @@ struct LiveWorkoutHost: ViewModifier {
 /// in order, and how long it has gone on.
 private struct LiveWorkoutOutline: View {
     let workout: LiveWorkout
+    let isInFront: Bool
     let isPad: Bool
     let contentPadding: CGFloat
     let shrink: () -> Void
@@ -67,19 +68,21 @@ private struct LiveWorkoutOutline: View {
             }
             .padding(.horizontal, isPad ? contentPadding : 16)
         }
-        .containerIdentifier("train.workout")
+        // Shrunk, it is still there to come back to, so it must not be found as open.
+        .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
     }
 
     private var header: some View {
         HStack(spacing: 10) {
             Button(action: shrink) {
                 Path { path in
-                    path.move(to: CGPoint(x: 1, y: 1))
+                    path.move(to: CGPoint(x: 0, y: 0))
                     path.addLine(to: CGPoint(x: 8, y: 8))
-                    path.addLine(to: CGPoint(x: 15, y: 1))
+                    path.addLine(to: CGPoint(x: 16, y: 0))
                 }
-                .stroke(IronroadStyle.cream, style: .init(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                .frame(width: 16, height: 9)
+                .stroke(IronroadStyle.cream, lineWidth: 2.5)
+                .frame(width: 16, height: 8)
+                .padding(.leading, 8)
                 .frame(width: 44, height: 44, alignment: .leading)
                 .contentShape(Rectangle())
             }
@@ -87,11 +90,11 @@ private struct LiveWorkoutOutline: View {
             .accessibilityIdentifier("train.shrink")
             Spacer(minLength: 0)
             Text(workout.title)
-                .font(IronroadStyle.gameFont(size: 22))
+                .font(IronroadStyle.gameFont(size: 26))
                 .foregroundStyle(IronroadStyle.cream)
                 .multilineTextAlignment(.center)
             WorkoutClock(startedAt: workout.startedAt)
-                .font(IronroadStyle.gameFont(size: 18))
+                .font(IronroadStyle.gameFont(size: 20))
                 .foregroundStyle(IronroadStyle.muted)
                 .fixedSize()
             Spacer(minLength: 0)
@@ -103,19 +106,23 @@ private struct LiveWorkoutOutline: View {
     }
 
     private func row(_ block: LiveWorkout.Block) -> some View {
-        HStack(spacing: 10) {
-            TrainExerciseArt(templateID: block.templateID).frame(width: 60, height: 60)
+        let isCurrent = workout.current?.block == block.id
+        return HStack(spacing: isPad ? 8 : 10) {
+            TrainExerciseArt(templateID: block.templateID).frame(width: 48, height: 48)
             Text(block.title)
-                .font(IronroadStyle.gameFont(size: 21))
-                .foregroundStyle(IronroadStyle.cream)
+                .font(IronroadStyle.gameFont(size: isPad ? 19 : 20))
+                .foregroundStyle(isCurrent ? IronroadStyle.figure : IronroadStyle.cream)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(EdgeInsets(top: 7, leading: 6, bottom: 7, trailing: 12))
-        .frame(minHeight: 76)
+        .padding(EdgeInsets(top: 8, leading: 6, bottom: 8, trailing: 10))
+        .frame(minHeight: isPad ? 84 : 64)
         .background {
-            RoundedRectangle(cornerRadius: 8).fill(TrainPalette.row)
-                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.edge) }
+            RoundedRectangle(cornerRadius: 8).fill(isCurrent ? TrainPalette.chosenRow : TrainPalette.row)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(isCurrent ? IronroadStyle.figure : TrainPalette.edge, lineWidth: isCurrent ? 2 : 1)
+                }
         }
     }
 }

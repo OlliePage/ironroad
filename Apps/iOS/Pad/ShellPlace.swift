@@ -23,6 +23,7 @@ final class ShellPlace {
     let kit = KitPlace()
     let settings = SettingsPlace()
     let wiki = WikiPlace()
+    let train = TrainPlace()
     /// Counts the presses of Command-R. The shell reads its own stores again;
     /// a page with reads of its own watches this (`padRefreshes`).
     var refreshRequests = 0
@@ -32,6 +33,7 @@ final class ShellPlace {
         for argument in ProcessInfo.processInfo.arguments where argument.hasPrefix("--ironroad-open=") {
             open(argument.dropFirst("--ironroad-open=".count).split(separator: "/").map(String.init))
         }
+        TrainFixture.arrange(train)
         #endif
     }
 
@@ -44,6 +46,7 @@ final class ShellPlace {
         kit.clear()
         settings.clear()
         wiki.clear()
+        train.clear()
     }
 
     #if DEBUG
@@ -53,7 +56,8 @@ final class ShellPlace {
         return ProcessInfo.processInfo.arguments.first { $0.hasPrefix(prefix) }
             .flatMap { $0.dropFirst(prefix.count).split(separator: "/").first }
             .flatMap { ["home": .home, "plan": .home, "skills": .skills, "log": .adventureLog, "challenges": .quests,
-                        "kit": .inventory, "settings": .settings, "wiki": .wiki][String($0)] }
+                        "kit": .inventory, "settings": .settings, "wiki": .wiki, "train": .train][String($0)] }
+            ?? TrainFixture.openingPage
     }
 
     private func open(_ words: [String]) {
@@ -68,6 +72,7 @@ final class ShellPlace {
         case "kit": kit.open(rest)
         case "settings": settings.open(rest)
         case "wiki": wiki.open(rest)
+        case "train": train.open(rest)
         default: break
         }
     }

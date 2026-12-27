@@ -89,17 +89,20 @@ struct TrainProblemNotice: View {
                 Text(words)
                     .font(IronroadStyle.gameFont(size: 20))
                     .foregroundStyle(IronroadStyle.muted)
-                Button(WorkoutLogCopy.tryAgain) { Task { await store.refreshHome() } }
-                    .buttonStyle(.plain)
-                    .font(IronroadStyle.gameFont(size: 20))
-                    .foregroundStyle(IronroadStyle.cream)
-                    .padding(.horizontal, 12)
-                    .frame(height: 36)
-                    .background {
-                        RoundedRectangle(cornerRadius: 8).fill(TrainPalette.quiet)
-                            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.quietEdge) }
-                    }
-                    .accessibilityIdentifier("train.try-again")
+                Button { Task { await store.refreshHome() } } label: {
+                    Text(WorkoutLogCopy.tryAgain)
+                        .font(IronroadStyle.gameFont(size: 20))
+                        .foregroundStyle(IronroadStyle.cream)
+                        .padding(.horizontal, 12)
+                        .frame(height: 36)
+                        .background {
+                            RoundedRectangle(cornerRadius: 8).fill(TrainPalette.quiet)
+                                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.quietEdge) }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("train.try-again")
             }
             .fixedSize()
         }
