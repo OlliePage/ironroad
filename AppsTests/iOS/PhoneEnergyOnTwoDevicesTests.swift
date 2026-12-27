@@ -78,6 +78,7 @@ struct PhoneEnergyOnTwoDevicesTests {
         #expect(pair.iPad.store.balance == 45) // rest only: it invents no night
         #expect(pair.iPad.store.followedAsOf == pair.time(1))
         #expect(pair.iPad.store.followedNightIsMissing)
+        #expect(pair.iPad.store.sleepTitle == "In your latest reading")
         await pair.at(37.5, pair.iPad)
         #expect(pair.iPad.store.followedAsOf == nil)
         #expect(!pair.iPad.store.followedNightIsMissing)
@@ -126,10 +127,10 @@ struct PhoneEnergyOnTwoDevicesTests {
         defer { pair.close() }
         try await pair.trainOnTheIPhone()
         await pair.server.answerReading(with: 503)
-        await pair.server.train("Run", endedAt: pair.time(3), cost: 20, asks: true)
-        await pair.at(3.1, pair.iPhone)
+        await pair.server.train("Run", endedAt: pair.time(4), cost: 20, asks: true)
+        await pair.at(4.1, pair.iPhone)
         #expect(await pair.server.answers["Run"] == 41)
-        #expect(await pair.server.uploads(atLeast: 1, from: pair.time(3.1)))
+        #expect(await pair.server.uploads(atLeast: 1, from: pair.time(4.1)))
     }
 
     @Test("A take-over the server refuses leaves the device following, not guessing")
@@ -202,10 +203,105 @@ struct PhoneEnergyOnTwoDevicesTests {
         await pair.at(2, pair.iPad)
         #expect(pair.iPad.store.followedAsOf != nil) // the switch is on, but Health holds nothing
         #expect(pair.iPad.store.sleepState == .enabledNoData)
-        pair.iPad.night.value = pair.night(from: 5, to: 13)
-        await pair.at(13.5, pair.iPad)
+        await pair.at(6, pair.iPhone)
+        try #require(await pair.server.uploads(atLeast: 1, from: pair.time(6)))
+        pair.iPad.nights.value = [pair.night(from: 6.5, to: 12.5)]
+        await pair.at(13, pair.iPad)
         #expect(pair.iPad.store.sleepState == .active)
         #expect(pair.iPad.store.followedAsOf != nil) // up for half an hour
+        await pair.at(13.6, pair.iPad)
+        #expect(pair.iPad.store.followedAsOf == nil)
+        #expect(pair.iPad.sleeps == [false])
+        await pair.at(13.7, pair.iPhone)
+        #expect(pair.iPhone.store.balance == pair.iPad.store.balance)
+        #expect(pair.iPhone.store.followedAsOf == pair.time(13.6))
+    }
+
+    /// The claim that fails may have reached the server or not.
+    @Test("A night is still counted, and only once, when the first attempt to take over fails", arguments: [false, true])
+    func aTakeOverThatFailsOnce(reachedTheServer: Bool) async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        await pair.server.sayTheKeeperMeasuresSleep()
+        try await pair.iPad.turnSleepOn(at: pair.time(1))
+        await pair.at(2, pair.iPad)
+        pair.iPad.nights.value = [pair.night(from: 5, to: 13)]
+        await pair.server.loseUploads(true, storing: reachedTheServer)
+        await pair.at(14.5, pair.iPad)
+        #expect(await pair.server.devicesHeard.count == (reachedTheServer ? 2 : 1))
+        // Not counted before the server agrees, and nothing else is lost.
+        #expect(pair.iPad.store.followedAsOf == pair.time(1))
+        #expect(pair.iPad.store.balance == 44 && pair.iPad.sleeps.isEmpty)
+        await pair.server.loseUploads(false)
+        await pair.at(14.6, pair.iPad)
+        #expect(pair.iPad.store.followedAsOf == nil)
+        #expect(pair.iPad.sleeps == [false])
+        let counted = pair.iPad.store.balance
+        #expect(counted > 44)
+        try #require(await pair.server.uploads(atLeast: 1, from: pair.time(14.6)))
+        await pair.at(14.7, pair.iPhone)
+        #expect(pair.iPhone.store.balance == counted)
+        #expect(pair.iPhone.store.followedAsOf == pair.time(14.6))
+    }
+
+    @Test("Sleep switched on after a take-over counts real nights from the second morning")
+    func sleepSwitchedOnLater() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        await pair.at(15.5, pair.iPad) // the standard night of 07:00 counts
+        #expect(pair.iPad.sleeps == [true])
+        await pair.at(26, pair.iPad)
+        await pair.iPad.store.setSleepRecoveryEnabled(true)?.value
+        pair.iPad.nights.value = [pair.night(from: 29, to: 37.5)]
+        // Before 07:00 nothing said that a night was on its way, so that
+        // morning keeps its standard one.
+        await pair.at(38, pair.iPad)
+        #expect(pair.iPad.sleeps == [true, true])
+        pair.iPad.nights.value.append(pair.night(from: 53, to: 61.5))
+        await pair.at(62, pair.iPad)
+        #expect(pair.iPad.sleeps == [true, true, false])
+    }
+
+    @Test("The device that kept the Energy answers for a workout only it can price, then follows")
+    func theLastWordOfAnEarlierKeeper() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        // Opened in the middle of a class that began at 21:30.
+        await pair.at(3.7, pair.iPhone)
+        try #require(await pair.server.uploads(atLeast: 1, from: pair.time(3.7)))
+        await pair.server.train("Class", endedAt: pair.time(4), cost: 20, asks: true)
+        await pair.at(15.5, pair.iPad)
+        #expect(pair.iPad.store.followedAsOf == nil)
+        #expect(await pair.server.answers.isEmpty) // it knows nothing from before 21:42
+        await pair.server.train("Late", endedAt: pair.time(14.5), cost: 20, asks: true)
+        // With no answer from the server the iPhone keeps what it knows.
+        await pair.at(15.6, pair.iPhone)
+        #expect(pair.iPhone.store.followedAsOf == nil)
+        await pair.server.acceptAnswers()
+        await pair.at(15.7, pair.iPhone)
+        #expect(await pair.server.answers == ["Class": 41]) // the iPad can say more about the later one
+        #expect(pair.iPhone.store.followedAsOf == pair.time(15.5))
+        await pair.at(15.8, pair.iPad)
+        #expect(await pair.server.answers["Late"] != nil)
+        await pair.at(15.9, pair.iPhone)
+        #expect(pair.iPhone.store.balance == pair.iPad.store.balance)
+    }
+
+    @Test("A Health read that failed is not reported by a device that has stopped reading Health")
+    func aFailedReadDoesNotOutliveTheKeeping() throws {
+        var document = RecoveryEnergyLocalDocument(activationAt: Clock.start)
+        document.turnSleepRecoveryOn()
+        document.lastSleepRefreshFailed = true
+        let reading = RecoveryEnergyReadingPayload.Reading(
+            snapshotID: "s", storeInstanceID: "iphone", energyRulesVersion: 3, balance: 40, asOf: Clock.start, workoutCursor: 0,
+            passiveAnchor: Clock.start, sleepSource: .measured, timeZoneIdentifier: "Europe/London", costRevisionCursor: 0,
+            receivedAt: Clock.start)
+        let next = try document.carriedOver(from: reading, standing: .following, holdsFreshNight: false,
+                                            schedule: document.schedule, timeZone: .gmt)
+        #expect(!next.lastSleepRefreshFailed)
     }
 }
 
@@ -242,9 +338,9 @@ private struct Pair {
         try #require(await server.uploads(atLeast: 1, from: time(1)))
     }
 
-    func night(from: Double, to: Double) -> [SleepRecoverySample] {
-        [.init(id: "night", start: time(from), end: time(to), value: .asleep, stage: .core, sourceKey: "watch",
-               isUserEntered: false, hasSleepStage: true, isAppleWatchSource: true)]
+    func night(from: Double, to: Double) -> SleepRecoverySample {
+        .init(id: "night \(from)", start: time(from), end: time(to), value: .asleep, stage: .core, sourceKey: "watch",
+              isUserEntered: false, hasSleepStage: true, isAppleWatchSource: true)
     }
 
     func close() {
@@ -256,7 +352,8 @@ private struct Pair {
 @MainActor
 private struct Device {
     let store: RecoveryEnergyStore
-    let night = Box<[SleepRecoverySample]>([])
+    /// What Health on this device holds, oldest first.
+    let nights = Box<[SleepRecoverySample]>([])
     private let settings: ConnectionSettings
     private let persistence: RecoveryEnergyPersistence
     private let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -269,11 +366,21 @@ private struct Device {
         settings.readKey = "read"
         settings.appWriteKey = "write"
         persistence = RecoveryEnergyPersistence(rootOverride: directory)
-        let night = night
+        let nights = nights
         store = RecoveryEnergyStore(settings: settings, persistence: persistence, now: { clock.value },
             apiTransport: { try await server.send($0) }, timeZone: { TimeZone(identifier: "Europe/London")! },
             preferences: defaults, sleepAccessWasRequested: { true }, requestSleepAccess: {},
-            sleepSince: { _ in night.value })
+            readSleep: { anchor, since in
+                let held = nights.value
+                return .init(addedSamples: held.dropFirst(anchor.map { Int($0[0]) } ?? 0).filter { $0.end > since },
+                             deletedSampleIDs: [], anchorData: Data([UInt8(held.count)]))
+            })
+    }
+
+    /// Each night this device has counted since its start: true for a standard one.
+    var sleeps: [Bool] {
+        store.recentEntries.filter { $0.kind == .sleep }.sorted { $0.effectiveAt < $1.effectiveAt }
+            .map { $0.id.hasPrefix(RecoveryEnergyEvent.assumedNightIDPrefix) }
     }
 
     func open() async { await store.start() }
@@ -320,6 +427,9 @@ private actor TwoDeviceEnergyServer {
     private var now = Clock.start
     private var readingStatus = 200
     private var refusesTakeOvers = false
+    private var losesUploads = false
+    private var storesLostUploads = false
+    private var acceptsAnswers = false
     private(set) var answers: [String: Int] = [:]
     private let epochs: [RecoveryEnergyRulesEpoch] = [
         .init(schemaVersion: 2, effectiveFrom: Date(timeIntervalSince1970: 1_791_720_000)),
@@ -333,6 +443,9 @@ private actor TwoDeviceEnergyServer {
     func itIsNow(_ date: Date) { now = date }
     func answerReading(with status: Int) { readingStatus = status }
     func refuseTakeOvers(_ refuses: Bool) { refusesTakeOvers = refuses }
+    func loseUploads(_ loses: Bool, storing: Bool = false) { losesUploads = loses; storesLostUploads = storing }
+    /// Until then every answer about a workout gets a 503.
+    func acceptAnswers() { acceptsAnswers = true; answers = [:] }
 
     func train(_ id: String, endedAt end: Date, cost: Int, asks: Bool = false) {
         let started = end.addingTimeInterval(-1_800)
@@ -415,9 +528,20 @@ private actor TwoDeviceEnergyServer {
         case "xp-finalisation":
             let body = try JSONDecoder().decode(RecoveryEnergyXPAttestationPayload.self, from: #require(request.httpBody))
             answers[body.workoutID] = body.preWorkoutBalance
-            return answer(Data(), 503)
+            guard acceptsAnswers else { return answer(Data(), 503) }
+            questions.removeAll { $0.workoutID == body.workoutID }
+            let rules = try #require(RecoveryEnergyXPRules.supported(formulaVersion: body.formulaVersion))
+            let tier = RecoveryEnergyXPCalculator.tier(for: body.preWorkoutBalance, rules: rules)
+            let multiplier = RecoveryEnergyXPCalculator.multiplier(for: tier, rules: rules)
+            return answer(try JSONEncoder().encode(RecoveryEnergyXPOutcomePayload(
+                status: .applied, preWorkoutBalance: body.preWorkoutBalance, tier: tier, multiplier: multiplier,
+                formulaVersion: body.formulaVersion, baseXP: 100, awardedXP: multiplier.applying(to: 100))))
         default:
             let payload = try APIJSONCoding.decode(RecoveryEnergySnapshotUploadPayload.self, from: #require(request.httpBody))
+            if losesUploads {
+                if storesLostUploads { _ = store(payload) }
+                return answer(Data(), 503)
+            }
             guard store(payload) else {
                 return answer(Data(#"{"error":{"code":"energy_kept_elsewhere","message":"Another device keeps it."}}"#.utf8), 409)
             }

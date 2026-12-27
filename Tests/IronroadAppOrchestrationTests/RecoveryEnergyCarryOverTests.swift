@@ -99,5 +99,15 @@ import Testing
         // A measuring device's morning reading may already hold that morning's sleep.
         #expect(Carry.standardNightsFrom(start: .init(reading(asOf: morning), standing: .keeping, countsMeasuredSleep: true), schedule: Self.schedule,
                                          timeZone: london) == morning.addingTimeInterval(3 * Self.hour))
+        // The player may fly later: the start remembers which mornings it holds.
+        func held(_ source: Source, at hours: Double) -> Set<String> {
+            let asOf = morning.addingTimeInterval(hours * Self.hour)
+            return Carry.nightIDs(in: .init(reading(source, asOf: asOf), standing: .keeping, countsMeasuredSleep: false), schedule: Self.schedule)
+        }
+        let saturday = RecoveryEnergyRulesSchedule.assumedNightID(localDateOf: morning, in: london)
+        #expect(held(.assumed, at: 0).contains(saturday) && held(.measured, at: 0).contains(saturday))
+        // At 06:00 nobody has credited the morning; at 04:30 a measured sleep may have ended.
+        #expect(!held(.assumed, at: -3).contains(saturday))
+        #expect(held(.measured, at: -4.5).contains(saturday) && !held(.measured, at: -5.5).contains(saturday))
     }
 }

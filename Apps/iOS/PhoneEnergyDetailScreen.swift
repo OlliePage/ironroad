@@ -195,7 +195,7 @@ struct PhoneEnergyDetailScreen: View {
                 Text("SLEEP RECOVERY")
                     .font(IronroadStyle.gameFont(size: 14))
                     .foregroundStyle(IronroadStyle.cream)
-                Text(store.sleepState.title)
+                Text(store.sleepTitle)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(IronroadStyle.muted)
                 Text("Manage this optional connection in Settings.")

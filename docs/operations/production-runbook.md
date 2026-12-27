@@ -897,18 +897,34 @@ from the workouts whenever a server starts. To tell the two apart, start the ima
 production runs now on another copy of the same download, with the same `boot.env`,
 and compare them.
 
-**Once, before the first release where one device keeps a player's Energy:** ask the
+**Before the first release where one device keeps a player's Energy, and again before going
+forward after a rollback** (the older server takes a reading from any device): ask the
 downloaded copy which device that will be. The newest reading decides, so an iPad opened
-last would keep the Energy and the iPhone would be refused until it had been quiet for
-8 to 36 hours.
+last would keep the Energy, and the iPhone's installed build would be refused until the
+iPad had been quiet for 36 hours.
+
+Use the consolidated `.rehearsal.sqlite` copy: SQLite will not open the raw download
+read-only when its `-wal` and `-shm` files are missing.
 
 ```bash
-sqlite3 -readonly <downloaded-copy> "SELECT user_id, substr(store_instance_id, 1, 8) AS device, COUNT(*) AS readings, datetime(MAX(received_at), 'unixepoch') AS last_heard FROM recovery_energy_snapshot GROUP BY user_id, store_instance_id ORDER BY user_id, MAX(id) DESC;"
+sqlite3 -readonly <copy>.rehearsal.sqlite "SELECT user_id, substr(store_instance_id, 1, 8) AS device, COUNT(*) AS readings, datetime(MAX(received_at), 'unixepoch') AS last_heard FROM recovery_energy_snapshot GROUP BY user_id, store_instance_id ORDER BY user_id, MAX(id) DESC;"
 ```
 
 It passes when each player's first line is the iPhone they use and no other device was
-heard from in the last few days. If an iPad comes first, open Ironroad on the iPhone after
-the iPad has been closed, just before deploying. No data needs editing.
+heard from in the last few days. If an iPad comes first, do this before the go-ahead, since
+it needs an hour:
+
+1. Close Ironroad on the iPad, and keep it closed until step 3 has passed.
+2. Open Ironroad on the iPhone once more than an hour has passed since it was last opened
+   (sooner, it sends nothing if nothing has changed). `fly logs -a ironroad --no-tail` must
+   show a new "Energy snapshot stored" line at that minute.
+3. Straight after the deploy, and before the new app reaches the iPhone, read
+   `GET /energy/reading` with the owner's read key. `keeper.storeInstanceID` must begin with
+   the iPhone's eight characters from the query. If it does not, go back to the previous
+   image and repeat from step 1. Do not open the new app on the iPhone first: it would carry
+   on from the iPad's figure and drop its own.
+
+No data needs editing.
 
 1. **PRODUCTION MUTATION:** restore the snapshot into a *new*, explicitly named
    volume. Never overwrite or detach the canonical volume for a rehearsal.

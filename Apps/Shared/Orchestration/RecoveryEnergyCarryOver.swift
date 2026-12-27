@@ -130,6 +130,17 @@ public enum RecoveryEnergyCarryOver {
             sleepRecoveryEnabled: false).last { $0.id <= own }?.effectiveAt
     }
 
+    /// The mornings the start already holds. After a flight west the same date
+    /// comes to 07:00 a second time, and is not owed a second night.
+    public static func nightIDs(in start: RecoveryEnergyCarriedStart,
+                                schedule: RecoveryEnergyRulesSchedule) -> Set<String> {
+        guard let zone = start.timeZone else { return [] }
+        return Set(schedule.assumedNightEvents(
+            timeZone: zone, after: start.asOf.addingTimeInterval(-48 * 3_600),
+            through: start.sleepSource == .assumed ? start.asOf : start.asOf.addingTimeInterval(mayAlreadyHaveWoken),
+            sleepRecoveryEnabled: false).map(\.id))
+    }
+
     /// The samples whose sleep the start cannot already contain. A sleep that
     /// had ended when a measuring device took the reading is in it; one still
     /// going on is not, so it counts whole.

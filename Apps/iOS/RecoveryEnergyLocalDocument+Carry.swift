@@ -46,11 +46,15 @@ extension RecoveryEnergyLocalDocument {
             zone = theirs
             measures = false
         }
+        var counted = Set(events.map(\.id))
+        if let start = carriedStart, start.standing != .following {
+            counted.formUnion(RecoveryEnergyCarryOver.nightIDs(in: start, schedule: schedule))
+        }
         return schedule.assumedNightEvents(
             timeZone: zone,
             after: RecoveryEnergyRefreshOrchestration.assumedNightWatermark(
                 events: events, activationAt: activationAt, standardNightsFrom: standardNightsFrom),
-            through: instant, sleepRecoveryEnabled: measures, existingIDs: Set(events.map(\.id)))
+            through: instant, sleepRecoveryEnabled: measures, existingIDs: counted)
     }
 
     var measuredSleepFloor: Date? {
@@ -154,6 +158,29 @@ extension RecoveryEnergyLocalDocument {
         return next
     }
 
+    /// This claimant as the follower it was. The nights it counted for itself
+    /// go; those the keeper counts are owed again and come back.
+    func followingAgain() -> Self {
+        var next = self
+        next.carriedStart?.standing = .following
+        next.carriedStart?.countsMeasuredSleep = false
+        next.events.removeAll { $0.kind == .sleep }
+        next.standardNightsFrom = nil
+        next.healthKitAnchor = nil
+        next.sleepSamplesByID = [:]
+        next.lastSleepRefreshFailed = false
+        return next
+    }
+
+    /// This follower as the keeper the server says it is. `reading` is its own.
+    func keeping(asOf reading: RecoveryEnergyReadingPayload.Reading?, timeZone: TimeZone) -> Self {
+        var next = reading.map {
+            claiming($0, holdsFreshNight: $0.sleepSource == .measured, timeZone: timeZone)
+        } ?? self
+        next.carriedStart?.standing = .keeping
+        return next
+    }
+
     /// Starts this ledger again from `reading`. Its identity, revision count,
     /// sleep setting and rules stay; every fact before the reading is now in
     /// the reading's balance and is kept only as rows to show.
@@ -179,6 +206,8 @@ extension RecoveryEnergyLocalDocument {
         next.healthKitAnchor = nil
         next.sleepSamplesByID = [:]
         next.sleepAuthoritativeReadPending = sleepRecoveryEnabled
+        // Only a device that counts sleep reads it, so nothing would clear this.
+        next.lastSleepRefreshFailed = false
 
         // A brand-new ledger has shown the player nothing, so nothing is kept.
         let hasShown = revision > 0 && (carriedStart != nil || !events.isEmpty)

@@ -1,12 +1,14 @@
 import IronroadCore
 import SwiftUI
 
-/// What the Energy page says when another of the player's devices keeps it.
+/// What the Energy page says when it is showing a reading it did not take. The
+/// reading may be from the player's other device, or from this one before the
+/// app was reinstalled, so the words never say which.
 enum EnergyFollowingCopy {
     /// Said only when a night is missing. Otherwise the figure is complete, and
     /// where it came from is no use to the player.
     static func nightMissing(asOf date: Date) -> String {
-        "\(asOf(date)). Last night's sleep hasn't arrived yet."
+        "\(asOf(date)). Last night's sleep isn't counted yet."
     }
 
     static func asOf(_ date: Date) -> String {
@@ -14,11 +16,28 @@ enum EnergyFollowingCopy {
     }
 
     static func title(_ kind: RecoveryEnergyPastRow.Kind) -> String {
-        kind == .carriedOver ? "Carried on from your other device" : "Updated from your other device"
+        kind == .carriedOver ? "Carried on from your last reading" : "Updated from your latest reading"
     }
 
     static func balance(_ row: RecoveryEnergyPastRow) -> String {
         row.balanceBefore.map { "\($0) → \(row.balanceAfter)" } ?? "\(row.balanceAfter)"
+    }
+}
+
+extension RecoveryEnergyStore {
+    /// "Not enabled" and "no sleep data yet" would say too much while the
+    /// reading being followed counts the player's real nights.
+    private var sleepSpeaksForItself: Bool {
+        !sleepCountsElsewhere || (sleepState != .notEnabled && sleepState != .enabledNoData)
+    }
+    var sleepTitle: String { sleepSpeaksForItself ? sleepState.title : "In your latest reading" }
+    var sleepDetail: String {
+        sleepSpeaksForItself ? sleepState.detail : "Your latest Energy reading counts real sleep. Each night counts once."
+    }
+    var sleepSwitchDetail: String {
+        if sleepSwitchIsOn { return "Apple Health & Energy" }
+        return sleepCountsElsewhere ? "Your latest Energy reading counts real sleep."
+            : "When off, Iron Road counts a standard 8-hour night each morning."
     }
 }
 
