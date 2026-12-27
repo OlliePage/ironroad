@@ -1,0 +1,125 @@
+import Foundation
+import Hummingbird
+import IronroadCore
+import Logging
+
+extension WebhookRouter {
+    /// The Train routes: what the tab shows, what a workout starts with, what
+    /// each set is priced from, and the workout itself when it is finished.
+    /// `IRONROAD_TRAIN_PARTS` switches them on.
+    ///
+    /// `GET /train` always answers, because the app asks it which parts exist.
+    /// The app keeps a finished workout through a 503 or a 403 and sends it again.
+    static func registerTrainRoutes(
+        on players: PlayerRoutes, service: TrainService?, ingest: WebhookIngestService,
+        workoutOutcomes: (any WorkoutOutcomeStore)?, now: @escaping @Sendable () -> Date, logger: Logger
+    ) {
+        @Sendable func unavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable", message: "Training is temporarily unavailable.")
+        }
+        @Sendable func invalid(_ field: String? = nil) -> Response {
+            apiError(.badRequest, code: "invalid_request", message: "The request is not valid.", reason: field)
+        }
+        /// The service, for a caller who may use it while one of `parts` is on.
+        @Sendable func open(_ parts: Set<TrainPart>, to caller: Caller) -> (service: TrainService?, refusal: Response) {
+            guard let service, !service.on.isDisjoint(with: parts) else { return (nil, unavailable()) }
+            guard parts.contains(where: { service.parts(for: caller.user)[$0] }) else {
+                return (nil, apiError(.forbidden, code: "logging_unavailable", message: "You cannot log a workout here yet."))
+            }
+            return (service, unavailable())
+        }
+        @Sendable func failure(_ error: any Error, _ what: String) -> Response {
+            switch error {
+            case XPForecastServiceError.invalidRequest(let field): return invalid(field)
+            case XPForecastServiceError.routineNotFound:
+                return apiError(.notFound, code: "routine_not_found", message: "That routine is not in your routines.")
+            default:
+                logger.error("Train \(what) failed", metadata: ["error": .string(String(describing: error))])
+                return unavailable()
+            }
+        }
+
+        players.get("/train", .read) { request, _, caller -> Response in
+            do {
+                guard let service, service.parts(for: caller.user)[.lift] else {
+                    return try apiJSONResponse(.ok, TrainHomePayload(
+                        schemaVersion: 1, parts: service?.parts(for: caller.user) ?? TrainParts([])))
+                }
+                let query = ForecastQuery(request)
+                guard let energy = query.energy else { return invalid("energy") }
+                return try apiJSONResponse(.ok, try await service.home(
+                    energy: energy.value, timeZone: query.string("timeZone") ?? "UTC", for: caller.user))
+            } catch { return failure(error, "read") }
+        }
+
+        players.get("/train/routines/:routineID", .read) { request, context, caller -> Response in
+            let (service, refusal) = open([.lift], to: caller)
+            guard let service else { return refusal }
+            guard let routineID = context.parameters.get("routineID"), let energy = ForecastQuery(request).energy else {
+                return invalid()
+            }
+            do {
+                return try apiJSONResponse(.ok, try await service.start(routineID: routineID, energy: energy.value, for: caller.user))
+            } catch { return failure(error, "start") }
+        }
+
+        // A run is paid by the player's own figures, so this needs no exercise
+        // and is there when only running is.
+        players.get("/train/figures", .read) { request, _, caller -> Response in
+            let (service, refusal) = open([.lift, .run], to: caller)
+            guard let service else { return refusal }
+            let query = ForecastQuery(request)
+            guard let energy = query.energy else { return invalid("energy") }
+            for field in ["startedAt", "at"] where query.string(field) != nil && query.date(field) == nil { return invalid(field) }
+            do {
+                return try apiJSONResponse(.ok, try await service.figures(
+                    ids: (query.string("ids") ?? "").split(separator: ",").map(String.init),
+                    startedAt: query.date("startedAt"), at: query.date("at"), energy: energy.value, for: caller.user))
+            } catch { return failure(error, "figures") }
+        }
+
+        // Scoring one replays the player's history (`PlayerRouteAccessTests`).
+        players.post("/train/workouts", .appWrite, cost: .replay) { request, _, caller -> Response in
+            let (service, refusal) = open([.lift], to: caller)
+            guard let service else { return refusal }
+            guard let buffer = try? await request.body.collect(upTo: LoggedWorkoutLimits.bodyBytes) else {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The workout is too large.")
+            }
+            let body = Data(buffer.readableBytesView), user = caller.user, receivedAt = now()
+            do {
+                // The sets of one exercise share their keys.
+                let submission = try LoggedWorkouts.validate(
+                    decodeExactJSON(LoggedWorkoutSubmission.self, from: body,
+                                    keys: ["schemaVersion", "id", "title", "startedAt", "endedAt", "keepBoth", "exercises"],
+                                    optionalKeys: ["routineID"], repeatedKeys: .betweenObjects),
+                    now: receivedAt)
+                let workoutID = LoggedWorkouts.workoutID(for: submission.id)
+                // First, or one sent twice would be told that it is itself in the Log.
+                var recording = try await service.workouts.recording(of: submission.id, body: body, for: user)
+                if recording == nil {
+                    if !submission.keepBoth, let there = try await service.workouts.liftInLog(
+                        sharing: DateInterval(start: submission.startedAt, end: submission.endedAt), except: workoutID, for: user) {
+                        return try apiJSONResponse(.conflict, AlreadyInLogPayload(
+                            error: .init(code: "already_in_log", message: "This workout is already in your Log."),
+                            workoutID: there.workoutID, title: there.title, startedAt: there.startedAt))
+                    }
+                    recording = try await service.workouts.record(submission, body: body, receivedAt: receivedAt, for: user)
+                }
+                guard recording != .conflict else {
+                    return apiError(.conflict, code: "logged_workout_conflict", message: "A different workout already has this ID.")
+                }
+                let state = await ingest.submitLogged(workoutID: workoutID)
+                // It is kept, whatever becomes of finding its result.
+                let resultID = try? await workoutOutcomes?.resultID(ofWorkout: workoutID, for: user)
+                return try apiJSONResponse(.ok, LoggedWorkoutReceipt(
+                    schemaVersion: 1, workoutID: workoutID, state: state, duplicate: recording == .duplicate, resultID: resultID))
+            } catch LoggedWorkoutError.invalid(let field) {
+                return apiError(.badRequest, code: "logged_workout_invalid", message: "The workout is not valid.", reason: field)
+            } catch is StrictJSONError {
+                return apiError(.badRequest, code: "logged_workout_invalid", message: "The workout is not valid.")
+            } catch is DecodingError {
+                return apiError(.badRequest, code: "logged_workout_invalid", message: "The workout is not valid.")
+            } catch { return failure(error, "log") }
+        }
+    }
+}

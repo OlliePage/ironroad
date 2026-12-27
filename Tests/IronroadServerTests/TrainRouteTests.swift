@@ -1,0 +1,279 @@
+import Foundation
+import HevyKit
+import Hummingbird
+import HummingbirdTesting
+import IronroadCore
+import IronroadPersistence
+import Logging
+import Testing
+
+@testable import IronroadServer
+
+/// The four routes of Train, on a whole server over a real database. What a
+/// second player is told is `TwoPlayersTests`'s business.
+@Suite("Train routes")
+struct TrainRouteTests {
+    private static let readKey = "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2"
+    private static let writeKey = "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30"
+    /// 21:30 on an evening. The lift is 18:00 to 19:00.
+    private static let now = Date(timeIntervalSince1970: 1_798_000_000)
+    private static func at(_ minutes: Double) -> Date { now.addingTimeInterval((minutes - 210) * 60) }
+    private static let workoutID = "ironroad-3f2504e0-4f89-41d3-9a0c-0305e82c33aa"
+
+    private static let templates = [
+        HevyExerciseTemplate(id: "train-press", title: "Press", type: "weight_reps", primaryMuscleGroup: .chest,
+                             secondaryMuscleGroups: [.triceps], isCustom: false),
+        HevyExerciseTemplate(id: "train-dip", title: "Dip", type: "bodyweight_weighted", primaryMuscleGroup: .triceps,
+                             secondaryMuscleGroups: [], isCustom: false),
+    ]
+
+    /// Two exercises of three sets.
+    private static func lift(
+        id: String = "3f2504e0-4f89-41d3-9a0c-0305e82c33aa", title: String = "Push", from start: Double = 0, minutes: Double = 60,
+        keepBoth: Bool = false
+    ) -> LoggedWorkoutSubmission {
+        LoggedWorkoutSubmission(
+            schemaVersion: 1, id: id, routineID: "push", title: title, startedAt: at(start), endedAt: at(start + minutes),
+            keepBoth: keepBoth, exercises: [
+                .init(templateID: "train-press", title: "Press", supersetID: 0, sets: [80, 82.5, 85].map {
+                    LoggedSet(kind: "normal", weightKilograms: $0, repetitions: 8)
+                }),
+                .init(templateID: "train-dip", title: "Dip", supersetID: 0, sets: [10, 12.5, 15].map {
+                    LoggedSet(kind: "normal", weightKilograms: $0, repetitions: 10)
+                }),
+            ])
+    }
+
+    /// An error's body, as a phone reads it.
+    private struct Refusal: Decodable {
+        struct Failure: Decodable { let code: String, reason: String? }
+        let error: Failure
+    }
+
+    private struct Server: Sendable {
+        let client: any TestClientProtocol
+        let stores: SQLiteStoreSet
+
+        func ask(_ method: HTTPRequest.Method, _ uri: String, _ body: Data? = nil) async throws
+            -> (status: HTTPResponse.Status, body: Data) {
+            try await client.execute(uri: uri, method: method,
+                headers: [.authorization: method == .get ? TrainRouteTests.readKey : TrainRouteTests.writeKey],
+                body: body.map { ByteBuffer(bytes: $0) }) { ($0.status, Data(buffer: $0.body)) }
+        }
+
+        func send(_ submission: LoggedWorkoutSubmission) async throws -> (status: HTTPResponse.Status, body: Data) {
+            try await ask(.post, "/train/workouts", APIJSONCoding.encode(submission))
+        }
+
+        func refused(_ status: HTTPResponse.Status, _ code: String, _ answer: (status: HTTPResponse.Status, body: Data),
+                     sourceLocation: SourceLocation = #_sourceLocation) throws {
+            let said = try APIJSONCoding.decode(Refusal.self, from: answer.body).error.code
+            #expect(answer.status == status && said == code, "\(answer.status) \(said)", sourceLocation: sourceLocation)
+        }
+
+        func kept(_ workoutID: String = TrainRouteTests.workoutID) async throws -> Bool {
+            try await stores.loggedWorkouts.stored(workoutID: workoutID, for: .owner) != nil
+        }
+
+        func log() async throws -> [WorkoutSummaryPayload] {
+            try JSONDecoder().decode(WorkoutListPayload.self, from: await ask(.get, "/workouts").body).workouts
+        }
+    }
+
+    private func withServer(
+        parts: Set<TrainPart> = [.lift], forecasts: Bool = true, hevy: HevyWorkout? = nil,
+        _ body: @escaping @Sendable (Server) async throws -> Void
+    ) async throws {
+        let database = try IronroadDatabase.inMemory()
+        // As a server does before it listens: every kept workout is an account's.
+        try await SQLiteAccountStore(database: database).prepareOwner(readKey: Self.readKey, at: Self.now)
+        let set = SQLiteStoreSet(database: database, user: .owner, energyXPDeadlinePolicy: .default,
+            workoutXPFinalizationPolicy: .immediateNeutral, now: { Self.now }, projectionBodyMassResolver: { _, _, _ in 80 },
+            refreshExerciseTemplates: { Self.templates })
+        let forecast = XPForecastService(
+            store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }), templates: set.exerciseTemplates,
+            fetchLibrary: { HevyRoutineLibrary(routines: [HevyRoutine(id: "push", title: "Push", exercises: [
+                HevyRoutineExercise(title: "Press", exerciseTemplateID: "train-press", sets: [HevyRoutineSet(type: .normal, weightKg: 80, reps: 8)])
+            ])], folders: [], fetchedAt: $0) },
+            connection: "test", configuredBodyMassKilograms: 80, now: { Self.now }, playerTemplates: set.stores.playerTemplates)
+        _ = try await forecast.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: "UTC", energy: nil, for: .owner)
+        let composition = try await ServerComposition.build(
+            stores: set.stores,
+            settings: ServerSettings(
+                webhookSecret: "hook", webhookPath: "/webhooks/hevy", readAPIKey: Self.readKey, appWriteAPIKey: Self.writeKey,
+                bodyMassKilograms: 80, failedIngestRetryInterval: .seconds(300), energyXPDeadlinePolicy: .default,
+                archiveDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("train-routes-\(UUID().uuidString)"),
+                activityScoringEnabled: true),
+            fetchWorkout: { _ in try #require(hevy) }, currentUser: SingleOwnerUserResolver(), now: { Self.now },
+            xpForecast: forecasts ? forecast : nil, trainParts: parts, logger: Logger(label: "test.train-routes"))
+        let (ingest, runner) = (composition.ingest, composition.runner)
+        try await Application(router: composition.router).test(.router) { client in
+            let server = Server(client: client, stores: set)
+            if let id = hevy?.id {
+                _ = await ingest.receive(authorizationHeader: "hook", body: Data(#"{"workoutId":"\#(id)"}"#.utf8))
+                await runner.drain()
+            }
+            try await body(server)
+            await runner.drain()
+        }
+    }
+
+    // MARK: Sending a workout
+
+    @Test("A lift is kept, scored and in the Log, and the same bytes again bring nothing new")
+    func logged() async throws {
+        try await withServer { server in
+            let first = try await server.send(Self.lift())
+            #expect(first.status == .ok)
+            let receipt = try APIJSONCoding.decode(LoggedWorkoutReceipt.self, from: first.body)
+            #expect(receipt.workoutID == Self.workoutID && receipt.state == .scored && !receipt.duplicate)
+            let resultID = try #require(receipt.resultID)
+            let result = try await server.stores.workoutOutcomes.outcome(eventID: resultID, for: .owner)
+            let total = try #require(result?.totalXP)
+            #expect(total > 0)
+
+            let again = try await server.send(Self.lift())
+            #expect(again.status == .ok)
+            #expect(try APIJSONCoding.decode(LoggedWorkoutReceipt.self, from: again.body)
+                == LoggedWorkoutReceipt(schemaVersion: 1, workoutID: Self.workoutID, state: .scored, duplicate: true, resultID: resultID))
+            #expect(try await server.log().map(\.totalXP) == [total])
+
+            // The weights as they were typed, not the load a body makes of them.
+            let shown = try JSONDecoder().decode(WorkoutDetailPayload.self, from: await server.ask(.get, "/workouts/\(Self.workoutID)").body)
+            #expect(shown.exercises.map { $0.sets.map(\.weightKilograms) } == [[80, 82.5, 85], [10, 12.5, 15]])
+            #expect(shown.resultID == resultID)
+
+            try server.refused(.conflict, "logged_workout_conflict", await server.send(Self.lift(title: "Pusg")))
+        }
+    }
+
+    @Test("Deleted means deleted, however often the phone sends it")
+    func deleted() async throws {
+        try await withServer { server in
+            _ = try await server.send(Self.lift())
+            #expect(try await server.ask(.delete, "/workouts/\(Self.workoutID)").status.code < 300)
+            #expect(try await server.log().isEmpty)
+            #expect(try await server.send(Self.lift()).status == .ok)
+            #expect(try await server.log().isEmpty)
+        }
+    }
+
+    @Test("A lift Hevy has already sent is named and not kept, until the player wants both")
+    func alreadyFromHevy() async throws {
+        let stamp = ISO8601DateFormatter()
+        // An hour long, and 45 minutes of it are shared.
+        let theirs = HevyWorkout(
+            id: "from-hevy", title: "Evening", startTime: stamp.string(from: Self.at(15)), endTime: stamp.string(from: Self.at(75)),
+            exercises: [HevyExercise(title: "Press", exerciseTemplateID: "train-press", sets: [HevySet(type: .normal, weightKg: 80, reps: 8)])])
+        try await withServer(hevy: theirs) { server in
+            #expect(try await server.log().map(\.id) == ["from-hevy"])
+            try await Self.asksWhichToKeep(server, there: "from-hevy", title: "Evening", startedAt: Self.at(15))
+        }
+    }
+
+    @Test("So is one finished on another device, and an earlier one is not")
+    func alreadyFromAnotherDevice() async throws {
+        let other = "11111111-4f89-41d3-9a0c-0305e82c33aa"
+        try await withServer { server in
+            #expect(try await server.send(Self.lift(id: "22222222-4f89-41d3-9a0c-0305e82c33aa", from: -90)).status == .ok)
+            #expect(try await server.send(Self.lift(id: other, title: "Watch", from: 15)).status == .ok)
+            try await Self.asksWhichToKeep(server, there: "ironroad-\(other)", title: "Watch", startedAt: Self.at(15))
+        }
+    }
+
+    private static func asksWhichToKeep(_ server: Server, there: String, title: String, startedAt: Date) async throws {
+        let before = try await server.log().count
+        let answer = try await server.send(lift())
+        try server.refused(.conflict, "already_in_log", answer)
+        let named = try APIJSONCoding.decode(AlreadyInLogPayload.self, from: answer.body)
+        #expect(named.workoutID == there && named.title == title && named.startedAt == startedAt)
+        #expect(try await !server.kept())
+        #expect(try await server.log().count == before)
+        #expect(try await server.send(lift(keepBoth: true)).status == .ok)
+        #expect(try await server.log().count == before + 1)
+        // Now that it is there, the same bytes are its own and not a second one.
+        let again = try await server.send(lift(keepBoth: true))
+        #expect(try APIJSONCoding.decode(LoggedWorkoutReceipt.self, from: again.body).duplicate)
+    }
+
+    @Test("A body that is too large, or is not a workout, is refused by name and not kept")
+    func bodies() async throws {
+        try await withServer { server in
+            // Spaces after the workout: the same workout, and a longer body.
+            let workout = try APIJSONCoding.encode(Self.lift())
+            func padded(to length: Int) -> Data { workout + Data(repeating: 0x20, count: length - workout.count) }
+            try server.refused(.contentTooLarge, "payload_too_large", await server.ask(.post, "/train/workouts", padded(to: 65_537)))
+            for body in ["", "{}", "[]", "nonsense"] {
+                try server.refused(.badRequest, "logged_workout_invalid", await server.ask(.post, "/train/workouts", Data(body.utf8)))
+            }
+            // One the sets share is allowed. A second one inside a set is not.
+            let twice = String(decoding: workout, as: UTF8.self).replacingOccurrences(of: #""kind":"normal""#, with: #""kind":"warmup","kind":"normal""#)
+            let unknown = String(decoding: workout, as: UTF8.self).replacingOccurrences(of: #""keepBoth""#, with: #""more":1,"keepBoth""#)
+            for body in [twice, unknown] {
+                #expect(body.utf8.count > workout.count)
+                try server.refused(.badRequest, "logged_workout_invalid", await server.ask(.post, "/train/workouts", Data(body.utf8)))
+            }
+            let late = try await server.send(Self.lift(from: 200))
+            try server.refused(.badRequest, "logged_workout_invalid", late)
+            #expect(try APIJSONCoding.decode(Refusal.self, from: late.body).error.reason == "endedAt")
+            #expect(try await !server.kept())
+            #expect(try await server.ask(.post, "/train/workouts", padded(to: 65_536)).status == .ok)
+        }
+    }
+
+    // MARK: Reading
+
+    @Test("What the tab, START and the figures say")
+    func reads() async throws {
+        try await withServer { server in
+            let home = try await server.ask(.get, "/train?timeZone=Europe/London")
+            let tab = try APIJSONCoding.decode(TrainHomePayload.self, from: home.body)
+            #expect(home.status == .ok && tab.parts == TrainParts([.lift]) && tab.routines.map(\.routineID) == ["push"])
+            #expect(try await server.ask(.get, "/train?timeZone=Nowhere").status == .badRequest)
+            let start = try await server.ask(.get, "/train/routines/push?energy=freshLegs")
+            #expect(try APIJSONCoding.decode(TrainStartPayload.self, from: start.body).exercises.map(\.templateID) == ["train-press"])
+            try server.refused(.notFound, "routine_not_found", await server.ask(.get, "/train/routines/pull"))
+            func figures(_ query: String) async throws -> TrainFiguresPayload {
+                let answer = try await server.ask(.get, "/train/figures\(query)")
+                #expect(answer.status == .ok)
+                return try APIJSONCoding.decode(TrainFiguresPayload.self, from: answer.body)
+            }
+            #expect(try await figures("").exercises.isEmpty)
+            let end = Self.now.addingTimeInterval(-1_200)
+            let asked = try await figures("?ids=train-press,train-dip&startedAt=2026-12-22T19:00:00Z&at=\(ISO8601DateFormatter().string(from: end))")
+            #expect(asked.exercises.map(\.templateID) == ["train-press", "train-dip"] && asked.player.instant == end)
+            for query in ["at=yesterday", "startedAt=1", "energy=lots", "ids=" + (0...40).map { "e\($0)" }.joined(separator: ",")] {
+                try server.refused(.badRequest, "invalid_request", await server.ask(.get, "/train/figures?\(query)"))
+            }
+        }
+    }
+
+    // MARK: The switch
+
+    @Test("Switched off, the tab says so, the rest say try later, and nothing is kept")
+    func switchedOff() async throws {
+        for forecasts in [true, false] {
+            try await withServer(parts: forecasts ? [] : [.lift], forecasts: forecasts) { server in
+                let home = try await server.ask(.get, "/train?timeZone=Nowhere")
+                #expect(home.status == .ok)
+                #expect(try APIJSONCoding.decode(TrainHomePayload.self, from: home.body) == TrainHomePayload(schemaVersion: 1, parts: TrainParts([])))
+                for uri in ["/train/routines/push", "/train/figures"] {
+                    try server.refused(.serviceUnavailable, "service_unavailable", await server.ask(.get, uri))
+                }
+                try server.refused(.serviceUnavailable, "service_unavailable", await server.send(Self.lift()))
+                try server.refused(.serviceUnavailable, "service_unavailable", await server.ask(.post, "/train/workouts", Data("{}".utf8)))
+                #expect(try await !server.kept())
+            }
+        }
+    }
+
+    @Test("A run needs the figures and no lifting")
+    func runAlone() async throws {
+        try await withServer(parts: [.run]) { server in
+            let answers = try await [server.ask(.get, "/train/figures"), server.ask(.get, "/train/routines/push"), server.send(Self.lift())]
+            #expect(answers.map(\.status) == [.ok, .serviceUnavailable, .serviceUnavailable])
+            let home = try APIJSONCoding.decode(TrainHomePayload.self, from: await server.ask(.get, "/train").body)
+            #expect(home == TrainHomePayload(schemaVersion: 1, parts: TrainParts([.run])))
+        }
+    }
+}

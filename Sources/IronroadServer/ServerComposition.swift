@@ -243,6 +243,9 @@ public struct ServerComposition {
         // Hevy client); nil, or the flag off, serves `/forecast` as 503.
         xpForecast: XPForecastService? = nil,
         xpForecastEnabled: Bool = false,
+        // The parts of Train that are switched on. They use the forecast's
+        // service whether or not the forecast itself is.
+        trainParts: Set<TrainPart> = [],
         mixingEnabled: Bool = false,
         // `it-progression-contracts`: the gear engine's outfits; nil (the
         // default) scores every workout as before.
@@ -486,6 +489,12 @@ public struct ServerComposition {
             signIn: settings.signIn, store: stores.signIns, watchKeys: watchKeys, runner: runner, now: now, logger: logger
         )
 
+        var train: TrainService?
+        if let xpForecast, let loggedWorkouts = stores.loggedWorkouts {
+            train = TrainService(forecasts: xpForecast, workouts: loggedWorkouts, history: stores.workoutHistory,
+                                 templates: stores.playerTemplates, parts: trainParts, now: now)
+        }
+
         let router = WebhookRouter.build(
             ingest: ingest,
             webhookPath: settings.webhookPath,
@@ -549,6 +558,7 @@ public struct ServerComposition {
             scoringVersion: settings.scoringVersion,
             xpForecast: xpForecast,
             xpForecastEnabled: xpForecastEnabled,
+            train: train,
             now: now,
             logger: logger
         )

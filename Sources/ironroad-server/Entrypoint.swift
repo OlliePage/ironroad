@@ -548,6 +548,7 @@ struct Entrypoint {
                     bonusWeekends: storeSet.bonusWeekends,
                     playerTemplates: storeSet.stores.playerTemplates),
                 xpForecastEnabled: configuration.xpForecastEnabled,
+                trainParts: configuration.trainParts,
                 mixingEnabled: configuration.mixingEnabled,
                 outfits: configuration.outfits,
                 xpForecastNudges: configuration.xpForecastNudgesEnabled
