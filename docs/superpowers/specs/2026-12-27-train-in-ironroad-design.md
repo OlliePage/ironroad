@@ -179,7 +179,8 @@ run strip, a map, a view without animation, and larger heart rate and splits.
   gap is not repeated on the chart (**Ollie**). It uses the same name as the picker, so a best carries its
   distance ("Your best 5 km", "Your best 5,000 m"), taken from the workout and never typed in. A long name
   slides to stay on the screen.
-- **Heart zones (Ollie):** five bars, each growing with the time spent in that zone, the current one lit.
+- **Heart zones (Ollie):** five bars, each growing with the time spent in that zone. The current one is at full
+  colour and the rest are dimmed. The five times add up to the workout's clock.
 - **Off screen:** a marker holds the edge with an arrow, the name and the same signed, coloured gap (**Ollie**: you should see who is gaining), above everyone's heads so no name covers a runner. The pacer also stays on
   the strip and the map.
 - **On the Watch:** the same badge, counting live for running, rowing and cycling. When the ghost is out of
