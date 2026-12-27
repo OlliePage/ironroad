@@ -171,7 +171,7 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         case .planNudge(let payload):
             PhoneForecastNudgeRouter.shared.pending = payload
         case .equipmentFound(let categoryIdentifier):
-            _ = EquipmentDiscoveryNotificationSelection.shared.receive(userInfo, categoryIdentifier: categoryIdentifier)
+            _ = EquipmentDiscoveryNotificationSelection.shared.receive(userInfo, categoryIdentifier: categoryIdentifier, isTapped: true)
         case .outcome:
             Task { @MainActor in
                 await PhoneNotificationCoordinator.shared.receive(userInfo: userInfo, origin: .response)

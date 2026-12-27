@@ -25,6 +25,8 @@ final class ShellKeyboard {
     /// The tabs that would answer now: none while a result, a visitor or the
     /// welcome fills the window.
     var available: Set<ShellDestination> = []
+    /// Set by the root beside `available`: the menu numbers Train only once it is there.
+    var showsTrain = false
 
     func ask(_ action: Action) {
         if case .open(let tab) = action, !available.contains(tab) { return }
@@ -45,10 +47,10 @@ struct ShellCommands: Commands {
                 .disabled(!keyboard.available.contains(.settings))
         }
         CommandMenu("Go") {
-            ForEach(Array(ShellDestination.railGroups(inFight: false).joined().enumerated()), id: \.element) { index, tab in
-                Button(tab.title) { keyboard.ask(.open(tab)) }
-                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
-                    .disabled(!keyboard.available.contains(tab))
+            ForEach(ShellDestination.shortcuts(showsTrain: keyboard.showsTrain), id: \.tab) { shortcut in
+                Button(shortcut.tab.title) { keyboard.ask(.open(shortcut.tab)) }
+                    .keyboardShortcut(KeyEquivalent(shortcut.key), modifiers: .command)
+                    .disabled(!keyboard.available.contains(shortcut.tab))
             }
             Divider()
             Button("Refresh") { keyboard.ask(.refresh) }
