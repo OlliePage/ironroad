@@ -216,9 +216,11 @@ Exercise list on the left, the same table and an eight-cell ladder on the right.
 the road starts dark and full daylight means lift, so it reads across a gym without the number.
 What waits on the road follows the same rule as the iPhone. The −15 and +15 buttons are large (**Ollie**).
 
-A run has the same three-way switch as the iPhone (**Ollie**), at the top centre. In the road view a
-square corner map follows you; pressing it swaps the map to full size and the road to the corner
-(**Ollie**). The iPad needs a sharper drawing of the map than the concept uses.
+A run has the same three-way switch as the iPhone (**Ollie**). It is small and faint and sits under the
+corner square, in the same spot for road and map (**Ollie** found it at the top centre "too dominant");
+each part is still 66 by 48 points, big enough to press while running. The numbers view has no corner
+square, so it sits at the top right. In the road view a square corner map follows you; pressing it swaps
+the map to full size and the road to the corner (**Ollie**). The iPad needs a sharper drawing of the map than the concept uses.
 
 TRAIN sits between Home and Log in the lower half of the rail, the same order as the iPhone's bottom
 tabs. The rail and framed page follow the iPad app that went live on 27 December 2026. The Watch work in
