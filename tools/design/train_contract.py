@@ -10,7 +10,7 @@ for byte as on the canvas), `built/` (the accepted photo of the real app) and `v
 
     capture --udid ID --device iphone --slice N --out DIR   photograph the app, one state at a time
     pair    --photos DIR --slice N --out DIR                board, photo and difference side by side
-    record  --state S --photo FILE --results FILE           keep a checker's verdict
+    record  --slice N --state S --photo FILE --results FILE keep a checker's verdict
             --checked-by WHO --built-by WHO --commit SHA
     gate    --slice N [--photos DIR]                        may this slice go out?
     check                                                   is the contract whole, and is every slice
@@ -29,6 +29,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import time
@@ -45,10 +46,16 @@ BUNDLES = {
     "watch": "uk.co.ollie.ironroad.watch",
 }
 KINDS = {"words", "layout", "look", "art", "behaviour", "motion"}
-BUILT = {"branch", "merged", "dark", "live", "done"}
+# Not "branch": that status reaches the main branch before the photos and verdicts do, and every other
+# branch would be refused until they arrived. `gate` guards the slice on its way in.
+BUILT = {"merged", "dark", "live", "done"}
+DROPPED = "out"
 LATER = "later"
-# Share of the picture that may differ from the accepted photo before somebody has to look again.
-CHANGED = 0.004
+VERDICTS = {"match", "agreed", "differs"}
+# How much of any one small square (40 points a side) may differ from the accepted photo before somebody
+# has to look again. Judged square by square, because a missing tick is nothing beside a whole screen.
+CHANGED = 0.05
+TILE = 40
 
 
 def sha(path: Path) -> str:
@@ -89,6 +96,11 @@ def shape_problems(home: Path) -> list[str]:
     return out
 
 
+def pin(home: Path, state: dict) -> str | None:
+    """The board's own file as pinned. It holds the motion and timing a still picture cannot show."""
+    return load(home)["canvas"]["boards"].get(f"{state['board']}.dc.html")
+
+
 def verdict_problem(home: Path, name: str, state: dict, built: set[str]) -> str | None:
     musts = due(state, built)
     if not musts:
@@ -97,12 +109,12 @@ def verdict_problem(home: Path, name: str, state: dict, built: set[str]) -> str 
     if not path.exists():
         return "nobody has compared it with its board"
     v = json.loads(path.read_text())
-    if v["board"] != state["picture"]:
+    if v["board"] != state["picture"] or v.get("source") != pin(home, state):
         return "the board changed after it was compared"
     photo = home / "built" / f"{name}.jpg"
     if not photo.exists() or sha(photo) != v["photo"]:
         return "the photo is not the one that was compared"
-    if v["checkedBy"].strip().lower() == v["builtBy"].strip().lower():
+    if same_person(v["checkedBy"], v["builtBy"]):
         return "the builder checked their own work"
     for mid, must in musts.items():
         result = v["results"].get(mid)
@@ -115,6 +127,11 @@ def verdict_problem(home: Path, name: str, state: dict, built: set[str]) -> str 
     return None
 
 
+def same_person(checked: str, built: str) -> bool:
+    checked, built = checked.strip().lower(), built.strip().lower()
+    return not checked or not built or checked == built
+
+
 def gate_problems(home: Path, built: set[str], photos: Path | None = None) -> list[str]:
     out = []
     for name, state in load(home)["states"].items():
@@ -124,9 +141,9 @@ def gate_problems(home: Path, built: set[str], photos: Path | None = None) -> li
             if not now.exists():
                 why = "no photo of it was taken this time"
             else:
-                share = difference(home / "built" / f"{name}.jpg", now)
-                if share > CHANGED:
-                    why = f"it has changed since it was accepted ({share:.1%} of the picture)"
+                worst, where = worst_square(home / "built" / f"{name}.jpg", now, state["device"])
+                if worst > CHANGED:
+                    why = f"it has changed since it was accepted (most at {where[0]}, {where[1]})"
         if why:
             out.append(f"{name} (slice {state['slice']}): {why}")
     return out
@@ -135,7 +152,9 @@ def gate_problems(home: Path, built: set[str], photos: Path | None = None) -> li
 def built_slices(home: Path, graph: Path) -> set[str]:
     status = {n["id"]: n["status"] for n in json.loads(graph.read_text())["nodes"]}
     slices = load(home)["slices"]
-    return {k for k, nodes in slices.items() if nodes and all(status.get(n) in BUILT for n in nodes)}
+    # A node Ollie has dropped is no reason to stop looking at the rest of its slice.
+    kept = {k: [status.get(n) for n in nodes if status.get(n) != DROPPED] for k, nodes in slices.items()}
+    return {k for k, statuses in kept.items() if statuses and all(s in BUILT for s in statuses)}
 
 
 def check_problems(home: Path, graph: Path) -> list[str]:
@@ -159,8 +178,8 @@ def live_problems(home: Path, listing: dict) -> list[str]:
     return out + [f"{b}: new on the canvas" for b in now if b not in pinned and b not in aside]
 
 
-def difference(a: Path, b: Path) -> float:
-    """The share of the picture whose colour moved by more than JPEG and text smoothing can explain."""
+def moved(a: Path, b: Path):
+    """White where the colour moved by more than JPEG and text smoothing can explain, at a third of the size."""
     from PIL import Image, ImageChops, ImageFilter
 
     one, two = Image.open(a).convert("RGB"), Image.open(b).convert("RGB")
@@ -168,15 +187,42 @@ def difference(a: Path, b: Path) -> float:
     one, two = (i.resize(size, Image.Resampling.BOX).filter(ImageFilter.BoxBlur(1)) for i in (one, two))
     bands = ImageChops.difference(one, two).split()
     most = ImageChops.lighter(ImageChops.lighter(bands[0], bands[1]), bands[2])
-    return sum(most.histogram()[28:]) / (size[0] * size[1])
+    return most.point(lambda v: 255 if v >= 28 else 0)
+
+
+def difference(a: Path, b: Path) -> float:
+    marks = moved(a, b)
+    return marks.histogram()[255] / (marks.width * marks.height)
+
+
+def worst_square(a: Path, b: Path, device: str) -> tuple[float, tuple[int, int]]:
+    """The most changed square and where it is, in pixels of the accepted photo."""
+    marks = moved(a, b)
+    if device == "watch":  # its clock is the real time, and simctl cannot set it
+        marks.paste(0, (marks.width // 2, 0, marks.width, marks.height // 8))
+    worst, where = 0.0, (0, 0)
+    # Overlapping by half, so a small control cannot hide by lying across four squares.
+    for y in range(0, max(1, marks.height - TILE // 2), TILE // 2):
+        for x in range(0, max(1, marks.width - TILE // 2), TILE // 2):
+            share = marks.crop((x, y, x + TILE, y + TILE)).histogram()[255] / TILE**2
+            if share > worst:
+                worst, where = share, (x * 3, y * 3)
+    return worst, where
+
+
+def same_shape(home: Path, name: str, photo: Path) -> None:
+    from PIL import Image
+
+    with Image.open(home / "boards" / f"{name}.jpg") as board, Image.open(photo) as real:
+        if abs(real.width / real.height - board.width / board.height) > 0.02:
+            raise SystemExit(f"{name}: the photo is {real.size}, a different shape from its board {board.size}")
 
 
 def pair(home: Path, name: str, photo: Path, out: Path) -> float:
     from PIL import Image, ImageChops
 
+    same_shape(home, name, photo)
     board, real = Image.open(home / "boards" / f"{name}.jpg").convert("RGB"), Image.open(photo).convert("RGB")
-    if abs(real.width / real.height - board.width / board.height) > 0.02:
-        raise SystemExit(f"{name}: the photo is {real.size}, a different shape from its board {board.size}")
     real = real.resize(board.size, Image.Resampling.LANCZOS)
     apart = ImageChops.difference(board, real).point(lambda v: min(255, v * 3))
     sheet = Image.new("RGB", (board.width * 3 + 80, board.height), (90, 90, 90))
@@ -193,38 +239,59 @@ def chosen(home: Path, built: set[str], device: str | None = None) -> list[str]:
 
 def capture(home: Path, udid: str, device: str, built: set[str], out: Path, wait: float) -> None:
     """The DEBUG app opens its own screen, never a copy of it, fed with the board's figures."""
+    # "booted" would photograph, and change the clock of, whichever simulator somebody else has running.
+    if not re.fullmatch(r"[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}", udid):
+        raise SystemExit(f"{udid}: give the simulator's own ID, from `xcrun simctl list devices`")
     out.mkdir(parents=True, exist_ok=True)
     states = load(home)["states"]
-    for name in chosen(home, built, device):
-        clock = states[name].get("clock", "18:04")
+    try:
+        for name in chosen(home, built, device):
+            clock = states[name].get("clock", "18:04")
+            if device != "watch":
+                subprocess.run(["xcrun", "simctl", "status_bar", udid, "override", "--time", clock], check=True)
+            command = ["xcrun", "simctl", "launch", "--terminate-running-process", udid, BUNDLES[device]]
+            subprocess.run([*command, "--ironroad-train-state", name], check=True, capture_output=True)
+            time.sleep(wait)
+            # simctl cannot write to the SSD, so the bytes come back through the pipe.
+            shot = subprocess.run(["xcrun", "simctl", "io", udid, "screenshot", "-"], check=True, capture_output=True)
+            (out / f"{name}.png").write_bytes(shot.stdout)
+            print(f"photographed {name}")
+    finally:
         if device != "watch":
-            subprocess.run(["xcrun", "simctl", "status_bar", udid, "override", "--time", clock], check=True)
-        command = ["xcrun", "simctl", "launch", "--terminate-running-process", udid, BUNDLES[device]]
-        subprocess.run([*command, "--ironroad-train-state", name], check=True, capture_output=True)
-        time.sleep(wait)
-        # simctl cannot write to the SSD, so the bytes come back through the pipe.
-        shot = subprocess.run(["xcrun", "simctl", "io", udid, "screenshot", "-"], check=True, capture_output=True)
-        (out / f"{name}.png").write_bytes(shot.stdout)
-        print(f"photographed {name}")
+            subprocess.run(["xcrun", "simctl", "status_bar", udid, "clear"], check=False)
 
 
-def record(home: Path, name: str, photo: Path, results: dict, checked: str, built: str, commit: str) -> None:
+def record(
+    home: Path, name: str, photo: Path, results: dict, checked: str, built_by: str, commit: str, built: set[str]
+) -> None:
     from PIL import Image
 
-    state = load(home)["states"][name]
-    asked = {m["id"]: m["text"] for m in state["must"]}
-    unknown = set(results) - set(asked)
-    if unknown:
-        raise SystemExit(f"{name}: no such must: {', '.join(sorted(unknown))}")
+    # Everything is looked at before anything is written, so a mistake cannot spoil a verdict already kept.
+    state = load(home)["states"].get(name)
+    if state is None:
+        raise SystemExit(f"{name}: no such screen in the contract")
+    if same_person(checked, built_by):
+        raise SystemExit("say who built it and who checked it: two different names")
+    if not re.fullmatch(r"[0-9a-f]{7,40}", commit):
+        raise SystemExit(f"{commit}: not a commit")
+    asked = {i: m["text"] for i, m in due(state, built).items()}
+    if set(results) - set(asked):
+        early = ", ".join(sorted(set(results) - set(asked)))
+        raise SystemExit(f"{name}: no such must, or not due yet, so it cannot be answered: {early}")
+    for mid, result in results.items():
+        if not isinstance(result, dict) or result.get("verdict") not in VERDICTS:
+            raise SystemExit(f'{name}: {mid} needs {{"verdict": "match", "agreed" or "differs", "note": "..."}}')
+    same_shape(home, name, photo)
     for folder in ("built", "verdicts"):
         (home / folder).mkdir(exist_ok=True)
     kept = home / "built" / f"{name}.jpg"
     Image.open(photo).convert("RGB").save(kept, quality=80, subsampling=0, optimize=True)
     verdict = {
         "board": state["picture"],
+        "source": pin(home, state),
         "photo": sha(kept),
         "commit": commit,
-        "builtBy": built,
+        "builtBy": built_by,
         "checkedBy": checked,
         "checkedOn": dt.date.today().isoformat(),
         "results": {k: {**v, "asked": asked[k]} for k, v in results.items()},
@@ -254,7 +321,7 @@ def main(argv: list[str]) -> int:
         if name != "gate":
             c.add_argument("--out", type=Path, required=True)
     r = sub.add_parser("record")
-    for flag in ("--state", "--checked-by", "--built-by", "--commit"):
+    for flag in ("--slice", "--state", "--checked-by", "--built-by", "--commit"):
         r.add_argument(flag, required=True)
     for flag in ("--photo", "--results"):
         r.add_argument(flag, type=Path, required=True)
@@ -274,7 +341,7 @@ def main(argv: list[str]) -> int:
     if a.do == "capture":
         capture(HOME, a.udid, a.device, built, a.out, a.wait)
     if a.do == "record":
-        record(HOME, a.state, a.photo, json.loads(a.results.read_text()), a.checked_by, a.built_by, a.commit)
+        record(HOME, a.state, a.photo, json.loads(a.results.read_text()), a.checked_by, a.built_by, a.commit, built)
     if a.do == "pair":
         a.out.mkdir(parents=True, exist_ok=True)
         for name in chosen(HOME, built):

@@ -54,9 +54,9 @@ class TrainContractTests(unittest.TestCase):
         nodes = [{"id": "log", "status": log}, {"id": "records", "status": records}]
         self.graph.write_text(json.dumps({"nodes": nodes}))
 
-    def accept(self, checked="checker", **verdicts):
+    def accept(self, checked="checker", built=("1",), commit="abc1234", **verdicts):
         results = {k: v if isinstance(v, dict) else {"verdict": v} for k, v in verdicts.items()}
-        tc.record(self.home, "Main", self.photos / "Main.png", results, checked, "builder", "abc")
+        tc.record(self.home, "Main", self.photos / "Main.png", results, checked, "builder", commit, set(built))
 
     def assertRefused(self, words, built=("1",), photos=None):
         found = tc.gate_problems(self.home, set(built), photos)
@@ -75,8 +75,13 @@ class TrainContractTests(unittest.TestCase):
         self.assertRefused("rows are brown")
 
     def test_a_builder_cannot_pass_their_own_work(self):
-        self.accept(checked="Builder ", tick="match")
-        self.assertRefused("checked their own work")
+        self.accept(tick="match")
+        for name in ("Builder ", " "):
+            with self.assertRaises(SystemExit):
+                self.accept(checked=name, tick="match")
+            path = self.home / "verdicts/Main.json"
+            path.write_text(json.dumps({**json.loads(path.read_text()), "checkedBy": name}))
+            self.assertRefused("checked their own work")
 
     def test_an_agreed_change_needs_ollies_words(self):
         self.accept(tick={"verdict": "agreed"})
@@ -96,6 +101,36 @@ class TrainContractTests(unittest.TestCase):
         self.save()
         self.assertRefused("the board changed")
 
+    def test_a_board_whose_motion_changed_is_asked_again(self):
+        self.accept(tick="match")
+        (self.home / "source/Main.dc.html").write_text("<x-dc> slower")
+        self.contract["canvas"]["boards"]["Main.dc.html"] = tc.sha(self.home / "source/Main.dc.html")
+        self.save()
+        self.assertRefused("the board changed")
+
+    def test_a_part_cannot_be_passed_before_it_is_due(self):
+        with self.assertRaisesRegex(SystemExit, "rosette"):
+            self.accept(tick="match", rosette="match")
+        self.accept(built=("1", "4"), tick="match", rosette="match")
+        self.assertEqual(tc.gate_problems(self.home, {"1", "4"}), [])
+
+    def test_a_bad_record_leaves_the_kept_one_alone(self):
+        self.accept(tick="match")
+        kept = [(self.home / f).read_bytes() for f in ("built/Main.jpg", "verdicts/Main.json")]
+        Image.new("RGB", (874, 402)).save(self.photos / "wide.png")
+        args = (self.home, "Main")
+        good, photo = {"tick": {"verdict": "match"}}, self.photos / "Main.png"
+        self.draw(photo, (0, 0, 90, 90))
+        for bad in (
+            (photo, {"tick": "match"}, "checker", "builder", "abc1234"),
+            (photo, {"tick": {"note": "fine"}}, "checker", "builder", "abc1234"),
+            (photo, good, "checker", "builder", "nonsense"),
+            (self.photos / "wide.png", good, "checker", "builder", "abc1234"),
+        ):
+            with self.assertRaises(SystemExit):
+                tc.record(*args, *bad, {"1"})
+        self.assertEqual(kept, [(self.home / f).read_bytes() for f in ("built/Main.jpg", "verdicts/Main.json")])
+
     def test_a_reworded_must_is_asked_again(self):
         self.accept(tick="match")
         self.contract["states"]["Main"]["must"][0]["text"] = "Logged rows are green with a drawn tick"
@@ -114,14 +149,51 @@ class TrainContractTests(unittest.TestCase):
         (self.photos / "Main.png").unlink()
         self.assertRefused("no photo", photos=self.photos)
 
+    def test_one_small_control_gone_from_a_full_size_screen_is_caught(self):
+        big = (1206, 2622)
+        for path in (self.home / "boards/Main.jpg", self.photos / "Main.png"):
+            Image.open(path).resize(big).save(path)
+        self.contract["states"]["Main"]["picture"] = tc.sha(self.home / "boards/Main.jpg")
+        self.save()
+        self.accept(tick="match")
+        self.assertEqual(tc.gate_problems(self.home, {"1"}, self.photos), [])
+        picture = Image.open(self.photos / "Main.png")
+        ImageDraw.Draw(picture).rectangle((555, 1555, 644, 1644), fill=(255, 233, 63))  # 30 points square
+        picture.save(self.photos / "Main.png")
+        self.assertRefused("has changed since it was accepted", photos=self.photos)
+
+    def test_the_watchs_own_clock_is_not_a_change(self):
+        a, b = self.photos / "a.png", self.photos / "b.png"
+        Image.new("RGB", (416, 496)).save(a)
+        picture = Image.new("RGB", (416, 496))
+        ImageDraw.Draw(picture).rectangle((320, 12, 395, 40), fill=(255, 255, 255))
+        picture.save(b)
+        self.assertEqual(tc.worst_square(a, b, "watch")[0], 0)
+        self.assertGreater(tc.worst_square(a, b, "iphone")[0], tc.CHANGED)
+
     def test_check_refuses_a_slice_called_built_without_a_verdict(self):
         self.assertEqual(tc.check_problems(self.home, self.graph), [])
+        # A part waiting to merge must not stop everybody else's tests.
         self.roadmap("branch", "designed")
+        self.assertEqual(tc.check_problems(self.home, self.graph), [])
+        self.roadmap("merged", "designed")
         self.assertIn("nobody has compared it", " ".join(tc.check_problems(self.home, self.graph)))
         self.accept(tick="match")
         self.assertEqual(tc.check_problems(self.home, self.graph), [])
-        self.roadmap("live", "branch")
+        self.roadmap("live", "merged")
         self.assertIn("rosette", " ".join(tc.check_problems(self.home, self.graph)))
+
+    def test_a_dropped_node_does_not_hide_the_rest_of_its_slice(self):
+        self.contract["slices"]["1"].append("records")
+        self.save()
+        self.roadmap("live", "active")
+        self.assertEqual(tc.check_problems(self.home, self.graph), [])
+        self.roadmap("live", "out")
+        self.assertIn("nobody has compared it", " ".join(tc.check_problems(self.home, self.graph)))
+
+    def test_only_a_named_simulator_is_photographed(self):
+        with self.assertRaises(SystemExit):
+            tc.capture(self.home, "booted", "iphone", {"1"}, self.photos, 0)
 
     def test_check_refuses_a_picture_or_board_that_was_swapped(self):
         self.draw(self.home / "boards/Main.jpg", (0, 0, 9, 9))

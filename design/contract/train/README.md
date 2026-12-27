@@ -36,7 +36,7 @@ then it is `agreed`, with Ollie's words beside it. Nobody else can agree a chang
 T=tools/design/train_contract.py
 python3 $T capture --udid <simulator> --device iphone --slice 1 --out <photos>
 python3 $T pair    --photos <photos> --slice 1 --out <pairs>      # board, photo, difference
-python3 $T record  --state Main --photo <photos>/Main.png --results main.json --checked-by <agent> --built-by <agent> --commit <sha>
+python3 $T record  --slice 1 --state Main --photo <photos>/Main.png --results main.json --checked-by <agent> --built-by <agent> --commit <sha>
 python3 $T gate    --slice 1 --photos <photos>
 ```
 
@@ -45,6 +45,12 @@ The devices are `iphone` (17 Pro), `ipad` (11-inch, on its side), `ipad-upright`
 `gate --slice N` covers the screens of slice N and of every slice the roadmap already calls built, on every device. A screen that has moved since it was accepted needs a new
 verdict, so a later slice cannot spoil an earlier one unnoticed. `scripts/test.sh` runs `check`, which refuses a slice the roadmap
 calls built when any of its screens has no passing verdict.
+
+`gate` with `--photos` looks square by square, so a missing tick is noticed. That only works if a `--ironroad-train-state` screen is
+still: its clocks stand at the board's figures and anything moving is held at the board's moment. Motion is judged in the running app.
+`capture` takes a simulator's own ID and puts its status bar back. A line can only be answered once its slice is due.
+
+The last pull request of a slice carries its verdicts and runs the gate; the earlier ones ship switched off.
 
 ## When the design changes
 
