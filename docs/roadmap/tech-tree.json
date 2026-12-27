@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v45, TestFlight build 3615",
-      "commit": "dd3f5f017 / e4f72091d",
+      "label": "Server v46, TestFlight build 3617",
+      "commit": "1ebe76be5 / 13dcb2124",
       "date": "2026-12-27"
     }
   },
@@ -12849,7 +12849,7 @@
       "id": "sh-fading-home",
       "area": "shell",
       "title": "Home shows what is fading",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Home names the fading skills and the workout that holds each one.",
       "depends": [
