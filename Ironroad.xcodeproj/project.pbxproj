@@ -428,6 +428,7 @@
 		6C728945933EAA2835B4D689 /* PhoneLampRitualFailure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 875228491CD2BFDEF1193A8B /* PhoneLampRitualFailure.swift */; };
 		6C8491E7A5569C4D1552B63D /* CelebrationFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA842DF1BBF7919E94BAA0E1 /* CelebrationFeedback.swift */; };
 		6CAACBBD2E08CF0486ED9951 /* PadResultProof.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B87ABA0E0DE87F616728CD1 /* PadResultProof.swift */; };
+		6CD5BA136AC811885B4D41D4 /* PhoneSkillFadingPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AA42530140FF2CCF8A6359D /* PhoneSkillFadingPanel.swift */; };
 		6D11F931C656DEDE62BAFDCC /* WorkoutResultLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9EDBC159A24265F3FFCD1E1 /* WorkoutResultLayout.swift */; };
 		6D524C3827A48D317FBEB9D9 /* NotificationInstallation.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCB67062E79C27D346928607 /* NotificationInstallation.swift */; };
 		6D752B65DB5C8C2E099AC068 /* LevelUpNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09A4E73E19F0223C8667C065 /* LevelUpNotice.swift */; };
@@ -692,6 +693,7 @@
 		B36FC63F0B0A643BC0298290 /* SkillsAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6199965D811C39424C70D151 /* SkillsAPIClient.swift */; };
 		B3B25E31E5183E6A890C44E3 /* WatchWorkoutStyleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85BD43D778CD550A7135C5A0 /* WatchWorkoutStyleTests.swift */; };
 		B3FF735DF78737A8261EFC5C /* WorldMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DB8153BF813B6144C4B3817 /* WorldMapView.swift */; };
+		B434A205F78E9092413F9310 /* HomeFadingPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CACDA4E8CE2F6688B687D478 /* HomeFadingPanel.swift */; };
 		B4E19E8E61FBB123751B1BC3 /* PhoneBonusWeekendRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38748F52837552BAEBDFE99E /* PhoneBonusWeekendRouter.swift */; };
 		B4F1BCCBF05E2AE16A297626 /* WatchEquipmentReadModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 894D344AAF0D89BB02BF2EF2 /* WatchEquipmentReadModel.swift */; };
 		B529710817172DB9F96A303B /* VisitorEncounterLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB330D962B1781D6D6728135 /* VisitorEncounterLayout.swift */; };
@@ -1295,6 +1297,7 @@
 		48FB1A49A6983E54C8C9A026 /* SettingsCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsCopy.swift; sourceTree = "<group>"; };
 		498CE90EDAEE1395FBCFFC0F /* IronroadLampRitualCaptureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadLampRitualCaptureTests.swift; sourceTree = "<group>"; };
 		49A9726A0C5404AC1DC97521 /* RecoveryEnergyRefreshOrchestration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryEnergyRefreshOrchestration.swift; sourceTree = "<group>"; };
+		4AA42530140FF2CCF8A6359D /* PhoneSkillFadingPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSkillFadingPanel.swift; sourceTree = "<group>"; };
 		4AADD6EB6B57FAB651437DAB /* InventoryArrangement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryArrangement.swift; sourceTree = "<group>"; };
 		4ACC6389C2C2403459DABB91 /* LogPlace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogPlace.swift; sourceTree = "<group>"; };
 		4ADC25B46CF8472B4AF78D0A /* PhoneClueScrollViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneClueScrollViews.swift; sourceTree = "<group>"; };
@@ -1645,6 +1648,7 @@
 		C846EF6E3A3BA44240D833AB /* IronroadUISmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadUISmokeTests.swift; sourceTree = "<group>"; };
 		C86B5F27627899BC5CF967BD /* DiaryCelebrationLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiaryCelebrationLayout.swift; sourceTree = "<group>"; };
 		CACAACD192BC913A3C516245 /* XPForecastSessionScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XPForecastSessionScreen.swift; sourceTree = "<group>"; };
+		CACDA4E8CE2F6688B687D478 /* HomeFadingPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeFadingPanel.swift; sourceTree = "<group>"; };
 		CB15FB1BEB66B768C3AE0568 /* IronroadPhoneFeedbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadPhoneFeedbackTests.swift; sourceTree = "<group>"; };
 		CB330D962B1781D6D6728135 /* VisitorEncounterLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisitorEncounterLayout.swift; sourceTree = "<group>"; };
 		CB505BA2D85C5DB477029B92 /* WatchOutingReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchOutingReaderTests.swift; sourceTree = "<group>"; };
@@ -2561,6 +2565,7 @@
 				3F9885E5F5F7AC5B91F2AF9F /* HealthKitMindfulClient.swift */,
 				66110B09A9912BF7497A51FE /* HealthKitSleepClient.swift */,
 				C6724608C589D6F4C86AEAC4 /* HealthKitWorkoutClient.swift */,
+				CACDA4E8CE2F6688B687D478 /* HomeFadingPanel.swift */,
 				D911C7D126A521B31B3FD46C /* Info.plist */,
 				7B7B9FDD716E2D80142AAE7A /* InventoryBag.swift */,
 				1B01102C286CE6EA55EEBA05 /* Ironroad.entitlements */,
@@ -2647,6 +2652,7 @@
 				646A4BE21A21F4C28B49C9B9 /* PhoneSealedRewardPanel.swift */,
 				6CB35D02E6D6C08549546B77 /* PhoneSealedRewardView.swift */,
 				382CEB480D243F706A54B4F6 /* PhoneSkillDetailScreen.swift */,
+				4AA42530140FF2CCF8A6359D /* PhoneSkillFadingPanel.swift */,
 				0974388DAF096D064A10DE65 /* PhoneSkillGridScreen.swift */,
 				9821739C20E4013FBB1F81DC /* PhoneSkillLiftsSection.swift */,
 				E8653E6E9311476226447D0F /* PhoneSkillsWidgetPublisher.swift */,
@@ -3946,6 +3952,7 @@
 				40FC7694EDBB8A321D0421A9 /* HealthKitWorkoutClient.swift in Sources */,
 				69D211632606F5CC6D823DDA /* HealthSourceNote.swift in Sources */,
 				E253B41291B382C46BD07E58 /* HealthWorkoutMapping.swift in Sources */,
+				B434A205F78E9092413F9310 /* HomeFadingPanel.swift in Sources */,
 				8E308AE21B115EDA1854C83B /* HomePlace.swift in Sources */,
 				4F47F57E848EB7EB3913557C /* HomeRoutes.swift in Sources */,
 				0240DADAB6693BBD214D973B /* InventoryArrangement.swift in Sources */,
@@ -4151,6 +4158,7 @@
 				8C6422FBB70C2B24706D553B /* PhoneSignInReview.swift in Sources */,
 				2CF3F5425E3A06C2FB704486 /* PhoneSignInSections.swift in Sources */,
 				78C32326509FC29331F2EADB /* PhoneSkillDetailScreen.swift in Sources */,
+				6CD5BA136AC811885B4D41D4 /* PhoneSkillFadingPanel.swift in Sources */,
 				5D5EA441351192C736285A9C /* PhoneSkillGridScreen.swift in Sources */,
 				1CA5AB771A39CC45AB9F30F2 /* PhoneSkillLiftsSection.swift in Sources */,
 				AD69F32F60C20750A0444BC9 /* PhoneSkillTrainingHistory.swift in Sources */,

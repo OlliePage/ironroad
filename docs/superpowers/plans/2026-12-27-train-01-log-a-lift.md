@@ -326,7 +326,7 @@ typealias Scoring = XPForecastScoringContextPayload                             
 enum TrainPart: String, CaseIterable { case lift, run, watch, lockScreen, watchRun, machines }
 struct TrainParts { init(_ on: Set<TrainPart>); subscript(part: TrainPart) -> Bool { get } }   // six Bools; a missing one is false
 struct TrainPlayerFigures { schemaVersion: Int; scoringVersion: Int; instant: Date; bodyMassKilograms: Double?; energyMultiplier: Double
-    trainingMultiplier: Double?; comebackMultiplier: Double?; drinkMultiplier: Double?; totalsBefore: [Scoring.Totals] }
+    trainingMultiplier: Double?; comebackMultiplier: Double?; drinkMultiplier: Double?; flexibilityMinutesEarlierToday: Double; totalsBefore: [Scoring.Totals] }
 struct TrainRecordMarks { }                                                      // slice 4 adds optional fields
 struct TrainExerciseFigures {
     struct Activity { type: ActivityType; countsDistance: Bool }                 // how a run, row or ride is paid; nil for a lift

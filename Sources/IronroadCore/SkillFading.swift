@@ -16,16 +16,21 @@ public struct SkillFading: Codable, Equatable, Sendable {
     public let levelsLost: Int
     /// When it next loses a level. Nil at its floor, and while fading is paused.
     public let dropsAt: Date?
+    /// The levels after that one, in order, down to its floor. Nil from an older server.
+    public var laterDropsAt: [Date]?
+    /// Every level still to go, soonest first.
+    public var drops: [Date] { (dropsAt.map { [$0] } ?? []) + (laterDropsAt ?? []) }
 
     public var wear: Wear { Wear(levelsLost: levelsLost) }
 
     /// A skill fades once its wait is over, as long as it can still fall or has
     /// fallen already. One that has reached its floor stays rusty, because
     /// training is still what brings it back.
-    public init?(level: Int, peakLevel: Int?, decayStartsAt: Date?, dropsAt: Date?, now: Date) {
+    public init?(level: Int, peakLevel: Int?, decayStartsAt: Date?, dropsAt: Date?, laterDropsAt: [Date]? = nil, now: Date) {
         guard let decayStartsAt, decayStartsAt <= now else { return nil }
         levelsLost = max(0, (peakLevel ?? level) - level)
         self.dropsAt = dropsAt
+        self.laterDropsAt = laterDropsAt
         guard levelsLost > 0 || dropsAt != nil else { return nil }
     }
 
@@ -40,6 +45,29 @@ public struct SkillFading: Codable, Equatable, Sendable {
 extension SkillPayload {
     public func fading(at now: Date) -> SkillFading? {
         SkillFading(level: level, peakLevel: peakLevelIsKnown ? peakLevel : nil, decayStartsAt: decayStartsAt,
-                    dropsAt: dropsAt, now: now)
+                    dropsAt: dropsAt, laterDropsAt: laterDropsAt, now: now)
+    }
+}
+
+/// How a day of fading is said in a sentence.
+public enum FadingDay {
+    /// "today", "tomorrow", "Tuesday" within the week, and "9 Jan" after it.
+    public static func name(of date: Date, now: Date, calendar: Calendar = .current) -> String {
+        let days = days(from: now, to: date, calendar)
+        if days <= 0 { return "today" }
+        if days == 1 { return "tomorrow" }
+        var style = Date.FormatStyle(locale: Locale(identifier: "en_GB"), calendar: calendar, timeZone: calendar.timeZone)
+        style = days < 7 ? style.weekday(.wide) : style.day().month(.abbreviated)
+        return date.formatted(style)
+    }
+
+    /// "today", "tomorrow", or "in 5 days".
+    public static func wait(until date: Date, now: Date, calendar: Calendar = .current) -> String {
+        let days = days(from: now, to: date, calendar)
+        return days < 2 ? name(of: date, now: now, calendar: calendar) : "in \(days) days"
+    }
+
+    private static func days(from now: Date, to date: Date, _ calendar: Calendar) -> Int {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
     }
 }

@@ -39,7 +39,8 @@ extension XPForecastService {
         return (TrainPlayerFigures(
             schemaVersion: 1, scoringVersion: context.version.id, instant: instant, bodyMassKilograms: context.bodyMass,
             energyMultiplier: context.energyMultiplier, trainingMultiplier: weekend == nil ? nil : BonusWeekend.multiplier,
-            comebackMultiplier: comeback, drinkMultiplier: drink, totalsBefore: scoring.totalsBefore), scoring)
+            comebackMultiplier: comeback, drinkMultiplier: drink,
+            flexibilityMinutesEarlierToday: context.flexibilityMinutesEarlierToday, totalsBefore: scoring.totalsBefore), scoring)
     }
 
     /// The levels a routine would bring if it were done now with `overrides`.

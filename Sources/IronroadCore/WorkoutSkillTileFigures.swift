@@ -46,3 +46,14 @@ extension WorkoutSummaryPayload {
         totalXP + WorkoutSkillTileFigure.bonusXP(attributions: attributions, bonus: bonusAttributions)
     }
 }
+
+extension WorkoutDetailPayload {
+    /// The same total from the workout's own page, where the runs, rows and
+    /// rides inside it are still receipts of their own: the sum of its tiles.
+    public var totalXPIncludingMuscleMemory: Double {
+        WorkoutSkillTileFigure.figures(
+            attributions: ActivityReceiptMerging.mergedAttributions(attributions, activities: activities),
+            bonus: bonusAttributions
+        ).reduce(0) { $0 + $1.attribution.xp }
+    }
+}

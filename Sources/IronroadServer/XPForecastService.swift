@@ -25,14 +25,18 @@ public struct XPForecastInputs: Sendable {
     public let paidComebackGaps: [Comeback.PaidGap]
     /// A shake or potion already drunk that no workout has used yet, while mixing is on.
     public let waitingDrink: WorkoutDrinkPayload?
+    /// Minutes of yoga and Pilates already paid on this London day.
+    public let flexibilityMinutesEarlierToday: Double
 
     public init(stream: [ProjectionEntry], rawDecayPauses: [SkillDecay.PauseInterval],
                 decaySpeeds: [SkillDecay.SpeedChange] = [], kineticsWallet: KineticsWallet,
                 bodyMassKilograms: Double?, equippedItemIDs: [EquipmentItemID], wornItems: [WornSlot: ItemID] = [:],
                 titlesByEntryID: [String: String],
                 kineticsForgedByEntryID: [String: Int64] = [:], comebackGapStartedAt: Date? = nil,
-                paidComebackGaps: [Comeback.PaidGap] = [], waitingDrink: WorkoutDrinkPayload? = nil) {
+                paidComebackGaps: [Comeback.PaidGap] = [], waitingDrink: WorkoutDrinkPayload? = nil,
+                flexibilityMinutesEarlierToday: Double) {
         self.waitingDrink = waitingDrink
+        self.flexibilityMinutesEarlierToday = flexibilityMinutesEarlierToday
         self.kineticsForgedByEntryID = kineticsForgedByEntryID
         self.comebackGapStartedAt = comebackGapStartedAt
         self.paidComebackGaps = paidComebackGaps
@@ -451,7 +455,7 @@ public struct XPForecastService: Sendable {
     public func pastSessions(plannedAt: Date?, weekStart: Date?, weekEnd: Date?, timeZone: String,
                              energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> XPForecastPastSessionListPayload {
         let asOf = now()
-        let sessions = XPForecastPastSession.latestOfEach(try await recentPastSessions(at: asOf, for: user))
+        let sessions = try await latestPastSessions(for: user)
         var estimates: [String: XPForecastRoutineEstimatePayload] = [:]
         if let plannedAt, plannedAt >= asOf {
             let calendar = XPForecastCalendar(timeZone: try Self.zone(timeZone))
@@ -485,6 +489,10 @@ public struct XPForecastService: Sendable {
                 exerciseCount: exerciseCount, activeSeconds: activity.flatMap { $0.activeSeconds ?? $0.elapsedSeconds },
                 distanceMetres: activity?.distanceMetres, estimate: estimates[past.id])
         }, days: Self.pastSessionDays)
+    }
+
+    func latestPastSessions(for user: UserID) async throws -> [XPForecastPastSession] {
+        XPForecastPastSession.latestOfEach(try await recentPastSessions(at: now(), for: user))
     }
 
     private func recentPastSessions(at asOf: Date, for user: UserID) async throws -> [XPForecastPastSession] {
@@ -702,6 +710,7 @@ public struct XPForecastService: Sendable {
         let titles: [String: String]
         let kineticsForged: [String: Int64]
         let bodyMass: Double?
+        let flexibilityMinutesEarlierToday: Double
         let bonusWeekend: BonusWeekend?
         let energyMultiplier: Double
         let energyAssumption: XPForecast.Assumption
@@ -787,6 +796,7 @@ public struct XPForecastService: Sendable {
             state: state, standings: folded.standings, credits: folded.credits, titles: inputs.titlesByEntryID,
             kineticsForged: inputs.kineticsForgedByEntryID,
             bodyMass: inputs.bodyMassKilograms ?? (user == .owner ? configuredBodyMassKilograms : nil),
+            flexibilityMinutesEarlierToday: inputs.flexibilityMinutesEarlierToday,
             bonusWeekend: try await bonusWeekends?.live(at: asOf),
             energyMultiplier: multiplier, energyAssumption: energy == nil ? .energyUnknown : .energyAtTodaysTier,
             boosts: inputs.equippedItemIDs.sorted { $0.rawValue < $1.rawValue }.flatMap { EquipmentCatalog.item($0).xpBoosts },
@@ -868,7 +878,7 @@ public struct XPForecastService: Sendable {
         }
     }
 
-    private func templatesFor(_ routines: [HevyRoutine], for user: UserID) async throws -> [String: HevyExerciseTemplate] {
+    func templatesFor(_ routines: [HevyRoutine], for user: UserID) async throws -> [String: HevyExerciseTemplate] {
         let ids = Set(routines.flatMap { ($0.exercises ?? []).compactMap(\.exerciseTemplateID) })
         guard !ids.isEmpty else { return [:] }
         return try await templates.templates(forIDs: ids.sorted(), for: user)

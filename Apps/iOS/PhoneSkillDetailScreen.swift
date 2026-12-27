@@ -62,7 +62,7 @@ struct PhoneSkillDetailScreen: View {
                 VStack(spacing: 12) {
                     hero
                     TimelineView(.periodic(from: .now, by: 60)) { context in
-                        PhoneSkillStandingRow(snapshot: snapshot,
+                        PhoneSkillStanding(snapshot: snapshot, ledger: ledgerModel.payload,
                             isPaused: decayPause.presentation(at: context.date).isClosed, now: context.date)
                     }
                     PhoneSkillTrainingHistory(weeklyXP: ledgerModel.payload?.weeklyXP, chosenWeek: chosenWeek)
