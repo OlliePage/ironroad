@@ -32,6 +32,17 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
 
     func application(
         _ application: UIApplication,
+        configurationForConnecting session: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
+        // SwiftUI still owns the window; this only settles its size and buttons.
+        if session.role == .windowApplication { configuration.delegateClass = IronroadSceneDelegate.self }
+        return configuration
+    }
+
+    func application(
+        _ application: UIApplication,
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
         #if DEBUG

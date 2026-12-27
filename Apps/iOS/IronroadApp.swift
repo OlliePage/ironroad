@@ -15,6 +15,7 @@ struct IronroadApp: App {
     @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var notifications: PhoneNotificationCoordinator
     @StateObject private var lampSpends: PhoneLampSpendBook
+    @State private var keyboard = ShellKeyboard()
     private let runsLiveRefreshes: Bool
     #if DEBUG
     @State private var activityReceiptFixture = PhoneActivityReceiptDemoFixture()
@@ -348,6 +349,7 @@ struct IronroadApp: App {
                 rootScreen
             #endif
         }
+        .commands { ShellCommands(keyboard: keyboard) }
     }
 
     private var rootScreen: some View {
@@ -355,6 +357,7 @@ struct IronroadApp: App {
             notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: runsLiveRefreshes,
             cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
             pauseStore: pauseReviewStore)
+            .environment(keyboard)
             .environmentObject(settings)
             .preferredColorScheme(.dark)
             #if DEBUG

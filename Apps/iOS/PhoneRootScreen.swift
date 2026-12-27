@@ -70,6 +70,9 @@ struct PhoneRootScreen: View {
     private let runsLiveRefreshes: Bool
     private let runsPauseRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
+    /// Missing from the review fixtures, which take no keyboard.
+    @Environment(ShellKeyboard.self) private var keyboard: ShellKeyboard?
+    @State private var firstRunHidesGame = false
 
     @State private var shell: ShellOverlayPresentation
     // Remains true throughout the panel's closing animation, not just while
@@ -449,6 +452,7 @@ struct PhoneRootScreen: View {
                         Button { fitnessGuideSource = nil } label: { Color.clear.contentShape(Rectangle()) }
                             .buttonStyle(.plain).frame(width: well.width, height: well.height)
                             .position(x: well.midX, y: well.midY)
+                            .keyboardShortcut(.cancelAction)
                             .accessibilityIdentifier("phone.fitness.dismiss")
                         let anchor = fitnessAnchors[source] ?? CGRect(x: 0, y: well.minY + 60, width: 0, height: 0)
                         let guideFrame = FloatingResourcePosition.guideFrame(
@@ -779,7 +783,15 @@ struct PhoneRootScreen: View {
         .environment(place)
         .environment(\.openConnection, { openConnection() })
         .onChange(of: settings.configurationVersion) { place.clear() }
-        .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices))
+        .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices, hidesGame: $firstRunHidesGame))
+        .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
+        .onChange(of: keyboard?.request) { _, request in
+            switch request?.action {
+            case .open(let tab): openDestination(tab)
+            case .refresh: refreshNow()
+            case nil: break
+            }
+        }
         // Pause restoration owns its own task: slow energy, Health or bag
         // requests must never delay protection status on launch/foreground.
         .task(id: "\(settings.configurationVersion)-\(scenePhase)") {
@@ -868,30 +880,7 @@ struct PhoneRootScreen: View {
                 Task { await xpForecast.refreshShown() }
             }
             sceneRefreshTask?.cancel()
-            if runsLiveRefreshes, phase == .active {
-                sceneRefreshTask = Task {
-                    async let energy: Void = energyStore.refresh()
-                    async let equipment: Void = equipmentModel.refresh()
-                    async let cardio: Void = cardioStore.refresh()
-                    async let prayer: Void = prayerStore.refresh()
-                    async let bodyMassHealth: Void = bodyMassHealthSync.refresh()
-                    async let notifications: Void = notifications
-                        .refreshAuthorizationAndRegistration()
-                    _ = await (energy, equipment, cardio, prayer, bodyMassHealth, notifications)
-                    await randomEvents.refresh()
-                    await bagStore.refresh()
-                    await petStore.refresh()
-                    await itemLogStore.refresh()
-                    await clueScrolls.refresh()
-                    // The primary moment (DESIGN.md §2): "the scene becomes
-                    // active" is one of the celebration's own safe-moment
-                    // triggers, so the diary book must be refreshed here too
-                    // (coordinator review 28 Sep, blocker 3), not only when
-                    // the player opens Challenges.
-                    await diaries.refresh()
-                    if Self.previewsWorld { await journey.refresh() }
-                }
-            }
+            if phase == .active { refreshScene() }
         }
         // In the background it waits: coming back reads the new day anyway.
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
@@ -1084,6 +1073,52 @@ struct PhoneRootScreen: View {
     private var workoutProgressRevision: Int {
         outcomeInbox.canonicalRevision &+ energyStore.xpFinalizationRevision &+ bodyMass.mutationRevision
             &+ cardioStore.awardRevision &+ prayerStore.awardRevision
+    }
+
+    /// Everything the game reads again when it comes to the front.
+    private func refreshScene() {
+        sceneRefreshTask?.cancel()
+        guard runsLiveRefreshes else { return }
+        sceneRefreshTask = Task {
+            async let energy: Void = energyStore.refresh()
+            async let equipment: Void = equipmentModel.refresh()
+            async let cardio: Void = cardioStore.refresh()
+            async let prayer: Void = prayerStore.refresh()
+            async let bodyMassHealth: Void = bodyMassHealthSync.refresh()
+            async let notifications: Void = notifications
+                .refreshAuthorizationAndRegistration()
+            _ = await (energy, equipment, cardio, prayer, bodyMassHealth, notifications)
+            await randomEvents.refresh()
+            await bagStore.refresh()
+            await petStore.refresh()
+            await itemLogStore.refresh()
+            await clueScrolls.refresh()
+            // The primary moment (DESIGN.md §2): "the scene becomes
+            // active" is one of the celebration's own safe-moment
+            // triggers, so the diary book must be refreshed here too
+            // (coordinator review 28 Sep, blocker 3), not only when
+            // the player opens Challenges.
+            await diaries.refresh()
+            if Self.previewsWorld { await journey.refresh() }
+        }
+    }
+
+    /// Command-R: as if the player had pulled every page down.
+    private func refreshNow() {
+        refreshScene()
+        guard runsLiveRefreshes else { return }
+        Task {
+            await workoutCoordinator.refresh()
+            await xpForecast.refreshShown()
+        }
+    }
+
+    /// The tabs a keyboard may open now.
+    private var keyboardTabs: Set<ShellDestination> {
+        guard !firstRunHidesGame, !fight.isInFight, outcomeInbox.presentedDetail == nil,
+              !presentsRandomEvent, !diaryCelebration.isPresenting else { return [] }
+        let tabs = Set(ShellDestination.railGroups(inFight: false).joined())
+        return Self.previewsWorld ? tabs : tabs.subtracting([.map])
     }
 
     private var outcomeSyncMessage: String? {
