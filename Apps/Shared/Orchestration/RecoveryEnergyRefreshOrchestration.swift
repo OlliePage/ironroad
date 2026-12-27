@@ -307,6 +307,10 @@ public struct RecoveryEnergyRefreshOrchestration: Sendable {
     /// this window after a standard night is that same night.
     public static let sameNightWindow: TimeInterval = 12 * 60 * 60
 
+    public static func nightIsMissing(at morning: Date, realNightEnds: [Date], since: Date, now: Date) -> Bool {
+        false
+    }
+
     /// Measured sleep counts only for nights ending after this: the newest
     /// standard night plus `sameNightWindow`, or no limit when none was ever
     /// credited. Standard nights stay in the ledger, so the ledger is the
