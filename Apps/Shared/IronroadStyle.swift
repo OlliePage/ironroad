@@ -27,6 +27,8 @@ enum IronroadStyle {
     static let levelUp = Color(hex: 0xF2C94C)
     static let decay = Color(hex: 0xD8433B)
     static let decayText = Color(hex: 0xFF6B5B)
+    /// A level that has fallen below the skill's best.
+    static let fadedLevel = Color(hex: 0xFF9A85)
     static let darkLabel = Color(hex: 0x241F16)
 
     // The fight's three card tints and its two resource colours. Guard and

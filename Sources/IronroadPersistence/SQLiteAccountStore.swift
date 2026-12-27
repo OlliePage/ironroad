@@ -44,6 +44,11 @@ public struct SQLiteAccountStore: Sendable {
                 INSERT INTO account (user_id, local_tag, joined_at) VALUES (?, ?, ?)
                 ON CONFLICT(user_id) DO UPDATE SET local_tag = excluded.local_tag WHERE apple_subject IS NULL AND apple_linked_at IS NULL
                 """, arguments: [UserID.owner.rawValue, tag, date.timeIntervalSince1970])
+            // A new server's owner has no speed yet. One with a history was
+            // given theirs by the migration.
+            if try decaySpeeds(in: db, for: .owner).isEmpty {
+                try insertDecaySpeed(.initial, startingAt: date, in: db, for: .owner)
+            }
         }
     }
 

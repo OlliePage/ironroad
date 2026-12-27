@@ -86,6 +86,13 @@ public protocol DecayPauseStore: Sendable {
     func end(at now: Date, for user: UserID) async throws -> DecayPauseStatePayload
 }
 
+/// How fast a player's skills fade. `choose` starts a new speed now; choosing
+/// the one already in force changes nothing.
+public protocol DecaySpeedStore: Sendable {
+    func current(at now: Date, for user: UserID) async throws -> DecaySpeedPayload
+    func choose(_ speed: SkillDecay.Speed, at now: Date, for user: UserID) async throws -> DecaySpeedPayload
+}
+
 public enum DecayPauseError: Error, Equatable, Sendable {
     case allowanceExhausted
 }

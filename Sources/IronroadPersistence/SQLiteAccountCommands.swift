@@ -68,6 +68,7 @@ public struct SQLiteAccountCommands: Sendable {
                 INSERT INTO account (user_id, local_tag, label, apple_subject, apple_linked_at, joined_at) VALUES (?, ?, ?, ?, ?, ?)
                 """, arguments: [user.rawValue, tag, label, subject, now, now])
             try provisionDefaultNotificationPreferences(for: user, at: date, in: db)
+            try insertDecaySpeed(.initial, startingAt: date, in: db, for: user)
             return "\(label) has been let in, with the id \(user). They can tap Sign in with Apple again now."
         }
     }
