@@ -161,6 +161,24 @@ struct PhoneResultsOnTwoDevicesTests {
         #expect(await api.outcomeRequestCount() == 1)
     }
 
+    @Test func clearingAllThenUndoingLeavesAResultNewWithItsForge() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let result = try result()
+        let (inbox, api) = try await device([result], archive: directory)
+        inbox.clearNotifications()
+        await inbox.refresh()
+        #expect(await api.markedEventIDs() == [result.id])
+        await api.setOutcome(phoneOutcomeCopy(result, seenAt: opened))
+        inbox.undoClearNotifications()
+        let relaunched = PhoneOutcomeInbox(clientProvider: { api }, notificationArchive: .init(directory: directory))
+        for device in [inbox, relaunched] {
+            await device.refresh()
+            #expect(device.unreadNotificationCount == 1 && device.pendingForgeIDs == [result.id])
+        }
+        #expect(await api.outcomeRequestCount() == 0)
+    }
+
     @Test func aBannerMadeInTheBackgroundIsNotSeen() async throws {
         let result = try result()
         let (inbox, api) = try await device([result])

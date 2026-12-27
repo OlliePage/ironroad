@@ -858,9 +858,12 @@ final class PhoneOutcomeInbox: ObservableObject {
         let restoredIDs = Set(previous.entries.map(\.id))
         next.clearedIDs.subtract(restoredIDs)
         next.readIDs.formUnion(previous.readIDs)
+        // Clearing marked these seen, and the server's answers did not reach the
+        // cleared copies. Put back unmarked, they would look like results
+        // another device has opened.
         next.entries.append(contentsOf: previous.entries.filter { old in
             !next.entries.contains(where: { $0.id == old.id })
-        })
+        }.map { canonicalByID[$0.id] ?? $0 })
         next.entries.sort { $0.finalizedAt > $1.finalizedAt }
         if saveNotificationHistory(next) { clearedSnapshot = nil; canUndoClear = false }
     }
