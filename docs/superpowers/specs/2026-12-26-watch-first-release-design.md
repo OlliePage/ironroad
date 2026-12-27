@@ -275,6 +275,9 @@ signal: say so and leave it open.
 - **Sending** on activation, when one is found, and after each hub cycle while something waits:
   200 or 409 → remove; 400 → remove and log; no connection, 404, 5xx → keep; 429 → keep, wait 60 s;
   401 → keep, stop, ask for a key; 403 → keep, stop, do not ask, try again next day.
+  *Added 27 December 2026 after review:* after a round the server failed in, outings wait 1, 2, 4, 8, then 15
+  minutes, until one is answered for good. Each send counts towards the Watch's 60 a day, whatever the answer.
+  The visitor's answer is still sent meanwhile.
 - A workout purged from the Watch's Health does not remove its kept summary. Only these do: `readsOutings`
   false or `changes: "off"` for the current account, or a different configured account. Never a missing
   answer, an unreadable Keychain or a Watch not yet unlocked.
@@ -286,6 +289,9 @@ signal: say so and leave it open.
   distance, award ID). Judge them with `RandomEventHealthProof` against the visit he is on and any he has
   left unfinished. Resend the proof on each pass until 200, 400, 404 or 409. For a `pending` outing, keep
   the facts until its question is answered. Failure here never affects the outing.
+  *Added 27 December 2026 after review:* nothing tells the Watch when the question is answered on the iPhone, so
+  it keeps that outing's bytes and sends them again, one waiting outing an hour in all. The answer says whether
+  it still waits.
 
 ## Server: the same outing
 
