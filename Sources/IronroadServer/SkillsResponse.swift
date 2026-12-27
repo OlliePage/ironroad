@@ -27,7 +27,7 @@ extension SkillPayload {
             progress: LevelCurve.progressThroughLevel(fromXP: wholeXP),
             decayed: totals.decayed,
             peakLevel: totals.peakLevel, decayStartsAt: decayStartsAt, decayClockIsKnown: decayClockIsKnown,
-            dropsAt: drops.first, laterDropsAt: drops.count > 1 ? Array(drops.dropFirst()) : nil
+            dropsAt: drops.first, laterDropsAt: drops.isEmpty ? nil : Array(drops.dropFirst())
         )
     }
 }
