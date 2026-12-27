@@ -12887,6 +12887,7 @@
       ],
       "evidence": [
         "docs/operations/2026-12-27-watch-by-itself-release.md",
+        "design/concepts/watch-first/README.md",
         "docs/superpowers/specs/2026-12-26-watch-first-release-design.md",
         "teardown 2026-12-27: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the build output and side worktrees were removed by hand after the release, and the session's own worktree stays while the way back from Server v42 may be needed",
         "docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md"
