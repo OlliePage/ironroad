@@ -1071,7 +1071,7 @@ extension RecoveryEnergyStore {
     /// On an iPad, where the nights in its Health come from. Nil on an iPhone.
     var healthSourceNote: String? {
         guard sleepSwitchIsOn else { return HealthSourceNote.beforeTurningOn(device: DeviceWords.kind) }
-        guard sleepState == .enabledNoData else { return nil }
+        guard sleepState == .enabledNoData || sleepIsMissing else { return nil }
         return HealthSourceNote.nothingRecent(device: DeviceWords.kind, newest: nil, now: Date())
     }
 }

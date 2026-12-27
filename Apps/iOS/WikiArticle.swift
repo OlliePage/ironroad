@@ -106,11 +106,11 @@ enum WikiArticle {
                 "For example, 1,000 XP before the Energy multiplier becomes 1,100 with Fresh legs, 1,000 at Normal, 750 at Low Energy or 250 at Exhausted. Even at zero Energy, a workout can still earn XP."
             ]),
             Section(heading: "Restoring your Energy", paragraphs: [
-                "Energy recovers by one point every three hours, up to 100. When you share sleep through Apple Health, recorded sleep restores more. With Sleep recovery off, Iron Road counts a standard 8-hour night (+24) each morning instead. Sleep restores Energy; it does not award skill XP.",
+                "Energy recovers by one point every three hours, up to 100. When you share sleep through Apple Health, recorded sleep restores more. With Sleep recovery off, or when no sleep has been recorded for about 36 hours, Iron Road counts a standard 8-hour night (+24) each morning instead. Sleep restores Energy; it does not award skill XP.",
                 "Longer workouts use more Energy. A workout costs between 8 and 35 points, set by how long it lasts, so a hard day on one muscle group does not hold back training a different one the next day. Below zero counts as Exhausted. Tap the Energy card to see your balance and recovery history. The card shows your reserves now; an earlier workout uses the balance at its own start."
             ]),
             Section(heading: "XP straight away", paragraphs: [
-                "When a workout arrives, Ironroad uses the latest Energy information it has to award XP straight away. If it cannot estimate your starting Energy, it awards normal XP provisionally, ready for a later check. Once Apple Health has shown it a night of your sleep, that includes any workout that starts more than three days after you last opened Ironroad on an iPhone or iPad."
+                "When a workout arrives, Ironroad uses the latest Energy information it has to award XP straight away. If it cannot estimate your starting Energy, it awards normal XP provisionally, ready for a later check. If it was counting sleep from Apple Health when you last opened Ironroad on an iPhone or iPad, that includes any workout that starts more than three days later."
             ]),
             Section(heading: "Why XP can change later", paragraphs: [
                 "Sleep or workout information can arrive late. An Energy check can then correct the balance you had when you started and adjust the XP up or down. Look for Energy checks in your training history to see those changes.",

@@ -8,12 +8,49 @@ extension RecoveryEnergyLocalDocument {
     /// the instant it began; a carried one keeps the anchor it was given, or
     /// its ticks would fall at different times from the other device's.
     var passiveAnchor: Date { carriedStart?.passiveAnchor ?? activationAt }
-    /// Whether this ledger counts real nights rather than standard ones. With
-    /// sleep on and nothing in Health yet, counting neither would drain the
-    /// player a night at a time.
-    var measuresSleep: Bool {
+    /// Whether real nights count here, with standard ones only for those that
+    /// are missing. With sleep on and nothing in Health yet, counting neither
+    /// would drain the player a night at a time.
+    var countsRealNights: Bool {
         sleepRecoveryEnabled && (carriedStart?.countsMeasuredSleep ?? hasSeenRealNight
-            ?? events.contains { $0.id.hasPrefix(SleepRecoveryReconciler.measuredNightIDPrefix) })
+            ?? events.contains(where: Self.isRealNight))
+    }
+    /// Whether the next night is expected to be a real one. It is not while
+    /// the newest night here is a standard one standing in for it: until
+    /// Health shows another, each morning brings the next standard one.
+    var measuresSleep: Bool {
+        guard countsRealNights else { return false }
+        let newest = events.lazy.filter { $0.kind == .sleep }.max { $0.effectiveAt < $1.effectiveAt }
+        return !(newest.map(standsIn) ?? false)
+    }
+    private static func isRealNight(_ event: RecoveryEnergyEvent) -> Bool {
+        event.id.hasPrefix(SleepRecoveryReconciler.measuredNightIDPrefix)
+    }
+    private func standsIn(_ event: RecoveryEnergyEvent) -> Bool { standInNightIDs?.contains(event.id) ?? false }
+    /// When each real sleep this ledger knows of ended, counted here or not.
+    /// Its rows end at 12:00 UTC, so one can hold an afternoon's sleep and the
+    /// night after it, and a night can be cut in two. Here each sleep is whole,
+    /// and a row says when one ended only if its samples are gone.
+    private var realNightEnds: [Date] {
+        let sleeps: [DateInterval] = RecoveryEnergyCarryOver.sleeps(in: sleepSamplesByID.values)
+            .filter { !SleepRecoveryReconciler.nights(from: $0).isEmpty }
+            .compactMap { sleep in
+                guard let start = sleep.map(\.start).min(), let end = sleep.map(\.end).max() else { return nil }
+                return DateInterval(start: start, end: end)
+            }
+        let rows = events.filter(Self.isRealNight).map(\.effectiveAt)
+        return sleeps.map(\.end) + rows.filter { row in !sleeps.contains { $0.contains(row) } }
+    }
+    /// Whether standard nights count at `instant` because Health has shown no
+    /// real one lately. False for a player whose Health has never shown one.
+    func nightsAreMissing(at instant: Date) -> Bool {
+        guard sleepRecoveryEnabled, !measuresSleep else { return false }
+        // The reading this ledger began from may already hold last night.
+        if !countsRealNights, let last = realNightEnds.max(),
+           instant.timeIntervalSince(last) < RecoveryEnergyRefreshOrchestration.missingNightWait { return false }
+        guard let carriedStart else { return countsRealNights || sleepSamplesByID.values.contains { $0.value == .asleep } }
+        return carriedStart.standing != .following
+            || (carriedStart.sleepSource == .assumed && sleepPresentationState == .enabledNoData)
     }
     var isFollowing: Bool { carriedStart?.standing == .following }
     var mayAnswer: Bool { carriedStart.map { $0.standing == .keeping } ?? true }
@@ -43,10 +80,125 @@ extension RecoveryEnergyLocalDocument {
     }
 
     func creditingOwedNights(through instant: Date, timeZone: TimeZone) throws -> Self {
+        try crediting(pendingAssumedNights(through: instant, timeZone: timeZone))
+    }
+
+    func crediting(_ owed: [RecoveryEnergyEvent]) throws -> Self {
         var next = self
-        for event in pendingAssumedNights(through: instant, timeZone: timeZone) {
+        for event in owed {
             next.events = try RecoveryEnergyLedger.inserting(event, into: next.events, schedule: schedule)
+            if countsRealNights, event.isAssumedNight { next.standInNightIDs = (next.standInNightIDs ?? []).union([event.id]) }
         }
+        return next
+    }
+
+    /// Settles the nights nobody recorded, after a read of Health that worked
+    /// turned `earlier` into this. A standard one whose real night has turned
+    /// up goes, and each morning still missing after the newest settled night
+    /// gets one. Gaps before that are left as they were: what they did to
+    /// Energy was shown long ago.
+    func settlingMissingNights(since earlier: Self, now: Date, timeZone: TimeZone) throws -> Self {
+        var next = self
+        // Once counted, one waits for its real night, not for the 36 hours.
+        let ends = realNightEnds
+        let standIns = events.filter(standsIn)
+        let filled = Set(standIns.map(\.id)).subtracting(missing(standIns, ends: ends, now: .distantFuture).map(\.id))
+        next.events.removeAll { filled.contains($0.id) }
+        next.standInNightIDs?.subtract(filled)
+        return try next.crediting(missing(
+            next.unsettledMornings(since: earlier, ends: ends, through: now, timeZone: timeZone), ends: ends, now: now))
+    }
+
+    private func missing(_ mornings: [RecoveryEnergyEvent], ends: [Date], now: Date) -> [RecoveryEnergyEvent] {
+        mornings.filter {
+            RecoveryEnergyRefreshOrchestration.nightIsMissing(at: $0.effectiveAt, realNightEnds: ends,
+                                                              since: healthReadsFrom, now: now)
+        }
+    }
+
+    /// The newest night here that is settled: a real one that ended at one of
+    /// `ends`, or a standard one that does not stand in for one. A night that
+    /// has moved since `earlier` was still going on, and settles nothing.
+    private func newestSettledNight(since earlier: Self, ends: [Date]) -> Date? {
+        let known = Dictionary(earlier.events.map { ($0.id, $0.effectiveAt) }, uniquingKeysWith: max)
+        return events.filter {
+            $0.kind == .sleep && !standsIn($0) && known[$0.id] == $0.effectiveAt
+                && (!Self.isRealNight($0) || ends.contains($0.effectiveAt))
+        }.map(\.effectiveAt).max()
+    }
+
+    /// The mornings after that night which have no standard one.
+    private func unsettledMornings(since earlier: Self, ends: [Date], through instant: Date,
+                                   timeZone: TimeZone) -> [RecoveryEnergyEvent] {
+        var counted = Set(events.map(\.id))
+        if let carriedStart { counted.formUnion(RecoveryEnergyCarryOver.nightIDs(in: carriedStart, schedule: schedule)) }
+        return schedule.assumedNightEvents(
+            timeZone: timeZone,
+            after: [newestSettledNight(since: earlier, ends: ends), standardNightsFrom].compactMap { $0 }
+                .reduce(activationAt, max),
+            through: instant, sleepRecoveryEnabled: false, existingIDs: counted)
+    }
+
+    /// Where standard nights start when Sleep recovery goes off here. A morning
+    /// not settled yet is not lost by it.
+    func standardNightsStart(disabledAt instant: Date) -> Date {
+        let settled = countsRealNights ? newestSettledNight(since: self, ends: realNightEnds) ?? activationAt : instant
+        let start = RecoveryEnergyRefreshOrchestration.standardNightsStart(disabledAt: settled, events: events)
+        return standardNightsFrom.map { max($0, start) } ?? start
+    }
+
+    /// Whether every night that could change how rested the player was at
+    /// `start` is settled. `isFresh`: a real night ended shortly before it.
+    func nightsAreSettled(before start: Date, isFresh: Bool, now: Date, timeZone: TimeZone) -> Bool {
+        guard countsRealNights else { return true }
+        // A sleep after it that ended lately may still be going on, so it
+        // decides nothing yet.
+        let ends = realNightEnds.filter { $0 <= start || isOver($0, now: now) }
+        // A morning before it may still be owed a standard night. So may one
+        // just after it, and then last night's real one may be on its way.
+        let through = start.addingTimeInterval(RecoveryEnergyCarryOver.mayAlreadyHaveWoken)
+        let mornings = unsettledMornings(since: self, ends: ends, through: through, timeZone: timeZone)
+        guard missing(mornings, ends: ends, now: .distantFuture).isEmpty else { return false }
+        // One counted before Health was read may still be taken back.
+        let standIns = events.filter { standsIn($0) && $0.effectiveAt <= through }
+        guard missing(standIns, ends: ends, now: now).count == standIns.count else { return false }
+        if isFresh { return true }
+        let before = ends.filter { $0 <= start }.max() ?? .distantPast
+        let after = ends.filter { $0 > start }.min()
+        // In a stretch without real nights the standard ones say it, once last
+        // night's own has had the day to arrive.
+        return !lastSleepRefreshFailed
+            && events.contains { $0.isAssumedNight && $0.effectiveAt > before && $0.effectiveAt < after ?? .distantFuture }
+            && (after != nil || now >= RecoveryEnergyRefreshOrchestration.lastNightIsAwaitedUntil(start, timeZone: timeZone))
+    }
+
+    /// The facts here as they were when a workout began at `start`. A later
+    /// sleep in the same row moves the whole row past the workout; this puts
+    /// back what had been slept by then.
+    func events(asOf start: Date) -> [RecoveryEnergyEvent] {
+        let moved = Set(events.lazy.filter { Self.isRealNight($0) && $0.effectiveAt >= start }.map(\.id))
+        guard !moved.isEmpty else { return events }
+        let held = carriedStart.map { RecoveryEnergyCarryOver.samplesNotInStart(sleepSamplesByID, start: $0) } ?? sleepSamplesByID
+        let slept = SleepRecoveryReconciler.nights(from: held.values.filter { $0.end <= start }).flatMap(\.events)
+            .filter { night in moved.contains(night.id) && measuredSleepFloor.map { night.effectiveAt > $0 } ?? true }
+        return events.filter { !moved.contains($0.id) } + slept.map { $0.movedNoEarlierThan(activationAt) }
+    }
+
+    /// Whether waiting can still settle the nights before a workout at `start`.
+    /// The next real night decides them, and nothing after it does.
+    func awaitsNights(before start: Date, now: Date) -> Bool {
+        countsRealNights && start >= activationAt && !realNightEnds.contains { $0 > start && isOver($0, now: now) }
+    }
+
+    private func isOver(_ sleepEnd: Date, now: Date) -> Bool {
+        now.timeIntervalSince(sleepEnd) >= RecoveryEnergyRefreshOrchestration.sameNightWindow
+    }
+
+    /// Without the standard nights that stand in for real ones, but for `shown`.
+    func forgettingStandIns(besides shown: Set<String>) -> Self {
+        var next = self
+        next.events.removeAll { standsIn($0) && !shown.contains($0.id) }
+        next.standInNightIDs?.formIntersection(shown)
         return next
     }
 
@@ -71,7 +223,8 @@ extension RecoveryEnergyLocalDocument {
     }
 
     var measuredSleepFloor: Date? {
-        let own = RecoveryEnergyRefreshOrchestration.measuredSleepFloor(events: events)
+        // A standard night standing in for a real one gives way to it.
+        let own = RecoveryEnergyRefreshOrchestration.measuredSleepFloor(events: events.filter { !standsIn($0) })
         guard let carriedStart else { return own }
         let floor = RecoveryEnergyCarryOver.measuredSleepFloor(start: carriedStart, schedule: schedule)
         return own.map { max($0, floor) } ?? floor
@@ -189,6 +342,7 @@ extension RecoveryEnergyLocalDocument {
         next.carriedStart?.standing = .following
         next.carriedStart?.countsMeasuredSleep = false
         next.events.removeAll { $0.kind == .sleep }
+        next.standInNightIDs = nil
         next.standardNightsFrom = nil
         next.healthKitAnchor = nil
         next.sleepSamplesByID = [:]
@@ -229,6 +383,7 @@ extension RecoveryEnergyLocalDocument {
         next.costRevisionCursor = start.costRevisionCursor
         next.lastPassiveIntervalIndex = nil
         next.events = []
+        next.standInNightIDs = nil
         next.lastSnapshotUpload = nil
         next.xpAttestationOutboxByWorkoutID = [:]
         next.standardNightsFrom = standing == .following ? nil

@@ -29,12 +29,40 @@ new one started at 100, so a tired player could be paid as if fresh.
   the only device that holds them stays shut for a day or more.
 - A device whose sleep switch is on but whose Health has shown it no night yet counts standard ones until the first real
   one, whether it carried its Energy on or began at 100. An iPad on its own does not drain.
-- After that first real night only real ones count, as on an iPhone today. A Watch that stops recording sleep therefore
-  costs 24 points a night. Whether standard nights should come back after 36 hours without a real one is for Ollie.
+- After that first real night, real ones count. **When none has ended for 36 hours, standard ones count again until the
+  next.** Ollie, 27 December 2026: "bring them back" (`en-standard-nights-return`). A Watch forgotten on Monday night
+  costs nothing from Tuesday evening. The rules a later change must keep:
+  - A morning is owed a standard night when no real night ended within 12 hours of its 07:00, and the real nights either
+    side of it are at least 36 hours apart (`nightIsMissing`). Until a later one comes, the far side is now. So it makes
+    no difference when the app happened to be open.
+  - Each sleep stands for its own day. A night's row ends at 12:00 UTC, so it can hold two sleeps, and outside the UK it
+    can cut one in half (`realNightEnds`). A night still going on settles nothing until it has stopped moving
+    (`newestSettledNight`), and for a workout not until twelve hours after it seemed to end.
+  - Only a read of Health that worked can say a night is missing. After that, each morning's counts at 07:00, as with
+    sleep off, and the reading says `assumed`, so the server adds the same nights to its own estimate.
+  - A real night that turns up later takes the place of the standard one, so no night counts twice, and takes nothing
+    from the mornings after it. Standard nights from while sleep was off, or from before the first real night, are never
+    replaced.
+  - A workout waits until every night that could change its answer is settled (`nightsAreSettled`). In a stretch without
+    real nights that is 19:00 the same day, because last night's sleep may still be on its way from the Watch. If the
+    last real sleep was over 20 hours before it and no standard night followed, it is never answered, as before.
+  - The answer holds what had been slept when the workout began (`events(asOf:)`), whatever a later sleep has done to the
+    same row since.
+  - A device that has let go of the Energy keeps such a workout's question, and answers it, before it starts to follow.
+  - Switching Sleep recovery off settles a missing morning at once, with a standard night.
+  - Nights missing from before an update stay missing, apart from the run that is still going on.
+  - Any sleep Health holds counts as a night, so a nap with the Watch on stands for that day's sleep.
+  - **Accepted limit:** another device can take over before the 36 hours are up, from a reading that says `measured`. If
+    it had not been opened since the last real night, the morning just before that reading is not made up. The reading
+    does not say whether that night was in it, and guessing could count it twice. It would need one more field, from the
+    server too.
+  - **Accepted limit:** if the app is opened after the 36 hours are up but before last night's sleep has reached Health,
+    a workout can be answered with a standard night that the late sleep then takes back. The answer is up to 24 points
+    too high. In simulated histories that was about 1 workout in 5,000.
 - Once a device has taken over, the old keeper's uploads are refused (409 `energy_kept_elsewhere`) and it follows.
 - A follower's answer about a workout is met with "pending", never an error. The keeper has seven days to answer.
 - A device that used to keep the Energy answers, before it lets go, for the workouts that began before its last reading.
-  Only it knows how rested the player was then.
+  Only it knows how rested the player was then. It waits a day and a half for that at most.
 - Asking to take over lasts one refresh. If the upload is lost, the device goes back to following and asks again next
   time. If only the server's answer is lost, the next reading names this device as the keeper, and it carries on.
 - A player with one device notices nothing. A new iPhone, or the app deleted and put back, carries on from the last

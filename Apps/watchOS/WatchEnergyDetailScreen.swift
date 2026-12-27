@@ -79,8 +79,11 @@ struct WatchRecoveryScreen: View {
             }.frame(maxWidth: .infinity).padding(.vertical, 5)
             WatchMasterPanel {
                 Text(latest?.title ?? "Sleep recovery").foregroundStyle(WatchMasterStyle.gold)
-                Text(snapshot.sleepIsInLatestReading ? "In your latest reading" : snapshot.sleepState.title)
-                    .accessibilityIdentifier("watch.energy.sleep")
+                // A standard night is not Apple Health sleep, so that line would contradict it.
+                if snapshot.sleepState != .active || latest?.isAssumedNight != true {
+                    Text(snapshot.sleepIsInLatestReading ? "In your latest reading" : snapshot.sleepState.title)
+                        .accessibilityIdentifier("watch.energy.sleep")
+                }
                 if let entry = latest {
                     Text("\(entry.balanceBefore) → \(entry.balanceAfter) Energy")
                     Text(entry.effectiveAt.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(WatchMasterStyle.muted)
