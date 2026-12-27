@@ -22,8 +22,8 @@ struct PhoneSkillGridScreen: View {
                     HStack(spacing: 6) {
                         if let pet = viewModel.activePet { PhoneActivePetBadge(skill: pet) }
                         Button(action: showFitnessGuide) {
-                            Text("Power level \(viewModel.fitnessLevel)")
-                                .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
+                            FadingHeadline(now: "Power level \(viewModel.fitnessLevel)",
+                                           lost: viewModel.bestFitnessLevel.map { "best \($0)" }, size: 22)
                                 .frame(maxWidth: .infinity, minHeight: 32).contentShape(Rectangle())
                         }.buttonStyle(.plain).fitnessAnchor("skills")
                             .accessibilityIdentifier("phone.skills.fitness")
@@ -44,7 +44,7 @@ struct PhoneSkillGridScreen: View {
                             .accessibilityIdentifier("phone.skills.\(snapshot.skill.rawValue)")
                             .overlay(alignment: .topLeading) {
                                 // Outside the link so it stays its own element for UI tests.
-                                if snapshot.decayWarning != nil {
+                                if snapshot.dropDay(at: Date()) != nil {
                                     Color.clear.frame(width: 1, height: 1).allowsHitTesting(false)
                                         .accessibilityIdentifier("phone.skills.\(snapshot.skill.rawValue).decay-marker")
                                 }
@@ -53,9 +53,8 @@ struct PhoneSkillGridScreen: View {
                     }
                     .accessibilityIdentifier("phone.skills.grid")
 
-                    Text("Total level: \(viewModel.totalLevel)")
-                        .font(IronroadStyle.gameFont(size: 16))
-                        .foregroundStyle(IronroadStyle.figure)
+                    FadingHeadline(now: "Total level: \(viewModel.totalLevel)",
+                                   lost: viewModel.levelsToWinBack > 0 ? "\(viewModel.levelsToWinBack) to win back" : nil, size: 16)
                         .frame(maxWidth: .infinity, minHeight: 24)
                         .background(Color.black.opacity(0.24))
                         .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
@@ -113,7 +112,11 @@ struct PhoneSkillTile: View {
     }
 
     var body: some View {
-        let layout = Layout(height: height)
+        let day = snapshot.dropDay(at: Date())
+        // The strip takes its height from the foot of the tile, and the rest is
+        // laid out as a shorter tile above it.
+        let strip: CGFloat = day == nil ? 0 : 16
+        let layout = Layout(height: height - strip)
         VStack(alignment: .trailing, spacing: layout.spacing) {
             Text(snapshot.skill.displayName)
                 .font(IronroadStyle.gameFont(size: labelSize))
@@ -123,46 +126,56 @@ struct PhoneSkillTile: View {
             HStack(alignment: .bottom, spacing: 0) {
                 Color.clear.frame(width: layout.icon.width, height: layout.icon.height)
                 Spacer(minLength: 0)
-                StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: 20)
+                StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.displayedBaseLevel, size: 20,
+                             currentColourOverride: snapshot.fadedLevelColour)
                     .frame(width: 40, height: 38)
             }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 5)
         .padding(.top, 6)
-        .padding(.bottom, layout.bottomPadding)
+        .padding(.bottom, layout.bottomPadding + strip)
         .frame(maxWidth: .infinity)
         .frame(height: height)
-        .modifier(PhonePanelCell())
+        .skillGround(snapshot, resting: PhonePanelCell())
         .overlay(alignment: .bottomLeading) {
             // Measured from the tile's bottom edge, not the row, so the gap
             // above the bar holds whatever the name and row heights are.
             SkillIcon(skill: snapshot.skill)
                 .frame(width: layout.icon.width, height: layout.icon.height)
                 .padding(.leading, 5)
-                .padding(.bottom, layout.iconBottomInset)
+                .padding(.bottom, layout.iconBottomInset + strip)
         }
         .overlay(alignment: .bottom) {
-            SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying,
-                             height: Layout.barHeight, showsTrack: false)
-                .padding(.horizontal, 5).padding(.bottom, Layout.barBottomInset)
+            if let day {
+                FadingDayStrip(day: day, size: 16).padding(1)
+            } else {
+                SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying,
+                                 height: Layout.barHeight + (snapshot.isDecaying ? 1 : 0), showsTrack: snapshot.isDecaying)
+                    .padding(.horizontal, 5).padding(.bottom, Layout.barBottomInset)
+            }
         }
         .overlay(alignment: .bottomTrailing) {
             if snapshot.hasPet {
-                PixelIcon(rows: InterfacePixelArt.pet).frame(width: 12, height: 12).padding(5)
+                PixelIcon(rows: InterfacePixelArt.pet).frame(width: 12, height: 12).padding(5).padding(.bottom, strip)
             }
-        }
-        .overlay(alignment: .topLeading) {
-            if snapshot.decayWarning != nil { PhoneSkillDecayArrow().padding(4) }
         }
     }
 }
 
-struct PhoneSkillDecayArrow: View {
+/// A headline figure as it stands, with what has been lost from it beside it.
+struct FadingHeadline: View {
+    let now: String
+    let lost: String?
+    let size: CGFloat
+
     var body: some View {
-        Image(systemName: "arrow.down")
-            .font(.system(size: 11, weight: .bold))
-            .foregroundStyle(IronroadStyle.decayText)
+        HStack(spacing: size * 0.5) {
+            Text(now).foregroundStyle(IronroadStyle.figure)
+            if let lost { Text(lost).foregroundStyle(IronroadStyle.fadedLevel) }
+        }
+        .font(IronroadStyle.gameFont(size: size))
+        .lineLimit(1)
     }
 }
 

@@ -32,6 +32,7 @@
         "You can now save a plan after changing more than one of its sets.",
         "Scoring and forecasts now carry on after a few seconds when Hevy is slow to answer.",
         "In Settings, choose Easy, Normal or Hard for how fast your skills fade without training.",
+        "A fading skill now shows rust on its stone, with its best level beside it and the day it next drops.",
         "A first look at Train, the new place for routines, is being tried out. Logging sets comes next."
       ]
     },

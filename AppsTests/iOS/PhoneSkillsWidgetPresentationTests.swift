@@ -49,6 +49,30 @@ struct PhoneSkillsWidgetPresentationTests {
         }
     }
 
+    @Test func fadingLayouts() throws {
+        let now = Date()
+        let rows = Skill.allCases.enumerated().map { place, skill in
+            SkillsWidgetRow(skill: skill, level: 30 + place, progress: 0.6,
+                            fading: SkillFading(level: 30 + place, peakLevel: 30 + place + [0, 1, 5][place % 3],
+                                                decayStartsAt: now.addingTimeInterval(-86_400),
+                                                dropsAt: skill == .flexibility ? nil : now.addingTimeInterval(86_400), now: now))
+        }
+        let snapshot = SkillsWidgetSnapshot(generation: UUID(), updatedAt: now,
+            totalLevel: rows.reduce(0) { $0 + $1.level }, skills: rows, equipment: nil)
+        #expect(snapshot.isValid)
+        for large in [false, true] {
+            let size = CGSize(width: 364, height: large ? 345 : 155)
+            try render(SkillsWidgetView(snapshot: snapshot, date: now, isLarge: large)
+                .padding(16).frame(width: size.width, height: size.height)
+                .background(IronroadStyle.background), size: size, name: "widget-fading-\(large ? "large" : "medium").png")
+        }
+    }
+
+    @Test("A widget saved by an older build still opens") func olderRow() throws {
+        let row = try JSONDecoder().decode(SkillsWidgetRow.self, from: Data(#"{"skill":"chest","level":30,"progress":0.5}"#.utf8))
+        #expect(row.fading == nil)
+    }
+
     private func render<V: View>(_ view: V, size: CGSize, name: String) throws {
         let renderer = ImageRenderer(content: view)
         renderer.scale = 2

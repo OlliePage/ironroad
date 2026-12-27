@@ -12,6 +12,12 @@ and Hard (one week, twice as fast, three levels deeper). Rules a later change mu
   is fading when `decayStartsAt` is past and it has a `dropsAt` or is below its best.
 - An account with no `decay_speed` row keeps the old rules. Only tests and old histories have none.
 
+**A FADING SKILL SHOWS RUST, 2026-12-27 (`sh-fading-look`).** `SkillFading` in `IronroadCore` decides
+once for every screen: plain rust at a skill's best, one crack from one level lost, heavy cracks from
+four, and a strip with the day when the next drop is two days away or less. `skillGround` in
+`Apps/Shared/FadingMarks.swift` draws it on Skills, the skill page, the widgets and the Watch. To see it
+on a Watch simulator: `--watch-master-proof skills --watch-proof-fading`.
+
 **TRAIN ARRIVES IN PLAYABLE PARTS, 2026-12-27 (`pl-train-playable-releases`).** Ollie: "Let's try and
 deliver a slice at a time so that the user can benefit from incremental test flight upgrades… rather than it being
 waterfall where nothing is released until the very end". So the smallest part they can use goes to TestFlight as soon as
