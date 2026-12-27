@@ -145,6 +145,93 @@ struct ExerciseTemplateCacheTests {
         #expect(await calls.value == 2)
     }
 
+    /// A cache loaded once at 1,000 with "Version n", then read past its TTL
+    /// with whatever `hevyIsDown` says at the time.
+    private func staleCache(
+        hevyIsDown: HevySwitch, calls: CacheCallCounter, refreshFailure: any Error = HevyError.badRequest(status: 503, body: "down")
+    ) async throws -> SQLiteExerciseTemplateCache {
+        let clock = TemplateCacheClock(now: Date(timeIntervalSince1970: 1_000))
+        let cache = SQLiteExerciseTemplateCache(
+            database: try IronroadDatabase.inMemory(),
+            timeToLive: 300,
+            now: { clock.value },
+            refresh: {
+                let call = await calls.incrementAndValue()
+                for _ in 0..<20 { await Task.yield() }
+                if await hevyIsDown.value { throw refreshFailure }
+                // Numbered by the successful load, so a failed try is not a version.
+                return [self.template("t1", title: "Version \(call == 1 ? 1 : 2)")]
+            }
+        )
+        _ = try await cache.templates(forIDs: ["t1"])
+        clock.value = Date(timeIntervalSince1970: 1_301)
+        return cache
+    }
+
+    @Test("A stale list is used when Hevy is down")
+    func staleListIsUsedWhenHevyIsDown() async throws {
+        let down = HevySwitch()
+        let calls = CacheCallCounter()
+        let cache = try await staleCache(hevyIsDown: down, calls: calls)
+        await down.set(true)
+
+        #expect(try await cache.templates(forIDs: ["t1"])["t1"]?.title == "Version 1")
+        #expect(await calls.value == 2)
+    }
+
+    @Test("An ID that was never saved still fails while Hevy is down")
+    func aMissingIDStillFails() async throws {
+        let down = HevySwitch()
+        let cache = try await staleCache(hevyIsDown: down, calls: CacheCallCounter())
+        await down.set(true)
+
+        await #expect(throws: HevyError.self) {
+            _ = try await cache.templates(forIDs: ["t1", "t2"])
+        }
+    }
+
+    @Test("The next call after an outage tries Hevy again")
+    func hevyComesBack() async throws {
+        let down = HevySwitch()
+        let calls = CacheCallCounter()
+        let cache = try await staleCache(hevyIsDown: down, calls: calls)
+        await down.set(true)
+        _ = try await cache.templates(forIDs: ["t1"])
+        await down.set(false)
+
+        #expect(try await cache.templates(forIDs: ["t1"])["t1"]?.title == "Version 2")
+        #expect(await calls.value == 3)
+    }
+
+    @Test("Every caller waiting on a failing refresh gets the saved list")
+    func everyWaiterFallsBack() async throws {
+        let down = HevySwitch()
+        let calls = CacheCallCounter()
+        let cache = try await staleCache(hevyIsDown: down, calls: calls)
+        await down.set(true)
+
+        try await withThrowingTaskGroup(of: String?.self) { group in
+            for _ in 0..<20 {
+                group.addTask { try await cache.templates(forIDs: ["t1"])["t1"]?.title }
+            }
+            for try await title in group {
+                #expect(title == "Version 1")
+            }
+        }
+        #expect(await calls.value <= 21)
+    }
+
+    @Test("A cancelled refresh is not treated as Hevy being down")
+    func cancellingIsNotHevyBeingDown() async throws {
+        let down = HevySwitch()
+        let cache = try await staleCache(hevyIsDown: down, calls: CacheCallCounter(), refreshFailure: CancellationError())
+        await down.set(true)
+
+        await #expect(throws: CancellationError.self) {
+            _ = try await cache.templates(forIDs: ["t1"])
+        }
+    }
+
     @Test("Malformed cached attribution fails loudly")
     func malformedAttributionFails() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -177,6 +264,11 @@ private actor CacheCallCounter {
         value += 1
         return value
     }
+}
+
+private actor HevySwitch {
+    private(set) var value = false
+    func set(_ down: Bool) { value = down }
 }
 
 private final class TemplateCacheClock: @unchecked Sendable {
