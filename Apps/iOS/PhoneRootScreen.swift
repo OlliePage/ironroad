@@ -1366,35 +1366,50 @@ struct PhoneRootScreen: View {
                 }
             }
         case .inventory:
-            NavigationStack {
-                PhoneInventoryScreen(viewModel: equipmentModel, skills: viewModel, settings: settings,
-                    lampSpends: lampSpends, clueScrolls: clueScrolls, itemLog: itemLogStore,
-                    isActive: shell.openDestination.map { page(for: $0, in: shellLayout) } == .inventory, bagItems: bagStore.items,
-                    bagReady: bagStore.ready, bagReadStartedAt: bagStore.lastSuccessfulReadStartedAt,
-                    bagIsLoading: bagStore.isLoading,
-                    // Rubbing a lamp or opening a clue casket changes the bag
-                    // on the server.
-                    onBagChanged: {
-                        async let bag: Void = bagStore.refresh()
-                        async let skills: Void = viewModel.refresh()
-                        _ = await (bag, skills)
-                    },
-                    onCasketOpened: { workoutHistory.dropWasOpened(workoutID: $0) },
-                    // Putting a weapon or shield on can take the Barbell (or
-                    // another held piece) off server-side, so the equipment
-                    // read follows, whatever the wear's outcome.
-                    onWear: { itemID, slot in await changeKit(itemID, in: slot) },
-                    wearIsUpdating: bagStore.isUpdating,
-                    mixingAvailable: bagStore.mixingAvailable,
-                    outfitsCount: bagStore.liftingXPMultiplier != nil,
-                    mixNeedsRecovery: bagStore.needsMixRecovery,
-                    mixErrorMessage: bagStore.mixErrorMessage,
-                    onMix: { first, second in await bagStore.mix(first, with: second) },
-                    onRetryMix: { await bagStore.retryMix() },
-                    waitingDrinks: bagStore.waitingDrinks,
-                    bagIsLastKnown: bagStore.isLastKnown,
-                    onDrink: { await bagStore.drink($0) })
-                .toolbar(.hidden, for: .navigationBar)
+            let isOpen = shell.openDestination.map { page(for: $0, in: shellLayout) } == .inventory
+            let bag = InventoryBag(
+                viewModel: equipmentModel, skills: viewModel, settings: settings,
+                lampSpends: lampSpends, clueScrolls: clueScrolls, place: place.kit,
+                bagItems: bagStore.items, bagReady: bagStore.ready,
+                bagReadStartedAt: bagStore.lastSuccessfulReadStartedAt, bagIsLoading: bagStore.isLoading,
+                bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier,
+                // Rubbing a lamp or opening a clue casket changes the bag
+                // on the server.
+                onBagChanged: {
+                    async let bag: Void = bagStore.refresh()
+                    async let skills: Void = viewModel.refresh()
+                    _ = await (bag, skills)
+                },
+                onRefresh: {
+                    async let bag: Void = bagStore.refresh()
+                    async let clues: Void = clueScrolls.refresh()
+                    async let equipment: Void = equipmentModel.refresh()
+                    async let skills: Void = viewModel.refresh()
+                    _ = await (bag, clues, equipment, skills)
+                },
+                onCasketOpened: { workoutHistory.dropWasOpened(workoutID: $0) },
+                // Putting a weapon or shield on can take the Barbell (or
+                // another held piece) off server-side, so the equipment
+                // read follows, whatever the wear's outcome.
+                onWear: { itemID, slot in await changeKit(itemID, in: slot) },
+                onTakeOff: { slot in await changeKit(nil, in: slot) },
+                wearIsUpdating: bagStore.isUpdating,
+                mixingAvailable: bagStore.mixingAvailable,
+                mixNeedsRecovery: bagStore.needsMixRecovery,
+                mixErrorMessage: bagStore.mixErrorMessage,
+                onMix: { first, second in await bagStore.mix(first, with: second) },
+                onRetryMix: { await bagStore.retryMix() },
+                waitingDrinks: bagStore.waitingDrinks,
+                bagIsLastKnown: bagStore.isLastKnown,
+                onDrink: { await bagStore.drink($0) })
+            if place.kit.page(in: shellLayout.style) == .pad {
+                PadKitPage(bag: bag, itemLog: itemLogStore, isActive: isOpen,
+                           opensAtBody: shell.openDestination == .wornEquipment)
+            } else {
+                NavigationStack {
+                    PhoneInventoryScreen(bag: bag, itemLog: itemLogStore, isActive: isOpen)
+                        .toolbar(.hidden, for: .navigationBar)
+                }
             }
         case .wiki:
             PhoneWikiScreen(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld, showsMixing: bagStore.mixingAvailable,

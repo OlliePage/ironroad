@@ -7,18 +7,27 @@ struct PhoneLampRecoveryPanel: View {
     @ObservedObject var book: PhoneLampSpendBook
     let onRecovered: @MainActor () async -> Void
 
+    static let heading = "Unfinished lamp spend"
+    static let explanation = "Check the earlier result, even if no lamps remain in your inventory."
+    static let check = "Check result"
+    static let checking = "Checking lamp result…"
+    static let reload = "Try loading recovery"
+    static func request(_ request: LampSpendRequest, grade: LampGrade) -> String {
+        "\(CountFormat.whole(request.quantity)) × \(LampSpendPresentation.lampName(grade)) · \(request.skill.displayName)"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let request = book.pendingRequest, let grade = LampGrade(itemID: ItemID(rawValue: request.itemID)) {
-                Text("Unfinished lamp spend").font(.headline)
-                Text("\(request.quantity) × \(LampSpendPresentation.lampName(grade)) · \(request.skill.displayName)")
+                Text(Self.heading).font(.headline)
+                Text(Self.request(request, grade: grade))
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Check the earlier result, even if no lamps remain in your inventory.")
+                Text(Self.explanation)
                     .font(.subheadline).fixedSize(horizontal: false, vertical: true)
                 Button {
                     Task { await book.retry(); await onRecovered() }
                 } label: {
-                    Text("Check result").frame(minHeight: 44).contentShape(Rectangle())
+                    Text(Self.check).frame(minHeight: 44).contentShape(Rectangle())
                 }.disabled(book.isSpending || book.isStorageBlocked)
                     .accessibilityIdentifier("phone.lamp.recovery.retry")
             }
@@ -31,11 +40,11 @@ struct PhoneLampRecoveryPanel: View {
             }
             if book.isStorageBlocked {
                 Button { book.reload() } label: {
-                    Text("Try loading recovery").frame(minHeight: 44).contentShape(Rectangle())
+                    Text(Self.reload).frame(minHeight: 44).contentShape(Rectangle())
                 }
                     .accessibilityIdentifier("phone.lamp.recovery.reload")
             }
-            if book.isSpending { ProgressView("Checking lamp result…") }
+            if book.isSpending { ProgressView(Self.checking) }
         }
         .foregroundStyle(IronroadStyle.cream)
         .accessibilityIdentifier("phone.lamp.recovery")

@@ -15,7 +15,7 @@ struct PhoneEquipmentScreen: View {
     /// Takes the bag's piece off `slot`; the sentence to show when the server refused, else nil.
     var onTakeOff: @MainActor (WornSlot) async -> String? = { _ in nil }
     var onRefreshBag: @MainActor () async -> Void = {}
-    @State private var takeOffNotice: String?
+    @KitKept(\.takeOffNotice) private var takeOffNotice
 
     private var loadout: WornLoadout {
         WornLoadout(equipment: viewModel.state, bagWorn: bagWorn, liftingXPMultiplier: liftingXPMultiplier)
@@ -99,9 +99,9 @@ struct PhoneEquipmentScreen: View {
         }
         .background { PhoneDestinationBackground() }
         .containerIdentifier("phone.equipment.screen")
-        .alert("Kit not changed", isPresented: Binding(
+        .alert(InventoryCopy.kitNotChanged, isPresented: Binding(
             get: { takeOffNotice != nil },
-            set: { if !$0 { takeOffNotice = nil } })) {
+            set: { if !$0 { $takeOffNotice.wrappedValue = nil } })) {
                 Button("OK", role: .cancel) { takeOffNotice = nil }
             } message: { Text(takeOffNotice ?? "") }
     }
@@ -470,11 +470,16 @@ private struct PhoneCompactAvatarStage: View {
     }
 }
 
-private struct PhoneWornSlotCard: View {
+struct PhoneWornSlotCard: View {
     let slot: PhoneWornSlot
     let occupant: WornLoadout.Occupant?
     var blockedByWeaponName: String? = nil
     var isUpdating: Bool = false
+    /// How far the piece, and the grey picture of an empty place, stand in from the socket's edge.
+    var pieceInset: CGFloat = 4
+    var emptyInset: CGFloat = 10
+    /// Faint while the piece is in the player's hand, or not yet said to be on.
+    var pieceOpacity: Double = 1
     var onTakeOff: ((WornLoadout.Occupant) -> Void)? = nil
 
     private var isBlocked: Bool { blockedByWeaponName != nil }
@@ -488,10 +493,12 @@ private struct PhoneWornSlotCard: View {
                         .resizable()
                         .renderingMode(.original)
                         .scaledToFit()
-                        .padding(4)
+                        .padding(pieceInset)
+                        .opacity(pieceOpacity)
                 case .bagItem(let itemID):
                     ItemArtwork(itemID: itemID, fit: .slot)
-                        .padding(4)
+                        .padding(pieceInset)
+                        .opacity(pieceOpacity)
                 }
             } else {
                 Image(slot.assetName)
@@ -503,7 +510,7 @@ private struct PhoneWornSlotCard: View {
                     .contrast(1.04)
                     .brightness(isBlocked ? -0.22 : -0.05)
                     .opacity(isBlocked ? 0.32 : 0.56)
-                    .padding(10)
+                    .padding(emptyInset)
                     .shadow(
                         color: EquipmentSurfacePalette.slotGlyphShadow,
                         radius: 0,
@@ -556,9 +563,11 @@ enum PhoneShieldSlotBlock {
     }
 }
 
-private struct PhoneEquipmentBonusSummary: View {
+struct PhoneEquipmentBonusSummary: View {
     let boostRows: [EquipmentBoostSummary.Row]
     let totalDefence: Int
+    var rowSize: CGFloat = 12
+    var countSize: CGFloat = 10
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -598,13 +607,13 @@ private struct PhoneEquipmentBonusSummary: View {
 
             if boostRows.isEmpty {
                 Text("No skill XP boosts equipped.")
-                    .font(IronroadStyle.gameFont(size: 12))
+                    .font(IronroadStyle.gameFont(size: rowSize))
                     .foregroundStyle(EquipmentSurfacePalette.inscription)
             } else {
                 ForEach(Array(boostRows.enumerated()), id: \.offset) { index, row in
                     HStack(alignment: .top, spacing: 8) {
                         Text(row.text)
-                            .font(IronroadStyle.gameFont(size: 12))
+                            .font(IronroadStyle.gameFont(size: rowSize))
                             .foregroundStyle(EquipmentSurfacePalette.bonusValue)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -625,7 +634,7 @@ private struct PhoneEquipmentBonusSummary: View {
 
     private var availabilityLabel: some View {
         Text(boostRows.isEmpty ? "NONE ACTIVE" : "\(boostRows.count) ACTIVE")
-            .font(IronroadStyle.gameFont(size: 10))
+            .font(IronroadStyle.gameFont(size: countSize))
             .tracking(0.8)
             .foregroundStyle(EquipmentSurfacePalette.inscription)
             .lineLimit(1)
@@ -700,7 +709,7 @@ private struct PhoneEquipmentItemPanel: View {
     }
 }
 
-private enum PhoneWornSlot: String, CaseIterable, Identifiable {
+enum PhoneWornSlot: String, CaseIterable, Identifiable {
     case head
     case cape
     case neck
@@ -802,8 +811,10 @@ private enum PhoneWornSlot: String, CaseIterable, Identifiable {
     #Preview("Inventory weapon") {
         NavigationStack {
             let settings = ConnectionSettings.preview()
-            PhoneInventoryScreen(viewModel: .preview(equipped: false), skills: .preview(), settings: settings,
-                                 lampSpends: PhoneLampSpendBook(settings: settings), clueScrolls: PhoneClueScrollStore(settings: settings))
+            PhoneInventoryScreen(bag: InventoryBag(
+                viewModel: .preview(equipped: false), skills: .preview(), settings: settings,
+                lampSpends: PhoneLampSpendBook(settings: settings), clueScrolls: PhoneClueScrollStore(settings: settings),
+                place: .standalone))
         }
     }
 #endif

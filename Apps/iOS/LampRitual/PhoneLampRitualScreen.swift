@@ -9,16 +9,42 @@ struct PhoneLampRitualScreen: View {
     @ObservedObject var book: PhoneLampSpendBook
     let bagReadStartedAt: Date?
     let onSpent: @MainActor () async -> Void
+    @Bindable var session: LampRitualSession
+    /// Leaves the ritual where it is drawn inside a page. Without one it is a cover, and dismisses itself.
+    var close: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var smallCelebration = SmallCelebrationPresentation()
-    @State private var phase: LampRitualPhase = .choosing
-    @State private var quantity = 1
-    @State private var showsMore = false
-    @State private var levelsNeededSince = Date()
-    @State private var spendSettledAt = Date()
     @State private var holdProgress = 0.0
-    @State private var revealBar: LampRitualBar?
+
+    private var phase: LampRitualPhase {
+        get { session.phase }
+        nonmutating set { session.phase = newValue }
+    }
+    private var quantity: Int {
+        get { session.quantity }
+        nonmutating set { session.quantity = newValue }
+    }
+    private var showsMore: Bool {
+        get { session.showsMore }
+        nonmutating set { session.showsMore = newValue }
+    }
+    private var levelsNeededSince: Date {
+        get { session.levelsNeededSince }
+        nonmutating set { session.levelsNeededSince = newValue }
+    }
+    private var spendSettledAt: Date {
+        get { session.spendSettledAt }
+        nonmutating set { session.spendSettledAt = newValue }
+    }
+    private var revealBar: LampRitualBar? {
+        get { session.revealBar }
+        nonmutating set { session.revealBar = newValue }
+    }
+
+    private func leave() {
+        if let close { close() } else { dismiss() }
+    }
 
     private var totals: [Skill: Double] {
         Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
@@ -91,10 +117,16 @@ struct PhoneLampRitualScreen: View {
         }
         .onChange(of: quantity) { _, _ in holdProgress = 0 }
         .task {
-            book.reload()
-            phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
-                                                isStorageBlocked: book.isStorageBlocked)
-            levelsNeededSince = Date()
+            // Drawn afresh by a change of layout, it carries on, but the read
+            // that went with the old screen may have been cut short.
+            if session.hasBegun, levelsAreLive { return }
+            if !session.hasBegun {
+                session.hasBegun = true
+                book.reload()
+                phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
+                                                    isStorageBlocked: book.isStorageBlocked)
+                levelsNeededSince = Date()
+            }
             await skills.refresh()
         }
     }
@@ -139,7 +171,7 @@ struct PhoneLampRitualScreen: View {
                         phase = LampRitualFlow.reduce(phase, .select(outcome.skill))
                     }
                 },
-                back: { dismiss() })
+                back: { leave() })
         case .failed(let failure):
             PhoneLampRitualFailureView(
                 failure: failure, grade: grade, isWorking: book.isSpending, railClearance: railClearance,
@@ -176,7 +208,7 @@ struct PhoneLampRitualScreen: View {
         HStack(alignment: .center) {
             Text(LampSpendPresentation.lampName(grade)).font(IronroadStyle.gameFont(size: 21))
             Spacer()
-            Button { dismiss() } label: {
+            Button { leave() } label: {
                 Text("Done").font(IronroadStyle.gameFont(size: 18)).frame(width: 67, height: 34)
                     .background(Capsule().fill(PhoneLampRitualPalette.doneFill))
                     .overlay(Capsule().stroke(PhoneLampRitualPalette.doneBorder, lineWidth: 0.7))
@@ -232,7 +264,7 @@ struct PhoneLampRitualScreen: View {
             }
             if LampRitualQuantity.offersMore(held: held), let range = LampSpendPresentation.quantityRange(held: held) {
                 if showsMore {
-                    Stepper(value: $quantity, in: 4...range.upperBound) {
+                    Stepper(value: $session.quantity, in: 4...range.upperBound) {
                         Text("×\(quantity)").font(IronroadStyle.gameFont(size: 21)).monospacedDigit()
                     }
                     .frame(maxWidth: 170)

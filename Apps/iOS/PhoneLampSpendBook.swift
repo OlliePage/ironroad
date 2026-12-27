@@ -293,6 +293,7 @@ final class PhoneLampSpendBook: ObservableObject {
         settings.appWriteKey = "review-write"
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("lamp-review-\(UUID().uuidString)")
         let losesFirstReply = ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY"] == "1"
+            || ProcessInfo.processInfo.arguments.contains("--ironroad-lamp-review-loses-reply")
         let replies = ReviewReplies()
         return PhoneLampSpendBook(settings: settings, storage: .init(directory: directory)) { _, _, _, request in
             // About a real server's round trip, so the review shows the rub as players will see it.
