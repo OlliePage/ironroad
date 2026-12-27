@@ -20,7 +20,7 @@ struct PreviewMatchesServerTests {
     private static let templates = [
         ("press", "weight_reps", HevyMuscleGroup.chest, false), ("squat", "weight_reps", .quadriceps, false),
         ("dip", "bodyweight_weighted", .triceps, false), ("chin", "bodyweight_assisted", .lats, false),
-        ("plank", "duration", .abdominals, false), (run, "distance_duration", .cardio, false), ("own", "weight_reps", .chest, true),
+        ("plank", "duration", .abdominals, false), (run, "distance_duration", .cardio, false), ("own", "bodyweight_weighted", .chest, true),
     ].map { HevyExerciseTemplate(id: $0.0, title: $0.0, type: $0.1, primaryMuscleGroup: $0.2, secondaryMuscleGroups: [], isCustom: $0.3) }
 
     /// What the server takes for now.
