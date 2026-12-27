@@ -70,13 +70,15 @@ struct TrainRoutineList: View {
     }
 }
 
-/// The badge of a routine that is kept in Hevy.
+/// The badge of a routine that is kept in Hevy, or a workout that came from it.
 struct HevyMark: View {
+    var size: CGFloat = 34
+
     var body: some View {
         Text("Hevy")
-            .font(.system(size: 9.5, weight: .bold))
+            .font(.system(size: size * 9.5 / 34, weight: .bold))
             .foregroundStyle(Color(hex: 0x111111))
-            .frame(width: 34, height: 34)
-            .background(.white, in: RoundedRectangle(cornerRadius: 8))
+            .frame(width: size, height: size)
+            .background(.white, in: RoundedRectangle(cornerRadius: LogBadgeMark.radius(size)))
     }
 }

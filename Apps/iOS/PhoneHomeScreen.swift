@@ -647,6 +647,8 @@ struct PhoneHomeLatestWorkoutCard: View {
                     xpAmountView
                         .shadow(color: .black, radius: 0, x: 1, y: 1)
                     SectionLabel(xpCaption, size: 12)
+                    // Under the figure, where it takes no width from the title.
+                    if let badge = workout.logBadge { LogBadgeMark(badge: badge).padding(.top, 4) }
                 }
                 .fixedSize()
                 .layoutPriority(1)
@@ -745,11 +747,7 @@ struct PhoneHomeLatestWorkoutCard: View {
         let date = workout.endedAt.formatted(
             .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()
         )
-        // As on its Log row: an entry with no Hevy workout behind it has no
-        // exercises to count, and none are missing.
-        let recorded = ActivityReceipts.recordingApp(entryID: workout.id).map(ActivityReceipts.recordedLine(for:))
-        let exerciseNoun = workout.exerciseCount == 1 ? "exercise" : "exercises"
-        var parts = [date, recorded ?? "\(workout.exerciseCount) \(exerciseNoun)"]
+        var parts = [date, workout.countedLine].compactMap { $0 }
 
         if let startedAt = workout.startedAt {
             let seconds = max(0, workout.endedAt.timeIntervalSince(startedAt))
@@ -757,7 +755,8 @@ struct PhoneHomeLatestWorkoutCard: View {
                 parts.append(PhoneHomeDurationFormat.text(seconds))
             }
         }
-        if !workout.detailsAvailable, recorded == nil {
+        // An entry with no workout behind it is missing nothing.
+        if !workout.detailsAvailable, ActivityReceipts.recordingApp(entryID: workout.id) == nil {
             parts.append("summary only")
         }
         return parts.joined(separator: "  |  ")

@@ -520,6 +520,7 @@ struct PadHomeWorkoutCard: View {
                 }
                 .foregroundStyle(workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress)
                 .fixedSize()
+                if let badge = workout.logBadge { LogBadgeMark(badge: badge) }
             }
             if columns == 1 { cost(workout, isAcross: false) }
             if let note = workout.recoveryEnergyXP?.receiptCopy.explanation {
