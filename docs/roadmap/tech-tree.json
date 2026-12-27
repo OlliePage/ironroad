@@ -12716,7 +12716,7 @@
       "title": "Ironroad made for iPad",
       "status": "active",
       "size": "L",
-      "summary": "The same game laid out for an iPad: one stone rail of tabs down the left, lists that stay in view beside what they open, and the four figures at the top of every page. It follows the size of the window, so turning the iPad or sharing the screen never loses your place. The iPhone does the recording; the iPad shows and takes taps, so opening one can never change your XP. Every screen is being drawn first, for Ollie to approve before any of it is built.",
+      "summary": "The same game laid out for an iPad: one stone rail of tabs down the left, lists that stay in view beside what they open, and the four figures at the top of every page. It follows the size of the window, so turning the iPad or sharing the screen never loses your place. It is a complete Ironroad on its own, with no iPhone needed, and works alongside one just as well.",
       "depends": [
         "sh-iphone"
       ],
