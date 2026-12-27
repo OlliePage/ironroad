@@ -182,6 +182,8 @@ run strip, a map, a view without animation, and larger heart rate and splits.
   the knee giving under the weight, push-off, both feet in the air, the heel tucking up. The planted foot moves back at
   the same speed as the ground, so it never slides. The ghost runs its own stride, slightly out of step. No setting on
   the device swaps this for a still picture gliding along; rowing and cycling follow the same rule.
+  **Drawing rule (Ollie):** head, neck and chest are one piece, both legs share one skin tone, and lines inside the
+  body are soft brown, with black only round the outside. Otherwise he seems to have a second pair of shoulders.
 - **Name badge (Ollie):** the ghost wears its name and the live gap overhead, "Last time +14 m", green
   in front and amber behind, on iPhone, Watch and iPad. It steps aside for the overtake message. The
   gap is not repeated on the chart (**Ollie**). It uses the same name as the picker, so a best carries its
