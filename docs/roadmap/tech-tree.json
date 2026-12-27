@@ -12751,13 +12751,13 @@
       "status": "active",
       "size": "L",
       "summary": "Set up once on the iPhone, then leave it behind. In the first release the Watch opens loot boxes, rubs lamps, changes gear and answers questions by itself, and sends in the runs, walks, hikes and rides you record in Apple's Workout app. The design, the Watch's own key and a test evening with the iPhone switched off are written; it is being built, and is not live until that evening passes.",
-      "session": "claude/sh-watch-first — Building the first release: the Watch's own key, boxes, lamps, gear and outings without the iPhone",
+      "session": "claude/sh-watch-first — Built and tried for real with the iPhone off; joining the last review fixes, then the final tests. Work is on GitHub under this branch",
       "depends": [
         "sh-watch",
         "it-lamp-ritual-watch"
       ],
       "evidence": [],
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 26 December 2026; the iPhone game does not wait for it."
     }
   ],
