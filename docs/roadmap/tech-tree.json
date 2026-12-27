@@ -3775,10 +3775,11 @@
         "pl-release-1223",
         "pl-release-1224",
         "pl-release-1225",
-        "pl-app-check-reads-once"
+        "pl-app-check-reads-once",
+        "pl-release-1227"
       ],
       "evidence": [],
-      "updated": "2026-12-25"
+      "updated": "2026-12-27"
     },
     {
       "id": "go-devices",
@@ -12020,7 +12021,7 @@
       "id": "pl-release-20-minutes",
       "area": "platform",
       "title": "A release takes 20 minutes at most",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Ollie's limit of 23 December 2026: from the go-ahead to the phone in 20 minutes at most. The server's rehearsal and the TestFlight build run side by side; the release image applies the migrations itself, with no second local build; the app's unit tests and a few screen tests gate a release, and the full set of screen tests runs afterwards.",
       "depends": [
@@ -12033,15 +12034,16 @@
         "docs/operations/2026-12-23-outfits-release.md",
         "docs/operations/2026-12-25-small-faults-release.md",
         "docs/operations/2026-12-25-small-faults-release.md (the times of both halves, stage by stage)",
+        "docs/operations/2026-12-27-ipad-and-two-devices-release.md",
         "docs/operations/production-runbook.md (A release in 20 minutes)",
         "scripts/tests/test_app_check.py",
         "scripts/tests/test_snapshot_rehearsal_speed.py",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release",
         "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release",
         "the server half timed twice on 23 December 2026, on a slow Mac: 16.8 minutes to the end of the boot check, 14 of them for Fly to build the image, then 27.5 for the whole half",
-        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
+        "teardown 2026-12-27: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktrees and build output of this work were removed by hand after the release"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-27"
     },
     {
       "id": "pl-release-1223",
@@ -12558,19 +12560,21 @@
       "id": "pl-app-check-reads-once",
       "area": "platform",
       "title": "The app check reads each page once",
-      "status": "merged",
+      "status": "live",
       "size": "S",
-      "summary": "The tests inside the iPhone app draw a page and read its words back from the picture, and each page was read twice, at two sizes. Since 25 December 2026 it is read once, at one and a half times its size, and at another size only while a word that the test waits for is missing (PageReading in PhoneWorkoutPresentationTests.swift). In two full runs the 261 older tests took 7.5 and 5.7 minutes instead of 14, with none left out, and the single reading caught all 120 mistakes that were put into the tests on purpose. The app's half of a release is still over 20 minutes: the archive takes 19, the package tests 22, and this check should need 20 to 22. Whether the tests can share two simulators is untested.",
+      "summary": "The tests inside the iPhone app draw a page and read its words back from the picture, and each page was read twice, at two sizes. Since 25 December 2026 it is read once, at one and a half times its size, and at another size only while a word that the test waits for is missing (PageReading in PhoneWorkoutPresentationTests.swift). In two full runs the 261 older tests took 7.5 and 5.7 minutes instead of 14, with none left out, and the single reading caught all 120 mistakes that were put into the tests on purpose. In the release of 27 December 2026 the check took 12.5 minutes instead of 28.6, and the whole release stayed inside 20. Whether the tests can share two simulators is untested.",
       "depends": [
         "pl-release-20-minutes"
       ],
       "evidence": [
         "AppsTests/iOS/PhoneWorkoutPresentationTests.swift",
         "docs/lessons-learned.md",
+        "docs/operations/2026-12-27-ipad-and-two-devices-release.md",
         "docs/operations/production-runbook.md",
-        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktree and build output are removed by hand right after this"
+        "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktree and build output are removed by hand right after this",
+        "teardown 2026-12-27: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktrees and build output of this work were removed by hand after the release"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-27"
     },
     {
       "id": "pl-friends-copy",
@@ -12594,7 +12598,7 @@
       "id": "pl-account-usage",
       "area": "platform",
       "title": "What each player costs to host",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "The server notes each day how much processor time, how many requests and how much sent data belong to each account, and one command prints a month of it beside what each account has stored, with a hosting bill split in proportion if it is given one. Fly.io's own bill stops at the whole server.",
       "depends": [
@@ -12603,17 +12607,19 @@
       ],
       "evidence": [
         "Tests/IronroadPersistenceTests/SQLiteUsageStoreTests.swift",
+        "docs/operations/2026-12-27-ipad-and-two-devices-release.md",
         "docs/operations/production-runbook.md",
-        "teardown 2026-12-26: kept resources — Built in a cloud container; no Scratch folder or worktree was ever made on the SSD"
+        "teardown 2026-12-26: kept resources — Built in a cloud container; no Scratch folder or worktree was ever made on the SSD",
+        "teardown 2026-12-27: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktrees and build output of this work were removed by hand after the release"
       ],
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "releaseExemption": "Hosting cost report for the owner; nothing a player sees depends on it."
     },
     {
       "id": "pl-two-devices",
       "area": "platform",
       "title": "One player, two devices",
-      "status": "branch",
+      "status": "live",
       "size": "L",
       "summary": "An iPhone and an iPad, or two iPhones, on one account. One Energy for the player, carried on by whichever device is in use; a workout, a mindful sitting or a weigh-in read by both counts once, on the better reading; a visitor's reward is shown once. Also means a new iPhone keeps its Energy instead of starting at 100.",
       "depends": [
@@ -12622,11 +12628,30 @@
       ],
       "evidence": [
         "AppsTests/iOS/PhoneEnergyOnTwoDevicesTests.swift",
-        "docs/superpowers/specs/2026-12-26-ipad-native-notes/two-devices.md"
+        "docs/operations/2026-12-27-ipad-and-two-devices-release.md",
+        "docs/superpowers/specs/2026-12-26-ipad-native-notes/two-devices.md",
+        "teardown 2026-12-27: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktrees and build output of this work were removed by hand after the release"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "Needed by the iPad, which Ollie asked for on 26 December 2026; the one-device game does not wait for it.",
-      "branch": "claude/pl-two-devices"
+      "releaseExemption": "Needed by the iPad, which Ollie asked for on 26 December 2026; the one-device game does not wait for it."
+    },
+    {
+      "id": "pl-release-1227",
+      "area": "platform",
+      "title": "The iPad release: server v41 and the first app made for iPad",
+      "status": "live",
+      "size": "S",
+      "summary": "The app laid out for iPad and the rules for one player on two devices, merged and sent out on Ollie's word on 27 December 2026, with the server first and TestFlight straight after it. The rehearsal, the way back and the live checks passed, and for the first time both halves stayed inside 20 minutes.",
+      "depends": [
+        "pl-release-1225",
+        "pl-two-devices",
+        "sh-ipad-on"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-27-ipad-and-two-devices-release.md",
+        "teardown 2026-12-27: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktrees and build output of this work were removed by hand after the release"
+      ],
+      "updated": "2026-12-27"
     },
     {
       "id": "sh-energy-card-narrow",
@@ -12734,7 +12759,7 @@
       "id": "sh-ipad-native",
       "area": "shell",
       "title": "Ironroad made for iPad",
-      "status": "branch",
+      "status": "live",
       "size": "L",
       "summary": "The same game laid out for an iPad: one stone rail of tabs down the left, lists that stay in view beside what they open, and the four figures at the top of every page. It follows the size of the window, so turning the iPad or sharing the screen never loses your place. It is a complete Ironroad on its own, with no iPhone needed, and works alongside one just as well.",
       "depends": [
@@ -12744,12 +12769,13 @@
       "evidence": [
         "design/concepts/ipad/README.md",
         "design/concepts/ipad/main-pages.jpg",
+        "docs/operations/2026-12-27-ipad-and-two-devices-release.md",
         "docs/superpowers/specs/2026-12-26-ipad-native-design.md",
-        "docs/superpowers/specs/2026-12-26-ipad-native-notes/two-devices.md"
+        "docs/superpowers/specs/2026-12-26-ipad-native-notes/two-devices.md",
+        "teardown 2026-12-27: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktrees and build output of this work were removed by hand after the release"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 26 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-ipad-native"
+      "releaseExemption": "An addition Ollie asked for on 26 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-watch-first",
@@ -12790,7 +12816,7 @@
       "id": "sh-ipad-on",
       "area": "shell",
       "title": "Ironroad opens full size on an iPad",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "The small change that switches the iPad on: the app fills an iPad in every direction, opens in one window that can be resized, and starts dark rather than white. It goes in last, once the pages and the rules for two devices are in, so that nobody meets half an iPad app.",
       "depends": [
@@ -12798,11 +12824,12 @@
       ],
       "evidence": [
         "Tests/iOSUITests/IronroadPadTests.swift",
-        "design/concepts/ipad/README.md"
+        "design/concepts/ipad/README.md",
+        "docs/operations/2026-12-27-ipad-and-two-devices-release.md",
+        "teardown 2026-12-27: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktrees and build output of this work were removed by hand after the release"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "Part of the iPad addition; the iPhone game does not wait for it.",
-      "branch": "claude/sh-ipad-on"
+      "releaseExemption": "Part of the iPad addition; the iPhone game does not wait for it."
     }
   ],
   "branches": [
