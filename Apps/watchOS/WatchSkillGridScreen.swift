@@ -346,6 +346,9 @@ struct WatchWorkoutDetailScreen: View {
     private let readScope: String
     var resultID: String? = nil
     var onResult: (String) -> Void = { _ in }
+    /// Opens the boxes that wait on this entry and takes the answer to its question.
+    private var hub: WatchWorkoutHub? = nil
+    @Environment(\.scenePhase) private var scenePhase
 
     init(summary: WorkoutSummaryPayload, settings: ConnectionSettings) {
         self.summary = summary
@@ -360,8 +363,10 @@ struct WatchWorkoutDetailScreen: View {
     }
 
     init(workoutID: String, settings: ConnectionSettings, resultID: String? = nil,
-         onResult: @escaping (String) -> Void = { _ in }, readModel: WatchWorkoutDetailViewModel? = nil) {
+         onResult: @escaping (String) -> Void = { _ in }, readModel: WatchWorkoutDetailViewModel? = nil,
+         hub: WatchWorkoutHub? = nil) {
         summary = nil
+        self.hub = hub
         self.settings = settings
         self.resultID = resultID
         self.onResult = onResult
@@ -384,6 +389,9 @@ struct WatchWorkoutDetailScreen: View {
                     )
                     }
                     WatchSessionBonusLines(bonuses: viewModel.detail?.bonuses ?? [])
+                    if let hub, let entryID = viewModel.detail?.id, let dropID = hub.boxes.next(on: entryID) {
+                        WatchBoxOffer(box: hub.box(dropID), entryID: entryID)
+                    }
 
                     detailContent
                     if let resultID {
@@ -427,6 +435,11 @@ struct WatchWorkoutDetailScreen: View {
         .refreshable {
             guard readScope == ReadRequestIdentity.current(settings).scope else { return }
             await viewModel.refresh()
+            await hub?.boxes.refresh()
+        }
+        // Each raise of the wrist asks again: a box may have been opened on the iPhone.
+        .task(id: scenePhase) {
+            if scenePhase == .active { await hub?.boxes.refresh() }
         }
         .onDisappear { viewModel.cancelRefresh() }
     }
@@ -464,7 +477,7 @@ struct WatchWorkoutDetailScreen: View {
             // every other branch below — the same place the phone's
             // `PhoneWorkoutDetailScreen` puts it.
             if let activity = detail.activity {
-                WatchActivityReceiptView(receipt: activity, bonus: detail.bonusAttributions)
+                WatchActivityReceiptView(receipt: activity, bonus: detail.bonusAttributions, answers: answers)
             } else if detail.detailsAvailable, !detail.exercises.isEmpty {
                 let activitiesByExercise = ActivityReceiptLookup.byExerciseIndex(in: detail)
                 ForEach(detail.exercises) { exercise in
@@ -488,7 +501,7 @@ struct WatchWorkoutDetailScreen: View {
                 // record came from this workout.
                 if let activities = detail.activities, !activities.isEmpty {
                     ForEach(activities, id: \.activityID) { receipt in
-                        WatchActivityReceiptView(receipt: receipt)
+                        WatchActivityReceiptView(receipt: receipt, answers: answers)
                     }
                 }
             } else {
@@ -513,6 +526,10 @@ struct WatchWorkoutDetailScreen: View {
                 seed: 1_903
             )
         }
+    }
+
+    private var answers: WatchQuestionAnswers? {
+        hub.map { .init(store: $0.questions, reloadEntry: { await viewModel.refresh() }) }
     }
 
     private var workoutMetadata: String {

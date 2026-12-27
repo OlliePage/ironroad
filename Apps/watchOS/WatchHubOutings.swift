@@ -24,6 +24,7 @@ extension WatchWorkoutHub {
     /// these, and a try each time could wear out the server's patience.
     func followOutings(_ settings: ConnectionSettings) -> AnyCancellable {
         outings.onNews = { [weak self] news in Task { await self?.outingsWereTaken(news) } }
+        questions.answered = { [weak self] in await self?.questionAnswered(recordID: $0) }
         return settings.objectWillChange
             // A new connection is announced before it is in place.
             .receive(on: DispatchQueue.main)

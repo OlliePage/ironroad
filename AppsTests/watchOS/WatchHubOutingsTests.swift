@@ -278,7 +278,7 @@ struct WatchHubOutingsTests {
         await bench.quiet()
         #expect(bench.server.proofs.isEmpty)
         bench.server.visit = .init(enabled: true, active: OutingBench.roadwarden(), completed: [])
-        await bench.hub.questionAnswered(recordID: ActivityAwards.healthRecordID(workoutUUID: outing.id))
+        await bench.hub.questions.answered?(ActivityAwards.healthRecordID(workoutUUID: outing.id))
         #expect(bench.server.proofs.count == 1)
         bench.hub.setActive(false)
     }

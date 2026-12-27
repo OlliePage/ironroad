@@ -111,12 +111,20 @@ struct SealedRewardRevealTests {
     @Test func theRevealCopyIsRegisteredAndPassesTheSpeechRule() {
         SealedRewardRevealCopy.registerDisplayStrings()
         let entries = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "sealedRewardReveal" }.map(\.text)
-        for expected in ["LOOT BOX", "CLUE CASKET", SealedRewardRevealCopy.openOnPhone, SealedRewardRevealCopy.viewLog,
-                         SealedRewardRevealCopy.unreadable] {
+        for expected in ["LOOT BOX", "CLUE CASKET", "Open loot", "Open casket", "Tap to open.", "NEW", "Open the next one",
+                         "View inventory", SealedRewardRevealCopy.unreadable] {
             #expect(entries.contains(expected), "\(expected) is not registered")
         }
         for text in entries {
             #expect(DisplayCopyPolicy.violations(in: text).isEmpty, "\(text)")
+        }
+    }
+
+    @Test func theButtonThatLeadsToABoxNamesItAsItsNotificationDid() {
+        for (clue, title, name) in [(false, "Open loot", "Loot box"), (true, "Open casket", "Clue casket")] {
+            let casket = SealedRewardReveal(reward: .sealed(dropID: "w1", clueCasket: clue))?.casket
+            #expect(casket.map(SealedRewardRevealCopy.openTitle) == title)
+            #expect(casket.map(SealedRewardRevealCopy.name) == name)
         }
     }
 

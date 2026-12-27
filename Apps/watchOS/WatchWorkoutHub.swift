@@ -208,6 +208,8 @@ final class WatchWorkoutHub: ObservableObject {
     let quests: WatchScopedRead<QuestsPayload>
     /// What the player can change from this Watch, with its own key.
     let actions: WatchActions
+    private(set) lazy var boxes = WatchResultBoxStore(requests: boxRequests(account: account))
+    private(set) lazy var questions = WatchQuestionStore(requests: questionRequests(account: account))
     /// The outings found on this Watch, each kept until the server has it.
     let outings: WatchOutingStore
     /// The result of an outing just taken, for the app to open once or let go.
@@ -360,8 +362,12 @@ final class WatchWorkoutHub: ObservableObject {
         await refresh()
     }
 
-    /// Which loot boxes and clue caskets are open. Asked while a result with one is on show, and not
-    /// kept: the iPhone opens them, so an answer from before may be out of date.
+    private var account: @MainActor () -> String {
+        { [settings] in ReadRequestIdentity.current(settings).scope }
+    }
+
+    /// Which loot boxes and clue caskets are open. Asked while a page with one is on show, and never saved:
+    /// the iPhone opens them too, so an answer from before may be out of date.
     func drops() async throws -> WorkoutLogDrops {
         guard let configuration = settings.configuration else { return .none }
         return try await WorkoutLogDrops(readDrops(configuration.url, configuration.key))
@@ -436,6 +442,8 @@ final class WatchWorkoutHub: ObservableObject {
         character.configurationDidChange(version: version)
         journey.configurationDidChange(version: version)
         quests.configurationDidChange(version: version)
+        boxes.accountMayHaveChanged()
+        questions.accountMayHaveChanged()
         equipmentRequested = false
         outingResult = nil
         if isActive { _ = beginRefresh() }

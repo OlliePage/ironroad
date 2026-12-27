@@ -6,8 +6,7 @@ import Testing
 @testable import Ironroad
 
 /// Stage 5, Task 4: the Watch's own activity receipt shows the same figures
-/// the phone does, and a pending question waits quietly with no answer
-/// buttons — the small screen answers nothing (Task 3's review-focus item 3).
+/// the phone does, and a pending question carries the same two answers.
 @Suite("Watch activity receipt")
 @MainActor
 struct WatchActivityReceiptTests {
@@ -27,18 +26,39 @@ struct WatchActivityReceiptTests {
         #expect(receipt.credited.map { XPFormat.whole($0.xp) } == ["701"])
     }
 
-    @Test("A pending question shows the waiting copy, with no answer control")
-    func watchShowsPendingWithoutAnswerButtons() throws {
-        let pending = Self.rowingReceipt(question: Self.question(recordID: "health-a"))
-        // `WatchActivityReceiptView` takes only a `receipt:` — structurally
-        // there is no closure for an answer to flow through, so there is
-        // nothing here that could become a working button; the copy is the
-        // whole of what the pending state shows.
-        #expect(pending.question != nil)
-        try export(WatchActivityReceiptView(receipt: pending), width: 162, name: "watch-activity-receipt-pending.png")
+    /// Vision is not on the Watch either, so what is drawn is compared with what the question says.
+    @Test("A pending question is drawn in the server's own words, with both answers")
+    func watchShowsThePendingQuestion() throws {
+        func draw(_ question: ActivityQuestionPayload?, _ name: String, answers: Bool = true) throws -> CGImage {
+            try export(WatchActivityReceiptView(receipt: Self.rowingReceipt(question: question),
+                                                answers: answers ? Self.answers() : nil),
+                       width: 162, name: "watch-activity-receipt-\(name).png")
+        }
+        let settled = try draw(nil, "settled"), pending = try draw(Self.question(recordID: "health-a"), "pending")
+        // Two buttons of 44 points and two lines of words, at two pixels to the point.
+        #expect(pending.height > settled.height + 240)
+        for (part, other) in [("prompt", Self.question(recordID: "health-a", prompt: "Another prompt?")),
+                              ("detail", Self.question(recordID: "health-a", detail: "Another detail.")),
+                              ("same", Self.question(recordID: "health-a", same: "Yes")),
+                              ("separate", Self.question(recordID: "health-a", separate: "No"))] {
+            let isDrawn = try pixels(draw(other, "pending-\(part)")) != pixels(pending)
+            #expect(isDrawn, "\(part)")
+        }
+        let unanswerable = try draw(Self.question(recordID: "health-a"), "pending-no-answers", answers: false)
+        #expect(unanswerable.height < pending.height && unanswerable.height > settled.height)
+    }
 
-        let settled = Self.rowingReceipt(question: nil)
-        try export(WatchActivityReceiptView(receipt: settled), width: 162, name: "watch-activity-receipt-settled.png")
+    @Test("What became of an answer is said under the buttons")
+    func watchSaysWhatBecameOfAnAnswer() async throws {
+        let store = WatchQuestionStore(requests: .init(account: { "a" }, answer: { _, _ in .notSent(.noSignal) }, reread: {}))
+        let answers = WatchQuestionAnswers(store: store, reloadEntry: {})
+        let receipt = Self.rowingReceipt(question: Self.question(recordID: "health-a"))
+        let before = try export(WatchActivityReceiptView(receipt: receipt, answers: answers), width: 162,
+                                name: "watch-activity-receipt-unanswered.png")
+        await store.answer("health-a", .same, reloadEntry: {})?.value
+        let after = try export(WatchActivityReceiptView(receipt: receipt, answers: answers), width: 162,
+                               name: "watch-activity-receipt-no-signal.png")
+        #expect(after.height > before.height)
     }
 
     /// Vision is not on the Watch, so the drawn receipt is compared with the
@@ -173,14 +193,17 @@ struct WatchActivityReceiptTests {
         return settings
     }
 
-    private static func question(recordID: String) -> ActivityQuestionPayload {
-        ActivityQuestionPayload(
-            recordID: recordID, source: .health,
-            prompt: ActivityReceiptCopy.questionPrompt.message,
-            detail: ActivityReceiptCopy.questionDetail.message,
-            sameLabel: ActivityReceiptCopy.answerSame.message,
-            separateLabel: ActivityReceiptCopy.answerSeparate.message
-        )
+    private static func question(
+        recordID: String, prompt: String = ActivityReceiptCopy.questionPrompt.message,
+        detail: String = ActivityReceiptCopy.questionDetail.message, same: String = ActivityReceiptCopy.answerSame.message,
+        separate: String = ActivityReceiptCopy.answerSeparate.message
+    ) -> ActivityQuestionPayload {
+        ActivityQuestionPayload(recordID: recordID, source: .health, prompt: prompt, detail: detail,
+                                sameLabel: same, separateLabel: separate)
+    }
+
+    private static func answers() -> WatchQuestionAnswers {
+        .init(store: .init(requests: .init(account: { "a" }, answer: { _, _ in .unanswered }, reread: {})), reloadEntry: {})
     }
 
     private static func rowingReceipt(

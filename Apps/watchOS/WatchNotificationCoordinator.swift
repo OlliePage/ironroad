@@ -68,6 +68,19 @@ enum WatchOutcomeHaptic: Sendable, Equatable {
     /// Core Haptics-adjacent run built from two stock Watch haptics, since
     /// there is no fireworks-scale pattern on the wrist in this first version.
     case diaryComplete
+    /// Everyday items from a loot box.
+    case smallReward
+    /// The player asked for something, and it did not happen.
+    case refused
+
+    /// The Watch's three taps for the three sizes of the celebrations design (3 October 2026).
+    init(_ size: CelebrationSize) {
+        self = switch size {
+        case .small: .smallReward
+        case .medium: .success
+        case .large: .diaryComplete
+        }
+    }
 }
 
 struct WatchNotificationEnvelope: Sendable, Equatable {
@@ -150,6 +163,8 @@ struct WatchCanonicalPresentation: Identifiable, Sendable, Equatable {
 enum WatchOutcomeDestination: Hashable {
     case tab(ShellDestination), connection, results, energy, resources, recovery, journey, workout(String)
     case discovery(workoutID: String?, findID: String?)
+    /// A loot box or clue casket, from the entry of History it waits on.
+    case box(dropID: String, entryID: String)
     case whatsNew
     /// `pr-xp-forecast-nudges`: the Today card a planner nudge opens.
     case forecastToday
@@ -365,6 +380,8 @@ final class SystemWatchHaptics: WatchHapticPlaying {
         case .none: return
         case .success, .diaryTier: WKInterfaceDevice.current().play(.success)
         case .levelUp: WKInterfaceDevice.current().play(.notification)
+        case .smallReward: WKInterfaceDevice.current().play(.click)
+        case .refused: WKInterfaceDevice.current().play(.failure)
         case .diaryComplete:
             WKInterfaceDevice.current().play(.notification)
             Task { @MainActor in
