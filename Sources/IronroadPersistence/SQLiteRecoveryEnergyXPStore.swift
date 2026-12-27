@@ -394,67 +394,81 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
         // own owner, read alongside its workout ID, so the finalizer below
         // (which does write user-scoped predicates) always acts as the
         // correct user rather than a fixed one.
-        let due = try await database.writer.read { db in
-            try Row.fetchAll(
-                db,
-                sql: """
-                    SELECT workout_id, user_id
-                    FROM recovery_energy_xp_outcome
-                    WHERE status = 'pending'
-                      AND (deadline_at <= ? OR finalization_policy = 'immediateNeutral')
-                    ORDER BY deadline_at ASC, workout_id ASC
-                    LIMIT ?
-                """,
-                arguments: [now.timeIntervalSince1970, limit + 1]
-            ).map { ($0["workout_id"] as String, $0["user_id"] as String) }
-        }
-        let selected = Array(due.prefix(limit))
+        //
+        // One that fails stays due, so the next page starts after it: enough of
+        // them at the front would otherwise keep every other player's waiting
+        // for good.
         var finalizedCount = 0
         var firstError: (any Error)?
-        for (workoutID, rawUserID) in selected {
-            do {
-                let user = try UserID(rawUserID)
-                let finalized = try await database.writer.write { db in
-                    let previouslyVisibleActivities = try visibleEnergyHistoryActivityIDs(in: db, for: user)
-                    let beforeTotals = try readTotals(in: db, for: user)
-                    guard try finalizeNeutralUnavailable(
-                        workoutID: workoutID,
-                        finalizedAt: now,
-                        for: user,
-                        in: db
-                    ) else { return false }
-                    try replayAfterEnergyFinalization(workoutID: workoutID, at: now, in: db, for: user,
-                                                      bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals)
-                    guard let outcome = try readRecoveryEnergyXPOutcome(
-                        workoutID: workoutID,
-                        for: user,
-                        from: db
-                    ) else {
-                        throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(
-                            workoutID: workoutID
+        var last: (deadline: Double, workoutID: String, user: String)?
+        var hasMore = true
+        while hasMore, finalizedCount < limit {
+            let wanted = limit - finalizedCount
+            let after = last
+            let due = try await database.writer.read { db in
+                try Row.fetchAll(
+                    db,
+                    sql: """
+                        SELECT workout_id, user_id, deadline_at
+                        FROM recovery_energy_xp_outcome
+                        WHERE status = 'pending'
+                          AND (deadline_at <= ? OR finalization_policy = 'immediateNeutral')
+                          AND (deadline_at, workout_id, user_id) > (?, ?, ?)
+                        ORDER BY deadline_at ASC, workout_id ASC, user_id ASC
+                        LIMIT ?
+                    """,
+                    arguments: [now.timeIntervalSince1970, after?.deadline ?? -.greatestFiniteMagnitude,
+                                after?.workoutID ?? "", after?.user ?? "", wanted + 1]
+                ).map { (deadline: $0["deadline_at"] as Double, workoutID: $0["workout_id"] as String, user: $0["user_id"] as String) }
+            }
+            hasMore = due.count > wanted
+            last = due.prefix(wanted).last
+            for (_, workoutID, rawUserID) in due.prefix(wanted) {
+                try Task.checkCancellation()
+                do {
+                    let user = try UserID(rawUserID)
+                    let finalized = try await database.writer.write { db in
+                        let previouslyVisibleActivities = try visibleEnergyHistoryActivityIDs(in: db, for: user)
+                        let beforeTotals = try readTotals(in: db, for: user)
+                        guard try finalizeNeutralUnavailable(
+                            workoutID: workoutID,
+                            finalizedAt: now,
+                            for: user,
+                            in: db
+                        ) else { return false }
+                        try replayAfterEnergyFinalization(workoutID: workoutID, at: now, in: db, for: user,
+                                                          bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals)
+                        guard let outcome = try readRecoveryEnergyXPOutcome(
+                            workoutID: workoutID,
+                            for: user,
+                            from: db
+                        ) else {
+                            throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(
+                                workoutID: workoutID
+                            )
+                        }
+                        _ = try outcomeFinalizer.finalizeWorkoutOutcome(
+                            workoutID: workoutID,
+                            terminalEnergy: outcome,
+                            finalizedAt: now,
+                            for: user,
+                            in: db,
+                            beforeTotals: beforeTotals
                         )
+                        try capturePublishedActivityEnergyHistory(excluding: previouslyVisibleActivities,
+                            at: now, in: db, for: user)
+                        return true
                     }
-                    _ = try outcomeFinalizer.finalizeWorkoutOutcome(
-                        workoutID: workoutID,
-                        terminalEnergy: outcome,
-                        finalizedAt: now,
-                        for: user,
-                        in: db,
-                        beforeTotals: beforeTotals
-                    )
-                    try capturePublishedActivityEnergyHistory(excluding: previouslyVisibleActivities,
-                        at: now, in: db, for: user)
-                    return true
+                    if finalized { finalizedCount += 1 }
+                } catch {
+                    if firstError == nil { firstError = error }
                 }
-                if finalized { finalizedCount += 1 }
-            } catch {
-                if firstError == nil { firstError = error }
             }
         }
         if let firstError { throw firstError }
         return WorkoutEnergyXPTimeoutBatch(
             finalizedCount: finalizedCount,
-            hasMore: due.count > limit
+            hasMore: hasMore
         )
     }
 }

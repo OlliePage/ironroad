@@ -644,6 +644,13 @@ final class RecoveryEnergyStore: ObservableObject {
         sleepCountsElsewhere = false
         do {
             let stored = try await persistence.load(scope: scope)
+            guard permitsWork else { return false }
+            // The connection may have changed meanwhile, and the reading asked
+            // for next must be this account's.
+            guard scope == currentScope else {
+                refreshOrchestration.queue(.scopeDrift)
+                return false
+            }
             let opening = await openingReading(for: stored, scope: scope)
             guard permitsWork else { return false }
             if case .notYet = opening {
@@ -1620,10 +1627,7 @@ final class RecoveryEnergyStore: ObservableObject {
     }
 
     private var currentScope: String {
-        RecoveryEnergyScopeIdentity.make(
-            baseURL: settings.cacheBaseURL,
-            readKey: settings.readKey
-        )
+        settings.accountScope
     }
 
     private func acquireOperation() async {

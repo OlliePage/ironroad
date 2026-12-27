@@ -49,7 +49,8 @@ struct PhoneWorkoutSyncStatusTests {
             let old = Task { await model.refresh() }
             try await fixture.api.waitForCalls(1)
             #expect(fixture.reads.settings.save(serverURLString: "https://other-sync.invalid",
-                readKey: "different-reader", appWriteKey: "app", notificationWriteKey: "notification"))
+                readKey: "different-reader", appWriteKey: "app", notificationWriteKey: "notification",
+                accountTag: nil, appleUserID: nil))
             #expect(model.snapshot == nil && model.lastSuccessfulUpdate == nil)
             #expect(model.readFailure == nil)
             await fixture.api.succeed(.init(configured: false))
@@ -96,7 +97,8 @@ struct PhoneWorkoutSyncStatusTests {
         let old = Task { await model.refresh() }
         try await fixture.api.waitForCalls(2)
         #expect(fixture.reads.settings.save(serverURLString: fixture.reads.settings.serverURLString,
-            readKey: fixture.reads.settings.readKey, appWriteKey: "new-app", notificationWriteKey: "new-notification"))
+            readKey: fixture.reads.settings.readKey, appWriteKey: "new-app", notificationWriteKey: "new-notification",
+            accountTag: nil, appleUserID: nil))
         #expect(model.snapshot == workoutSyncFixture())
         await fixture.api.succeed(.init(configured: false))
         await model.refresh()

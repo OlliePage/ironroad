@@ -104,28 +104,29 @@ public struct XPForecastNudgeService: Service {
     /// How long a queued nudge stays sendable after its send time.
     public static let lifetime: TimeInterval = 3 * 3_600
 
-    typealias Tick = @Sendable (Date) async throws -> Int
+    typealias Tick = @Sendable (Date, UserID) async throws -> Int
     typealias Sleep = @Sendable (Duration) async throws -> Void
 
     private let interval: Duration
+    private let players: EveryPlayer
     private let tick: Tick
     private let now: @Sendable () -> Date
     private let sleep: Sleep
     private let logger: Logger
 
-    public init(planner: XPForecastNudgePlanner, store: any XPForecastNudgeStore, user: UserID,
+    public init(planner: XPForecastNudgePlanner, store: any XPForecastNudgeStore, players: EveryPlayer,
                 interval: Duration = Self.defaultInterval, now: @escaping @Sendable () -> Date = Date.init,
-                meter: UsageMeter? = nil,
                 logger: Logger = Logger(label: "ironroad.xp-forecast-nudges")) {
-        self.init(interval: interval, tick: { instant in
-            try await meter.job(for: user) { try await Self.tick(at: instant, planner: planner, store: store, user: user) }
+        self.init(interval: interval, players: players, tick: { instant, player in
+            try await Self.tick(at: instant, planner: planner, store: store, user: player)
         }, now: now, sleep: { try await Task.sleep(for: $0) }, logger: logger)
     }
 
-    init(interval: Duration, tick: @escaping Tick, now: @escaping @Sendable () -> Date, sleep: @escaping Sleep,
+    init(interval: Duration, players: EveryPlayer, tick: @escaping Tick, now: @escaping @Sendable () -> Date, sleep: @escaping Sleep,
          logger: Logger = Logger(label: "ironroad.xp-forecast-nudges")) {
         precondition(interval > .zero)
         self.interval = interval
+        self.players = players
         self.tick = tick
         self.now = now
         self.sleep = sleep
@@ -153,19 +154,14 @@ public struct XPForecastNudgeService: Service {
             try await cancelWhenGracefulShutdown {
                 while true {
                     try Task.checkCancellation()
-                    do {
-                        let recorded = try await tick(now())
+                    // A failed pass is retried on the next tick; it must never
+                    // stop the server.
+                    let instant = now()
+                    try await players.each("Could not work out planner nudges", logger) { player in
+                        let recorded = try await tick(instant, player)
                         if recorded > 0 {
                             logger.info("Queued planner nudges", metadata: ["count": .stringConvertible(recorded)])
                         }
-                    } catch is CancellationError {
-                        throw CancellationError()
-                    } catch {
-                        // A failed pass is retried on the next tick; it
-                        // must never stop the server.
-                        logger.error("Could not work out planner nudges", metadata: [
-                            "error": .string(String(describing: error))
-                        ])
                     }
                     try await sleep(interval)
                 }

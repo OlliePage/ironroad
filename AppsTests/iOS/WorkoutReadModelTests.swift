@@ -334,7 +334,8 @@ struct WorkoutReadModelTests {
         let old = Task { await model.refresh() }
         try await api.waitForCalls(2)
         #expect(fixture.settings.save(serverURLString: fixture.settings.serverURLString,
-            readKey: fixture.settings.readKey, appWriteKey: "app-key", notificationWriteKey: "new-notification-key"))
+            readKey: fixture.settings.readKey, appWriteKey: "app-key", notificationWriteKey: "new-notification-key",
+            accountTag: nil, appleUserID: nil))
         #expect(model.totalLevel == 16)
         await api.release(2)
         await old.value

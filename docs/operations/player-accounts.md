@@ -9,8 +9,10 @@ python3 scripts/player_accounts.py
 ```
 
 It needs Fly's own tool, signed in to your account, as `scripts/grant_item.py`
-does. It first asks whether you mean the live server or the test one. The test
-server cannot do any of this yet.
+does. It first asks whether you mean the live server or the test one, and names it
+again before it changes anything. The test server is for
+[made-up people](dev-server.md#playing-as-somebody-made-up), and has to be deployed
+once more before it can do this.
 
 **None of this is in use yet.** Signing in is switched off on the live server, so
 nobody can ask to be let in. It is switched on in two stages, first for you alone

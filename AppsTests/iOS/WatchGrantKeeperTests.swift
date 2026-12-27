@@ -97,7 +97,7 @@ private final class PhoneFixture {
 
     func connect(host: String = "one", read: String = "read-1", full: String = "full-1") {
         #expect(settings.save(serverURLString: "https://\(host).invalid", readKey: read, appWriteKey: full,
-                              notificationWriteKey: "alerts"))
+                              notificationWriteKey: "alerts", accountTag: nil, appleUserID: nil))
     }
 
     /// The app launched, or launched again with what it had saved.

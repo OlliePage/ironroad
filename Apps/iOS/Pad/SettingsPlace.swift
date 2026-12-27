@@ -259,11 +259,12 @@ final class SettingsForm {
 
     /// False when the fields were refused; `settings.persistenceErrorMessage` says why.
     func save() -> Bool {
-        guard settings.save(serverURLString: serverURLString, readKey: readKey,
-                            appWriteKey: appWriteKey, notificationWriteKey: notificationWriteKey) else { return false }
-        settings.remember(ServerWorldCredentials(urlString: serverURLString,
-            readKey: readKey, appWriteKey: appWriteKey,
-            notificationWriteKey: notificationWriteKey), for: selectedWorld)
+        let credentials = settings.completing(ServerWorldCredentials(urlString: serverURLString,
+            readKey: readKey, appWriteKey: appWriteKey, notificationWriteKey: notificationWriteKey))
+        guard settings.save(serverURLString: credentials.urlString, readKey: credentials.readKey,
+                            appWriteKey: credentials.appWriteKey, notificationWriteKey: credentials.notificationWriteKey,
+                            accountTag: credentials.accountTag, appleUserID: credentials.appleUserID) else { return false }
+        settings.remember(credentials, for: selectedWorld)
         forgetAnswer()
         return true
     }

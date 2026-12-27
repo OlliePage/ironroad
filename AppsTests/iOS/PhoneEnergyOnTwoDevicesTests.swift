@@ -387,6 +387,21 @@ struct PhoneEnergyOnTwoDevicesTests {
         #expect(pair.iPhone.store.balance == pair.iPad.store.balance)
     }
 
+    @Test("An account left while its file was looked for is not given the next account's Energy")
+    func theAccountChangesWhileItsFileIsLookedFor() async throws {
+        let pair = Pair(), lookingForAFile = Interruption(nil)
+        let moved = Device(clock: pair.clock, server: pair.server, interruption: lookingForAFile)
+        defer { pair.close(); moved.close() }
+        try await pair.trainOnTheIPhone()
+        let first = moved.connect(readKey: "first")
+        lookingForAFile.value = { _ = moved.connect(readKey: "read") }
+        await pair.at(2, moved)
+        #expect(try await moved.hasNoFile(for: first))
+        // The app opens its Energy again for every new connection.
+        await pair.at(2, moved)
+        #expect(moved.store.balance == 40)
+    }
+
     @Test("A Health read that failed is not reported by a device that has stopped reading Health")
     func aFailedReadDoesNotOutliveTheKeeping() throws {
         var document = RecoveryEnergyLocalDocument(activationAt: Clock.start)
@@ -455,14 +470,14 @@ private struct Device {
     private let persistence: RecoveryEnergyPersistence
     private let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 
-    init(clock: Clock, server: TwoDeviceEnergyServer) {
+    init(clock: Clock, server: TwoDeviceEnergyServer, interruption: Interruption = .init(nil)) {
         let defaults = UserDefaults(suiteName: "energy-pair-" + UUID().uuidString)!
         settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: false,
                                       bundledCredentials: { _ in nil })
         settings.serverURLString = "https://energy.invalid"
         settings.readKey = "read"
         settings.appWriteKey = "write"
-        persistence = RecoveryEnergyPersistence(rootOverride: directory)
+        persistence = RecoveryEnergyPersistence(fileManager: InterruptedFiles(interruption), rootOverride: directory)
         let nights = nights
         store = RecoveryEnergyStore(settings: settings, persistence: persistence, now: { clock.value },
             apiTransport: { try await server.send($0) }, timeZone: { TimeZone(identifier: "Europe/London")! },
@@ -481,6 +496,16 @@ private struct Device {
     }
 
     func open() async { await store.start() }
+
+    /// The name of the account that this key opens.
+    func connect(readKey: String) -> String {
+        settings.readKey = readKey
+        return settings.accountScope
+    }
+
+    func hasNoFile(for scope: String) async throws -> Bool {
+        if case .missing = try await persistence.load(scope: scope) { true } else { false }
+    }
 
     /// A file that has sleep on, as a device would have after the switch.
     func turnSleepOn(at instant: Date) async throws {
@@ -503,6 +528,26 @@ private final class Box<Value: Sendable>: @unchecked Sendable {
     var value: Value {
         get { lock.withLock { stored } }
         set { lock.withLock { stored = newValue } }
+    }
+}
+
+/// One thing to do on the main actor in the middle of the next look for a file.
+private typealias Interruption = Box<(@MainActor @Sendable () -> Void)?>
+
+private final class InterruptedFiles: FileManager {
+    private let interruption: Interruption
+
+    init(_ interruption: Interruption) {
+        self.interruption = interruption
+        super.init()
+    }
+
+    override func fileExists(atPath path: String) -> Bool {
+        if let action = interruption.value {
+            interruption.value = nil
+            DispatchQueue.main.sync { MainActor.assumeIsolated(action) }
+        }
+        return super.fileExists(atPath: path)
     }
 }
 

@@ -205,10 +205,10 @@ distinct from `/sync`'s existing numeric-date JSON contract.
 
 The scoring average includes readings in the preceding seven days, excluding
 the lower boundary and including the scoring instant. If that window is empty,
-the most recent earlier reading remains the fallback; configured mass applies
-only when there is no earlier reading. Future readings do not become current
-early. The read's `asOf` describes server time and differs from the last measured
-date. Historical readings can affect all later workouts through bests and level
+the most recent earlier reading remains the fallback. With no earlier reading,
+the owner gets the configured mass, and any other player their first reading.
+Future readings do not become current early. The read's `asOf` describes server
+time and differs from the last measured date. Historical readings can affect all later workouts through bests and level
 multipliers; replay is not capped at seven days.
 
 **PRODUCTION MUTATION:** a named rescore requires the maintenance window and
@@ -1491,6 +1491,11 @@ PROVEN is an answer about one snapshot. It does not show:
 It counts for most in the first minutes after a deploy, and for less the longer
 the new server has been running.
 
+**Server v40 and older take an Energy reading from any device.** While one of them runs, do
+not open Ironroad for the first time, or after reinstalling it, on an iPad or a second
+iPhone: it finds no reading to carry on from, starts at 100, and later workouts are scored on
+that. Before going forward again, ask which device keeps the Energy (section 3).
+
 ### Cached Energy rollback levers
 
 Use the smallest applicable lever; these preserve the database:
@@ -1645,7 +1650,11 @@ code would misread the v8 Energy model or omit the v10 event boundary.
    `PUSH_ENABLED=false` rollback. If code must change, deploy a reviewed
    forward fix based on the v10 server; do not deploy a pre-v10 image.
 4. Reinstall the last signed iPhone/Watch build and restore its matching
-   Keychain profile.
+   Keychain profile. **Not build 3609 or older once another device has kept the player's
+   Energy, or once the newer app was deleted and installed again:** it cannot read the
+   Energy file the newer one leaves, puts it aside and starts at 100. The query in
+   section 3 shows whether any other device has sent a reading. Ship a fixed newer build
+   instead.
 5. Leave pending Energy rows alone. The Energy-capable server's neutral timeout
    is the safe old-client compatibility path; a pre-Energy server has no such
    service.
@@ -1704,8 +1713,10 @@ selected snapshot.
 
    Run it while sign-in is off too. It then finds nobody to sign out, but it ends
    every Watch key, and the snapshot may have brought back the key of a lost Watch.
-   Each iPhone asks for a new one by itself, once its Watch has been refused. Do not
-   promote the Machine if it fails. A server older than the sign-in commands does
+   Each iPhone asks for a new one by itself, once its Watch has been refused. It also
+   switches off notifications on every device until Ironroad is next opened there, so
+   open it once on each after the restore. Do not promote the Machine if the command
+   fails. A server older than the sign-in commands does
    not have it, and has no routes to sign in with either.
 
    Then validate Machine status, logs and local health through Fly's private
@@ -2000,8 +2011,9 @@ A Watch's own key (`irw1_…`) is not a secret on Fly and is never typed. The se
 makes it when the iPhone asks and keeps only its fingerprint, in `watch_key`
 ([the design](../superpowers/specs/2026-12-26-watch-key-design.md)). To end one: the
 player turns off "Watch can make changes" in the iPhone's Settings, or an operator runs
-`account-sign-out`. If the iPhone is still connected and that switch is on, it asks for
-a new one once the Watch tells it that the old one was refused.
+`account-sign-out`, which also switches off notifications on every device of that player
+until Ironroad is next opened there. If the iPhone is still connected and that switch is
+on, it asks for a new key once the Watch tells it that the old one was refused.
 
 To stop them all, set `WATCH_KEYS_ENABLED` to `"false"` in `fly.toml` and deploy. It
 defaults to true and accepts `true`, `false`, `1` or `0`; blank and unknown values fail

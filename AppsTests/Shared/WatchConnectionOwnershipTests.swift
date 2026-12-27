@@ -253,6 +253,30 @@ struct WatchConnectionOwnershipTests {
         #expect(WatchConnectionTransfer.parse(context) == nil)
     }
 
+    @Test("A signed-in player's tag reaches the Watch with their keys and survives a relaunch")
+    func accountTagTravelsWithTheKeys() throws {
+        let tag = String(repeating: "0f", count: 32)
+        func context(_ key: String, generation: Int64, tag: String?) -> [String: Any] {
+            ConnectionSettings.watchApplicationContext(serverURL: "https://phone.test", readKey: key,
+                notificationWriteKey: "notice", connectivityGeneration: generation,
+                recoveryEnergySnapshot: snapshot(revision: generation), accountTag: tag)
+        }
+        let storage = try MemoryWatchConnectionStore(profile: phoneProfile(generation: 2))
+        let model = makeModel(phoneProfile(generation: 2), storage: storage)
+        #expect(model.receive(try #require(WatchConnectionTransfer.parse(context("irk1_first", generation: 3, tag: tag)))))
+        #expect(model.profile.accountTag == tag)
+        #expect(model.profile.iPhoneConfiguration?.accountTag == tag)
+        let reopened = try storage.reopen(snapshot: model.snapshot)
+        #expect(reopened.profile == model.profile)
+        #expect(reopened.profile.isValid)
+
+        // An older iPhone build sends the key alone. The Watch keeps what works.
+        #expect(WatchConnectionTransfer.parse(context("irk1_second", generation: 4, tag: nil)) == nil)
+        // A shared key never carries a tag, even one sent beside it.
+        #expect(WatchConnectionTransfer.parse(context("shared", generation: 4, tag: tag))?.configuration.accountTag == nil)
+        #expect(context("shared", generation: 4, tag: nil)["accountTag"] == nil)
+    }
+
     @Test("Launch adopts stored companion metadata from a legacy local profile without opt-in")
     func launchAdoptsPersistedPhoneMetadata() throws {
         let original = localProfile(generation: 40, companion: phoneProfile(generation: 2).activeConfiguration)

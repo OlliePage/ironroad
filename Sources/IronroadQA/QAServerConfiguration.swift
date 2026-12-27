@@ -172,12 +172,13 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// notification receipt and device-registration routes the rig will want
     /// to exercise, so QA holds a genuine value of its own.
     public let notificationWriteAPIKey: String?
-    /// Production's own `ownersReadKey` and `signIn`. Sign-in stays off here
-    /// too, except when signing in is itself being tested.
+    /// Production's own `ownersReadKey`, `signIn` and `publicURL`. Sign-in is
+    /// off here too unless a setting turns it on.
     public let ownersReadKey: String?
     public let signIn: SignInMode
     /// `WATCH_KEYS_ENABLED`, on here too unless it says otherwise.
     public let watchKeysEnabled: Bool
+    public let publicURL: String?
     /// `POST /content` (Task 7). Optional, exactly as production's own is:
     /// `nil` when the operator has not set one, so a QA server can boot
     /// without it and serve the route as `content_publishing_unavailable`.
@@ -233,6 +234,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         ownersReadKey: String?,
         signIn: SignInMode,
         watchKeysEnabled: Bool,
+        publicURL: String?,
         contentPublishAPIKey: String?,
         operatorAPIKey: String?,
         bodyMassKilograms: Double,
@@ -266,6 +268,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.ownersReadKey = ownersReadKey
         self.signIn = signIn
         self.watchKeysEnabled = watchKeysEnabled
+        self.publicURL = publicURL
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
         self.bodyMassKilograms = bodyMassKilograms
@@ -323,12 +326,9 @@ public struct QAServerConfiguration: Sendable, Equatable {
         dataDirectory.appendingPathComponent(defaults.environmentFileName)
     }
 
-    /// Mirrors production's per-user seam (`ServerConfiguration.bodyMassKilograms(for:)`):
-    /// one account exists today, so every user resolves to the single
-    /// configured mass. The seam is kept, not collapsed, so a per-user store
-    /// can replace this lookup later without changing callers.
-    public func bodyMassKilograms(for user: UserID) -> Double {
-        bodyMassKilograms
+    /// As `ServerConfiguration.bodyMassKilograms(for:)`.
+    public func bodyMassKilograms(for user: UserID) -> Double? {
+        user == .owner ? bodyMassKilograms : nil
     }
 
     /// The `ServerSettings` `ironroad-qa-server` composes with. Built here,
@@ -351,7 +351,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
             operatorAPIKey: operatorAPIKey,
             signIn: signIn,
             watchKeysEnabled: watchKeysEnabled,
-            bodyMassKilograms: bodyMassKilograms(for: user),
+            publicURL: publicURL,
+            bodyMassKilograms: bodyMassKilograms,
             failedIngestRetryInterval: .seconds(failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             workoutXPFinalizationPolicy: workoutXPFinalizationPolicy,
@@ -474,6 +475,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             ownersReadKey: base.ownersReadKey,
             signIn: base.signIn,
             watchKeysEnabled: base.watchKeysEnabled,
+            publicURL: base.publicURL,
             contentPublishAPIKey: base.contentPublishAPIKey,
             operatorAPIKey: base.operatorAPIKey,
             bodyMassKilograms: base.bodyMassKilograms,

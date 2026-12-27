@@ -126,7 +126,8 @@ private final class PadResultFixture: ObservableObject {
             activatesConnectivity: false, loadsStoredValues: false, bundledCredentials: { _ in nil },
             phoneProfileWriter: { _ in 0 })
         _ = settings.save(serverURLString: "https://pad-result-proof.invalid", readKey: "fictional-read",
-                          appWriteKey: "fictional-write", notificationWriteKey: "")
+                          appWriteKey: "fictional-write", notificationWriteKey: "",
+                          accountTag: nil, appleUserID: nil)
         self.settings = settings
         itemLog = PhoneItemLogStore(settings: settings, fetchItemLog: { _, _ in throw URLError(.notConnectedToInternet) })
         let raised = words.lazy.compactMap { Int($0) }.first ?? 3

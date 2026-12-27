@@ -47,26 +47,6 @@ struct Entrypoint {
         }
     }
 
-    /// What a command about an account does, or nil for any other command.
-    private static func accountChange(_ command: ServerCommand) throws -> ((SQLiteAccountCommands) throws -> String)? {
-        let now = Date()
-        switch command {
-        case .accountAdmit(let words, let label): return { try $0.admit(words: words, label: label, at: now) }
-        case .accountLink(let words, let userID, let replacing):
-            let user = try UserID(userID)
-            return { try $0.link(words: words, to: user, replacing: replacing, at: now) }
-        case .accountRefuse(let words): return { try $0.refuse(words: words) }
-        case .accountSignOut(let userID):
-            let user = try UserID(userID)
-            return { try $0.signOut(user, at: now) }
-        case .accountSignOutEveryone(let unlinking): return { try $0.signOutEveryone(unlinking: unlinking, at: now) }
-        case .accountClose(let userID):
-            let user = try UserID(userID)
-            return { try $0.close(user, at: now) }
-        default: return nil
-        }
-    }
-
     static func main() async throws {
         // `pl-monitoring`'s `reconciliationStale` staleness reference (fixer
         // pass M3) when no pass has ever completed: the process's own start
@@ -155,74 +135,9 @@ struct Entrypoint {
                 exit(74)
             }
         }
-        if command == .accountList {
-            do {
-                print(try AccountList.read(databasePath: operatorDatabasePath()).text)
-                return
-            } catch {
-                FileHandle.standardError.write(Data("account-list failed: \(error)\n".utf8))
-                exit(74)
-            }
-        }
-        if let change = try accountChange(command) {
-            do {
-                print(try change(SQLiteAccountCommands(
-                    database: try IronroadDatabase.existing(path: operatorDatabasePath(), readOnly: false))))
-                return
-            } catch let refusal as SQLiteAccountCommands.Refusal {
-                FileHandle.standardError.write(Data("\(refusal)\n".utf8))
-                exit(65)
-            } catch {
-                FileHandle.standardError.write(Data("The command did not complete; nothing was changed: \(error)\n".utf8))
-                exit(74)
-            }
-        }
-        if case let .accountUsage(month, bill) = command {
-            do {
-                let report = try AccountUsageReport.read(
-                    databasePath: operatorDatabasePath(), month: month ?? AccountUsageReport.month(of: Date()))
-                print(report.text(bill: bill))
-                return
-            } catch {
-                FileHandle.standardError.write(Data("account-usage failed: \(error)\n".utf8))
-                exit(74)
-            }
-        }
-        if case let .accountExport(userID, path) = command {
-            do {
-                let user = try UserID(userID)
-                let database = try IronroadDatabase.existing(path: operatorDatabasePath(), readOnly: true)
-                let summary = try SQLiteAccountExport(database: database).write(for: user, to: path, at: Date())
-                print(SQLiteAccountExport.text(summary, user: user, path: path))
-                return
-            } catch let refusal as SQLiteAccountExport.ExportError {
-                FileHandle.standardError.write(Data("\(refusal)\n".utf8))
-                exit(65)
-            } catch {
-                FileHandle.standardError.write(Data("account-export did not complete; no file was kept: \(error)\n".utf8))
-                exit(74)
-            }
-        }
-        if case let .accountErase(userID, apply, includingOwner) = command {
-            do {
-                let user = try UserID(userID)
-                let erasure = SQLiteAccountErasure(
-                    database: try IronroadDatabase.existing(path: operatorDatabasePath(), readOnly: !apply))
-                guard apply else {
-                    print(SQLiteAccountErasure.previewText(try erasure.preview(for: user)))
-                    return
-                }
-                let (erased, cleanUp) = try erasure.erase(user, includingOwner: includingOwner)
-                print(SQLiteAccountErasure.erasedText(erased, cleanUp: cleanUp))
-                exit(SQLiteAccountErasure.exitCode(erased, cleanUp: cleanUp))
-            } catch let refusal as SQLiteAccountErasure.ErasureError {
-                FileHandle.standardError.write(Data("\(refusal)\n".utf8))
-                if case .rolledBack = refusal { exit(74) }
-                exit(65)
-            } catch {
-                FileHandle.standardError.write(Data("account-erase did not start; nothing was erased: \(error)\n".utf8))
-                exit(74)
-            }
+        if let answer = AccountCommandRunner.run(
+            command, program: "ironroad-server", databasePath: operatorDatabasePath(), at: Date()) {
+            answer.finish()
         }
 
         let logger: Logger = {
@@ -518,7 +433,7 @@ struct Entrypoint {
             signIn: configuration.signIn,
             watchKeysEnabled: configuration.watchKeysEnabled,
             publicURL: configuration.publicURL,
-            bodyMassKilograms: configuration.bodyMassKilograms(for: user),
+            bodyMassKilograms: configuration.bodyMassKilograms,
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
@@ -608,7 +523,7 @@ struct Entrypoint {
                     templates: storeSet.stores.exerciseTemplates,
                     fetchLibrary: { try await hevy.routineLibrary(fetchedAt: $0) },
                     connection: XPForecastService.connectionTag(apiKey: configuration.hevyAPIKey),
-                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user),
+                    configuredBodyMassKilograms: configuration.bodyMassKilograms,
                     scoringVersion: configuration.scoringVersion, outfits: configuration.outfits,
                     bonusWeekends: storeSet.bonusWeekends),
                 xpForecastEnabled: configuration.xpForecastEnabled,

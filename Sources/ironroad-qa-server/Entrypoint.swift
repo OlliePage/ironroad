@@ -1,3 +1,4 @@
+import AppleSignInKit
 import Foundation
 import Hummingbird
 import HummingbirdTLS
@@ -28,8 +29,9 @@ import Logging
 /// itself, because the app refuses any endpoint that is not `https://` and
 /// production's TLS is terminated by a proxy this rig has no equivalent of.
 ///
-/// This target's *declared* dependencies are `IronroadQA`, `IronroadServer`
-/// and `IronroadPersistence` — never `HevyKit` directly — so nothing written
+/// This target's *declared* dependencies are `IronroadQA`, `IronroadServer`,
+/// `IronroadPersistence` and `AppleSignInKit`, whose one address is Apple's —
+/// never `HevyKit` directly — so nothing written
 /// here today names `HevyClient`. That is narrower than "cannot", though:
 /// `IronroadQA` itself depends on `HevyKit` for the `HevyWorkout` /
 /// `HevyExerciseTemplate` payload types the fixture stash reads and writes,
@@ -111,6 +113,7 @@ struct Entrypoint {
         // makes hazard 2 (the rig silently splitting across two directories)
         // structurally impossible rather than merely usually avoided.
         let dataDirectory = URL(fileURLWithPath: dataDirectoryPath, isDirectory: true).standardizedFileURL
+        runAccountCommand(in: dataDirectory)
         let environmentFile = dataDirectory.appendingPathComponent(
             QAServerConfiguration.Defaults.default.environmentFileName
         )
@@ -311,6 +314,17 @@ struct Entrypoint {
         // Step 7: compose the server, exactly as production does — same
         // recovery-before-listening policy, same reason a recovery failure
         // exits rather than merely logging.
+        //
+        // Apple's own keys, for a real iPhone, and beside them the key of a
+        // stand-in that signs for made-up people.
+        let appleKeys = AppleKeyClient()
+        let standInApple: StandInApple
+        do {
+            standInApple = try StandInApple()
+        } catch {
+            logger.critical("Cannot make the stand-in for Apple's key: \(error)")
+            exit(74) // EX_IOERR
+        }
         let composition: ServerComposition
         do {
             composition = try await ServerComposition.build(
@@ -326,7 +340,7 @@ struct Entrypoint {
                     templates: storeSet.stores.exerciseTemplates,
                     fetchLibrary: stash.routineLibrary,
                     connection: "qa",
-                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user),
+                    configuredBodyMassKilograms: configuration.bodyMassKilograms,
                     scoringVersion: configuration.scoringVersion,
                     outfits: configuration.outfits,
                     now: now,
@@ -334,6 +348,7 @@ struct Entrypoint {
                 xpForecastEnabled: configuration.xpForecastEnabled,
                 mixingEnabled: configuration.mixingEnabled,
                 outfits: configuration.outfits,
+                fetchAppleKeys: standInApple.transport(beside: { try await appleKeys.fetch($0) }, logger: logger),
                 logger: logger
             )
         } catch {
@@ -362,6 +377,7 @@ struct Entrypoint {
             skillDecay: storeSet.skillDecay,
             decayDigest: storeSet.decayDigest,
             currentUser: currentUser,
+            standInApple: standInApple,
             logger: logger
         )
 
@@ -495,6 +511,7 @@ struct Entrypoint {
             // The retry service has stopped before `runService` returns or
             // throws, so no new producer can enqueue work while this drains.
             await composition.runner.drain()
+            try? await appleKeys.shutdown()
             removeOwnPidFile(pidFile, expecting: ProcessInfo.processInfo.processIdentifier)
             // Most commonly a port already bound by another process.
             // `runService` binding the listener is this file's last
@@ -512,8 +529,44 @@ struct Entrypoint {
         // next boot; the store's own startup recovery is the crash-safe
         // fallback — exactly production's reasoning.
         await composition.runner.drain()
+        try? await appleKeys.shutdown()
         removeOwnPidFile(pidFile, expecting: ProcessInfo.processInfo.processIdentifier)
         logger.info("Shut down cleanly")
+    }
+
+    /// Lets people in and out again, as the live server's program does, and ends
+    /// the program. Returns only when no command was given, to start the server.
+    ///
+    /// The time is this server's own, moved ahead or not, because that is what
+    /// the rows a command reads and writes are dated by.
+    private static func runAccountCommand(in dataDirectory: URL) {
+        let program = "ironroad-qa-server"
+        let usage = ServerCommandLine.accountUsage(program: program)
+        guard let command = try? ServerCommandLine.parse(Array(CommandLine.arguments.dropFirst())) else {
+            FileHandle.standardError.write(Data((usage + "\n").utf8))
+            exit(64) // EX_USAGE
+        }
+        if command == .serve { return }
+        if command == .help {
+            print(usage)
+            exit(0)
+        }
+        let files = QAServerConfiguration.Defaults.default
+        let clockFile = dataDirectory.appendingPathComponent(files.clockFileName)
+        let now: Date
+        do {
+            // A clock makes its file when there is none, and this only looks.
+            now = FileManager.default.fileExists(atPath: clockFile.path) ? try QAClock(stateFile: clockFile).current() : Date()
+        } catch {
+            FileHandle.standardError.write(Data("Cannot read the server's clock; nothing was changed: \(error)\n".utf8))
+            exit(74) // EX_IOERR
+        }
+        let database = dataDirectory.appendingPathComponent(files.databaseFileName).path
+        guard let answer = AccountCommandRunner.run(command, program: program, databasePath: database, at: now) else {
+            FileHandle.standardError.write(Data((usage + "\n").utf8))
+            exit(64) // EX_USAGE
+        }
+        answer.finish()
     }
 
     /// Removes `pidFile` only if it still names `pid`.

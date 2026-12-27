@@ -42,6 +42,28 @@ struct SQLiteHealthActivityStoreTests {
         #expect(receipt.activityID == "activity-health-\(uuid)")
     }
 
+    /// One phone can sign in as two people, and sends its Health history as each.
+    @Test("A Health sample one player has sent is refused from another, by either route, and moves nothing",
+          arguments: [true, false], [true, false])
+    func anotherPlayersSample(firstAsAward: Bool, thenAsAward: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let (submission, record) = run()
+        let source = HealthSessionTestSupport.endurance, friend = try UserID("friend")
+        try await database.writer.write { try provisionDefaultNotificationPreferences(for: friend, at: now, in: $0) }
+        func send(asAward: Bool, for user: UserID) async throws -> String {
+            if asAward {
+                let award = DerivedAwardRequest(awardID: "derived-\(uuid)", source: source.id, skill: .endurance, xp: 500,
+                                                occurredAt: submission.endedAt, formulaVersion: 1)
+                return "\(try await SQLiteDerivedAwardStore(database: database).record(award, source: source, receivedAt: now, for: user))"
+            }
+            return "\(try await store(database).record(submission, record: record, receivedAt: now, for: user))"
+        }
+        #expect(try await send(asAward: firstAsAward, for: .owner).hasPrefix("recorded"))
+        let before = try AccountDataFixture.contents(database)
+        #expect(try await send(asAward: thenAsAward, for: friend) == "conflict")
+        #expect(try AccountDataFixture.contents(database) == before)
+    }
+
     @Test func sameSubmissionTwiceIsDuplicate() async throws {
         let database = try IronroadDatabase.inMemory()
         let (submission, record) = run()

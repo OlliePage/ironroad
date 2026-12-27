@@ -9,10 +9,13 @@ import Foundation
 public enum PushDisabledReason: String, Codable, Sendable, Equatable, CaseIterable {
     /// Apple answered a delivery by saying the token no longer works.
     case apnsInvalidToken = "apns_invalid_token"
-    /// The same account registered the same token under another installation.
+    /// The same token was registered under another installation, by this
+    /// account or another one.
     case tokenReassigned = "token_reassigned"
     /// The app asked for this device to stop receiving notifications.
     case appRequest = "app_request"
+    /// A sign-in of the player's began or ended.
+    case signedOut = "signed_out"
 }
 
 /// What the server holds for one device, as `GET /devices/:installationID/push`
