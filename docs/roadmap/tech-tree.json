@@ -3389,9 +3389,9 @@
       "id": "pl-auth",
       "area": "platform",
       "title": "Authentication and registration",
-      "status": "active",
+      "status": "paused",
       "size": "L",
-      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and 16 are built, the first 14 and two more of the server's: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, a script lets them in, and the app keeps each player's files under a name that survives a change of keys. Two made-up people have each sent a run, an Energy reading, an item and a phone through the whole test server, and nothing of one reached the other; that has worked on the real test server since 27 December. Notifications follow whoever is signed in on a phone, the owner's weight, made-up exercises and Hevy routines stay the owner's, and the server's timed work reaches everyone. Sign-in is still switched off on the live server. The iPhone and the iPad have Apple's button in Developer settings, signing out, and what they and the Watch do when the server ends a sign-in; that is built and waits for its run on the Mac, then for a real iPhone. Next: the reports and commands for everyone (step 20). Nothing changes for the installed apps until step 15. Decision 26.",
+      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and 16 are built, the first 14 and two more of the server's: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, a script lets them in, and the app keeps each player's files under a name that survives a change of keys. Two made-up people have each sent a run, an Energy reading, an item and a phone through the whole test server, and nothing of one reached the other; that has worked on the real test server since 27 December. Notifications follow whoever is signed in on a phone, the owner's weight, made-up exercises and Hevy routines stay the owner's, and the server's timed work reaches everyone. Sign-in is still switched off on the live server. The iPhone and the iPad have Apple's button in Developer settings, signing out, and what they and the Watch do when the server ends a sign-in; that passed its app, screen and Watch tests on the Mac on 27 December and still waits for a real Apple Account on a real iPhone. Next: the reports and commands for everyone (step 20). Nothing changes for the installed apps until step 15. Decision 26.",
       "depends": [
         "pl-user-seams",
         "pl-notification-scoping"
@@ -3414,7 +3414,7 @@
       ],
       "updated": "2026-12-27",
       "branch": "claude/festive-babbage-29houx",
-      "session": "claude/festive-babbage-29houx — the Apple set-up, the sign-in screen on iPhone and iPad, and signing out (steps 10, 11, 13, 14): on the Mac for its build and screen tests"
+      "pauseReason": "Steps 10, 11, 13 and 14 passed on the Mac and merge with pull request 447; step 20 follows on the same branch"
     },
     {
       "id": "pl-hevy-per-user",
@@ -12786,7 +12786,7 @@
       "status": "active",
       "size": "L",
       "summary": "Set up once on the iPhone, then leave it behind. In the first release the Watch opens loot boxes, rubs lamps, changes gear and answers questions by itself, and sends in the runs, walks, hikes and rides you record in Apple's Workout app. The design, the Watch's own key and a test evening with the iPhone switched off are written; it is being built, and is not live until that evening passes.",
-      "session": "claude/sh-watch-first — Built and tried for real with the iPhone off; joining the last review fixes, then the final tests. Work is on GitHub under this branch",
+      "session": "claude/sh-watch-first — Joined with the released iPad work; every app, server and shared test passes. Next: the Watch's screen tests on both sizes and a trial with the iPhone off",
       "depends": [
         "sh-watch",
         "it-lamp-ritual-watch"
@@ -12802,7 +12802,7 @@
       "status": "active",
       "size": "L",
       "summary": "Log every set, run and stretch in Ironroad and see the XP land as you do it, and let workouts from Hevy and Apple Health keep arriving in the same log, on the iPhone, the Watch and the iPad: each rep shows what it pays, a personal best says exactly what was beaten, and a run has a pacer and the next level ahead. Levels land only once the workout is saved. The XP and the loot odds are the same wherever a workout came from. A friend with no Hevy Pro could then score lifts. This is the design; nothing is built.",
-      "session": "claude/unruffled-snyder-696a7e — design on its branch now covers rest, paused and finished runs, the iPad's three views and one log for every app; waiting for Ollie to say build",
+      "session": "claude/unruffled-snyder-696a7e — design on its branch now covers rest, paused runs, one finish screen for any timed workout, the iPad's three views, a refresh for Watch routines, tidied skill tiles and one log for every app; waiting for Ollie to say build",
       "depends": [
         "nt-source-neutral-outcomes",
         "pr-xp-forecast-screens"
