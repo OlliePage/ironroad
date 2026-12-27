@@ -14156,6 +14156,7 @@
         "in-train-log"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/TrainPayloadTests.swift",
         "Tests/IronroadPersistenceTests/TrainServiceTests.swift"
       ],
       "updated": "2026-12-27",
