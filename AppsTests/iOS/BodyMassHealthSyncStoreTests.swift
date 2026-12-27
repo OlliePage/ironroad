@@ -212,6 +212,7 @@ struct BodyMassHealthSyncStoreTests {
         #expect(harness.submissions.readings.count == 1)
         #expect(harness.store.pendingSampleCount == 0)
         #expect(harness.store.recordedCount == 0)
+        #expect(harness.store.errorMessage == nil)
         harness.submissions.fail(with: nil)
         await harness.store.refresh()
         #expect(harness.submissions.readings.count == 1)

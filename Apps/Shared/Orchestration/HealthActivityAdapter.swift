@@ -21,6 +21,9 @@ public enum HealthActivityAdapter {
     /// rate. A summary is never revised once sent, so one sent on time alone
     /// stays at half pay however soon the readings follow.
     public static let heartRateWaitSeconds: TimeInterval = 3_600
+    /// How long an iPad waits instead, from when it first saw the workout: its
+    /// Health comes over iCloud, where the readings can follow hours behind.
+    public static let syncedHeartRateWaitSeconds: TimeInterval = 12 * 3_600
 
     /// Dates cross the wire in whole milliseconds, and active time in full.
     private static let wireStepSeconds: TimeInterval = 0.001
@@ -34,9 +37,12 @@ public enum HealthActivityAdapter {
 
     public static func outcome(
         for workout: RecordedCardioWorkout, maximumHeartRate: Double?, restingHeartRate: Double?,
-        version: ScoringVersion, now: Date
+        version: ScoringVersion, now: Date, firstSeenOverSyncAt: Date? = nil
     ) throws -> HealthActivityOutcome {
         guard let activity = workout.activityType else { return .cannotBeScored }
+        let mayStillArrive = firstSeenOverSyncAt.map {
+            now.timeIntervalSince(max($0, workout.end)) < syncedHeartRateWaitSeconds
+        } ?? (workout.isFromWatch && now.timeIntervalSince(workout.end) < heartRateWaitSeconds)
         let segments = CardioWorkoutScoring.segments(for: workout)
         let active = workout.activeSeconds.map { seconds in
             // More than a rounding over is passed on whole, for the scorer to refuse.
@@ -64,8 +70,7 @@ public enum HealthActivityAdapter {
             return .cannotBeScored
         case .durationEstimate where !segments.isEmpty && reference == nil:
             return .needsMaximumHeartRate
-        case .durationEstimate where segments.isEmpty && workout.isFromWatch
-            && now.timeIntervalSince(workout.end) < heartRateWaitSeconds:
+        case .durationEstimate where segments.isEmpty && mayStillArrive:
             return .waitForHeartRate
         default:
             return .submit(

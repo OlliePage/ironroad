@@ -261,7 +261,11 @@ final class PrayerAwardStore: ObservableObject {
         let awardID = DerivedAwardConstants.awardIDPrefix + sampleID.uuidString.lowercased()
         let request = DerivedAwardRequest(
             awardID: awardID, source: "healthkit.mindful-minutes", skill: .prayer,
-            xp: xp, occurredAt: session.end, formulaVersion: ScoringVersion.current.id
+            xp: xp, occurredAt: session.end, formulaVersion: ScoringVersion.current.id,
+            // With these the server pays no minute twice, and runs the day's
+            // limit once, however many devices read the same Health.
+            startedAt: session.start, creditedMinutes: creditedMinutes,
+            localDay: PrayerCredit.dayKey(for: session.end, calendar: .current)
         )
         // A request that somehow fails its own shape guard (an unreachable
         // path: every field above is well-formed) is treated exactly like a
@@ -379,6 +383,7 @@ final class PrayerAwardStore: ObservableObject {
 
         let ordered = document.outbox.sorted { $0.request.occurredAt < $1.request.occurredAt }
         var encounteredFailure = false
+        var hasPlainerRequest = false
         for queued in ordered {
             guard permitsWork else { return }
             let awardID = queued.request.awardID
@@ -396,7 +401,14 @@ final class PrayerAwardStore: ObservableObject {
                     // local claim.
                     try? await markRecorded(awardID: awardID, receipt: nil)
                 case .invalidRequest:
-                    try? await dropFromOutbox(awardID: awardID)
+                    // A server older than the sitting's own times refuses
+                    // them, so it is asked once more in the old words.
+                    if queued.request.startedAt != nil {
+                        try? await askPlainly(queued.request)
+                        hasPlainerRequest = true
+                    } else {
+                        try? await dropFromOutbox(awardID: awardID)
+                    }
                 case .notConfigured, .writeNotConfigured, .unauthorised:
                     lastError = "Prayer XP couldn't authenticate: \(error.errorDescription ?? "check Settings")"
                     return
@@ -413,7 +425,17 @@ final class PrayerAwardStore: ObservableObject {
         }
         if !encounteredFailure {
             clearError(prefix: "Prayer XP")
+            if hasPlainerRequest { await submitOutbox() }
         }
+    }
+
+    private func askPlainly(_ request: DerivedAwardRequest) async throws {
+        var candidate = document
+        guard let index = candidate.outbox.firstIndex(where: { $0.request.awardID == request.awardID }) else { return }
+        candidate.outbox[index] = try CardioAwardOutboxRequest(request: DerivedAwardRequest(
+            awardID: request.awardID, source: request.source, skill: request.skill, xp: request.xp,
+            occurredAt: request.occurredAt, formulaVersion: request.formulaVersion))
+        try await commit(candidate)
     }
 
     private func markRecorded(
@@ -426,18 +448,21 @@ final class PrayerAwardStore: ObservableObject {
         let queued = candidate.outbox.remove(at: index)
         let instant = now()
         let detail = pendingAwardDetail.removeValue(forKey: awardID)
-        candidate.lastAward = PrayerAwardRecordedSummary(
-            awardID: awardID,
-            xp: receipt?.xp ?? queued.request.xp,
-            occurredAt: queued.request.occurredAt,
-            recordedAt: instant,
-            // No receipt means this call came from the conflict path below:
-            // the server already held the id, so this is always a duplicate.
-            duplicate: receipt?.duplicate ?? true,
-            sessionMinutes: detail?.sessionMinutes ?? 0,
-            creditedMinutes: detail?.creditedMinutes ?? 0,
-            dayKey: PrayerCredit.dayKey(for: queued.request.occurredAt, calendar: .current)
-        )
+        // A sitting another device had already sent pays nothing here, and one
+        // the server holds with a different figure was not paid as asked:
+        // neither is this device's last award.
+        if let receipt, receipt.xp > 0 {
+            candidate.lastAward = PrayerAwardRecordedSummary(
+                awardID: awardID,
+                xp: receipt.xp,
+                occurredAt: queued.request.occurredAt,
+                recordedAt: instant,
+                duplicate: receipt.duplicate,
+                sessionMinutes: detail?.sessionMinutes ?? 0,
+                creditedMinutes: detail?.creditedMinutes ?? 0,
+                dayKey: PrayerCredit.dayKey(for: queued.request.occurredAt, calendar: .current)
+            )
+        }
         try await commit(candidate)
         awardRevision &+= 1
     }
