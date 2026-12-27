@@ -387,12 +387,12 @@ struct PhoneEnergyOnTwoDevicesTests {
 
     @Test("An account left while its file was looked for is not given the next account's Energy")
     func theAccountChangesWhileItsFileIsLookedFor() async throws {
-        let pair = Pair(), files = InterruptedFiles()
-        let moved = Device(clock: pair.clock, server: pair.server, files: files)
+        let pair = Pair(), lookingForAFile = Interruption(nil)
+        let moved = Device(clock: pair.clock, server: pair.server, interruption: lookingForAFile)
         defer { pair.close(); moved.close() }
         try await pair.trainOnTheIPhone()
         let first = moved.connect(readKey: "first")
-        files.interrupt { _ = moved.connect(readKey: "read") }
+        lookingForAFile.value = { _ = moved.connect(readKey: "read") }
         await pair.at(2, moved)
         #expect(moved.store.balance == 40)
         #expect(try await moved.hasNoFile(for: first))
@@ -466,14 +466,14 @@ private struct Device {
     private let persistence: RecoveryEnergyPersistence
     private let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 
-    init(clock: Clock, server: TwoDeviceEnergyServer, files: FileManager = .default) {
+    init(clock: Clock, server: TwoDeviceEnergyServer, interruption: Interruption = .init(nil)) {
         let defaults = UserDefaults(suiteName: "energy-pair-" + UUID().uuidString)!
         settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: false,
                                       bundledCredentials: { _ in nil })
         settings.serverURLString = "https://energy.invalid"
         settings.readKey = "read"
         settings.appWriteKey = "write"
-        persistence = RecoveryEnergyPersistence(fileManager: files, rootOverride: directory)
+        persistence = RecoveryEnergyPersistence(fileManager: InterruptedFiles(interruption), rootOverride: directory)
         let nights = nights
         store = RecoveryEnergyStore(settings: settings, persistence: persistence, now: { clock.value },
             apiTransport: { try await server.send($0) }, timeZone: { TimeZone(identifier: "Europe/London")! },
@@ -527,11 +527,16 @@ private final class Box<Value: Sendable>: @unchecked Sendable {
     }
 }
 
-/// Does one thing on the main actor in the middle of the next look for a file.
-private final class InterruptedFiles: FileManager, @unchecked Sendable {
-    private let interruption = Box<(@MainActor @Sendable () -> Void)?>(nil)
+/// One thing to do on the main actor in the middle of the next look for a file.
+private typealias Interruption = Box<(@MainActor @Sendable () -> Void)?>
 
-    func interrupt(_ action: @escaping @MainActor @Sendable () -> Void) { interruption.value = action }
+private final class InterruptedFiles: FileManager {
+    private let interruption: Interruption
+
+    init(_ interruption: Interruption) {
+        self.interruption = interruption
+        super.init()
+    }
 
     override func fileExists(atPath path: String) -> Bool {
         if let action = interruption.value {
