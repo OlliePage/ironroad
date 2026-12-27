@@ -185,11 +185,13 @@ struct PadHomeWeek: View {
                     store.selectedDay = tile.day.start
                     place.close()
                 } label: {
-                    PadHomeDayTile(tile: tile, isChosen: isChosen, height: tileHeight, gap: gap)
+                    PadHomeDayTile(tile: tile, isChosen: isChosen, isTarget: plan.isTarget(tile),
+                                   guest: PadPlanCargo(on: tile, plan: plan, store: store), height: tileHeight, gap: gap)
                 }
                 .buttonStyle(.plain)
                 .padHover(cornerRadius: 6)
                 .accessibilityIdentifier("phone.forecast.day.\(tile.day.day)")
+                .planDay(tile, plan: plan, store: store)
             }
         }
     }
@@ -201,7 +203,7 @@ struct PadHomeWeek: View {
             if let session {
                 HStack(alignment: .top, spacing: 0) {
                     PadHomeFitted(scrolls: height != nil) { density in
-                        PadHomeDay(store: store, tile: tile, session: session, isWide: !showsBreakdown, density: density,
+                        PadHomeDay(store: store, plan: plan, tile: tile, session: session, isWide: !showsBreakdown, density: density,
                                    choose: { place.open(.session(planID: $0)) },
                                    openBreakdown: showsBreakdown ? nil : { place.open(.session(planID: session.planID)) })
                             .padding(.vertical, density == .roomy ? 14 : 10).padding(.horizontal, isShort ? 13 : 16)
@@ -345,6 +347,9 @@ struct PadHomeUnread: View {
 private struct PadHomeDayTile: View {
     let tile: XPForecastWeekModel.Tile
     let isChosen: Bool
+    /// A session is held over it, or was just let go there.
+    let isTarget: Bool
+    let guest: PadPlanCargo?
     let height: CGFloat
     let gap: CGFloat
 
@@ -374,14 +379,16 @@ private struct PadHomeDayTile: View {
         .opacity(tile.state == .past ? 0.55 : 1)
         .padChosen(isChosen, joins: .bottom, gap: gap, cornerRadius: 6, fill: PadHomeStone.chosenDay)
         .overlay {
-            if tile.isToday { RoundedRectangle(cornerRadius: 6).strokeBorder(IronroadStyle.figure, lineWidth: 2) }
+            if isTarget || tile.isToday {
+                RoundedRectangle(cornerRadius: 6).strokeBorder(isTarget ? IronroadStyle.cream : IronroadStyle.figure, lineWidth: 2)
+            }
         }
     }
 
     @ViewBuilder
     private var icon: some View {
-        if let skill = tile.topSkill {
-            SkillIcon(skill: skill).frame(width: iconSize, height: iconSize)
+        if let skill = tile.topSkill ?? guest?.topSkill {
+            SkillIcon(skill: skill).frame(width: iconSize, height: iconSize).opacity(tile.topSkill == nil ? 0.55 : 1)
         } else {
             switch tile.icon {
             case .done: XPForecastTick(size: 24).foregroundStyle(IronroadStyle.progress)
@@ -413,6 +420,7 @@ private struct PadHomeDayTile: View {
 /// The chosen day's session: its name, what it is worth, the levels it brings.
 private struct PadHomeDay: View {
     let store: XPForecastPhoneStore
+    let plan: PlanPlace
     let tile: XPForecastWeekModel.Tile
     let session: XPForecastSessionPayload
     /// The whole width is the day's, so its level-ups stand in two columns.
@@ -467,6 +475,7 @@ private struct PadHomeDay: View {
                 .buttonStyle(.plain)
                 .padHover(cornerRadius: 5)
                 .accessibilityIdentifier("phone.home.forecast.session.\(other.planID)")
+                .planDrag(.moving(planID: other.planID, from: tile.day.start), plan: plan, store: store)
             }
         }
     }
@@ -508,6 +517,8 @@ private struct PadHomeDay: View {
 
     private var name: some View {
         Text(session.title).font(IronroadStyle.gameFont(size: 22)).lineLimit(2).foregroundStyle(IronroadStyle.figure)
+            .contentShape(Rectangle())
+            .planDrag(.moving(planID: session.planID, from: tile.day.start), plan: plan, store: store)
     }
 
     private var estimate: some View {

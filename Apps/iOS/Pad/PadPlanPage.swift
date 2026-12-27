@@ -42,7 +42,7 @@ struct PadPlanPage: View {
             }
             .contentMargins(.bottom, 0, for: .scrollContent)
         }
-        .background { keys }
+        .padPageKeys(openDestination == .home && !plan.showsReveal) { keys }
         .containerIdentifier("pad.plan")
         .xpForecastReveal(store: store, plan: plan, isReady: plan.isOnPad, finish: close)
         .task { await arrive() }
@@ -124,19 +124,13 @@ struct PadPlanPage: View {
     /// The names are the ones iPadOS lists while Command is held.
     @ViewBuilder
     private var keys: some View {
-        if openDestination == .home, !plan.showsReveal {
-            ZStack {
-                Button("Search routines") {
-                    plan.routinePage = nil
-                    isSearching = true
-                }
-                .keyboardShortcut("f")
-                Button("Add") { addPicked() }.keyboardShortcut(.return, modifiers: [])
-                    .disabled(plan.routinePage != nil)
-            }
-            .opacity(0)
-            .allowsHitTesting(false)
+        Button("Search routines") {
+            plan.routinePage = nil
+            isSearching = true
         }
+        .keyboardShortcut("f")
+        Button("Add") { addPicked() }.keyboardShortcut(.return, modifiers: [])
+            .disabled(plan.routinePage != nil)
     }
 }
 

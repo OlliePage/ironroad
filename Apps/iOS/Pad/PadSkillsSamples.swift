@@ -22,7 +22,11 @@ struct SkillsSamples: Sendable {
     }
 
     func history(of lift: LiftRecordPayload, skill: Skill) -> PadLiftHistory.Read {
-        { SkillLiftsPresentation.historyRows(try await reply(Self.history(lift, skill))) }
+        { try await rows(lift, skill) }
+    }
+
+    private func rows(_ lift: LiftRecordPayload, _ skill: Skill) async throws -> [LiftHistoryRow] {
+        SkillLiftsPresentation.historyRows(try await reply(Self.history(lift, skill)))
     }
 
     func workout(for entry: SkillLedgerEntryPayload, skill: Skill) -> WorkoutDetailPayload? {

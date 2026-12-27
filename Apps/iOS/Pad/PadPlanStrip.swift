@@ -17,34 +17,18 @@ struct PadPlanStrip: View {
         }
     }
 
-    @ViewBuilder
     private func day(_ tile: XPForecastWeekModel.Tile, isChosen: Bool) -> some View {
-        let button = Button {
+        Button {
             plan.dayPage = nil
             store.selectedDay = tile.day.start
         } label: {
-            PadPlanTile(tile: tile, isChosen: isChosen, isTarget: plan.isTarget(tile), guest: guest(on: tile), layout: layout)
+            PadPlanTile(tile: tile, isChosen: isChosen, isTarget: plan.isTarget(tile),
+                        guest: PadPlanCargo(on: tile, plan: plan, store: store), layout: layout)
         }
         .buttonStyle(.plain)
         .padHover(cornerRadius: 6)
         .accessibilityIdentifier("phone.forecast.plan.day.\(tile.day.day)")
-
-        // A day alone with one session is as good a handle for it as its card.
-        if let session = tile.sessions.first, tile.sessions.count == 1 {
-            button.planDrag(.moving(planID: session.planID, from: tile.day.start), plan: plan, store: store)
-                .planDrop(on: tile, plan: plan, store: store)
-        } else {
-            button.planDrop(on: tile, plan: plan, store: store)
-        }
-    }
-
-    /// What the day is about to be given: over it now, or let go and being saved.
-    private func guest(on tile: XPForecastWeekModel.Tile) -> PadPlanCargo? {
-        if plan.isTarget(tile), let dragging = plan.dragging { return PadPlanCargo(dragging, in: store) }
-        guard let landing = plan.landings.last(where: { $0.day == tile.day.start }) else { return nil }
-        // Once the week has it, the day shows the real thing.
-        if case .moving(let planID, _) = landing.drag, tile.sessions.contains(where: { $0.planID == planID }) { return nil }
-        return PadPlanCargo(landing.drag, in: store)
+        .planDay(tile, plan: plan, store: store)
     }
 }
 
@@ -155,6 +139,20 @@ struct PadPlanCargo: Equatable {
     let title: String
     let topSkill: Skill?
 
+    /// What a day is about to be given: over it now, or let go and being saved.
+    @MainActor
+    init?(on tile: XPForecastWeekModel.Tile, plan: PlanPlace, store: XPForecastPhoneStore) {
+        if plan.isTarget(tile), let dragging = plan.dragging {
+            self.init(dragging, in: store)
+        } else if let landing = plan.landings.last(where: { $0.day == tile.day.start }) {
+            // Once the week has it, the day shows the real thing.
+            if case .moving(let planID, _) = landing.drag, tile.sessions.contains(where: { $0.planID == planID }) { return nil }
+            self.init(landing.drag, in: store)
+        } else {
+            return nil
+        }
+    }
+
     @MainActor
     init(_ drag: PlanDrag, in store: XPForecastPhoneStore) {
         switch drag {
@@ -205,6 +203,18 @@ extension View {
         draggable(drag) {
             // Its picture is made as it is picked up, and not before.
             PadPlanFlight(cargo: PadPlanCargo(drag, in: store)).onAppear { plan.lift(drag) }
+        }
+    }
+
+    /// A day of the week: it takes what is let go of over it, and alone with
+    /// one session it is as good a handle for that as the session's card.
+    @MainActor @ViewBuilder
+    func planDay(_ tile: XPForecastWeekModel.Tile, plan: PlanPlace, store: XPForecastPhoneStore) -> some View {
+        if let session = tile.sessions.first, tile.sessions.count == 1 {
+            planDrag(.moving(planID: session.planID, from: tile.day.start), plan: plan, store: store)
+                .planDrop(on: tile, plan: plan, store: store)
+        } else {
+            planDrop(on: tile, plan: plan, store: store)
         }
     }
 
