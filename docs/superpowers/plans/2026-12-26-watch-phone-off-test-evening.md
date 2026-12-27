@@ -1,7 +1,7 @@
 # The phone-off test evening
 
-For Ollie, with your own Watch. About an hour, most of it walking. Part 1 works with the app you have now.
-Part 2 needs the first Watch-first release on your Watch.
+For Ollie, with your own Watch. About an hour, most of it walking. Both parts need build 3611 or later on the
+iPhone and the Watch; it has been on TestFlight since 27 December 2026.
 
 Goes with [the first release](../specs/2026-12-26-watch-first-release-design.md). Roadmap node:
 `sh-watch-first`.
@@ -25,7 +25,7 @@ Watch had not been tried with the iPhone off, and it still has not.
 
 Write down the time for each step. A photo of the Watch is enough for a result.
 
-## Part 1: with today's app (20 minutes, plus one lifting session)
+## Part 1: the connection (20 minutes, plus one lifting session)
 
 | # | Do this | Write down | Why it matters |
 |---|---|---|---|
@@ -36,7 +36,7 @@ Write down the time for each step. A photo of the Watch is enough for a result.
 | 5 | Turn Wi-Fi back on first. iPhone off. Log a one-set session in Hevy on the Watch and finish it. Wait 10 minutes. Look at hevy.com on a computer | Is it there? | Hevy says it waits for the iPhone. If it does not, lifts are much closer than we think |
 | 6 | Turn the iPhone on. Do not unlock it for 2 minutes. Then unlock it. Then open Hevy | At which moment did the session appear? | Decides what the Watch should say while a lift is on its way |
 
-## Part 2: with the new release (40 minutes)
+## Part 2: playing (40 minutes)
 
 Open Ironroad on the iPhone once first, so it can pass the Watch its key. On the iPhone, turn on "Recorded
 workouts" in Settings if it is off. **Then switch the iPhone off.** Watch on Wi-Fi. No mobile plan? End each
@@ -63,16 +63,17 @@ learn whether Apple keeps the ID.
 
 | If | Then |
 |---|---|
-| 1 fails | Stop. Find out why before anything ships |
-| 1 passes and 2 fails | Ship. Say "on Wi-Fi" wherever the Watch promises anything, until it is fixed |
+| 1 fails | Stop, and tell me. The Watch cannot play away from home until I have found out why |
+| 1 passes and 2 fails | I say "on Wi-Fi" wherever the Watch promises anything, until it is fixed |
 | 3 or 4 fails | Nothing to change in this release: it already re-reads whenever it opens. One notice per workout becomes more important |
 | 5 shows the session without the iPhone | Say so in the app, and look again at whether we need our own lifting screen |
 | 9 takes over a minute | Say on the Watch how long it can take |
-| 10 fails | Does not go live. I fix the action that failed and you repeat only that one |
-| 11 or 12 fails | Does not go live. A lost run is the one thing this must never do |
-| 14 adds anything | Does not go live. I correct the double payment with you |
+| 10 fails | I fix the action that failed and you repeat only that one |
+| 11 or 12 fails | Leave the iPhone's Ironroad to send your runs until it is fixed. A lost run is the one thing this must never do |
+| 14 adds anything | Turn off "Watch can make changes". I correct the double payment with you |
 
 ## What only this evening can tell us
 
 A simulator has no real Health store, no mobile signal and no Hevy. The tests in the code cover everything
-else. Until steps 1, 9, 10, 11, 12 and 14 pass, the roadmap will say merged, not live.
+else. The release went out before this evening, on Ollie's word. Until steps 1, 9, 10, 11, 12 and 14 pass, the
+roadmap card says that nobody has tried it on a real Watch.

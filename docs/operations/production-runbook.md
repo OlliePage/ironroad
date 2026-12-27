@@ -452,7 +452,10 @@ These minutes are the plan. Both halves kept to the 20 for the first time on
 [27 December 2026](2026-12-27-ipad-and-two-devices-release.md): 19 minutes 18 seconds
 from the start to the phone, with the server live after 13. Two things take the time:
 Fly needs 11 to 14 minutes to build the image, and the app's tests 12.5. The upload and
-Apple then take six more. There is less than a minute to spare, so watch these.
+Apple then take six more. There is less than a minute to spare, so watch these. The
+next release, that afternoon, took
+[33 minutes](2026-12-27-watch-by-itself-release.md): another project was being built on
+the same Mac, and the server's half had to wait until the signed app had passed.
 
 **The server's half has been timed four times**, twice on 23 December 2026, on a Mac
 running at about a fifth of its speed. The first time, from the inventory to the end

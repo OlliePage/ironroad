@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v41 and TestFlight build 3610",
-      "commit": "d3d4efa99",
+      "label": "Server v42, TestFlight build 3611",
+      "commit": "7714396f8 / aaac3c57e",
       "date": "2026-12-27"
     }
   },
@@ -12873,19 +12873,21 @@
       "id": "sh-watch-first",
       "area": "shell",
       "title": "Ironroad on the Watch with the iPhone left behind",
-      "status": "branch",
+      "status": "live",
       "size": "L",
-      "summary": "Set up once on the iPhone, then leave it behind. In the first release the Watch opens loot boxes, rubs lamps, changes gear and answers questions by itself, and sends in the runs, walks, hikes and rides you record in Apple's Workout app. The design, the Watch's own key and a test evening with the iPhone switched off are written; it is being built, and is not live until that evening passes.",
+      "summary": "Set up once on the iPhone, then leave it behind. The Watch opens loot boxes, rubs lamps, changes gear and answers questions by itself, and sends in the runs, walks, hikes and rides you record in Apple's Workout app. Tried in the simulator with the iPhone switched off; nobody has tried it on a real Watch yet.",
       "depends": [
         "sh-watch",
         "it-lamp-ritual-watch"
       ],
       "evidence": [
-        "docs/superpowers/specs/2026-12-26-watch-first-release-design.md"
+        "docs/operations/2026-12-27-watch-by-itself-release.md",
+        "docs/superpowers/specs/2026-12-26-watch-first-release-design.md",
+        "teardown 2026-12-27: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the build output and side worktrees were removed by hand after the release, and the session's own worktree stays while the way back from Server v42 may be needed",
+        "docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 26 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-watch-first"
+      "releaseExemption": "An addition Ollie asked for on 26 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-in-ironroad",
