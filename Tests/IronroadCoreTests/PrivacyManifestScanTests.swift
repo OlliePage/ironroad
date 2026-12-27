@@ -106,6 +106,21 @@ struct PrivacyManifestScanTests {
         #expect(try unexplained(in: ["let modes = 3"], by: []) == [])
     }
 
+    @Test("Each app that reads Apple Health says it collects Health and Fitness data, for the app alone", arguments: ["iOS", "watchOS"])
+    func eachAppSaysItReadsHealth(folder: String) throws {
+        let manifest = try SwiftLiteralMask.source("Apps/\(folder)/PrivacyInfo.xcprivacy")
+        let list = try PropertyListSerialization.propertyList(from: Data(manifest.utf8), format: nil) as? [String: Any]
+        let collected = list?["NSPrivacyCollectedDataTypes"] as? [[String: Any]] ?? []
+        for kind in ["Health", "Fitness"] {
+            let entry = try #require(collected.first {
+                $0["NSPrivacyCollectedDataType"] as? String == "NSPrivacyCollectedDataType" + kind
+            }, "\(folder) does not say it collects \(kind) data")
+            #expect(entry["NSPrivacyCollectedDataTypeLinked"] as? Bool == true)
+            #expect(entry["NSPrivacyCollectedDataTypeTracking"] as? Bool == false)
+            #expect(entry["NSPrivacyCollectedDataTypePurposes"] as? [String] == ["NSPrivacyCollectedDataTypePurposeAppFunctionality"])
+        }
+    }
+
     @Test("Every app and extension that uses one of Apple's listed interfaces says why")
     func eachBundleSaysWhy() throws {
         let targets = try targets()

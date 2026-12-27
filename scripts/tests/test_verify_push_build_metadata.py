@@ -1,0 +1,50 @@
+"""The gate `make update` runs on each signed app before it installs it."""
+import importlib.util
+import plistlib
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+SCRIPT = Path(__file__).resolve().parents[1] / 'verify-push-build-metadata.py'
+spec = importlib.util.spec_from_file_location('verify_push_build_metadata', SCRIPT)
+verify = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(verify)
+
+PHONE = 'uk.co.ollie.ironroad'
+WATCH = PHONE + '.watch'
+
+
+class HealthChecks(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.bundle = Path(temporary.name)
+
+    def check(self, identifier, *, without=None):
+        info = dict(CFBundleIdentifier=identifier, CFBundleVersion='3000', CFBundleShortVersionString='0.1.0',
+                    IronroadAPSEnvironment='development', NSHealthShareUsageDescription='Reads outings.',
+                    NSHealthUpdateUsageDescription='Changes nothing.')
+        if identifier == WATCH:
+            info.update(WKRunsIndependentlyOfCompanionApp=True, WKApplication=True,
+                        WKCompanionAppBundleIdentifier=PHONE, UIDeviceFamily=[4])
+        else:
+            info.update({'UIApplicationSceneManifest': {}, 'UILaunchScreen': {}, 'UIDeviceFamily': [1],
+                         'UISupportedInterfaceOrientations~iphone': ['UIInterfaceOrientationPortrait']})
+        entitlements = {'aps-environment': 'development', 'com.apple.developer.healthkit': True}
+        info.pop(without, None)
+        entitlements.pop(without, None)
+        (self.bundle / 'Info.plist').write_bytes(plistlib.dumps(info))
+        with patch.object(verify, 'read_entitlements', return_value=entitlements):
+            return verify.check_bundle(self.bundle, identifier, 'development')[1]
+
+    def test_each_app_passes_with_health_and_fails_without_any_part_of_it(self):
+        for identifier in (PHONE, WATCH):
+            self.assertTrue(self.check(identifier)['passed'], identifier)
+            for part in ('com.apple.developer.healthkit', 'NSHealthShareUsageDescription', 'NSHealthUpdateUsageDescription'):
+                with self.subTest(identifier=identifier, part=part):
+                    self.assertFalse(self.check(identifier, without=part)['passed'])
+
+
+if __name__ == '__main__':
+    unittest.main()
