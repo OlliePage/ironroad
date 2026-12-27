@@ -54,7 +54,7 @@ change Ollie asks for is made when it comes. Widening access, spending money and
 | 11 | [The locked phone](2026-12-27-train-11-the-locked-phone.md) | See rest and log a set from the Lock Screen, and feel rest end there (11a); follow a run there (11b) | 11a: 3. 11b: 4, 7 |
 | 12 | [Watch beside iPhone](2026-12-27-train-12-watch-beside-iphone.md) | See heart rate and zones on the iPhone, and feel rest end on the wrist | 6, 8, 11b |
 | 13 | [Run from the Watch](2026-12-27-train-13-run-from-the-watch.md) | Race the ghost on the wrist | 7, 8 |
-| 14 | [Row a boat](2026-12-27-train-14-row-a-boat.md) | Join a Concept2 rower and row the river against the ghost | 7 |
+| 14 | [Row a boat](2026-12-27-train-14-row-a-boat.md) | Join a Concept2 rower and row the river against the ghost | 7, 12, 13 |
 | 15 | [Treadmill and bicycle](2026-12-27-train-15-treadmill-and-bicycle.md) | Join a treadmill or a bike, and ride against the ghost | 14 |
 | 16 | [The inked map](2026-12-27-train-16-the-inked-map.md) | See the route as a drawn map, for runs, rows and rides | 7, 15 |
 | 17 | [Tried, mended, 1.0](2026-12-27-train-17-tried-and-mended.md) | Trust all of it | all |
@@ -149,7 +149,11 @@ Found on 27 December 2026 by comparing every plan with every board. The board wi
 | Changing the ghost while paused (7, 13, 14, 15) | The ghost and its badge slide to their new place at each press, in about half a second. On the Watch the ghost slides and the badge stays away until RESUME, as drawn. RESUME keeps the choice; going back to the first one restores the old gap. From 5:38 the first press goes to 5:35, then in fives |
 | "Just ahead" (7) | Joins at 9 metres like every other change. Slower and Faster stay: a press turns it into a set pace from the player's present one |
 | "You're in front" (7) | At the crossing, for as long as the board holds it. It can come again only after falling 3 metres behind |
-| The best offered as a ghost (7) | With no best at the set distance, the nearest distance that has one, by its true name: "Your best 5 km" |
+| The best offered as a ghost (7) | Bests are kept at 1, 3, 5 and 10 km, half marathon and marathon; a run within 5 per cent counts. With no best at the set distance, the nearest distance that has one, by its true name: "Your best 5 km". Rows and rides have their own distances. The rosette in History stays on the quickest run of all |
+| A single timed hold (3) | "Stop" stands where the board says "Skip", and logs the seconds held. Skip belongs to the guided list after 1.0 |
+| TRAIN with no routine at all (1, 5) | The empty workout comes in 5 with "Add exercise". Until then only "Your routines show here" |
+| A set on the Watch, undone (8) | The last logged set of the exercise, again and again until the one wanted. Earlier sets show their figures |
+| A weight typed on a routine's own page (9) | Offered until that exercise is next done, then last time's weight as always |
 | A run's finish (6) | Four figures: distance, time, pace, last time. Three with no history |
 | Last time, on every timed finish (6, 14, 15) | In metres. The row and ride boards said seconds and are corrected |
 | Rowing splits (14, 16) | Every 1,000 metres |

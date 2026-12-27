@@ -157,6 +157,7 @@
   ],
   "12": [
    "sh-train-beside-link",
+   "sh-train-pad-beside",
    "sh-train-watch-beside"
   ],
   "13": [
@@ -6666,7 +6667,7 @@
     {
      "id": "no-weight-button",
      "kind": "layout",
-     "text": "There is no weight button and no kg column, and no second clock or separate hold screen."
+     "text": "There is no weight button and no kg column, and no second clock."
     },
     {
      "id": "coming-set",
@@ -6927,7 +6928,7 @@
     {
      "id": "hold-longer",
      "kind": "layout",
-     "text": "At the foot are two equal buttons about 60 high: plain 'Skip' at the left and gold 'HOLD LONGER' at the right, which gives the hold more time."
+     "text": "At the foot are two equal buttons about 60 high: plain 'Stop' at the left, which logs the seconds held so far, and gold 'HOLD LONGER' at the right, which gives the hold more time. The board's 'Skip' belongs to the guided list after 1.0."
     },
     {
      "id": "guided-title",
@@ -7176,7 +7177,7 @@
   "TrainNoRoutine": {
    "board": "TrainNoRoutine",
    "device": "iphone",
-   "slice": "1",
+   "slice": "5",
    "picture": "425c053e7cbda653a2d4df4abe94b32e49b87797f963a3429865ac6e6d3ff9b5",
    "title": "The TRAIN tab for a player with no routines",
    "figures": "No routines; an empty workout can be started. Pill 62, 55, 100, 12.",

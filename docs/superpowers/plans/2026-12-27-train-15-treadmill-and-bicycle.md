@@ -5,7 +5,8 @@
 
 **Goal:** a treadmill gives an indoor run its live distance, and a ride, indoors or out, is a bicycle on the road against a ghost.
 
-**After it, a player can** join a treadmill or a bike that shares its distance and race on it, on iPhone or iPad, with the ride on the Watch beside the iPhone; ride outdoors
+**After it, a player can** join a treadmill or a bike that shares its distance and race on it, on iPhone or iPad, with the ride on
+the Watch beside the iPhone; ride outdoors
 with the iPhone in a pocket; and use any other machine by typing the distance. The iPad's run gets its race.
 
 **Architecture:** two more tables for slice 14's reader of the common standard, and one new pure rule, the average of a ride's
@@ -36,7 +37,8 @@ release goes out between 15b and 15c.
 - Most ordinary gym treadmills may not share a distance at all. The words must make that normal, not a fault, and typing must be
   one tap away.
 - Slice 14's rules stand: read only, let go on Save and Discard, no join without a tap, heart rate from the
-  machine shown on iPhone and iPad as a last resort and never saved, and the Watch's race drawn while it helps an iPhone, here as `WatchRide` and
+  machine shown on iPhone and iPad as a last resort and never saved, and the Watch's race drawn while it helps an iPhone, here as
+  `WatchRide` and
   `WatchRidePlain`. With the machine on an iPad the Watch shows heart rate and time.
 - An indoor ride races indoor rides and an outdoor one races outdoor rides. A treadmill run races any run.
 - "treadmill" is a banned word in `DisplayCopyPolicy` at the strict tier. "Machine" and "bike" pass. The list's words go in
@@ -59,7 +61,8 @@ Ollie as they are made; the work does not stop for an answer.
 | iPad | Portrait and a narrow window, of a run on a treadmill with its ghost (road, numbers, paused) and of a ride (road, numbers, paused, finish). Numbers paused. Set-up for a ride. The landscape ones are drawn |
 | Watch | Beside an iPhone's ride: no distance shared (heart rate and time), no ghost, paused, outdoors with no turns a minute. 46 and 40 mm |
 
-A ride pays Endurance (Conditioning up to 10 minutes), Quads and Glutes, never Calves, on every stone, strip and finish; "Last time" at the finish is in
+A ride pays Endurance (Conditioning up to 10 minutes), Quads and Glutes, never Calves, on every stone, strip and finish; "Last time"
+at the finish is in
 metres.
 **Art:** `cyclist.png` (608×60, eight drawings of 76×60 for one turn of the pedals), cleaned to the checklist, and a paused rider
 with a foot down (new). Road, hills, stone and fireworks are slice 7's. The rider goes into
@@ -102,7 +105,9 @@ Changed in `Sources/IronroadCore/Train/`: `Machines/FitnessMachineParser.swift`,
 `RunDistanceFilter.swift`, `LevelStones.swift`, `GhostChoices.swift`, `ActivityTrack.swift`. Changed elsewhere:
 `BluetoothMachineLink.swift`, `ScriptedMachineLink.swift`, `MachineSession.swift`, `MachineListPanel.swift`,
 `AppleWorkoutRecorder.swift`, `LiveRun.swift`, `TrainRunSetUp.swift`, `RunCopy.swift`, the run pages, `PadTrainRun.swift`,
-`PadTrainRoad.swift`, the callers of slice 12's `BesideLink.ask` and `.send`, `WatchBesideScreen.swift`, `WatchArt.xcassets`; `ActivityTrackRoutes.swift`, `SQLiteActivityTrackStore.swift`, `Sources/HevyKit/HevyActivityAdapter.swift`; `project.yml` (Health and location wording says
+`PadTrainRoad.swift`, the callers of slice 12's `BesideLink.ask` and `.send`, `WatchBesideScreen.swift`, `WatchArt.xcassets`;
+`ActivityTrackRoutes.swift`, `SQLiteActivityTrackStore.swift`, `Sources/HevyKit/HevyActivityAdapter.swift`; `project.yml` (Health
+and location wording says
 rides); `scripts/prepare_testflight.py` if it checks those words; the two privacy documents; `releases.json`.
 
 ## Tasks
@@ -201,7 +206,8 @@ not say what it is, so the player's own choice of Run or Bike does. While joined
 because iOS finds nothing without one while the app is out of sight; `rejoin` asks for the known machine directly.
 **Paused** on a treadmill stays paused until RESUME, and `setAside` drops the belt's metres. This differs from a rower or a bike
 on purpose, and the saved figure is then less than the console's.
-With a live distance the iPad's run has the ghost, badge, gap chart, strip and pause controls of the iPhone, in `PadTrainRoad`, with heart rate and
+With a live distance the iPad's run has the ghost, badge, gap chart, strip and pause controls of the iPhone, in `PadTrainRoad`, with
+heart rate and
 zones as drawn while there is a reading;
 without one it stays as slice 7 left it. The lines of `PadRun`, `PadRunPause` and `PadRunPlain` that the contract gives to slice
 15 are built here.
@@ -231,7 +237,8 @@ Preview: indoors the evidence is watts and active seconds, no distance. XP at st
 and say km. The submission carries `averageWatts` and, indoors, no distance. The diary outing slice 6 posts beside it is
 `indoorCycling` indoors, so an indoor ride never counts as metres on the road. At START the iPhone asks the Watch to help with
 `BesideState.Kind.ride` and `isIndoor`, as slice 14 does with `row`, and sends `race` once a second, so that the
-Watch draws `WatchRide` and `WatchRidePlain` by slice 14's pages with `JourneyKit.cycling`. An iPad asks through slice 12's relay, with no `race`. If slice 11b is in, its panel reads km and km/h.
+Watch draws `WatchRide` and `WatchRidePlain` by slice 14's pages with `JourneyKit.cycling`. An iPad asks through slice 12's relay,
+with no `race`. If slice 11b is in, its panel reads km and km/h.
 
 - [ ] Failing `RunPreviewTests`: indoors 150 W for 1,800 s is 4,200.00 base XP by `performancePower`: Endurance 4,200.00, Quads
   and Glutes 1,386.00 each, the same at 10 km and at 20 km. `noWattsPaysByTime`: 1,800 s with 20 km typed is 2,100.00 by
@@ -241,8 +248,10 @@ Watch draws `WatchRide` and `WatchRidePlain` by slice 14's pages with `JourneyKi
   running cases still pass. `LiveRunTests`: an indoor ride submits `averageWatts` 201 and `distanceMetres` nil, its track ends
   at 13,900, and its diary outing is `indoorCycling`. `aRideAsksTheWatch`: START of an indoor ride asks the scripted link once for
   an indoor ride, and an outdoor one for an outdoor ride; an iPad's state has no `race`.
-  `WatchBesideScreenTests`: 13.9 km, 35.4 km/h and Endurance 62 at 14.6 km reads "13.9 km", "35.4 km/h" and "62 in 0.7 km", with one badge on the strip. `HealthActivityRouteTests`: the indoor ride's body
-  is paid once, and Health's copy with the same ID and watts of 200.8 answers `duplicate`. `heartRateRaisesItOnce`: a ride of 1,800 s with no watts pays 2,100.00 base;
+  `WatchBesideScreenTests`: 13.9 km, 35.4 km/h and Endurance 62 at 14.6 km reads "13.9 km", "35.4 km/h" and "62 in 0.7 km", with one
+  badge on the strip. `HealthActivityRouteTests`: the indoor ride's body
+  is paid once, and Health's copy with the same ID and watts of 200.8 answers `duplicate`. `heartRateRaisesItOnce`: a ride of 1,800
+  s with no watts pays 2,100.00 base;
   the same ID again with heart rate worth 3,000 answers `duplicate` and leaves 3,000, not 5,100. That one may pass at once: it
   guards today's rule.
 - [ ] `PKG 'RunPreviewTests|RunDistanceFilterTests|HealthActivityRouteTests'`, then `make app-check`. Implement, pass, commit.
@@ -252,7 +261,8 @@ Watch draws `WatchRide` and `WatchRidePlain` by slice 14's pages with `JourneyKi
   with metres alone. `Ghost`: 30.0 km/h is 500 m in 60 s, one press Faster is 30.5, and
   from 30.2 it is 30.5. `GhostChoicesTests`: 20 km set, bests at 10 and 40 km only, gives "Your best 10 km".
 - [ ] Slice 6's panel of kinds gains "Outdoor ride" and "Indoor ride"; indoors has the "Machine" line. "No rides to race yet.
-  This one will be here next time." where there are none. The finish shows distance, time, km/h and last time, then the skills the server pays; the
+  This one will be here next time." where there are none. The finish shows distance, time, km/h and last time, then the skills the
+  server pays; the
   title is "Stationary bike" indoors, as drawn, and "Outdoor ride" outdoors, both in `RunCopy`.
 - [ ] Photograph every state beside its board on both devices, the iPad wide, tall and narrow, and mend. Scripts `bike`, `bikeNoWatts`,
   `concept2Bike`.

@@ -38,7 +38,8 @@ until the ghost") and `sh-train-ghost` (7b; `shell`, L; after it, and the node l
 - A walk uses the runner's figure and strip, its stride driven by the walk's own metres (the design). No walking figure is drawn.
 - Ghost names are ours: "Last time", "Your usual", "Your best 5 km", "9 December", "5:30 /km", "Just ahead".
 - Figures for running and walking only: a press goes to the next multiple of 5 s per km, `round(pace / 5 ± 1) × 5` as on the
-  board, so 5:38 goes to 5:35 and then 5:30, or slower to 5:45; a changed ghost starts 9 m in front. They sit in `JourneyKit`; rowing and cycling add
+  board, so 5:38 goes to 5:35 and then 5:30, or slower to 5:45; a changed ghost starts 9 m in front. They sit in `JourneyKit`;
+  rowing and cycling add
   their own kits in 14 and 15.
 - A 30 frames a second ceiling. Drawing stops when paused, asleep or behind another page.
 
@@ -87,9 +88,11 @@ in `boards/`.
 New in `Sources/IronroadCore/Train/`: `GhostScale.swift`, `Ghost.swift`, `GhostChoices.swift`, `GhostGap.swift`,
 `JourneyKit.swift`, `JourneyFrame.swift`, `RunStrip.swift`, `LevelStones.swift` (with `LevelPassed`).
 New in `Apps/Shared/Train/`: `JourneyScene.swift` (the Canvas; the Watch uses it in 13), `RunHistoryCache.swift`.
-New in `Apps/iOS/Train/`: `TrainGhostPicker.swift`, `TrainRunHistory.swift`, `TrainRunRoad.swift`, `TrainRunStrip.swift`, `TrainGapChart.swift`,
+New in `Apps/iOS/Train/`: `TrainGhostPicker.swift`, `TrainRunHistory.swift`, `TrainRunRoad.swift`, `TrainRunStrip.swift`,
+`TrainGapChart.swift`,
 `TrainGhostControls.swift`; in `Apps/iOS/Pad/`: `PadTrainRoad.swift`. New tool: `tools/art/ghost_scale_sheet.py`.
-Changed: slice 6's `RunBody.swift`, `LiveRun.swift`, `RunPreview.swift`, `TrainRunSetUp.swift`, `TrainRunNumbers.swift`, `TrainRunPaused.swift`,
+Changed: slice 6's `RunBody.swift`, `LiveRun.swift`, `RunPreview.swift`, `TrainRunSetUp.swift`, `TrainRunNumbers.swift`,
+`TrainRunPaused.swift`,
 `TrainRunFinish.swift`, `PadTrainRun.swift`, `SQLiteActivityTrackStore.swift`, `ActivityTrackRoutes.swift`, `RunCopy.swift` (every
 new fixed sentence, under its `trainRun` name), `TrainRunProof.swift` (this slice's state names), `TrainRunAssets.xcassets`;
 `releases.json`.
@@ -176,7 +179,8 @@ public enum GhostChoices {
 ```
 Rules. Even: `t × average speed`. Recorded: straight lines between the 10-second points from (0, 0), the last being
 (activeSeconds, distanceMetres); past the end it carries on at its average. Joined at (t₀, m₀): `m₀ + own(t) − own(t₀)`. Just
-ahead: `you + headStartMetres` always (the board's −9 m), no overtake; its pace is yours, read "With you". A past run with no track moves at its average and
+ahead: `you + headStartMetres` always (the board's −9 m), no overtake; its pace is yours, read "With you". A past run with no track
+moves at its average and
 its row says "average pace". Offers, for the chosen kind of outing: **Last time**, the newest. **Your usual**, the last ten runs'
 whole time over whole distance; from two runs up. **Your best N km**: bests are kept at the usual race distances, for
 running and walking 1, 3, 5 and 10 km, half marathon and marathon. A run within 5 per cent of one counts for it, and the quickest
@@ -190,7 +194,8 @@ last set on this device, else the usual, else 6:00 per km (walk 10:42). **Nobody
   s, 60 at 25 s and 84 at 35 s; an app-closed straight stretch is even; joined at 600 s and 1,809 m stays continuous at 600 and
   adds only its own metres after; Just ahead at any time is 9. `GhostChoicesTests`: the board's 47 runs with 6 km set
   give "Your best 5 km", 14 November, 5:19, and the same with no distance set; with 10 km set, their quickest 10 km as "Your best
-  10 km"; a 400 m run at 3:00 is not a best; one run of 6,480 m alone is "Your best 6.5 km"; one run gives no usual; none gives Set a pace and Nobody; walks never appear for a run.
+  10 km"; a 400 m run at 3:00 is not a best; one run of 6,480 m alone is "Your best 6.5 km"; one run gives no usual; none gives Set
+  a pace and Nobody; walks never appear for a run.
 - [ ] `swift test --filter 'GhostTests|GhostChoicesTests'`, expect missing types. Implement, pass, commit.
 
 ### Task 6: The gap, passing, and the chart
@@ -200,13 +205,15 @@ last set on this device, else the usual, else 6:00 per km (walk 10:42). **Nobody
 event. `.passed` comes at the crossing: it is armed once you have been 3 m or more behind, fires at the first reading of 0 or more, and is
 not armed again until you are 3 m behind once more. `isInFront` turns true with it, and false at 3 m behind. It
 shows "You're in front" as board `RunPass` moves it: grown to full size by 225 ms, held to 1,050 ms, then up and fading, gone by 1,500
-ms, with the badge hidden meanwhile. Being passed changes `isInFront` and is no event. The gap's sign and colour follow the gap itself. No lead is set in the
+ms, with the badge hidden meanwhile. Being passed changes `isInFront` and is no event. The gap's sign and colour follow the gap
+itself. No lead is set in the
 first 10 active seconds. A ghost changed while paused leads from the moment it joins. The chart has one point each 10 s, thinned
 to 120, above the dotted line when in front, and its half-height is `max(20, 1.2 × largest gap)` rounded up to
 10. With Nobody it draws pace over the last 30 s against this run's average.
 
 - [ ] Failing tests: `noFlicker`, gaps 1, −1, 2, −2, 1 give no event; −5, 2, 3 gives one, at 2; −5, 1, −2, 1 gives one, at
-  the first 1; 5, 8 gives none, because you never trailed; 3, −3, 3 gives one, at the last; −9 then 3 after a changed ghost gives one; scale for a
+  the first 1; 5, 8 gives none, because you never trailed; 3, −3, 3 gives one, at the last; −9 then 3 after a changed ghost gives
+  one; scale for a
   largest gap of 5 is 20, of 46 is 60, of 175 is 210; 3 hours gives 120 points with first and last kept.
 - [ ] Run, implement, commit. Merge 7a, release the server, release `in-train-run-history` as `dark`.
 
@@ -287,7 +294,8 @@ green. "62 in 970 m" becomes "62 waiting" in green. It is a preview; the banner 
   As on boards `RunGhost` and `PadRunPause`, each choice or press slides the ghost at once with its badge to 9 m in front of you, stopping
   within 450 ms; you do not move, so another press changes its pace and not the 9 m. RESUME keeps what is there. Choosing the ghost in use
   at the pause, or the one the run began with, slides it back untouched to its own place, with its own gap.
-- [ ] Failing tests on `LiveRun`: gap +14, press Faster once from 5:38: "5:35 /km −9 m"; twice: "5:30 /km −9 m", before and after RESUME; Faster
+- [ ] Failing tests on `LiveRun`: gap +14, press Faster once from 5:38: "5:35 /km −9 m"; twice: "5:30 /km −9 m", before and after
+  RESUME; Faster
   then Slower: "5:40 /km −9 m" and none filled, then Last time: "Last time +14 m"; three different choices in one pause: −9 m; Just
   ahead: −9 m and "With you", then Faster at a present pace of 4:55 is "4:50 /km −9 m"; a second pause can put Last time back, which
   stands where its own track has it; closed and opened while paused keeps the

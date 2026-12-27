@@ -40,7 +40,8 @@ Apple Health, the screens and the release (12, and 14 to 17). **Beside slice 3**
 - `workout-processing` is never added to the iPhone's background modes. `location` is.
 - One distance figure: the number on screen, the one in Health, the one paid and the one in the track are the same.
 - **No live distance** (indoors, location refused, an iPad) is the same page on iPhone and iPad: the clock, Pause and FINISH, with a
-  fresh heart rate and its zones if there is one. No distance, pace, split, XP or next level, and none shows as 0 or a dash. The distance is typed at the finish.
+  fresh heart rate and its zones if there is one. No distance, pace, split, XP or next level, and none shows as 0 or a dash. The
+  distance is typed at the finish.
 - After Save a run never holds the place of the next workout: it waits in a file of its own until the server has it.
 - No ghost, road, strip or view switch here. They are slice 7. No map. No Lock Screen panel (slice 11). Heart rate from a Watch is
   slice 12; here it comes only from a strap or earphones joined to that iPhone or iPad. With none, nothing stands in its place.
@@ -102,7 +103,8 @@ in `boards/`.
 - Changed in 6a: `Sources/IronroadCore/ActivityMatching.swift`, `ActivityReceipts.swift`;
   `Sources/IronroadPersistence/SQLiteActivityIdentity.swift`, `SQLiteHealthActivityStore.swift`, `SQLiteActivityReceipts.swift`,
   `SQLiteWorkoutHistoryStore.swift` (the badge of a recorded run), `Database.swift`, `AccountTableManifest.swift`;
-  `Sources/IronroadServer/WebhookRouter.swift`, `ServerStores.swift`, `ServerComposition.swift`; `docs/product/2026-09-06-grill-session-decisions.md` (decision 16).
+  `Sources/IronroadServer/WebhookRouter.swift`, `ServerStores.swift`, `ServerComposition.swift`;
+  `docs/product/2026-09-06-grill-session-decisions.md` (decision 16).
 - Changed in 6b: slice 1's `LiveWorkoutDraft.swift`, `LiveWorkoutFiles.swift`, `LiveWorkoutStore.swift`, `LiveWorkoutHost.swift`;
   `Apps/iOS/PhoneOutcomeInbox.swift` (what it is given), `Apps/iOS/Pad/PadWindow.swift` (recovery), `Apps/iOS/SettingsScreen.swift`,
   `Apps/iOS/Pad/PadSettingsDetail.swift`; `project.yml`; `scripts/prepare_testflight.py`; `scripts/verify-push-build-metadata.py`;
@@ -511,7 +513,8 @@ energy) plus read of heart rate and of our own route (slice 16 draws it), by a r
   registers as `trainRun`, a new name in the `workoutLog` tier's context set in `DisplayCopyPolicy` and in the required list of
   `DisplayCopyRegistryTests`. Slices 7, 13, 14, 15 and 16 add their words to it.
 - [ ] Unit tests on the view values: a run's finish has no tile about sets; 100.05 km, a 3:04:09 clock and 1,234,567 XP fit 375
-  points; indoors never asks for location; with no live distance the page holds what Constraints say and no figure that is 0 or a dash. Photograph TRAIN with `run` on and `lift` off too, which slice 1's `showsTrain` allows.
+  points; indoors never asks for location; with no live distance the page holds what Constraints say and no figure that is 0 or a
+  dash. Photograph TRAIN with `run` on and `lift` off too, which slice 1's `showsTrain` allows.
 
 ### Task 15: iPad screens
 

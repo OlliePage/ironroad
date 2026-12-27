@@ -412,7 +412,7 @@ func startHold(); func holdLonger(); func stopHold(); func settleHold()
 **Files:** `HoldRing.swift`, `TypedEntryPanel.swift`, `LiveWorkoutScreen.swift`, `PadTrainWorkout.swift`, `HoldRingTests.swift`,
 `IronroadTrainRestTests.swift`.
 
-- Before: the exercise's picture inside an empty ring, the target, "Last time 0:45", **Start**, and "Type it instead". The same
+- Before: the exercise's picture inside an empty ring, the target, "Last time 0:45", **Start**, and "Type it instead", which brings back slice 1's strip of seconds. The same
   panel stands on the rest road, so a hold after a rest is one tap too.
 - Getting ready: "Get into place" and 5 to 1. Holding: the ring fills clockwise in green, a white mark for last time, the time
   **left** in the middle as the board draws it, the main skill's icon and "+80", then Stop and HOLD LONGER. On iPhone it fills

@@ -198,7 +198,8 @@ public struct WatchHeartReference: Codable, Equatable, Sendable {      // applic
 ### Task 6: Starting one
 **Files:** `WatchRoutineListScreen.swift`, `WatchRunSetUp.swift`, `WatchTrainList.swift`, `WatchRunSetUpTests.swift`.
 - RUN and WALK stand above the routines when `parts[.watchRun]` is on. The launcher's TRAIN is there if either Watch part is on.
-- One page: Outdoors or Indoors; how far, by the crown, 1 to 42 km in whole kilometres, or No distance; "Run with": Last time, Your usual, Your
+- One page: Outdoors or Indoors; how far, by the crown, 1 to 42 km in whole kilometres, or No distance; "Run with": Last time, Your
+  usual, Your
   best, A set pace, Nobody (those `GhostChoices.offer` gives); START. All remembered per kind, so the usual run is two taps. Any other
   past run is picked on the iPhone; on the Watch that is version 2. START writes the envelope first and then asks for permission.
 - The newest 200 rows of `GET /activities/history` and the two tracks on offer are fetched when TRAIN opens and kept by slice 7's
@@ -213,12 +214,14 @@ public struct WatchHeartReference: Codable, Equatable, Sendable {      // applic
 - Paused (8): "Paused 0:42", the ghost's pace by the crown, from 2:30 to 15:00 per km, crown up is faster; RESUME; Finish.
   The crown's stops are the multiples of 5 s and the ghost's own pace, as on the board: 5:38, 5:35, 5:30. A changed ghost is slice 7's
   rule: at each step it slides to 9 m in front, in about half a second, and turning back to its own pace puts it back with its own gap.
-  No badge shows while paused, as drawn; RESUME keeps the ghost where it is and the badge returns with its new pace. A Just ahead ghost never occurs here.
+  No badge shows while paused, as drawn; RESUME keeps the ghost where it is and the badge returns with its new pace. A Just ahead
+  ghost never occurs here.
 - Finish: distance, time, average pace, "Last time" as slice 7 works it out; Save workout, Keep going, Discard (asks once). With
   no distance, the crown types it in 0.1 km steps from the set distance, and Save waits until it is above 0.
 - After Save: slice 8's finish page, with the run's skills, then the box. Closing it calls `releaseClaim(workoutID:)`. No signal:
   "Saved on this Watch. It will be sent when there is signal."
-- [ ] Failing tests: −9 m at 5:30 after two steps from 5:38, before and after RESUME, and untouched after two steps there and back; three minutes on the finish,
+- [ ] Failing tests: −9 m at 5:30 after two steps from 5:38, before and after RESUME, and untouched after two steps there and back;
+  three minutes on the finish,
   then Keep going, adds a pause of three minutes; typed 5.0 km sends 5,000 and an empty track; typed for 100 s says "Check the
   distance"; Discard leaves no Health workout and no file; the box opens once.
 - [ ] Run, implement, mend against its boards, commit.

@@ -82,27 +82,35 @@ in `boards/`.
 - [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
 
 ## Files
-New, rules: `Sources/IronroadCore/Train/MapCourse.swift` (courses, cleaning, progress), `InkedMapLayout.swift` (page, road, bridges, scenery,
-levels), `RouteFollower.swift`, with `Tests/IronroadCoreTests/{MapCourseTests,MapProgressTests,InkedMapLayoutTests,RouteFollowerTests}.swift` and
+New, rules: `Sources/IronroadCore/Train/MapCourse.swift` (courses, cleaning, progress), `InkedMapLayout.swift` (page, road, bridges,
+scenery,
+levels), `RouteFollower.swift`, with
+`Tests/IronroadCoreTests/{MapCourseTests,MapProgressTests,InkedMapLayoutTests,RouteFollowerTests}.swift` and
 `Tests/Fixtures/train-map/demo-routes.json` (slice 0's twenty, printed once from `demo_routes()`).
 New, app: `Apps/Shared/Train/SavedRouteReading.swift` (protocol, scripted version); in `Apps/iOS/Train/`: `HealthRouteReader.swift`,
 `InkedMapPainter.swift`, `InkedMapView.swift`, `InkedMapCorner.swift`; `Apps/iOS/InkedMapAssets.xcassets`;
 `AppsTests/iOS/InkedMapPainterTests.swift`, `AppsTests/iOS/InkedMapViewTests.swift`, `Tests/iOSUITests/IronroadTrainMapTests.swift`.
-Changed: slice 6's `ScriptedRun.swift` (plays a route too), `GPSDistanceSource.swift` (gives its origin), `TrainRunFinish.swift`, `TrainRunPaused.swift`;
-slice 7's `RunBody` field `showsRoad`, `TrainRunRoad.swift` and its view switch, `PadTrainRoad.swift`; slice 14 and 15's kits; `RunCopy.swift`
-(any new sentence, under its `trainRun` name), `TrainRunProof.swift` (this slice's state names); `LocationScanTests.swift`; `Package.swift` if
-the fixture must be kept out of a bundle; the Health share sentence in `project.yml`; both privacy documents; `releases.json`; the project by
+Changed: slice 6's `ScriptedRun.swift` (plays a route too), `GPSDistanceSource.swift` (gives its origin), `TrainRunFinish.swift`,
+`TrainRunPaused.swift`;
+slice 7's `RunBody` field `showsRoad`, `TrainRunRoad.swift` and its view switch, `PadTrainRoad.swift`; slice 14 and 15's kits;
+`RunCopy.swift`
+(any new sentence, under its `trainRun` name), `TrainRunProof.swift` (this slice's state names); `LocationScanTests.swift`;
+`Package.swift` if
+the fixture must be kept out of a bundle; the Health share sentence in `project.yml`; both privacy documents; `releases.json`; the
+project by
 `scripts/regenerate-project.sh`.
 
 ## Tasks
 ### Task 1: Read this plan again against the code of that day
-- [ ] Names. The names above come from the plans of slices 6, 7, 13, 14 and 15. Write the built ones into this file: `RouteFix`, `RouteFile`,
+- [ ] Names. The names above come from the plans of slices 6, 7, 13, 14 and 15. Write the built ones into this file: `RouteFix`,
+  `RouteFile`,
       `ScriptedRun`, `LevelStones`, `RunPreview.nextLevel`, `JourneyKit`, the view switch, the finish picture, the iPad race layout.
 - [ ] Route. Confirm that slices 6 and 13 save the route to Health and that `RouteFile` keeps the fixes and the first point's place. Slice 6
       deletes that file once the run is sent: check the finish page still has the fixes in memory after Save.
 - [ ] Reading. Slice 6 already asks to read our own route, `HKSeriesType.workoutRoute()`, when a run first starts. Check that this also
       covers a route saved by the Watch app, which may count as another app's. Only if it does not does Task 5 ask again.
-- [ ] Proof. Read Ollie's words in `design/concepts/train/README.md`. Copy the script's final numbers into Task 2, or take the fallback above.
+- [ ] Proof. Read Ollie's words in `design/concepts/train/README.md`. Copy the script's final numbers into Task 2, or take the
+  fallback above.
 - [ ] Switch. Slice 7 has two parts, with a live distance or without one, on both devices. Find how the choice is remembered
       (`showsRoad`); old values must still load.
 - [ ] iPad. Measure the corner's room at 1194 by 834, 834 by 1194 and 507 by 834. Confirm slice 15's layout for a joined treadmill.
@@ -138,7 +146,8 @@ public struct InkedMapLayout: Equatable, Sendable {
 }
 ```
 **Cleaning.** Drop a fix worse than 30 m, one nearer than 10 m to the last kept, and one needing more than 12 m/s from it (25 for
-`.cycling`), by the fixes' own times. If the three good fixes after the first agree with each other but not with it, the first goes. Thin to 600
+`.cycling`), by the fixes' own times. If the three good fixes after the first agree with each other but not with it, the first goes.
+Thin to 600
 points, then two rounds of corner cutting. `metres` are scaled to `runMetres`, so the line ends where the run does whatever GPS adds up to.
 **Page.** Road 16 units wide; margin 120. A growing route's page covers 0.5, 1, 2, 4, 8, 16, 32, 64 or 128 km, the smallest that holds the
 route both ways, centred on it when made and kept until the road reaches the margin. A finished or followed route fits exactly.
@@ -154,11 +163,13 @@ mountain once laid stays where it is, whatever its `atMetres` says later. The se
   - `cleaningDropsNoise`: a 1,000 m line with 60 fixes within 4 m of its middle stays within 20 m of 1,000. A first fix 400 m off goes. A
     900 m tunnel is one straight piece. A bicycle at 18 m/s keeps its fixes; a run at 18 m/s does not.
   - `theRoadIsNeverCovered`: for slice 0's twenty routes, seeds 1 to 3, all its rules hold. `neverBlank`: no square of 200 units is empty.
-  - `secondPassReusesTheRoad`: 2,000 m out and back: `pass == 1` pieces measure 1,000 m within 5 per cent, and 1,000 to 2,000 has `pass == 2`.
+  - `secondPassReusesTheRoad`: 2,000 m out and back: `pass == 1` pieces measure 1,000 m within 5 per cent, and 1,000 to 2,000 has
+    `pass == 2`.
   - `aNoisyTrackIsOneRoad`: 12 laps of 400 m with up to 8 m of noise: `pass == 1` pieces measure under 600 m.
   - `growingOnlyRemoves`: a 5 km route in 50 parts; on one page every new scenery list is a subset of the last, no foot moved.
   - `sameSeedSameLand`: two calls are equal; another seed differs.
-  - `levelsStandBesideTheirDistance`: painted road of 6,000 m, levels at 2,500 and 5,000 stand within 180 units of those points, clear of the
+  - `levelsStandBesideTheirDistance`: painted road of 6,000 m, levels at 2,500 and 5,000 stand within 180 units of those points,
+    clear of the
     road, on the page, names not overlapping. A fifth level is left to the strip. With `isWhole == false` there are none.
   - `aMovedLevelKeepsItsMountain`: the same level at 2,500 then 2,900 with `previous` given: same foot.
   - `waterCourseStaysOnWater`: every point lies inside the lake's outline. `isQuick`: 10,000 fixes lay out in under 1 s, debug build.
@@ -179,11 +190,13 @@ public enum MapLap { public static func metres(activity: ActivityType, planned: 
 ```
 A planned distance is one lap that does not repeat. With none, a lap is 2,000 m rowing, 20,000 m cycling, 5,000 m for anything else, and it
 repeats: the land dries, the ink starts again from the flag, and the levels of the new lap are laid. Following begins when the ghost has a
-route that can be read here, the start is within 100 m of its start, and 200 m have been covered within 60 m of it in its direction; until then it is
+route that can be read here, the start is within 100 m of its start, and 200 m have been covered within 60 m of it in its direction;
+until then it is
 drawn as a new route. Its place is looked for only from 50 m behind to 200 m ahead of the last, so an out-and-back keeps to its own leg.
 It ends for good after 30 s more than 100 m away; the page becomes a new route's and the level mountains go.
 
-- [ ] **Failing tests:** `progressPastTheEnd`: 5,000 planned, 5,300 m gives marker 5,000, all inked, lap 1; none planned: 5,000 is still lap 1
+- [ ] **Failing tests:** `progressPastTheEnd`: 5,000 planned, 5,300 m gives marker 5,000, all inked, lap 1; none planned: 5,000 is
+  still lap 1
       and all inked, 5,300 gives marker 300, lap 2. `followsAfterTwoHundredMetres`. `reverseIsANewRoute`.
       `aWrongTurnForTwentySecondsStillFollows`. `leavingIsForGood`. `farStartIsANewRoute` (150 m away). `outAndBackKeepsToItsLeg`.
 - [ ] Run with `--filter 'MapProgressTests|RouteFollowerTests'`, see them fail to build, implement, run, commit. Merge 16a, release its
@@ -195,18 +208,21 @@ It ends for good after 30 s more than 100 m away; the page becomes a new route's
 struct InkedMapPictures: Sendable { let land: CGImage, over: CGImage, layout: InkedMapLayout }
 actor InkedMapPainter { func pictures(for layout: InkedMapLayout, size: CGSize, scale: CGFloat) async throws -> InkedMapPictures }
 ```
-`land` holds parchment, water, road (on water a dashed line), bridge decks and level mountains in brown; `over` holds trees and near rails on
+`land` holds parchment, water, road (on water a dashed line), bridge decks and level mountains in brown; `over` holds trees and near
+rails on
 clear ground. One page is kept, plus the one it replaces during a 0.4 s fade. The longest side is capped at 2,400 pixels. Rows are drawn
 furthest first.
 
-- [ ] **Failing tests:** `inkPassesBehindTrees` (a pixel under a tree's middle is opaque in `over`, and the road beside it clear); `railsAreOver`;
+- [ ] **Failing tests:** `inkPassesBehindTrees` (a pixel under a tree's middle is opaque in `over`, and the road beside it clear);
+  `railsAreOver`;
       `aPageIsMadeOnce` (two asks, one drawing); `everyPieceExists` (each kind and variant has art at twice its size).
 - [ ] Make the simulators `sh-train-map-painter iPhone` (iPhone 17 Pro) and `sh-train-map-painter iPad` (iPad Pro 11-inch (M5)): each branch
       names its simulators and its build folder after its own node, or teardown cannot find them. Run, on one line, `xcodebuild test
       -project Ironroad.xcodeproj -scheme Ironroad -destination 'platform=iOS Simulator,name=sh-train-map-painter iPhone' -derivedDataPath
       "$HOME/Library/Caches/ironroad-sh-train-map-painter" -only-testing:IronroadTests/InkedMapPainterTests`. See it fail, implement, run.
 - [ ] Paint slice 0's twenty routes on one sheet and hold it against `map-proof/sheet.png`; one picture against board 02 at full size.
-      `python3 tools/art/validate_art.py` prints "all rows pass". Draw the undrawn states of the table with it, put them on the canvas and add
+      `python3 tools/art/validate_art.py` prints "all rows pass". Draw the undrawn states of the table with it, put them on the
+      canvas and add
       each with its source, picture and what must be there to `contract.json` under slice 16. Commit, merge 16b, release its node as `dark`.
 
 ### Task 5: The map on iPhone and at the finish
@@ -217,32 +233,45 @@ protocol SavedRouteReading: Sendable { func route(recordID: String, from origin:
 struct MapGhost: Equatable { let name: String, gap: Double, metres: Double }
 struct InkedMapView: View { init(pictures: InkedMapPictures, progress: MapProgress, ghost: MapGhost?, reached: Set<MapLevel.ID>, isPaused: Bool, size: CGSize) }
 ```
-- The switch gains its middle part, `train.view.map`, on every screen that has a live distance. A remembered "map" without one opens the road, on
+- The switch gains its middle part, `train.view.map`, on every screen that has a live distance. A remembered "map" without one opens
+  the road, on
   iPhone and iPad alike, and keeps the memory. On the board `RunMap` the map is 318 high like the road; under it the chart is about 104 high
   with no caption.
-- `HealthRouteReader` reads a `health-<uuid>` record's route and measures it from the live run's origin, so that both lie on the same ground;
-  with no origin, from its own first point. Any other record ID, and any refusal, is nil. If Task 1 found that slice 6's question is not enough,
+- `HealthRouteReader` reads a `health-<uuid>` record's route and measures it from the live run's origin, so that both lie on the
+  same ground;
+  with no origin, from its own first point. Any other record ID, and any refusal, is nil. If Task 1 found that slice 6's question is
+  not enough,
   it is asked again when the map is first opened or a ghost with a Health ID is first raced, never at launch. `project.yml`'s Health share
   sentence gains: "It reads the routes of your runs to draw them. They stay on your devices."
-- Ink is a stroke 10 units wide in a road of 16: red at 78 per cent, deeper on a second pass; on water it fills the dashes. It moves with each
-  new distance and eases over 1 s. On a growing route the view also draws the road under the ink, since the land is from before. White-centred
+- Ink is a stroke 10 units wide in a road of 16: red at 78 per cent, deeper on a second pass; on water it fills the dashes. It moves
+  with each
+  new distance and eases over 1 s. On a growing route the view also draws the road under the ink, since the land is from before.
+  White-centred
   dots mark kilometres on a run, 1,000 m on a row, 5 km on a ride; above 12, every second or fifth one.
-- You are a gold square 18 points across. The ghost is a pale round mark 14 points across, `#CFE0EE` with a 2-point `#33414E` rim, beneath your square, at
+- You are a gold square 18 points across. The ghost is a pale round mark 14 points across, `#CFE0EE` with a 2-point `#33414E` rim,
+  beneath your square, at
   its own metres on this road by the same `progress`. On a new route a ghost in front has no place to stand, so only
   the badge shows it. The badge flips side and stays 8 points inside the page.
 - A level passed, by `LevelStones` and never by the marker's place: its red rock and flag are drawn over the brown one. No fireworks here.
   Paused: the land stays light, the time's label says Paused and the ghost's controls stand below, as sheet 02b shows.
 - A new route starts with the marker mid-page on low ground. The land is drawn again only for a new page or when the road takes a piece
   away, at most once in 5 s, off the main thread.
-- Finish: the map when there is a real route of at least 200 m, with a flag at its start and an open ring at its end if that is over 60 m from
-  the start. A run that was following a known route keeps that page: the part covered is red and the rest stays pale (`RunDoneWalk`). Everything
-  else, machines included, keeps the picture of the place. A run still in hand uses its own fixes; Health is asked only after a relaunch, for 2 s
+- Finish: the map when there is a real route of at least 200 m, with a flag at its start and an open ring at its end if that is over
+  60 m from
+  the start. A run that was following a known route keeps that page: the part covered is red and the rest stays pale
+  (`RunDoneWalk`). Everything
+  else, machines included, keeps the picture of the place. A run still in hand uses its own fixes; Health is asked only after a
+  relaunch, for 2 s
   at most, and Save never waits for it.
-- [ ] **Failing tests:** `InkedMapViewTests`: `missingRouteShowsThePlace` (nil, and a reader that never answers), `aMachineFinishShowsThePlace`,
-      `aShortWalkOnAKnownRouteLeavesTheRestPale`, `rememberedMapWithoutDistance` (the road, 402 and 1194 wide), `badgeStaysOnThePage` (375 and
+- [ ] **Failing tests:** `InkedMapViewTests`: `missingRouteShowsThePlace` (nil, and a reader that never answers),
+  `aMachineFinishShowsThePlace`,
+      `aShortWalkOnAKnownRouteLeavesTheRestPale`, `rememberedMapWithoutDistance` (the road, 402 and 1194 wide),
+      `badgeStaysOnThePage` (375 and
       402 wide, a 40-letter name, all four corners), `twoRoutesShareOneGround` (a known route starting 80 m east of today's lies 80 m east).
-      `LocationScanTests` names `HealthRouteReader.swift`. Screen test `IronroadTrainMapTests/testMapSoaksInAndFinishes` on the practice server
-      with a scripted route: start, choose the map, reach a level, pause, resume, finish, save; again with the app closed half way: the same land
+      `LocationScanTests` names `HealthRouteReader.swift`. Screen test `IronroadTrainMapTests/testMapSoaksInAndFinishes` on the
+      practice server
+      with a scripted route: start, choose the map, reach a level, pause, resume, finish, save; again with the app closed half way:
+      the same land
       on return.
 - [ ] See them fail (Task 4's command with this node's names, `sh-train-map iPhone` and `ironroad-sh-train-map`, and
       `-only-testing:IronroadTests/InkedMapViewTests`, then `IronroadUITests/IronroadTrainMapTests`), implement, run,
@@ -253,18 +282,24 @@ struct InkedMapView: View { init(pictures: InkedMapPictures, progress: MapProgre
 `struct InkedMapCorner: View { init(side: CGFloat, showsMap: Bool, swap: @escaping () -> Void) }`.
 
 - Only while a machine gives a live distance. At 900 points wide or more, road view: map square 206 points a side, top right, looking at
-  a page drawn 540 points wide, centred on the marker and held at the edges. The switch sits beneath, each part 66 by 48. Pressing the square swaps:
+  a page drawn 540 points wide, centred on the marker and held at the edges. The switch sits beneath, each part 66 by 48. Pressing
+  the square swaps:
   map full size with XP and the next level beneath it, and a side column 247 wide holding the road in the same square, the switch,
   distance, time, pace (or the kit's own figures), Pause and FINISH. While there is a reading, the heart and its number
   stand between distance and time and the five zone bars above Pause, as `PadRunMap` draws them; with none, no gap is left.
-  Paused on the full map (`PadRunGhost`): the ghost's controls lie in one panel 520 wide across its lower part, clear of your square and badge.
-- The numbers view has no square; the switch sits at the top right. Below 900 wide: the iPhone's order, no square. Width decides, never the device.
-- [ ] **Failing tests** in `IronroadTrainMapTests`, with the scripted machine: `testCornerSwapsBothWays` (the square keeps its frame within 1 point),
-      `testNarrowWindowHasNoCorner`, `testRowingMapUsesWater`, `testNoMachineNoMap`, `testHeartRateLeavesNoGap` (with a reading and without). Run on `sh-train-map iPad`, see them fail, implement, run,
+  Paused on the full map (`PadRunGhost`): the ghost's controls lie in one panel 520 wide across its lower part, clear of your square
+  and badge.
+- The numbers view has no square; the switch sits at the top right. Below 900 wide: the iPhone's order, no square. Width decides,
+  never the device.
+- [ ] **Failing tests** in `IronroadTrainMapTests`, with the scripted machine: `testCornerSwapsBothWays` (the square keeps its frame
+  within 1 point),
+      `testNarrowWindowHasNoCorner`, `testRowingMapUsesWater`, `testNoMachineNoMap`, `testHeartRateLeavesNoGap` (with a reading and
+      without). Run on `sh-train-map iPad`, see them fail, implement, run,
       commit.
 
 ### Task 7: Review and release
-- [ ] A scripted run of 60 minutes with the map open, under Instruments: no growth in memory after the first page, under 5 per cent of one core
+- [ ] A scripted run of 60 minutes with the map open, under Instruments: no growth in memory after the first page, under 5 per cent
+  of one core
       between redraws, no more than one land drawing every 5 s.
 - [ ] Do the steps in "The contract for this slice", on iPhone and iPad.
 - [ ] One review of the branch, `make app-check-full` once, `./scripts/test.sh`, merge, release by the runbook, release `sh-train-map`,
@@ -276,7 +311,8 @@ struct InkedMapView: View { init(pictures: InkedMapPictures, progress: MapProgre
 - `releases.json`: "See your runs, rows and rides on a drawn map that inks in as you go." With the fallback the same line is true.
 
 ## Hands-on list
-In slice 17's table: a real outdoor route drawn while running, then followed on a second run; a route from the Watch; the map in sunlight at arm's
+In slice 17's table: a real outdoor route drawn while running, then followed on a second run; a route from the Watch; the map in
+sunlight at arm's
 length; an hour's battery with the map open; the corner square pressed while running on a treadmill.
 
 ## Left for later

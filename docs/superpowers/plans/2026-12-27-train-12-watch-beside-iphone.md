@@ -22,8 +22,9 @@ without it every screen looks as it did before this slice.
 **Roadmap nodes** (area `shell`; `releaseExemption` as on the other Train nodes), one for each pull request, because `claim.py` will not
 claim a node again once it is merged:
 1. `sh-train-beside-link` (M; depends on `sh-train-run`, `sh-train-watch` and `nt-train-lock-screen-run`): rules, link and the
-   adapters of all three devices, Tasks 1 to 4b. Released `dark`, switched off by "no screen asks the Watch yet".
-2. `sh-train-watch-beside` (M; depends on the first): the screens and the release, Tasks 5 to 7.
+   adapters of iPhone and Watch, Tasks 1 to 4. Released `dark`, switched off by "no screen asks the Watch yet".
+2. `sh-train-pad-beside` (M; depends on the first): the iPad's end, through the iPhone nearby, Task 4b. Released `dark` in the same way.
+3. `sh-train-watch-beside` (M; depends on the second): the screens and the release, Tasks 5 to 7.
 
 ## Constraints
 - **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and timings
@@ -38,8 +39,10 @@ claim a node again once it is merged:
 - The Watch gives up and discards after **15 minutes** without a word from the iPhone; the iPhone gives up on an answer after **10
   seconds** and says nothing about it.
 - A message is at most **1 KB**, sent on change and never more than once a second. Apple allows 100 KB in ten seconds.
-- **The iPad's reading comes through the player's own iPhone,** near and with the switch on (Task 4b). The iPhone passes messages on and keeps nothing.
-  Its own workout always comes first. With no iPhone near, the iPad shows a strap's or earphones' reading if there is one, else no heart rate and no
+- **The iPad's reading comes through the player's own iPhone,** near and with the switch on (Task 4b). The iPhone passes messages on
+  and keeps nothing.
+  Its own workout always comes first. With no iPhone near, the iPad shows a strap's or earphones' reading if there is one, else no
+  heart rate and no
   empty place for it.
 - `.heartRate` only in the files `HeartRateQueryScanTests` names. Heart readings are not written to the draft, the server, the log
   or the trial record.
@@ -52,7 +55,8 @@ one sheet, `design/concepts/train/13-watch-beside-iphone.png`. Sent to Ollie as 
 - **Watch, 46 mm:** lifting page (clock, heart rate, the next set's name in two lines); rest with the time round the edge;
   "Ready"; a record; run page (heart rate, zone, distance); paused; "Waiting for iPhone"; no heart rate; wrist down. 40 mm: the
   longest name.
-- **iPhone:** the Settings row "Heart rate on your iPad", off, on and with Bluetooth refused; lifting with the heart chip while a set is on, not only at rest; the run's road and numbers views with heart rate
+- **iPhone:** the Settings row "Heart rate on your iPad", off, on and with Bluetooth refused; lifting with the heart chip while a
+  set is on, not only at rest; the run's road and numbers views with heart rate
   and zones, and the same two without; the chip's three states (joining, reading, tap to ask again).
 - **iPad:** only what the boards do not draw: rest and the run in a tall and a narrow window with heart rate and zones, and the same two
   without.
@@ -71,9 +75,7 @@ one sheet, `design/concepts/train/13-watch-beside-iphone.png`. Sent to Ollie as 
 in `boards/`.
 
 - **Lines that fall due now on screens already built:** `PadRestEnd` (heart-green); `PadRestMid` (heart-green); `PadRestStart`
-  (heart-rate); `PadRide` (heart-and-zones); `PadRidePause` (heart-stays); `PadRidePlain` (heart-and-zones); `PadRow`
-  (heart-and-zones); `PadRowPause` (heart-stays); `PadRowPlain` (heart-and-zones); `PadRun` (heart-and-zones); `PadRunMap`
-  (heart-and-zones); `PadRunPlain` (zones-backdrop, zones-grow, heart-large); `RestCable` (heart-green); `RestRoadMid` (heart-chip);
+  (heart-rate); `PadRunPlain` (zones-backdrop, zones-grow, heart-large); `RestCable` (heart-green); `RestRoadMid` (heart-chip);
   `Run` (heart); `RunPlain` (zones-backdrop, zones-grow, heart-large).
 - [ ] Each of these opens in the DEBUG app with `--ironroad-train-state <name>`, as the real screen with the board's figures.
 - [ ] `python3 tools/design/train_contract.py capture`, then `pair`, for slice 12. Mend until nothing differs. A fresh agent who
@@ -95,7 +97,8 @@ Changed:
   (`handle(_:)`)
 - `Apps/watchOS/Train/WatchWorkoutSession.swift`, `WatchTrainHost.swift`; the iPhone's workout, rest and run screens; slice 11's
   `RestEndVoice.swift`, `RestEndAnnouncer.swift` and the caller of `RunPanelPacing`; `WatchTrainProof.swift` and slice 1's own
-  `--ironroad-train-state` list; `HeartRateQueryScanTests.swift`; both Settings screens; `project.yml`, `scripts/prepare_testflight.py` with its test, and the baseline of
+  `--ironroad-train-state` list; `HeartRateQueryScanTests.swift`; both Settings screens; `project.yml`,
+  `scripts/prepare_testflight.py` with its test, and the baseline of
   `scripts/verify-push-build-metadata.py`; both privacy documents; decision 25; `releases.json`
 
 ## Tasks
@@ -147,7 +150,8 @@ An unknown `v`, another workout's ID or a revision not above the last is ignored
 is already counted. The Watch gives `rest`'s two dates to slice 3's `RestRoad.phase(startedAt:endsAt:now:)` and
 `.light(startedAt:endsAt:now:)`, and `endsAt` to slice 8's `RestTap.isDue`.
 - [ ] Failing `BesideReaderTests`: revision 7 then 6 keeps 7; records 0 then 1 taps once, and 1 again taps none; joining at
-  records 3 taps none; two overtakes in one message tap once; `v` 2 is ignored; a state with a 200-character name (cut to 80), a full `race` with
+  records 3 taps none; two overtakes in one message tap once; `v` 2 is ignored; a state with a 200-character name (cut to 80), a
+  full `race` with
   four marks and a ghost's name of 60 is under 1,024 bytes; a state with no `race` key still reads.
 - [ ] Slice 8's `PT BesideReaderTests` with this node's `N`, expecting "cannot find 'BesideReader' in
   scope". Implement, run, read the count, commit.
@@ -210,9 +214,12 @@ public enum NearbyParcel {                                         // CryptoKit'
 - **The switch** is one row on the iPhone, Settings, Workouts: "Heart rate on your iPad", shown with `parts[.watch]` on and a Watch paired.
   On makes a key in the Keychain with `kSecAttrSynchronizable`, so that the player's own iPad gets it through iCloud Keychain, and asks for
   Bluetooth. Off deletes the key. The iPad looks only while a key is there, so nobody else is ever asked for Bluetooth.
-- The iPhone advertises one service of our own, with no name, and `bluetooth-peripheral` joins its `UIBackgroundModes` so that it is found in a pocket.
-  `NSBluetoothAlwaysUsageDescription`: "Ironroad passes your Watch's heart rate to your own iPad during a workout." Slice 14 adds its own mode and words.
-- An iPad's state makes the relay `ask` the Watch as for a workout of the iPhone's own. It answers nothing while the iPhone or the Watch has a
+- The iPhone advertises one service of our own, with no name, and `bluetooth-peripheral` joins its `UIBackgroundModes` so that it is
+  found in a pocket.
+  `NSBluetoothAlwaysUsageDescription`: "Ironroad passes your Watch's heart rate to your own iPad during a workout." Slice 14 adds
+  its own mode and words.
+- An iPad's state makes the relay `ask` the Watch as for a workout of the iPhone's own. It answers nothing while the iPhone or the
+  Watch has a
   workout of its own, and lets the iPad go when one starts. Each pulse is passed on with its own time, so the 10-second rule holds.
 - `ended`, or 15 minutes' silence, ends it, as in Task 3. The iPad's rest and records then tap the wrist by the same rules.
 - [ASSUMPTION] An iPhone woken by Bluetooth in the background may open the Watch app (`startWatchApp`). No simulator has Bluetooth, so the
@@ -228,7 +235,8 @@ public enum NearbyParcel {                                         // CryptoKit'
 ### Task 5: What the iPhone shows, and one tap for one event
 **Files:** the workout, rest and run screens, the rest alert, the overtake alert's caller, `PhoneBesideScreensTests.swift`.
 - The chip shows the newest of the Watch's reading and a strap's (`SessionHeartRateSource`); the Watch wins while both are fresh.
-  With neither it is absent. On iPhone and iPad alike, where each board draws it. It is green at rest once the reading is at or below the one at the start of the last set. Tapping it
+  With neither it is absent. On iPhone and iPad alike, where each board draws it. It is green at rest once the reading is at or
+  below the one at the start of the last set. Tapping it
   while `.lost` asks again.
 - Zones need the player's maximum heart rate. Without it the number shows and the bars do not. They appear with the first reading. **The
   five always add up to the run's clock:** time below zone 1, and time before the first reading, counts in zone 1, and time without a
@@ -255,18 +263,21 @@ public enum NearbyParcel {                                         // CryptoKit'
   helper go first.
 - [ ] Failing tests: Ready for 2 seconds, then the next name; a haptic at the end of rest once, and none if the state arrived 6 s
   after; a record and an overtake tap once each; "Waiting for iPhone" when the link reports it is gone, never from silence alone,
-  because a locked iPhone has nothing to say during a set; a state from an iPad (no `race`) shows heart rate and time; a paused run does not count; the longest name at 162 points.
+  because a locked iPhone has nothing to say during a set; a state from an iPad (no `race`) shows heart rate and time; a paused run
+  does not count; the longest name at 162 points.
 - [ ] Run, implement, mend against its boards, commit.
 
 ### Task 7: Drive both, and ship
 - [ ] On a paired iPhone 17 Pro and Watch simulator with simulated heart rate, against the practice server: a lift with three
   rests, the Watch app ended in the second; a run with a pause, the iPhone app ended and opened again. After each: **one** workout
   in Health, **one** on the server, and none on the Watch.
-- [ ] Privacy policy and audit: the Watch sends heart rate to your own iPhone during a workout, and the iPhone passes it to your own iPad if you
+- [ ] Privacy policy and audit: the Watch sends heart rate to your own iPhone during a workout, and the iPhone passes it to your own
+  iPad if you
   turn that on. It is kept on neither and never goes to the server.
 - [ ] Add to slice 8's dated note under decision 25: "The same two taps, and one for passing the ghost, come while the Watch helps a
   workout started on the iPhone."
-- [ ] Do the steps in "The contract for this slice", on the iPhone, the iPad and the Watch. The heart rate and zones on slice 3's, 6's and 7's
+- [ ] Do the steps in "The contract for this slice", on the iPhone, the iPad and the Watch. The heart rate and zones on slice 3's,
+  6's and 7's
   boards are this slice's lines, so those boards get a new verdict. Then the programme's "Done, for every slice", items 4 and 6 to 8;
   `make app-check-full` once on the branch.
 
@@ -285,7 +296,8 @@ public enum NearbyParcel {                                         // CryptoKit'
 5. After the helper's session is thrown away, do its heart readings stay in Health? [ASSUMPTION] They do, because the Watch
    records them itself; nothing here depends on it.
 6. Battery left on both after an hour.
-7. A lift on the iPad with the iPhone locked in a pocket and the Watch on: does the Watch app open by itself, how long until the first number, does it
+7. A lift on the iPad with the iPhone locked in a pocket and the Watch on: does the Watch app open by itself, how long until the
+   first number, does it
    last an hour, and is the wrist tapped at the end of rest. The same with the iPhone left at home: nothing is missing and nothing waits.
 
 ## Left for later

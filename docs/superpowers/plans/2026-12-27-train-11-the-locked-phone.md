@@ -102,7 +102,8 @@ Changed:
   (3.3 MB) and `Apps/Shared/PixelIcon.swift` (the plain icon, `InterfacePixelArt.lift`) in the extension
 - `Apps/iOS/IronroadApp.swift`, `PhoneRootScreen.swift` (`.onOpenURL`, line 546), slice 1's `LiveWorkout.swift`, `LiveWorkoutStore.swift`,
   `WorkoutLogCopy.swift`
-- `Apps/Shared/Orchestration/SettingsPages.swift`, `Apps/iOS/SettingsScreen.swift`, `Apps/iOS/Pad/PadSettingsPage.swift`, `SettingsPagesTests`
+- `Apps/Shared/Orchestration/SettingsPages.swift`, `Apps/iOS/SettingsScreen.swift`, `Apps/iOS/Pad/PadSettingsPage.swift`,
+  `SettingsPagesTests`
 - `scripts/prepare_testflight.py`, its tests, `scripts/tests/test_widget_identity.py`, `releases.json`, and the written rules in Task 9
 - `QAServerConfiguration.swift`, `tools/qa/practice_world.py` and `fly.toml`, for the `lockScreen` part
 
@@ -113,7 +114,8 @@ Changed:
   plan's, not built when this was written. Check:
   - `LiveWorkout` (`current`, `rest`, `blocks`, `figures`), `LiveWorkoutScorer.Reading` (`rows`, `sums`), `LiveWorkoutDraft.revision`,
     `LiveWorkoutStore.Services` (its `alert`), `RestAlerting`, `LocalRestAlert`, and that slice 1's alert is on, as Ollie answered.
-  - **One store per process** serves the screen and the buttons, made in `IronroadApp.init` with no window. If a view owns it, move it first.
+  - **One store per process** serves the screen and the buttons, made in `IronroadApp.init` with no window. If a view owns it, move
+    it first.
   - What `moveRest(by: 15, now:)` does once rest has ended. This plan wants 15 seconds from now, on the screen and the panel alike.
   - `check_train.py phone` takes a simulator whose name starts `nt-train-`. If slice 0 was built without it, add it here with its test.
   - `keptHome(scope:)` answers `parts` with no signal. `IRONROAD_TRAIN_PARTS` is still the switch.
@@ -151,7 +153,8 @@ public struct TrainPanelState: Codable, Hashable, Sendable {
 }
 public struct TrainPanelAlert: Equatable, Sendable { public let title: String; public let body: String }
 ```
-`name` is what slice 1's table shows: the figures' `shortName` with its `mark`, else the title. `isOver` is `now >= endsAt` when the state is made. `action` is `.log` only for a row
+`name` is what slice 1's table shows: the figures' `shortName` with its `mark`, else the title. `isOver` is `now >= endsAt` when the
+state is made. `action` is `.log` only for a row
 counted in reps with every figure it needs; a hold, a distance or a missing weight is `.open`. `mostRepetitions` is the strip's own top: 30,
 or 100 with no weight. `xp` is the row's figure; for `.waiting` it is the exercise's sum once `sums` has one, else nil, and the panel says
 "XP waiting". `picture` is the asset name from `ExercisePicture.assetName(templateID:)`.
@@ -164,7 +167,8 @@ or 100 with no weight. `xp` is the row's figure; for `.waiting` it is the exerci
   - `aLiftWithNoWeightYetOpens`; `bodyWeightRepsLog`: `load` nil, action `.log`, `mostRepetitions` 100.
   - `firstTimeLift`: `answer.xp` nil after its first set, and the sum after its last. `noScorer`: a nil reading gives nil, never 0.
   - `fits`: a name of 100 four-byte characters with a rest and an answer encodes to 2,048 bytes or fewer and decodes equal.
-- [ ] `PKG TrainPanelStateTests`: "cannot find 'TrainPanelState' in scope". Implement, run. Put the panel's words in `WorkoutLogCopy`: "Rest",
+- [ ] `PKG TrainPanelStateTests`: "cannot find 'TrainPanelState' in scope". Implement, run. Put the panel's words in
+  `WorkoutLogCopy`: "Rest",
   "Log set", "Open", "All sets done", "Finish", "XP waiting", and Task 8's. `PKG DisplayCopyRegistryTests`. Commit.
 
 ### Task 4: A press with nobody watching
@@ -189,16 +193,19 @@ struct AddRestIntent: LiveActivityIntent { @Parameter var seconds: Int }
 All three intents: `isDiscoverable = false`, `openAppWhenRun = false`, `authenticationPolicy = .alwaysAllowed`. `perform()` awaits the
 handler and returns. The handler loads the draft if none is in memory, calls the store's `perform`, then awaits the alert (Task 6) and the
 panel (Task 5), because iOS may put the app to sleep as soon as it returns. The button carries the row and reps as drawn, so what was read
-is what is logged. Changed reps go in the unlogged row's own `set`, which the draft already keeps, and stop at 1 and `mostRepetitions`. +15 adds to a running rest;
+is what is logged. Changed reps go in the unlogged row's own `set`, which the draft already keeps, and stop at 1 and
+`mostRepetitions`. +15 adds to a running rest;
 after zero it starts 15 seconds from now. `onWrite` fires after every written change, START, load, Save, Discard and account change.
 - [ ] Failing `TrainPanelRuleTests`: the current row at 18:04:00, last set 18:01:00, is `.go`; the row after a set logged at 18:03:57 is
   `.tooSoon` and at 18:03:55 is `.go`; the same with no rest between superset partners; a logged row or an unknown ID is `.notThisSet`; no
   workout is `.noWorkout`; a hold is `.openInstead`; +15 is never `.tooSoon`, and is `.noRest` where there is none.
-- [ ] Failing `TrainPanelActionTests`, each on a **new store over a folder on disk**, with no screen and a client that fails the test if called:
+- [ ] Failing `TrainPanelActionTests`, each on a **new store over a folder on disk**, with no screen and a client that fails the
+  test if called:
   - `logsWithTheAppClosed`: 80 kg by 9 is on disk when a second store opens the folder; rest runs 150 s from the press.
   - `twoPressesLogOneSet`: two presses 0.4 s apart, the second with the *new* row's ID, leave one set logged and one rest.
   - `aStalePanelLogsNothing`: the row was logged in the app; the draft's bytes are unchanged and the panel is still redrawn.
-  - `diskFirst`: slice 1's store keeps a set on screen when the write fails. A press with nobody watching must not: `perform` takes the row back
+  - `diskFirst`: slice 1's store keeps a set on screen when the write fails. A press with nobody watching must not: `perform` takes
+    the row back
     when `problem` is `.couldNotWrite`, so nothing is logged, the panel stays as it was and the press can be made again.
   - `changedRepsSurvive`: +1 from 8, a new store, then Log set logs 9. From 30 it stays 30, from 1 it stays 1.
   - `unreadableIsNotEmpty`: a draft that exists but cannot be read (before the first unlock after a restart) logs nothing, is not
@@ -229,8 +236,10 @@ other, and a state with a lower revision than the last one sent is dropped. The 
 when. **A panel that is missing less than eight hours after its start was swiped away; later, iOS closed it.** ActivityKit cannot say which
 to an app that was asleep.
 - [ ] Failing `TrainPanelControllerTests`: START in front starts one; the same state twice sends one update; revision 7 then 6 keeps 7; in
-  the background it never starts one but does update; Save and Discard end it; at launch with no workout every panel ends; two panels for one
-  workout leave one; a panel for another workout ends; missing at 7 h 59 min it stays away for that workout and returns for the next; missing
+  the background it never starts one but does update; Save and Discard end it; at launch with no workout every panel ends; two
+  panels for one
+  workout leave one; a panel for another workout ends; missing at 7 h 59 min it stays away for that workout and returns for the
+  next; missing
   at 8 h, coming forward starts it again; the switch off, the part off or `isAllowed` false ends it and starts none; switched off and on, a
   swiped one returns; a `start` that throws leaves the workout logging and is not tried again until the app next comes forward.
 - [ ] `APP TrainPanelControllerTests` fails, implement, run, commit.
@@ -255,34 +264,45 @@ again before letting go. A press on the panel with the app away calls `set` itse
 - [ ] Failing `RestEndVoiceTests`, rest ending 18:02:30 and awake for 30 s: at 18:00:00 `.notice`; at 18:02:01 `.notice`; at 18:02:02
   `.panel`; at 18:02:05 with no panel `.notice`; in the app `.none`; at 18:02:30 `.none`.
 - [ ] Failing `RestEndAnnouncerTests`, scripted alert, panel and hold: a press with 150 s of rest cancels the old alert and sets one for the
-  new end; +15 moves it 15 s; the last set leaves none; with 20 s left there is one panel alert and no ordinary one; the hold expiring at 10 s
-  left sets one ordinary alert and the panel says nothing; coming back, Undo, Save and Discard leave neither; the panel swiped away during the
+  new end; +15 moves it 15 s; the last set leaves none; with 20 s left there is one panel alert and no ordinary one; the hold
+  expiring at 10 s
+  left sets one ordinary alert and the panel says nothing; coming back, Undo, Save and Discard leave neither; the panel swiped away
+  during the
   hold gives the ordinary one.
 - [ ] `PKG RestEndVoiceTests` and `APP RestEndAnnouncerTests` fail, implement, run, commit.
-- [ ] **One hour, thrown away if it fails:** Ollie would rather the panel spoke every time. iOS 26 can start a panel later by itself, with an
-  alert: `Activity.request(attributes:content:pushType:style:alertConfiguration:start:)`. On an iOS 27 simulator, from a press and on leaving
-  the app, ask for one at `endsAt` and end the old one with `dismissalPolicy: .after(endsAt)`. Use it on iOS 26 and later only if, with the app
+- [ ] **One hour, thrown away if it fails:** Ollie would rather the panel spoke every time. iOS 26 can start a panel later by
+  itself, with an
+  alert: `Activity.request(attributes:content:pushType:style:alertConfiguration:start:)`. On an iOS 27 simulator, from a press and
+  on leaving
+  the app, ask for one at `endsAt` and end the old one with `dismissalPolicy: .after(endsAt)`. Use it on iOS 26 and later only if,
+  with the app
   terminated: one panel is on the Lock Screen at every moment, it lights once within 3 s of zero, its Log set works, and +15 can still move
-  it. Then it is a third answer to "can the app", tested as above. If not, write what happened in the pull request and tell Ollie in one line.
-  Every success other people report was on a simulator ([what was found](../../research/2026-12-27-david-lloyd-bristol-machines.md)), so a pass
+  it. Then it is a third answer to "can the app", tested as above. If not, write what happened in the pull request and tell Ollie in
+  one line.
+  Every success other people report was on a simulator ([what was
+  found](../../research/2026-12-27-david-lloyd-bristol-machines.md)), so a pass
   here ships switched off, with the ordinary alert speaking, and slice 17 tries it on Ollie's own locked iPhone before it is switched on.
 
 ### Task 7: The panel itself, and a build Apple accepts
 **Files:** `TrainPanelView.swift`, `TrainLiveActivity.swift`, `IronroadSkillsWidget.swift`, `project.yml`, the release scripts and their
 tests, `TrainPanelViewTests.swift`.
-- `@main struct IronroadWidgets: WidgetBundle { IronroadSkillsWidget(); TrainLiveActivity() }`. The views take only a state and `isStale`, so
+- `@main struct IronroadWidgets: WidgetBundle { IronroadSkillsWidget(); TrainLiveActivity() }`. The views take only a state and
+  `isStale`, so
   the app's tests can draw them.
 - Clocks are `Text(timerInterval:countsDown:showsHours: false)` with even-width digits in a fixed-width frame, or the compact island
   stretches to its full width. The bar is `ProgressView(timerInterval:countsDown: true)` in the built-in linear style, tinted: a custom
   style does not move by itself.
-- Lift: picture (or the plain icon), name, set and the last answer on one line ("Set 4 of 4", "+1,747 XP"), "80 kg × 8", clock headed "Rest",
-  bar, then +15 s, the rep buttons and Log set. With no rest, no clock, bar or +15. When done: "All sets done", and Finish, a link that opens
+- Lift: picture (or the plain icon), name, set and the last answer on one line ("Set 4 of 4", "+1,747 XP"), "80 kg × 8", clock
+  headed "Rest",
+  bar, then +15 s, the rep buttons and Log set. With no rest, no clock, bar or +15. When done: "All sets done", and Finish, a link
+  that opens
   the app. Open is a link too.
 - Island compact: picture and clock, "0:00" once rest is over; with no rest, the picture and "2/4". Minimal: the clock, or the picture.
   Expanded: the panel without the bar.
 - [ ] Failing script tests: in `test_prepare_testflight.py`, a phone bundle without `NSSupportsLiveActivities` true is refused with "Lock
   Screen panel is not switched on in the app", and a Watch bundle needs none (its `package()` gains the key); in `test_widget_identity.py`,
-  the extension has one `@main`, a bundle naming both widgets. Run each with `python3`; implement in `audit()`, `project.yml` and the bundle;
+  the extension has one `@main`, a bundle naming both widgets. Run each with `python3`; implement in `audit()`, `project.yml` and
+  the bundle;
   run `scripts/regenerate-project.sh`.
 - [ ] Failing `TrainPanelViewTests`: every state on the sheet measures 160 points or less at 370 wide and at 343 wide; the longest name
   takes two lines and is whole (read back as `recognizedLines` in `PhoneOutcomePresentationTests.swift` does); a rest whose end has passed
@@ -294,18 +314,23 @@ tests, `TrainPanelViewTests.swift`.
   builds only `origin/master`) and pass the audit. A refused capability must not be found on release day.
 
 ### Task 8: The way in, the switch, and the app killed
-**Files:** `TrainActivityAttributes.swift`, `PhoneRootScreen.swift`, the Settings files, `TrainPanelLinkTests.swift`, `SettingsPagesTests.swift`,
+**Files:** `TrainActivityAttributes.swift`, `PhoneRootScreen.swift`, the Settings files, `TrainPanelLinkTests.swift`,
+`SettingsPagesTests.swift`,
 `IronroadTrainPanelTests.swift`; a `--panel` run of slice 0's `tools/qa/check_train.py`.
 
 **Produces:** `enum TrainPanelLink` with `static let url = URL(string: "ironroad://train/workout")!` and `static func accepts(_ url: URL) ->
-Bool`, as strict as `SkillsWidgetContract.accepts`; `SettingsRow.lockScreenPanel`; `SettingsList(missing:showsLockScreenPanel: Bool = false)`.
+Bool`, as strict as `SkillsWidgetContract.accepts`; `SettingsRow.lockScreenPanel`; `SettingsList(missing:showsLockScreenPanel: Bool
+= false)`.
 - [ ] Failing tests: the link opens the workout full size at the current set, twice over, instead of shrinking it as other links do; with no
-  workout it opens TRAIN; `ironroad://train/workout?x=1` and the skills link are not accepted. `SettingsList()` is unchanged; with the panel,
+  workout it opens TRAIN; `ironroad://train/workout?x=1` and the skills link are not accepted. `SettingsList()` is unchanged; with
+  the panel,
   its row follows `.sound`, on both devices.
-- [ ] The row shows only while `parts[.lockScreen]` is on. Title "Lock Screen panel"; detail "Your workout while the screen is locked." If iOS
+- [ ] The row shows only while `parts[.lockScreen]` is on. Title "Lock Screen panel"; detail "Your workout while the screen is
+  locked." If iOS
   has them off: "Live Activities are off for Ironroad in the Settings app." Off ends the panel at once; on starts it if a workout is live.
 - [ ] Screen test on the practice server (its `IRONROAD_TRAIN_PARTS` gains `lockScreen`), `testLogSetWithTheAppClosed`: start a routine, log
-  one set, `app.terminate()`, pull down the Lock Screen cover from `com.apple.springboard`, press Log set twice quickly, then open the app: two
+  one set, `app.terminate()`, pull down the Lock Screen cover from `com.apple.springboard`, press Log set twice quickly, then open
+  the app: two
   sets are logged, not three, rest is running, and the panel showed the third set. Then Save, and the panel is gone. iOS starts the app for
   the press *without* the test's launch arguments, so the workout must live where the ordinary app looks. [ASSUMPTION] A test can press a
   panel's button in the simulator; not yet tried. If not, press it with the simulator tool, record that, and let Task 4's tests stand guard.
@@ -319,12 +344,15 @@ Bool`, as strict as `SkillsWidgetContract.accepts`; `SettingsRow.lockScreenPanel
   nt-train-lock-screen. Ironroad now records the workout itself, so it knows when one starts." Run
   `python3 tools/roadmap/build_tech_tree.py`.
 - [ ] Say what is now true, dated, in: `docs/product/2026-09-06-grill-session-decisions.md` decision 25 and the §8.5 row (line 281);
-  `docs/product/2026-09-06-ironroad-pitch.md` lines 275 and 464; `docs/operations/push-notifications.md:31`; `design/notifications/README.md`
-  recommendation 4 and the "Ironroad-owned tracked workout" row; `design/notifications/notification-surfaces.html:1072`; `Apps/README.md:136`;
+  `docs/product/2026-09-06-ironroad-pitch.md` lines 275 and 464; `docs/operations/push-notifications.md:31`;
+  `design/notifications/README.md`
+  recommendation 4 and the "Ironroad-owned tracked workout" row; `design/notifications/notification-surfaces.html:1072`;
+  `Apps/README.md:136`;
   `HANDOVER.md:2714`, and a dated note after the September table that holds line 2885; the design's "What has to change in existing rules".
   The rule that stays: a Hevy workout still has no panel, because Hevy says nothing until it is finished.
 - [ ] The design's "Phone locked": what Task 6 found, and Ollie's answer on the −1 rep button if he gave one; no answer stays "[Waiting for
-  Ollie]". `docs/product/2026-12-22-privacy-audit.md` and `-privacy-policy.md`: anyone who can see the phone can read the exercise and sets on
+  Ollie]". `docs/product/2026-12-22-privacy-audit.md` and `-privacy-policy.md`: anyone who can see the phone can read the exercise
+  and sets on
   it; Settings turns it off. Nothing new is sent.
 - [ ] `git grep -n -i "live activit"` finds no line outside dated plans in `docs/superpowers/plans/`, `docs/roadmap/` and `research/` that
   still says there is none. Commit.
@@ -342,8 +370,10 @@ Bool`, as strict as `SkillsWidgetContract.accepts`; `SettingsRow.lockScreenPanel
   iPhone session asks whether workout figures may show while locked: find how the app can tell that it was refused.
 - [ ] Draw the 11b states on the canvas, add each to `contract.json` under slice 11b, pass the art check, send them to Ollie. The work
   goes on; only the views need them.
-- [ ] `Answer` gains `public let record: Record?`, with `Record { name: String; text: String }`: the announcement of the last logged row, its
-  words from `WorkoutLogCopy` and the lift's name in the rosette's place. It takes the set's line. Failing tests: `aRecordNamesTheLift` (80 kg
+- [ ] `Answer` gains `public let record: Record?`, with `Record { name: String; text: String }`: the announcement of the last logged
+  row, its
+  words from `WorkoutLogCopy` and the lift's name in the rosette's place. It takes the set's line. Failing tests:
+  `aRecordNamesTheLift` (80 kg
   by 9: `name` is the lift's, `text` "Best one-rep max, 104 kg" with no name in it); `none` for a set without one; `fits` with two names of
   100 four-byte characters; a state written by 11a, with no `record` key, still decodes. Implement, run, commit.
 
@@ -370,18 +400,23 @@ public struct RunPanelPacing: Sendable {
 - The large figure is the distance; with none, the clock. Beside it, up to three of heart, pace and gap, in that order. A missing one is
   left out, and time takes the end place. The clock is `Text(timerInterval:pauseTime:countsDown: false, showsHours: true)`, stopped at
   `pausedAt`. A heart reading is passed only while its source still calls it fresh.
-- An overtake alerts "You're in front", then the ghost's own name and its gap at that moment, "Last time +1 m". Being passed shows in amber with "−"
-  (U+2212) and lights nothing. The adapter reads the Sound switch: off uses `TrainPanelSilent.caf`, because Apple's alert has no silent form.
+- An overtake alerts "You're in front", then the ghost's own name and its gap at that moment, "Last time +1 m". Being passed shows
+  in amber with "−"
+  (U+2212) and lights nothing. The adapter reads the Sound switch: off uses `TrainPanelSilent.caf`, because Apple's alert has no
+  silent form.
 - If figures while locked were refused, distance, heart, pace, ghost and strip are nil: time only.
 - An iPad's run has no distance and its app sleeps when locked, so its panel is the clock alone and stays true.
 - The run never waits for the panel. No buttons: none are drawn. "Paused" and "Open Ironroad to carry on" go in `RunCopy`.
 - [ ] Failing tests: ticks at 0, 3, 5 and 9 s update at 0 and 5; a pause at 6 s updates at once; `tookTheLead` in front of the app's own
-  screen updates with no alert; with the app away at a gap of 1 m it alerts "You're in front" / "Last time +1 m"; a second overtake 40 s after the alert
-  updates silently and one at 61 s alerts; no ghost never alerts; `staleAt` is 30 s after `writtenAt`, and nil while paused; a stale run hides
+  screen updates with no alert; with the app away at a gap of 1 m it alerts "You're in front" / "Last time +1 m"; a second overtake
+  40 s after the alert
+  updates silently and one at 61 s alerts; no ghost never alerts; `staleAt` is 30 s after `writtenAt`, and nil while paused; a stale
+  run hides
   pace, heart and gap, keeps "4.18 km" and says "Open Ironroad to carry on"; a stale run with no distance is the clock with no message;
   paused freezes the clock and counts "Paused" upwards; `refusedShowsTimeOnly`; six marks and a 60-character ghost name fit in 2,048 bytes.
 - [ ] `PKG RunPanelPacingTests` fails to compile. Implement, run, mend each state against its board at full size.
-- [ ] On the simulator with `simctl location` playing slice 6's loop at 3 m a second and the app behind the Lock Screen: distance on the panel
+- [ ] On the simulator with `simctl location` playing slice 6's loop at 3 m a second and the app behind the Lock Screen: distance on
+  the panel
   stays within 25 m of the recorder's for ten minutes; end the app, and within a minute the panel says it is not updating. Commit.
 
 ### Task 12: Ship the run

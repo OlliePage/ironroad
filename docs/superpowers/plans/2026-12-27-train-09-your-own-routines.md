@@ -48,10 +48,12 @@ under slice 9 with its device and what must be there, and its name to `--ironroa
 pass the art checklist and are sent to Ollie as they are made; the work does not stop for an answer.
 
 - **iPhone:** typing a name, and a 60-character name on the page and in the list; the Undo strip on the list and on the page; the
-  "your own version" line; some exercises with "no weight yet" and a total ending in "+"; a routine with nothing in it; the exercise list opened from
+  "your own version" line; some exercises with "no weight yet" and a total ending in "+"; a routine with nothing in it; the exercise
+  list opened from
   a routine, with rows dimmed; a row being dragged; "Not saved yet"; changed, and deleted, on another device; "Not deleted"; a
   hold and a body-weight exercise open.
-- **iPad:** the three starters; a ticked exercise tapped again, with its Undo; a new routine (empty left, exercise list right); naming; Undo; upright (two
+- **iPad:** the three starters; a ticked exercise tapped again, with its Undo; a new routine (empty left, exercise list right);
+  naming; Undo; upright (two
   panes) and one column.
 
 ## Review focus
@@ -91,7 +93,8 @@ Changed: `Database.swift`, `AccountTableManifest.swift`, `Stores.swift`, `Server
 `SkillsAPIClient+Train`, `LiveWorkoutStore`, `LiveWorkoutFiles`, `TrainPlace`, `TrainRoutineList`, `TrainPage`, `PadTrainPage`,
 `WorkoutLogCopy`; slice 5's `ExerciseListScreen` and `PadTrainExerciseList`; `releases.json`; the guard tests in task 5.
 
-`N` is the node in hand and `S` is `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`. `PKG <pattern>` is `./scripts/test.sh
+`N` is the node in hand and `S` is `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`. `PKG <pattern>` is
+`./scripts/test.sh
 --scratch-path "$S/spm" --cache-path "$S/cache" --filter '<pattern>'`; no match also exits 0, so read the count. The Linux gate is
 `./scripts/linux-migration-gate.sh --work-dir "$S/linux"`. After adding a file under `Apps/`, run `scripts/regenerate-project.sh`.
 
@@ -102,7 +105,8 @@ Changed: `Database.swift`, `AccountTableManifest.swift`, `Stores.swift`, `Server
   the fields of `TrainStartPayload`, `TrainRoutineCard` (`source`), `TrainExerciseFigures`, `LoggedSet`; (c) `LiftEntryKind`,
   `LoggedWorkoutLimits`, the strict reader's name, `LoggedWorkoutStore.lastSets` and `runs`; (d) slice 1's one function for the
   weight offered, `LastTime.offeredWeights(_:last:)`, which START and the TRAIN card use; (e) `TrainExerciseListing.mainSkills`,
-  `ExerciseListScreen.Choice`, and where slice 5 keeps "three of 10"; (f) `LiveWorkoutStore.start`, its `Services`, `TrainPlace.Panel`, `TrainPageLayout`; (g) the next migration
+  `ExerciseListScreen.Choice`, and where slice 5 keeps "three of 10"; (f) `LiveWorkoutStore.start`, its `Services`,
+  `TrainPlace.Panel`, `TrainPageLayout`; (g) the next migration
   number (v98 if the order holds) and both pinned route counts (97 if it holds); (h) which `TrainPart` guards the lifting routes;
   (i) whether slice 8's first pull request is on master. Commit the corrections alone, then start the pictures.
 
@@ -163,7 +167,8 @@ struct RoutineSaves {                                             // no clock an
 
 - [ ] Failing tests. `carryDown`: 80, 80, 80, 70 with set 1 changed to 85 is 85, 85, 85, 70; a warm-up of 80 stays 80; changing
   set 2 leaves set 1. `names`: [chest, chest, shoulders, triceps] is "Chest, Shoulders and Triceps"; [back, chest, chest] is
-  "Chest and Back"; four is "Full Body"; [nil] is "New routine". `newToYou`: 3 sets of 10, weight nil, rest 120. `fromLastTime`: warm-up 40 × 10 and
+  "Chest and Back"; four is "Full Body"; [nil] is "New routine". `newToYou`: 3 sets of 10, weight nil, rest 120. `fromLastTime`:
+  warm-up 40 × 10 and
   three of 80 × 8 come back as those four sets. `offered`: routine 80
   and last 82.5 gives 82.5, as `LastTime.offeredWeights` does; 85 typed after the last time gives 85, and 82.5 again once the
   exercise has been done since. `minutes`: with no history Push is 38 (13 × 54 + 1,590 = 2,292 s), Pull 33 and Legs 42, as drawn; 38, 52 and
@@ -207,7 +212,8 @@ a base above 0, returns `.gone`: only `restore` brings one back. A starter delet
 document and `deleted_at` set; `restore` takes that row away and returns the starter. Such a row is never in `live`.
 
 - [ ] Failing tests for each sentence above; 100 live routines then one more is `.tooMany`; another player's ID is separate;
-  restore brings the same revision back, and `.changed` when a second version now holds the source; `starter-push` deleted twice is one row and
+  restore brings the same revision back, and `.changed` when a second version now holds the source; `starter-push` deleted twice is
+  one row and
   in `removedStarters`, restored it is neither; export and erase include the table.
 - [ ] Add `.account("train_routine")` to the manifest and the name to `MigrationLedgerTests`. `PKG
   'SQLiteOwnRoutineStoreTests|MigrationLedgerTests|AccountTableManifestTests|MultiUserScopingTests'`, then the Linux gate. Commit.
@@ -274,7 +280,8 @@ All three: 503 service_unavailable while `lift` is off or the store is missing, 
 - "Done before" for an own version is `LoggedWorkoutStore.runs` for its own ID and for its source's ID and title, joined by
   workout, newest first. So it keeps its place in slice 1's order (newest done first). One made here and never done stands above,
   newest first.
-- Starters are listed only when the merged library is empty, less any the player deleted. START answers for their IDs always, so one begun yesterday can be
+- Starters are listed only when the merged library is empty, less any the player deleted. START answers for their IDs always, so one
+  begun yesterday can be
   begun again.
 - The client gains `saveRoutine(_:baseRevision:)`, `deleteRoutine(id:)`, `restoreRoutine(id:)` and
   `RoutineChangedElsewhere(routine:)`, read before `sendAPI` turns the 409 into `.conflict`, as `saveLoggedWorkout` does. A 404
@@ -285,7 +292,8 @@ All three: 503 service_unavailable while `lift` is off or the store is missing, 
   store and 503 without; a non-owner stores nothing; a routine made here opens on START with last time's weights; a starter's
   START lists four exercises with figures, with Hevy down and no Hevy library too; a workout logged from `ir-…` counts in that
   routine's minutes and place, and so do its source's; saving a changed routine leaves a finished workout's page as it was.
-- [ ] Both pinned counts go up by 3 (97 to 100 in the programme's order). Add the routes to `UnconfiguredWriteRouteTests` and the store to `OperatorSummaryTests`.
+- [ ] Both pinned counts go up by 3 (97 to 100 in the programme's order). Add the routes to `UnconfiguredWriteRouteTests` and the
+  store to `OperatorSummaryTests`.
   Update the privacy audit and policy pages (routines are kept). Run `./scripts/test.sh` whole, with the same two paths. Commit,
   ship pull request 1.
 
@@ -334,10 +342,12 @@ extension LiveWorkoutStore { func start(_ payload: TrainStartPayload) }     // s
 - iPhone: slice 5's list as it is, `.several(already:)`: gold numbers, a second tap unticks a row, "ADD 2"; rows already in the routine
   are dimmed and say "In this routine", as on `RoutinePick`, and are taken out on the routine's page.
 - iPad, beside a routine, as drawn: `Choice` gains `adding(already: Set<String>)`. A tap adds that exercise at the end at once and
-  ticks it in green; there is no ADD. A tap on a ticked tile calls the screen's new `removed: ((TrainExerciseListing) -> Void)? = nil`: that exercise (the last, if it is there twice) leaves the
+  ticks it in green; there is no ADD. A tap on a ticked tile calls the screen's new `removed: ((TrainExerciseListing) -> Void)? =
+  nil`: that exercise (the last, if it is there twice) leaves the
   routine and "Exercise removed" stands with Undo. In one column the iPad uses the iPhone's way.
 - [ ] Failing tests: a list with only Hevy's shows no starters; each `source` has its badge or none; `.adding` calls `chosen` once
-  a tap; a ticked tile calls `removed` once, and Undo puts it back in its place with its sets; "NEW ROUTINE" then ADD gives a document with those exercises in order. Implement,
+  a tap; a ticked tile calls `removed` once, and Undo puts it back in its place with its sets; "NEW ROUTINE" then ADD gives a
+  document with those exercises in order. Implement,
   photograph beside `Routines`, `RoutineFirst` and `PadRoutineList`, mend, commit.
 
 ### Task 8: One routine
@@ -357,7 +367,8 @@ extension LiveWorkoutStore { func start(_ payload: TrainStartPayload) }     // s
   is gone. The one from Hevy is back." (deleting an own version of Hevy's) · "Exercise removed" · "Not saved yet. It
   goes when there is signal." · "Changed on another device. This is the newest copy." Delete asks no question: Undo answers it.
 - iPad from slice 1's `TrainPageLayout`: two panes from 640 points, routine left, exercise list or the chosen exercise right.
-  Narrower is the iPhone's page. The weight and set type panels open beside the button pressed, as on `PadSet`. What is open lives in `TrainPlace`, so turning keeps it.
+  Narrower is the iPhone's page. The weight and set type panels open beside the button pressed, as on `PadSet`. What is open lives
+  in `TrainPlace`, so turning keeps it.
 - [ ] Failing screen test on the practice server: make a routine of two exercises, change a weight, reorder, remove one and Undo,
   leave and return, START, log a set, finish; then change a Hevy routine and find the line and the missing badge; delete it and
   see Hevy's return without a Delete; and once with the server stopped for the edits and started again. Run it with Train 01's

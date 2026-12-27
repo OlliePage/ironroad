@@ -19,7 +19,8 @@ are.
 the last) and 02b in `design/concepts/train/`.
 
 **Roadmap nodes,** one for each pull request, in a chain: `in-train-machine-bytes` (14a; depends on `sh-train-ghost`; released
-`dark`, switched off by "no screen uses it until `sh-train-river`"), `sh-train-river` (14b; depends also on `sh-train-watch-beside` and `sh-train-watch-run`;
+`dark`, switched off by "no screen uses it until `sh-train-river`"), `sh-train-river` (14b; depends also on `sh-train-watch-beside`
+and `sh-train-watch-run`;
 released `dark`, switched off by "goes out with `sh-train-machines`"), `sh-train-machines` (14c). **Pull requests,** one release:
 14a bytes, total, link rules and server history (Tasks 2 to 5). 14b the river and the typed row (6, 7). 14c the link, the list,
 the race, the Watch, the release (8 to 10).
@@ -40,9 +41,11 @@ frame that 13's road page draws. No app release goes out between 14b and 14c.
 - Typed distance works with Bluetooth off, refused or missing, and with the `machines` part off on the server.
 - One monitor takes one app at a time. Let go on Save and Discard, not on Finish, because Keep going may follow. Create
   `CBCentralManager` when the list opens, never at launch: creating it shows Apple's permission question.
-- **The Watch** draws `WatchRow` and `WatchRowPlain` while it helps an iPhone that holds the machine, from what slice 12's link carries. With the
+- **The Watch** draws `WatchRow` and `WatchRowPlain` while it helps an iPhone that holds the machine, from what slice 12's link
+  carries. With the
   machine on an iPad it shows heart rate and time. A Watch joined to a machine by itself is version 2.
-- A machine's heart rate shows on iPhone and iPad, and only when no Watch, strap or earphones give one. It is not saved and never counts for XP. Name it
+- A machine's heart rate shows on iPhone and iPad, and only when no Watch, strap or earphones give one. It is not saved and never
+  counts for XP. Name it
   `beatsPerMinute`: `HeartRateQueryScanTests` fails a new file under `Apps/` that contains `.heartRate`.
 - `DisplayCopyPolicy` bans "rower", "erg", "rowing machine", "workout", "session" and "set" at its strict tier. The list's words
   go in `MachineCopy`, the moving screens' in slice 6's `RunCopy`. No new Swift package.
@@ -94,14 +97,17 @@ in `boards/`.
 ## Files
 
 New in `Sources/IronroadCore/Train/Machines/`, each with a suite in `Tests/IronroadCoreTests/`: `MachineReading`, `PM5Parser`,
-`FitnessMachineParser`, `MachineOdometer`, `MachineLinkRules`, `NearbyMachines`, `MachineRawLog`, `MachineCopy`. New in `Apps/iOS/Train/Machines/`: `MachineLink`, `BluetoothMachineLink`, `ScriptedMachineLink`,
+`FitnessMachineParser`, `MachineOdometer`, `MachineLinkRules`, `NearbyMachines`, `MachineRawLog`, `MachineCopy`. New in
+`Apps/iOS/Train/Machines/`: `MachineLink`, `BluetoothMachineLink`, `ScriptedMachineLink`,
 `KnownMachines`, `MachineRawLogFile`, `MachineSession`, `MachineListPanel`. Tests: `AppsTests/iOS/MachineSessionTests`,
 `MachineListPanelTests`, `Tests/iOSUITests/TrainRowTests` (all `.swift`), `Tests/Fixtures/machines/pm5-piece-250m.jsonl` and
-`LICENSE-VirtualPM5.txt`. Changed: slice 6 and 7's `JourneyKit`, `JourneyFrame`, `JourneyScene`, `RunStrip`, `GhostChoices`, `TrainGhostPicker`,
+`LICENSE-VirtualPM5.txt`. Changed: slice 6 and 7's `JourneyKit`, `JourneyFrame`, `JourneyScene`, `RunStrip`, `GhostChoices`,
+`TrainGhostPicker`,
 `RunBody`, `RunSplits`, `LiveRun`, `RaceDistanceSource`, `AppleWorkoutRecorder`, the `TrainRun…` pages, `PadTrainRun`,
 `PadTrainRoad`, `RunCopy`, `ActivityTrackRoutes`, `SQLiteActivityTrackStore`; slice 13's
 `Apps/watchOS/Train/WatchRunRoadPage.swift` and its numbers page, slice 12's `WatchBesideScreen.swift`, `WatchArt.xcassets` (the rower and
-the river) and `WatchBesideScreenTests`; the iPhone's caller of `BesideLink.send`; `DisplayCopyRegistry.swift`; for the switch `fly.toml`, `QAServerConfiguration.swift`
+the river) and `WatchBesideScreenTests`; the iPhone's caller of `BesideLink.send`; `DisplayCopyRegistry.swift`; for the switch
+`fly.toml`, `QAServerConfiguration.swift`
 and `tools/qa/practice_world.py`;
 `Apps/Shared/HealthWorkoutMapping.swift` if Task 1 says so; `project.yml` and the generated project;
 `scripts/prepare_testflight.py` and its test; the privacy policy and audit in `docs/product/`; `releases.json`.
@@ -250,8 +256,10 @@ unknown, cut the packet at resistance.
 JourneyKit.rowing; JourneyKit.Figure.boat; JourneyKit.Ground.river; PaceUnit.per500Metres    // a walk goes on using the runner
 public struct CyclePhase: Sendable { public mutating func advance(cadence: Double?, metres: Double, at: Date) -> Double }
 ```
-Rowing: 4 drawings, 8.5 m a stroke, 29 art pixels a metre as on the road, splits of 1,000 m, each with its pace for 500 m, metres and /500 m; a press
-goes to the next whole second per 500 m, and slides the changed ghost to 20 m ahead as slice 7 does; strokes a minute as the third figure. Oars follow the machine's stroke rate when it sends one,
+Rowing: 4 drawings, 8.5 m a stroke, 29 art pixels a metre as on the road, splits of 1,000 m, each with its pace for 500 m, metres
+and /500 m; a press
+goes to the next whole second per 500 m, and slides the changed ghost to 20 m ahead as slice 7 does; strokes a minute as the third
+figure. Oars follow the machine's stroke rate when it sends one,
 else metres; the ghost's always follow its metres. Water always follows metres. No movement, no stroke. The rower faces
 backwards, so a beaten ghost is in view.
 `usualSpeed` is the kind's reference speed in `ActivityScoring.Rules.v6`, which is what slice 7 already uses for running and
@@ -273,7 +281,8 @@ indoor, with `HKQuantityType(.distanceRowing)` samples and that type added to th
 The Health string in `project.yml` says rows too. The title on the numbers and the finish is "Rowing machine", as
 drawn: it goes in `RunCopy`, whose tier allows it. With no live distance there is no ghost, badge, chart or invented figure, on
 iPhone and iPad alike: the two-part switch stays, the boat moves at the set pace, else at `usualSpeed`, no metres are shown,
-tracked or counted, and the finish asks for them. If slice 12 is in, the Watch is asked to help with `BesideState.Kind.row`, from an iPad too.
+tracked or counted, and the finish asks for them. If slice 12 is in, the Watch is asked to help with `BesideState.Kind.row`, from an
+iPad too.
 - [ ] Failing tests. `RunPreviewTests` (new, unless slice 6 made it): 5,000 m in 1,360 s is 3,860.29 base XP by
   `performanceDistance`: Endurance 3,860.29, and Back, Hamstrings and Core 1,273.90 each; 50,000 m typed for the same time returns
   "check the distance". `LiveRunTests`: a row with no source sends an empty track, source `typed`, and its boat has moved while
@@ -295,16 +304,20 @@ tracked or counted, and the finish asks for them. If slice 12 is in, the Watch i
 Look with the four services and `CBCentralManagerScanOptionAllowDuplicatesKey`. `rejoin` is
 `retrievePeripherals(withIdentifiers:)`, then `connect`. On a PM5 subscribe to `0031`, `0032` and `0033`, then write the rate;
 without those, `2AD1`. `linked` is sent once notifications are on. Scripts: `good` (the recording), `leftover`, `drop30`,
-`noDistance`, `off`, `refused`, `nothing`, `ski`. `project.yml`: `bluetooth-central` in the phone app's `UIBackgroundModes`, beside slice 12's
-`bluetooth-peripheral`, and `NSBluetoothAlwaysUsageDescription` becomes: "Ironroad joins the rowing machine, treadmill or bike you pick, to read its
+`noDistance`, `off`, `refused`, `nothing`, `ski`. `project.yml`: `bluetooth-central` in the phone app's `UIBackgroundModes`, beside
+slice 12's
+`bluetooth-peripheral`, and `NSBluetoothAlwaysUsageDescription` becomes: "Ironroad joins the rowing machine, treadmill or bike you
+pick, to read its
 distance, speed and power, and passes your Watch's heart rate to your own iPad."
 `MachineListPanel(session:width:)` is an app panel, never a system sheet. `MachineCopy`, registered as `trainMachines`: "Machines
 near you". "On a Concept2: press Menu, then Connect. Close ErgData first." "Nothing yet. Press Menu, then Connect on the machine,
 and stand next to it." "That machine did not answer. Close any other app joined to it, and try again." "Bluetooth is off. Turn it
 on in Control Centre." "Ironroad may not use Bluetooth." with OPEN SETTINGS. "That machine is for something else." "Used before".
 "Carry on without a machine" is on every state.
-- [ ] Failing `test_missing_bluetooth_purpose_or_mode_fails` in `scripts/tests/test_prepare_testflight.py`, beside slice 12's; the `package()`
-  helper gains the new mode and words. `python3 -m unittest discover -s scripts/tests -p test_prepare_testflight.py` fails. Add the check to `audit`.
+- [ ] Failing `test_missing_bluetooth_purpose_or_mode_fails` in `scripts/tests/test_prepare_testflight.py`, beside slice 12's; the
+  `package()`
+  helper gains the new mode and words. `python3 -m unittest discover -s scripts/tests -p test_prepare_testflight.py` fails. Add the
+  check to `audit`.
   It passes. Make a new baseline for `scripts/verify-push-build-metadata.py`, which refuses any new Info.plist key.
 - [ ] Failing `MachineListPanelTests`: `nothingFoundStillLetsYouRow` after 10 s; `eachBlockHasItsWords`; `aSkiMachineIsRefused`
   and let go; `knownMachinesAreRemembered`, ten at most, on this device. `PKG DisplayCopyRegistryTests` with `trainMachines` in
@@ -332,8 +345,10 @@ monitor. **Finish** freezes the metres; Keep going takes in what the machine cou
 track, every 10 s. `MachineRawLogFile` appends Task 4's lines to `machine-<runID>.jsonl` beside slice 6's trial record. If slice
 11b is in, `TrainPanelState.Run` gains an optional `activity: ActivityType?` (none means a run), and its figures take their units
 from `JourneyKit`.
-**The Watch:** while it helps, the iPhone sends `BesideState.race` once a second: planned metres, speed, stroke rate, the ghost's name, metres
-and speed, and the next level marks. `WatchBesideScreen` then shows slice 13's road and numbers pages with `JourneyKit.rowing`, as `WatchRow` and
+**The Watch:** while it helps, the iPhone sends `BesideState.race` once a second: planned metres, speed, stroke rate, the ghost's
+name, metres
+and speed, and the next level marks. `WatchBesideScreen` then shows slice 13's road and numbers pages with `JourneyKit.rowing`, as
+`WatchRow` and
 `WatchRowPlain` draw them: one level badge on the strip, heart rate and zones its own, the drawing running on between messages for 3 s at
 most, as slice 7 does. With no `race`, or no distance shared, it stays slice 12's page.
 - [ ] Failing `MachineSessionTests`, on the scripted link: `figureFollowsTheMachine`; `aThirtySecondDropKeepsTheRow` (same clock,
@@ -341,8 +356,10 @@ most, as slice 7 does. With no `race`, or no distance shared, it stays slice 12'
   `joinedPartWayMovesTheClockBack`: START on 1,000 m at 240 s reads 240 active seconds, with 24 track points ending at 1,000;
   `finishStopsTheCountAndKeepGoingCarriesOn`: 1,000 at Finish, 1,020 at Keep going, saves 1,000 or carries on from 1,020;
   `reopenedMidRow` (a new session from the saved body rejoins and ends on the same total); `saveLetsGo`;
-  `noDistanceDropsTheGhost`; `aWatchBeatsTheMachine` for heart rate, on iPhone and iPad, and with no other reading the machine's shows on both.
-  `WatchBesideScreenTests`: a state with 3,483 m, a ghost at 3,473 m and Back 57 at 3,983 m reads "3,483 m", "2:02 /500", "57 in 500 m" and "+10 m"; no
+  `noDistanceDropsTheGhost`; `aWatchBeatsTheMachine` for heart rate, on iPhone and iPad, and with no other reading the machine's
+  shows on both.
+  `WatchBesideScreenTests`: a state with 3,483 m, a ghost at 3,473 m and Back 57 at 3,983 m reads "3,483 m", "2:02 /500", "57 in 500
+  m" and "+10 m"; no
   message for 3 s holds the boat still; an iPad's state shows no river. For the panel: 3,483 m at 122 s per
   500 m reads "3,483 m" and "2:02 /500 m", and a state without `activity` still decodes.
 - [ ] Implement. The practice server's default parts gain `machines`, in `QAServerConfiguration.swift` and `practice_world.py`. By
@@ -352,7 +369,8 @@ most, as slice 7 does. With no `race`, or no distance shared, it stays slice 12'
 
 ### Task 10: iPad, privacy, release
 - [ ] The iPad's row race in `PadTrainRoad`: river across the whole window, figures beneath, heart rate and zones while
-  there is a reading, as `PadRow` and `PadRowPlain`; the list is a panel beside the set-up. Width decides, never the device: 1194×834, 834×1194, 507×834.
+  there is a reading, as `PadRow` and `PadRowPlain`; the list is a panel beside the set-up. Width decides, never the device:
+  1194×834, 834×1194, 507×834.
 - [ ] Privacy policy and audit: a joined machine gives distance, speed, power and heart rate; the server gets the distance; a
   trial record holds the machine's raw figures without heart rate.
 - [ ] Do the steps in "The contract for this slice", with the states drawn for "Pictures to draw first" among them.

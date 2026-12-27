@@ -42,7 +42,8 @@ this slice, once pull request 1 has merged.** After that nothing here changes `L
 - `POST /train/workouts` opens to a Watch key as `.replay`: 10 a minute and 60 a day, shared with outings.
 - A heart reading older than **10 seconds** is not shown, as in slice 6. The tap for rest comes within **5 seconds** of the end or
   not at all. One end of rest gives one tap: never the tap and an alert both.
-- The weight drum turns in steps of **2.5 kg**, or **2 kg** for a dumbbell (mark `DB`), slice 1's rule, from 0 to 1,000. The reps drum runs **1 to 30**, or 1 to 100 with no weight.
+- The weight drum turns in steps of **2.5 kg**, or **2 kg** for a dumbbell (mark `DB`), slice 1's rule, from 0 to 1,000. The reps
+  drum runs **1 to 30**, or 1 to 100 with no weight.
 - The boards are at 46 mm. Screens take a measured width and must hold at 40 mm (162 points wide).
 - `.heartRate` is written in one Watch file only. Everywhere else the word is `beats`.
 - Every new word goes in slice 1's `WorkoutLogCopy`, so `DisplayCopyRegistryTests` reads it.
@@ -249,7 +250,8 @@ public struct CrownDrum: Equatable, Sendable {
 ```
 - The overview lists the exercises; a card opens its set, and the crown past the last card reaches the actions. The round back
   button on a set returns to it.
-- One page per set in `WatchTrainHost`: pips, name on two lines, drums, back, plain tick, forward. The crown starts on the reps; a tap on the other
+- One page per set in `WatchTrainHost`: pips, name on two lines, drums, back, plain tick, forward. The crown starts on the reps; a
+  tap on the other
   drum moves it there. The rosette sits by `LiftRecordRules.rosetteRepetitions`.
 - **Set type and Remove set:** a tap on the set's block among the pips opens a small page: Warm-up, Normal, Failure, Drop set, Remove
   set. One tap does it and closes the page.
@@ -265,7 +267,8 @@ public struct CrownDrum: Equatable, Sendable {
   after it. No haptic on the tick. The shown XP is `shownXP`, which falls only after Undo, Remove set or a changed type.
 - Actions page: Add exercise, Swap exercise (`TrainExerciseOrder.same`), Finish, Discard. The list is `GET /train/exercises`, kept, by
   the read key. No search.
-- [ ] Failing `CrownDrumTests`: 80 by 2.5 has 77.5 above and 82.5 below; 28 by 2 has 26 above and 30 below; 81.25 turned by 1 is 82.5 and by −1 is 80; 0 has nothing above it
+- [ ] Failing `CrownDrumTests`: 80 by 2.5 has 77.5 above and 82.5 below; 28 by 2 has 26 above and 30 below; 81.25 turned by 1 is
+  82.5 and by −1 is 80; 0 has nothing above it
   and 1,000 nothing below; reps stop at 1 and 30, or 100 with no weight. Failing `WatchSetScreenTests`: the lit drum is the reps, and
   the weight after a tap on it; a tick writes the draft before
   the drums move, and a new store opened at that instant has the set once; two ticks 0.3 s apart log one set; Undo on the last logged

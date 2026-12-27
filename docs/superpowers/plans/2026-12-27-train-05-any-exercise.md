@@ -89,7 +89,7 @@ Pull requests 1 and 2 do not wait for it.
 [How it works](../../../design/contract/train/README.md). The lists are in `design/contract/train/contract.json`; the pictures are
 in `boards/`.
 
-- **iPhone screens this slice builds:** `Choice`, `RoutinePick`, `Swap`, `SwapLong`.
+- **iPhone screens this slice builds:** `Choice`, `RoutinePick`, `Swap`, `SwapLong`, `TrainNoRoutine`.
 - **Lines that fall due now on screens already built:** `Load` (drawn-bar, plates-match); `LoadAdded` (swap-button); `LoadAssist`
   (swap-button); `LoadDumbbell` (swap-button); `LoadMachine` (swap-button); `Main` (swap-button); `PadSet` (swap-and-loaded-bar);
   `PadTrainNarrow` (swap-beside-finish); `PadTrainPortrait` (swap-beside-finish); `SetsAllDone` (no-swap); `SetsBody` (swap-button);
@@ -358,6 +358,8 @@ struct ExerciseListScreen: View {
 - **What a row says:** "Later today: do it now" first, then by what was last done: "Last time 65 kg × 10", "Last time 8 reps",
   "Last time 10 kg added × 8", "Last time 20 kg of help × 8", "Last time 0:45", "Last time 1.2 km"; "Last done 12 May" when there
   is only a date; "New to you". A weight prints by slice 4's `liftedKilograms`.
+- **The empty workout** (`TrainNoRoutine`), held back from slice 1 until now: with no routines at all, TRAIN's big card starts a
+  workout with nothing in it, open on Add exercises.
 - **Add exercises:** search, a chip for each lifting skill, rows that take a gold number in the order tapped, "ADD 2". Untapping
   renumbers. The choice survives a search or another chip. `already` holds the exercises with sets still to do: they are ticked
   and cannot be chosen, as board 08 has it. One whose sets are all done can be added again.
