@@ -2,6 +2,7 @@ import Foundation
 import Hummingbird
 import HummingbirdTesting
 import IronroadCore
+import IronroadPersistence
 import Testing
 
 @testable import IronroadServer
@@ -192,8 +193,42 @@ struct HealthActivityRouteTests {
         }
     }
 
-    @Test("A changed body under the same submission id answers 409")
-    func changedBodyIsConflict() async throws {
+    /// The installed iPhone app refuses a receipt that names another ID, and
+    /// would send the outing again for ever.
+    @Test("One outing from two devices is taken once, and each is answered under the ID it sent")
+    func oneOutingFromTwoDevices() async throws {
+        let app = makeApplication(healthActivities: SQLiteHealthActivityStore(database: try .inMemory(), dropRoll: { 0.999 }, pilotDropRoll: { 0.999 }),
+                                  activityScoringEnabled: true)
+        let first = Self.validSubmission, phone = "4d17c9e6-2b58-4f03-9a71-c0e85d6b1f94"
+        @Sendable func outing(_ id: String, endsLater: Double, metres: Double) -> HealthActivitySubmission {
+            HealthActivitySubmission(
+                submissionID: "health-\(id)", workoutUUID: id, sourceRevision: 1, activity: .running,
+                startedAt: first.startedAt, endedAt: first.endedAt.addingTimeInterval(endsLater), activeSeconds: 1_200,
+                distanceMetres: metres, averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+        }
+        try await app.test(.router) { client in
+            func send(_ submission: HealthActivitySubmission) async throws -> TestResponse {
+                try await client.execute(uri: "/activities/health", method: .post,
+                                         headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                                         body: ByteBuffer(data: try APIJSONCoding.encode(submission)))
+            }
+            let taken = try Self.decode(try await send(first).body, as: HealthActivityReceiptPayload.self)
+            #expect(!taken.duplicate && !taken.baseXP.isEmpty)
+            for repeated in [outing(phone, endsLater: 1, metres: 3_950), outing(Self.uuid, endsLater: 0, metres: 3_950)] {
+                let response = try await send(repeated)
+                #expect(response.status == .ok)
+                let receipt = try Self.decode(response.body, as: HealthActivityReceiptPayload.self)
+                #expect(receipt.duplicate && receipt.submissionID == repeated.submissionID)
+                #expect(receipt.activityID == taken.activityID && receipt.baseXP == taken.baseXP)
+            }
+            let refused = try await send(outing(Self.uuid, endsLater: 60, metres: 4_000))
+            #expect(refused.status == .conflict)
+            #expect(try Self.decode(refused.body, as: ErrorEnvelope.self).error.code == "health_activity_conflict")
+        }
+    }
+
+    @Test("Another outing under the same submission id answers 409")
+    func anotherOutingUnderTheSameIDIsConflict() async throws {
         let app = makeApplication(healthActivities: NoWorkoutHealthActivityStore(), activityScoringEnabled: true)
         try await app.test(.router) { client in
             try await client.execute(uri: "/activities/health", method: .post,

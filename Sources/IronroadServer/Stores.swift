@@ -623,11 +623,14 @@ public extension DerivedAwardStore {
     }
 }
 
-/// The outcome of one Health activity submission, keyed on its
-/// `submissionID`. Stage 3: founds the activity and credits its XP now, but
-/// rolls no one-off reward — stage 4 settles every activity once, from
-/// order-free inputs, so the loot is the same whichever app's record
-/// arrives first (owner decision 2, 27 September 2026).
+/// The outcome of one Health activity submission. Stage 3: founds the activity
+/// and credits its XP now, but rolls no one-off reward — stage 4 settles every
+/// activity once, from order-free inputs, so the loot is the same whichever
+/// app's record arrives first (owner decision 2, 27 September 2026).
+///
+/// `duplicate` is an outing already recorded, under this `submissionID` or by
+/// another device under its own; the receipt names the one that was sent.
+/// `conflict` is a different outing under an ID already used.
 public enum HealthActivityRecordResult: Sendable, Equatable {
     case recorded(HealthActivityReceiptPayload)
     case duplicate(HealthActivityReceiptPayload)
