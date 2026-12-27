@@ -102,7 +102,7 @@ final class SettingsForm {
         self.settings = settings
         weight = WeightEntry()
         cardio = HeartRateEntry()
-        signIn = PhoneSignIn(settings: settings, services: .forThisLaunch)
+        signIn = .forThisLaunch(settings: settings)
         chosen = page
         readSavedConnection()
     }
@@ -244,6 +244,9 @@ final class SettingsForm {
     /// Developer settings offers the world in its picker, unless the player is
     /// signed in there already.
     var worldToSignInTo: ServerWorld? { selectedWorld == signedInWorld ? nil : selectedWorld }
+
+    /// Only the test world lets the owner join again as somebody new.
+    var worldToJoinAsNew: ServerWorld? { worldToSignInTo == .dev ? .dev : nil }
 
     enum Answer: Equatable { case connected(canWrite: Bool), refused, asksToReplace }
 

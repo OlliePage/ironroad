@@ -1,15 +1,6 @@
 import Foundation
 import IronroadCore
 
-/// What asking Apple came to.
-enum FirstRunSignInResult: Equatable {
-    case letIn
-    case waiting([String])
-    /// The player closed Apple's sheet; nothing is said.
-    case cancelled
-    case failed(String)
-}
-
 /// What giving Ironroad a Hevy key came to.
 enum FirstRunHevyResult: Equatable {
     case connected(FirstRunHevyConnection)
@@ -47,10 +38,10 @@ extension FirstRunServices {
     /// Hevy's own page where a Pro member makes a key.
     static let hevyKeyPage = URL(string: "https://hevy.com/settings?developer")!
 
-    /// The app's real stores. Signing in and Hevy keys are not offered yet
-    /// (`FirstRunFacts.offersSignIn` and `.offersHevy`), so neither is asked
-    /// for here: `sh-onboarding` lists what turns each on.
-    static func live(settings: ConnectionSettings, bodyMass: PhoneBodyMassStore,
+    /// The app's real stores. Signing in is offered only with a server to sign
+    /// in to, and Hevy keys are not offered yet (`FirstRunFacts.offersHevy`):
+    /// `sh-onboarding` lists what turns each on.
+    static func live(settings: ConnectionSettings, joining: FirstRunJoining?, bodyMass: PhoneBodyMassStore,
                      notifications: PhoneNotificationCoordinator, cardio: CardioAwardStore,
                      prayer: PrayerAwardStore, energy: RecoveryEnergyStore,
                      bodyMassSync: BodyMassHealthSyncStore) -> FirstRunServices {
@@ -63,14 +54,21 @@ extension FirstRunServices {
             facts: {
                 let session = newestSession()
                 return FirstRunFacts(
-                    isConnected: settings.configuration != nil,
+                    isConnected: joining?.isIn ?? (settings.configuration != nil),
+                    offersSignIn: joining != nil,
                     needsWeight: bodyMass.snapshot?.latest == nil && bodyMass.pending == nil,
                     liftsCount: session != nil,
                     alertsUndecided: notifications.authorizationState == .notDetermined,
                     hasSession: session != nil)
             },
-            waitingWords: { nil },
-            signIn: { .cancelled },
+            waitingWords: { joining?.waitingWords },
+            signIn: {
+                guard let joining else { return .cancelled }
+                let result = await joining.ask()
+                // Whether to ask their weight is the new player's own answer.
+                if result == .letIn { await bodyMass.refresh() }
+                return result
+            },
             privacyPolicy: nil,
             saveWeight: { await saveWeight($0, in: bodyMass) },
             connectHevy: { _ in .refused },

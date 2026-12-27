@@ -497,7 +497,7 @@ asks for them for TestFlight alone.
 
 ## What only the owner can do
 
-1. **Fill in the two blanks** in the policy: a name and a contact address. TestFlight also shows testers a
+1. *Done, 27 December 2026: Ollie gave both.* **Fill in the two blanks** in the policy: a name and a contact address. TestFlight also shows testers a
    feedback email address, which can be the same one.
 2. **Run exports and erases yourself once a friend has joined,** and keep AI assistants away from friends'
    records and copies of the live database. Claude settled this for you (D9, changed on 22 December), and you can

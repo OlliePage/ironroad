@@ -218,7 +218,7 @@ struct PadSettingsBodyWeight: View {
 
     private var recordButton: some View {
         Button(SettingsCopy.recordWeight, action: record)
-            .buttonStyle(PadSettingsButtonStyle())
+            .buttonStyle(SettingsButtonStyle())
             .disabled(!store.canStartReading || kilograms == nil)
             .accessibilityIdentifier("phone.body-mass.save")
     }
@@ -264,13 +264,13 @@ struct PadSettingsBodyWeight: View {
             HStack(spacing: 10) {
                 if (store.pending != nil || store.storageErrorMessage != nil), !store.isSaving {
                     Button(SettingsCopy.retry) { Task { await refresh() } }
-                        .buttonStyle(PadSettingsButtonStyle())
+                        .buttonStyle(SettingsButtonStyle())
                         .disabled(!store.isActive)
                         .accessibilityIdentifier("phone.body-mass.retry")
                 }
                 if store.canDiscardRejectedReading {
                     Button(SettingsCopy.discard) { store.discardRejectedReading() }
-                        .buttonStyle(PadSettingsButtonStyle(weight: .quiet))
+                        .buttonStyle(SettingsButtonStyle(weight: .quiet))
                         .accessibilityIdentifier("phone.body-mass.discard")
                 }
             }
@@ -292,7 +292,7 @@ struct PadSettingsBodyWeight: View {
             if let error = store.cacheErrorMessage { status(error) }
             if store.readError != nil, store.pending == nil, store.storageErrorMessage == nil {
                 Button(SettingsCopy.retry) { Task { await refresh() } }
-                    .buttonStyle(PadSettingsButtonStyle(weight: .quiet))
+                    .buttonStyle(SettingsButtonStyle(weight: .quiet))
                     .frame(width: 120)
                     .disabled(!store.isActive)
                     .accessibilityIdentifier("phone.body-mass.retry")
