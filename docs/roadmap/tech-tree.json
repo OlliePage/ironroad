@@ -12333,7 +12333,7 @@
       "status": "active",
       "size": "M",
       "summary": "The Train in Ironroad boards are the contract. Every agreed screen and moment has a pinned picture and a list of what must be there. A checker who did not build the screen compares it with its board, and no part is finished until every one matches or Ollie has agreed the change. Every release checks the earlier parts again.",
-      "session": "claude/unruffled-snyder-696a7e — pinning the boards and building the comparison",
+      "session": "claude/unruffled-snyder-696a7e — Every screen of the first release is drawn and in the contract; next, merge it so every builder has it",
       "depends": [
         "qa-rig"
       ],
