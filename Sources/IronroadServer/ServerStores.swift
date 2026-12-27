@@ -132,6 +132,9 @@ public struct ServerStores: Sendable {
     /// `POST /bag/lamps/spend`. Same reason again: optional so a router
     /// built without it serves the route as 503.
     public let lamps: (any LampStore)?
+    /// Lifting workouts made in Ironroad (`in-train-log`). Without it the
+    /// server takes none, and asks Hevy for every workout as it always did.
+    public let loggedWorkouts: (any LoggedWorkoutStore)?
     public let signIns: (any SignInStore)?
     /// `POST` and `DELETE /watch/key`, and every request made with such a key.
     /// Without it a Watch has none, as with `WATCH_KEYS_ENABLED` off.
@@ -193,7 +196,8 @@ public struct ServerStores: Sendable {
         drinking: (any ItemDrinkStore)? = nil,
         signIns: (any SignInStore)? = nil,
         watchKeys: (any WatchKeyStore)? = nil,
-        usage: (any UsageStore)? = nil
+        usage: (any UsageStore)? = nil,
+        loggedWorkouts: (any LoggedWorkoutStore)? = nil
     ) {
         self.projection = projection
         self.bodyMass = bodyMass
@@ -205,6 +209,7 @@ public struct ServerStores: Sendable {
         self.signIns = signIns
         self.watchKeys = watchKeys
         self.usage = usage
+        self.loggedWorkouts = loggedWorkouts
         self.collectionLog = collectionLog
         self.liftRecords = liftRecords
         self.liftHistoryImport = liftHistoryImport

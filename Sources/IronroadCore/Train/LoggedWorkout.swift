@@ -87,7 +87,7 @@ public enum LoggedWorkoutError: Error, Equatable {
 public enum LoggedWorkouts {
     public static let schemaVersion = 1
     public static let idPrefix = "ironroad-"
-    private static let kinds: Set<String> = ["normal", "warmup", "failure", "dropset"]
+    public static let kinds: Set<String> = ["normal", "warmup", "failure", "dropset"]
 
     public static func workoutID(for submissionID: String) -> String { idPrefix + submissionID }
 
