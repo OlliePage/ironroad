@@ -11,6 +11,21 @@ public enum DecayDigestEvaluation: Sendable, Equatable {
 public protocol DecayDigestStore: Sendable {
     func evaluate(at: Date, for user: UserID) async throws -> DecayDigestEvaluation
     func skillsSnapshot(at: Date, for user: UserID) async throws -> DecaySkillSnapshot?
+    /// What the workout of `eventID` did about fading, worked out again from the
+    /// history each time. Nil when it is no workout's, or fading is off.
+    func saved(eventID: String, for user: UserID) async throws -> WorkoutSavedFacts?
+}
+
+public struct WorkoutSavedFacts: Sendable, Equatable {
+    public let workoutTitle: String
+    public let endedAt: Date
+    public let payload: WorkoutSavedPayload
+
+    public init(workoutTitle: String, endedAt: Date, payload: WorkoutSavedPayload) {
+        self.workoutTitle = workoutTitle
+        self.endedAt = endedAt
+        self.payload = payload
+    }
 }
 
 /// A coherent current projection and forecast from the same account/read transaction.
@@ -31,4 +46,5 @@ public struct DecaySkillSnapshot: Sendable {
 
 public extension DecayDigestStore {
     func skillsSnapshot(at: Date, for user: UserID) async throws -> DecaySkillSnapshot? { nil }
+    func saved(eventID: String, for user: UserID) async throws -> WorkoutSavedFacts? { nil }
 }

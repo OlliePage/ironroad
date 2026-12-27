@@ -237,6 +237,7 @@ public enum WebhookRouter {
         signIn.mount(on: router, players: players)
         watchKeys.mount(on: players)
         registerXPForecastRoutes(on: players, service: xpForecast, enabled: xpForecastEnabled, logger: logger)
+        let fadingNotices = decayDigest.map { FadingNotices(decay: $0, forecasts: xpForecastEnabled ? xpForecast : nil, now: now) }
         registerTrainRoutes(on: players, service: train, ingest: ingest, workoutOutcomes: workoutOutcomes, now: now, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
@@ -1620,6 +1621,25 @@ public enum WebhookRouter {
                 logger.error("Could not read workout outcome", metadata: [
                     "eventID": .string(eventID)
                 ])
+                return apiError(.serviceUnavailable, code: "service_unavailable",
+                    message: "The outcome service is temporarily unavailable.")
+            }
+        }
+
+        // What this workout did about fading: the skills it saved, those still
+        // fading when it ended, and which of the player's workouts to do next.
+        // Its own route, because older apps refuse a field they do not know.
+        players.get("/outcomes/:eventID/saved", .read) { _, context, caller -> Response in
+            guard let eventID = context.parameters.get("eventID"), WorkoutOutcomeIdentifiers.isValidEventID(eventID) else {
+                return apiError(.badRequest, code: "invalid_event_id", message: "The event ID is invalid.")
+            }
+            do {
+                guard let found = try await fadingNotices?.saved(eventID: eventID, for: caller.user) else {
+                    return apiError(.notFound, code: "outcome_not_found", message: "The outcome was not found.")
+                }
+                return try apiJSONResponse(.ok, found.payload)
+            } catch {
+                logger.error("Could not read what a workout saved", metadata: ["eventID": .string(eventID)])
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "The outcome service is temporarily unavailable.")
             }

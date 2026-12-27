@@ -84,6 +84,11 @@ public struct LevelUpNotificationPreview: Sendable, Equatable {
     public let title: String
     public let body: String
 
+    /// The same notice in other words.
+    public func saying(title: String, body: String) -> Self {
+        Self(eventID: eventID, notificationID: notificationID, subject: subject, finalLevel: finalLevel, title: title, body: body)
+    }
+
     public static func parse(
         userInfo: [AnyHashable: Any],
         title: String,
