@@ -24,10 +24,11 @@ struct HealthActivityFullerReadingTests {
     }
 
     /// An hour of tennis, with what its heart rate is worth where that was read.
-    private func match(_ id: String, heartRate: Double?) -> HealthActivitySubmission {
+    /// Its copy on another device may be up to two seconds longer.
+    private func match(_ id: String, heartRate: Double?, longerBy extra: Double = 0) -> HealthActivitySubmission {
         .init(submissionID: "health-\(id)", workoutUUID: id, sourceRevision: 1, activity: .tennis,
-              startedAt: Self.now.addingTimeInterval(-3_660), endedAt: Self.now.addingTimeInterval(-60),
-              activeSeconds: 3_600, distanceMetres: nil, averageWatts: nil,
+              startedAt: Self.now.addingTimeInterval(-3_660), endedAt: Self.now.addingTimeInterval(-60 + extra),
+              activeSeconds: 3_600 + extra, distanceMetres: nil, averageWatts: nil,
               method: heartRate == nil ? .durationEstimate : .heartRateFallback, heartRateBaseXP: heartRate, formulaVersion: 6)
     }
 
@@ -138,6 +139,32 @@ struct HealthActivityFullerReadingTests {
         _ = try await SQLiteActivityAnswerStore(database: database, bodyMassResolver: { _, _, _ in nil })
             .answer(recordID: "health-\(Self.iPad)", ActivityAnswerRequest(answer: .same), answeredAt: Self.now, for: .owner)
         #expect(try await send(match(Self.iPhone, heartRate: 9_000), to: database).method == .heartRateFallback)
+    }
+
+    @Test("A fuller copy that is a moment longer raises the pay as much as one of the same length",
+          arguments: [iPad, iPhone], [0.001, 1])
+    func aLongerCopyRaisesThePay(secondID: String, extra: Double) async throws {
+        let alone = try await kept(database(after: match(secondID, heartRate: 9_000)))
+        let database = try await database(after: match(Self.iPad, heartRate: nil))
+        #expect(try await send(match(secondID, heartRate: 9_000, longerBy: extra), to: database).method == .heartRateFallback)
+        #expect(try await kept(database).totals == alone.totals)
+    }
+
+    @Test("Waiting on \"Same activity?\" with a fuller copy that is a moment longer, neither answer takes or loses XP",
+          arguments: [ActivityAnswer.same, .separate], [0.001, 1])
+    func aLongerCopyThatIsWaiting(answer: ActivityAnswer, extra: Double) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let poorer = match(Self.iPad, heartRate: nil)
+        try await hevy(poorer, minutes: 30, in: database)
+        #expect(try await send(poorer, to: database).linkState == .pending)
+        let before = try await kept(database).totals.values.reduce(0, +)
+        #expect(before > 0)
+        try await send(match(Self.iPhone, heartRate: 9_000, longerBy: extra), to: database)
+        _ = try await SQLiteActivityAnswerStore(database: database, bodyMassResolver: { _, _, _ in nil })
+            .answer(recordID: "health-\(Self.iPad)", ActivityAnswerRequest(answer: answer), answeredAt: Self.now, for: .owner)
+        #expect(try await kept(database).totals.values.reduce(0, +) > before)
+        let receipt = try await send(match(Self.iPhone, heartRate: 9_000, longerBy: extra), to: database)
+        #expect(receipt.method == .heartRateFallback && !receipt.baseXP.isEmpty)
     }
 
     @Test("An outing joined to its Hevy workout is raised too, and is still one activity")

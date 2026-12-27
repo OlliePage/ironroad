@@ -447,8 +447,11 @@ func raiseToFullerReading(_ storedID: String, with newcomer: ActivityRecord, at 
     }
     let stored = try readActivityRecord(recordID: storedID, in: db, for: user)
     guard ActivityMatching.rank(newcomer, rules: rules) > ActivityMatching.rank(stored, rules: rules) else { return nil }
+    // The two copies may differ by a moment, and an outing that was active for
+    // longer than it lasted is worth nothing.
+    let active = newcomer.activeSeconds ?? stored.activeSeconds
     let fuller = stored.measuring(
-        activeSeconds: newcomer.activeSeconds ?? stored.activeSeconds,
+        activeSeconds: active.map { min($0, stored.elapsedSeconds ?? $0) },
         distanceMetres: newcomer.distanceMetres ?? stored.distanceMetres,
         averageWatts: newcomer.averageWatts ?? stored.averageWatts,
         heartRateBaseXP: newcomer.heartRateBaseXP ?? stored.heartRateBaseXP)
