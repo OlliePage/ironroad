@@ -89,13 +89,17 @@ struct ShellLayoutTests {
         #expect(layout.railScrolls == (height < 9 * 56))
     }
 
-    @Test("A banner keeps a readable width over the page instead of crossing the window")
+    @Test("A banner hangs at the right of the page, under the strip, at a readable width")
     func notices() {
         let wide = ShellLayout.make(size: Self.shell(window: 1376), inFight: false)
-        #expect(wide.notice.width == 460)
-        #expect(wide.notice.midX == wide.panel.midX)
-        let narrow = ShellLayout.make(size: Self.shell(window: 744), inFight: false)
-        #expect(narrow.notice.width <= narrow.panel.width)
+        #expect(wide.notice.width == 440)
+        for width in [1376, 1210, 1133, 1032, 834, 744, 700] as [CGFloat] {
+            let layout = ShellLayout.make(size: Self.shell(window: width), inFight: false)
+            #expect(layout.notice.maxX == layout.panel.maxX - layout.contentPadding)
+            #expect(layout.notice.minX >= layout.panel.minX + layout.contentPadding)
+            // Clear of the title, the figures and the bell.
+            #expect(layout.notice.minY >= layout.panel.minY + layout.titleTopPadding + layout.titleHeight)
+        }
     }
 
     @Test("A page joins its tab from the side on iPad and from its own rail on iPhone")

@@ -483,12 +483,15 @@ struct PhoneRootScreen: View {
                         showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog),
                         topInset: layout.bell.y - 22, trailingInset: proxy.size.width - layout.bell.x - 22,
                         availableHeight: max(240, well.height - 76))
+                        .environment(\.shellLayout, layout)
                 }
                 .overlay(alignment: .top) {
                     PhoneEquipmentToastOverlay(equipment: equipmentModel, bag: bagStore, settings: settings,
                         mayPresent: outcomeInbox.banner == nil && !diaryCelebration.isPresenting && !fight.isInFight)
+                        .shellNoticePlace(layout, isToast: true)
                         .shellNotice(layout, sides: 25)
-                        .padding(.top, layout.style == .pad ? layout.panel.minY + 72 : well.minY + 8)
+                        .padding(.top, layout.style == .pad ? layout.notice.minY : well.minY + 8)
+                        .environment(\.shellLayout, layout)
                 }
                 .overlay {
                     if layout.style == .phone { PhoneShellBoundary().allowsHitTesting(false) }
@@ -513,8 +516,9 @@ struct PhoneRootScreen: View {
             if outcomeInbox.banner != nil {
                 PhoneWorkoutOutcomeBanner(inbox: outcomeInbox, inFight: fight.isInFight,
                     smallTopInset: shellLayout.style == .pad ? 0 : PhoneShellOverlayLayout.topRailHeight)
-                .shellNotice(shellLayout, sides: 15)
-                .padding(.top, 8)
+                .shellNotice(shellLayout, sides: 15, outside: ShellLayout.outerMargin)
+                .padding(.top, shellLayout.style == .pad ? shellLayout.notice.minY : 8)
+                .environment(\.shellLayout, shellLayout)
                 // Its frame fills the screen, so a move from the edge would start a whole screen away.
                 .transition(.offset(y: -160).combined(with: .opacity))
                 .zIndex(5)
@@ -524,8 +528,10 @@ struct PhoneRootScreen: View {
                 } openInbox: {
                     outcomeInbox.openInbox()
                 }
-                .shellNotice(shellLayout, sides: 15)
-                .padding(.top, 8)
+                .shellNoticePlace(shellLayout, isToast: false)
+                .shellNotice(shellLayout, sides: 15, outside: ShellLayout.outerMargin)
+                .padding(.top, shellLayout.style == .pad ? shellLayout.notice.minY : 8)
+                .environment(\.shellLayout, shellLayout)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .zIndex(5)
             }
@@ -612,6 +618,7 @@ struct PhoneRootScreen: View {
                     stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board,
                     artwork: RandomEventArtwork(visitorID: notice.visitorID),
                     advance: advanceRandomEvent, skip: skipRandomEvent)
+                    .environment(\.shellLayout, shellLayout)
             }
         }
         // The diary celebration (nt-diary-celebration, DESIGN.md §2): never
@@ -690,7 +697,10 @@ struct PhoneRootScreen: View {
         .overlay(alignment: .top) {
             if announcesRandomEvent {
                 PhoneRandomEventArrivalBanner(visitorName: randomEventNotice?.title ?? RandomEventPresentationCopy.visitor)
-                    .shellNotice(shellLayout, sides: 0)
+                    .shellNoticePlace(shellLayout, isToast: false)
+                    .shellNotice(shellLayout, sides: 0, outside: ShellLayout.outerMargin)
+                    .padding(.top, shellLayout.style == .pad ? shellLayout.notice.minY : 0)
+                    .environment(\.shellLayout, shellLayout)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -1847,13 +1857,14 @@ private struct PhoneJourneyWalkBridge: ViewModifier {
 
 struct PhoneOutcomeCountBadge: View {
     let count: Int
+    @Environment(\.shellLayout) private var layout
 
     var body: some View {
-        Text(count > 99 ? "99+" : String(count))
+        ShellWords(count > 99 ? "99+" : String(count), size: 13)
             .font(.system(size: 9, weight: .black, design: .rounded))
             .foregroundStyle(.white)
             .padding(.horizontal, count > 9 ? 5 : 4)
-            .frame(minWidth: 17, minHeight: 17)
+            .frame(minWidth: layout.style == .pad ? 20 : 17, minHeight: layout.style == .pad ? 20 : 17)
             .background(IronroadStyle.decay)
             .clipShape(Capsule())
             .overlay(Capsule().stroke(.black.opacity(0.9), lineWidth: 1))
@@ -1864,6 +1875,8 @@ struct PhoneOutcomeWaitingBanner: View {
     let count: Int
     let openOldest: () -> Void
     let openInbox: () -> Void
+    @Environment(\.shellLayout) private var layout
+    private var isPad: Bool { layout.style == .pad }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -1875,22 +1888,31 @@ struct PhoneOutcomeWaitingBanner: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(count) WORKOUT UPDATES")
-                    .font(IronroadStyle.gameFont(size: 21))
+                    .font(IronroadStyle.gameFont(size: isPad ? 22 : 21))
                     .foregroundStyle(IronroadStyle.figure)
-                Text("Your workout results are ready.")
+                ShellWords("Your workout results are ready.", size: PadPanes.Size.small)
                     .font(.system(size: 12))
                     .foregroundStyle(IronroadStyle.cream)
             }
             Spacer(minLength: 4)
-            Button("Oldest", action: openOldest)
-                .buttonStyle(.borderedProminent)
-                .tint(IronroadStyle.phoneBronze)
+            if isPad {
+                Button("Oldest", action: openOldest)
+                    .buttonStyle(PadNoticeButtonStyle())
+            } else {
+                Button("Oldest", action: openOldest)
+                    .buttonStyle(.borderedProminent)
+                    .tint(IronroadStyle.phoneBronze)
+            }
             Button(action: openInbox) {
                 Image(systemName: "bell")
+                    .frame(width: isPad ? 44 : nil, height: isPad ? 44 : nil)
+                    .contentShape(Rectangle())
             }
+            .padNoticeBell(isPad)
             .accessibilityIdentifier("phone.outcome.waiting.open-inbox")
         }
         .padding(12)
+        .frame(minHeight: isPad ? 72 : nil)
         .stoneSurface(
             IronroadStyle.phoneRail,
             border: IronroadStyle.phoneBronze,

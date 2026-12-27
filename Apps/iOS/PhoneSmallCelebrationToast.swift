@@ -4,6 +4,8 @@ import UIKit
 
 struct PhoneSmallCelebrationToast: View {
     let notice: SmallCelebrationNotice
+    @Environment(\.shellLayout) private var layout
+    private var isPad: Bool { layout.style == .pad }
 
     var body: some View {
         HStack(spacing: 9) {
@@ -14,14 +16,16 @@ struct PhoneSmallCelebrationToast: View {
                 }
             }
             .frame(width: 29, height: 29)
-            Text(notice.text)
+            ShellWords(notice.text, size: PhoneWorkoutXPToastLayout.wordSize(in: .pad))
                 .font(IronroadStyle.gameFont(size: 17))
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 14).padding(.vertical, 7)
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, isPad ? 20 : 14).padding(.vertical, 7)
+        .frame(minHeight: isPad ? 45 : nil)
+        // As wide as its words on iPad, where the page is far wider than any of them.
+        .frame(maxWidth: isPad ? nil : .infinity)
         .stoneSurface(IronroadStyle.phoneSelectedTile, border: IronroadStyle.phoneBronze,
                       cornerRadius: 22, seed: 9_650, shadow: true)
         .overlay(alignment: .trailing) {
@@ -79,11 +83,13 @@ struct PhoneEquipmentToastOverlay: View {
 /// The proposed width is the whole toast, including padding, icon and spacing.
 @MainActor
 enum PhoneWorkoutXPToastLayout {
-    static func fits(text: String, availableWidth: CGFloat) -> Bool {
-        let textWidth = availableWidth - 28 - 29 - 9
+    static func wordSize(in style: ShellLayout.Style) -> CGFloat { style == .pad ? 19 : 17 }
+
+    static func fits(text: String, availableWidth: CGFloat, style: ShellLayout.Style = .phone) -> Bool {
+        let textWidth = availableWidth - (style == .pad ? 40 : 28) - 29 - 9
         guard availableWidth.isFinite, textWidth.isFinite, textWidth > 0, !text.isEmpty,
               let name = IronroadStyle.runeScapeFontName,
-              let font = UIFont(name: name, size: 17), font.fontName == name else { return false }
+              let font = UIFont(name: name, size: wordSize(in: style)), font.fontName == name else { return false }
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byWordWrapping
         let storage = NSTextStorage(attributedString: NSAttributedString(string: text,
@@ -127,6 +133,7 @@ struct PhoneWorkoutOutcomeBanner: View {
     /// Below the iPhone's top bar of tabs, which the small one must not cover.
     var smallTopInset = PhoneShellOverlayLayout.topRailHeight
     @Environment(\.celebrationFeedback) private var feedback
+    @Environment(\.shellLayout) private var layout
     @State private var smallLifetime: SmallLifetime?
 
     /// How long the small one stays. The test that presses it asks for longer: on
@@ -140,6 +147,8 @@ struct PhoneWorkoutOutcomeBanner: View {
         return 2
     }
 
+    private var isPad: Bool { layout.style == .pad }
+
     private struct SmallLifetime: Equatable {
         let render: PhoneOutcomeRenderTaskIdentity
         let deadline: Date
@@ -150,15 +159,18 @@ struct PhoneWorkoutOutcomeBanner: View {
             if let content = inbox.banner {
                 let identity = inbox.presentationIdentity
                 if !inFight, let notice = inbox.smallXPNotice(for: content, identity: identity),
-                   PhoneWorkoutXPToastLayout.fits(text: notice.text, availableWidth: geometry.size.width - 34) {
+                   PhoneWorkoutXPToastLayout.fits(text: notice.text, availableWidth: isPad
+                       ? min(geometry.size.width, layout.notice.width) : geometry.size.width - 34, style: layout.style) {
                     smallBanner(content: content, notice: notice, identity: identity)
-                        .padding(.horizontal, 17)
+                        .shellNoticePlace(layout, isToast: true)
+                        .padding(.horizontal, isPad ? 0 : 17)
                         .padding(.top, smallTopInset)
                 } else {
                     PhoneOutcomeBanner(content: content, renderIdentity: identity,
                         open: { inbox.selectBanner() },
                         dismiss: { inbox.dismissBanner(eventID: content.id) },
                         didRenderCanonical: { await inbox.didRenderCanonical($0) })
+                        .shellNoticePlace(layout, isToast: false)
                 }
             }
         }

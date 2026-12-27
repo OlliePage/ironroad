@@ -82,6 +82,52 @@ extension RandomEventNotice {
     }
 }
 
+/// What an encounter says at each stage, whichever way round it is laid out.
+extension RandomEventNotice {
+    static let keepsakeHeading = "A rare keepsake"
+    static let keepsakeKind = "Cosmetic"
+    static let rewardWaits = "Your reward awaits."
+
+    func heading(at stage: RandomEventPresentationStage) -> String {
+        switch stage {
+        case .lamp: lampName
+        case .cosmetic: cosmeticName
+        case .casket, .opening: "A promise kept"
+        default: title
+        }
+    }
+
+    func words(at stage: RandomEventPresentationStage) -> String {
+        switch stage {
+        case .challenge: challenge
+        case .farewell: isDeparture ? visitor.farewellLine : "The road is yours."
+        default: visitorID == .roadwarden ? RandomEventPresentationCopy.greeting : visitor.arrivalLine
+        }
+    }
+
+    /// Under the last words of a visit that was met. A visitor who was never met just leaves.
+    func parting(at stage: RandomEventPresentationStage) -> String? {
+        stage == .farewell && !isDeparture ? "Until our paths cross again." : nil
+    }
+
+    func action(at stage: RandomEventPresentationStage) -> String {
+        stage == .casket ? "Open casket" : stage == .farewell ? "Return" : "Continue"
+    }
+
+    /// The notice itself, rather than a meeting or a reward: always while the
+    /// proof is not in, so nothing is shown as won before it is.
+    func showsBoard(at stage: RandomEventPresentationStage) -> Bool {
+        stage == .stamp || stage == .board || (!verified && !stage.isMeeting)
+            || (stage == .cosmetic && !cosmeticAwarded)
+    }
+}
+
+extension RandomEventPresentationStage {
+    /// The visitor is standing there.
+    var isMeeting: Bool { [.arrival, .challenge, .farewell].contains(self) }
+    var actionIdentifier: String { self == .casket ? "event.open-casket" : "event.continue" }
+}
+
 struct RandomEventArtwork {
     var visitorID: RandomEventVisitorID = .roadwarden
     // Art-pipeline slots, deliberately empty until an approved painting ships.
@@ -116,14 +162,18 @@ struct RandomEventArtwork {
 /// Shared by the live interruption and the isolated visual walkthrough.
 struct PhoneRandomEventArrivalBanner: View {
     var visitorName = RandomEventPresentationCopy.visitor
+    @Environment(\.shellLayout) private var layout
+    private var isPad: Bool { layout.style == .pad }
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(RandomEventPresentationCopy.arrival).font(IronroadStyle.font(.body))
-            Text(visitorName).font(IronroadStyle.font(.label))
+            Text(RandomEventPresentationCopy.arrival).font(IronroadStyle.font(.body, size: isPad ? 20 : nil))
+            Text(visitorName).font(IronroadStyle.font(.label, size: isPad ? PadPanes.Size.small : nil))
         }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(IronroadStyle.darkLabel).background(IronroadStyle.cream)
+            // On the paper alone, or the words cast one as well.
+            .background { if isPad { IronroadStyle.cream.shadow(color: .black.opacity(0.6), radius: 11, y: 8) } }
             .overlay(Rectangle().stroke(IronroadStyle.phoneBronze, lineWidth: 2))
-            .padding(16).accessibilityIdentifier("event.arrival-banner")
+            .padding(isPad ? 0 : 16).accessibilityIdentifier("event.arrival-banner")
     }
 }
 
@@ -133,6 +183,8 @@ struct PhoneRandomEventBoard: View {
     var artwork = RandomEventArtwork()
     var continueAction: () -> Void
     var referenceDate: Date? = nil
+    /// It came down before this board was drawn, in the iPad's own layout.
+    var stampHasLanded = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var stampLanded = false
 
@@ -178,7 +230,7 @@ struct PhoneRandomEventBoard: View {
         .containerIdentifier(notice == nil ? "event.quiet" : "event.board")
         .task(id: stage) {
             guard stage == .stamp else { stampLanded = false; return }
-            guard scenePhase == .active else { stampLanded = true; return }
+            guard scenePhase == .active, !stampHasLanded else { stampLanded = true; return }
             withAnimation(.spring(duration: 0.4, bounce: 0.12)) { stampLanded = true }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -254,79 +306,32 @@ struct PhoneRandomEventEncounter: View {
     var referenceDate: Date? = nil
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.celebrationFeedback) private var feedback
+    @Environment(\.shellLayout) private var shellLayout
     @State private var moved = false
     @State private var animatedStage: RandomEventPresentationStage?
+    /// Measured here, because the shell behind this is not told of a turn.
+    @State private var measuredStyle: ShellLayout.Style?
 
-    private var isScene: Bool { [.arrival, .challenge, .farewell].contains(stage) }
-    private var title: String {
-        switch stage {
-        case .lamp: notice.lampName
-        case .cosmetic: notice.cosmeticName
-        case .casket, .opening: "A promise kept"
-        default: notice.title
-        }
-    }
+    private var style: ShellLayout.Style { measuredStyle ?? shellLayout.style }
+    private var isScene: Bool { stage.isMeeting }
 
+    /// The stage, its movement and its sound are held out here, so none of them
+    /// plays again when the window changes shape.
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("IRONROAD").font(IronroadStyle.font(.label))
-                Spacer()
-                Button(action: skip) { Text("Skip").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
-                    .accessibilityIdentifier("event.skip")
-            }.foregroundStyle(IronroadStyle.cream).padding(.horizontal, 20)
-            if stage == .stamp || stage == .board || (!notice.verified && !isScene)
-                || (stage == .cosmetic && !notice.cosmeticAwarded) {
-                PhoneRandomEventBoard(notice: notice, stage: stage, artwork: artwork,
-                    continueAction: advance, referenceDate: referenceDate)
+        ZStack {
+            if style == .pad {
+                PadVisitorEncounter(notice: notice, stage: stage, artwork: artwork,
+                    hasMoved: moved && animatedStage == stage, advance: advance, skip: skip,
+                    referenceDate: referenceDate)
             } else {
-                ScrollView {
-                    VStack(spacing: 18) {
-                        if isScene {
-                            if artwork.hasScene {
-                                RandomEventRoadScene(artwork: artwork, portrait: false,
-                                                    farewell: stage == .farewell, arrived: moved)
-                                    .containerRelativeFrame(.vertical) { height, _ in
-                                        min(350, max(180, height * 0.57))
-                                    }
-                            }
-                            EventParchment(artwork: artwork) {
-                                heading
-                                Text(sceneCopy).font(IronroadStyle.font(.body)).fixedSize(horizontal: false, vertical: true)
-                                if stage == .challenge {
-                                    Text(notice.familyLabel).font(IronroadStyle.font(.label))
-                                    Text(notice.lampName).font(IronroadStyle.font(.body))
-                                    Text(notice.cosmeticAlreadyOwned ? RandomEventPresentationCopy.keepsakeCollected : notice.cosmeticName + " — possible")
-                                        .font(IronroadStyle.font(.label))
-                                    Text(notice.remaining(at: referenceDate ?? Date())).font(IronroadStyle.font(.label))
-                                }
-                                if stage == .farewell && !notice.isDeparture { Text("Until our paths cross again.").font(IronroadStyle.font(.label)) }
-                            }
-                        } else {
-                            Text(notice.title).font(IronroadStyle.font(.label))
-                                .foregroundStyle(IronroadStyle.muted)
-                            if stage == .cosmetic {
-                                Text("A rare keepsake").font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.levelUp)
-                            }
-                            heading.foregroundStyle(IronroadStyle.cream)
-                            rewardStage.frame(height: 300)
-                            if stage == .lamp || stage == .cosmetic {
-                                if stage == .cosmetic { Text("Cosmetic").font(IronroadStyle.font(.label)) }
-                                Text(RandomEventPresentationCopy.bag).font(IronroadStyle.font(.body))
-                                    .accessibilityIdentifier("event.reward-in-bag")
-                            } else {
-                                Text("Your reward awaits.").font(IronroadStyle.font(.body))
-                            }
-                        }
-                    }.padding(.horizontal, 20).padding(.bottom, 20)
-                }
-                EventAction(title: stage == .casket ? "Open casket" : stage == .farewell ? "Return" : "Continue",
-                            identifier: stage == .casket ? "event.open-casket" : "event.continue", action: advance)
-                    .padding(.horizontal, 20).padding(.bottom, 12)
+                narrow
             }
         }
-        .background(IronroadStyle.background).foregroundStyle(IronroadStyle.cream)
+        .foregroundStyle(IronroadStyle.cream)
         .containerIdentifier("event.\(stage.rawValue)")
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            measuredStyle = ShellLayout.style(shellWidth: width - 2 * ShellLayout.outerMargin, previous: style)
+        }
         .task(id: "\(stage.rawValue):\(scenePhase)") {
             guard scenePhase == .active, animatedStage != stage else { return }
             animatedStage = stage
@@ -341,6 +346,66 @@ struct PhoneRandomEventEncounter: View {
             // survive backgrounding and returning never replays the entrance.
             if phase != .active { moved = true }
         }
+    }
+
+    private var narrow: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("IRONROAD").font(IronroadStyle.font(.label))
+                Spacer()
+                Button(action: skip) { Text("Skip").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+                    .accessibilityIdentifier("event.skip")
+            }.foregroundStyle(IronroadStyle.cream).padding(.horizontal, 20)
+            if notice.showsBoard(at: stage) {
+                PhoneRandomEventBoard(notice: notice, stage: stage, artwork: artwork,
+                    continueAction: advance, referenceDate: referenceDate,
+                    stampHasLanded: animatedStage == .stamp)
+            } else {
+                ScrollView {
+                    VStack(spacing: 18) {
+                        if isScene {
+                            if artwork.hasScene {
+                                RandomEventRoadScene(artwork: artwork, portrait: false,
+                                                    farewell: stage == .farewell, arrived: moved)
+                                    .containerRelativeFrame(.vertical) { height, _ in
+                                        min(350, max(180, height * 0.57))
+                                    }
+                            }
+                            EventParchment(artwork: artwork) {
+                                heading
+                                Text(notice.words(at: stage)).font(IronroadStyle.font(.body)).fixedSize(horizontal: false, vertical: true)
+                                if stage == .challenge {
+                                    Text(notice.familyLabel).font(IronroadStyle.font(.label))
+                                    Text(notice.lampName).font(IronroadStyle.font(.body))
+                                    Text(notice.cosmeticAlreadyOwned ? RandomEventPresentationCopy.keepsakeCollected : notice.cosmeticName + " — possible")
+                                        .font(IronroadStyle.font(.label))
+                                    Text(notice.remaining(at: referenceDate ?? Date())).font(IronroadStyle.font(.label))
+                                }
+                                if let parting = notice.parting(at: stage) { Text(parting).font(IronroadStyle.font(.label)) }
+                            }
+                        } else {
+                            Text(notice.title).font(IronroadStyle.font(.label))
+                                .foregroundStyle(IronroadStyle.muted)
+                            if stage == .cosmetic {
+                                Text(RandomEventNotice.keepsakeHeading).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.levelUp)
+                            }
+                            heading.foregroundStyle(IronroadStyle.cream)
+                            rewardStage.frame(height: 300)
+                            if stage == .lamp || stage == .cosmetic {
+                                if stage == .cosmetic { Text(RandomEventNotice.keepsakeKind).font(IronroadStyle.font(.label)) }
+                                Text(RandomEventPresentationCopy.bag).font(IronroadStyle.font(.body))
+                                    .accessibilityIdentifier("event.reward-in-bag")
+                            } else {
+                                Text(RandomEventNotice.rewardWaits).font(IronroadStyle.font(.body))
+                            }
+                        }
+                    }.padding(.horizontal, 20).padding(.bottom, 20)
+                }
+                EventAction(title: notice.action(at: stage), identifier: stage.actionIdentifier, action: advance)
+                    .padding(.horizontal, 20).padding(.bottom, 12)
+            }
+        }
+        .background(IronroadStyle.background)
     }
 
     /// Once per stage per encounter (`animatedStage` guards the caller), and
@@ -361,15 +426,8 @@ struct PhoneRandomEventEncounter: View {
     }
 
     private var heading: some View {
-        Text(title).font(IronroadStyle.font(.title))
+        Text(notice.heading(at: stage)).font(IronroadStyle.font(.title))
             .fixedSize(horizontal: false, vertical: true)
-    }
-    private var sceneCopy: String {
-        switch stage {
-        case .challenge: notice.challenge
-        case .farewell: notice.isDeparture ? notice.visitor.farewellLine : "The road is yours."
-        default: notice.visitorID == .roadwarden ? RandomEventPresentationCopy.greeting : notice.visitor.arrivalLine
-        }
     }
     @ViewBuilder private var rewardStage: some View {
         if stage == .lamp || stage == .cosmetic {

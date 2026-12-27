@@ -34,7 +34,7 @@ struct ShellLayout: Equatable, Sendable {
     static let railTabHeights: ClosedRange<CGFloat> = 56...86
     static let railTabCount: CGFloat = 9
     static let bellSize: CGFloat = 44
-    static let noticeMaxWidth: CGFloat = 460
+    static let noticeMaxWidth: CGFloat = 440
 
     let style: Style
     /// The world behind the pages. On iPad it stands behind the rail as well.
@@ -57,7 +57,8 @@ struct ShellLayout: Equatable, Sendable {
     let titleTrailingInset: CGFloat
     /// Space left under a page's last row.
     let pageBottomMargin: CGFloat
-    /// Where a banner may go; only its sides are used.
+    /// Where a banner hangs: on iPad at the right of the page, under the strip,
+    /// where the bell is. Its height is only the room there is.
     let notice: CGRect
 
     /// Whether a page's own switch, such as WORKOUTS, LIFTS and COLLECTIONS,
@@ -113,7 +114,8 @@ struct ShellLayout: Equatable, Sendable {
             titleSize: panel.width < 760 ? 26 : 32, titleHeight: titleHeight,
             titleTrailingInset: panel.maxX - padding - resources.minX + 12,
             pageBottomMargin: 16,
-            notice: CGRect(x: panel.midX - noticeWidth / 2, y: panel.minY, width: noticeWidth, height: panel.height))
+            notice: CGRect(x: panel.maxX - padding - noticeWidth, y: panel.minY + 72, width: noticeWidth,
+                           height: max(0, panel.height - 72)))
     }
 
     /// `insetBy` gives a null rectangle when there is nothing left; this gives an empty one.

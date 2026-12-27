@@ -352,6 +352,7 @@ struct PhoneRewardToastPreference: PreferenceKey {
 /// cannot expire above the viewport while its permanent receipt is scrolled.
 struct PhoneRewardToastRail: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.shellLayout) private var layout
     @State private var notice: SmallCelebrationNotice?
 
     func body(content: Content) -> some View {
@@ -363,7 +364,8 @@ struct PhoneRewardToastRail: ViewModifier {
                 if let notice {
                     PhoneSmallCelebrationToast(notice: notice)
                         .padding(.horizontal, 16).padding(.vertical, 8)
-                        .background(IronroadStyle.background)
+                        // As wide as its words on iPad, where a band this wide would be a box round it.
+                        .background(layout.style == .pad ? Color.clear : IronroadStyle.background)
                 }
             }
             .onChange(of: scenePhase) { _, phase in if phase != .active { notice = nil } }

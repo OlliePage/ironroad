@@ -205,13 +205,21 @@ struct PadGateBackdrop: View {
 }
 
 extension View {
-    /// A banner or toast laid over the shell: the iPhone's width less `sides`,
-    /// or on iPad a readable width in the middle of the page, clear of the rail.
-    func shellNotice(_ layout: ShellLayout, sides: CGFloat) -> some View {
+    /// The strip of the window a banner or toast may use: the iPhone's width
+    /// less `sides`, or the iPad's page, clear of the rail. `outside` is the
+    /// shell's own margin, for something laid over the shell and not in it.
+    func shellNotice(_ layout: ShellLayout, sides: CGFloat, outside: CGFloat = 0) -> some View {
+        let isPad = layout.style == .pad
+        return padding(.leading, isPad ? layout.panel.minX + outside : sides)
+            .padding(.trailing, isPad ? layout.well.maxX - layout.panel.maxX + outside : sides)
+    }
+
+    /// Where it stands in that strip on iPad: a banner at the right, under the
+    /// bell it belongs to, and a toast in the middle, as wide as its words.
+    func shellNoticePlace(_ layout: ShellLayout, isToast: Bool) -> some View {
         let isPad = layout.style == .pad
         return frame(maxWidth: isPad ? layout.notice.width : nil)
-            .frame(maxWidth: isPad ? .infinity : nil)
-            .padding(.leading, isPad ? layout.panel.minX : sides)
-            .padding(.trailing, isPad ? 0 : sides)
+            .frame(maxWidth: isPad ? .infinity : nil, alignment: isToast ? .center : .trailing)
+            .padding(.trailing, isPad && !isToast ? layout.panel.maxX - layout.notice.maxX : 0)
     }
 }

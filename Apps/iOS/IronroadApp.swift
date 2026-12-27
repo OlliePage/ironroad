@@ -215,6 +215,15 @@ struct IronroadApp: App {
                     PhonePauseCurtainProof()
                 } else if PhoneDecayDigestProof.isRequested {
                     PhoneDecayDigestProof()
+                } else if PadNoticesProof.isRequested {
+                    PadNoticesProof { notifications, equipment in
+                        PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
+                            notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: runsLiveRefreshes,
+                            cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
+                            equipment: equipment)
+                            .environment(keyboard)
+                            .environmentObject(settings)
+                    }
                 } else if RoadwardenProofConfiguration.isRequested {
                     RoadwardenProof { rootScreen }
                 } else if EquipmentArtProof.isRequested {
