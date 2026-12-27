@@ -35,6 +35,7 @@ public enum SettingsCopy {
     // MARK: Fading speed
 
     public static let chooseFadingSpeed = "Choose how fast skills fade"
+    public static let fadingHeading = "FADING SPEED"
     public static let fadingSpeedStarts = "Starts today. You keep the levels you have."
     public static let lastKnownSpeed = "Showing the last known speed. Connect to change it."
     public static let fadingColumns = ["trained", "2 weeks", "4 weeks", "12 weeks"]

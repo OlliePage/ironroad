@@ -26,7 +26,13 @@ titled for iPhone and iPad, and the node later slices depend on). One for each b
 it is `dark`, and an unreleased claim stops a merge. 1a, 1b and 1c are released as `dark`.
 
 **Pull requests, merged in order:** 1a the server, switched off (Tasks 1 to 6). 1b the tab, the host and a placeholder workout (7
-to 11). 1c logging (12 to 16). 1d Save, the result, the badge, switched on (17 to 20). Nothing shows to a player until 1d.
+to 11). 1c logging (12 to 16). 1d Save, the result, the badge, switched on (17 to 20).
+
+**Releases** (programme, "Releases"). **After 1b, a first look:** TRAIN opens to Ollie on iPhone and iPad with their real routines. START opens
+the workout, which can be shrunk, opened and left, shows its exercises with no way to log a set, and says "You can log your sets here in
+the next update." It keeps no draft. **After 1d, the lift.** 1c and Task 17 reach players together, because a
+workout that cannot be saved must not be started. Task 18 (the badge and the Log's waiting row) touches none of the workout's own files, so it is built beside 1c on
+its own branch and node, `sh-train-log-badge`, and never holds the lift back: TRAIN shows a workout that is waiting to be sent.
 
 ## Constraints
 
@@ -37,8 +43,9 @@ to 11). 1c logging (12 to 16). 1d Save, the result, the badge, switched on (17 t
 - Workout ID `ironroad-` + lowercase UUID. The limits are in `LoggedWorkoutLimits` (Task 1).
 - Owner only: `guard user == .owner`, with a comment naming `sh-train-friends`. Anyone else reads every part as off.
 - **The server's `lift` part is the only switch players feel.** But an app released for other reasons between 1b and 1d would show
-  a half-built TRAIN the day the server turns on, so `TrainBuild.isReady` is false until 1d and those builds never show it. Tests
-  and `--ironroad-train-fixture` pass true.
+  a half-built TRAIN the day the server turns on. So the app has two switches of its own. `TrainBuild.isReady` shows the tab and becomes true
+  with the first look, node `sh-train-first-look`. `TrainBuild.canLog` lets a set be logged and a draft be kept, and becomes true with Save, in 1d.
+  Tests and `--ironroad-train-fixture` pass true for both.
 - **A lift done for the first time** (Ollie, "A"): each set ticks and flashes, marked "First time", with no figure. One sum
   arrives when the exercise is done: its last planned set is logged, or another exercise is opened. It is worked out again if a
   set is added later.
@@ -134,6 +141,7 @@ in `boards/`.
 - [ ] `python3 tools/design/train_contract.py capture`, then `pair`, for slice 1. Mend until nothing differs. A fresh agent who
   built none of it then answers every line with `record`, and `gate` passes, which looks again at every screen built before.
 - [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
+- [ ] Before the first look: the verdicts for the TRAIN screens it shows. Before the lift: all of them.
 
 ## Files
 
@@ -827,7 +835,7 @@ func log(_ entry: LiveWorkout.Entry); func undoLast(in block: UUID); func discar
 - [ ] On the iPad, turn it and drag the window 1210, 834, 744, 600, 375 × 667 in the middle of a set with the weight panel open.
   Row, panel, typed figure and rest stay. Photograph each.
 - [ ] `./scripts/test.sh --scratch-path "$S/spm" --cache-path "$S/cache"`, `make app-check`, `UI IronroadTrainTests` on both
-  devices, `WATCH`. One review. Ship 1c: still nothing shows.
+  devices, `WATCH`. One review. Merge 1c: `canLog` is false, so START still opens the first look.
 
 # 1d. Save, the result, the badge, switched on
 
@@ -901,9 +909,14 @@ there), sent by the server on every row, those read from a frozen original too, 
   branch.
 
 ### Task 20: Switch it on
+Done with the first look, after 1b:
 - [ ] `project.yml` line 20: `MARKETING_VERSION: 0.2.0`, regenerate, and put right the comment at `Apps/Shared/ReleaseLog.swift`
   line 5, which says it never changes. `fly.toml`: `IRONROAD_TRAIN_PARTS = "lift"`, with the date and why. `TrainBuild.isReady =
-  true`. The line for `releases.json`. HANDOVER, the runbook's switch table, and the hands-on list in slice 17's plan.
+  true`. The line for `releases.json`. HANDOVER and the runbook's switch table.
+- [ ] Before that switch: with `canLog` false no path from START writes a draft, sends anything or changes XP, tested.
+
+Done with the lift:
+- [ ] `TrainBuild.canLog = true`; the first look's sentence goes. The line for `releases.json`. The note to Ollie, from the hands-on list below.
 - [ ] Merge, release by "A release in 20 minutes", server first. Read `GET /train` live: `lift` true and the routines there. Do
   one real short workout on the released app, end to end, with Ollie's yes or by Ollie's own hands: it writes real XP.
 - [ ] `shipped.py --dry-run`, then without it, for all four nodes. Tear down each node's worktree, build folder and simulators by
@@ -923,7 +936,7 @@ there), sent by the server on every row, those read from a frozen original too, 
 
 ## Hands-on list
 
-Carried to slice 17. (1) Can a sweaty thumb hit the rep it means, at the strip's size, between sets? (2) Does the alert come
+Goes with the lift's release, in the note to Ollie. (1) Can a sweaty thumb hit the rep it means, at the strip's size, between sets? (2) Does the alert come
 through a locked iPhone at the right moment, once, with music playing? (3) A gym with no signal: START from the kept routine,
 Save, and the workout goes by itself outside. (4) A whole hour with the screen awake: battery used.
 

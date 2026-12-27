@@ -18,10 +18,10 @@ outdoor ride is slice 6's recorder and GPS with another kind.
 and 05 in `design/concepts/train/`.
 
 **Roadmap nodes,** one for each pull request, in a chain: `in-train-ride-history` (15a; depends on `sh-train-machines`; released
-`dark`, switched off by "no screen uses it until `sh-train-treadmill`"), `sh-train-treadmill` (15b; released `dark`, switched off
-by "goes out with `sh-train-treadmill-bike`"), `sh-train-treadmill-bike` (15c). **Pull requests,** one release: 15a bytes, watts
-and server history (Tasks 2 to 4). 15b the treadmill and the iPad's race (5). 15c the bicycle and the release (6 to 8). No app
-release goes out between 15b and 15c.
+`dark`, switched off by "no screen uses it until `sh-train-treadmill`"), `sh-train-treadmill` (15b, the first release), `sh-train-treadmill-bike` (15c, the second).
+**Pull requests:** 15a bytes, watts
+and server history (Tasks 2 to 4). 15b the treadmill and the iPad's race (5). 15c the bicycle and the release (6 to 8). The Bike
+tile and bikes in the list are not offered until 15c.
 
 ## Constraints
 

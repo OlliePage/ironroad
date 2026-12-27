@@ -12,6 +12,13 @@ and Hard (one week, twice as fast, three levels deeper). Rules a later change mu
   is fading when `decayStartsAt` is past and it has a `dropsAt` or is below its best.
 - An account with no `decay_speed` row keeps the old rules. Only tests and old histories have none.
 
+**TRAIN ARRIVES IN PLAYABLE PARTS, 2026-12-27 (`pl-train-playable-releases`).** Ollie: "Let's try and
+deliver a slice at a time so that the user can benefit from incremental test flight upgrades… rather than it being
+waterfall where nothing is released until the very end". So the smallest part they can use goes to TestFlight as soon as
+it is ready, on for the owner, with a short note of what to try. What they find is mended before anything new, and
+building carries on meanwhile. The list of releases and the seven rules are under "Releases" in
+[the programme](docs/superpowers/plans/2026-12-27-train-0-programme.md). Testing no longer waits for slice 17.
+
 **A LIFT LOGGED IN IRONROAD, 2026-12-27 (`in-train-log`).** The server can take a lifting
 workout made in the app. **All of it is off** until `IRONROAD_TRAIN_PARTS` names `lift`
 (`fly.toml` carries it empty; the practice server has `lift` on), and then it is for the

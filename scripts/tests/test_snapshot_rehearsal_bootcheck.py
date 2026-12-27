@@ -1187,6 +1187,9 @@ class WhichRehearsalTests(BootCheckCase):
         self.host.servers[OLD_DIGEST] = server_that_exits
         self.main("bootcheck", "--label", "second")
         self.deploy_from("second")
+        # The external drive keeps file times to the second, and the two are a day apart in life.
+        earlier = (self.directory / "state.json").stat().st_mtime - 86_400
+        os.utime(self.directory / "state.json", (earlier, earlier))
         answer = self.answer_in(self.main("report"))
         self.assertIn("does NOT WORK on snapshot vs_rehearsal (rehearsal second)", answer)
 

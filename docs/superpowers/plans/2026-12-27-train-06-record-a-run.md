@@ -20,11 +20,11 @@ scripted version. The finished run goes through today's `POST /activities/health
 
 **Roadmap nodes,** one for each pull request, because `claim.py` will not claim a node again once it is released:
 `in-train-track` (6a; area `ingest`, M; depends on `sh-train-finish`), `sh-train-run-recorder` (6b; `shell`, L; after it) and
-`sh-train-run` (6c; `shell`, L; after that, and the node later slices depend on). 6a and 6b are released as `dark`, switched off by
+`sh-train-run` (6d; `shell`, L; after that, and the node later slices depend on). 6a and 6b are released as `dark`, switched off by
 "`run` is not in `IRONROAD_TRAIN_PARTS`".
 
 **Pull requests, merged in order:** 6a the server (Tasks 3 to 5). 6b the recorder, with no screen (6 to 11, and 13). 6c lifts to
-Apple Health, the screens and the release (12, and 14 to 17). **Beside slice 3** only 6a and Core work may be done: Tasks 3 to 5, 7,
+Apple Health (12), under its own node `sh-train-lifts-health`, released by itself. 6d the screens and the run's release (14 to 17). **Beside slice 3** only 6a and Core work may be done: Tasks 3 to 5, 7,
 8 and 13, with Task 6's new files. The changes to the draft, the store and the host in Task 6, and all that lean on them, wait until
 3b has merged.
 
@@ -474,7 +474,7 @@ energy) plus read of heart rate and of our own route (slice 16 draws it), by a r
   A crash between Health's save and our writing of its ID: look in Health for our `runID` before saving again.
 - [ ] Commit. With Task 13 done, merge 6b and release `sh-train-run-recorder` as `dark`. Nothing in the app starts a run yet.
 
-### Task 12: Lifts to Apple Health (the first of 6c)
+### Task 12: Lifts to Apple Health (6c, a release of its own)
 
 - [ ] `LiftHealthWriter.save(_:)` uses `HKWorkoutBuilder` (iOS 18), `.traditionalStrengthTraining`, the workout's start and end
   and its Ironroad ID as the external UUID, after the server accepts the lift, on the device it was logged on. Tests: a repeat

@@ -69,7 +69,7 @@ struct SettingsPagesTests {
     func rowHeights() throws {
         let tall = try #require(SettingsPadLayout(size: CGSize(width: 865, height: 1_264), rows: 12))
         let short = try #require(SettingsPadLayout(size: CGSize(width: 966, height: 590), rows: 12))
-        #expect(tall.rowHeight == 96)
+        #expect(tall.rowHeight == 89)
         #expect(short.rowHeight == 64)
         #expect(tall.showsMonth)
         #expect(!short.showsMonth)

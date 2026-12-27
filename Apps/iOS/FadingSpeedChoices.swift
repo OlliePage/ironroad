@@ -48,6 +48,7 @@ struct FadingSpeedChoices: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(SettingsCopy.fadingName(speed).uppercased()).font(IronroadStyle.gameFont(size: 24))
                         .foregroundStyle(IronroadStyle.figure)
+                        .lineLimit(1)
                     IronroadStyle.numberText(SettingsCopy.fadingRule(speed), size: 18)
                         .foregroundStyle(IronroadStyle.cream)
                         .lineLimit(1).minimumScaleFactor(0.8)
@@ -141,7 +142,7 @@ struct FadingOutlookCard: View {
                 context.fill(under, with: .color(IronroadStyle.decay.opacity(0.22)))
                 context.stroke(line, with: .color(Color(hex: 0xFF5A45)), lineWidth: 4)
             }
-            .frame(height: 112)
+            .frame(height: 84)
             HStack(alignment: .top, spacing: 0) {
                 ForEach(Array(zip(levels, SettingsCopy.fadingColumns).enumerated()), id: \.offset) { index, column in
                     if index > 0 { Spacer(minLength: 0) }
@@ -181,14 +182,14 @@ struct PhoneFadingSpeedScreen: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("phone.panel.back")
-                IronroadStyle.numberText(SettingsPage.fadingSpeed.title.uppercased(), size: 21)
+                IronroadStyle.numberText(SettingsCopy.fadingHeading, size: 21).lineLimit(1)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(IronroadStyle.figure)
             .padding(.horizontal, 14)
             ScrollView {
                 FadingSpeedChoices(store: store, skills: skills)
-                    .padding(14)
+                    .padding(.horizontal, 14).padding(.top, 6).padding(.bottom, 14)
                     .frame(maxWidth: 520)
                     .frame(maxWidth: .infinity)
             }
