@@ -210,6 +210,8 @@ struct XPForecastSetScreen: View {
     @State private var edit: XPForecastSetEdit?
     /// The account the sets were opened in. Switching to another closes the page.
     @State private var owner: XPForecastPhoneStore.Connection?
+    /// The routine's version that `edit` has the places of its sets from.
+    @State private var version: String?
     @State private var selected: Int?
     @State private var editingWeight = true
     @Environment(\.scenePhase) private var scenePhase
@@ -262,6 +264,7 @@ struct XPForecastSetScreen: View {
         .onAppear {
             if edit == nil, let exercise, let opening {
                 owner = store.connection
+                version = store.versionRead(planID: session.planID)
                 edit = XPForecastSetEdit(exercise, sets: opening.sets, routine: opening.routine)
                 if let kept = keptSet?.wrappedValue, kept.exerciseID == exerciseID, opening.sets.indices.contains(kept.index) {
                     selected = kept.index
@@ -277,6 +280,7 @@ struct XPForecastSetScreen: View {
         // The last visit's change is saved by now, or the plan has been read again.
         .onChange(of: opening?.sets) { readAgain() }
         .onChange(of: exercise) { readAgain() }
+        .onChange(of: store.versionRead(planID: session.planID)) { readAgain() }
         // The phone may be put away with the page open, and the app ended there.
         .onChange(of: scenePhase) { if scenePhase == .background { save() } }
         // Beside its session the page is not left before the total is looked
@@ -346,6 +350,7 @@ struct XPForecastSetScreen: View {
 
     private func readAgain() {
         edit = edit?.readAgain(exercise, sets: opening?.sets ?? [], routine: opening?.routine)
+        version = store.versionRead(planID: session.planID) ?? version
     }
 
     private var header: some View {
@@ -505,9 +510,9 @@ struct XPForecastSetScreen: View {
     /// not be saved is sent again the next time.
     private func save() {
         guard let sent = edit?.sending() else { return }
-        let time = BackgroundTime("Saving a set change")
+        let version = version, time = BackgroundTime("Saving a set change")
         Task {
-            await store.save(sent, planID: session.planID, for: owner) { isSaved in
+            await store.save(sent, planID: session.planID, version: version, for: owner) { isSaved in
                 if isSaved { edit?.wasSaved(sent) } else { edit?.wasRefused(sent) }
             }
             time.end()

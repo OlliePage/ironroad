@@ -544,6 +544,14 @@ private actor DrivenServer {
         switch (request.httpMethod ?? "GET", components.path) {
         case ("GET", "/forecast"):
             break
+        case (_, "/forecast/routines"), (_, "/forecast/routines/refresh"):
+            return reply(200, try APIJSONCoding.encode(XPForecastRoutineLibraryPayload(
+                fetchedAt: fixedNow, problem: nil,
+                folders: [.init(folderID: nil, title: "", routines: [
+                    .init(id: "push", title: "Push A", revision: nil, exerciseCount: 1, estimate: nil)])],
+                weekXP: nil, weekKinetics: nil)))
+        case (_, "/forecast/past-sessions"):
+            return reply(404, Data())
         case ("GET", _):
             planReads += 1
             let list = try APIJSONCoding.encode(XPForecastPlanListPayload(plans: plan.map { [$0] } ?? []))
@@ -1216,6 +1224,58 @@ struct XPForecastPhoneStoreChangeTests {
         #expect(await server.plan == todaysPlan(revision: "two"))
         #expect(answers == [false])
         #expect(subject.actionMessage == "That change wasn't saved. Its routine was updated on another device. Check the sets, then change them again.")
+    }
+
+    /// The plans can be read without the forecast: when that fails, or with the
+    /// routines, which can be read again beside an open session on iPad.
+    @Test("Nor is it once the plans on hand are newer than the sets it was changed in", arguments: [false, true])
+    func plansNewerThanTheSets(byRefreshingTheRoutines: Bool) async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await server.plan(at: "one")
+        await subject.refreshWeek()
+        #expect(subject.versionRead(planID: "plan-today") == "one")
+        await server.plan(at: "two")
+        await server.fail(thisWeek)
+        if byRefreshingTheRoutines { await subject.loadLibrary(for: fixedNow, refresh: true) } else { await subject.refreshWeek() }
+        #expect(subject.plan(id: "plan-today")?.sourceRevision == "two")
+        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today")
+        #expect(await server.plan == todaysPlan(revision: "two"))
+        #expect(subject.actionMessage?.hasPrefix("That change wasn't saved. Its routine was updated on another device.") == true)
+        await server.recover()
+        await subject.refreshShown()
+        #expect(subject.versionRead(planID: "plan-today") == "two")
+        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today")
+        #expect(await server.plan?.overrides.map(\.weightKilograms) == [62.5])
+    }
+
+    @Test("Sets on show follow an update made on another device as soon as the plans tell of it", arguments: [false, true])
+    func updateSeenInThePlans(byRefreshingTheRoutines: Bool) async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await server.plan(at: "one")
+        await subject.refreshWeek()
+        await server.plan(at: "two")
+        if byRefreshingTheRoutines { await subject.loadLibrary(for: fixedNow, refresh: true) } else { await subject.refreshWeek() }
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while subject.versionRead(planID: "plan-today") != "two", ContinuousClock.now < deadline { await Task.yield() }
+        #expect(subject.versionRead(planID: "plan-today") == "two")
+        // Once more is enough to know, and nothing goes on asking.
+        await subject.refreshShown()
+        #expect(await server.reads.count == (byRefreshingTheRoutines ? 3 : 4))
+    }
+
+    @Test("A page keeps the version its sets were read in when the account is switched under it")
+    func versionOfTheLastAccount() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await server.plan(at: "one")
+        await subject.refreshWeek()
+        let owner = subject.connection, version = subject.versionRead(planID: "plan-today")
+        subject.configure(connection("player-b"))
+        await server.plan(at: "two")
+        await subject.save(visit(exercise: 0, kilograms: 62.5), planID: "plan-today", version: version, for: owner)
+        #expect(await server.plan == todaysPlan(revision: "two"))
     }
 
     @Test("Sets changed before the plans were ever read are saved all the same")
