@@ -61,11 +61,18 @@ struct PadHomeSession: View {
         .onChange(of: isOpening, initial: true) { if isOpening { place.opened(at: session.openingExerciseID) } }
     }
 
+    /// Updating the session can move its sets, so none is offered for a change until the new ones are here.
     private func sets(_ exerciseID: String, width: CGFloat) -> some View {
-        XPForecastSetScreen(store: store, session: session, exerciseID: exerciseID, paneWidth: width, keptSet: $place.openSet)
-            .id("\(session.planID):\(exerciseID)")
-            .contentMargins(.bottom, 0, for: .scrollContent)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        Group {
+            if store.isUpdating(planID: session.planID) {
+                ProgressView().tint(IronroadStyle.progress).controlSize(.large).padding(.top, 60)
+            } else {
+                XPForecastSetScreen(store: store, session: session, exerciseID: exerciseID, paneWidth: width, keptSet: $place.openSet)
+                    .id("\(session.planID):\(exerciseID)")
+                    .contentMargins(.bottom, 0, for: .scrollContent)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private var header: some View {
