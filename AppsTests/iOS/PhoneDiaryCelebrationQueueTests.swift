@@ -260,6 +260,17 @@ struct PhoneDiaryCelebrationQueueTests {
         #expect(await queue.handlePushTap(push) == .openedCelebration)
         #expect(queue.isPresenting)
     }
+
+    @Test("A tapped notice and a celebration that comes due together share one read")
+    func aTappedNoticeIsNotOvertaken() async {
+        let server = DiaryServer(.book(Self.finishedTier(waiting: true)))
+        let (_, queue, clock) = await Self.device(server)
+        clock.advance(by: 60)
+        queue.presentIfNeeded()
+        let push = DiaryTierPushPayload(diary: "road", tier: .easy, diaryComplete: false)
+        #expect(await queue.handlePushTap(push) == .openedCelebration)
+        #expect(await server.reads == 2)
+    }
 }
 
 /// The one book the player's devices share.

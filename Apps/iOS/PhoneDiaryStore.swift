@@ -222,9 +222,13 @@ final class PhoneDiaryStore: ObservableObject {
     /// trust the one held. A read begun moments ago will answer for it; an
     /// older one may never answer, so another replaces it.
     func askForNotices() {
-        if let lastRefreshedAt, isLoading, lastRefreshedAt > answeredAt,
-           now().timeIntervalSince(lastRefreshedAt) < Self.moments { return }
-        Task { [weak self] in await self?.refresh() }
+        Task { [weak self] in
+            // Looked at only now, for a tapped notification may have begun its own read meanwhile.
+            guard let self else { return }
+            if let lastRefreshedAt, isLoading, lastRefreshedAt > answeredAt,
+               now().timeIntervalSince(lastRefreshedAt) < Self.moments { return }
+            await refresh()
+        }
     }
 
     private func take(_ payload: DiariesPayload) {

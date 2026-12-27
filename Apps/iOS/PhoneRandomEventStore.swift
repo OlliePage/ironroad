@@ -70,6 +70,20 @@ final class PhoneRandomEventStore: ObservableObject {
         return false
     }
 
+    /// Asked before a finished visit is opened again from its board: another
+    /// device may have opened the reward since the server last answered. A slow
+    /// answer is not waited for, and with none the visit held here opens.
+    func askBeforeReopening(for limit: Duration = .seconds(2)) async {
+        guard settings.configuration != nil, now().timeIntervalSince(answeredAt) >= PhoneDiaryStore.moments else { return }
+        let read = Task {
+            await refresh() // returns at once when a read is already on its way
+            while awaitingAnswer { try? await Task.sleep(for: .milliseconds(20)) }
+        }
+        let wait = Task { try? await Task.sleep(for: limit) }
+        Task { await read.value; wait.cancel() }
+        await wait.value
+    }
+
     private func visible(_ event: RandomEventPayload, in payload: RandomEventsPayload) -> Bool {
         RandomEventVisitors.visitor(for: event.visitorID).path == .serverTrace
             ? payload.liftingEnabled : payload.enabled

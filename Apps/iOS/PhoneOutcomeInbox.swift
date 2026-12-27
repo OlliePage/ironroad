@@ -619,6 +619,8 @@ final class PhoneOutcomeInbox: ObservableObject {
             guard Self.sameKind(previous, outcome) else { return }
             if case .outcome(let old) = previous, case .outcome(let new) = outcome,
                new.schemaVersion < old.schemaVersion { return }
+            // Nor may a list made before the result was seen make it new again.
+            if previous.seenAt != nil, outcome.seenAt == nil { return }
         }
         let isNew = previous == nil
         let recoversFallback = (banner?.id == outcome.id && banner?.item == nil)

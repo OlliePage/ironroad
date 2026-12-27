@@ -1269,6 +1269,7 @@ struct PhoneRootScreen: View {
                             guard notice.verified else { return }
                             let destination = shell.openDestination
                             Task {
+                                await randomEvents.askBeforeReopening()
                                 guard await randomEvents.setReturnDestination(destination?.rawValue,
                                     eventID: eventID), randomEvents.currentEvent?.id == eventID else { return }
                                 eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))

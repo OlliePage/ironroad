@@ -246,6 +246,24 @@ struct PhoneVisitorsOnTwoDevicesTests {
         }
     }
 
+    @Test func aRewardOpenedElsewhereIsNotOpenedAgainFromTheBoard() async throws {
+        let server = VisitorServer(clock: clock); await server.set(completed: [visit(1, completedAgo: 60)])
+        let tablet = try await Device(server); defer { tablet.close() }
+        await tablet.refresh()
+        // The answer it holds is moments old, so nothing is asked.
+        await tablet.store.askBeforeReopening()
+        #expect(await server.reads == 1 && tablet.store.currentEvent?.id == 1)
+        // With no connection, what is held here still opens.
+        tablet.wall.advance(by: 60)
+        await server.goOffline(true)
+        await tablet.store.askBeforeReopening()
+        #expect(tablet.store.currentEvent?.id == 1)
+        await server.goOffline(false)
+        await server.set(completed: [visit(1, completedAgo: 60, seen: true)])
+        await tablet.store.askBeforeReopening()
+        #expect(tablet.store.currentEvent == nil)
+    }
+
     @Test func aNewDeviceShowsOnlyAFreshRewardAndTheVisitorWhoIsHere() async throws {
         let server = VisitorServer(clock: clock)
         await server.set(completed: [visit(1, completedAgo: 40 * 86_400), visit(2, completedAgo: 3_600)], active: visit(3))

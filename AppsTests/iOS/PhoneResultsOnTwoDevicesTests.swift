@@ -194,6 +194,21 @@ struct PhoneResultsOnTwoDevicesTests {
         #expect(inbox.pendingForgeIDs == [result.id] && inbox.unreadNotificationCount == 1)
     }
 
+    @Test func aListMadeBeforeAResultWasSeenDoesNotMakeItNewAgain() async throws {
+        let result = try result()
+        let (inbox, api) = try await device([result])
+        await api.holdNextList()
+        let refresh = Task { await inbox.refresh() }
+        await api.waitForListRequest()
+        await inbox.renderCanonicalForTest(result)
+        await api.setOutcome(phoneOutcomeCopy(result, seenAt: opened))
+        await api.releaseList()
+        await refresh.value
+        await api.setUnseen(try phoneOutcomeList([], unseenCount: 0))
+        await inbox.refresh()
+        #expect(inbox.pendingForgeIDs == [result.id] && inbox.unreadNotificationCount == 1)
+    }
+
     @Test func aBannerMadeInTheBackgroundIsNotSeen() async throws {
         let result = try result()
         let (inbox, api) = try await device([result])
