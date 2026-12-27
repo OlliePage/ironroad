@@ -6,6 +6,7 @@ public enum PushDisabledReason: String, Sendable, Equatable, CaseIterable {
     case apnsInvalidToken = "apns_invalid_token"
     case tokenReassigned = "token_reassigned"
     case appRequest = "app_request"
+    case signedOut = "signed_out"
 }
 
 /// What the server says it holds for this device.

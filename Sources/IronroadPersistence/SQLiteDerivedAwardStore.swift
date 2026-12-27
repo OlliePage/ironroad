@@ -165,6 +165,8 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
             guard let request = try countedOnce(submitted, in: db, for: user) else {
                 return .duplicate(try totals(for: submitted.skill, in: db, for: user), xp: 0)
             }
+            guard try !anotherPlayerSent(healthSample: String(request.awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count)),
+                                         than: user, in: db) else { return .conflict }
             try stampBonusWeekend(workoutID: request.awardID, startedAt: nil, occurredAt: request.occurredAt, receivedAt: receivedAt, in: db, for: user)
             let beforeTotals = try readTotals(in: db, for: user)
 

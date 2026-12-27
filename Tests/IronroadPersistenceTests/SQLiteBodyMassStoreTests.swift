@@ -278,7 +278,7 @@ struct SQLiteBodyMassStoreTests {
         let provider = SQLiteBodyMassProvider(database: db)
         #expect(try await provider.bodyMass(on: at(0), for: user) == nil)
         let store = SQLiteBodyMassStore(database: db, provider: provider)
-        await #expect(throws: SQLiteBodyMassError.unavailable) { try await store.state(at: at(0), for: user) }
+        await #expect(throws: BodyMassNeverGiven.self) { try await store.state(at: at(0), for: user) }
     }
 
     private func auditSnapshot(_ database: IronroadDatabase) async throws -> [[SQLiteTestRowSnapshot]] {

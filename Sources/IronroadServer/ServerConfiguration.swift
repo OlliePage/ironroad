@@ -157,20 +157,12 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// this remains for the boot path that reports what was configured.
     public let bodyMassKilograms: Double
 
-    /// Body mass resolves bodyweight-exercise loads, so it is genuinely
-    /// per-person rather than per-deployment. One environment variable serves
-    /// the only account today; this lookup is the seam where a per-user store
-    /// replaces it.
-    ///
-    /// The fallback is the configured mass rather than zero deliberately: a
-    /// zero would silently score every bodyweight exercise at no load instead
-    /// of failing, and a wrong number is easier to notice than a quiet one.
-    public func bodyMassKilograms(for user: UserID) -> Double {
-        bodyMassByUser[user] ?? bodyMassKilograms
+    /// What to score a player by for a date they had recorded no weight for:
+    /// `BODY_MASS_KG`, which is the owner's own weight, and nothing for anyone
+    /// else. Theirs comes only from their readings (`SQLiteBodyMassProvider`).
+    public func bodyMassKilograms(for user: UserID) -> Double? {
+        user == .owner ? bodyMassKilograms : nil
     }
-
-    /// Empty today. Populated when accounts exist.
-    public var bodyMassByUser: [UserID: Double] { [:] }
 
     /// Separate credential for the app's read-only levels endpoint. This and
     /// the next two are the shared keys, all nil once `IRONROAD_SHARED_KEYS`

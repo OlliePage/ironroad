@@ -66,6 +66,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
     ) async throws -> HealthActivityRecordResult {
         try await database.writer.write { db in
             if let repeated = try answerToARepeat(submission, record: record, receivedAt: receivedAt, in: db, for: user) { return repeated }
+            guard try !anotherPlayerSent(healthSample: record.sourceWorkoutID, than: user, in: db) else { return .conflict }
             let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
             let resolution = try resolveActivity(
                 ActivityAwardRequest(record: record,
@@ -207,4 +208,14 @@ enum SQLiteHealthActivityStoreError: Error, Equatable {
     /// Defensive: the duplicate lookup already runs inside the same write
     /// transaction as the founding write, so this is unreachable in practice.
     case foundingRaced(String)
+}
+
+/// Whether anyone but `user` has already been paid for this Apple Health sample,
+/// by either route. One phone can sign in as two people, and its Health history
+/// belongs to the first who sent it.
+func anotherPlayerSent(healthSample id: String, than user: UserID, in db: Database) throws -> Bool {
+    try Bool.fetchOne(db, sql: """
+        SELECT EXISTS (SELECT 1 FROM activity_record WHERE source = 'health' AND source_workout_id = ? AND user_id <> ?)
+            OR EXISTS (SELECT 1 FROM derived_award WHERE award_id = ? AND user_id <> ?)
+        """, arguments: [id, user.rawValue, DerivedAwardConstants.awardIDPrefix + id, user.rawValue]) ?? false
 }
