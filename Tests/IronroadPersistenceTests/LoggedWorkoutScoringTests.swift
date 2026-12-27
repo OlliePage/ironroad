@@ -309,6 +309,26 @@ struct LoggedWorkoutScoringTests {
         try await world.expectNotPaid("hevy-1")
     }
 
+    @Test("A run logged in a lift is still Ironroad's once the lift is removed")
+    func runOutlivesItsLift() async throws {
+        let world = try World()
+        let server = try await world.start()
+        let run = LoggedWorkoutSubmission(
+            schemaVersion: 1, id: Self.id, routineID: nil, title: "Upper", startedAt: Self.at(0), endedAt: Self.at(60), keepBoth: false,
+            exercises: Self.lift().exercises + [.init(templateID: "AC1BB830", title: "Running", supersetID: nil,
+                sets: [LoggedSet(kind: "normal", durationSeconds: 1_200, distanceMetres: 4_000)])])
+        try await world.keep(run)
+        #expect(await server.ingest.submitLogged(workoutID: Self.ours) == .scored)
+        let history = world.stores.workoutHistory
+        #expect(try await history.recentWorkouts(limit: 10, for: .owner).map(\.badge) == ["ironroad"])
+
+        #expect(try await history.removeWorkout(id: Self.ours, for: .owner))
+        let left = try await history.recentWorkouts(limit: 10, for: .owner)
+        #expect(left.map(\.id) == ["activity-hevy-\(Self.ours)-2"])
+        #expect(left.map(\.badge) == ["ironroad"])
+        #expect(try await history.workout(id: "activity-hevy-\(Self.ours)-2", for: .owner)?.badge == "ironroad")
+    }
+
     @Test("An edit or a deletion of Hevy's copy pays nothing and takes nothing back")
     func hevysCopyEdited() async throws {
         let world = try World()

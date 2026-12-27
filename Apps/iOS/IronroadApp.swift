@@ -131,7 +131,7 @@ struct IronroadApp: App {
         if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-lamp-ritual-review") {
             _viewModel = StateObject(wrappedValue: SkillGridViewModel.lampRitualReview())
         } else if isUISmokeTest, TrainFixture.isRequested {
-            _viewModel = StateObject(wrappedValue: SkillGridViewModel.trainReview(TrainFixture.skills))
+            _viewModel = StateObject(wrappedValue: SkillGridViewModel.trainReview(TrainFixture.skills, coins: TrainFixture.board?.coins ?? 12))
         } else if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-inventory-review") {
             let balance = Int64(ProcessInfo.processInfo.environment["IRONROAD_REVIEW_BALANCE"] ?? "8") ?? 8
             _viewModel = StateObject(wrappedValue: SkillGridViewModel.preview(kineticsBalance: balance))
@@ -300,7 +300,7 @@ struct IronroadApp: App {
                     PhoneDiaryReviewScreen()
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-demo-activity-receipts"
-                ) || TrainFixture.board == .shrunkOnLog {
+                ) || TrainFixture.board?.log != nil {
                     // Stage 5, Task 3: the real app shell, opened on the
                     // Adventure Log, with the workout list, detail and
                     // "Same activity?" answer all served by the fixture
