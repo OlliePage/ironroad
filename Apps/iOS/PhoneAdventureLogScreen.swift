@@ -1095,6 +1095,12 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
             await refresh()
             guard accepts(identity), generation == answerGeneration else { return }
             await onAnswered?()
+        } catch SkillsAPIError.conflict {
+            // Answered already, on another device: show how it stands.
+            guard accepts(identity), generation == answerGeneration else { return }
+            await refresh()
+            guard accepts(identity), generation == answerGeneration else { return }
+            await onAnswered?()
         } catch {
             guard accepts(identity), generation == answerGeneration else { return }
             errorMessage = PhoneAdventureLogError.message(for: error)

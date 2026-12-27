@@ -157,7 +157,9 @@ final class PhoneDiaryStore: ObservableObject {
         if loadedCacheForScope != scope {
             loadedCacheForScope = scope
             if let cached = try? await persistence.load(scope: scope), accepts(owner, scope: scope) {
-                book = cached
+                // The pages may be read offline, but only the server knows
+                // which notices another device has already celebrated.
+                book = cached.removingNotices(Set(cached.notices.map(\.taskID)))
                 if availability == .unknown { availability = .available }
             }
         }

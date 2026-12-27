@@ -302,6 +302,11 @@ final class PhoneOutcomeInbox: ObservableObject {
     private var pendingReceiptIDs: Set<String> = []
     private var pendingByScope: [String: Set<String>] = [:]
     private var renderedEventIDs: Set<String> = []
+    /// Results asked about once since launch, in case another device opened them.
+    private var checkedElsewhereIDs: Set<String> = []
+    private static let elsewhereWindow: TimeInterval = 14 * 86_400
+    /// A view made in the background has shown the player nothing.
+    var isOnScreen: @MainActor () -> Bool = { true }
     private var receiptRequests: [String: Int] = [:]
     private var fetches: [String: Fetch] = [:]
     private var canonicalByID: [String: ProgressionInboxItem] = [:]
@@ -431,6 +436,7 @@ final class PhoneOutcomeInbox: ObservableObject {
             renderedEventIDs = pendingReceiptIDs
             canonicalByID = [:]
             pendingForgeIDs = []
+            checkedElsewhereIDs = []
         }
         receiptsLoaded = false
         receiptSyncMessage = nil
@@ -531,6 +537,7 @@ final class PhoneOutcomeInbox: ObservableObject {
                 return
             }
             do {
+                let held = heldAsNew()
                 let page = try await client.unseenOutcomes(limit: 20)
                 guard isCurrent(identity), activeRefresh?.token == request else { return }
                 let evaluatesLaunch = launchEvaluationRequested
@@ -543,6 +550,11 @@ final class PhoneOutcomeInbox: ObservableObject {
                 errorMessage = nil
                 if evaluatesLaunch { evaluateLaunch() }
                 if unseenCount == 0 { launchBacklog = false }
+                // With more to come, a missing result proves nothing.
+                if !page.hasMore {
+                    await settleSeenElsewhere(held.subtracting(page.items.map(\.id)), client: client,
+                                              identity: identity, request: request)
+                }
             } catch {
                 guard isCurrent(identity), activeRefresh?.token == request else { return }
                 errorMessage = Self.message(for: error)
@@ -625,7 +637,12 @@ final class PhoneOutcomeInbox: ObservableObject {
             pendingForgeIDs.insert(outcome.id)
         }
         envelopeStore.discard(eventID: outcome.id)
-        if outcome.seenAt != nil { renderedEventIDs.insert(outcome.id) }
+        // Seen, and not by this device: nothing here may celebrate it again. When
+        // this device showed it, the id is here already and its forge plays on.
+        if outcome.seenAt != nil, renderedEventIDs.insert(outcome.id).inserted {
+            pendingForgeIDs.remove(outcome.id)
+            queuedBanners.removeAll { $0.id == outcome.id }
+        }
         if let index = queuedBanners.firstIndex(where: { $0.id == outcome.id }) {
             if case .connectionRequired = queuedBanners[index] {
                 queuedBanners[index] = .init(item: outcome)
@@ -901,7 +918,7 @@ final class PhoneOutcomeInbox: ObservableObject {
 
     func didRenderCanonical(_ rendered: PhoneRenderedOutcome) async {
         let outcome = rendered.item
-        guard isCurrent(rendered.identity), outcome.seenAt == nil,
+        guard isOnScreen(), isCurrent(rendered.identity), outcome.seenAt == nil,
               canonicalByID[outcome.id] == outcome,
               (banner?.item == outcome || presentedDetail?.item == outcome),
               !renderedEventIDs.contains(outcome.id) else { return }
@@ -921,6 +938,40 @@ final class PhoneOutcomeInbox: ObservableObject {
         guard persistReceipts() else { return }
         let succeeded = await sendReceipt(outcome.id, identity: rendered.identity)
         if succeeded, isCurrent(rendered.identity), hasMore { await refresh() }
+    }
+
+    /// Coming back to a banner or a page that was made in the background.
+    func acknowledgeShown() async {
+        guard let item = presentedDetail?.item ?? banner?.item else { return }
+        await didRenderCanonical(.init(item: item, identity: presentationIdentity))
+    }
+
+    /// Results this device holds as new. The list names only what nobody has
+    /// seen, so one that has left it was opened on another device, or deleted.
+    private func heldAsNew(now: Date = Date()) -> Set<String> {
+        let held = Array(canonicalByID.values) + notificationHistory.entries
+        return Set(held.filter {
+            $0.seenAt == nil && now.timeIntervalSince($0.finalizedAt) < Self.elsewhereWindow
+        }.map(\.id)).subtracting(pendingReceiptIDs).subtracting(checkedElsewhereIDs)
+    }
+
+    private func settleSeenElsewhere(_ ids: Set<String>, client: any PhoneWorkoutOutcomeAPI,
+                                     identity: PhoneOutcomePresentationIdentity, request: Int) async {
+        for id in ids.sorted().prefix(20) {
+            let item: ProgressionInboxItem
+            do { item = try await client.inboxItem(eventID: id) }
+            catch WorkoutOutcomeClientError.notFound { checkedElsewhereIDs.insert(id); continue }
+            catch { continue } // Offline: the next refresh asks again.
+            guard isCurrent(identity), activeRefresh?.token == request else { return }
+            checkedElsewhereIDs.insert(id)
+            guard item.seenAt != nil else { continue } // Deleted, not opened: leave it.
+            accept(item, automaticallyPresent: false)
+            if presentedDetail?.id != id { pendingForgeIDs.remove(id) }
+            var next = notificationHistory
+            if next.entries.contains(where: { $0.id == id }), next.readIDs.insert(id).inserted {
+                saveNotificationHistory(next)
+            }
+        }
     }
 
     private func loadReceipts() -> Bool {
@@ -994,6 +1045,7 @@ final class PhoneOutcomeInbox: ObservableObject {
                 // Keep the current presentation stable, but reopening the
                 // cached receipt must know it has already been acknowledged.
                 canonicalByID[eventID] = seen
+                retainNotification(seen)
             }
             let remaining = pendingReceiptIDs.subtracting([eventID])
             try receiptPersistence.save(remaining, scope: activeIdentity.readScope)
