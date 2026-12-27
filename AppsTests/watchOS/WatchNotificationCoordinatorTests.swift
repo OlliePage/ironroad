@@ -1252,6 +1252,34 @@ struct WatchNotificationCoordinatorTests {
         #expect(await current.outcomeRequestCount() == 1)
     }
 
+    @Test("When the player signs out on the iPhone, the Watch clears its notices and stops asking for more")
+    func followsSignOut() async throws {
+        let suite = "watch-sign-out-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
+                                          loadsStoredValues: false, bundledCredentials: { _ in nil })
+        let center = WatchNotificationCenterFake(state: .authorized), application = WatchRemoteApplicationFake()
+        let api = WatchOutcomeAPIFake()
+        let coordinator = makeCoordinator(center: center, application: application, api: api)
+        coordinator.configure(settings: settings, clientFactory: { _, _, _ in api }, retryImmediately: false)
+        #expect(!settings.isSignedOut)
+        #expect(applyWatchPhoneFixture(settings, serverURLString: "https://watch-fixture.invalid", readKey: "fixture-read",
+                                       notificationWriteKey: "fixture-notification"))
+        #expect(!settings.isSignedOut)
+        await coordinator.refreshAuthorizationAndRegistration()
+        #expect(application.registrationCount == 1 && center.removalCount == 0)
+
+        #expect(applyWatchPhoneFixture(settings, serverURLString: "", readKey: "", notificationWriteKey: ""))
+        #expect(settings.isSignedOut)
+        #expect(settings.configuration == nil)
+        #expect(application.unregistrationCount == 1)
+        #expect(center.removalCount == 1)
+        await coordinator.refreshAuthorizationAndRegistration()
+        await coordinator.retryRegistration()
+        #expect(application.registrationCount == 1)
+    }
+
     private func makeCoordinator(
         center: WatchNotificationCenterFake,
         application: WatchRemoteApplicationFake,
@@ -1561,6 +1589,8 @@ final class WatchNotificationCenterFake: WatchNotificationCenterClient {
         state = stateAfterRequest
         return state.permitsDelivery
     }
+    private(set) var removalCount = 0
+    func removeDelivered() { removalCount += 1 }
 }
 
 @MainActor
@@ -1568,6 +1598,8 @@ final class WatchRemoteApplicationFake: WatchRemoteNotificationApplication {
     var isInBackground = false
     private(set) var registrationCount = 0
     func registerForRemoteNotifications() { registrationCount += 1 }
+    private(set) var unregistrationCount = 0
+    func unregisterForRemoteNotifications() { unregistrationCount += 1 }
 }
 
 @MainActor

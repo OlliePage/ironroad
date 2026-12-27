@@ -381,6 +381,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
         /// address and three keys. Separate from the active profile above:
         /// this is a convenience cache the connection itself never reads.
         static let serverWorldsKeychainAccount = "ironroad.serverWorlds.v1"
+        /// Who last signed in with Apple on each server, by their tag. While
+        /// there is one, the keys inside the build stay out of the way.
+        static let signedInPlayersKeychainAccount = "ironroad.signedInPlayers.v1"
+        static let owedSignOutsKeychainAccount = "ironroad.signOutsOwed.v1"
         static let phoneConnectionProfileMigrationComplete =
             "ironroad.phoneConnectionProfile.v3.migrated"
         static let watchConnectionProfileMigrationComplete =
@@ -449,6 +453,13 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 self.accountTag = accountTag
                 self.appleUserID = appleUserID
             }
+
+            /// Connected to nothing, because the player signed out. It is saved
+            /// rather than deleted: the generation in it has to go on rising
+            /// for the Watch, and a missing profile reads as a fault.
+            var isSignedOut: Bool {
+                serverURL.isEmpty && readKey.isEmpty && appWriteKey.isEmpty && notificationWriteKey.isEmpty
+            }
         }
     #else
         private struct LegacyWatchConnectionProfile: Codable, Equatable {
@@ -497,6 +508,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
     /// draft: it only ever changes together with a saved key.
     @Published private(set) var accountTag: String?
     private(set) var appleUserID: String?
+    /// The server has refused this player's keys since the app was started.
+    private(set) var signInHasEnded = false
     /// Changes only when a complete configuration is explicitly saved or is
     /// received by the watch, so views do not fetch for every typed character.
     @Published private(set) var configurationVersion = 0
@@ -544,14 +557,22 @@ final class ConnectionSettings: NSObject, ObservableObject {
     /// device's real remembered worlds: a UI test would otherwise pre-fill
     /// from whatever an earlier run happened to leave in the Keychain.
     private let remembersWorldsDurably: Bool
-    /// Where remembered worlds live when they are not durable. Only the
-    /// preview/smoke profile uses it, and it dies with the instance.
-    private var transientRememberedWorlds: [String: ServerWorldCredentials] = [:]
+    /// Where remembered worlds and sign-ins live when they are not durable. Only
+    /// the preview/smoke profile uses it, and it dies with the instance.
+    private var transientItems: [String: Data] = [:]
+    private let keychainItems: KeychainItems?
     /// The keys that shipped inside this build, if any. Injected rather than
     /// read statically so a test can supply its own, and so the preview
     /// profile can be handed none: a UI test must see an unconfigured phone
     /// whether or not the machine that built it had a Secrets/worlds.json.
     private let bundledCredentials: @Sendable (ServerWorld) -> ServerWorldCredentials?
+
+    /// The Keychain for everything but the connection itself, so that a test
+    /// can relaunch the app without this device's own.
+    struct KeychainItems {
+        let load: (_ account: String) -> Data?
+        let store: (_ data: Data, _ account: String) -> OSStatus
+    }
 
     override convenience init() {
         self.init(defaults: .standard, activatesConnectivity: true, loadsStoredValues: true)
@@ -567,6 +588,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         watchProfileWriter: ((Data) -> OSStatus)? = nil,
         phoneProfileLoader: (() -> KeychainDataLoadResult)? = nil,
         phoneProfileWriter: ((Data) -> OSStatus)? = nil,
+        keychainItems: KeychainItems? = nil,
         phoneSyncRetryDelay: @escaping @Sendable () async throws -> Void = {
             try await Task.sleep(for: .seconds(3))
         }
@@ -578,6 +600,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         #endif
         self.watchProfileLoader = loadWatchProfile
         self.phoneProfileWriter = phoneProfileWriter
+        self.keychainItems = keychainItems
         self.phoneSyncRetryDelay = phoneSyncRetryDelay
         let legacyServerURLString = loadsStoredValues
             ? defaults.string(forKey: Keys.serverURL) ?? ""
@@ -949,6 +972,12 @@ final class ConnectionSettings: NSObject, ObservableObject {
             _ = changeWatchConnection { $0.resumeAutomaticPhoneUpdates() }
         #endif
 
+        // On no queue: naming one makes the request that was refused wait for it.
+        NotificationCenter.default.addObserver(forName: .serverRefusedKey, object: nil, queue: nil) { [weak self] note in
+            guard let key = note.object as? String else { return }
+            Task { @MainActor in self?.serverRefused(key: key) }
+        }
+
         guard activatesConnectivity, WCSession.isSupported() else { return }
         let session = WCSession.default
         connectivitySession = session
@@ -1151,7 +1180,33 @@ final class ConnectionSettings: NSObject, ObservableObject {
     /// False when an older build has saved a player's own keys without their
     /// tag. Nothing is read or sent until they sign in again, because there is
     /// no name to keep their files under.
-    private var namesItsPlayer: Bool { AccountTag.isComplete(readKey: readKey, tag: accountTag) }
+    private var namesItsPlayer: Bool { AccountTag.isComplete(readKey: readKey, tag: accountTag) && !signInHasEnded }
+
+    /// Holds one player's own keys, which are never shown. The server may have
+    /// ended the sign-in since: then there is no `configuration`.
+    var isSignedIn: Bool { AccountTag.isPersonal(persistedReadKey) }
+
+    /// Connected to nothing on purpose, unlike a device that has never been set
+    /// up. The Watch hears it from the iPhone.
+    var isSignedOut: Bool {
+        guard hasPersistedConnectionProfile, persistedReadKey.isEmpty else { return false }
+        #if os(watchOS)
+            return (watchConnectionOwnership?.profile.iPhoneConfiguration?.connectivityGeneration ?? 0) > 0
+        #else
+            return persistedConnectivityGeneration > 0
+        #endif
+    }
+
+    /// The server no longer knows this device's own keys: they were ended
+    /// there, or the player signed in on another iPhone. Nothing is deleted.
+    /// Every request stops until they sign in again or the app is next
+    /// started, in case the server was at fault.
+    private func serverRefused(key: String) {
+        guard !signInHasEnded, AccountTag.isPersonal(key),
+              [persistedReadKey, persistedAppWriteKey, persistedNotificationWriteKey].contains(key) else { return }
+        signInHasEnded = true
+        configurationVersion &+= 1
+    }
 
     /// A complete configuration. Production reads are HTTPS-only because the
     /// access key grants access to personal training history.
@@ -1414,6 +1469,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         persistedAppWriteKey = writeKey
         persistedNotificationWriteKey = notificationKey
         persistenceErrorMessage = nil
+        signInHasEnded = false
         if didChange {
             configurationVersion &+= 1
         }
@@ -1650,7 +1706,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 }
                 recoveryEnergySnapshot = ownership.snapshot
             }
-            if activeChanged { configurationVersion &+= 1 }
+            if activeChanged {
+                signInHasEnded = false
+                configurationVersion &+= 1
+            }
             return true
         }
     #endif
@@ -1768,7 +1827,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
         }
 
         private static func isValid(_ profile: PhoneConnectionProfile) -> Bool {
-            profile.schemaVersion == PhoneConnectionProfile.currentSchemaVersion
+            if profile.isSignedOut {
+                return profile.schemaVersion == PhoneConnectionProfile.currentSchemaVersion && profile.connectivityGeneration >= 0
+            }
+            return profile.schemaVersion == PhoneConnectionProfile.currentSchemaVersion
                 && profile.connectivityGeneration >= 0
                 && profile.serverURL
                     == profile.serverURL.trimmingCharacters(
@@ -2143,13 +2205,24 @@ extension ConnectionSettings {
     /// Everything remembered, keyed by world id. Empty until something is
     /// saved, and empty rather than throwing if the Keychain refuses.
     public func rememberedWorlds() -> [String: ServerWorldCredentials] {
-        guard remembersWorldsDurably else { return transientRememberedWorlds }
-        guard let data = Self.loadData(account: Keys.serverWorldsKeychainAccount),
-              let decoded = try? JSONDecoder().decode(
-                  [String: ServerWorldCredentials].self, from: data
-              )
-        else { return [:] }
-        return decoded
+        load([String: ServerWorldCredentials].self, account: Keys.serverWorldsKeychainAccount) ?? [:]
+    }
+
+    private func load<Value: Decodable>(_ type: Value.Type, account: String) -> Value? {
+        let data = if let keychainItems { keychainItems.load(account) }
+            else if remembersWorldsDurably { Self.loadData(account: account) }
+            else { transientItems[account] }
+        return data.flatMap { try? JSONDecoder().decode(type, from: $0) }
+    }
+
+    private func store(_ value: some Encodable, account: String) -> Bool {
+        guard let data = try? JSONEncoder().encode(value) else { return false }
+        if let keychainItems { return keychainItems.store(data, account) == errSecSuccess }
+        guard remembersWorldsDurably else {
+            transientItems[account] = data
+            return true
+        }
+        return Self.storeData(data, account: account) == errSecSuccess
     }
 
     /// What was last saved for one world, if anything. Falls back to the ids
@@ -2177,22 +2250,24 @@ extension ConnectionSettings {
         return write(all)
     }
 
-    /// Forget one world. Used when a world's credentials are known to be
-    /// stale, and by the tests.
+    /// Forget one world, under the ids it used to have too. Used when a world's
+    /// credentials are known to be stale, and by the tests.
     @discardableResult
     public func forget(world: ServerWorld) -> Bool {
-        var all = rememberedWorlds()
-        guard all.removeValue(forKey: world.id) != nil else { return true }
-        return write(all)
+        let all = rememberedWorlds()
+        let kept = all.filter { !([world.id] + world.legacyStorageIDs).contains($0.key) }
+        return kept.count == all.count || write(kept)
     }
 
     private func write(_ all: [String: ServerWorldCredentials]) -> Bool {
-        guard remembersWorldsDurably else {
-            transientRememberedWorlds = all
-            return true
-        }
-        guard let data = try? JSONEncoder().encode(all) else { return false }
-        return Self.storeData(data, account: Keys.serverWorldsKeychainAccount) == errSecSuccess
+        store(all, account: Keys.serverWorldsKeychainAccount)
+    }
+
+    /// The keys inside this build, until somebody signs in to that world. From
+    /// then on they would open it to whoever holds the phone.
+    private func usableBundledCredentials(_ world: ServerWorld) -> ServerWorldCredentials? {
+        guard let bundled = bundledCredentials(world), lastSignedInTag(world) == nil else { return nil }
+        return bundled
     }
 
     /// What the fields should show when a world is chosen, in order of how
@@ -2204,7 +2279,7 @@ extension ConnectionSettings {
     /// still behaves exactly as it used to.
     public func fields(for world: ServerWorld) -> ServerWorldCredentials {
         if let remembered = remembered(world: world) { return remembered }
-        if let bundled = bundledCredentials(world) { return bundled }
+        if let bundled = usableBundledCredentials(world) { return bundled }
         return ServerWorldCredentials(
             urlString: world.defaultURLString,
             readKey: "",
@@ -2216,21 +2291,21 @@ extension ConnectionSettings {
     /// Matches the same credential provider that fills a selected world's
     /// fields, including isolated preview profiles that carry no real keys.
     var availableBundledWorlds: [ServerWorld] {
-        ServerWorld.all.filter { bundledCredentials($0) != nil }
+        ServerWorld.all.filter { usableBundledCredentials($0) != nil }
     }
 
     /// Connects a phone that has never been configured to the real server,
     /// using the keys inside this build. Answers whether it did.
     ///
     /// Deliberately narrow. It refuses if anything at all is already
-    /// configured, so it can never replace credentials someone chose, and it
-    /// is a no-op on a build that carries no stored keys.
+    /// configured, so it can never replace credentials someone chose, or if the
+    /// player signed out, and it is a no-op on a build that carries no stored keys.
     @discardableResult
     public func connectToDefaultWorldIfUnconfigured() -> Bool {
-        guard configuration == nil,
+        guard configuration == nil, !isSignedOut,
               serverURLString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               readKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              let bundled = bundledCredentials(.production)
+              let bundled = usableBundledCredentials(.production)
         else { return false }
 
         return save(
@@ -2259,3 +2334,122 @@ extension ConnectionSettings {
         return completed
     }
 }
+
+// MARK: Signing in with Apple
+
+#if os(iOS)
+extension ConnectionSettings {
+    /// The tag of the last player to sign in to a world, kept after they sign
+    /// out so that the same person is known when they come back.
+    func lastSignedInTag(_ world: ServerWorld) -> String? {
+        load([String: String].self, account: Keys.signedInPlayersKeychainAccount)?[world.id]
+    }
+
+    /// Nobody's connection would be lost by signing in.
+    var isUnconnected: Bool { persistedReadKey.isEmpty }
+
+    /// Whether these keys belong to whoever this phone is connected as now, so
+    /// that a sign-in only replaces their keys and never their game.
+    func isSamePlayer(_ keys: SignInKeys, in world: ServerWorld) -> Bool {
+        savedAccountScope == RecoveryEnergyScopeIdentity.make(
+            baseURL: URL(string: world.defaultURLString), readKey: keys.readKey, accountTag: keys.accountTag)
+    }
+
+    /// Connects this phone as a player the server has let in, and forgets every
+    /// shared key it held for that server.
+    func signIn(_ keys: SignInKeys, appleUserID: String, to world: ServerWorld) -> Bool {
+        // The server ends a player's old sign-in itself, but not somebody else's.
+        let replaced = isSignedIn && ServerWorld.world(matching: persistedServerURLString) == world && !isSamePlayer(keys, in: world)
+            ? OwedSignOut(address: world.defaultURLString, appWriteKey: persistedAppWriteKey, reason: .player) : nil
+        // Trying another server must leave the way back to this one.
+        if let left = ServerWorld.world(matching: persistedServerURLString), left != world, !isUnconnected, remembered(world: left) == nil {
+            remember(ServerWorldCredentials(urlString: persistedServerURLString, readKey: persistedReadKey,
+                appWriteKey: persistedAppWriteKey, notificationWriteKey: persistedNotificationWriteKey,
+                accountTag: accountTag, appleUserID: self.appleUserID), for: left)
+        }
+        guard save(serverURLString: world.defaultURLString, readKey: keys.readKey, appWriteKey: keys.appWriteKey,
+                   notificationWriteKey: keys.notificationWriteKey, accountTag: keys.accountTag, appleUserID: appleUserID)
+        else { return false }
+        if let replaced { owe(replaced) }
+        var players = load([String: String].self, account: Keys.signedInPlayersKeychainAccount) ?? [:]
+        players[world.id] = keys.accountTag
+        _ = store(players, account: Keys.signedInPlayersKeychainAccount)
+        var worlds = rememberedWorlds()
+        for old in world.legacyStorageIDs { worlds[old] = nil }
+        worlds[world.id] = ServerWorldCredentials(urlString: world.defaultURLString, readKey: keys.readKey,
+            appWriteKey: keys.appWriteKey, notificationWriteKey: keys.notificationWriteKey,
+            accountTag: keys.accountTag, appleUserID: appleUserID)
+        _ = write(worlds)
+        return true
+    }
+
+    /// Leaves this phone connected to nothing, and notes what the server still
+    /// has to be told. The player's files stay, under their own name, for when
+    /// they come back. The Watch and the widget follow the empty connection.
+    func signOut(because reason: OwedSignOut.Reason) -> Bool {
+        guard isSignedIn, persistedConnectivityGeneration < Int64.max else { return false }
+        let world = ServerWorld.world(matching: persistedServerURLString)
+        // First, because after this the phone no longer has the key.
+        let owed = OwedSignOut(address: world?.defaultURLString ?? persistedServerURLString,
+                               appWriteKey: persistedAppWriteKey, reason: reason)
+        guard owe(owed) else {
+            persistenceErrorMessage = "Your sign-out couldn't be saved. Try again."
+            return false
+        }
+        let generation = persistedConnectivityGeneration + 1
+        let energy = RecoveryEnergyDeviceSnapshot.initial()
+        guard let profile = try? JSONEncoder().encode(PhoneConnectionProfile(serverURL: "", readKey: "", appWriteKey: "",
+                  notificationWriteKey: "", connectivityGeneration: generation)),
+              let scopedEnergy = try? JSONEncoder().encode(ScopedRecoveryEnergySnapshot(
+                  connectivityGeneration: generation, snapshot: energy)) else { return false }
+        let status = phoneProfileWriter?(profile)
+            ?? Self.storeData(profile, account: Keys.phoneConnectionProfileKeychainAccount)
+        guard status == errSecSuccess else {
+            settle(owed)
+            persistenceErrorMessage = Self.keychainErrorMessage(for: status)
+            return false
+        }
+        if let world { forget(world: world) }
+
+        hasPersistedConnectionProfile = true
+        persistedConnectivityGeneration = generation
+        persistedServerURLString = ""
+        persistedReadKey = ""
+        persistedAppWriteKey = ""
+        persistedNotificationWriteKey = ""
+        recoveryEnergySnapshot = energy
+        serverURLString = ""
+        publish(readKey: "", accountTag: nil)
+        appleUserID = nil
+        appWriteKey = ""
+        notificationWriteKey = ""
+        signInHasEnded = false
+        defaults.set("", forKey: Keys.serverURL)
+        defaults.set(generation, forKey: Keys.connectivityGeneration)
+        defaults.set(scopedEnergy, forKey: Keys.recoveryEnergySnapshot)
+        persistenceErrorMessage = nil
+        configurationVersion &+= 1
+        sendConfigurationToWatch()
+        return true
+    }
+
+    /// Sign-outs the server has not answered yet, oldest first.
+    var owedSignOuts: [OwedSignOut] {
+        load([OwedSignOut].self, account: Keys.owedSignOutsKeychainAccount) ?? []
+    }
+
+    @discardableResult
+    func owe(_ signOut: OwedSignOut) -> Bool {
+        store(owedSignOuts + [signOut], account: Keys.owedSignOutsKeychainAccount)
+    }
+
+    func settle(_ signOut: OwedSignOut) {
+        _ = store(owedSignOuts.filter { $0 != signOut }, account: Keys.owedSignOutsKeychainAccount)
+    }
+}
+#else
+extension ConnectionSettings {
+    /// Only an iPhone signs in.
+    private func lastSignedInTag(_ world: ServerWorld) -> String? { nil }
+}
+#endif

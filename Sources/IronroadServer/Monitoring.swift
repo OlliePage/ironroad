@@ -517,6 +517,33 @@ public enum MonitoringEvaluator {
         )
     }
 
+    /// One report for everybody: the owner's, with any signal that is worse for
+    /// another player put in its place, saying whose it is.
+    ///
+    /// Only the owner's Hevy is read, so nobody else has a silence or a check of
+    /// it to be late (`pl-hevy-per-user`). What a player's own iPhone has not
+    /// sent stops at a warning: it may be switched off, and a report that is
+    /// critical looks like a server that has stopped.
+    static func worst(owner: MonitoringReportPayload, others: [(UserID, MonitoringReportPayload)]) -> MonitoringReportPayload {
+        var signals = owner.signals
+        for (player, report) in others {
+            for theirs in report.signals {
+                let status: MonitoringSignalStatus
+                switch theirs.id {
+                case .failedIngests, .staleInFlight, .overdueEnergy, .unscoredWorkouts: status = theirs.status
+                case .energySnapshotStale, .energyProvisionalScores: status = min(theirs.status, .warn)
+                case .webhookSilence, .reconciliationStale, .deadLetterPushes, .filesystemUse, .archiveCount: continue
+                }
+                guard let index = signals.firstIndex(where: { $0.id == theirs.id }), status > signals[index].status else { continue }
+                signals[index] = MonitoringSignalPayload(
+                    id: theirs.id, status: status, value: theirs.value, unit: theirs.unit,
+                    warnAt: theirs.warnAt, criticalAt: theirs.criticalAt,
+                    note: ["For player \(player.rawValue).", theirs.note].compactMap { $0 }.joined(separator: " "))
+            }
+        }
+        return MonitoringReportPayload(status: signals.map(\.status).max() ?? .ok, checkedAt: owner.checkedAt, signals: signals)
+    }
+
     /// Decision 2's store-error path: every signal reports `critical` with
     /// the error's kind in `note`, so a store fault is visible rather than
     /// guessed at as `ok`. Never a crash, never a bare `500` — the route
@@ -807,6 +834,7 @@ public actor MonitoringWarnLogGate {
 public struct MonitoringReportBuilder: Sendable {
     let thresholds: MonitoringThresholds
     private let store: any MonitoringStore
+    private let players: (@Sendable () async throws -> [UserID])?
     private let reconciliationConfigured: Bool
     private let warnLogGate = MonitoringWarnLogGate()
     private let logger: Logger
@@ -816,28 +844,33 @@ public struct MonitoringReportBuilder: Sendable {
     /// own store/closure/interval condition, passed in rather than re-derived,
     /// so the two can never drift (fixer pass M3). `true` by default: a test
     /// with a hand-built `MonitoringMeasurements` trusts the store's own
-    /// `reconciliationIntervalSeconds`.
+    /// `reconciliationIntervalSeconds`. `players` lists the open accounts;
+    /// without it the report is about one player.
     public init(
         store: any MonitoringStore,
+        players: (@Sendable () async throws -> [UserID])? = nil,
         thresholds: MonitoringThresholds = .default,
         reconciliationConfigured: Bool = true,
         logger: Logger = Logger(label: "ironroad.monitoring")
     ) {
         self.store = store
+        self.players = players
         self.thresholds = thresholds
         self.reconciliationConfigured = reconciliationConfigured
         self.logger = logger
     }
 
     /// Never throws. `user` is resolved in here, so an account that cannot be
-    /// resolved is a critical report exactly as a store fault is.
+    /// resolved is a critical report exactly as a store fault is. Every other
+    /// open account is measured too, and the worst of each signal is reported.
     public func report(
         at now: Date,
         for user: @autoclosure () throws -> UserID
     ) async -> MonitoringReportPayload {
         let report: MonitoringReportPayload
         do {
-            var measurements = try await store.measure(at: now, for: user())
+            let user = try user()
+            var measurements = try await store.measure(at: now, for: user)
             // The store bakes its own `reconciliationIntervalSeconds` in at
             // construction time, before this composition has decided whether
             // the service it describes was ever actually built (fixer pass
@@ -847,9 +880,13 @@ public struct MonitoringReportBuilder: Sendable {
             if !reconciliationConfigured {
                 measurements.reconciliationIntervalSeconds = nil
             }
-            report = MonitoringEvaluator.evaluate(
-                measurements: measurements, thresholds: thresholds, now: now
-            )
+            var others: [(UserID, MonitoringReportPayload)] = []
+            for player in try await players?() ?? [] where player != user {
+                others.append((player, MonitoringEvaluator.evaluate(
+                    measurements: try await store.measure(at: now, for: player), thresholds: thresholds, now: now)))
+            }
+            report = MonitoringEvaluator.worst(owner: MonitoringEvaluator.evaluate(
+                measurements: measurements, thresholds: thresholds, now: now), others: others)
         } catch {
             // A store fault must not crash the route or answer a bare 500
             // (Decision 2): report it as a critical signal instead, with the

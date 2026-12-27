@@ -156,7 +156,7 @@ struct EquipmentDiscoveryClient: Sendable {
         self.baseURL = baseURL
         self.readKey = readKey
         self.appWriteKey = appWriteKey
-        self.transport = transport ?? { try await session.data(for: $0) }
+        self.transport = transport ?? { try await session.serverData(for: $0) }
     }
 
     func list(unseen: Bool = false, limit: Int = 100, workoutID: String? = nil) async throws -> EquipmentDiscoveryPage {

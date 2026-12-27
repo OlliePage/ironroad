@@ -54,5 +54,6 @@ private final class WatchCelebrationNoAPNsApplication: WatchRemoteNotificationAp
     let isInBackground = false
     // Keep the actual permission flow without asking Apple for a device token.
     func registerForRemoteNotifications() {}
+    func unregisterForRemoteNotifications() {}
 }
 #endif

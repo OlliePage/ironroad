@@ -249,6 +249,7 @@ let package = Package(
                 "IronroadQA",
                 "IronroadServer",
                 "IronroadPersistence",
+                "IronroadAppOrchestration",
                 "HevyKit",
                 .product(name: "HummingbirdTesting", package: "hummingbird"),
                 .product(name: "GRDB", package: "GRDB.swift")

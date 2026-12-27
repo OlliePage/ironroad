@@ -6,6 +6,7 @@ import SwiftUI
 /// text.
 struct PhoneConnectPrompt: View {
     @Environment(\.openConnection) private var openConnection
+    @Environment(\.signInHasEnded) private var signInHasEnded
 
     var body: some View {
         VStack(spacing: 12) {
@@ -14,6 +15,12 @@ struct PhoneConnectPrompt: View {
             Text(ConnectionCopy.promptTitle)
                 .font(IronroadStyle.gameFont(size: 18))
                 .foregroundStyle(IronroadStyle.cream)
+            // The one case the player did not bring about themselves.
+            if signInHasEnded {
+                Text(ConnectionCopy.signInEnded(on: DeviceWords.kind))
+                    .font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.cream)
+                    .multilineTextAlignment(.center)
+            }
             Button(ConnectionCopy.promptAction) { openConnection() }
                 .buttonStyle(CelebrationButtonStyle(kind: .primary))
                 .accessibilityIdentifier("phone.connect-prompt.action")
@@ -30,7 +37,17 @@ private struct OpenConnectionKey: EnvironmentKey {
     static let defaultValue: @MainActor @Sendable () -> Void = {}
 }
 
+private struct SignInHasEndedKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
+    /// The server has ended this player's sign-in (`ConnectionSettings`).
+    var signInHasEnded: Bool {
+        get { self[SignInHasEndedKey.self] }
+        set { self[SignInHasEndedKey.self] = newValue }
+    }
+
     /// Set by `PhoneRootScreen` to open Settings at Connection.
     var openConnection: @MainActor @Sendable () -> Void {
         get { self[OpenConnectionKey.self] }

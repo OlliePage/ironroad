@@ -207,9 +207,23 @@ struct Entrypoint {
         // can never diverge.
         let monitoringThresholds = MonitoringThresholds.default
 
+        // Whose record a repair command works on.
+        func repaired(_ id: String) async -> UserID {
+            do {
+                return try await SQLiteAccountStore(database: database).player(id)
+            } catch is SQLiteAccountStore.UnknownPlayer {
+                FileHandle.standardError.write(Data("No player has the id \(id); nothing was changed. account-list shows every player.\n".utf8))
+                exit(65)
+            } catch {
+                logger.error("Could not look the player up; nothing was changed: \(error)")
+                exit(74)
+            }
+        }
+
         // A named administrative operation never composes the server: no
         // interrupted-ingest recovery, outbound clients, APNs or listener.
-        if case let .rescore(version, operationID) = command {
+        if case let .rescore(version, operationID, userID) = command {
+            let user = await repaired(userID)
             let administration = SQLiteStoreSet(
                 database: database, user: user,
                 energyXPDeadlinePolicy: energyXPDeadlinePolicy,
@@ -241,7 +255,8 @@ struct Entrypoint {
 
         // Same administrative shape as `.rescore`: the store set's dated
         // body-mass resolver and the configured push gate, no server.
-        if case let .reattribute(operationID, dryRun) = command {
+        if case let .reattribute(operationID, dryRun, userID) = command {
+            let user = await repaired(userID)
             let administration = SQLiteStoreSet(
                 database: database, user: user,
                 energyXPDeadlinePolicy: energyXPDeadlinePolicy,
@@ -269,8 +284,11 @@ struct Entrypoint {
         }
 
         // Same administrative shape again. Every account is re-priced, each in
-        // its own transaction; the table goes to stdout for the operator.
-        if case let .energyReprice(operationID, dryRun) = command {
+        // its own transaction, unless the command names one; the table goes to
+        // stdout for the operator.
+        if case let .energyReprice(operationID, dryRun, userID) = command {
+            var only: UserID?
+            if let userID { only = await repaired(userID) }
             let administration = SQLiteStoreSet(
                 database: database, user: user,
                 energyXPDeadlinePolicy: energyXPDeadlinePolicy,
@@ -285,7 +303,7 @@ struct Entrypoint {
             )
             do {
                 let report = try await administration.workoutEnergyXP.repriceWithdrawnRulesV2(
-                    operationID: operationID, now: Date(), dryRun: dryRun)
+                    operationID: operationID, now: Date(), dryRun: dryRun, only: only)
                 print(report.table())
                 return
             } catch let refusal as RecoveryEnergyRepriceError {
@@ -317,7 +335,8 @@ struct Entrypoint {
             database: database,
             configured: { _, _, user in configuration.bodyMassKilograms(for: user) }
         )
-        if case let .activityCorrectionPreview(workoutID, exerciseIndex) = command {
+        if case let .activityCorrectionPreview(workoutID, exerciseIndex, userID) = command {
+            let user = await repaired(userID)
             let correction = SQLiteActivityCorrectionStore(
                 database: database,
                 bodyMassResolver: correctionBodyMassResolver,
@@ -332,7 +351,8 @@ struct Entrypoint {
                 exit(74)
             }
         }
-        if case let .activityCorrectionApply(workoutID, exerciseIndex, digest, operationID) = command {
+        if case let .activityCorrectionApply(workoutID, exerciseIndex, digest, operationID, userID) = command {
+            let user = await repaired(userID)
             let correction = SQLiteActivityCorrectionStore(
                 database: database,
                 bodyMassResolver: correctionBodyMassResolver,

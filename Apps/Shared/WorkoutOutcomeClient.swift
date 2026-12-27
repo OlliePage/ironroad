@@ -214,7 +214,7 @@ struct WorkoutOutcomeHTTPTransport: Sendable {
     }
 
     init(session: URLSession = .shared) {
-        sendRequest = { request in try await session.data(for: request) }
+        sendRequest = { request in try await session.serverData(for: request) }
     }
 
     func data(for request: URLRequest) async throws -> (Data, URLResponse) {

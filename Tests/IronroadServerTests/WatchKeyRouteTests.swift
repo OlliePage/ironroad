@@ -263,7 +263,8 @@ struct WatchKeyRouteTests {
         let home = try await Home()
         try await withServer(home) { server in
             let key = try await server.watchKey(Self.appWriteKey)
-            try home.database.writer.close()
+            // Not by closing the database: SQLite on Linux crashes when a closed one is read.
+            try await home.database.writer.write { try $0.execute(sql: "ALTER TABLE watch_key RENAME TO hidden") }
             for route in server.playerRoutes {
                 #expect(try await server.send(route, key).status == .serviceUnavailable, "\(route)")
             }

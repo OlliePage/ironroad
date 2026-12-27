@@ -1358,6 +1358,8 @@ read `/skills`, `/workouts`, `/equipment`, `/sync` and `/health/report` instead.
 Expected from the report: `health report 200`. A `warn` still answers `200`;
 `503` means at least one signal is `critical`. The second command lists every
 signal that is not `ok` or has a note, and section 9 says what each one means.
+Each signal is the worst any open account has, and a note that starts `For player`
+gives the id when that is not `owner`.
 Receipts from September and October 2026 show `503` for six workouts from
 before the Hevy connection. The report now leaves those out and says so in a
 note, so `503` is no longer the usual answer.

@@ -77,6 +77,45 @@ final class IronroadPadTests: XCTestCase {
         }
     }
 
+    /// Nothing here reaches Apple or a server (`PhoneSignInReview.swift`).
+    func testSigningInWithAppleOnAnIPadAndOut() {
+        func capture(_ name: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = name; shot.lifetime = .keepAlways; add(shot)
+        }
+        func press(_ identifier: String) {
+            let target = element(identifier)
+            // On the page's own side: the list on the left does not move.
+            let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.75))
+            let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.4))
+            for _ in 0..<6 where !(target.exists && target.isHittable) { low.press(forDuration: 0.05, thenDragTo: high) }
+            XCTAssertTrue(canBeTapped(target), identifier)
+            target.tap()
+        }
+        func openConnection() {
+            tab("settings").tap()
+            XCTAssertTrue(element("phone.settings.connection").waitForExistence(timeout: 10))
+            element("phone.settings.connection").tap()
+        }
+        launch()
+        XCTAssertTrue(tab("settings").waitForExistence(timeout: 20))
+        openConnection()
+        press("phone.settings.developer-disclosure")
+        press("phone.settings.sign-in")
+        XCTAssertTrue(element("phone.settings.sign-in.words").waitForExistence(timeout: 5))
+        capture("iPad, waiting to be let in")
+        press("phone.settings.sign-in")
+        XCTAssertTrue(element("phone.settings.sign-in").waitForNonExistence(timeout: 10))
+        openConnection()
+        XCTAssertTrue(element("phone.settings.signed-in").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("phone.settings.server-url").exists)
+        press("phone.settings.sign-out")
+        capture("iPad, asked before signing out")
+        press("phone.settings.sign-out.confirm")
+        XCTAssertTrue(element("phone.settings.signed-in").waitForNonExistence(timeout: 5))
+        XCTAssertEqual(element("phone.settings.connection.status").label, "Not connected yet.")
+    }
+
     func testEveryTabOpensItsPageAndTheMapClosesIt() {
         launch("--ironroad-demo-skills")
         XCTAssertTrue(element("pad.skills.screen").waitForExistence(timeout: 20))

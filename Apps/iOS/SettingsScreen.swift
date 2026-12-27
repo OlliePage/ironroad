@@ -251,12 +251,13 @@ struct SettingsScreen: View {
         let setupCodeFailed = form.setupCodeFailed
         PhoneSettingsPage(title: SettingsPage.connection.title, identifier: "phone.settings.connection.screen") {
                 Section {
-                    Text(ConnectionPageLayout.statusLine(
-                        connectedURLString: settings.configuration?.url.absoluteString))
+                    Text(form.status)
                         .font(IronroadStyle.font(.body))
                         .accessibilityIdentifier("phone.settings.connection.status")
                 }
                 .listRowBackground(IronroadStyle.inset)
+                if let world = form.endedWorld { signInSection(world) }
+                if settings.isSignedIn { PhoneSignedInSection(hasEnded: form.endedWorld != nil, signIn: form.signIn) }
                 Section {
                     HStack {
                         SetupCodeField(setupCode: $form.setupCode)
@@ -382,36 +383,38 @@ struct SettingsScreen: View {
                         // in link blue, so an empty field was indistinguishable
                         // from a filled one and Done refused a form that looked
                         // complete (2026-09-06).
-                        ServerAddressField(address: $form.serverURLString)
-                            .phoneKeyboardField("phone.settings.server-url")
+                        if !form.hidesFields {
+                            ServerAddressField(address: $form.serverURLString)
+                                .phoneKeyboardField("phone.settings.server-url")
 
-                        // Folded away, not removed. A setup code above fills
-                        // these in, and the only reasons to open this are
-                        // rotating one key on its own and reading an error about
-                        // a specific one.
-                        // An explicit button rather than a DisclosureGroup: the
-                        // group's header did not reliably toggle under UI test,
-                        // and a control whose only job is to show four fields
-                        // should not be the subtle part of the screen.
-                        let showsIndividualKeys = form.showsIndividualKeys
-                        Button {
-                            form.showsIndividualKeys.toggle()
-                        } label: {
-                            HStack {
-                                Text(SettingsCopy.accessDetails(isOpen: showsIndividualKeys))
-                                Spacer()
-                                Image(
-                                    systemName: showsIndividualKeys
-                                        ? "chevron.up" : "chevron.down"
-                                )
-                                .foregroundStyle(IronroadStyle.muted)
-                            }
+                            // Folded away, not removed. A setup code above fills
+                            // these in, and the only reasons to open this are
+                            // rotating one key on its own and reading an error about
+                            // a specific one.
+                            // An explicit button rather than a DisclosureGroup: the
+                            // group's header did not reliably toggle under UI test,
+                            // and a control whose only job is to show four fields
+                            // should not be the subtle part of the screen.
+                            let showsIndividualKeys = form.showsIndividualKeys
+                            Button {
+                                form.showsIndividualKeys.toggle()
+                            } label: {
+                                HStack {
+                                    Text(SettingsCopy.accessDetails(isOpen: showsIndividualKeys))
+                                    Spacer()
+                                    Image(
+                                        systemName: showsIndividualKeys
+                                            ? "chevron.up" : "chevron.down"
+                                    )
+                                    .foregroundStyle(IronroadStyle.muted)
+                                }
                         }
                         .accessibilityIdentifier("phone.settings.keys-disclosure")
 
                         if showsIndividualKeys {
                             AccessKeyFields(readKey: $form.readKey, appWriteKey: $form.appWriteKey,
                                             notificationWriteKey: $form.notificationWriteKey)
+                        }
                         }
                     }
                 } footer: {
@@ -421,6 +424,7 @@ struct SettingsScreen: View {
                 }
                 .listRowBackground(IronroadStyle.inset)
             if form.showsDeveloperSettings {
+                if let world = form.worldToSignInTo { signInSection(world) }
                 Section {
                     // Where Save was pressed. By the address, it went in out of
                     // sight while a key was being typed.
@@ -437,6 +441,10 @@ struct SettingsScreen: View {
                 }.listRowBackground(IronroadStyle.inset)
             }
         }
+    }
+
+    private func signInSection(_ world: ServerWorld) -> some View {
+        PhoneSignInSection(world: world, signIn: form.signIn) { finish(.connected(canWrite: true)) }
     }
 
     private var worldChoice: Binding<String> {

@@ -86,9 +86,10 @@ extension SQLiteRecoveryEnergyXPStore {
     /// each workout whose pre-workout Energy those prices fed. One write
     /// transaction per account; a dry run builds the same report and rolls it
     /// all back. Idempotent: a second run finds the revisions written and the
-    /// tiers already moved, and changes nothing.
-    public func repriceWithdrawnRulesV2(operationID: String, now: Date,
-                                        dryRun: Bool) async throws -> RecoveryEnergyRepriceReport {
+    /// tiers already moved, and changes nothing. Everybody who was charged a
+    /// withdrawn price has their turn, unless `player` names one.
+    public func repriceWithdrawnRulesV2(operationID: String, now: Date, dryRun: Bool,
+                                        only player: UserID? = nil) async throws -> RecoveryEnergyRepriceReport {
         guard ProjectionOperations.isValidOperationID(operationID) else { throw RecoveryEnergyRepriceError.invalidOperationID }
         try validate(occurredAt: now)
         // Re-pricing while v2 still prices new workouts would leave every
@@ -100,7 +101,7 @@ extension SQLiteRecoveryEnergyXPStore {
                 SELECT user_id FROM recovery_energy_workout_debit WHERE formula_version = 2
                 UNION SELECT user_id FROM recovery_energy_debit_revision ORDER BY 1
                 """)
-        }
+        }.filter { player == nil || $0 == player?.rawValue }
         var revisions = 0
         var workouts: [RecoveryEnergyRepriceReport.Workout] = []
         for rawUser in users {

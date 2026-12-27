@@ -569,7 +569,7 @@ hold up everyone. The copy to the test server should stay `owner` only.
 | `SQLiteMonitoringStore.swift:56` | The health report measures one player | Measure each and report the worst | 20 |
 | `SQLiteRecoveryEnergyXPStore.swift:374` | 100 rows that keep failing would hold up every other player's | Page past failures, as `SQLiteRecoveryEnergyCheck.swift:284` does | 19 |
 | `knownUsers()` in `SQLiteOperatorItemGrantStore.swift` | Finds players by scanning every table | Read `account` | 3 |
-| `rescore`, `reattribute`, `energy-reprice` and `activity-correction` | Always act on `owner` | Add `--user`, default `owner` | 20 |
+| `rescore`, `reattribute` and `activity-correction` | Always act on `owner` | Add `--user`, default `owner`. `energy-reprice` already re-prices everybody, and `--user` narrows it to one | 20 |
 | `scripts/update_push.py:36` | One player's devices in its settings | Leave; it is Ollie's own tool | – |
 
 **For every player on purpose, so leave alone:** the Energy sweeps
@@ -907,17 +907,17 @@ the three shared ones are deleted. Section 7 of the
 | 7 | Letting people in | The other commands, the guided script, `docs/operations/player-accounts.md` and the restore steps in the runbook. Built as `SQLiteAccountCommands` in `Sources/IronroadPersistence` | – | No |
 | 8 | Test server ready | The four things in section 11, and the two-player run. Built as `StandInApple` in `Sources/IronroadQA`, `AccountCommandRunner` in `Sources/IronroadPersistence`, which both programs call, and `TwoPlayersTests`. The test server still has to be deployed | – | No |
 | 9 | Stable file names | `accountTag` everywhere in section 7, unused until there are personal keys. Built as `AccountTag` beside `RecoveryEnergyScopeIdentity`, and `ConnectionSettings.accountScope`, which every store now asks; `PlayerFileNameScanTests` keeps it that way | – | Yes |
-| 10 | Apple set-up | Capability, entitlement, profile, build check; the Watch mark tested with the phone off | – | Yes |
-| 11 | Sign-in screen | Button and waiting state; hiding the keys and forgetting the shared ones. In Developer settings, and tried against the test server first. One real note read by hand. | – | Yes |
+| 10 | Apple set-up | Capability, entitlement, profile, build check; the Watch mark tested with the phone off. Ollie switched the capability on, on 27 December 2026. `scripts/prepare_testflight.py` refuses an iPhone build without the entitlement, and the privacy manifest declares the User ID. The Watch mark waits for a real Watch | – | Yes |
+| 11 | Sign-in screen | Button and waiting state; hiding the keys and forgetting the shared ones. In Developer settings, and tried against the test server first. One real note read by hand. Built as `SignInExchange` in `Apps/Shared/Orchestration` and `Apps/iOS/SignIn`, on the connection page of both the iPhone and the iPad. It signs in to the world chosen in the Developer settings picker. A test run (`PhoneSignInReview`) reaches neither Apple nor a server. The real note is still to be read | – | Yes |
 | 12 | Notifications follow the sign-in | Server: registrations go off when a sign-in starts or ends, with the new reason `signed_out`; newest token wins. A phone's registration also passes to the next player with its level-up deliveries removed, so the clean start in step 21 is no longer the only thing that makes it work. Built as `SQLiteDevicePushRegistrationStore.switchOffAll`, called by `SQLiteSignInStore.end` | – | No |
-| 13 | Signing out, app | The order in section 7, the sign-out that is owed, and registering again after a sign-in | – | Yes |
-| 14 | Being signed out | What the iPhone, Watch, widget and complication do with a refused key (section 7), and the check with Apple at launch (section 8) | – | Yes |
+| 13 | Signing out, app | The order in section 7, the sign-out that is owed, and registering again after a sign-in. Built as `ConnectionSettings.signOut` and `OwedSignOut`, settled whenever the app comes to the front, and `followSignIn` in both notification coordinators | – | Yes |
+| 14 | Being signed out | What the iPhone, Watch, widget and complication do with a refused key (section 7), and the check with Apple at launch (section 8). Built as `ConnectionSettings.signInHasEnded` and `URLSession.serverData`, which every request goes through. The phone does not remember across launches that a key was refused: it asks once more at the next one, so a server put back to an earlier copy mends itself. The check with Apple is `PhoneSignInUpkeep` | – | Yes |
 | 15 | Ollie moves over | See below | `IRONROAD_SIGN_IN=owner` | No |
 | 16 | The button moves | From Developer settings into Connection and the first run | – | Yes |
 | 17 | The shared keys retire | See below | `IRONROAD_SHARED_KEYS=false` | Yes |
 | 18 | Safe data for a second player | Weight, custom exercise names, forecast refresh, repeated Health samples. Built as `bodyMassKilograms(for:)` and `SQLiteBodyMassProvider`, `SQLiteLiftRecordsStore.readTemplates`, `XPForecastService.refreshLibrary` and `anotherPlayerSent`. Every lift is scored against the player's weight, so the planner estimates none for a player without one and says why. `GET /body-mass` answers them 404 `body_mass_not_given`; today's phone shows that as unavailable, so step 17 or `sh-onboarding` must ask for a weight | – | No |
 | 19 | Background work for everyone | The four loops and the Energy sweep. Built as `EveryPlayer`, which puts the owner first and serves them even if the accounts cannot be read, and in `SQLiteRecoveryEnergyXPStore.finalizeExpired` | – | No |
-| 20 | Reports and commands for everyone | The health report, and `--user` on the four commands | – | No |
+| 20 | Reports and commands for everyone | The health report, and `--user` on the four commands. Built as `MonitoringEvaluator.worst`, `SQLiteAccountStore.player` and `ServerCommandLine.oneUser`. The report skips another player's Hevy, which nobody reads yet, and what their iPhone has not sent is a warning at most | – | No |
 | 21 | A different person on the same iPhone | The clean start in section 7, on the iPhone and the Watch | – | Yes |
 | 22 | Delete my account: close it | Section 8, items 1 and 3 | Behind `IRONROAD_SIGN_IN` | No |
 | 23 | Delete my account: erase the rows | Section 8, item 4 | – | No |

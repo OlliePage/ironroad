@@ -381,6 +381,7 @@ struct IronroadApp: App {
             .environment(keyboard)
             .environmentObject(settings)
             .environment(\.watchGrantKeeper, watchGrantKeeper)
+            .modifier(PhoneSignInUpkeep(settings: settings, isOn: runsLiveRefreshes))
             .preferredColorScheme(.dark)
             #if DEBUG
             .task(id: settings.configurationVersion) {
