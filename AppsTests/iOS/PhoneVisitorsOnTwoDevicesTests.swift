@@ -288,8 +288,13 @@ struct PhoneVisitorsOnTwoDevicesTests {
         #expect(await store.setReturnDestination("quests", eventID: 1))
         #expect(ContinuousClock.now - began < .seconds(20))
         #expect(store.currentEvent?.id == 1)
-        // One that was behind it follows once the visit is open.
-        if alreadyAsked < 2 { #expect(await server.reads == 2) }
+        guard alreadyAsked == 2 else { #expect(await server.reads == 2); return }
+        // The read behind it follows, and the visit's first button does not wait for that one either.
+        while await server.reads < 3 { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(await store.setPresentationStage("casket", eventID: 1))
+        #expect(ContinuousClock.now - began < .seconds(20))
+        // It is asked again.
+        while await server.reads < 4 { try await Task.sleep(for: .milliseconds(5)) }
     }
 
     @Test func aNewDeviceShowsOnlyAFreshRewardAndTheVisitorWhoIsHere() async throws {
