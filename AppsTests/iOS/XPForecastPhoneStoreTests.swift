@@ -197,6 +197,9 @@ private actor PlanningServer {
     private var routines = ["push"], routinesRead = ["push"]
 
     func changeRoutines(to ids: [String]) { routines = ids }
+    /// Why the workout app cannot be read; the server keeps the list it has.
+    private var problem: XPForecastLibraryProblem?
+    func failToRefresh(_ problem: XPForecastLibraryProblem) { self.problem = problem }
 
     /// The routine or past session no plan is made of, and what the server answers.
     func refuse(_ id: String, with status: Int = 500) { refused[id] = status }
@@ -223,9 +226,9 @@ private actor PlanningServer {
                 holdsLibrary = false
                 await withCheckedContinuation { heldLibrary = $0 }
             }
-            if request.httpMethod == "POST" { routinesRead = routines }
+            if request.httpMethod == "POST", problem == nil { routinesRead = routines }
             return reply(200, try APIJSONCoding.encode(XPForecastRoutineLibraryPayload(
-                fetchedAt: fixedNow, problem: nil,
+                fetchedAt: fixedNow, problem: request.httpMethod == "POST" ? problem : nil,
                 folders: [.init(folderID: 1, title: "Push Pull Legs", routines: routinesRead.map { id in
                     .init(id: id, title: id == "push" ? "Push A" : id, revision: nil, exerciseCount: 5,
                           estimate: .init(xp: 300, coverage: .init(exerciseCount: 5, estimatedExerciseCount: 5, isComplete: true, notEstimated: []),
@@ -341,6 +344,31 @@ struct XPForecastPhoneStorePastSessionTests {
         await server.releaseLibrary()
         await slow.value
         #expect(subject.pickedEstimate(for: nextWednesday).weekXP == 0)
+    }
+
+    /// On iPad the days stay in reach while the routines are read again.
+    @Test("A refresh brings in what it read, or says why not, though another day was chosen before it was in", arguments: [false, true])
+    func overtakenRefresh(fails: Bool) async throws {
+        let server = PlanningServer(knowsPastSessions: true)
+        let subject = planningStore(server)
+        subject.configure(connection("player-a"))
+        await subject.loadLibrary(for: fixedNow, refresh: false)
+        await server.changeRoutines(to: ["push", "legs"])
+        if fails { await server.failToRefresh(.unavailable) }
+        await server.holdNextLibrary()
+        let slow = Task { await subject.loadLibrary(for: fixedNow, refresh: true) }
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while await server.heldLibrary == nil, ContinuousClock.now < deadline { await Task.yield() }
+        let nextWednesday = date("2026-10-14T12:00:00Z")
+        await subject.loadLibrary(for: nextWednesday, refresh: false)
+        #expect(subject.library?.folders.first?.routines.map(\.id) == ["push"])
+        await server.releaseLibrary()
+        await slow.value
+        #expect(subject.library?.folders.first?.routines.map(\.id) == (fails ? ["push"] : ["push", "legs"]))
+        #expect(subject.library?.problem == (fails ? .unavailable : nil))
+        #expect(subject.pickedEstimate(for: nextWednesday).weekXP == 0)
+        // A plan says whether its routine has changed since.
+        #expect(await server.planReads == 1)
     }
 
     /// Its row is gone, so nothing could untick it, and every Add would ask for it again.

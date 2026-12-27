@@ -99,6 +99,10 @@ final class XPForecastPhoneStore {
     private var libraryWeek: Date?
     /// Counts the picker's reads: only the last one asked for is kept.
     @ObservationIgnored private var libraryReads = 0
+    /// The day the last of them was for, and the last that had the server read
+    /// the workout app again.
+    @ObservationIgnored private var libraryDay: Date?
+    @ObservationIgnored private var lastRefresh = 0
     private(set) var libraryLoad: Load = .idle
     var pickedRoutineIDs: Set<String> = []
     /// Sessions done in the last 90 days that can be planned again; nil
@@ -500,6 +504,8 @@ final class XPForecastPhoneStore {
     func loadLibrary(for day: Date, refresh: Bool) async {
         guard let connection else { libraryLoad = .failed(Self.notConnected); return }
         libraryReads += 1
+        libraryDay = day
+        if refresh { lastRefresh = libraryReads }
         let stamp = (generation, libraryReads)
         let week = calendar.week(containing: day)
         if library == nil || refresh { libraryLoad = .loading }
@@ -508,7 +514,10 @@ final class XPForecastPhoneStore {
                 plannedAt: plannedInstant(for: day), weekStart: week.first?.start,
                 weekEnd: week.last.map { calendar.end(of: $0) }, timeZone: timeZone.identifier,
                 energy: energy, refresh: refresh)
-            guard stamp == (generation, libraryReads) else { return }
+            guard stamp == (generation, libraryReads) else {
+                if refresh, stamp == (generation, lastRefresh) { await takeIn(payload) }
+                return
+            }
             library = payload
             // The row to untick is gone with the routine.
             if payload.fetchedAt != nil { pickedRoutineIDs.formIntersection(payload.folders.flatMap(\.routines).map(\.id)) }
@@ -529,6 +538,20 @@ final class XPForecastPhoneStore {
             guard stamp == (generation, libraryReads) else { return }
             libraryLoad = .failed(Self.message(error))
         }
+    }
+
+    /// The routines are up to date on the server, but another day was chosen or
+    /// something planned while they were read. That read had the list from
+    /// before, so it is made once more, for the day it was for.
+    private func takeIn(_ refreshed: XPForecastRoutineLibraryPayload) async {
+        guard let libraryDay else { return }
+        let stamp = generation
+        await loadLibrary(for: libraryDay, refresh: false)
+        await refreshPlans()
+        // Only the refresh says that the workout app could not be read.
+        guard stamp == generation, let problem = refreshed.problem, let list = library else { return }
+        library = .init(fetchedAt: list.fetchedAt, problem: problem, folders: list.folders, weekXP: list.weekXP,
+                        weekKinetics: list.weekKinetics, weekKineticsRemainderXP: list.weekKineticsRemainderXP)
     }
 
     /// Past sessions are offered beside the routines. A server from before
