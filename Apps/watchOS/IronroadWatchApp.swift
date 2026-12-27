@@ -167,7 +167,7 @@ struct IronroadWatchApp: App {
                     case .tab(.wiki):
                         Text("The Wiki is available in Ironroad on iPhone.")
                             .navigationTitle("Ironroad")
-                    case .tab(.map), .tab(.bag):
+                    case .tab(.map), .tab(.bag), .tab(.train):
                         Text("Map movement and battles are available in Ironroad on iPhone.")
                             .navigationTitle("Ironroad")
                     case .workout(let id):

@@ -135,6 +135,7 @@ struct PhoneRootScreen: View {
         false
         #endif
     }
+    private var showsTrain: Bool { false }
     private var newestWorkoutEndDate: Date? { workoutHistory.workouts.map(\.endedAt).max() }
 
     init(
@@ -315,7 +316,8 @@ struct PhoneRootScreen: View {
             }
 
             GeometryReader { proxy in
-                let layout = ShellLayout.make(size: proxy.size, inFight: fight.isInFight, previous: shellLayout.style)
+                let layout = ShellLayout.make(size: proxy.size, inFight: fight.isInFight, previous: shellLayout.style,
+                                              showsTrain: showsTrain)
                 let well = layout.well
                 let pillarWidth = layout.style == .pad ? 0 : PhoneShellOverlayLayout.sideRailWidth
                 ZStack(alignment: .topLeading) {
@@ -416,7 +418,7 @@ struct PhoneRootScreen: View {
 
                     if let rail = layout.rail {
                         PhoneShellRail(
-                            groups: ShellDestination.railGroups(inFight: fight.isInFight), layout: layout,
+                            groups: ShellDestination.railGroups(inFight: fight.isInFight, showsTrain: showsTrain), layout: layout,
                             selected: shell.selectedButton, select: { selectTab($0) },
                             mapLocked: !Self.previewsWorld, hasActiveVisitor: randomEvents.currentEvent != nil)
                             .frame(height: rail.height)
@@ -442,7 +444,7 @@ struct PhoneRootScreen: View {
                         }
                         Spacer(minLength: 0)
                         PhoneFrameNavigationBar(
-                            items: ShellDestination.bottomRow(inFight: fight.isInFight),
+                            items: ShellDestination.tabs(inFight: fight.isInFight, showsTrain: showsTrain).bottom,
                             selected: shell.selectedButton,
                             select: { selectTab($0) },
                             edge: .bottom,
@@ -1188,7 +1190,7 @@ struct PhoneRootScreen: View {
     private var keyboardTabs: Set<ShellDestination> {
         guard !firstRunHidesGame, !fight.isInFight, outcomeInbox.presentedDetail == nil,
               !presentsRandomEvent, !diaryCelebration.isPresenting, !lampIsAlight else { return [] }
-        let tabs = Set(ShellDestination.railGroups(inFight: false).joined())
+        let tabs = Set(ShellDestination.railGroups(inFight: false, showsTrain: showsTrain).joined())
         return Self.previewsWorld ? tabs : tabs.subtracting([.map])
     }
 
@@ -1359,6 +1361,7 @@ struct PhoneRootScreen: View {
         for destination: ShellDestination, in shellLayout: ShellLayout
     ) -> some View {
         switch destination {
+        case .train: EmptyView()
         case .map:
             if Self.previewsWorld {
                 PhoneParchmentMapScreen(

@@ -87,6 +87,7 @@ resolve the artwork from the shared catalogue.
 | Home | `NavHome` |
 | Adventure Log | `NavLog` |
 | Settings | `NavSettings` |
+| Train | `NavTrain` |
 
 ## World map artwork
 
