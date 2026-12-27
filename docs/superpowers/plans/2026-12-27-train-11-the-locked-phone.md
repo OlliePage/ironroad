@@ -243,6 +243,8 @@ again before letting go. A press on the panel with the app away calls `set` itse
   the app, ask for one at `endsAt` and end the old one with `dismissalPolicy: .after(endsAt)`. Use it on iOS 26 and later only if, with the app
   terminated: one panel is on the Lock Screen at every moment, it lights once within 3 s of zero, its Log set works, and +15 can still move
   it. Then it is a third answer to "can the app", tested as above. If not, write what happened in the pull request and tell Ollie in one line.
+  Every success other people report was on a simulator ([what was found](../../research/2026-12-27-david-lloyd-bristol-machines.md)), so a pass
+  here ships switched off, with the ordinary alert speaking, and slice 17 tries it on Ollie's own locked iPhone before it is switched on.
 
 ### Task 7: The panel itself, and a build Apple accepts
 **Files:** `TrainPanelView.swift`, `TrainLiveActivity.swift`, `IronroadSkillsWidget.swift`, `project.yml`, the release scripts and their

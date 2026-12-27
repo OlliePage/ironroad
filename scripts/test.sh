@@ -48,6 +48,10 @@ set -euo pipefail
 # Every invocation rejects retired branding before the compiler starts.
 python3 "$(dirname "${BASH_SOURCE[0]}")/check_brand.py"
 
+# The Train in Ironroad boards are a contract: a slice the roadmap calls built must have been
+# compared with them by somebody other than its builder (design/contract/train/README.md).
+python3 "$(dirname "${BASH_SOURCE[0]}")/../tools/design/train_contract.py" check
+
 run_python=0
 run_full=0
 swift_args=()

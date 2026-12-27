@@ -197,8 +197,7 @@ public struct CrownDrum: Equatable, Sendable {
 - By `LiftEntryKind`: body weight has the reps drum alone; distance has two drums. A hold uses slice 3's `HoldClock`: the tick
   starts it, it logs itself at the target, Stop logs it sooner, and Longer adds 15 s.
 - After the tick, "+1,747 XP" and the muscle pictures for 2 s; `.waiting` shows no figure. A first-time set shows "First time";
-  its
-  block's `sums` figure shows once, for 2 s (Ollie, "A"), when the last planned set is logged or another exercise is opened.
+  its block's `sums` figure shows once, for 2 s (Ollie, "A"), when the last planned set is logged or another exercise is opened.
 - A record (`announcement`) plays `.record` once and lights the edge. No haptic on the tick. The shown XP is `shownXP`, which
   never falls.
 - Actions page: Add, Swap (`TrainExerciseOrder.same`), Finish, Discard. The list is `GET /train/exercises`, kept, by the read key.
@@ -253,8 +252,8 @@ store's `beginFinish`, `keepGoing`, `save`, `answer`; `WorkoutPourPlan`; `hub.re
 iPhone.
 - Finish, "XP waiting, 16 sets", Save workout, Keep going, Discard (asks once, naming sets and XP). Save sends first, then ends
   Apple's session: finished after every answer, or none, but one; discarded after "Keep the one in your Log", or when the player
-  leaves that question unanswered, because Health may already hold that one. The bars fill in the plan's order, as board
-  04b (5), one banner for two levels. Done opens an unopened box, else the launcher.
+  leaves that question unanswered, because Health may already hold that one. The bars fill in the plan's order, as board 04b (5),
+  one banner for two levels. Done opens an unopened box, else the launcher.
 - No signal: "Saved on this Watch. It will be sent when there is signal." History shows kept lifts first, with the reason and the
   question.
 - [ ] Failing tests: no result after 20 s shows "Saved. Your XP is on its way." and Done works; the one that comes later opens
@@ -268,8 +267,9 @@ iPhone.
 `WatchHoneycombMetrics.Position.secondaryBottomLeading`, at x = −(tileWidth + gap) and y = √3 × (tileWidth + gap);
 `WatchWorkoutDashboardDestination.layout(train: Bool) -> [(Self, WatchLauncherGeometry.Position)]`, using slice 1's
 `.tab(.train)`.
-- Ollie: "just add one more hexagon to the list, right? Put TRAIN in the centre." Nothing gives way. TRAIN takes the centre, HOME the lower left, EQUIPMENT the new cell below HOME and beside ENERGY. Every other cell stays, at the
-  same size and in the same stone. HOME then draws like any other cell, with no level figure (board 04, 1).
+- Ollie: "just add one more hexagon to the list, right? Put TRAIN in the centre." Nothing gives way. TRAIN takes the centre, HOME
+  the lower left, EQUIPMENT the new cell below HOME and beside ENERGY. Every other cell stays, at the same size and in the same
+  stone. HOME then draws like any other cell, with no level figure (board 04, 1).
 - TRAIN shows while `parts.lift` and `parts.watch` were both on when last read for this account, or while a lift is live or kept.
   Without it the launcher is today's.
 - [ ] Failing `HoneycombMouldTests`: the reachability test takes the new cell and finds 10 cells and **18** shared edges (its

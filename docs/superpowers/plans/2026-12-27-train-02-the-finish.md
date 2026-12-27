@@ -16,13 +16,17 @@ first, the same view plays inside today's result cover, using the inbox's saved 
 until the workout is saved"; [programme](2026-12-27-train-0-programme.md) slice 2 and "Laid in slice 1" point 11; board
 `design/concepts/train/03b-finish-and-level-up.png`.
 
-**Roadmap node:** `sh-train-finish` (new; area `outcomes`, size M; depends on slice 1's iPhone node, `sh-train-log-iphone` in
-the shipping notes; `releaseExemption` worded as on the other Train nodes).
+**Roadmap nodes,** one for each branch, because `claim.py` will not claim a node again once it is released: `sh-train-result-claim`
+(new; area `outcomes`, S; depends on slice 1's `sh-train-log-iphone`; released as `dark`, switched off by "nothing claims a result
+until the finish") and `sh-train-finish` (new; area `outcomes`, M; depends on the first). `releaseExemption` as on the other Train
+nodes.
 
 **Pull requests:** 2a the inbox rule (Tasks 1 and 2, nothing new to see), 2b the pour (Tasks 3 to 8). One release after 2b.
 
 ## Constraints
 
+- **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and
+  timings from `source/`. A fresh agent who built none of it compares each screen; the builder never records a verdict.
 - This slice runs alone: it owns `PhoneOutcomeInbox.swift`, `PhoneWorkoutOutcomeScreen.swift` and `PhoneRootScreen.swift` until
   it merges.
 - Only the server's figures are celebrated. The preview is never mixed with them, and the last frame equals the server's totals.
@@ -34,6 +38,8 @@ the shipping notes; `releaseExemption` worded as on the other Train nodes).
   ever said about falling short.
 - An exercise's name stands alone on its own lines and is never cut or joined to a figure.
 - No bonus for a personal best, no heart rate, no Watch change. The Watch announces the result as it does today.
+- Pet wins and the names of weekend or comeback bonuses are not drawn on the pour. Their XP is already in the server's figures, and
+  the result opened from the Log still names what it names today.
 
 **Names.** Slice 1 was planned but not built when this was written. `LiveWorkout`, `LiveWorkoutStore` and its `Saved`,
 `FinishWorkoutScreen`, `LiveWorkoutHost`, `WorkoutCoverPolicy`, `TrainPlace`, `TrainPageLayout`, `SetComparison`,
@@ -42,7 +48,8 @@ names. If the code uses another, use the code's.
 
 ## Pictures to draw first
 
-Drawn at 402 by 874 (iPhone) and 1194 by 834 (iPad), shown to Ollie together. Tasks 1 to 4 do not wait for them.
+Drawn at 402 by 874 (iPhone) and 1194 by 834 (iPad), on the canvas first so that they join the contract, and sent to Ollie
+as they are made. The work goes on; a change Ollie asks for is made when it comes.
 
 1. iPhone: the parchment banner over the pour, with the gold squares paused beneath it.
 2. iPhone: collected, with a best whose name takes two lines; and with two bests.
@@ -63,7 +70,7 @@ Concept pieces used: none. The falling squares are drawn in code; `fireworks.png
 3. The iPad opens the result first. Task 1, `aResultSeenOnAnotherDeviceArrivesWithoutAPour`.
 4. A lifting workout with a treadmill row: its XP is not in the result's total, and its level is not in the awards. Task 3,
    `aRowPaidByItselfHasItsOwnLine` and `aLevelWithNoAwardStillGetsItsBanner`.
-5. A skill at 99, or one whose stored total did not rise. Task 3, `nothingToFill`.
+5. The player leaves in the middle of a pour, by the iPad's rail, a link or a notice. Task 6, `aWayOutClosesTheFinish`.
 
 ## Files
 
@@ -72,7 +79,8 @@ New:
 - `Sources/IronroadCore/Train/WorkoutFinishSummary.swift`: what only the phone knows (minutes, sets, last time)
 - `Apps/iOS/Train/WorkoutPourScreen.swift`: the pour and the collected page, for any width
 - `Apps/iOS/Train/WorkoutPourPieces.swift`: a skill's row, the gold squares, the tiles
-- `Apps/iOS/Train/WorkoutPourProof.swift`: debug only, each drawn state from a fixture
+- `Apps/iOS/Train/WorkoutPourProof.swift`: debug only, the figures behind each state name of `--ironroad-train-state`: `Rush`,
+  `RushUp`, `Finish` and the drawn ones. It opens the real screen, held at that moment
 - `Tests/IronroadCoreTests/WorkoutPourPlanTests.swift`, `AppsTests/iOS/PhoneClaimedResultTests.swift`,
   `AppsTests/iOS/WorkoutPourScreenTests.swift`, `Tests/iOSUITests/IronroadTrainFinishTests.swift`
 
@@ -86,16 +94,8 @@ Changed:
 
 ## Tasks
 
-Set once for every command: `SCRATCH=/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/sh-train-finish`. App
-tests run as:
-
-```
-xcodebuild test -project Ironroad.xcodeproj -scheme Ironroad -destination 'platform=iOS Simulator,name=sh-train-finish iPhone' \
-  -derivedDataPath ~/Library/Caches/ironroad-sh-train-finish -packageCachePath "$SCRATCH/packages" \
-  -parallel-testing-enabled NO -only-testing:IronroadTests/<Suite>
-```
-
-A package filter that matches nothing exits 0, so read the count each time.
+`PKG`, `APP`, `UI` and `$S` are slice 1's commands, with `N` set to this branch's node. A filter that matches nothing exits 0, so read the
+count each time.
 
 ### Task 1: The result inbox rule, with nothing drawn
 
@@ -126,6 +126,8 @@ front. The rules:
   only until it has been rendered.
 - `open(_:)` for a claimed result does nothing: a tapped system notice finds the finish already on screen.
 - `presentFailure` stays silent for the event that `fetchClaimedResult` named.
+- `settleSeenElsewhere` leaves the claimed result alone as it does an open page (line 1006 spares only `presentedDetail`), so a
+  pour under way is not called off because the iPad opened the same result.
 - `didRenderCanonical` accepts `claimedResult?.outcome` beside the banner and the open detail; `acknowledgeShown` looks there
   first. Without this the pour would never be marked seen, and would play again on the other device.
 - `releaseClaim`: if the result came and was never rendered, publish the page and queue its banner as for a new result. If it
@@ -148,12 +150,14 @@ front. The rules:
   - `renderingTheClaimedResultMarksItSeenOnce`: two `didRenderCanonical` calls give `markedEventIDs() == [phoneEventID(1)]`.
     With `isOnScreen = { false }` the first marks nothing, and `acknowledgeShown()` after it turns true marks one.
   - `aResultSeenOnAnotherDeviceArrivesWithoutAPour`: a fixture with `seenAt` set gives `pours == false` and no mark sent.
+  - `anotherDeviceDoesNotStopAPourUnderWay`: a result with Kinetics, claimed with `pours == true`, then a refresh whose exact
+    read answers with `seenAt`: `pours` is still true and `pendingForgeIDs` still holds the event.
   - `closingBeforeItCameGivesTheOrdinaryBanner`: release, then a refresh, gives `banner?.id == phoneEventID(1)`.
   - `closingAfterItWasShownGivesNone`: render, release, refresh: `banner == nil`.
   - `anotherAccountEndsTheClaim`: a changed identity gives `claimedResult == nil`, and a late answer for the old one is ignored.
   - `aFailedFetchIsQuiet`: `setOutcomeError` makes `fetchClaimedResult` return false with `presentedDetail == nil`; the next
     refresh delivers the result.
-- [ ] Run it. Expect a compile failure: "value of type 'PhoneOutcomeInbox' has no member 'claimResult'".
+- [ ] `APP PhoneClaimedResultTests`. Expect a compile failure: "value of type 'PhoneOutcomeInbox' has no member 'claimResult'".
 - [ ] Implement. Run it, then `PhoneOutcomeInboxTests`, `PhoneResultsOnTwoDevicesTests` and
   `PhoneOutcomeReceiptPersistenceTests`, which must pass unchanged. Commit.
 
@@ -180,7 +184,8 @@ lift logged here is stored as `hevy`.
   - `aHevyWorkoutWithoutKineticsOwesNothing`: `workoutID: "workout-1"` is false, and with Kinetics it is still in
     `pendingForgeIDs`.
 - [ ] Run, see "has no member 'owesPour'", implement, run the three suites of Task 1 again, commit. Merge pull request 2a after
-  its own review: nothing a player sees has changed.
+  its own review: nothing a player sees has changed. Release its node as `dark`, and claim `sh-train-finish` on
+  a new branch.
 
 ### Task 3: The plan of the pour
 
@@ -225,7 +230,7 @@ public struct FinishExtraLine: Equatable, Sendable {                    // a run
 - **The big figure** starts at `totalXP` and falls by what has been poured. This is the one place a figure counts down, as the
   board shows. In the finished frame it is `totalXP` again.
 - **Banners** are exactly `notices(for:)`. A raised skill's banner follows its row. Skills with no row, then Power, follow the
-  last row. If `notices(for:)` throws there are none.
+  last row. `levelUps` is in that same order, not in `Skill` order. If `notices(for:)` throws there are none.
 - **Times.** 0.3 s to open. A banner is 1.1 s (`PhoneLevelUpBannerFrame.duration`), and the squares wait for it. A row is
   `min(1.2, max(0.4, (7.7 - 1.1 * banners) / rows))` s. If rows of 0.4 s still pass 8 s in all, each banner is
   `max(0.6, (7.7 - 0.4 * rows) / banners)` s. With neither rows nor banners the plan is finished at 0.
@@ -253,20 +258,19 @@ public struct FinishExtraLine: Equatable, Sendable {                    // a run
   - `onlyWhatWasMore`: (12,450, 11,571) is 879; (12,450.4, 12,450.0) is nil; (11,000, 11,571) is nil; (12,450, nil) is nil.
   - `tiles`: none for a bare result; one best gives its name and kilograms; two give `.bests(count: 2)`; `forged` 0 gives no
     coin tile; a missing detail gives the other two.
-- [ ] Run `./scripts/test.sh --scratch-path "$SCRATCH/swiftpm" --filter WorkoutPourPlanTests`. Expect "cannot find
-  'WorkoutPourPlan' in scope". Implement, run, check ten tests ran, commit.
+- [ ] `PKG WorkoutPourPlanTests`. Expect "cannot find 'WorkoutPourPlan' in scope". Implement, run, check ten tests ran, commit.
 
 ### Task 4: The pictures
 
 - [ ] Draw the six states above from the app's own pieces, run `python3 tools/art/validate_art.py`, add rows to
-  `design/concepts/train/README.md` and `docs/art/decision-log.md` as `proposed`, and show Ollie once with a recommendation.
-  Task 5's views wait for the answer; its model and Task 6's wiring do not.
+  `design/concepts/train/README.md` and `docs/art/decision-log.md` as `proposed`, add each to `contract.json` under slice 2,
+  and send them to Ollie. Task 5's views need the drawings, not an answer.
 
 ### Task 5: One view, any width
 
 **Files:** `WorkoutPourScreen.swift`, `WorkoutPourPieces.swift`, `WorkoutPourProof.swift`, `WorkoutPourScreenTests.swift`,
 `WorkoutLogCopy`. **Consumes:** Task 3; `PhoneLevelUpBannerArt(notice:frame:)`; `SealedRewardOpening` and
-`PhoneSealedRewardView(reveal:canOpen:open:newItemIDs:opening:takeAll:fitsHeight:)`; `PadDrop` in two columns;
+`PhoneSealedRewardView(reveal:canOpen:open:newItemIDs:takeAll:opening:fitsHeight:)`; `PadDrop` in two columns;
 `TrainPageLayout.make(size:)`; `CelebrationFeedback`. **Produces:**
 
 ```swift
@@ -315,11 +319,11 @@ struct WorkoutPourScreen: View {
   - `aFailedDetailCostsOnlyItsTile`: a loader that throws leaves `detail == nil` and the coin tile in place.
   - `everyStateFits`: each proof state at 375 by 667, 402 by 874, 507 by 834, 834 by 1194 and 1194 by 834: the button is inside
     the frame, and the longest captured title, "Single Leg Standing Calf Raise (Dumbbell)", is read back whole with
-    `recognizedLines`.
-- [ ] Run (command above, `WorkoutPourScreenTests`); expect "cannot find 'WorkoutPourModel' in scope". Implement, run
-  `scripts/regenerate-project.sh`, run, then
-  `./scripts/test.sh --scratch-path "$SCRATCH/swiftpm" --filter 'ScanTests|DisplayCopy'`. Compare every proof state with its
-  picture at full size and mend what differs. Commit.
+    `recognizedLines(test:name:)`. That helper takes an `XCTestCase`, so this test has a class of its own in the same file,
+    `WorkoutPourFitTests`.
+- [ ] `APP WorkoutPourScreenTests`; expect "cannot find 'WorkoutPourModel' in scope". Implement, run
+  `scripts/regenerate-project.sh`, run it with `APP WorkoutPourFitTests`, then `PKG 'ScanTests|DisplayCopy'`. Compare every
+  proof state with its picture at full size and mend what differs. Commit.
 
 ### Task 6: Save, and the way back in
 
@@ -338,9 +342,9 @@ finish draws its rows in this order before Save as well. A row counts in `setsBe
 is no warm-up.
 
 - **The finish outlives the workout.** Slice 1's Save removes the draft and clears the workout before it sends, and its host is
-  in front only while there is a workout. The host's `isInFront` becomes "a workout or `finished`", the finish draws from
-  `finished` once Save is pressed, and the step "the host closes first, then `openResult`" goes. The order on disk does not
-  change.
+  in front only while there is a workout. In `isInFront`, "there is a workout" becomes "there is a workout or `finished`", and
+  its other two conditions stay; the finish draws from `finished` once Save is pressed, and the step "the host closes first,
+  then `openResult`" goes. The order on disk does not change.
 - Save, in this order: set `finished`, `claimResult`, slice 1's save, `fetchClaimedResult` if the answer names a result, else
   the ordinary refresh. Buttons go, the rows stay, and the pour starts in place when `claimedResult` is set.
 - Slice 1's 20 seconds stay: then "Saved. Your XP is on its way." with "Done". The claim is kept while the page is up, so a
@@ -350,6 +354,11 @@ is no warm-up.
   `releaseClaim`, `lastWorkoutName` from the result, and `diaries.refresh()`, as the cover's `onDismiss` does at
   `PhoneRootScreen.swift` line 588. Without it a diary won by a workout logged here is never celebrated. `WorkoutCoverPolicy`
   keeps visitors, diaries and banners back until then.
+- **Leaving.** Slice 1's ways out shrink a workout, and after Save there is none to shrink. So once `finished` is set each of them
+  runs `finishClosed` first, with the result if it has come, and no bar is drawn for `finished` alone. Two are not ways out. A
+  tapped result notice leaves the finish up, and closes it only if the result it opens is another workout's. And
+  `openSealedReward`, which slice 1 lists, is only the call that opens a chest (`PhoneRootScreen.swift` line 1242): the pour's own
+  chest uses it, so it comes off that list.
 - In `PhoneWorkoutOutcomeScreen`, decided once when the page is made: a result for which `owesPour` is true shows
   `WorkoutPourScreen` with no summary in place of the forge, and stays on its collected page. `shouldForge` is false for it.
   Once played, the same result opened from the bell or the Log is today's result page.
@@ -359,8 +368,10 @@ is no warm-up.
   workout's title is kept); `theCoverPoursOnlyWhatIsOwed` (recorded here and owed gives the pour; recorded here and played gives
   the result; Hevy with Kinetics gives the forge); `summary` (a workout of 52 minutes and 16 logged sets with two warm-ups and
   four beaten rows gives 52, 16 and 4); `theHostStaysWithNoWorkout` (after Save clears the workout, `isInFront` is true until
-  `closeFinish()`); `rowsKeepTheirOrder` (a first exercise with shares chest 1 and triceps 0.33, then one with shoulders 1,
-  gives chest, triceps, shoulders).
+  `closeFinish()`); `aWayOutClosesTheFinish` (each way out with `finished` set and no result yet: `finished == nil`, no bar, and
+  the result then comes as a banner); `openingTheChestKeepsTheFinish`; `aTappedNoticeKeepsTheFinish` (this result's notice keeps
+  it, another's closes it); `rowsKeepTheirOrder` (a first exercise with shares chest 1 and triceps 0.33, then one with shoulders
+  1, gives chest, triceps, shoulders).
 - [ ] Run, see them fail, implement, run them with `PhoneOutcomePresentationTests` and `PhoneLevelUpSequenceTests` unchanged.
   Commit.
 
@@ -371,17 +382,19 @@ is no warm-up.
 - [ ] `testSavePoursOnce`: on the practice server with `WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`, do the routine, press
   Save, see the pour, tap to its end, open the chest, close. No banner follows. Close and open the app: nothing pops up. The Log
   holds one workout with the total that was shown.
-- [ ] `testTheAppClosedBeforeTheResult`: stop the server, Save, close the app, start the server, open the app: the result pours
-  once in the cover.
-- [ ] Run both on an iPhone 17 Pro and an iPad, and open the iPad wide, tall and at 507 points while it pours. Photograph every
-  state beside its picture and mend the differences. Commit.
+- [ ] `testTheAppClosedBeforeTheResult`: stop the server, Save, close the app, start the server, open the app. The app looks for
+  new results before the workout has been sent and scored, so wait for its banner or for the cover, whichever comes, and tap the
+  banner. It pours once in the cover; opened again from the Log it does not.
+- [ ] Run both on an iPhone 17 Pro and an iPad, and open the iPad wide, tall and at 507 points while it pours. Then the contract:
+  `python3 tools/design/train_contract.py capture`, `pair`, a fresh checker's `record` for each state, and `gate --slice 2`, on both
+  devices. The best is slice 4's to complete, and the name on a line of its own is this plan's one change to `Finish`. Commit.
 
 ### Task 8: Ship
 
 - [ ] Add the release line, review the branch once, run `./scripts/test.sh`, `make app-check-full` and
   `python3 tools/art/validate_art.py`. Merge 2b, release the app by the runbook, then one real workout is saved on the released
   app and watched, with Ollie's yes or in Ollie's own hands, because it writes real XP.
-- [ ] Release the node, run `tools/roadmap/shipped.py`, tear the workspace down.
+- [ ] Release both nodes (the first with `shipped.py --also`), run `tools/roadmap/shipped.py`, tear the workspace down.
 
 ## Server, storage and release notes
 

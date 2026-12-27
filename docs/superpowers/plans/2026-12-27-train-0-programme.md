@@ -29,11 +29,18 @@ change Ollie asks for is made when it comes. Widening access, spending money and
 6. **Each slice's missing pictures are its first step.** They pass the art checklist and are sent to Ollie before that slice is released,
    without stopping the work. A look Ollie has rejected is never brought back.
 
+7. **The boards are the contract.** Ollie, 27 December 2026: "I want the Train and Ironroad Claude design artefact to be a sort of
+   contract where, when a subagent has built whatever slice has been given, it should be compared… so we can make sure that what's
+   been built has been aligned to what was agreed." The agreed boards, their pictures and what each must show are kept in
+   [`design/contract/train/`](../../../design/contract/train/README.md). Every screen is built from its board and compared with it by
+   somebody who did not build it. Where a plan and a board differ, the board wins, unless Ollie has said otherwise since or this
+   page records the difference. A difference stays a fault until it is mended or Ollie agrees it.
+
 ## The slices
 
 | # | Slice | After it, a player can | Needs |
 |---|---|---|---|
-| 0 | [Clear the road](2026-12-27-train-00-clear-the-road.md) | See three small faults gone. Behind it: whole workouts run against the practice server, and releases have a working route | nothing |
+| 0 | [Clear the road](2026-12-27-train-00-clear-the-road.md) | See two small faults gone. Behind it: whole workouts run against the practice server, and releases have a working route | nothing |
 | 1 | [Log a lift](2026-12-27-train-01-log-a-lift.md) | Do a whole lifting workout in Ironroad, on iPhone or iPad | 0 |
 | 2 | [The finish](2026-12-27-train-02-the-finish.md) | Watch the XP pour in and the levels land after Save | 1 |
 | 3 | [Rest and holds](2026-12-27-train-03-rest-and-holds.md) | Rest on the road before dawn with the bar for the next set beside them; time a plank with the ring | 1 |
@@ -44,8 +51,8 @@ change Ollie asks for is made when it comes. Widening access, spending money and
 | 8 | [Lift from the Watch](2026-12-27-train-08-lift-from-the-watch.md) | Do a whole lifting workout with the iPhone at home | 5 |
 | 9 | [Your own routines](2026-12-27-train-09-your-own-routines.md) | Make, change and delete routines, and start from three | 5 |
 | 10 | [Your own exercise](2026-12-27-train-10-your-own-exercise.md) | Make an exercise that pays the right muscles | 9 |
-| 11 | [The locked phone](2026-12-27-train-11-the-locked-phone.md) | See rest and log a set from the Lock Screen, and feel rest end there (11a); follow a run there (11b) | 11a: 3. 11b: 7 |
-| 12 | [Watch beside iPhone](2026-12-27-train-12-watch-beside-iphone.md) | See heart rate and zones on the iPhone, and feel rest end on the wrist | 6, 8 |
+| 11 | [The locked phone](2026-12-27-train-11-the-locked-phone.md) | See rest and log a set from the Lock Screen, and feel rest end there (11a); follow a run there (11b) | 11a: 3. 11b: 4, 7 |
+| 12 | [Watch beside iPhone](2026-12-27-train-12-watch-beside-iphone.md) | See heart rate and zones on the iPhone, and feel rest end on the wrist | 6, 8, 11b |
 | 13 | [Run from the Watch](2026-12-27-train-13-run-from-the-watch.md) | Race the ghost on the wrist | 7, 8 |
 | 14 | [Row a boat](2026-12-27-train-14-row-a-boat.md) | Join a Concept2 rower and row the river against the ghost | 7 |
 | 15 | [Treadmill and bicycle](2026-12-27-train-15-treadmill-and-bicycle.md) | Join a treadmill or a bike, and ride against the ghost | 14 |
@@ -102,7 +109,7 @@ one cell left and two rows down; the canvas already reaches that far, and the sh
 | Which skill a run shows | The one its planned finish time will pay. With no distance and no ghost, Conditioning until 10:00, then Endurance |
 | Menus | The app's own panels, never system sheets: a guard test forbids new ones |
 | Two levels at once in one skill | The bar runs through both, then one banner names the last, as today |
-| Runs and rows inside a lifting workout | Typed as time and distance, with one Done button. This replaces the START NOW on the Sprints board. A race starts from Run |
+| Runs and rows inside a lifting workout | As drawn on the Sprints board: the distance and START NOW. Pressing it runs a clock in the same card, and DONE logs the time. The distance and the time can be tapped and typed. No GPS and no ghost here: a race starts from Run |
 | Activities that can be started | Run and walk in 6; row in 14; bike in 15, indoors and out. Stairs and swims still arrive from Apple Health |
 | One workout on two devices | Each device keeps its own. "Carry on here" is version 2 |
 | Who saves when Watch and iPhone are both there | Only the device it was started on. The helper throws its own Health session away, or Health would hold two |
@@ -126,17 +133,19 @@ one cell left and two rows down; the canvas already reaches that far, and the sh
 3. Exercise blocks and set rows have their own IDs. A template ID is never identity. Rest keeps its start and its end.
 4. Scoring figures come in two parts: the player's (version, totals, body mass, multipliers, instant) and one record per exercise
    (shares, rolling best, modifiers, load kind, equipment, last sets, rest, and record marks that stay empty until slice 4).
-5. `GET /train/figures` gives those records for a list of exercise IDs. START embeds the same records; Finish asks for the
+5. `GET /train/figures` gives those records for a list of exercise IDs, and the player's figures alone when no ID is given, while `lift` or
+   `run` is on. START embeds the same records; Finish asks for the
    workout's own. It is a GET, so a Watch's read key can use it.
 6. The live scorer returns XP by skill, and for each set either a number or "waiting".
 7. Exercise templates are looked up for a player, with one place that answers `own-` IDs, empty for now. Routines are read through
    one function that slice 9 extends.
 8. The Log's source badge is an optional field sent by the server, not worked out from an ID.
 9. `GET /train` carries `parts` (`lift`, `run`, `watch`, `lockScreen`, `watchRun`, `machines`), each switched on the server and given to the owner only
-   until slice 17 passes. A fault found in the gym is then turned off without a new app.
+   until slice 17 passes. TRAIN shows when any part is on. A fault found in the gym is then turned off without a new app. After slice 17
+   everything opens to others except `lift` and `watch`, which wait for `sh-train-friends`.
 10. One workout host, in the view tree and never a system cover, whose frame comes from `ShellLayout`: whole screen on iPhone, the framed
     page on iPad, the whole window for rest and runs. One function for the tabs shown now. One policy for what may appear over a workout.
-11. The result inbox gains a quiet way to open one result, and a mark for "shown elsewhere".
+11. The result inbox gains a quiet way to open one result. A result already shown elsewhere is claimed by its workout's ID, in slice 2.
 12. A strict JSON reader that allows a key to repeat between items of a list. Today's refuses it anywhere.
 13. `LiftEntryKind`, because `LiftLoadKind` already means something else.
 
@@ -177,12 +186,17 @@ merged by hand. A migration takes its number when it merges; v95 is free today.
 
 ## Done, for every slice
 
-1. Claimed node, own branch and worktree, draft pull request at the first commit. The plan is read again against that day's code first.
+1. One node for each pull request, because a merged node cannot be claimed again. Claimed, on its own branch and worktree, with a draft pull
+   request at the first commit. The plan is read again against that day's code first.
 2. Missing pictures drawn, passed by the art checklist, and sent to Ollie.
 3. Each rule had a test that failed first. A migration has passed on Linux.
 4. The slice's own screen test passes on the practice server, on an iPhone 17 Pro and an iPad, with the server stopped and started
    where anything is saved, and the app closed part way through. The Watch app builds, and its screens are driven where they changed.
-5. Every state photographed at full size beside its board, and the differences mended. The iPad opened wide, tall and narrow.
+5. Every state in the contract for this slice photographed from the real app and put beside its board, on iPhone, iPad and Watch. The
+   builder mends what they see; then somebody who built none of it answers every line of the contract, and
+   `train_contract.py gate --slice N` passes. It also looks again at every screen already built, so a later slice cannot spoil an
+   earlier one. The iPad opened wide, tall and narrow. The DEBUG app opens its own real screens for this with
+   `--ironroad-train-state <name>`, which slice 1 lays and every later slice extends.
 6. One review of the whole branch, real faults mended, the full screen tests run once on the branch.
 7. Merged, released, checked on the live server, roadmap moved, workspace cleared. A part no real device has tried says so on the roadmap.
 8. What only a real device can show is written on the hands-on list in slice 17's plan.

@@ -28,8 +28,8 @@ as on `sh-watch-first`).
 2. **The screens** (Tasks 5 to 10). Carries the release note.
 
 **Names.** Those of [slice 1](2026-12-27-train-01-log-a-lift.md) and [slice 2](2026-12-27-train-02-the-finish.md) are used as
-their plans give them; `RestLine`, `RestRoad.Moment` and the rest road's screens are [slice
-3](2026-12-27-train-03-rest-and-holds.md)'s. None was built when this was written, so Task 1 begins by correcting this plan
+their plans give them; `RestLine`, `RestRoad.Moment` and the rest road's screens are those of
+[slice 3](2026-12-27-train-03-rest-and-holds.md). None was built when this was written, so Task 1 begins by correcting this plan
 against the merged code. The contents below do not change.
 
 ## Constraints
