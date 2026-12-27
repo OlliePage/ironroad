@@ -43,7 +43,8 @@ python3 tools/roadmap/claim.py --list ready                          # what coul
 python3 tools/roadmap/claim.py <node-id> "what you are doing"       # claim: active, on your branch
 # ... build, test ...
 python3 tools/roadmap/claim.py <node-id> --release branch --evidence Tests/...   # tests pass on the branch
-python3 tools/roadmap/claim.py <node-id> --release merged --evidence ...        # in the PR that lands it
+python3 tools/roadmap/claim.py <node-id> --release merged --evidence ...        # in the PR that lands it (done: players never receive it)
+python3 tools/roadmap/shipped.py --app-commit <sha> --server-commit <sha> --label "Server vN, TestFlight build N"   # after a release: merged -> live
 ```
 
 ## Updating the graph by hand
@@ -68,4 +69,4 @@ finding it prints; never hand-edit a built page.
 Find the node it moves. If none exists, add one under the area whose gate it moves,
 with `depends` meaning "cannot be built until" and a one-sentence `summary` that says
 what done looks like. Mark it `active` with a `session` note while you work it, and
-move it to `branch`, `merged` or `live` only when the named evidence exists.
+move it to `branch`, `merged`, `done`, `dark` or `live` only when the named evidence exists.

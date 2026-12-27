@@ -4,10 +4,14 @@
     claim.py <node-id> "what you are doing"
         status -> active, session -> "<branch> — what you are doing", updated -> today
     claim.py <node-id> --release <status> [--evidence PATH ...] [--branch NAME]
-        status -> live|merged|branch|paused|designed|open|blocked|out, session removed
+        status -> live|done|dark|merged|branch|paused|designed|open|blocked|out, session removed
+        (live: players have it. done: finished and never released, such as a
+        test, tool, plan or art source. dark: released but switched off, and
+        requires --switched-off-by "what keeps it from players". merged: waits
+        for the next release, whose shipped.py run makes it live)
         (branch requires --branch or is taken from git; blocked requires --blocker)
         (paused preserves its branch and requires --reason)
-        (merged/live is refused while the node's Scratch build output or its
+        (merged/live/done/dark is refused while the node's Scratch build output or its
         worktree remain — see --teardown below; --keep-resources "<reason>"
         bypasses that gate and records the reason as evidence instead)
     claim.py <node-id> --teardown
@@ -88,7 +92,7 @@ def do_list(tree: dict, what: str) -> int:
     nodes = tree["nodes"]
     by_id = {n["id"]: n for n in nodes}
     areas = {a["id"]: a for a in tree["areas"]}
-    settled = {"live", "merged", "branch"}
+    settled = {"live", "done", "dark", "merged", "branch"}
     if what == "ready":
         rows = [
             n
@@ -258,6 +262,9 @@ def main(argv: list[str]) -> int:
             )
         if status == "paused" and not opts.get("--reason"):
             sys.exit('a paused node needs --reason "checkpoint and next step"')
+        if status == "dark" and not opts.get("--switched-off-by"):
+            sys.exit('a switched-off node needs --switched-off-by "what keeps it from players"')
+        finished = ("merged", "live", "done", "dark")
         keep_reason = None
         if "--keep-resources" in opts:
             keep_reason = " ".join(opts["--keep-resources"]).strip()
@@ -265,11 +272,11 @@ def main(argv: list[str]) -> int:
                 sys.exit(
                     '--keep-resources needs a reason: --keep-resources "why the build stays"'
                 )
-            if status not in ("merged", "live"):
+            if status not in finished:
                 sys.exit(
-                    f"--keep-resources only applies to --release merged|live, not '{status}'"
+                    f"--keep-resources only applies to --release merged|live|done|dark, not '{status}'"
                 )
-        if status in ("merged", "live") and keep_reason is None:
+        if status in finished and keep_reason is None:
             reasons = teardown.gate_status(nid)
             if reasons:
                 sys.exit(
@@ -293,7 +300,7 @@ def main(argv: list[str]) -> int:
             node["evidence"] = sorted(
                 set(node.get("evidence", [])) | set(opts["--evidence"])
             )
-        if keep_reason is not None and status in ("merged", "live"):
+        if keep_reason is not None and status in finished:
             node.setdefault("evidence", []).append(
                 f"teardown {today()}: kept resources — {keep_reason}"
             )
@@ -309,6 +316,10 @@ def main(argv: list[str]) -> int:
             node["blocker"] = " ".join(opts["--blocker"])
         else:
             node.pop("blocker", None)
+        if status == "dark":
+            node["switchedOffBy"] = " ".join(opts["--switched-off-by"])
+        else:
+            node.pop("switchedOffBy", None)
         if status == "paused":
             node["pauseReason"] = " ".join(opts["--reason"])
         else:
@@ -320,7 +331,7 @@ def main(argv: list[str]) -> int:
 
     if len(positional) < 2:
         sys.exit('say what you are doing: claim.py <node-id> "what you are doing"')
-    if node["status"] in ("live", "merged"):
+    if node["status"] in ("live", "done", "dark", "merged"):
         sys.exit(
             f"{nid} is already {node['status']}; claim a node that still has work in it, or --new"
         )
