@@ -3,7 +3,7 @@ import Foundation
 import IronroadCore
 import SwiftUI
 
-/// In a corner while the lamp review's iPhone is asked, so that a test says when
+/// In a corner while the lamp review's server is asked, so that a test says when
 /// it answers and no busy Mac can run out of time first.
 struct LampRitualReviewAnswer: View {
     var body: some View {
