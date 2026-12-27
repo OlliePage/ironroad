@@ -268,25 +268,28 @@ struct PhoneVisitorsOnTwoDevicesTests {
     }
 
     /// The visit opens under the same lock as a read, so a read that is let go
-    /// must give the lock back, whether the board or the app itself began it.
-    @Test(arguments: [false, true])
-    func aRewardIsNotKeptWaitingForAServerThatNeverAnswers(isAlreadyReading: Bool) async throws {
+    /// must give the lock back, whether the board or the app itself began it,
+    /// and before any other that was asked for behind it.
+    @Test(arguments: 0...2)
+    func aRewardIsNotKeptWaitingForAServerThatNeverAnswers(alreadyAsked: Int) async throws {
         let server = VisitorServer(clock: clock); await server.set(completed: [visit(1, completedAgo: 60)])
         let tablet = try await Device(server); defer { tablet.close() }
         await tablet.refresh()
         tablet.wall.advance(by: 60)
         await server.neverAnswer(true)
         let store = tablet.store
-        if isAlreadyReading {
+        if alreadyAsked > 0 {
             Task { await store.refresh() }
             while await server.reads < 2 { try await Task.sleep(for: .milliseconds(5)) }
         }
+        if alreadyAsked > 1 { await store.refresh() }
         let began = ContinuousClock.now
         await store.askBeforeReopening(for: .milliseconds(200))
         #expect(await store.setReturnDestination("quests", eventID: 1))
         #expect(ContinuousClock.now - began < .seconds(20))
         #expect(store.currentEvent?.id == 1)
-        #expect(await server.reads == 2)
+        // One that was behind it follows once the visit is open.
+        if alreadyAsked < 2 { #expect(await server.reads == 2) }
     }
 
     @Test func aNewDeviceShowsOnlyAFreshRewardAndTheVisitorWhoIsHere() async throws {
