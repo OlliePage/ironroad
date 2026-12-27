@@ -1,6 +1,6 @@
 # Train in Ironroad: concept screens (2026-12-27)
 
-Concept screens for `sh-train-in-ironroad`. **Proposed; nothing is built.** The design is in
+Concept screens for `sh-train-in-ironroad`. **Design closed on 27 December 2026 at Ollie's word; nothing is built. "Proposed" below marks what Ollie has seen but not ruled on.** The design is in
 [the spec](../../../docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md), and the
 playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 

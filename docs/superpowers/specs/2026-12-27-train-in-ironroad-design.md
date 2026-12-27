@@ -1,8 +1,10 @@
 # Train in Ironroad: design
 
 **Date:** 27 December 2026. **Owner:** Ollie. **Roadmap:** `sh-train-in-ironroad`.
-**Status:** proposed. Nothing in the app is built. Points marked **Ollie** were said by Ollie on
-27 December 2026; everything else is Claude's proposal until Ollie approves it.
+**Status:** design closed on 27 December 2026. **Ollie:** "finish our design session here on the board
+and actually start building plans and specs to actually implement it in the fashion that we have
+designed." Nothing in the app is built. Points marked **Ollie** are Ollie's words; the rest is Claude's
+choice, on boards Ollie has seen, and can be overruled.
 
 **Working boards (playable):** <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 **Pictures and verdicts:** [`design/concepts/train/README.md`](../../../design/concepts/train/README.md).
@@ -53,13 +55,13 @@ page. XP Forecast stays on Home, and finished workouts land in Log.
 
 ## Lifting
 
-- **Set table.** Finished rows are green with a tick. "Last" turns into "+1 rep" or "+2.5 kg" in
+- **Set table.** Past Hevy workouts fill "Last" from the first day. Finished rows are green with a tick. "Last" turns into "+1 rep" or "+2.5 kg" in
   green when beaten. The current set sits in its own framed panel.
 - **Set type (Ollie).** Every set has its own row, warm-ups included, and starts with a small block:
   W warm-up, F failure, D drop set, or the set's number. Tapping the block opens a half-sheet with
   the four types and Remove set; on the iPad the same menu opens beside the block. Never a "2 warm-ups" summary row. Warm-ups and drop sets take no
   number, so the count reads as it does in Hevy. Changing the type re-scores the row at once by the
-  rules the server already has: a warm-up pays its flat rate and never holds a record, a failure set
+  rules the server already has: a warm-up pays at a fixed low effort, for the first three of an exercise, and never holds a record, a failure set
   pays 15% more, a drop set pays as a normal one.
 - **Rep strip.** One cell for each rep count with the XP it pays. Tapping the rep
   you stopped on logs the set. The fewest reps that would beat your best
@@ -291,7 +293,39 @@ its arrows turn until the answer comes, and a new routine slides in marked New. 
 last list stays, so you can still train. Today the server reads Hevy's routines only when asked, from
 the refresh button in the iPhone's planner, and the Watch has no routine list; both are part of this.
 
-This revises decision 25, under which live cardio on the Watch has no haptics.
+This revises decision 25, under which live cardio on the Watch has no haptics, no audio, and a figure that
+updates on wrist-raise. The three taps and the live badge replace the first and last of those. No audio,
+and no level-up from a preview, both stand.
+
+### Built on the Watch that plays by itself
+
+[The Watch's first release](2026-12-26-watch-first-release-design.md) merged on 27 December 2026
+(PR 451). It gives the Watch [its own key](2026-12-26-watch-key-design.md) to the server, keeps finished
+outings while there is no signal, and opens boxes without the iPhone. It left out "Ironroad's own run or
+lifting screens"; those are this design. It has not yet been proven on a real Watch with the iPhone off.
+
+| Already there | How a workout logged on the Watch uses it |
+|---|---|
+| The Watch's key and its short list of routes | One more route, for saving a lift, with its own limits |
+| `WatchActions`: what was sent, refused or unanswered | The same, and the same honest messages |
+| Outings kept as exact bytes and sent again | The same pattern in a store of its own |
+| The chest page, wear and lamps | The end of a workout leads to that chest page |
+
+Four things differ from that release, on purpose:
+
+- **Lifts do not go through Hevy.** The key's page says a Watch lift would be written into the player's Hevy
+  and come back. That was written before Ironroad had a log of its own. A lift logged here is saved by our
+  server as an Ironroad workout, on every device. Nothing is written to Hevy.
+- **A logged lift is never forgotten.** Turning off "Watch can make changes" deletes kept outings, because the
+  iPhone sends the same ones. Nobody else has a lift logged on the Watch. It stays until it is taken,
+  whatever the switches say.
+- **A run recorded here is not also an outing.** The Watch sends every finished outing it finds in Apple
+  Health. One that Ironroad itself saved there has to be left out, or it could pay twice.
+- **Heart rate is new on the Watch.** That release reads none and says so in its permission wording. The
+  wording, the privacy entries and the test that keeps heart rate in one file all change with the Watch
+  workout.
+
+All nine launcher cells are in use, so TRAIN needs a place. Settled in that slice's own plan, with a picture.
 
 ## iPad
 
@@ -309,8 +343,7 @@ square, so it sits at the top right. In the road view a square corner map follow
 the map to full size and the road to the corner (**Ollie**). The iPad needs a sharper drawing of the map than the concept uses.
 
 TRAIN sits between Home and Log in the lower half of the rail, the same order as the iPhone's bottom
-tabs. The rail and framed page follow the iPad app that went live on 27 December 2026. The Watch work in
-progress elsewhere could not be read; check these boards against it before building.
+tabs. The rail and framed page follow the iPad app that went live on 27 December 2026.
 
 ## What has to change in existing rules
 
@@ -319,26 +352,31 @@ progress elsewhere could not be read; check these boards against it before build
   never an instruction to lift more.
 - **Lifting Live Activities** are recorded as intentionally unimplemented because Hevy gives no
   start event. Logging in Ironroad gives one.
-- **Decision 25** gains the three wrist taps above.
+- **Decision 25** gains the three wrist taps and the live badge above.
 
 ## Order of building
 
-1. Log lifts on iPhone: table, ladder, rest, save, discard, finish.
-2. Records, swap, the plate bar, the Lock Screen panel.
-3. The Watch workout.
-4. Running, then rowing and cycling, then timed holds.
-5. iPad.
+1. Log lifts on iPhone: table, ladder, rest, save, discard, finish. Planned in detail, as three releases:
+   [part 1](../plans/2026-12-27-train-1-log-lifts-on-iphone.md).
+2. Records, swap, the plate bar, "Every workout counts".
+3. Your own routines, which are not drawn yet.
+4. The Lock Screen panel.
+5. The Watch workout.
+6. Running, then the map, then rowing and cycling, then timed holds.
+7. iPad.
+
+What each part has to settle first is at the end of that plan.
 
 Version 2: the Watch counting reps. It is drawn on one board and unproven.
 
 ## Still open
 
+- **Making a routine.** Routines come only from Hevy today and no board shows one being made in Ironroad. Until
+  that exists a player still needs Hevy to write the routine they train from, so it stands in the way of leaving
+  Hevy, and of a friend who has none.
 - Whether Ollie's gym's rowing machines and bikes share their distance.
-- Whether to build it. Ollie has not yet approved the design.
 - The XP bonus for a personal best was agreed in principle in September with no figure chosen, so
   no screen shows one.
-- Whether past Hevy workouts fill "Last" on the first day. Proposed: yes, from history already
-  held.
 
 ## Figures on the boards
 
