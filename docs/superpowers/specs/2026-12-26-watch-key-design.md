@@ -32,7 +32,7 @@ nothing else. You never see it, type it or paste it: the iPhone asks our server 
 | Send the climb of an outing, for the achievements that count it | 3 |
 | Save your body weight | 5 |
 | Turn alerts on or off | 5 |
-| Send a finished lifting session, which our server writes into your Hevy | 4, new route |
+| ~~Send a finished lifting session, which our server writes into your Hevy~~ Replaced on 27 December 2026: Ironroad keeps the lift itself and writes nothing to Hevy ([the plan](../plans/2026-12-27-train-08-lift-from-the-watch.md)) | 4, new route |
 
 **What it can never do:** sell, buy, mix, drop or recover items; discard gear; delete a workout; fight;
 spend Move Points; change a plan; pause skill fading; change your Energy; add XP directly; make or read
@@ -147,6 +147,10 @@ Not built now. The key is shaped for it:
 - Apple requires that an account can be closed where it was made. That needs its own confirmed step then.
 
 ### Lifts (stage 4)
+
+**Replaced on 27 December 2026.** A lift goes to `POST /train/workouts`, and Ironroad keeps and scores it itself. Nothing
+is written to Hevy, and no Watch may use that route until
+[its own plan](../plans/2026-12-27-train-08-lift-from-the-watch.md) opens it. What this said before:
 
 The Watch sends the finished session to our server, which writes it into the player's Hevy and lets it
 come back the ordinary way. The Hevy key stays on the server. The Watch never holds it.

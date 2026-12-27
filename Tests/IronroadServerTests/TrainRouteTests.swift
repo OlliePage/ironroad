@@ -178,6 +178,9 @@ struct TrainRouteTests {
             #expect(try await server.send(Self.lift(id: "22222222-4f89-41d3-9a0c-0305e82c33aa", from: -90)).status == .ok)
             #expect(try await server.send(Self.lift(id: other, title: "Watch", from: 15)).status == .ok)
             try await Self.asksWhichToKeep(server, there: "ironroad-\(other)", title: "Watch", startedAt: Self.at(15))
+            // Nor is the first one refused now that there is another beside it.
+            let again = try await server.send(Self.lift(id: other, title: "Watch", from: 15))
+            #expect(again.status == .ok)
         }
     }
 

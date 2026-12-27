@@ -94,7 +94,8 @@ extension WebhookRouter {
                                     optionalKeys: ["routineID"], repeatedKeys: .betweenObjects),
                     now: receivedAt)
                 let workoutID = LoggedWorkouts.workoutID(for: submission.id)
-                // First, or one sent twice would be told that it is itself in the Log.
+                // First, or one sent again would be told of the other that the player
+                // chose to keep beside it.
                 var recording = try await service.workouts.recording(of: submission.id, body: body, for: user)
                 if recording == nil {
                     if !submission.keepBoth, let there = try await service.workouts.liftInLog(
