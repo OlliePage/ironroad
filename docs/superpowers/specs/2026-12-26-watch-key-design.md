@@ -283,6 +283,11 @@ WatchGrant: Codable { schemaVersion = 1, scope: String, revision: Int64, watchKe
 - Turning the switch off saves Off first, sends a grant with no key and `changes: "off"`, then sends
   DELETE, repeated at each launch until a 204. POST and DELETE go through one queue. If the switch moved
   while a POST was out, its answer is thrown away and DELETE follows. While off, nothing causes a POST.
+  *Added 27 December 2026 after review:* the iPhone keeps the whole connection that made the living key, saved
+  before the POST leaves. So the key can still be ended when the full key has gone from this iPhone, or when it
+  has connected to another server, whose predecessor is then told at once. An ending is asked for again each
+  time the app becomes active, also after a 404. One gap is left: a wrong full key at the same address, whose
+  first POST gets no answer at all, takes the saved connection's place.
 - The switch shows when a Watch is paired or a key exists. A Watch that is no longer paired ends the key
   the same way. Turning it on always makes a new key.
 - No app-write key, or a server that answers 404: `changes: "unavailable"`.
