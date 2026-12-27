@@ -200,6 +200,9 @@ final class XPForecastPhoneStore {
         }
     }
 
+    /// Set once this device has put something in the player's plan, or may have.
+    static func hasPlannedKey(scope: String) -> String { "ironroad.xpForecast.hasPlanned.\(scope)" }
+
     // MARK: Periods
 
     var weekDays: [XPForecastCalendar.Day] { calendar.week(containing: today, offset: weekOffset) }
@@ -475,6 +478,9 @@ final class XPForecastPhoneStore {
             let list = try await makeClient(connection).xpForecastPlans()
             guard stamp == (generation, planChanges) else { return }
             plans = list.plans
+            // Planned on another of the player's devices, which played the reveal.
+            // What is still being added here may be among them already.
+            if !isSaving, !plans.isEmpty, !defaults.bool(forKey: Self.hasPlannedKey(scope: connection.scope)) { hasSeenReveal = true }
         } catch {
             // Plans also arrive inside each forecast; a failed list read
             // leaves the last good one in place.
@@ -641,6 +647,7 @@ final class XPForecastPhoneStore {
                 }
             }
         }
+        if added || !isCertain { defaults.set(true, forKey: Self.hasPlannedKey(scope: connection.scope)) }
         guard stamp == generation else { return nil }
         whenAnswered(refused)
         if added {

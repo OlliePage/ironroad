@@ -471,6 +471,8 @@ private actor DrivenServer {
     func changeElsewhere() {
         plan = todaysPlan([.init(exerciseIndex: 0, setIndex: 0, weightKilograms: 62.5, repetitions: 8, kind: "normal")])
     }
+    /// The player has never planned anything, on any device.
+    func startWithNoPlan() { plan = nil }
     /// The session is moved to Friday on another device.
     func moveElsewhere() { plan = todaysPlan(plannedAt: date("2026-10-09T17:00:00Z")) }
     /// The plan has the routine as it was at `revision`.
@@ -589,8 +591,9 @@ private actor DrivenServer {
 
 /// A store that has not read anything yet, connected unless the test does that.
 @MainActor
-private func store(_ server: DrivenServer, clock: MovableClock = MovableClock(fixedNow), isConnected: Bool = true) -> XPForecastPhoneStore {
-    let subject = XPForecastPhoneStore(timeZone: london, defaults: freshDefaults(), now: { clock.now }, makeClient: { connection in
+private func store(_ server: DrivenServer, clock: MovableClock = MovableClock(fixedNow), defaults: UserDefaults = freshDefaults(),
+                   isConnected: Bool = true) -> XPForecastPhoneStore {
+    let subject = XPForecastPhoneStore(timeZone: london, defaults: defaults, now: { clock.now }, makeClient: { connection in
         SkillsAPIClient(baseURL: connection.baseURL, readKey: connection.readKey, appWriteKey: connection.writeKey,
                         transport: { try await server.respond($0) })
     })
@@ -1102,6 +1105,29 @@ struct XPForecastPadPlanTests {
         await server.letGo(.save)
         #expect(await adding.value)
         #expect(plan.canSave(in: subject))
+    }
+
+    @Test("The first forecast is for an account that has never planned, until its first Save here")
+    func revealOnASecondDevice() async throws {
+        let server = DrivenServer(), defaults = freshDefaults()
+        await server.startWithNoPlan()
+        let first = store(server, defaults: defaults)
+        await first.refreshWeek()
+        await server.hold(.save)
+        let adding = Task { await first.add(routineIDs: ["push"], pastSessionIDs: [], to: fixedNow) }
+        try await server.waitUntilHeld(.save)
+        // Another week is looked at when the server has it and has not said so yet.
+        await first.showWeek(offset: 1)
+        await server.letGo(.save)
+        #expect(await adding.value == nil)
+        #expect(first.showsRevealOnSave)
+        // The app is opened again before anything was saved.
+        let again = store(server, defaults: defaults)
+        await again.refreshWeek()
+        #expect(again.showsRevealOnSave)
+        let second = store(server)
+        await second.refreshWeek()
+        #expect(!second.plans.isEmpty && !second.showsRevealOnSave)
     }
 
     @Test("A routine ticked while it is being saved from a drag stays ticked, and one ticked before does not", arguments: [false, true])

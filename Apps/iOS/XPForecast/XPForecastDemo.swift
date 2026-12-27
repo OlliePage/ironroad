@@ -78,10 +78,12 @@ enum XPForecastDemo {
         guard let name = scenario(), let instant = scenarios[name],
               let now = ISO8601DateFormatter().date(from: instant) else { return nil }
         // A fresh demo every launch: the block starts closed and the reveal
-        // has not been seen.
+        // has not been seen, though its plan was made here.
         UserDefaults.standard.removePersistentDomain(forName: "xp-forecast-demo")
+        let defaults = UserDefaults(suiteName: "xp-forecast-demo") ?? .standard
+        defaults.set(true, forKey: XPForecastPhoneStore.hasPlannedKey(scope: connection.scope))
         let store = XPForecastPhoneStore(
-            timeZone: TimeZone(identifier: "Europe/London")!, defaults: UserDefaults(suiteName: "xp-forecast-demo") ?? .standard,
+            timeZone: TimeZone(identifier: "Europe/London")!, defaults: defaults,
             now: { now },
             makeClient: { connection in
                 SkillsAPIClient(baseURL: connection.baseURL, readKey: connection.readKey, appWriteKey: connection.writeKey,
