@@ -1,0 +1,374 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import Ironroad
+
+/// One player, an iPhone and an iPad, and a server that lets one of them keep
+/// the Energy. Times are hours after 18:00 in London on Friday 20 November 2026.
+@Suite("Energy on two devices")
+@MainActor
+struct PhoneEnergyOnTwoDevicesTests {
+    @Test("A new iPad shows the iPhone's Energy and tells the server nothing")
+    func aNewDeviceFollows() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        await pair.at(2, pair.iPad)
+        #expect(pair.iPad.store.balance == 40)
+        #expect(pair.iPad.store.followedAsOf == pair.time(1))
+        #expect(pair.iPhone.store.followedAsOf == nil)
+        #expect(await pair.server.devicesHeard == [pair.iPhone.store.deviceSnapshot.storeInstanceID])
+        // It began today with another device's figure, not at 100 with a change.
+        #expect(pair.iPad.store.recentRows.map(\.kind) == [.carriedOver])
+        #expect(pair.iPad.store.recentEntries.isEmpty)
+    }
+
+    @Test("The iPad takes over once the iPhone has been quiet, and the iPhone then follows")
+    func takingOver() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        await pair.at(8.5, pair.iPad)
+        #expect(pair.iPad.store.followedAsOf != nil) // seven and a half hours
+        await pair.at(15.5, pair.iPad)
+        // Five points of rest and one standard night.
+        #expect(pair.iPad.store.balance == 69)
+        #expect(pair.iPad.store.followedAsOf == nil)
+        await pair.at(15.6, pair.iPhone)
+        #expect(pair.iPhone.store.balance == 69)
+        #expect(pair.iPhone.store.followedAsOf == pair.time(15.5))
+        let iPad = pair.iPad.store.deviceSnapshot.storeInstanceID
+        #expect(await pair.server.devicesHeard.last == iPad)
+        // The next workout costs the same on both.
+        await pair.server.train("Run", endedAt: pair.time(17), cost: 20)
+        await pair.at(17.1, pair.iPhone)
+        await pair.at(17.1, pair.iPad)
+        #expect(pair.iPhone.store.balance == 49 && pair.iPad.store.balance == 49)
+        #expect(await pair.server.devicesHeard.last == iPad)
+    }
+
+    @Test("Only the device that keeps the Energy answers for a workout, from the figure it carried on")
+    func onlyTheKeeperAnswers() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        await pair.at(2, pair.iPad)
+        await pair.server.train("Push", endedAt: pair.time(4), cost: 20, asks: true)
+        await pair.at(4.1, pair.iPad)
+        #expect(pair.iPad.store.balance == 21) // one point of rest, then the workout
+        #expect(await pair.server.answers.isEmpty)
+        // The iPhone stays at home. By the morning the iPad may speak, for the
+        // evening's workout too.
+        await pair.at(15.5, pair.iPad)
+        #expect(pair.iPad.store.followedAsOf == nil)
+        await pair.server.train("Class", endedAt: pair.time(18), cost: 20, asks: true)
+        await pair.at(18.1, pair.iPad)
+        let answers = await pair.server.answers
+        #expect(answers["Class"] == 49)
+        #expect(answers["Push"] == 41)
+    }
+
+    @Test("A device that does not measure sleep waits a day and a half for one that does")
+    func aDeviceThatKnowsLessWaits() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        await pair.server.sayTheKeeperMeasuresSleep()
+        await pair.at(15.5, pair.iPad)
+        #expect(pair.iPad.store.balance == 45) // rest only: it invents no night
+        #expect(pair.iPad.store.followedAsOf == pair.time(1))
+        await pair.at(37.5, pair.iPad)
+        #expect(pair.iPad.store.followedAsOf == nil)
+    }
+
+    @Test("A take-over the server refuses leaves the device following, not guessing")
+    func aRefusedTakeOver() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        await pair.server.refuseTakeOvers(true)
+        await pair.at(15.5, pair.iPad)
+        #expect(pair.iPad.store.followedAsOf == pair.time(1))
+        #expect(await pair.server.devicesHeard.count == 1)
+        #expect(pair.iPad.store.errorMessage == nil)
+        await pair.server.refuseTakeOvers(false)
+        await pair.at(15.6, pair.iPad)
+        #expect(pair.iPad.store.followedAsOf == nil)
+        #expect(pair.iPad.store.balance == 69)
+    }
+
+    @Test("Energy below zero carries over to a device that has never read the rules")
+    func debtCarriesOver() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone(costs: [35, 35, 35, 35])
+        await pair.at(2, pair.iPad)
+        #expect(pair.iPad.store.balance == -25)
+        #expect(pair.iPad.store.errorMessage == nil)
+    }
+
+    @Test("Until the server says whose Energy it is, a new device keeps its 100 to itself")
+    func silentUntilTheServerAnswers() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        await pair.server.answerReading(with: 503)
+        // Quiet for so long that an ordinary upload would be let in.
+        await pair.at(40, pair.iPad)
+        #expect(await pair.server.devicesHeard.count == 1)
+        await pair.server.answerReading(with: 200)
+        await pair.at(40.1, pair.iPad)
+        #expect(pair.iPad.store.recentRows.contains { $0.kind == .carriedOver })
+        await pair.at(40.2, pair.iPhone)
+        #expect(pair.iPhone.store.followedAsOf == pair.time(40.1))
+        #expect(pair.iPhone.store.balance == pair.iPad.store.balance)
+    }
+
+    @Test("With a server from before keepers one device works as it always did, and a follower stays quiet")
+    func anOlderServer() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        await pair.server.answerReading(with: 404)
+        try await pair.trainOnTheIPhone()
+        #expect(await pair.server.devicesHeard.count == 1)
+        await pair.server.answerReading(with: 200)
+        await pair.at(2, pair.iPad)
+        #expect(pair.iPad.store.followedAsOf != nil)
+        await pair.server.answerReading(with: 404)
+        await pair.at(20, pair.iPad)
+        #expect(await pair.server.devicesHeard.count == 1)
+    }
+
+    @Test("A device with a night in Health takes over at once from one that only assumes them")
+    func aDeviceThatMeasuresSleepTakesOver() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        try await pair.iPad.turnSleepOn(at: pair.time(1))
+        await pair.at(2, pair.iPad)
+        #expect(pair.iPad.store.followedAsOf != nil) // the switch is on, but Health holds nothing
+        #expect(pair.iPad.store.sleepState == .enabledNoData)
+        pair.iPad.night.value = pair.night(from: 5, to: 13)
+        await pair.at(13.5, pair.iPad)
+        #expect(pair.iPad.store.sleepState == .active)
+        #expect(pair.iPad.store.followedAsOf != nil) // up for half an hour
+    }
+}
+
+// MARK: - The two devices
+
+@MainActor
+private struct Pair {
+    let clock = Clock()
+    let server = TwoDeviceEnergyServer()
+    let iPhone: Device
+    let iPad: Device
+
+    init() {
+        iPhone = Device(clock: clock, server: server)
+        iPad = Device(clock: clock, server: server)
+    }
+
+    func time(_ hours: Double) -> Date { Clock.start.addingTimeInterval(hours * 3_600) }
+
+    /// Opens a device, or pulls to refresh on it.
+    func at(_ hours: Double, _ device: Device) async {
+        clock.value = time(hours)
+        await server.itIsNow(clock.value)
+        await device.open()
+    }
+
+    /// The iPhone's ledger begins at 100 at 18:00 and spends `costs` by 18:30.
+    func trainOnTheIPhone(costs: [Int] = [30, 30]) async throws {
+        await at(0, iPhone)
+        for (index, cost) in costs.enumerated() {
+            await server.train("Legs \(index)", endedAt: time(0.5).addingTimeInterval(Double(index)), cost: cost)
+        }
+        await at(1, iPhone)
+        try #require(await server.uploads(atLeast: 1, from: time(1)))
+    }
+
+    func night(from: Double, to: Double) -> [SleepRecoverySample] {
+        [.init(id: "night", start: time(from), end: time(to), value: .asleep, stage: .core, sourceKey: "watch",
+               isUserEntered: false, hasSleepStage: true, isAppleWatchSource: true)]
+    }
+
+    func close() {
+        iPhone.close()
+        iPad.close()
+    }
+}
+
+@MainActor
+private struct Device {
+    let store: RecoveryEnergyStore
+    let night = Box<[SleepRecoverySample]>([])
+    private let settings: ConnectionSettings
+    private let persistence: RecoveryEnergyPersistence
+    private let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+
+    init(clock: Clock, server: TwoDeviceEnergyServer) {
+        let defaults = UserDefaults(suiteName: "energy-pair-" + UUID().uuidString)!
+        settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: false,
+                                      bundledCredentials: { _ in nil })
+        settings.serverURLString = "https://energy.invalid"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        persistence = RecoveryEnergyPersistence(rootOverride: directory)
+        let night = night
+        store = RecoveryEnergyStore(settings: settings, persistence: persistence, now: { clock.value },
+            apiTransport: { try await server.send($0) }, timeZone: { TimeZone(identifier: "Europe/London")! },
+            preferences: defaults, sleepAccessWasRequested: { true }, requestSleepAccess: {},
+            sleepSince: { _ in night.value })
+    }
+
+    func open() async { await store.start() }
+
+    /// A file that has sleep on, as a device would have after the switch.
+    func turnSleepOn(at instant: Date) async throws {
+        var document = RecoveryEnergyLocalDocument(activationAt: instant)
+        document.turnSleepRecoveryOn()
+        try await persistence.save(document, scope: RecoveryEnergyScopeIdentity.make(
+            baseURL: settings.cacheBaseURL, readKey: settings.readKey))
+    }
+
+    func close() {
+        store.suspend()
+        try? FileManager.default.removeItem(at: directory)
+    }
+}
+
+private final class Box<Value: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: Value
+    init(_ value: Value) { stored = value }
+    var value: Value {
+        get { lock.withLock { stored } }
+        set { lock.withLock { stored = newValue } }
+    }
+}
+
+private final class Clock: @unchecked Sendable {
+    static let start = Date(timeIntervalSince1970: 1_795_197_600)
+    private let box = Box(start)
+    var value: Date {
+        get { box.value }
+        set { box.value = newValue }
+    }
+}
+
+/// The server's keeper rule over HTTP, for one player.
+private actor TwoDeviceEnergyServer {
+    private struct Row { var payload: RecoveryEnergySnapshotUploadPayload; let receivedAt: Date }
+    private var rows: [Row] = []
+    private var debits: [RecoveryEnergyWorkoutDebitPayload] = []
+    private var questions: [RecoveryEnergyXPChallengePayload] = []
+    private var now = Clock.start
+    private var readingStatus = 200
+    private var refusesTakeOvers = false
+    private(set) var answers: [String: Int] = [:]
+    private let epochs: [RecoveryEnergyRulesEpoch] = [
+        .init(schemaVersion: 2, effectiveFrom: Date(timeIntervalSince1970: 1_791_720_000)),
+        .init(schemaVersion: 3, effectiveFrom: Date(timeIntervalSince1970: 1_791_975_600)),
+    ]
+
+    /// Every ledger a reading was kept from, in the order they were heard.
+    var devicesHeard: [String] {
+        rows.map(\.payload.storeInstanceID).reduce(into: []) { if $0.last != $1 { $0.append($1) } }
+    }
+    func itIsNow(_ date: Date) { now = date }
+    func answerReading(with status: Int) { readingStatus = status }
+    func refuseTakeOvers(_ refuses: Bool) { refusesTakeOvers = refuses }
+
+    func train(_ id: String, endedAt end: Date, cost: Int, asks: Bool = false) {
+        let started = end.addingTimeInterval(-1_800)
+        debits.append(.init(sequence: Int64(debits.count + 1), workoutID: id, startedAt: started, occurredAt: end,
+                            title: id, cost: cost, formulaVersion: 1))
+        if asks {
+            questions.append(.init(workoutID: id, challenge: UUID().uuidString.lowercased(),
+                debitSequence: Int64(debits.count), requiredDebitCursor: Int64(debits.count), energyRulesVersion: 3,
+                startedAt: started, deadlineAt: end.addingTimeInterval(86_400)))
+        }
+    }
+
+    /// Waits for an upload stating `asOf`: the store sends them on its own time.
+    func uploads(atLeast count: Int, from asOf: Date) async -> Bool {
+        for _ in 0..<2_000 {
+            if rows.filter({ $0.payload.asOf >= asOf }).count >= count { return true }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        return false
+    }
+
+    /// The same readings, from an iPhone with Sleep recovery on.
+    func sayTheKeeperMeasuresSleep() {
+        rows = rows.map { row in
+            let old = row.payload
+            return Row(payload: .init(snapshotID: old.snapshotID, storeInstanceID: old.storeInstanceID,
+                ledgerRevision: old.ledgerRevision, energyRulesVersion: old.energyRulesVersion, balance: old.balance,
+                asOf: old.asOf, workoutCursor: old.workoutCursor, passiveAnchor: old.passiveAnchor,
+                sleepSource: .measured, timeZoneIdentifier: old.timeZoneIdentifier,
+                costRevisionCursor: old.costRevisionCursor), receivedAt: row.receivedAt)
+        }
+    }
+
+    private func store(_ payload: RecoveryEnergySnapshotUploadPayload) -> Bool {
+        if let keeper = rows.last, keeper.payload.storeInstanceID != payload.storeInstanceID {
+            let silence = now.timeIntervalSince(keeper.receivedAt)
+            if let continues = payload.continuesSnapshotID {
+                guard !refusesTakeOvers, continues == keeper.payload.snapshotID, payload.asOf > keeper.payload.asOf,
+                      RecoveryEnergyKeeping.mayTakeOver(claimant: payload.sleepSource, keeper: keeper.payload.sleepSource,
+                                                        keeperSilentFor: silence) else { return false }
+            } else if silence < RecoveryEnergyKeeping.longSilence {
+                return false
+            }
+        }
+        rows.append(.init(payload: payload, receivedAt: now))
+        return true
+    }
+
+    private var reading: RecoveryEnergyReadingPayload {
+        guard let row = rows.last else { return .init(keeper: nil, reading: nil) }
+        let kept = row.payload
+        return .init(
+            keeper: .init(storeInstanceID: kept.storeInstanceID, sleepSource: kept.sleepSource, heardFromAt: row.receivedAt),
+            reading: .init(snapshotID: kept.snapshotID, storeInstanceID: kept.storeInstanceID,
+                energyRulesVersion: kept.energyRulesVersion, balance: kept.balance, asOf: kept.asOf,
+                workoutCursor: kept.workoutCursor, passiveAnchor: kept.passiveAnchor, sleepSource: kept.sleepSource,
+                timeZoneIdentifier: kept.timeZoneIdentifier, costRevisionCursor: kept.costRevisionCursor,
+                receivedAt: row.receivedAt))
+    }
+
+    func send(_ request: URLRequest) throws -> (Data, URLResponse) {
+        let url = try #require(request.url)
+        func answer(_ data: Data = Data(), _ status: Int = 200) -> (Data, URLResponse) {
+            (data, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        }
+        let after = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+            .first { $0.name == "after" }?.value.flatMap(Int64.init) ?? 0
+        switch url.lastPathComponent {
+        case "reading":
+            return readingStatus == 200 ? answer(try APIJSONCoding.encode(reading)) : answer(Data(), readingStatus)
+        case "workout-debits":
+            let page = debits.filter { $0.sequence > after }
+            return answer(try JSONEncoder().encode(RecoveryEnergyWorkoutDebitPagePayload(
+                debits: page, nextCursor: page.last?.sequence ?? after, hasMore: false, energyRulesEpochs: epochs)))
+        case "workout-cost-revisions":
+            return answer(try JSONEncoder().encode(RecoveryEnergyWorkoutCostRevisionPagePayload(
+                revisions: [], nextCursor: after, hasMore: false)))
+        case "xp-challenges":
+            return answer(try JSONEncoder().encode(RecoveryEnergyXPChallengeListPayload(challenges: questions)))
+        case "xp-finalisation":
+            let body = try JSONDecoder().decode(RecoveryEnergyXPAttestationPayload.self, from: #require(request.httpBody))
+            answers[body.workoutID] = body.preWorkoutBalance
+            return answer(Data(), 503)
+        default:
+            let payload = try APIJSONCoding.decode(RecoveryEnergySnapshotUploadPayload.self, from: #require(request.httpBody))
+            guard store(payload) else {
+                return answer(Data(#"{"error":{"code":"energy_kept_elsewhere","message":"Another device keeps it."}}"#.utf8), 409)
+            }
+            return answer(try APIJSONCoding.encode(RecoveryEnergySnapshotReceiptPayload(
+                snapshotID: payload.snapshotID, disposition: .stored, receivedAt: now)))
+        }
+    }
+}

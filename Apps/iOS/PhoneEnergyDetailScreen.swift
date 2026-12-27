@@ -77,6 +77,12 @@ struct PhoneEnergyDetailScreen: View {
                 .font(.system(size: 10, weight: .heavy))
                 .tracking(1.1)
                 .foregroundStyle(store.band.colour)
+            if let asOf = store.followedAsOf {
+                Text(EnergyFollowingCopy.asOf(asOf))
+                    .ironroadText(.label, size: 11)
+                    .foregroundStyle(IronroadStyle.muted)
+                    .accessibilityIdentifier("phone.energy.following")
+            }
             if let headline = EnergyExplainer.forecastHeadline(balance: store.balance, published: publishedPolicy,
                 fallback: latestPolicy, canWrite: canWrite) {
                 Text(headline)
@@ -102,7 +108,7 @@ struct PhoneEnergyDetailScreen: View {
         VStack(alignment: .leading, spacing: 8) {
             heading("RECENT CHANGES")
 
-            if store.recentEntries.isEmpty {
+            if store.recentRows.isEmpty {
                 Text("Workouts, elapsed rest and connected sleep will appear here.")
                     .font(.system(size: 12))
                     .foregroundStyle(IronroadStyle.muted)
@@ -117,8 +123,8 @@ struct PhoneEnergyDetailScreen: View {
                     .accessibilityIdentifier("phone.energy.history.empty")
             } else {
                 VStack(spacing: 1) {
-                    ForEach(store.recentEntries) { entry in
-                        energyRow(entry)
+                    ForEach(store.recentRows) { row in
+                        if let entry = row.entry { energyRow(entry) } else { PhoneEnergyCarriedRow(row: row) }
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 4))

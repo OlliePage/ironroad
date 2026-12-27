@@ -840,6 +840,11 @@ private actor EnergyUploadHTTP {
             return (try APIJSONCoding.encode(receipt), HTTPURLResponse(url: url, statusCode: responseStatus,
                 httpVersion: nil, headerFields: nil)!)
         }
+        if url.path.hasSuffix("energy/reading") {
+            // No other device has ever kept this account's Energy.
+            return (try APIJSONCoding.encode(RecoveryEnergyReadingPayload(keeper: nil, reading: nil)),
+                HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
         if url.path.hasSuffix("xp-challenges") {
             return (try JSONEncoder().encode(RecoveryEnergyXPChallengeListPayload(challenges: challenges)),
                 HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
