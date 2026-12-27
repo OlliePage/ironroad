@@ -18,10 +18,11 @@ struct TrainPage: View {
         VStack(spacing: 0) {
             if store.workout == nil { DraftProblemNotice(store: store).padding(.bottom, 10) }
             GeometryReader { proxy in
-                if let home = store.home, home.parts[.lift] {
-                    page(home, in: proxy.size)
-                } else if store.homeProblem == .notConnected {
+                // Before what was read last: START could do nothing, and say nothing.
+                if store.homeProblem == .notConnected {
                     ScrollView { PhoneConnectPrompt() }
+                } else if let home = store.home, home.parts[.lift] {
+                    page(home, in: proxy.size)
                 }
             }
         }
@@ -33,10 +34,26 @@ struct TrainPage: View {
                 await store.refreshHome()
             }
         }
+        .task(id: routineRead) {
+            if let id = routineRead.routineID { await store.read(routineID: id) }
+        }
         .containerIdentifier("train.page")
     }
 
     private var waitsForSignal: Bool { isInFront && store.homeProblem == .noSignal }
+
+    /// The routine whose own page is open. Read when it opens, and again when a
+    /// problem is over, or a page opened with no signal would stay empty.
+    private struct RoutineRead: Equatable {
+        let routineID: String?
+        let hasProblem: Bool
+    }
+
+    private var routineRead: RoutineRead {
+        let isOpen = place.isRoutineOpen && shellLayout.style == .pad
+        return RoutineRead(routineID: isOpen ? store.home.flatMap { Self.chosen(in: $0, place: place)?.routineID } : nil,
+                           hasProblem: isOpen && store.homeProblem != nil)
+    }
 
     /// The chosen routine, or the suggested one until a row is tapped.
     static func chosen(in home: TrainHomePayload, place: TrainPlace) -> TrainRoutineCard? {
@@ -65,7 +82,6 @@ struct TrainPage: View {
         guard shellLayout.style == .pad else { return }
         place.chosenRoutineID = routineID
         place.isRoutineOpen = true
-        Task { await store.read(routineID: routineID) }
     }
 
     /// START, or back to the workout that is already going.

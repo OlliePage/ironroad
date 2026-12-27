@@ -198,7 +198,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     }
 
     private mutating func log(_ entry: Entry, in reference: RowReference, at instant: Date) throws {
-        func holds(_ seconds: Double) -> Bool { seconds > 0 && seconds <= LoggedWorkoutLimits.length }
+        func holds(_ seconds: Double) -> Bool { seconds >= LoggedWorkoutLimits.shortest && seconds <= LoggedWorkoutLimits.length }
         switch entry {
         case .repetitions(let count):
             guard (1...LoggedWorkoutLimits.repetitions).contains(count) else { throw LiveWorkoutError.outOfRange }
@@ -207,7 +207,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
             guard holds(seconds) else { throw LiveWorkoutError.outOfRange }
             change(reference) { $0.set = $0.set.with { $0.durationSeconds = seconds } }
         case .distance(let metres, let seconds):
-            guard holds(seconds), metres.map({ $0 > 0 && $0.isFinite }) ?? true else { throw LiveWorkoutError.outOfRange }
+            guard holds(seconds), metres.map({ $0 > 0 && $0 <= LoggedWorkoutLimits.metres }) ?? true else { throw LiveWorkoutError.outOfRange }
             change(reference) { $0.set = $0.set.with { $0.distanceMetres = metres; $0.durationSeconds = seconds } }
         }
         change(reference) { $0.loggedAt = instant }
@@ -327,9 +327,11 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     // MARK: - Finishing
 
     /// Finish, or half an hour after the last set when that is earlier: a
-    /// workout left open all evening did not last all evening.
+    /// workout left open all evening did not last all evening. Never longer than
+    /// the server takes, or one gone on with the next night could not be saved.
     public func endedAt(finishedAt: Date) -> Date {
-        lastLoggedAt.map { min(finishedAt, $0.addingTimeInterval(Self.longestTail)) } ?? finishedAt
+        min(finishedAt, startedAt.addingTimeInterval(LoggedWorkoutLimits.length),
+            lastLoggedAt?.addingTimeInterval(Self.longestTail) ?? finishedAt)
     }
 
     /// Only what was logged, in the workout's order. Nil when nothing was.

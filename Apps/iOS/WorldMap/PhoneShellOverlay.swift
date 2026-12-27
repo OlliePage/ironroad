@@ -268,19 +268,29 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                 VStack(spacing: displayed == .train && layout.style == .phone ? 1 : 8) {
                     HStack {
                         let custom = displayed.flatMap(title)
-                        Text(custom?.text ?? displayed?.title.uppercased() ?? "")
+                        let words =
+                            Text(custom?.text ?? displayed?.title.uppercased() ?? "")
                             .font(IronroadStyle.gameFont(size: custom?.size ?? layout.titleSize))
                             .foregroundStyle(custom?.colour ?? IronroadStyle.figure)
                             // A page's own name is short. A routine's may not be, and is never cut.
-                            .lineLimit(custom == nil ? 1 : 2)
-                            .minimumScaleFactor(layout.style == .pad ? (custom == nil ? 0.7 : 0.5) : 1)
-                            .layoutPriority(1)
+                            .lineLimit(custom == nil ? 1 : 3)
+                            .minimumScaleFactor(layout.style == .phone ? 1 : custom == nil ? 0.7 : 0.4)
                         if let clockFrom = custom?.clockFrom {
-                            WorkoutClock(startedAt: clockFrom)
-                                .font(IronroadStyle.gameFont(size: 26))
-                                .foregroundStyle(IronroadStyle.muted)
-                                .fixedSize()
-                                .padding(.leading, 6)
+                            let clock = WorkoutClock(startedAt: clockFrom).foregroundStyle(IronroadStyle.muted).fixedSize()
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 14) {
+                                    words.fixedSize()
+                                    clock.font(IronroadStyle.gameFont(size: 26))
+                                }
+                                // Beside a long name the clock would take the room the name needs.
+                                VStack(alignment: .leading, spacing: 0) {
+                                    words
+                                    clock.font(IronroadStyle.gameFont(size: 17))
+                                }
+                            }
+                            .layoutPriority(1)
+                        } else {
+                            words.layoutPriority(1)
                         }
                         if layout.titleHoldsSwitch, let displayed {
                             accessory(displayed).padding(.leading, 14)

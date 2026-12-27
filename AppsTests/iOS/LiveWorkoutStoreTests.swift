@@ -14,7 +14,7 @@ struct LiveWorkoutStoreTests {
 
     /// One player's device: a folder, its settings, a clock and a server that answers or does not.
     @MainActor private final class Device {
-        enum Server { case answers, noSignal, gone, broken }
+        enum Server { case answers, noSignal, gone, broken, switchedOff }
 
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lift-\(UUID().uuidString)", isDirectory: true)
         let defaults = UserDefaults(suiteName: "lift-\(UUID().uuidString)")!
@@ -36,6 +36,7 @@ struct LiveWorkoutStoreTests {
                 switch server {
                 case .noSignal: throw URLError(.notConnectedToInternet)
                 case .broken: return answer(500, Data())
+                case .switchedOff: return answer(403, Data())
                 case .gone where url.path != "/train":
                     return answer(404, Data(#"{"error":{"code":"routine_not_found","message":"No."}}"#.utf8))
                 case .answers, .gone: break
@@ -361,12 +362,13 @@ struct LiveWorkoutStoreTests {
         await #expect(throws: SkillsAPIError.self) { try await store.start(routineID: "push-a") }
     }
 
-    @Test("A routine deleted in Hevy is not started from what was kept")
-    func deletedRoutine() async throws {
+    @Test("A routine deleted in Hevy, or lifting switched off, is not started from what was kept",
+          arguments: [Device.Server.gone, .switchedOff])
+    private func notStartedFromKept(server: Device.Server) async throws {
         let device = Device(), store = device.store()
         await store.read(routineID: "push-a")
-        device.server = .gone
-        await #expect(throws: XPForecastRoutineIsGone.self) { try await store.start(routineID: "push-a") }
+        device.server = server
+        await #expect(throws: (any Error).self) { try await store.start(routineID: "push-a") }
         #expect(store.workout == nil)
     }
 
