@@ -26,6 +26,8 @@ from practice_world import REPOSITORY, PracticeWorld, iso, practice_library, req
 
 ZONE = 'Europe/London'
 APP = 'uk.co.ollie.ironroad'
+# The beginnings of the node IDs Train's slices build under, and so of the names of their Simulators.
+TRAIN_SIMULATORS = ('qa-train-', 'sh-train-', 'nt-train-')
 
 
 # MARK: play
@@ -230,14 +232,17 @@ def require_one_pass(summary: dict, tree: dict, test: str) -> None:
     require(ran == [test + '()'], f'{ran} ran, not {test}.')
 
 
+def require_train_simulator(name: str) -> None:
+    """The app on it is removed and its keychain emptied, so it must be one a slice made for itself."""
+    require(name.startswith(TRAIN_SIMULATORS), f"the Simulator's name must start with {' or '.join(TRAIN_SIMULATORS)}.")
+
+
 def prepare_simulator(simulator: str, derived_data: Path, certificate: Path) -> None:
     """The Simulator as a new phone: no Ironroad, no saved connection, and the practice certificate trusted."""
     devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', '--json']))
     device = next((value for group in devices['devices'].values() for value in group if value['udid'] == simulator), None)
     require(device is not None, 'there is no such Simulator.')
-    # The app on it is removed, so it must be one a slice made for itself.
-    require(device['name'].startswith(('qa-train-', 'sh-train-')),
-            'the Simulator\'s name must start with qa-train- or sh-train-.')
+    require_train_simulator(device['name'])
     require(not (REPOSITORY / 'Secrets/worlds.json').exists(), 'Secrets/worlds.json must be absent.')
     app = derived_data / 'Build/Products/Debug-iphonesimulator/Ironroad.app'
     require(app.is_dir(), f'there is no built app at {app}.')
@@ -302,15 +307,18 @@ def main() -> None:
             command.add_argument('--routine', help='a routine ID from qa/practice/routines.json')
         else:
             command.add_argument('--test', required=True, help='Class/testName in the IronroadUITests target')
-            command.add_argument('--simulator', required=True, help='UDID; its name starts with qa-train- or sh-train-')
+            command.add_argument('--simulator', required=True, help='UDID; its name starts with ' + ' or '.join(TRAIN_SIMULATORS))
             command.add_argument('--derived-data', required=True, type=Path)
             command.add_argument('--output-prefix', required=True, type=Path, help='for the log and the result bundle')
             command.add_argument('--packages', type=Path, help='the folder of downloaded packages the build used')
             command.add_argument('--no-routines', action='store_true', help='leave the routines out, to see the test fail')
     options = parser.parse_args()
 
-    # Being asked to stop is one more way out, and clears up like the others.
+    # Being asked to stop is one more way out, and clears up like the others. So is a closed
+    # terminal, unless the run was started with nohup to outlive it.
     signal.signal(signal.SIGTERM, asked_to_stop)
+    if signal.getsignal(signal.SIGHUP) != signal.SIG_IGN:
+        signal.signal(signal.SIGHUP, asked_to_stop)
     with PracticeWorld(options.server, options.certificate, options.key) as world:
         if options.command == 'play':
             play(world, options.routine)

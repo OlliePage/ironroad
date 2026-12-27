@@ -1051,7 +1051,7 @@ python3 tools/qa/check_train.py phone \
 `phone` fills the same server and runs one named screen test of the built app, which
 connects through the real Settings (`Tests/iOSUITests/PracticeServer.swift`). Build it
 first with `build-for-testing`, without `Secrets/worlds.json`. The Simulator's name must
-start with `qa-train-` or `sh-train-`, because the app on it is removed, its keychain
+start with `qa-train-`, `sh-train-` or `nt-train-`, because the app on it is removed, its keychain
 emptied and the practice certificate trusted, so that every run begins as on a new phone.
 The eight weeks' results and celebrations are marked as read, or they would cover the
 first screen. The test can stop and start the server and take Hevy's exercise list away

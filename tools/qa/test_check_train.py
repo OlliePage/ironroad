@@ -3,10 +3,12 @@ import base64
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
+import signal
 import tempfile
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 import practice_world
 import check_train
@@ -96,6 +98,28 @@ class WorldTests(unittest.TestCase):
             folder = Path(popen.call_args.kwargs['env']['QA_DATA_DIR']).parent
             self.assertFalse(folder.exists())
 
+    def test_a_server_that_dies_says_so(self):
+        """Its log goes with its folder, so the refusal must carry the last of it."""
+        process = Mock()
+        process.poll.return_value = None
+
+        def started(*_, stdout, **__):
+            stdout.write('Fatal error: the last words\n')
+            return process
+
+        with tempfile.TemporaryDirectory() as directory:
+            files = [Path(directory) / name for name in ('server', 'crt', 'key')]
+            for file in files:
+                file.touch()
+            with patch('ssl.create_default_context'), patch('subprocess.Popen', side_effect=started), \
+                    patch.object(practice_world.PracticeWorld, 'request', return_value=(200, None)) as request, \
+                    practice_world.PracticeWorld(*files) as world:
+                request.side_effect = ConnectionRefusedError()
+                with self.assertRaises(SystemExit) as refusal:
+                    world.expect('/skills')
+        self.assertIn('/skills', str(refusal.exception))
+        self.assertIn('the last words', str(refusal.exception))
+
 
 class PhoneTests(unittest.TestCase):
     def test_one_passing_case_is_required(self):
@@ -112,6 +136,16 @@ class PhoneTests(unittest.TestCase):
             with self.subTest(summary=summary, tree=tree), self.assertRaises(SystemExit):
                 check_train.require_one_pass(summary, tree, TEST)
 
+    def test_only_a_train_simulator_is_used(self):
+        """The app on it is removed and its keychain emptied, so it must be one a slice made for itself."""
+        for name in ('qa-train-routines iPhone', 'sh-train-run iPad', 'nt-train-lock-screen iPhone'):
+            check_train.require_train_simulator(name)
+        for name in ('iPhone 17 Pro', 'Ironroad sign-in iPhone', 'my qa-train-routines iPhone'):
+            with self.subTest(name=name), self.assertRaises(SystemExit) as refusal:
+                check_train.require_train_simulator(name)
+            for prefix in ('qa-train-', 'sh-train-', 'nt-train-'):
+                self.assertIn(prefix, str(refusal.exception))
+
     def test_the_control_needs_its_key(self):
         world = Mock()
         for offered in (None, '', 'wrong'):
@@ -120,6 +154,26 @@ class PhoneTests(unittest.TestCase):
         self.assertEqual(check_train.control_status(world, 'right', 'right', '/elsewhere'), 404)
         self.assertEqual(check_train.control_status(world, 'right', 'right', '/server/stop'), 204)
         world.stop.assert_called_once_with()
+
+
+class StoppedTests(unittest.TestCase):
+    def test_being_stopped_from_outside_still_clears_up(self):
+        """Closing the terminal sends SIGHUP, which by itself ends Python with no clearing-up at all."""
+        arguments = ['check_train.py', 'play', '--server', 's', '--certificate', 'c', '--key', 'k']
+        for number in (signal.SIGTERM, signal.SIGHUP):
+            before = {value: signal.getsignal(value) for value in (signal.SIGTERM, signal.SIGHUP)}
+            world = MagicMock()
+            signal.signal(signal.SIGHUP, signal.SIG_DFL)   # As in a terminal, however these tests were started.
+            try:
+                with self.subTest(signal=number.name), patch('sys.argv', arguments), \
+                        patch('check_train.PracticeWorld', return_value=world), \
+                        patch('check_train.play', side_effect=lambda *_: os.kill(os.getpid(), number)):
+                    with self.assertRaises(SystemExit):
+                        check_train.main()
+                    world.__exit__.assert_called_once()
+            finally:
+                for value, handler in before.items():
+                    signal.signal(value, handler)
 
 
 if __name__ == '__main__':

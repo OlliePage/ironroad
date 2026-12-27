@@ -179,7 +179,12 @@ class PracticeWorld:
 
     def expect(self, path: str, method: str = 'GET', value: object = None, key: str = 'read', status: int = 200) -> object:
         """The body of an answer that must have `status`. `key` names one of `credentials`."""
-        answered, body = self.request(path, method, value, self.credentials[key])
+        try:
+            answered, body = self.request(path, method, value, self.credentials[key])
+        except OSError as failure:
+            # Its log is removed with its folder, so the last of it is given here.
+            raise SystemExit(f'Practice run stopped: {method} {path.split("?")[0]} was not answered ({failure}).\n'
+                             + self._last_lines(self._root / 'server.log')) from None
         require(answered == status, f'{method} {path.split("?")[0]} answered {answered}, not {status}: {body}')
         return body
 
