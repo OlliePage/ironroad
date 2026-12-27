@@ -719,6 +719,7 @@
 		DBDAE41CED54BABF14B4271A /* RewardCasketLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE7501C0F076BFA40B10C753 /* RewardCasketLayout.swift */; };
 		DC1CC72B2643CB055E45D8BA /* WorldMapNodeMarker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D9EA6B05CC5AF0B9359AA42 /* WorldMapNodeMarker.swift */; };
 		DC559B58FA07639645CA7DE2 /* PadPanes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D55BF8B38594530A9C4F65C0 /* PadPanes.swift */; };
+		DC7A879E46E390E380AC5B22 /* PadPlacesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E93884AE3109E649CB314A4 /* PadPlacesTests.swift */; };
 		DCB7C540BDB35C1576949467 /* BundledWorlds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E0DB249337B9205B285F6F9 /* BundledWorlds.swift */; };
 		DCED68638DF727778E7EEB53 /* PhoneWorkoutSyncStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7948093B7A8B4645967CE775 /* PhoneWorkoutSyncStatusView.swift */; };
 		DD350F91106114BFB675190F /* PhoneEquipmentViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5E979AE1DB168938E75B1B1 /* PhoneEquipmentViewModel.swift */; };
@@ -1300,6 +1301,7 @@
 		9C21294C8C4C52CA61C78917 /* UserNotifications.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UserNotifications.framework; path = System/Library/Frameworks/UserNotifications.framework; sourceTree = SDKROOT; };
 		9DE997A4E6FBDC487EECB941 /* SkillsWidgetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsWidgetView.swift; sourceTree = "<group>"; };
 		9E5EAD3EEC1E909601C4F5BF /* PhoneFirstRunPieces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneFirstRunPieces.swift; sourceTree = "<group>"; };
+		9E93884AE3109E649CB314A4 /* PadPlacesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadPlacesTests.swift; sourceTree = "<group>"; };
 		9EA1D5FC318F399570A98754 /* PhoneKineticsForgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneKineticsForgeView.swift; sourceTree = "<group>"; };
 		9EF2EDF4A4FB7DF115EB32B0 /* PadKitFigure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadKitFigure.swift; sourceTree = "<group>"; };
 		9FF2CA05E169ADB716150E82 /* WatchLevelUpSequence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLevelUpSequence.swift; sourceTree = "<group>"; };
@@ -1651,6 +1653,7 @@
 				193DE1EB133DF83A67A0F2C9 /* ItemLogArtTests.swift */,
 				1FACDD6F696A28B50980A9EF /* LevelUpNotificationContentTests.swift */,
 				58044FEB470C1FCC9EA0C1B4 /* LevelUpNotificationServiceTests.swift */,
+				9E93884AE3109E649CB314A4 /* PadPlacesTests.swift */,
 				BA3C3321761DDDC4A209D2BC /* PhoneActivityReceiptPresentationTests.swift */,
 				9AF7F972D671D4B64ED8C7F9 /* PhoneBagItemMenuTests.swift */,
 				DB8A8C60E1AEE0586F9900A3 /* PhoneBagMixTests.swift */,
@@ -3086,6 +3089,7 @@
 				9D37BEDE1F49E58B7B4D24EA /* LevelUpNotificationContentTests.swift in Sources */,
 				CC2A9AFFC2611DC0C4998E8D /* LevelUpNotificationServiceTests.swift in Sources */,
 				DD505F394A4ABF3A158722B0 /* NotificationInstallationTests.swift in Sources */,
+				DC7A879E46E390E380AC5B22 /* PadPlacesTests.swift in Sources */,
 				8CF779D4152C40719FD5FB06 /* PhoneActivityReceiptPresentationTests.swift in Sources */,
 				982D78EF796569CB6220DD89 /* PhoneBagItemMenuTests.swift in Sources */,
 				CBA99058F44166D256D3E61F /* PhoneBagMixTests.swift in Sources */,
