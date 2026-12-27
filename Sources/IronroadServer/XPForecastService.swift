@@ -174,16 +174,16 @@ public struct XPForecastService: Sendable {
     /// How far back the past sessions offered for planning again reach.
     public static let pastSessionDays = 90
 
-    private let store: any XPForecastStore
+    let store: any XPForecastStore
     private let templates: PlayerExerciseTemplates
     private let fetchLibrary: FetchLibrary
-    private let bonusWeekends: (any BonusWeekendStore)?
+    let bonusWeekends: (any BonusWeekendStore)?
     private let connection: String
     private let configuredBodyMassKilograms: Double
     private let versions: [Int: ScoringVersion]
-    private let scoringVersion: ScoringVersion
+    let scoringVersion: ScoringVersion
     private let outfits: OutfitLadder?
-    private let now: @Sendable () -> Date
+    let now: @Sendable () -> Date
     private let makeID: @Sendable () -> String
 
     /// `connection` identifies the Hevy connection the library came from;
@@ -797,7 +797,7 @@ public struct XPForecastService: Sendable {
     /// Today's is until the local day ends, even once its time has passed,
     /// unless a session has finished since that settles it. A plan left on an
     /// earlier day was missed.
-    private func stillAhead(_ plans: [XPForecastPlanRecord], at asOf: Date, calendar: XPForecastCalendar,
+    func stillAhead(_ plans: [XPForecastPlanRecord], at asOf: Date, calendar: XPForecastCalendar,
                             for user: UserID) async throws -> [UpcomingPlan] {
         let today = calendar.day(containing: asOf)
         let tomorrow = calendar.end(of: today)
@@ -871,7 +871,7 @@ public struct XPForecastService: Sendable {
         return try await templates.templates(forIDs: ids.sorted(), for: user)
     }
 
-    private func currentLibrary(for user: UserID) async throws -> XPForecastCachedLibrary? {
+    func currentLibrary(for user: UserID) async throws -> XPForecastCachedLibrary? {
         guard let cached = try await store.cachedLibrary(for: user), cached.connection == connection else { return nil }
         return cached
     }

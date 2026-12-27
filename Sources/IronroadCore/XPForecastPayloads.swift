@@ -273,6 +273,22 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
     public let modifiers: [Modifier]
     public let exercises: [Exercise]
 
+    public init(scoringVersion: Int, occurredAt: Date, bodyMassKilograms: Double, energyMultiplier: Double,
+                trainingMultiplier: Double?, comebackMultiplier: Double?, drinkMultiplier: Double?,
+                totalsBefore: [Totals], rollingBests: [Best], modifiers: [Modifier], exercises: [Exercise]) {
+        self.scoringVersion = scoringVersion
+        self.occurredAt = occurredAt
+        self.bodyMassKilograms = bodyMassKilograms
+        self.energyMultiplier = energyMultiplier
+        self.trainingMultiplier = trainingMultiplier
+        self.comebackMultiplier = comebackMultiplier
+        self.drinkMultiplier = drinkMultiplier
+        self.totalsBefore = totalsBefore
+        self.rollingBests = rollingBests
+        self.modifiers = modifiers
+        self.exercises = exercises
+    }
+
     public init(session: XPForecast.PlannedSession, comebackMultiplier: Double = 1, drinkMultiplier: Double = 1,
                 totalsBefore: [Skill: SkillTotals], rollingBests: [String: LiftingXP.RollingBest]) {
         scoringVersion = session.scoringVersion
@@ -335,11 +351,26 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
         }
     }
 
+    /// What a session is credited: its total, how that divides between the
+    /// skills, and what each set of each exercise brings.
+    public struct Credited: Sendable, Equatable {
+        public let total: Double
+        /// Adds up to `total`. Muscle memory is in here and not in `bySet`.
+        public let xpBySkill: [Skill: Double]
+        public let bySet: [String: [Double]]
+    }
+
+    public func creditedXP(exercises replacement: [Exercise]? = nil) throws -> (total: Double, bySet: [String: [Double]]) {
+        let result = try credited(exercises: replacement)
+        return (result.total, result.bySet)
+    }
+
     /// Credited XP for the whole session with `exercises` substituted, by
     /// the production scorer: progression before Energy, times the assumed
     /// Energy, plus muscle memory times Energy. The same figure the
-    /// forecast credits, so a what-if and the forecast agree.
-    public func creditedXP(exercises replacement: [Exercise]? = nil) throws -> (total: Double, bySet: [String: [Double]]) {
+    /// forecast credits, so a what-if and the forecast agree. `instant` is when
+    /// it is done, if not when the context says.
+    public func credited(exercises replacement: [Exercise]? = nil, at instant: Date? = nil) throws -> Credited {
         guard let version = ScoringVersion.supported(id: scoringVersion) else {
             throw Projection.Error.unsupportedScoringVersion(scoringVersion)
         }
@@ -375,16 +406,16 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
         }
         let factor = (trainingMultiplier ?? 1) * (comebackMultiplier ?? 1), drink = drinkMultiplier ?? 1
         // As in a replay, a drink raises the lifting skills and no other.
-        func credited(_ xpBySkill: [Skill: Double]) -> Double {
+        func credit(_ xpBySkill: [Skill: Double]) -> Double {
             xpBySkill.reduce(0) { $0 + $1.value * ($1.key.isLifting ? drink : 1) } * factor * energyMultiplier
         }
         let result = try WorkoutScoring.calculate(
-            exercises: lifting, at: occurredAt, version: version, totalsBefore: totals,
+            exercises: lifting, at: instant ?? occurredAt, version: version, totalsBefore: totals,
             bodyMassKilograms: bodyMassKilograms, modifiersByExerciseID: modifiersByExerciseID,
             creditedMultiplier: factor * drink * energyMultiplier)
         var scoredRows: [String: [Double]] = [:]
         for row in result.progressionBeforeEnergy.setResults {
-            scoredRows[row.exerciseID, default: []].append(credited(row.xpBySkill))
+            scoredRows[row.exerciseID, default: []].append(credit(row.xpBySkill))
         }
         var bySet: [String: [Double]] = [:]
         for exercise in source {
@@ -393,7 +424,13 @@ public struct XPForecastScoringContextPayload: Codable, Sendable, Equatable {
                 set.weightKilograms > 0 ? (scored.popFirst() ?? 0) : 0
             }
         }
-        return (credited(result.progressionBeforeEnergy.xpBySkill) + credited(result.rawMuscleMemoryBonus), bySet)
+        let progression = result.progressionBeforeEnergy.xpBySkill, memory = result.rawMuscleMemoryBonus
+        var bySkill: [Skill: Double] = [:]
+        for skill in Skill.allCases {
+            let xp = credit([skill: (progression[skill] ?? 0) + (memory[skill] ?? 0)])
+            if xp != 0 { bySkill[skill] = xp }
+        }
+        return Credited(total: credit(progression) + credit(memory), xpBySkill: bySkill, bySet: bySet)
     }
 
     /// The live rolling best for an exercise at the session, in kilograms,
