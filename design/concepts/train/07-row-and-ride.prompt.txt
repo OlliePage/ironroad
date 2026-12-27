@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model
+date: 2026-12-27
+subject: sh-train-in-ironroad concept
+status: proposed
+prompt: A rowing machine workout as a rowing boat on a river and a stationary bike workout as a bicycle on the road, each racing a ghost, on iPhone, Watch and iPad.

@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model
+date: 2026-12-27
+subject: sh-train-in-ironroad concept
+status: proposed
+prompt: Choosing a ghost before a run, with a scrolling history of every past run sorted by newest, fastest or nearest distance, then the run against the one picked.

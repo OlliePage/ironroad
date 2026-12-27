@@ -1658,7 +1658,7 @@ new background job for a player must run inside `meter.job(for:)`**, or its cost
 `docs/product/2026-12-22-privacy-policy.md`. Any change that reads, sends,
 keeps or logs something new about a person updates both, and the
 `PrivacyInfo.xcprivacy` of each app it touches. The policy is not published:
-Ollie has two blanks to fill in and a page to host. Correcting or deleting one
+Ollie gave the name and contact address on 27 December; the page still needs hosting. Correcting or deleting one
 kind of information, which it promises, still has to be built.
 
 ---

@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model
+date: 2026-12-27
+subject: sh-train-in-ironroad concept
+status: proposed
+prompt: Rest on the iPhone at the start and middle with a barbell, then with dumbbells, a cable machine and sprints, then ready. The road brightens from night to day; a see-through strip at its foot carries one note or fact.

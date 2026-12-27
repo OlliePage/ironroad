@@ -4,25 +4,42 @@ private struct OpenWelcomeKey: EnvironmentKey {
     static let defaultValue: @MainActor @Sendable () -> Void = {}
 }
 
+private struct JoinAsNewPlayerKey: EnvironmentKey {
+    static let defaultValue: @MainActor @Sendable (ServerWorld) -> Void = { _ in }
+}
+
 extension EnvironmentValues {
     /// Plays the four opening screens again (Settings, "See the welcome").
     var openWelcome: @MainActor @Sendable () -> Void {
         get { self[OpenWelcomeKey.self] }
         set { self[OpenWelcomeKey.self] = newValue }
     }
+
+    /// Plays the whole first run against a server, as somebody new would meet
+    /// it (Developer settings, "Play as a new player").
+    var joinAsNewPlayer: @MainActor @Sendable (ServerWorld) -> Void {
+        get { self[JoinAsNewPlayerKey.self] }
+        set { self[JoinAsNewPlayerKey.self] = newValue }
+    }
 }
 
 /// Puts the first run over the app: on a new install once
-/// `FirstRunLaunchPolicy.isOpen`, and its opening screens whenever Settings
-/// asks for them.
+/// `FirstRunLaunchPolicy.isOpen`, and its opening screens, or all of it against
+/// a chosen server, whenever Settings asks for them.
 struct PhoneFirstRunHost: ViewModifier {
-    enum Showing { case firstRun, tour }
+    enum Showing: Equatable { case firstRun, tour, joining(ServerWorld) }
 
     @ObservedObject var settings: ConnectionSettings
-    let services: () -> FirstRunServices
+    /// Given the server to sign in to, when there is one.
+    let services: (ServerWorld?) -> FirstRunServices
     /// Set while the welcome hides the game, so a keyboard cannot reach it either.
     @Binding var hidesGame: Bool
-    @State private var showing: Showing?
+    /// What is on show, with the services it began with: made afresh whenever
+    /// the game behind redraws, they would lose a sign-in half way through.
+    @State private var open: (showing: Showing, services: FirstRunServices)?
+    private var showing: Showing? { open?.showing }
+
+    private func show(_ showing: Showing) { open = (showing, services(showing.world)) }
 
     func body(content: Content) -> some View {
         content
@@ -30,12 +47,14 @@ struct PhoneFirstRunHost: ViewModifier {
             // found behind the first run, and is as it was afterwards.
             .opacity(showing == nil ? 1 : 0)
             .background(IronroadStyle.background.ignoresSafeArea())
-            .environment(\.openWelcome, { showing = .tour })
+            .environment(\.openWelcome, { show(.tour) })
+            .environment(\.joinAsNewPlayer, { show(.joining($0)) })
             .overlay {
-                if let showing {
-                    PhoneFirstRunScreen(isTourOnly: showing == .tour, services: services()) {
+                if let (showing, services) = open {
+                    PhoneFirstRunScreen(startingAt: Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
+                                        isTourOnly: showing == .tour, services: services) {
                         if showing == .firstRun { Self.markCompleted(.standard) }
-                        self.showing = nil
+                        open = nil
                     }
                     .transition(.opacity)
                 }
@@ -44,14 +63,17 @@ struct PhoneFirstRunHost: ViewModifier {
             .onChange(of: showing) { _, now in hidesGame = now != nil }
             .task {
                 #if DEBUG
-                if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { showing = .tour }
+                if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { show(.tour) }
                 #endif
                 if Self.opensOnLaunch(defaults: .standard, isConnected: settings.configuration != nil,
                                       arguments: ProcessInfo.processInfo.arguments) {
-                    showing = .firstRun
+                    show(.firstRun)
                 }
             }
     }
+
+    /// Somebody already waiting to be let in has seen the opening screens.
+    static func start(waitingWords: [String]?) -> FirstRunStep { waitingWords == nil ? .gate : .waiting }
 
     static func opensOnLaunch(defaults: UserDefaults, isConnected: Bool, arguments: [String],
                               isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Bool {
@@ -69,4 +91,8 @@ struct PhoneFirstRunHost: ViewModifier {
     static func markCompleted(_ defaults: UserDefaults) {
         defaults.set(FirstRunLaunchPolicy.currentVersion, forKey: FirstRunLaunchPolicy.completedKey)
     }
+}
+
+private extension PhoneFirstRunHost.Showing {
+    var world: ServerWorld? { if case .joining(let world) = self { world } else { nil } }
 }

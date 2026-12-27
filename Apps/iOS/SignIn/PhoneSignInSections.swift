@@ -13,8 +13,10 @@ struct PhoneSignInSection: View {
                 Text(ConnectionCopy.replaceTitle).font(IronroadStyle.font(.body))
                 Text(ConnectionCopy.signInReplaceHint(on: DeviceWords.kind)).font(IronroadStyle.font(.body))
                 Button(ConnectionCopy.replaceAction) { if signIn.replace() == .signedIn { onSignedIn() } }
+                    .settingsRowButton()
                     .accessibilityIdentifier("phone.settings.sign-in.confirm-replacement")
                 Button(SettingsCopy.cancel) { Task { await signIn.keepCurrentConnection() } }
+                    .settingsRowButton(.quiet)
                     .accessibilityIdentifier("phone.settings.sign-in.cancel-replacement")
             } else {
                 if let words = signIn.waitingWords(for: world) {
@@ -69,11 +71,14 @@ struct PhoneSignedInSection: View {
                 Text(ConnectionCopy.signOutTitle(on: DeviceWords.kind)).font(IronroadStyle.font(.body))
                 Text(ConnectionCopy.signOutHint).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.muted)
                 Button(ConnectionCopy.signOut) { Task { await signIn.signOut() } }
+                    .settingsRowButton()
                     .accessibilityIdentifier("phone.settings.sign-out.confirm")
                 Button(SettingsCopy.cancel) { signIn.asksToSignOut = false }
+                    .settingsRowButton(.quiet)
                     .accessibilityIdentifier("phone.settings.sign-out.cancel")
             } else {
                 Button(ConnectionCopy.signOut) { signIn.asksToSignOut = true }
+                    .settingsRowButton(.quiet)
                     .accessibilityIdentifier("phone.settings.sign-out")
             }
             // With a way back in above, that is where a problem is said.
