@@ -107,6 +107,47 @@ struct PhoneSignInTests {
         #expect(later.appleUserID == "apple-user")
     }
 
+    #if os(iOS)
+        @Test("The first run signs in to the test server over the owner's own connection, which can be gone back to")
+        func joinsAsNewPlayer() async {
+            let phone = Phone()
+            let settings = phone.launch()
+            save(shared, in: settings)
+            let joining = FirstRunJoining(world: .dev, settings: settings,
+                                          signIn: signIn(settings, Server([.waiting, .tag(Self.otherTag)]), on: phone))
+            #expect(!joining.isIn && joining.waitingWords == nil)
+
+            #expect(await joining.ask() == .waiting(["amber", "otter"]))
+            #expect(!joining.isIn && joining.waitingWords == ["amber", "otter"])
+            #expect(settings.configuration?.key == "shared-read")
+
+            #expect(await joining.ask() == .letIn)
+            #expect(joining.isIn && joining.waitingWords == nil)
+            #expect(settings.accountTag == Self.otherTag)
+            #expect(settings.fields(for: .production).readKey == "shared-read")
+        }
+
+        @Test("Being signed in to one server is not being signed in to the other")
+        func joinsOnlyThatServer() async {
+            let phone = Phone()
+            let settings = phone.launch()
+            let signIn = signIn(settings, Server([.tag(Self.tag)]), on: phone)
+            #expect(await signIn.signIn(to: .production) == .signedIn)
+            #expect(FirstRunJoining(world: .production, settings: settings, signIn: signIn).isIn)
+            #expect(!FirstRunJoining(world: .dev, settings: settings, signIn: signIn).isIn)
+        }
+
+        @Test("Closing Apple's sheet leaves the first run where it was")
+        func joiningCancelled() async {
+            let phone = Phone()
+            let settings = phone.launch()
+            let signIn = signIn(settings, Server([]), on: phone) { _ in throw CancellationError() }
+            let joining = FirstRunJoining(world: .dev, settings: settings, signIn: signIn)
+            #expect(await joining.ask() == .cancelled)
+            #expect(!joining.isIn)
+        }
+    #endif
+
     @Test("Closing Apple's sheet says nothing, and any other trouble there says something")
     func appleSheet() async {
         let phone = Phone()

@@ -95,29 +95,6 @@ struct PadSettingsFact: View {
     }
 }
 
-/// The page's one main button, in bronze, or a quieter one in stone.
-struct PadSettingsButtonStyle: ButtonStyle {
-    enum Weight { case main, quiet }
-    var weight = Weight.main
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(IronroadStyle.houseFont(size: PadPanes.Size.button))
-            .foregroundStyle(weight == .main ? IronroadStyle.figure : IronroadStyle.cream)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .stoneSurface(weight == .main ? IronroadStyle.phoneSelectedTile : IronroadStyle.frame,
-                          border: weight == .main ? Color(hex: 0xA67C45) : IronroadStyle.skillBevel,
-                          cornerRadius: 5, seed: 4_121)
-            .contentShape(Rectangle())
-            .brightness(configuration.isPressed ? 0.08 : 0)
-            .opacity(isEnabled ? 1 : 0.55)
-            .padHover(cornerRadius: 5)
-    }
-}
-
 /// Underlined words that open something outside the game.
 struct PadSettingsLink: View {
     let words: String

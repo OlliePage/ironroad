@@ -14,10 +14,10 @@ struct PadSignIn: View {
                 PadSettingsWords(ConnectionCopy.signInReplaceHint(on: DeviceWords.kind))
                 HStack(spacing: 10) {
                     Button(ConnectionCopy.replaceAction) { if signIn.replace() == .signedIn { onSignedIn() } }
-                        .buttonStyle(PadSettingsButtonStyle())
+                        .buttonStyle(SettingsButtonStyle())
                         .accessibilityIdentifier("phone.settings.sign-in.confirm-replacement")
                     Button(SettingsCopy.cancel) { Task { await signIn.keepCurrentConnection() } }
-                        .buttonStyle(PadSettingsButtonStyle(weight: .quiet))
+                        .buttonStyle(SettingsButtonStyle(weight: .quiet))
                         .accessibilityIdentifier("phone.settings.sign-in.cancel-replacement")
                 }
             } else {
@@ -56,15 +56,15 @@ struct PadSignedIn: View {
                 PadSettingsWords(ConnectionCopy.signOutHint)
                 HStack(spacing: 10) {
                     Button(ConnectionCopy.signOut) { Task { await signIn.signOut() } }
-                        .buttonStyle(PadSettingsButtonStyle())
+                        .buttonStyle(SettingsButtonStyle())
                         .accessibilityIdentifier("phone.settings.sign-out.confirm")
                     Button(SettingsCopy.cancel) { signIn.asksToSignOut = false }
-                        .buttonStyle(PadSettingsButtonStyle(weight: .quiet))
+                        .buttonStyle(SettingsButtonStyle(weight: .quiet))
                         .accessibilityIdentifier("phone.settings.sign-out.cancel")
                 }
             } else {
                 Button(ConnectionCopy.signOut) { signIn.asksToSignOut = true }
-                    .buttonStyle(PadSettingsButtonStyle(weight: .quiet))
+                    .buttonStyle(SettingsButtonStyle(weight: .quiet))
                     .accessibilityIdentifier("phone.settings.sign-out")
             }
             if !hasEnded, let problem = signIn.problem {

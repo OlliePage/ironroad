@@ -196,7 +196,6 @@ Apps/iOS/SettingsDecayPauseSection.swift: .font(.system(size: 11))
 Apps/iOS/SettingsDecayPauseSection.swift: .font(.system(size: 11))
 Apps/iOS/SettingsPrayerSection.swift: .font(.system(size: 11))
 Apps/iOS/SettingsScreen.swift: .font(.footnote)
-Apps/iOS/SettingsScreen.swift: .font(.footnote)
 Apps/iOS/SettingsScreen.swift: Image(systemName: "sparkles").font(.system(size: 21, weight: .regular))
 Apps/iOS/SettingsScreen.swift: Image(systemName: "sparkles").font(.system(size: 21, weight: .regular))
 Apps/iOS/SettingsScreen.swift: Image(systemName: icon).font(.system(size: 21, weight: .regular))
@@ -313,7 +312,6 @@ Apps/iOS/SettingsBodyMassHealthSyncSection.swift: Image(systemName: "scalemass")
 Apps/iOS/SettingsScreen.swift: Label(error, systemImage: "exclamationmark.triangle.fill")
 Apps/iOS/SettingsScreen.swift: systemImage: "checkmark.circle.fill"
 Apps/iOS/SettingsScreen.swift: systemImage: setupCodeFailed
-Apps/iOS/SettingsScreen.swift: systemName: showsIndividualKeys
 Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Image(systemName: "location.fill")
 Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Image(systemName: isPlayer ? "location.north.fill" : symbol(for: node.kind))
 Apps/iOS/WorldMap/WorldMapNodeMarker.swift: Image(systemName: glyph)
