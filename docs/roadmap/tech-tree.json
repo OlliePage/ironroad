@@ -13972,6 +13972,7 @@
         "sh-train-small-faults"
       ],
       "evidence": [
+        "Sources/IronroadPersistence/SQLiteExerciseTemplateCache.swift",
         "Tests/IronroadPersistenceTests/ExerciseTemplateCacheTests.swift"
       ],
       "updated": "2026-12-27",
