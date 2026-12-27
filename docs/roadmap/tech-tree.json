@@ -13909,7 +13909,7 @@
       "id": "sh-train-log-badge",
       "area": "shell",
       "title": "Each workout in the Log says where it came from",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "A small badge for Ironroad, Hevy or Apple Health, and a workout still waiting to be sent stands at the top.",
       "depends": [
@@ -13923,7 +13923,8 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-log-badge"
+      "branch": "claude/sh-train-log-badge",
+      "session": "claude/sh-train-log-badge — a fresh look at the badges before they are sent"
     },
     {
       "id": "sh-train-rest-facts",

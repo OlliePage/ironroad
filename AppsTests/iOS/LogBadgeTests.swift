@@ -117,6 +117,22 @@ final class LogBadgeTests: XCTestCase {
             XCTAssertTrue(text.contains("finisher"), "\(place.name): \(text)")
             XCTAssertNotNil(text.range(of: #"226[,.\s]*857"#, options: .regularExpression), "\(place.name): \(text)")
         }
+        // And at the head of its own page, which is as narrow on an iPad.
+        let detail = WorkoutDetailPayload(id: row.id, title: long, startedAt: row.startedAt, endedAt: row.endedAt,
+            attributions: row.attributions, exercises: [], detailsAvailable: false, detailMessage: nil, badge: "hevy")
+        for look in [LogLook(), LogLook(isPad: true, width: 344, isCompact: true)] {
+            let fixture = WorkoutReadFixture()
+            defer { fixture.removeCache() }
+            let host = try WorkoutViewHost(NavigationStack {
+                PhoneWorkoutDetailScreen(summary: row, settings: fixture.settings, xpFinalizationRevision: 0,
+                                         detailRequest: { _, _, _ in detail })
+            }.environment(\.logLook, look))
+            defer { host.close() }
+            let name = "long-name-on-the-page-\(look.isPad ? "iPad" : "iPhone")"
+            let text = try await host.renderedText(test: self, name: name, until: { $0.contains("finisher") })
+            XCTAssertTrue(text.contains("finisher"), "\(name): \(text)")
+            XCTAssertNotNil(text.range(of: #"226[,.\s]*857"#, options: .regularExpression), "\(name): \(text)")
+        }
     }
 
     /// A list kept on the device before badges were sent still opens, and one

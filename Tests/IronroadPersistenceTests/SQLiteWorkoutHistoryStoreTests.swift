@@ -195,6 +195,8 @@ struct SQLiteWorkoutHistoryStoreTests {
         ("ironroad-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", "ironroad"),
         ("8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", "hevy"),
         ("activity-hevy-w-4", "hevy"),
+        // What is left in the Log of a run logged inside a lift that was then removed.
+        ("activity-hevy-ironroad-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2-4", "ironroad"),
         ("activity-health-ride", "health"),
         ("derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", "health"),
     ])

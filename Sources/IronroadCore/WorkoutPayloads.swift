@@ -163,8 +163,11 @@ public enum LogBadge: String, Codable, Sendable {
 
     /// The server's rule for an entry in the Log. An Ironroad lift is stored
     /// with Hevy's source, the lifting path, so its id is what tells them apart.
+    /// So is a run inside one, which has a row of its own once the lift is removed.
     public init(entryID: String) {
-        if LoggedWorkouts.isLoggedHere(workoutID: entryID) {
+        let runInside = ActivityAwards.idPrefix + "hevy-"
+        let workoutID = entryID.hasPrefix(runInside) ? String(entryID.dropFirst(runInside.count)) : entryID
+        if LoggedWorkouts.isLoggedHere(workoutID: workoutID) {
             self = .ironroad
         } else {
             self = ActivityReceipts.recordingApp(entryID: entryID) == .health ? .health : .hevy
