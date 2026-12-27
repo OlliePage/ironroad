@@ -57,10 +57,13 @@ final class StandInServer: WatchOutingSending {
     private(set) var proofs: [(eventID: Int64, body: Data)] = []
     /// Runs while an outing is on its way.
     var duringSend: (() -> Void)?
+    /// An outing that arrives gets no answer while this is true.
+    var holdsAnswers = false
 
     func sendOuting(_ body: Data) async -> WatchOutingSendResult {
         bodies.append(body)
         await Task.yield()
+        while holdsAnswers, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(2)) }
         duringSend?()
         // As a real request does when whoever waits for it is stopped.
         if Task.isCancelled { return .wait(.noSignal) }

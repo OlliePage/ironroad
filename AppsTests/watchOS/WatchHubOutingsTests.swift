@@ -167,12 +167,19 @@ struct WatchHubOutingsTests {
         let bench = HubBench()
         _ = try await bench.keep()
         bench.server.answers = [{ _ in .wait(.noSignal) }]
-        await bench.hub.refresh()
-        #expect(!bench.hub.isRefreshing)
-        #expect(bench.server.bodies.count == 1, "The round is over before the outing has even left.")
+        // The outing leaves and is not answered, and the round is over all the same.
+        bench.server.holdsAnswers = true
+        var isOver = false
+        Task {
+            await bench.hub.refresh()
+            isOver = true
+        }
         try await bench.until { bench.server.bodies.count == 2 }
-        #expect(bench.hub.outings.rows.count == 1)
+        try await bench.until { isOver }
+        #expect(!bench.hub.isRefreshing)
+        bench.server.holdsAnswers = false
         await bench.quiet()
+        #expect(bench.hub.outings.rows.count == 1)
         await bench.hub.refresh()
         try await bench.until { bench.hub.outings.rows.isEmpty }
         bench.hub.setActive(false)
