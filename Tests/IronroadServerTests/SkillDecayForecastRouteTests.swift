@@ -25,6 +25,9 @@ struct SkillDecayForecastRouteTests {
                         #expect(payload.skills.first?.totalXP == 100)
                         #expect(payload.skills.first?.decayClockIsKnown == true)
                         #expect(payload.skills.first?.decayStartsAt == Self.instant.addingTimeInterval(86_400))
+                        #expect(payload.skills.first?.dropsAt == Self.instant.addingTimeInterval(90_000))
+                        // Empty, not missing: the phone must know this drop is the last.
+                        #expect(payload.skills.first?.laterDropsAt == [])
                         #expect(payload.decayForecast?.generatedAt == Self.instant)
                         #expect(payload.decayForecast?.skills.first?.totalXPBefore == 100)
                         try payload.validateDecayForecast()
@@ -99,7 +102,8 @@ private actor LiveForecastProbe: DecayDigestStore {
         let rows = [WorkoutOutcomeSkillProgression(skill: .chest, totalXPBefore: 100,
             totalXPAfter: 80, levelBefore: 2, levelAfter: 1)]
         return .init(totals: [.init(skill: .chest, earned: mode == .mismatch ? 200 : 100, granted: 0)],
-            forecast: .init(generatedAt: at, skills: rows), decayStartsAt: [.chest: at.addingTimeInterval(86_400)])
+            forecast: .init(generatedAt: at, skills: rows), decayStartsAt: [.chest: at.addingTimeInterval(86_400)],
+            dropDates: [.chest: [at.addingTimeInterval(90_000)]])
     }
 }
 private struct LiveForecastNoProcessor: WorkoutProcessor { func process(workoutID: String) async throws {} }

@@ -95,6 +95,10 @@ final class XPForecastPhoneStore {
     /// The last change sent. The next one waits for it.
     @ObservationIgnored private var lastChange: Task<Bool, Never>?
 
+    /// The player's own workouts and what each keeps from fading, for Home.
+    /// Empty until read, and when the server predates it.
+    private(set) var holding: [HoldingWorkout] = []
+
     // The routine picker, for the day being planned.
     private(set) var library: XPForecastRoutineLibraryPayload?
     /// The Monday of the week `library` was read for.
@@ -163,6 +167,7 @@ final class XPForecastPhoneStore {
         thisWeek = nil
         month = nil
         plans = []
+        holding = []
         library = nil
         pickedRoutineIDs = []
         pastSessions = nil
@@ -182,6 +187,14 @@ final class XPForecastPhoneStore {
                                                 storageKey: scope.map { "ironroad.xpForecast.openFolders.\($0)" })
         isHomeBlockOpen = scope.map { defaults.bool(forKey: "ironroad.xpForecast.open.\($0)") } ?? false
         hasSeenReveal = scope.map { defaults.bool(forKey: "ironroad.xpForecast.revealSeen.\($0)") } ?? true
+    }
+
+    /// A read that fails keeps what was there: Home still shows what is fading.
+    func readHolding() async {
+        guard let connection else { return }
+        let stamp = generation
+        guard let answer = try? await makeClient(connection).holdingWorkouts(), stamp == generation else { return }
+        holding = answer.workouts
     }
 
     // MARK: Per-player remembered state

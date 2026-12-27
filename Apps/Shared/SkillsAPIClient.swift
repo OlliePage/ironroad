@@ -567,6 +567,11 @@ struct SkillsAPIClient: Sendable {
         return try await sendAPI(request, as: XPForecastPayload.self)
     }
 
+    /// `GET /forecast/holding`: the player's own workouts and the skills each keeps from fading.
+    func holdingWorkouts() async throws -> HoldingWorkoutsPayload {
+        try await sendAPI(readRequest(path: ["forecast", "holding"]), as: HoldingWorkoutsPayload.self)
+    }
+
     /// `GET /forecast/routines`, or with `refresh` the write-scoped
     /// `POST /forecast/routines/refresh` that reads every page again.
     func xpForecastRoutines(plannedAt: Date?, weekStart: Date?, weekEnd: Date?, timeZone: String,
