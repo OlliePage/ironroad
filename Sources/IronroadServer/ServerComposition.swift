@@ -334,7 +334,7 @@ public struct ServerComposition {
 
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: fetchWorkout,
-            templates: stores.exerciseTemplates,
+            templates: stores.playerTemplates.provider(for: try currentUser.user(origin: .webhookDelivery)),
             scoreStore: stores.workoutScores,
             configuration: BodyweightConfiguration(
                 bodyMassKilograms: settings.bodyMassKilograms
