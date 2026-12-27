@@ -336,7 +336,8 @@ public struct LiveWorkoutScorer: Sendable {
         guard let seconds = sum(sets.map(\.durationSeconds)) else { return nil }
         let base = try ActivityScoring.score(
             ActivityEvidence(activity: activity.type, source: .hevy, activeSeconds: seconds,
-                             distanceMetres: activity.countsDistance ? sum(sets.map(\.distanceMetres)) : nil), version: version).skillShares
+                             distanceMetres: activity.countsDistance ? sum(sets.map(\.distanceMetres)) : nil,
+                             flexibilityMinutesEarlierToday: player.flexibilityMinutesEarlierToday), version: version).skillShares
         guard !base.isEmpty else { return nil }
         // No drink: that is for lifting, and is spent on it.
         let factor = (player.trainingMultiplier ?? 1) * (player.comebackMultiplier ?? 1) * player.energyMultiplier

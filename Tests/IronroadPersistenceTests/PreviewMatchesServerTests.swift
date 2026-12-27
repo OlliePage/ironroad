@@ -279,7 +279,7 @@ struct PreviewMatchesServerTests {
 
     /// The day's stretching pays in full for an hour and by half for the next
     /// half hour, whichever workouts it was in. Two in one workout end together,
-    /// so neither is the earlier of the two and both pay in full.
+    /// so neither counts against the other.
     @Test("Stretching a second time in one day")
     func stretchingTwiceInADay() async throws {
         let world = try await Self.practised()
