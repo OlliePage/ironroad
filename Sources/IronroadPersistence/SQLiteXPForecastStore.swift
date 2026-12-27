@@ -55,7 +55,9 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 kineticsForgedByEntryID: forged,
                 comebackGapStartedAt: comebackGap?.startedAt,
                 paidComebackGaps: comebackGap?.paidGaps ?? [],
-                waitingDrink: mixing ? try readWaitingDrink(in: db, for: user) : nil)
+                waitingDrink: mixing ? try readWaitingDrink(in: db, for: user) : nil,
+                flexibilityMinutesEarlierToday: try flexibilityMinutesEarlier(
+                    than: date, excludingActivityID: nil, in: db, for: user))
         }
     }
 
