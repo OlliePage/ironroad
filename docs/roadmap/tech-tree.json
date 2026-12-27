@@ -13744,7 +13744,7 @@
       "status": "active",
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-host — The TRAIN tab, the workout as a value, and the page that holds it"
+      "session": "claude/sh-train-host — The TRAIN tab and page, the workout as a value, and the host that shrinks it to a bar"
     },
     {
       "id": "sh-train-set-table",
@@ -13761,7 +13761,7 @@
       "status": "active",
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-set-table — What each set pays, worked out on the phone with the server's own rule"
+      "session": "claude/sh-train-set-table — Logging a set with one tap and seeing what it pays. The part that works out each set's XP is built and agrees with the server; the screens are next."
     },
     {
       "id": "sh-train-rest-facts",
@@ -13972,6 +13972,7 @@
         "sh-train-small-faults"
       ],
       "evidence": [
+        "Sources/IronroadPersistence/SQLiteExerciseTemplateCache.swift",
         "Tests/IronroadPersistenceTests/ExerciseTemplateCacheTests.swift"
       ],
       "updated": "2026-12-27",
