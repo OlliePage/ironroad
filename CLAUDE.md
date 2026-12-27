@@ -151,9 +151,10 @@ moves, and anything still behind an off flag (the PR that turns the flag on adds
 line). Never rewrite a past entry except to fix a mistake in it.
 
 **After release** (the receipt step), move what it carried to live, so the public page is true:
-`python3 tools/roadmap/shipped.py --commit <released sha> --label "Server vN, TestFlight build N"`.
-Look at `--dry-run` first: name anything still hidden with `--switched-off ID "why"`, and
-anything whose card reached master after the release was cut with `--also ID`.
+`python3 tools/roadmap/shipped.py --app-commit <sha> --server-commit <sha> --label "Server vN, TestFlight build N"`.
+Give the commit each half runs now, even if only one was released. Look at `--dry-run` first:
+name anything still hidden with `--switched-off ID "why"`, and anything players have that it
+leaves out with `--also ID`.
 
 **At release** (the receipt step, before `make update`): compare the PRs merged since the
 previous release receipt against `releases.json` and add any lines that are missing. When

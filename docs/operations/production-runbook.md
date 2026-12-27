@@ -538,10 +538,11 @@ For a release with no server change, `make update` is the whole of it.
 
 **Afterwards, move the cards.** The public roadmap says what players have, and
 only this step tells it. Until 27 December 2026 no release did, and 255 finished
-cards still said they were waiting. `--dry-run` shows the moves first:
+cards still said they were waiting. Give the commit
+each half runs now, even if only one was released. `--dry-run` shows the moves first:
 
 ```sh
-python3 tools/roadmap/shipped.py --commit <released sha> --label "Server vN, TestFlight build N"
+python3 tools/roadmap/shipped.py --app-commit <sha> --server-commit <sha> --label "Server vN, TestFlight build N"
 ```
 
 Work that is still hidden from players needs `--switched-off ID "what keeps it off"`.

@@ -12306,15 +12306,18 @@
       "id": "qa-roadmap-live-truth",
       "area": "quality",
       "title": "The roadmap page says what players really have",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The public page's tiles no longer draw the progress ring over the text. Finished work is split into live, switched off, awaiting release and behind the scenes, every merged card was checked against the 27 December release, and one command moves cards to live after each release.",
-      "session": "claude/agitated-moser-3b6904 — fix the tiles and make the statuses true",
       "depends": [
         "qa-roadmap-history"
       ],
-      "evidence": [],
-      "updated": "2026-12-27"
+      "evidence": [
+        "tools/roadmap/shipped.py",
+        "tools/roadmap/tests/test_shipped.py"
+      ],
+      "updated": "2026-12-27",
+      "branch": "claude/agitated-moser-3b6904"
     },
     {
       "id": "in-activity-loot",

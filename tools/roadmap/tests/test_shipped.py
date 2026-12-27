@@ -19,8 +19,8 @@ def statuses(graph):
 
 
 class ShippedTests(unittest.TestCase):
-    def ship(self, now, released, **options):
-        return shipped.ship(now, released, label="Server v42", commit="abc", date="2026-12-27", **options)
+    def ship(self, now, released, server=None, **options):
+        return shipped.ship(now, released, server or released, label="Server v42", commit="abc", date="2026-12-27", **options)
 
     def test_only_cards_merged_when_the_release_was_cut_become_live(self):
         now = tree(old="merged", late="merged", going="active", has="live")
@@ -28,6 +28,12 @@ class ShippedTests(unittest.TestCase):
         self.assertEqual(statuses(now), {"old": "live", "late": "merged", "going": "active", "has": "live"})
         self.assertEqual(left, ["late"])
         self.assertEqual(now["meta"]["release"], {"label": "Server v42", "commit": "abc", "date": "2026-12-27"})
+
+    def test_an_app_only_release_leaves_work_the_server_does_not_have(self):
+        now = tree(old="merged", route="merged")
+        _, left = self.ship(now, tree(old="merged", route="merged"), server=tree(old="merged", route="active"))
+        self.assertEqual(statuses(now), {"old": "live", "route": "merged"})
+        self.assertEqual(left, ["route"])
 
     def test_hidden_and_internal_work_is_never_called_live(self):
         now = tree(fight="merged", plan="merged", late="merged")

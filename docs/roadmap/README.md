@@ -44,7 +44,7 @@ python3 tools/roadmap/claim.py <node-id> "what you are doing"       # claim: act
 # ... build, test ...
 python3 tools/roadmap/claim.py <node-id> --release branch --evidence Tests/...   # tests pass on the branch
 python3 tools/roadmap/claim.py <node-id> --release merged --evidence ...        # in the PR that lands it (done: players never receive it)
-python3 tools/roadmap/shipped.py --commit <sha> --label "Server vN, TestFlight build N"   # after a release: merged -> live
+python3 tools/roadmap/shipped.py --app-commit <sha> --server-commit <sha> --label "Server vN, TestFlight build N"   # after a release: merged -> live
 ```
 
 ## Updating the graph by hand

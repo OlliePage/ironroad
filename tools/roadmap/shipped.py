@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Move finished cards to live after a release.
 
-    shipped.py --commit <sha> --label "Server v42, TestFlight build 3611"
-        every card that was `merged` in the released commit becomes `live`,
-        and the page names the release
+    shipped.py --app-commit <sha> --server-commit <sha> --label "Server v42, TestFlight build 3611"
+        every card that was `merged` in both commits becomes `live`, and the
+        page names the release. Give what each half runs now, also when only
+        one of them was released: a card may need both
     ... --switched-off ID "what keeps it from players"   (repeatable)
         released, but players cannot reach it: `dark` instead of `live`
     ... --behind-the-scenes ID [ID ...]
         never reaches a player (a test, tool, plan or art source): `done`
     ... --also ID [ID ...]
-        cards whose code is in the release but whose status reached master later
+        cards players do have that the rule above leaves out: one that needs
+        only the newer half, or whose status reached master after its code
     ... --dry-run
         print the moves and write nothing
 
@@ -33,7 +35,7 @@ def git(*args: str) -> str:
     return subprocess.run(["git", "-C", str(claim.ROOT), *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
-def ship(tree: dict, released: dict, *, label: str, commit: str, date: str,
+def ship(tree: dict, app: dict, server: dict, *, label: str, commit: str, date: str,
          switched_off: dict[str, str] | None = None, behind: set[str] | None = None,
          also: set[str] | None = None) -> tuple[list[tuple[str, str]], list[str]]:
     """Changes `tree` in place. Returns (moves, merged cards that were left alone)."""
@@ -47,7 +49,10 @@ def ship(tree: dict, released: dict, *, label: str, commit: str, date: str,
             raise ValueError(f"no card '{nid}'")
         if nodes[nid]["status"] not in ("merged", "live", "dark", "done"):
             raise ValueError(f"{nid} is {nodes[nid]['status']}; release it to merged first")
-    in_release = {n["id"] for n in released["nodes"] if n["status"] == "merged"}
+    # Cards already past merged in the older half still count as in it.
+    app_has, server_has = ({n["id"] for n in half["nodes"] if n["status"] in ("merged", "live", "dark", "done")}
+                           for half in (app, server))
+    in_release = app_has & server_has
     moves, left = [], []
     for nid, node in nodes.items():
         if nid in switched_off:
@@ -75,7 +80,8 @@ def ship(tree: dict, released: dict, *, label: str, commit: str, date: str,
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--commit", required=True)
+    parser.add_argument("--app-commit", required=True, help="what the newest TestFlight build was made from")
+    parser.add_argument("--server-commit", required=True, help="what the live server was built from")
     parser.add_argument("--label", required=True)
     parser.add_argument("--date", default=claim.today(), help="YYYY-MM-DD, today unless the release was earlier")
     parser.add_argument("--switched-off", nargs=2, action="append", default=[], metavar=("ID", "WHY"))
@@ -83,15 +89,18 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--also", nargs="+", default=[], metavar="ID")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
-    try:
-        commit = git("rev-parse", "--verify", args.commit + "^{commit}")
-        git("merge-base", "--is-ancestor", commit, "origin/master")
-    except subprocess.CalledProcessError:
-        sys.exit(f"{args.commit} is not a commit on origin/master; fetch, then name the released commit")
+    commits, graphs = [], []
+    for name in (args.app_commit, args.server_commit):
+        try:
+            commit = git("rev-parse", "--verify", name + "^{commit}")
+            git("merge-base", "--is-ancestor", commit, "origin/master")
+        except subprocess.CalledProcessError:
+            sys.exit(f"{name} is not a commit on origin/master; fetch, then name the released commit")
+        commits.append(commit[:9])
+        graphs.append(json.loads(git("show", f"{commit}:docs/roadmap/tech-tree.json")))
     tree = claim.load()
-    released = json.loads(git("show", f"{commit}:docs/roadmap/tech-tree.json"))
     try:
-        moves, left = ship(tree, released, label=args.label, commit=commit[:9], date=args.date,
+        moves, left = ship(tree, *graphs, label=args.label, commit=" / ".join(dict.fromkeys(commits)), date=args.date,
                            switched_off=dict(args.switched_off), behind=set(args.behind_the_scenes), also=set(args.also))
     except ValueError as error:
         sys.exit(str(error))
@@ -99,7 +108,7 @@ def main(argv: list[str]) -> int:
         print(f"{status:<5} {nid}")
     print(f"{len(moves)} cards moved for {args.label}.")
     if left:
-        print("Merged, but not when this release was cut. Name any that it does hold with --also: " + ", ".join(left))
+        print("Merged, but not in both the app and the server. Name any that players do have with --also: " + ", ".join(left))
     if args.dry_run:
         print("Dry run: nothing written.")
         return 0

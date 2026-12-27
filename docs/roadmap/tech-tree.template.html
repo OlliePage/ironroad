@@ -522,7 +522,7 @@
         <pre>python3 tools/roadmap/claim.py --list ready
 python3 tools/roadmap/claim.py &lt;node-id&gt; "what you are doing"
 python3 tools/roadmap/claim.py &lt;node-id&gt; --release branch --evidence &lt;path&gt;
-python3 tools/roadmap/shipped.py --commit &lt;released sha&gt; --label "Server vN, TestFlight build N"
+python3 tools/roadmap/shipped.py --app-commit &lt;sha&gt; --server-commit &lt;sha&gt; --label "Server vN, TestFlight build N"
 python3 tools/roadmap/git_hooks.py install
 bash tools/roadmap/publish_pages.sh</pre>
         <p class="lead">Player-facing work goes to <em>merged</em> after the merge, and <em>live</em> with the release that carries it. Work no player will ever receive goes straight to <em>done</em>. The weighted percentage is not a release forecast. <a href="source.json">Published source commit</a>.</p>
