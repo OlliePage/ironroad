@@ -557,10 +557,11 @@ final class PhoneOutcomeInbox: ObservableObject {
                 errorMessage = nil
                 if evaluatesLaunch { evaluateLaunch() }
                 if unseenCount == 0 { launchBacklog = false }
-                // With more to come, a missing result proves nothing.
+                // With more to come, a missing result proves nothing. Nor does
+                // one shown here while the list was on its way.
                 if !page.hasMore {
-                    await settleSeenElsewhere(held.subtracting(page.items.map(\.id)), client: client,
-                                              identity: identity, request: request)
+                    let missing = held.intersection(heldAsNew()).subtracting(page.items.map(\.id))
+                    await settleSeenElsewhere(missing, client: client, identity: identity, request: request)
                 }
             } catch {
                 guard isCurrent(identity), activeRefresh?.token == request else { return }
