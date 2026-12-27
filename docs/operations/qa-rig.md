@@ -1056,7 +1056,7 @@ start with `qa-train-`, `sh-train-` or `nt-train-`, because the app on it is rem
 emptied and the practice certificate trusted, so that every run begins as on a new phone.
 The eight weeks' results and celebrations are marked as read, or they would cover the
 first screen. `IronroadTrainTests/testALookOnThePracticeServer` is the look at TRAIN,
-server stopped and started included; both tests run on an iPhone or an iPad. The test can stop and start the server and take Hevy's exercise list away
+server stopped and started included, on an iPhone or an iPad. The test can stop and start the server and take Hevy's exercise list away
 through a second listener on this Mac, with a key of its own.
 Success means exactly that one test ran and passed. `--no-routines` leaves the routines
 out, to see a test fail for want of them; `--packages <folder>` reuses the packages
