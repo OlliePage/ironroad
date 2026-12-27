@@ -27,6 +27,9 @@ public struct SkillPayload: Codable, Sendable, Equatable {
     /// A known nil means the skill has never been fed; an absent key is unknown.
     public let decayStartsAt: Date?
     public let decayClockIsKnown: Bool
+    /// When the skill next loses a level if it goes untrained, near or far. Nil
+    /// when it cannot fall, when fading is paused, and from an older server.
+    public let dropsAt: Date?
 
     public init(
         skill: String,
@@ -40,7 +43,8 @@ public struct SkillPayload: Codable, Sendable, Equatable {
         decayed: Double? = nil,
         peakLevel: Int? = nil,
         decayStartsAt: Date? = nil,
-        decayClockIsKnown: Bool = false
+        decayClockIsKnown: Bool = false,
+        dropsAt: Date? = nil
     ) {
         self.skill = skill
         self.displayName = displayName
@@ -56,6 +60,7 @@ public struct SkillPayload: Codable, Sendable, Equatable {
         self.peakLevelIsKnown = peakLevel != nil
         self.decayStartsAt = decayStartsAt
         self.decayClockIsKnown = decayClockIsKnown || decayStartsAt != nil
+        self.dropsAt = dropsAt
     }
 
     public var resolvedSkill: Skill? { Skill(rawValue: skill) }
@@ -65,7 +70,7 @@ public struct SkillPayload: Codable, Sendable, Equatable {
     // avoid treating unknown history as a known peak or zero decay.
     private enum CodingKeys: String, CodingKey {
         case skill, displayName, level, earnedXP, grantedXP, totalXP
-        case xpToNextLevel, progress, decayed, peakLevel, decayStartsAt
+        case xpToNextLevel, progress, decayed, peakLevel, decayStartsAt, dropsAt
     }
 
     public init(from decoder: Decoder) throws {
@@ -84,6 +89,7 @@ public struct SkillPayload: Codable, Sendable, Equatable {
         peakLevelIsKnown = try container.decodeIfPresent(Int.self, forKey: .peakLevel) != nil
         decayStartsAt = try container.decodeIfPresent(Date.self, forKey: .decayStartsAt)
         decayClockIsKnown = container.contains(.decayStartsAt)
+        dropsAt = try container.decodeIfPresent(Date.self, forKey: .dropsAt)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -99,6 +105,7 @@ public struct SkillPayload: Codable, Sendable, Equatable {
         if decayedIsKnown { try container.encode(decayed, forKey: .decayed) }
         if peakLevelIsKnown { try container.encode(peakLevel, forKey: .peakLevel) }
         if decayClockIsKnown { try container.encode(decayStartsAt, forKey: .decayStartsAt) }
+        try container.encodeIfPresent(dropsAt, forKey: .dropsAt)
     }
 }
 

@@ -12805,6 +12805,22 @@
       "updated": "2026-12-25"
     },
     {
+      "id": "pr-fading-speed",
+      "area": "progression",
+      "title": "Choose how fast skills fade",
+      "status": "active",
+      "size": "M",
+      "summary": "Easy fades after two weeks, Normal after one, Hard after one and twice as fast.",
+      "session": "claude/fading-speed — Easy, Normal and Hard fading speeds, dated so nothing is taken back",
+      "depends": [
+        "pr-decay",
+        "pr-pause",
+        "nt-decay-warnings-on"
+      ],
+      "evidence": [],
+      "updated": "2026-12-27"
+    },
+    {
       "id": "sh-body-weight-retry",
       "area": "shell",
       "title": "Body weight: Retry and Discard each do their own job",

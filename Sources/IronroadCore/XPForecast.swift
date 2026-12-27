@@ -691,13 +691,14 @@ public enum XPForecast {
         stream: [ProjectionEntry],
         versions: [Int: ScoringVersion],
         decayPauses: [SkillDecay.PauseInterval] = [],
+        decaySpeeds: [SkillDecay.SpeedChange] = [],
         asOf: Date,
         kineticsWallet: KineticsWallet,
         pendingEnergyMultiplier: Double? = nil,
         checkpoints: [Date] = []
     ) throws -> (state: State, standings: [Date: Standing]) {
         let result = try foldRecordingCredits(
-            stream: stream, versions: versions, decayPauses: decayPauses, asOf: asOf,
+            stream: stream, versions: versions, decayPauses: decayPauses, decaySpeeds: decaySpeeds, asOf: asOf,
             kineticsWallet: kineticsWallet, pendingEnergyMultiplier: pendingEnergyMultiplier,
             checkpoints: checkpoints, creditsFrom: nil)
         return (result.state, result.standings)
@@ -709,6 +710,7 @@ public enum XPForecast {
         stream: [ProjectionEntry],
         versions: [Int: ScoringVersion],
         decayPauses: [SkillDecay.PauseInterval] = [],
+        decaySpeeds: [SkillDecay.SpeedChange] = [],
         asOf: Date,
         kineticsWallet: KineticsWallet,
         pendingEnergyMultiplier: Double? = nil,
@@ -718,6 +720,7 @@ public enum XPForecast {
         var credits: [Credit] = []
         var accumulator = Projection.Accumulator(versions: versions)
         accumulator.decayPauses = decayPauses
+        accumulator.decaySpeeds = decaySpeeds
         var pending = checkpoints.sorted()
         var standings: [Date: Standing] = [:]
         var assumed = false

@@ -62,6 +62,7 @@ public struct SQLiteStoreSet: Sendable {
     public let bodyMass: SQLiteBodyMassStore
     public let bodyMassProvider: SQLiteBodyMassProvider
     public let decayPause: SQLiteDecayPauseStore
+    public let decaySpeed: SQLiteDecaySpeedStore
     public let diaries: SQLiteDiaryStore
     public let content: SQLiteContentStore
     /// The catalogue every diary request reads through: the latest
@@ -158,6 +159,7 @@ public struct SQLiteStoreSet: Sendable {
         self.bodyMass = SQLiteBodyMassStore(database: database, provider: bodyMassProvider,
             deliveryCreationEnabled: deliveryCreationEnabled)
         self.decayPause = SQLiteDecayPauseStore(database: database)
+        self.decaySpeed = SQLiteDecaySpeedStore(database: database)
         self.signIns = SQLiteSignInStore(database: database)
         self.watchKeys = SQLiteWatchKeyStore(database: database)
         self.usage = SQLiteUsageStore(database: database)
@@ -394,6 +396,7 @@ public struct SQLiteStoreSet: Sendable {
             bodyMass: bodyMass,
             bodyMassProvider: bodyMassProvider,
             decayPause: decayPause,
+            decaySpeed: decaySpeed,
             diaries: diaries,
             content: content,
             lamps: lamps,

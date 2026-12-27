@@ -54,6 +54,13 @@ public enum Projection {
             set { fold.decayPauses = newValue }
         }
 
+        /// The fading speeds this player has had, in date order
+        /// (`SkillDecay.SpeedChange`). Set before folding, like the pauses.
+        public var decaySpeeds: [SkillDecay.SpeedChange] {
+            get { fold.decaySpeeds }
+            set { fold.decaySpeeds = newValue }
+        }
+
         /// Folds one source row. Entries must be supplied in non-decreasing
         /// `(occurredAt, energyFloorRank, id, typeOrder)` order; batch callers should use
         /// `Projection.replay`, which establishes that order itself. If this
@@ -98,7 +105,7 @@ public enum Projection {
             guard evaluateDecayThrough.timeIntervalSince1970.isFinite else { throw Error.invalidEntry }
             var snapshot = fold
             snapshot.finishDecay(through: evaluateDecayThrough)
-            let state = snapshot.state()
+            let state = snapshot.state(at: evaluateDecayThrough)
             try WorkoutScoring.validate(totals: state.totals)
             return state
         }
@@ -154,6 +161,7 @@ public enum Projection {
         versions: [Int: ScoringVersion],
         evaluateDecayThrough: Date,
         decayPauses: [SkillDecay.PauseInterval] = [],
+        decaySpeeds: [SkillDecay.SpeedChange] = [],
         captureWorkoutID: String? = nil
     ) throws -> ProjectionState {
         guard evaluateDecayThrough.timeIntervalSince1970.isFinite else { throw Error.invalidEntry }
@@ -163,6 +171,7 @@ public enum Projection {
 
         var accumulator = Accumulator(versions: versions, captureWorkoutID: captureWorkoutID)
         accumulator.decayPauses = decayPauses
+        accumulator.decaySpeeds = decaySpeeds
 
         for entry in sorted {
             try accumulator.append(entry)
@@ -518,6 +527,9 @@ public struct ProjectionState: Sendable, Equatable {
     /// Observed grace ends from this fold's last-fed version and effective pauses.
     /// This does not change the fold or emit any ledger rows.
     public let decayStartsAt: [Skill: Date]
+    /// When each skill next loses a level if it goes untrained. Absent for one
+    /// that cannot fall, and before the player's first fading speed.
+    public let nextDropAt: [Skill: Date]
 
     public init(
         xpEvents: [ProjectedXPEvent],
@@ -530,7 +542,8 @@ public struct ProjectionState: Sendable, Equatable {
         baseAwards: [ProjectedBaseAward] = [],
         setStates: [ProjectedSetState] = [],
         workoutCalculation: WorkoutCalculationTrace? = nil,
-        decayStartsAt: [Skill: Date] = [:]
+        decayStartsAt: [Skill: Date] = [:],
+        nextDropAt: [Skill: Date] = [:]
     ) {
         self.xpEvents = xpEvents
         self.muscleMemoryEvents = muscleMemoryEvents
@@ -543,6 +556,7 @@ public struct ProjectionState: Sendable, Equatable {
         self.setStates = setStates
         self.workoutCalculation = workoutCalculation
         self.decayStartsAt = decayStartsAt
+        self.nextDropAt = nextDropAt
     }
 }
 
@@ -558,6 +572,7 @@ private struct Fold {
     var workoutCalculation: WorkoutCalculationTrace?
     /// Effective pause intervals (see `Projection.Accumulator.decayPauses`).
     var decayPauses: [SkillDecay.PauseInterval] = []
+    var decaySpeeds: [SkillDecay.SpeedChange] = []
 
     // Effective earned + granted determines the peak, independently of MM.
     var earnedXP: [Skill: Double] = [:]
@@ -573,6 +588,8 @@ private struct Fold {
     var lastFedAt: [Skill: Date] = [:]
     var lastFedVersion: [Skill: Int] = [:]
     var lastEvaluatedDecayDay: [Skill: Int] = [:]
+    /// The instant each skill's fading has been taken up to.
+    var fadedThrough: [Skill: Date] = [:]
 
     var rollingBests: [String: LiftingXP.RollingBest] = [:]
 
@@ -797,18 +814,15 @@ private struct Fold {
         }
         let rules = version.decay.group(for: skill)
 
-        // Atrophy's manual pause: paused seconds come off elapsed time
-        // before the grace comparison and at every checkpoint below, the
-        // same arithmetic `SQLiteSkillDecayStore.evaluateOneSkill` applies,
-        // so the two still write byte-identical rows for the same history.
-        let pausedSecondsNow = SkillDecay.pausedSeconds(in: decayPauses, from: fedAt, to: upTo)
-        let elapsedDaysNow = max(0, (upTo.timeIntervalSince(fedAt) - pausedSecondsNow) / Self.secondsPerDay)
-        guard elapsedDaysNow > rules.graceDays else { return }
-
-        let graceEndInstant = SkillDecay.graceEndInstant(
-            lastFedAt: fedAt, graceDays: rules.graceDays, pausedIntervals: decayPauses
+        // Atrophy's manual pause and the chosen speed both decide when the
+        // wait ends, and both count again at every checkpoint below: the same
+        // arithmetic `legacyDecayPlan` applies, so the two still write
+        // byte-identical rows for the same history.
+        let fadingStartsAt = SkillDecay.fadingStartsAt(
+            lastFedAt: fedAt, base: rules, speeds: decaySpeeds, pausedIntervals: decayPauses
         )
-        let firstDayPastGrace = epochDay(graceEndInstant)
+        guard fadingStartsAt < upTo else { return }
+        let firstDayPastGrace = epochDay(fadingStartsAt)
         let endDay = epochDay(upTo)
 
         let startDay = max(
@@ -821,20 +835,23 @@ private struct Fold {
             let checkpoint = day == endDay
                 ? upTo
                 : Date(timeIntervalSince1970: Double(day + 1) * Self.secondsPerDay)
-            let currentTotal = max(0, peakXP - decayedSoFar)
             let amount = SkillDecay.amountToRemove(
-                currentTotal: currentTotal,
                 peakXP: peakXP,
+                decayedXP: decayedSoFar,
+                muscleMemoryXP: muscleMemoryXP[skill] ?? 0,
                 lastFedAt: fedAt,
-                evaluatedAt: checkpoint,
-                rules: rules,
-                pausedSeconds: SkillDecay.pausedSeconds(in: decayPauses, from: fedAt, to: checkpoint)
+                from: max(fedAt, fadedThrough[skill] ?? fedAt),
+                to: checkpoint,
+                base: rules,
+                speeds: decaySpeeds,
+                pausedIntervals: decayPauses
             )
             decayEventRows.append(
                 ProjectedDecayEvent(skill: skill, evaluatedDay: day, xpRemoved: amount, occurredAt: checkpoint)
             )
             decayedSoFar += amount
             lastEvaluatedDecayDay[skill] = day
+            fadedThrough[skill] = checkpoint
         }
         decayedXP[skill] = decayedSoFar
     }
@@ -850,13 +867,18 @@ private struct Fold {
         }
     }
 
+    private func rulesInForce(for skill: Skill, at date: Date) -> SkillDecay.GroupRules? {
+        guard let id = lastFedVersion[skill], let version = versions[id] else { return nil }
+        return SkillDecay.rules(at: date, base: version.decay.group(for: skill), speeds: decaySpeeds)
+    }
+
     private func epochDay(_ date: Date) -> Int {
         Int((date.timeIntervalSince1970 / Self.secondsPerDay).rounded(.down))
     }
 
     // MARK: Output
 
-    func state() -> ProjectionState {
+    func state(at date: Date) -> ProjectionState {
         let totals = Skill.allCases.reduce(into: [Skill: SkillTotals]()) { result, skill in
             result[skill] = SkillTotals(
                 skill: skill,
@@ -878,9 +900,15 @@ private struct Fold {
             setStates: setStates,
             workoutCalculation: workoutCalculation,
             decayStartsAt: lastFedAt.reduce(into: [:]) { dates, row in
-                guard let versionID = lastFedVersion[row.key], let version = versions[versionID] else { return }
+                guard let rules = rulesInForce(for: row.key, at: date) else { return }
                 dates[row.key] = SkillDecay.graceEndInstant(lastFedAt: row.value,
-                    graceDays: version.decay.group(for: row.key).graceDays, pausedIntervals: decayPauses)
+                    graceDays: rules.graceDays, pausedIntervals: decayPauses)
+            },
+            nextDropAt: lastFedAt.reduce(into: [:]) { dates, row in
+                guard let first = decaySpeeds.first, first.startsAt <= date,
+                      let rules = rulesInForce(for: row.key, at: date), let held = totals[row.key] else { return }
+                dates[row.key] = SkillDecay.nextDrop(currentTotal: held.total,
+                    peakXP: held.earned + held.granted, lastFedAt: row.value, now: date, rules: rules, pausedIntervals: decayPauses)
             }
         )
     }
