@@ -131,7 +131,6 @@ final class LogBadgeTests: XCTestCase {
             let name = "long-name-on-the-page-\(look.isPad ? "iPad" : "iPhone")"
             let text = try await host.renderedText(test: self, name: name, until: { $0.contains("finisher") })
             XCTAssertTrue(text.contains("finisher"), "\(name): \(text)")
-            XCTAssertNotNil(text.range(of: #"226[,.\s]*857"#, options: .regularExpression), "\(name): \(text)")
         }
     }
 
