@@ -33,14 +33,19 @@ struct LiveWorkoutHost: ViewModifier {
                 if let workout = store.workout {
                     GeometryReader { proxy in
                         let frame = layout.workoutFrame(.page, in: proxy.size)
-                        WorkoutFirstLook(workout: workout, isInFront: isInFront, isPad: isPad, contentPadding: layout.contentPadding,
-                                         shrink: { place.isWorkoutOpen = false }, leave: leave)
-                            .frame(width: frame.width, height: frame.height)
-                            .background { if !isPad { IronroadStyle.background.ignoresSafeArea() } }
-                            // On iPhone it slides down behind its bar. On iPad it is a page, and pages change in place.
-                            .offset(x: frame.minX, y: frame.minY + (isInFront || isPad ? 0 : proxy.size.height * 0.5))
-                            .opacity(isInFront ? 1 : 0)
-                            .allowsHitTesting(isInFront)
+                        VStack(spacing: 0) {
+                            WorkoutFirstLook(workout: workout, isInFront: isInFront, isPad: isPad, contentPadding: layout.contentPadding,
+                                             shrink: { place.isWorkoutOpen = false }, leave: leave)
+                            DraftProblemNotice(store: store)
+                                .padding(.horizontal, isPad ? layout.contentPadding : 16)
+                                .padding(.bottom, isPad ? layout.contentPadding : 8)
+                        }
+                        .frame(width: frame.width, height: frame.height)
+                        .background { if !isPad { IronroadStyle.background.ignoresSafeArea() } }
+                        // On iPhone it slides down behind its bar. On iPad it is a page, and pages change in place.
+                        .offset(x: frame.minX, y: frame.minY + (isInFront || isPad ? 0 : proxy.size.height * 0.5))
+                        .opacity(isInFront ? 1 : 0)
+                        .allowsHitTesting(isInFront)
                         if let bar = layout.liveBar {
                             LiveWorkoutBar(workout: workout, isPad: isPad, open: { place.isWorkoutOpen = true })
                                 .frame(width: bar.width)

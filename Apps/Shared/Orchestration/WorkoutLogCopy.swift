@@ -20,6 +20,14 @@ public enum WorkoutLogCopy {
     public static let firstLook = "You can log your sets here in the next update. Nothing is saved yet."
     public static let leave = "Leave"
 
+    /// What is wrong with the workout kept on `device` ("iPhone").
+    public static func updateToFinish(on device: String) -> String { "Update Ironroad to finish the workout already on this \(device)." }
+    public static func damagedAndKept(on device: String) -> String {
+        "The last workout on this \(device) could not be read. Its file has been kept."
+    }
+    public static func couldNotOpen(on device: String) -> String { "This \(device) could not open your last workout. Try again." }
+    public static func couldNotKeep(on device: String) -> String { "This \(device) could not keep your last change." }
+
     public static func sets(_ count: Int) -> String { count == 1 ? "1 set" : "\(count) sets" }
 
     /// "16 sets, about 52 min", or the sets alone when it has never been done.
@@ -72,6 +80,7 @@ public enum WorkoutLogCopy {
     static var all: [String] {
         [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp, sessionPays, firstLook, leave,
          size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4),
+         updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone"),
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
     }
 

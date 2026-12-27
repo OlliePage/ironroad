@@ -76,6 +76,47 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
     }
 
+    // MARK: - Kept on the device
+
+    /// iPhone and iPad.
+    func testAWorkoutIsThereAfterTheAppIsClosed() throws {
+        launch()
+        startWorkout()
+        app.terminate()
+        app.launchArguments.append("--ironroad-train-keeps")
+        app.launch()
+        // Nothing opens over the player: it is one tap away.
+        tap("train.bar")
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "The workout did not come back")
+        XCTAssertFalse(element("train.draft-problem").exists)
+    }
+
+    func testWhatIsWrongWithAKeptWorkoutIsSaid() throws {
+        launch("--ironroad-train-draft", "newer")
+        tap("phone.navigation.train")
+        tap("train.start")
+        let words = app.staticTexts["train.draft-problem"]
+        XCTAssertTrue(words.waitForExistence(timeout: 10))
+        XCTAssertTrue(words.label.hasPrefix("Update Ironroad to finish the workout already on this iP"), words.label)
+        XCTAssertFalse(element("train.workout").exists, "START began a workout over one it cannot open")
+        photograph("draft-newer")
+        app.terminate()
+
+        launch("--ironroad-train-draft", "damaged")
+        tap("phone.navigation.train")
+        XCTAssertTrue(words.waitForExistence(timeout: 10))
+        photograph("draft-damaged")
+        tap("train.start")
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "A damaged workout stopped the next one")
+        XCTAssertFalse(words.exists)
+        app.terminate()
+
+        launch("--ironroad-train-draft", "unwritable")
+        startWorkout()
+        XCTAssertTrue(words.waitForExistence(timeout: 10))
+        photograph("draft-unwritable")
+    }
+
     // MARK: - Before a set can be logged
 
     private func photograph(_ name: String) {

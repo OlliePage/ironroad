@@ -13,9 +13,11 @@ enum TrainBuild {
 
 /// The workout in progress and what the TRAIN page shows. It has no screen:
 /// the page, the bar, the Lock Screen and the Watch all read this one store.
+/// Every change is on disk before it is on screen, so the app can be closed at
+/// any moment and the workout is there again.
 @MainActor @Observable
 final class LiveWorkoutStore {
-    struct Services {
+    @MainActor struct Services {
         /// Nil while no server is connected.
         var client: () -> SkillsAPIClient?
         /// `ConnectionSettings.accountScope`: whose workout this is.
@@ -25,13 +27,37 @@ final class LiveWorkoutStore {
         var isReady = TrainBuild.isReady
         var canLog = TrainBuild.canLog
         var defaults = UserDefaults.standard
+        var files = LiveWorkoutFiles()
     }
 
     enum HomeProblem: Equatable {
         case noSignal, notConnected, server
     }
 
+    /// What is wrong with the workout on this device's disk.
+    enum DraftProblem: Error, Equatable {
+        /// A newer app's, or a sort this app does not know. It is left alone,
+        /// and START waits for the app that can finish it.
+        case fromANewerApp
+        /// It could not be made sense of and has been put aside, whole.
+        case damagedAndKept
+        /// It is there and will not open. START tries again.
+        case couldNotOpen
+        /// The last change is on screen and not on disk. The next one takes it along.
+        case couldNotWrite
+    }
+
     private(set) var workout: LiveWorkout?
+    /// What the workout pays so far. Nil when this app cannot work it out, and
+    /// then every logged set is "XP waiting".
+    private(set) var reading: LiveWorkoutScorer.Reading?
+    private(set) var road: LiveWorkoutScorer.Road?
+    /// What the set in hand would add, by repetitions or by fives of seconds
+    /// (`LiveWorkoutScorer.strip`). Empty for a run, a row or a ride.
+    private(set) var strip: [SetXP] = []
+    /// Finished and not sent yet, the oldest first.
+    private(set) var unsent: [UnsentWorkout] = []
+    private(set) var problem: DraftProblem?
     private(set) var home: TrainHomePayload?
     private(set) var homeProblem: HomeProblem?
     /// The routine open on its own page (iPad), as START would begin it.
@@ -39,23 +65,157 @@ final class LiveWorkoutStore {
     /// The parts of Train the server has switched on, as last read for this account.
     private(set) var parts: TrainParts
     @ObservationIgnored private var scope: String
+    /// How many times this workout has been written.
+    @ObservationIgnored private var revision = 0
     @ObservationIgnored private let services: Services
 
     init(_ services: Services) {
         self.services = services
         scope = services.scope()
         parts = Self.keptParts(scope, in: services.defaults)
+        load()
     }
 
     /// Whether there is a TRAIN tab. What was last read decides, so a phone
     /// with no signal keeps its tab, and nobody's tab comes and goes.
     var showsTrain: Bool {
-        services.isReady && (workout != nil || TrainPart.allCases.contains { parts[$0] })
+        services.isReady && (workout != nil || !unsent.isEmpty || TrainPart.allCases.contains { parts[$0] })
     }
 
     /// Everything that keeps, sends or prices a set, or asks for a permission
     /// on the way, asks this first.
     var canLog: Bool { services.canLog }
+
+    /// The time a change is made at.
+    var now: Date { services.now() }
+
+    // MARK: - On this device
+
+    /// Reads what this player has on the device. A workout in hand stays as it
+    /// is, so this can be asked again at any time: a file that would not open
+    /// before the first unlock opens now, and a change that would not be written
+    /// is written.
+    func load() {
+        guard services.isReady, canLog else { return }
+        if home == nil { home = services.files.keptHome(scope: scope) }
+        if let kept = try? services.files.unsent(scope: scope) { unsent = kept }
+        if let workout {
+            if problem == .couldNotWrite { write(workout) }
+            return
+        }
+        do {
+            switch try services.files.readDraft(scope: scope) {
+            case .draft(let draft)?:
+                revision = draft.revision
+                workout = draft.body
+                problem = nil
+                showFigures(draft.body)
+            case .leftAlone?:
+                problem = .fromANewerApp
+            case .damaged?:
+                try services.files.moveAsideDraft(scope: scope)
+                problem = .damagedAndKept
+            case nil:
+                // The words about a damaged one stay until another workout begins.
+                if problem != .damagedAndKept { problem = nil }
+            }
+        } catch {
+            problem = .couldNotOpen
+        }
+    }
+
+    private func write(_ workout: LiveWorkout) {
+        do {
+            try services.files.write(LiveWorkoutDraft(deviceID: deviceID, revision: revision + 1, updatedAt: now, body: workout), scope: scope)
+            revision += 1
+            problem = nil
+        } catch {
+            problem = .couldNotWrite
+        }
+    }
+
+    /// Names this install, not a person.
+    private var deviceID: String {
+        let key = "ironroad.train.device"
+        if let kept = services.defaults.string(forKey: key) { return kept }
+        let made = UUID().uuidString.lowercased()
+        services.defaults.set(made, forKey: key)
+        return made
+    }
+
+    // MARK: - The workout
+
+    /// The one way a workout is changed: worked out, written, then shown.
+    func change(_ body: (inout LiveWorkout) throws -> Void) rethrows {
+        guard canLog, let before = workout else { return }
+        var after = before
+        try body(&after)
+        guard after != before else { return }
+        let scorer = LiveWorkoutScorer(after.figures), reading = try? scorer?.read(after, at: now)
+        if let total = reading?.total {
+            after.shownXP = Self.takesBack(before, after) ? total : max(after.shownXP, total)
+        }
+        write(after)
+        workout = after
+        showFigures(after, scorer, reading)
+    }
+
+    /// Logs the set in hand. A figure no set can have logs nothing.
+    func log(_ entry: LiveWorkout.Entry) { try? change { try $0.log(entry, at: now) } }
+
+    func undoLast(in block: UUID) { change { $0.undoLast(in: block) } }
+
+    /// The player has ended it and wants none of it. The question comes first,
+    /// on the screen.
+    func discard() {
+        guard canLog, workout != nil else { return }
+        do { try services.files.removeDraft(scope: scope) } catch {
+            // It would be back at the next opening, so it is not gone.
+            problem = .couldNotWrite
+            return
+        }
+        forgetWorkout()
+    }
+
+    private func forgetWorkout() {
+        workout = nil
+        revision = 0
+        problem = nil
+        reading = nil
+        road = nil
+        strip = []
+    }
+
+    /// Whether the player has taken something back: a logged set is gone, or
+    /// says something else. Only that brings the figure on screen down.
+    private static func takesBack(_ before: LiveWorkout, _ after: LiveWorkout) -> Bool {
+        let rows = Dictionary(uniqueKeysWithValues: after.blocks.flatMap(\.rows).map { ($0.id, $0) })
+        return before.blocks.flatMap(\.rows).contains { row in
+            row.loggedAt != nil && (rows[row.id]?.loggedAt == nil || rows[row.id]?.set != row.set)
+        }
+    }
+
+    /// What the scorer cannot say is nil or waiting, and never stops a set from
+    /// being logged.
+    private func showFigures(_ workout: LiveWorkout, _ scorer: LiveWorkoutScorer?, _ reading: LiveWorkoutScorer.Reading?) {
+        self.reading = reading
+        road = try? scorer?.road(workout, at: now)
+        guard let current = workout.current,
+              workout.figures.exercises.first(where: { $0.templateID == workout.block(current.block)?.templateID })?.entryKind != .distance
+        else {
+            strip = []
+            return
+        }
+        let steps = LiveWorkoutScorer.stripLength(workout, row: current)
+        strip = (try? scorer?.strip(workout, row: current, through: steps, at: now)) ?? Array(repeating: .waiting, count: steps)
+    }
+
+    private func showFigures(_ workout: LiveWorkout) {
+        let scorer = LiveWorkoutScorer(workout.figures)
+        showFigures(workout, scorer, try? scorer?.read(workout, at: now))
+    }
+
+    // MARK: - The page
 
     func refreshHome() async {
         guard services.isReady else { return }
@@ -69,6 +229,7 @@ final class LiveWorkoutStore {
             guard asked == scope else { return }
             home = read
             homeProblem = nil
+            if canLog { services.files.keep(home: read, scope: asked) }
             parts = read.parts
             services.defaults.set(try? JSONEncoder().encode(read.parts), forKey: Self.partsKey(asked))
         } catch {
@@ -109,20 +270,43 @@ final class LiveWorkoutStore {
             guard let client = services.client() else { throw SkillsAPIError.notConfigured }
             let payload = try await client.trainStart(routineID: routineID, energy: services.energy())
             guard asked == scope else { return nil }
+            if canLog { services.files.keep(start: payload, scope: asked) }
             opened = payload
             return payload
         } catch {
             guard asked == scope, !Task.isCancelled else { throw error }
             // It has been deleted in Hevy, so the list is out of date.
-            if error is XPForecastRoutineIsGone { await refreshHome() } else { note(error) }
-            throw error
+            if error is XPForecastRoutineIsGone {
+                await refreshHome()
+                throw error
+            }
+            note(error)
+            // As it was when it was last read here. Its weights and figures may
+            // be older, and that is better than no workout.
+            guard canLog, let kept = services.files.keptStart(routineID: routineID, scope: asked) else { throw error }
+            opened = kept
+            return kept
         }
     }
 
-    /// Starts `routineID`. A workout already going is never replaced.
+    /// Starts `routineID`. A workout already going is never replaced, on screen
+    /// or on disk.
     func start(routineID: String) async throws {
-        guard workout == nil, let payload = try await payload(routineID: routineID), workout == nil else { return }
-        workout = LiveWorkout(payload, id: UUID(), at: services.now())
+        guard try isFree(), let payload = try await payload(routineID: routineID), try isFree() else { return }
+        let started = LiveWorkout(payload, id: UUID(), at: now)
+        if canLog {
+            write(started)
+            showFigures(started)
+        }
+        workout = started
+    }
+
+    /// Whether another workout may begin. Throws when there is one on the disk
+    /// that this app cannot open.
+    private func isFree() throws -> Bool {
+        load()
+        if let problem, problem == .fromANewerApp || problem == .couldNotOpen { throw problem }
+        return workout == nil
     }
 
     /// Closes a workout that was only looked at. One whose sets can be logged is
@@ -140,20 +324,25 @@ final class LiveWorkoutStore {
         self.workout = workout
         homeProblem = problem
         parts = home.parts
+        if canLog, let workout { showFigures(workout) }
     }
     #endif
 
     /// Another player, or another server, may be connected. A new key for the
-    /// same player changes nothing here.
+    /// same player changes nothing here. What was on screen is on disk under its
+    /// own player, and is there when they come back.
     func accountChanged() {
-        let now = services.scope()
-        guard now != scope else { return }
-        scope = now
-        workout = nil
+        let next = services.scope()
+        guard next != scope else { return }
+        if problem == .couldNotWrite, let workout { write(workout) }
+        scope = next
+        forgetWorkout()
+        unsent = []
         home = nil
         homeProblem = nil
         opened = nil
-        parts = Self.keptParts(now, in: services.defaults)
+        parts = Self.keptParts(next, in: services.defaults)
+        load()
     }
 
     private static func partsKey(_ scope: String) -> String { "ironroad.train.parts.\(scope)" }

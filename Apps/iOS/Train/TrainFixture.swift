@@ -4,9 +4,12 @@ import IronroadCore
 
 /// TRAIN without a server. `--ironroad-train-fixture` answers its reads for the
 /// UI tests, with one exercise of each sort, and `--ironroad-train-first-look`
-/// beside it is the app before a set can be logged. `--ironroad-train-state <board>`
+/// beside it is the app before a set can be logged. Each launch begins with
+/// nothing kept, but with `--ironroad-train-keeps` it finds what the one before
+/// left, as a closed app does. `--ironroad-train-draft <newer|damaged|unwritable>`
+/// begins with something wrong on the disk. `--ironroad-train-state <board>`
 /// opens the real screen with that board's figures and its clocks standing, for
-/// the contract's photographs. Neither exists in a release build.
+/// the contract's photographs. None of them exists in a release build.
 enum TrainFixture {
     /// The boards that can be opened, by the names they have in the contract.
     enum Board: String {
@@ -55,11 +58,35 @@ enum TrainFixture {
         let defaults = UserDefaults(suiteName: "ironroad-train-fixture")!
         defaults.removePersistentDomain(forName: "ironroad-train-fixture")
         let store = LiveWorkoutStore(.init(client: { client }, scope: { "fixture" }, energy: { nil }, isReady: true,
-                                           canLog: !arguments.contains("--ironroad-train-first-look"), defaults: defaults))
+                                           canLog: !arguments.contains("--ironroad-train-first-look"), defaults: defaults,
+                                           files: LiveWorkoutFiles(directory: folder())))
         guard let board else { return store }
         let opened = board == .padPlan ? pushA : nil
         store.adopt(home: home, opened: opened, workout: workout(for: board), problem: isOffline ? .noSignal : nil)
         return store
+    }
+
+    /// Its own, so that no real workout is touched, set out as the launch asks.
+    @MainActor
+    private static func folder() -> URL {
+        let files = FileManager.default
+        let url = files.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("TrainFixture", isDirectory: true)
+        func lock(_ isLocked: Bool) { try? files.setAttributes([.posixPermissions: isLocked ? 0o500 : 0o700], ofItemAtPath: url.path) }
+        lock(false)
+        if !arguments.contains("--ironroad-train-keeps") { try? files.removeItem(at: url) }
+        guard let index = arguments.firstIndex(of: "--ironroad-train-draft"), arguments.indices.contains(index + 1) else { return url }
+        if arguments[index + 1] == "unwritable" {
+            try? files.createDirectory(at: url, withIntermediateDirectories: true)
+            lock(true)
+            return url
+        }
+        // Written by the app itself, for its place on the disk, and then spoilt.
+        try? LiveWorkoutFiles(directory: url).write(
+            LiveWorkoutDraft(deviceID: "fixture", revision: 1, updatedAt: instant, body: LiveWorkout(start, id: UUID(), at: instant)), scope: "fixture")
+        let draft = (files.enumerator(at: url, includingPropertiesForKeys: nil)?.allObjects as? [URL])?.first { $0.pathExtension == "json" }
+        let text = arguments[index + 1] == "newer" ? #"{"schemaVersion":2,"kind":"lift"}"# : #"{"schemaVersion":1,"ki"#
+        if let draft { try? Data(text.utf8).write(to: draft) }
+        return url
     }
 
     private static func respond(to request: URLRequest) throws -> (Data, URLResponse) {

@@ -15,12 +15,15 @@ struct TrainPage: View {
     @State private var isStarting = false
 
     var body: some View {
-        GeometryReader { proxy in
-            if let home = store.home, home.parts[.lift] {
-                page(home, in: proxy.size)
-            } else if store.homeProblem == .notConnected {
-                ScrollView { PhoneConnectPrompt() }
+        VStack(spacing: 0) {
+            GeometryReader { proxy in
+                if let home = store.home, home.parts[.lift] {
+                    page(home, in: proxy.size)
+                } else if store.homeProblem == .notConnected {
+                    ScrollView { PhoneConnectPrompt() }
+                }
             }
+            if store.workout == nil { DraftProblemNotice(store: store).padding(.top, 10) }
         }
         .refreshable { await store.refreshRoutines() }
         .task(id: waitsForSignal) {
@@ -74,6 +77,41 @@ struct TrainPage: View {
             // The store says why beside the title when it cannot.
             guard (try? await store.start(routineID: routineID)) != nil else { return }
             openWorkout()
+        }
+    }
+}
+
+/// At the foot of the page, or of the workout, while something is wrong with
+/// the workout kept on this device: why START will not start, or that the last
+/// set is not on disk.
+struct DraftProblemNotice: View {
+    let store: LiveWorkoutStore
+
+    var body: some View {
+        if let words {
+            Text(words)
+                .font(IronroadStyle.gameFont(size: 20))
+                .foregroundStyle(IronroadStyle.cream)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity)
+                .background {
+                    RoundedRectangle(cornerRadius: 8).fill(TrainPalette.quiet)
+                        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.quietEdge) }
+                }
+                .accessibilityIdentifier("train.draft-problem")
+        }
+    }
+
+    private var words: String? {
+        switch store.problem {
+        case .fromANewerApp: WorkoutLogCopy.updateToFinish(on: DeviceWords.kind)
+        case .damagedAndKept: WorkoutLogCopy.damagedAndKept(on: DeviceWords.kind)
+        case .couldNotOpen: WorkoutLogCopy.couldNotOpen(on: DeviceWords.kind)
+        case .couldNotWrite: WorkoutLogCopy.couldNotKeep(on: DeviceWords.kind)
+        case nil: nil
         }
     }
 }

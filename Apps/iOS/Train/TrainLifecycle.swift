@@ -20,6 +20,7 @@ struct TrainLifecycle: ViewModifier {
         content
             .task(id: "\(configurationVersion)-\(scenePhase == .active)") {
                 guard scenePhase == .active else { return }
+                store.load()
                 await store.refreshHome()
             }
             .onChange(of: isOnTrain) { _, isOn in

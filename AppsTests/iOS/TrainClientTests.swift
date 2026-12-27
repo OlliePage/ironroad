@@ -96,12 +96,15 @@ struct TrainClientTests {
     @MainActor private final class Account {
         var scope = "one", client: SkillsAPIClient?
         let defaults = UserDefaults(suiteName: "train-\(UUID().uuidString)")!
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lift-\(UUID().uuidString)", isDirectory: true)
     }
 
     private func store(_ account: Account, isReady: Bool = true, canLog: Bool = true) -> LiveWorkoutStore {
         LiveWorkoutStore(.init(client: { account.client }, scope: { account.scope }, energy: { nil },
                                now: { Date(timeIntervalSince1970: 1_798_394_400) }, isReady: isReady, canLog: canLog,
-                               defaults: account.defaults))
+                               defaults: account.defaults,
+                               // The first look is given the app's own folder, to show that it leaves it alone.
+                               files: canLog ? LiveWorkoutFiles(directory: account.folder) : LiveWorkoutFiles()))
     }
 
     private func home(_ parts: Set<TrainPart>) throws -> Data {
