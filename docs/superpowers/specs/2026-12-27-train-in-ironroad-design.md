@@ -91,10 +91,14 @@ Watch keeps the crown. Each figure comes from the same scoring rules the server 
   road does the same. A tap on that clock returns to the road. Whichever you leave open is
   what the next rest shows.
 - The panel for the next set stays in the same place, so logging is still one tap.
-- **What is on the road** follows one rule on iPhone and iPad, read from the exercise's type and kit and
-  never from a list of names (**Ollie** asked how it scales): a barbell shows a loaded bar; dumbbells
+- **What is on the road** follows one rule on iPhone and iPad (**Ollie** asked how it scales): a barbell shows a loaded bar; dumbbells
   show a pair; a machine, cable, bodyweight or unknown exercise shows a clear road; between runs,
   rows and rides the figure stands and stretches. The panel says what to add to each side.
+  Exercises carry no equipment field: the kit is the word "barbell" or "dumbbell" in the title, as
+  `EquipmentExerciseTags` already reads it, and the effort type separates runs and rows. Of the 437
+  known exercises about 20 barbell lifts do not say so (Front Squat, Power Clean, Sumo Deadlift).
+  Mark those once in the existing exercise table, which the bar-loading sheet needs too; until then
+  they show a clear road.
 - Heart rate falls beside the clock on both and turns green once it is back where your last set
   began. Only with a Watch or another live source; otherwise it is absent.
 - **"Did you know?" (Ollie):** one line each rest, the first of these that applies, never repeated in
