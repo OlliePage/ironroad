@@ -37,6 +37,44 @@ public struct SQLiteDecayDigestStore: DecayDigestStore {
         }
     }
 
+    public func saved(eventID: String, for user: UserID) async throws -> WorkoutSavedFacts? {
+        guard enabled else { return nil }
+        return try await database.writer.read { db in
+            guard let outcome = try readStoredWorkoutOutcome(eventID: eventID, for: user, from: db) else { return nil }
+            let (entries, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
+            // A run logged inside the workout is a record of its own. One that
+            // another app had sent first belongs to that earlier session.
+            let own = try Set(String.fetchAll(db, sql: """
+                SELECT activity_id FROM activity_record WHERE user_id = ? AND source = 'hevy' AND source_workout_id = ?
+                    AND link_state IN ('founding', 'separated')
+                """, arguments: [user.rawValue, outcome.workoutID])).union([outcome.workoutID])
+            guard let endedAt = entries.filter({ own.contains($0.id) }).map(\.occurredAt).max() else { return nil }
+            let earlier = entries.filter { $0.occurredAt <= endedAt && !own.contains($0.id) }
+            let pauses = SkillDecay.effectiveIntervals(try rawPauseIntervals(in: db, for: user), rules: .default, now: endedAt)
+            let isPaused = pauses.contains { $0.start <= endedAt && ($0.end.map { $0 > endedAt } ?? true) }
+            let speeds = try decaySpeeds(in: db, for: user)
+            func standing(_ stream: [ProjectionEntry]) throws -> ProjectionState {
+                try Projection.replay(stream: stream, versions: ScoringVersion.registry, evaluateDecayThrough: endedAt,
+                                      decayPauses: pauses, decaySpeeds: speeds)
+            }
+            let before = try standing(earlier), after = try standing(earlier + entries.filter { own.contains($0.id) })
+            func fading(_ skill: Skill, in state: ProjectionState) -> SkillFading? {
+                guard let held = state.totals[skill] else { return nil }
+                return SkillFading(level: held.level, peakLevel: held.peakLevel, decayStartsAt: state.decayStartsAt[skill],
+                                   dropsAt: isPaused ? nil : state.dropDates[skill]?.first, now: endedAt)
+            }
+            let saved = Skill.allCases.compactMap { skill -> SavedSkill? in
+                guard fading(skill, in: before) != nil, let old = before.totals[skill], let new = after.totals[skill],
+                      let started = before.decayStartsAt[skill], let starts = after.decayStartsAt[skill], starts > started else { return nil }
+                return SavedSkill(skill: skill, levelBefore: old.level, levelAfter: new.level, bestLevel: old.peakLevel)
+            }
+            let left = Skill.allCases.compactMap { skill in
+                saved.contains { $0.skill == skill } ? nil : fading(skill, in: after).map { StillFadingSkill(skill: skill, levelsLost: $0.levelsLost) }
+            }
+            return WorkoutSavedFacts(workoutTitle: outcome.workoutTitle, endedAt: endedAt, payload: .init(saved: saved, stillFading: left))
+        }
+    }
+
     public func evaluate(at now: Date, for user: UserID) async throws -> DecayDigestEvaluation {
         guard enabled else { return .silent }
         let forecastAt = now.addingTimeInterval(DecayDigestConstants.warningSeconds)

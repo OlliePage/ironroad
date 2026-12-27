@@ -449,6 +449,35 @@ struct ScoringReplayAgreementTests {
         } == oldReceipts)
     }
 
+    @Test("A workout's result says which fading skills it saved and which it left, as things stood when it ended")
+    func whatAWorkoutSaved() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let rested = date.addingTimeInterval(-40 * 86_400)
+        _ = try await SQLiteDecaySpeedStore(database: database).choose(.normal, at: rested, for: .owner)
+        for (id, muscle, day) in [("chest-day", HevyMuscleGroup.chest, -40.0), ("arm-day", .biceps, -39), ("yesterday", .quadriceps, -1), ("push", .chest, 0)] {
+            try await processor(database: database, workout: fixture(id: id, type: "weight_reps", weight: 80, at: date.addingTimeInterval(day * 86_400), setCount: 5),
+                                type: "weight_reps", muscle: muscle).process(workoutID: id)
+        }
+        let eventID = try await storedOutcome(database, workoutID: "push").id
+        let digest = SQLiteDecayDigestStore(database: database, enabled: true, bodyMassResolver: { _, _, _ in 80 })
+
+        let found = try #require(try await digest.saved(eventID: eventID, for: .owner))
+        #expect(found.workoutTitle == "Replay fixture" && found.endedAt == date)
+        // Quads were trained yesterday: neither saved nor fading.
+        #expect(found.payload.saved.map(\.skill) == [.chest])
+        #expect(found.payload.stillFading.map(\.skill) == [.biceps])
+        let chest = try #require(found.payload.saved.first)
+        #expect(chest.levelBefore < chest.bestLevel && chest.levelAfter >= chest.levelBefore)
+        #expect(try #require(found.payload.stillFading.first).levelsLost > 0)
+
+        // A later workout changes nothing about what this one saved.
+        try await processor(database: database, workout: fixture(id: "later", type: "weight_reps", weight: 80, at: date.addingTimeInterval(86_400)),
+                            type: "weight_reps", muscle: .biceps, committedAt: date.addingTimeInterval(86_400)).process(workoutID: "later")
+        #expect(try await digest.saved(eventID: eventID, for: .owner) == found)
+        #expect(try await digest.saved(eventID: eventID, for: UserID("somebody-else")) == nil)
+        #expect(try await SQLiteDecayDigestStore(database: database).saved(eventID: eventID, for: .owner) == nil)
+    }
+
     private func storedOutcome(_ database: IronroadDatabase, workoutID: String) async throws -> WorkoutOutcomePayload {
         try await database.writer.read { db in
             let id = try #require(try String.fetchOne(db, sql: "SELECT event_id FROM game_event WHERE user_id = 'owner' AND workout_id = ?", arguments: [workoutID]))

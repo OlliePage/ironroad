@@ -55,11 +55,14 @@ struct PhoneSkillsWidgetPresentationTests {
             SkillsWidgetRow(skill: skill, level: 30 + place, progress: 0.6,
                             fading: SkillFading(level: 30 + place, peakLevel: 30 + place + [0, 1, 5][place % 3],
                                                 decayStartsAt: now.addingTimeInterval(-86_400),
-                                                dropsAt: skill == .flexibility ? nil : now.addingTimeInterval(86_400), now: now))
+                                                dropsAt: skill == .flexibility ? nil : now.addingTimeInterval(86_400 * Double(1 + (place + 13) % 15)), now: now))
         }
-        let snapshot = SkillsWidgetSnapshot(generation: UUID(), updatedAt: now,
-            totalLevel: rows.reduce(0) { $0 + $1.level }, skills: rows, equipment: nil)
+        let generation = UUID()
+        let snapshot = SkillsWidgetSnapshot(generation: generation, updatedAt: now,
+            totalLevel: rows.reduce(0) { $0 + $1.level }, skills: rows,
+            equipment: .init(generation: generation, updatedAt: now, portrait: .ironbound), holding: .init(title: "Pull B", count: 3))
         #expect(snapshot.isValid)
+        #expect(snapshot.fadingSkills.first?.skill == Skill.allCases[2])
         for large in [false, true] {
             let size = CGSize(width: 364, height: large ? 345 : 155)
             try render(SkillsWidgetView(snapshot: snapshot, date: now, isLarge: large)

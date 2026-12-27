@@ -194,7 +194,7 @@ public enum ProjectionEntry: Sendable, Equatable {
         (occurredAt, energyFloorRank, id, typeOrder) < (other.occurredAt, other.energyFloorRank, other.id, other.typeOrder)
     }
 
-    var id: String {
+    public var id: String {
         switch self {
         case .workout(let entry): entry.id
         case .derivedAward(let entry): entry.id
@@ -202,7 +202,7 @@ public enum ProjectionEntry: Sendable, Equatable {
         }
     }
 
-    var occurredAt: Date {
+    public var occurredAt: Date {
         switch self {
         case .workout(let entry): entry.occurredAt
         case .derivedAward(let entry): entry.occurredAt

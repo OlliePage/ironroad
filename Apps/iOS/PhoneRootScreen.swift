@@ -545,6 +545,7 @@ struct PhoneRootScreen: View {
         }
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
         .task { widgetPublisher.synchronize() }
+        .onChange(of: xpForecast.holding, initial: true) { _, workouts in widgetPublisher.share(holding: workouts) }
         .onOpenURL { url in
             PhoneSkillsWidgetRoute.open(url, shell: &shell) {
                 fitnessGuideSource = nil
@@ -602,6 +603,7 @@ struct PhoneRootScreen: View {
                 performStoredAction: routeStoredAction,
                 openAdventureLog: { openDestination(.adventureLog) },
                 openSealedReward: openSealedReward,
+                readSaved: readSaved,
                 drops: workoutHistory.drops,
                 itemLog: itemLogStore,
                 settings: settings
@@ -1243,6 +1245,11 @@ struct PhoneRootScreen: View {
     /// The result's sealed drop opens through the log's own idempotent route;
     /// afterwards the retained bag, the log row and the bag's clue casket
     /// reflect it, as they do after an open from the row.
+    private func readSaved(_ eventID: String) async throws -> WorkoutSavedPayload {
+        guard let configuration = settings.configuration else { throw SkillsAPIError.notConfigured }
+        return try await WorkoutOutcomeClient(baseURL: configuration.url, readKey: configuration.key).saved(eventID: eventID)
+    }
+
     private func openSealedReward(_ dropID: String) async throws -> OpenDropsResponse {
         guard let configuration = settings.configuration else { throw SkillsAPIError.notConfigured }
         let response = try await SkillsAPIClient(

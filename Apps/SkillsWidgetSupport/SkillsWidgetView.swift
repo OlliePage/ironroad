@@ -20,13 +20,28 @@ struct SkillsWidgetView: View {
                                 skills(snapshot.orderedSkills, columns: 3, compact: true)
                             }
                         }
+                    } else if !snapshot.fadingSkills.isEmpty {
+                        fadingHeading(snapshot)
+                        HStack(spacing: 6) {
+                            ForEach(snapshot.fadingSkills.prefix(4), id: \.skill) { row in fadingTile(row) }
+                        }
                     } else {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 3), spacing: 5) {
                             headlineTile(snapshot.headline)
                             ForEach(snapshot.lowestSkills, id: \.skill) { row in skillTile(row, compact: false) }
                         }
                     }
-                    freshness(snapshot)
+                    if let holding = snapshot.holding {
+                        HStack(spacing: 7) {
+                            Text(holding.title).foregroundStyle(IronroadStyle.figure).minimumScaleFactor(0.7)
+                            Text("holds \(holding.count)").foregroundStyle(IronroadStyle.progress).fixedSize()
+                            Spacer(minLength: 4)
+                            if snapshot.isStale(at: date) { freshness(snapshot).fixedSize() }
+                        }
+                        .font(IronroadStyle.gameFont(size: 18)).lineLimit(1)
+                    } else {
+                        freshness(snapshot)
+                    }
                 }
                 .privacySensitive()
             } else {
@@ -48,6 +63,11 @@ struct SkillsWidgetView: View {
             Text("IRONROAD").font(IronroadStyle.gameFont(size: 26))
                 .foregroundStyle(IronroadStyle.levelUp)
             Spacer(minLength: 6)
+            if !snapshot.fadingSkills.isEmpty {
+                Text("\(snapshot.fadingSkills.count) FADING").font(IronroadStyle.gameFont(size: 20))
+                    .foregroundStyle(IronroadStyle.fadedLevel).lineLimit(1)
+                Spacer(minLength: 6)
+            }
             let headline = snapshot.headline
             VStack(alignment: .trailing, spacing: 0) {
                 Text(HomeHeadline.primaryTitle.uppercased()).font(.system(size: 10, weight: .semibold)).foregroundStyle(IronroadStyle.muted)
@@ -81,6 +101,38 @@ struct SkillsWidgetView: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: columns), spacing: 5) {
             ForEach(rows, id: \.skill) { row in skillTile(row, compact: compact) }
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// How many are fading, and the next to lose a level.
+    private func fadingHeading(_ snapshot: SkillsWidgetSnapshot) -> some View {
+        let rows = snapshot.fadingSkills
+        return HStack(spacing: 6) {
+            Text("\(rows.count) FADING").font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.fadedLevel)
+            Spacer(minLength: 4)
+            if let first = rows.first, let dropsAt = first.fading?.dropsAt {
+                FadingArrow(size: 11)
+                Text("\(first.skill.displayName), \(FadingDay.name(of: dropsAt, now: date))")
+                    .font(IronroadStyle.gameFont(size: 17)).minimumScaleFactor(0.7)
+            }
+        }
+        .lineLimit(1)
+    }
+
+    private func fadingTile(_ row: SkillsWidgetRow) -> some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 3) {
+                SkillIcon(skill: row.skill).frame(width: 36, height: 36)
+                Text(String(row.level)).font(IronroadStyle.gameFont(size: 24)).lineLimit(1).fixedSize()
+                    .foregroundStyle((row.fading?.levelsLost ?? 0) > 0 ? IronroadStyle.fadedLevel : IronroadStyle.figure)
+                    .shadow(color: .black, radius: 0, x: 1, y: 1)
+            }
+            GeometryReader { proxy in
+                Rectangle().fill(IronroadStyle.rustBar).frame(width: proxy.size.width * row.progress)
+            }.frame(height: 3).background(IronroadStyle.rustTrack).padding(.horizontal, 5)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { if let fading = row.fading { FadingStone(skill: row.skill, wear: fading.wear) } }
+        .clipShape(RoundedRectangle(cornerRadius: 3))
     }
 
     private func headlineTile(_ headline: HomeHeadline) -> some View {

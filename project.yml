@@ -139,6 +139,7 @@ targets:
       - path: Apps/SkillsWidgets
       - path: Apps/SkillsWidgetSupport
       - path: Apps/Shared/SkillIcon.swift
+      - path: Apps/Shared/FadingArrow.swift
       - path: Apps/Shared/SkillIcons.xcassets
       - path: Apps/Shared/IronroadStyle.swift
       - path: Apps/Shared/Fonts
