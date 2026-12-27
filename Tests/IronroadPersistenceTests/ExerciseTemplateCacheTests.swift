@@ -389,6 +389,55 @@ struct ExerciseTemplateCacheTests {
         #expect(!line.contains("t1") && !line.contains("Version"))
     }
 
+    @Test("A caller whose read is overtaken by a whole refresh does not start another", .timeLimit(.minutes(2)))
+    func anOvertakenReadStartsNoSecondRefresh() async throws {
+        // A file, because only there can a read be held while a refresh saves.
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("overtaken-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let database = try IronroadDatabase(path: folder.appendingPathComponent("templates.sqlite").path)
+        _ = try await SQLiteExerciseTemplateCache(
+            database: database, now: { Date(timeIntervalSince1970: 1_000) },
+            refresh: { [self.template("t1", title: "Version 1")] }
+        ).templates(forIDs: ["t1"])
+
+        let hevy = Gate()
+        let cache = SQLiteExerciseTemplateCache(
+            database: database, timeToLive: 300, now: { Date(timeIntervalSince1970: 1_301) },
+            refresh: {
+                try await hevy.wait()
+                return [self.template("t1", title: "Version 2")]
+            }
+        )
+        let starting = Task { try await cache.templates(forIDs: ["t1"])["t1"]?.title }
+        await hevy.arrivals(1)
+
+        // The pool's one idle reader is the one the next caller gets. It has
+        // the old rows in hand when it is stopped.
+        let held = Gate()
+        let release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        try await database.writer.read { db in
+            db.trace(options: .profile) { event in
+                guard "\(event)".contains("FROM exercise_template") else { return }
+                Task { try await held.wait() }
+                release.wait()
+                release.signal()
+            }
+        }
+        let overtaken = Task { try await cache.templates(forIDs: ["t1"])["t1"]?.title }
+        await held.arrivals(1)
+        await hevy.open()
+        let first = try await starting.value
+        #expect(first == "Version 2")
+
+        release.signal()
+        let second = try await overtaken.value
+        #expect(second == "Version 2")
+        #expect(await hevy.count == 1)
+        await held.open()
+    }
+
     @Test("Malformed cached attribution fails loudly")
     func malformedAttributionFails() async throws {
         let database = try IronroadDatabase.inMemory()
