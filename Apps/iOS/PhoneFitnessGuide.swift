@@ -28,11 +28,8 @@ struct PhoneFitnessGuide: View {
     static let padWidth: CGFloat = 300
     let guide: FitnessLevelGuide
     let openWiki: () -> Void
-    // The shell draws this over its pages, outside what tells them their
-    // layout. No iPhone is regular both ways, and every window with the rail is.
-    @Environment(\.horizontalSizeClass) private var across
-    @Environment(\.verticalSizeClass) private var down
-    private var isPad: Bool { across == .regular && down == .regular }
+    @Environment(\.shellLayout) private var shellLayout
+    private var isPad: Bool { shellLayout.style == .pad }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {

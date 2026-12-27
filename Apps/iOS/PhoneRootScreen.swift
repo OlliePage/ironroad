@@ -394,7 +394,8 @@ struct PhoneRootScreen: View {
                         ZStack {
                             ForEach(retainedPages(in: layout)) { destination in
                                 retainedOverlayContent(for: destination, displayed: displayed.map { page(for: $0, in: layout) },
-                                                       open: shell.openDestination.map { page(for: $0, in: layout) })
+                                                       open: shell.openDestination.map { page(for: $0, in: layout) },
+                                                       in: layout)
                             }
                         }
                     }
@@ -445,8 +446,6 @@ struct PhoneRootScreen: View {
                         )
                     } }
                 }
-                .environment(\.shellLayout, layout)
-                .onChange(of: layout, initial: true) { _, new in shellLayout = new }
                 .overlay(alignment: .topLeading) {
                     if let source = fitnessGuideSource {
                         Button { fitnessGuideSource = nil } label: { Color.clear.contentShape(Rectangle()) }
@@ -495,6 +494,8 @@ struct PhoneRootScreen: View {
                 .clipped()
                 .coordinateSpace(name: "phone.shell")
                 .onPreferenceChange(PhoneShellTabFrames.self) { tabFrames = $0 }
+                .environment(\.shellLayout, layout)
+                .onChange(of: layout, initial: true) { _, new in shellLayout = new }
             }
             .padding(.horizontal, 7)
             .padding(.bottom, 3)
@@ -1213,9 +1214,10 @@ struct PhoneRootScreen: View {
 
     @ViewBuilder
     private func retainedOverlayContent(
-        for destination: ShellDestination, displayed: ShellDestination?, open: ShellDestination?
+        for destination: ShellDestination, displayed: ShellDestination?, open: ShellDestination?,
+        in layout: ShellLayout
     ) -> some View {
-        overlayContent(for: destination)
+        overlayContent(for: destination, in: layout)
             .onPreferenceChange(
                 PhoneShellNavigationDepthPreferenceKey.self
             ) { depth in
@@ -1229,9 +1231,11 @@ struct PhoneRootScreen: View {
             .zIndex(displayed == destination ? 1 : 0)
     }
 
+    /// The frame is handed in: the stored one is a frame late, so an iPad would
+    /// open on the iPhone's pages and start reads it at once throws away.
     @ViewBuilder
     private func overlayContent(
-        for destination: ShellDestination
+        for destination: ShellDestination, in shellLayout: ShellLayout
     ) -> some View {
         switch destination {
         case .map:
