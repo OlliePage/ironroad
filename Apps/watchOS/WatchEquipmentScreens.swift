@@ -71,6 +71,11 @@ struct WatchInventoryScreen: View {
         return heldIDs.filter { !placed.contains($0) }
     }
 
+    /// The way back to a rub the player has not heard the end of. Not by its space:
+    /// it may have been the last lamp, and since the Watch sends its own rubs no
+    /// other device knows of this one.
+    var lampResult: WatchInventoryOpening? { lampRitual.unread.map { .lamp($0.grade) } }
+
     /// What to say about the reads behind the page: nothing once all are in. The
     /// coins come with the skills, and the spaces wait for them.
     var readNote: String? {
@@ -93,6 +98,15 @@ struct WatchInventoryScreen: View {
                     Text(readNote).ironroadText(.body, size: 13).foregroundStyle(WatchMasterStyle.muted)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("watch.inventory.read-note")
+                }
+                if let lampResult, let rub = lampRitual.unread {
+                    Button { opened = lampResult } label: {
+                        WatchMasterRow(icon: WatchBagArt.entry(forUnownedBagID: BagInventoryProjection.Row.id(for: rub.grade.itemID))?
+                                            .assetName ?? "NavInventory",
+                                       title: lampRitual.status == .sending ? LampRitualCopy.rubbing : LampRitualCopy.checkResult)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("watch.inventory.lamp-result")
                 }
                 if movingID != nil {
                     Text("Tap a slot to place the item.")

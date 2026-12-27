@@ -301,22 +301,26 @@ final class WatchWorkoutHub: ObservableObject {
     }
 
     #if DEBUG
-    /// The lamp review's server. Each launch starts with no rub outstanding.
+    /// The lamp review's server. Each launch starts with no rub outstanding, unless `IRONROAD_LAMP_REVIEW_KEEPS_RUBS`.
+    /// - `IRONROAD_LAMP_REVIEW_HELD`: how many of each lamp the bag holds, instead of three.
     /// - `IRONROAD_LAMP_REVIEW_NOT_SENT`: every rub stops at this reason (W4), a case of
     ///   `WatchNotSent` such as `noSignal`; `refused` has the server turn it down.
     /// - `IRONROAD_LAMP_REVIEW_ANSWERS_ON_TAP`: it answers when a test taps `lamp.review.answer`, not after half a second.
     /// - `IRONROAD_LAMP_REVIEW_READ_SECONDS`: how long the skills and the bag take to read after a rub.
-    /// - `IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY`: the first rub gets lost on its way to the server.
+    /// - `IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY`: the first rub gets lost on its way to the server; `answer`
+    ///   has it land, and loses the server's answer on the way back.
     /// - `IRONROAD_LAMP_REVIEW_NEW_XP`: while the first rub is sent a workout lands, which puts
     ///   Hamstrings one Lesser Lamp short of its next level too.
     private static func lampRitualReviewStore(settings: ConnectionSettings, skills: SkillGridViewModel) -> WatchLampRitualStore {
         let environment = ProcessInfo.processInfo.environment
         let stops = environment["IRONROAD_LAMP_REVIEW_NOT_SENT"]
         var losesReply = environment["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY"] == "1"
+        var losesAnswer = environment["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY"] == "answer"
+        var landed: LampSpendResponse?
         var workoutLands = environment["IRONROAD_LAMP_REVIEW_NEW_XP"] == "1"
         let suite = "lamp-ritual-review", server = LampRitualReviewServer.shared
         let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
+        if environment["IRONROAD_LAMP_REVIEW_KEEPS_RUBS"] != "1" { defaults.removePersistentDomain(forName: suite) }
         return WatchLampRitualStore(settings: settings, defaults: defaults) { request in
             if WatchMasterProof.lampReviewAnswersOnTap { await server.waitForTheTap() } else { try? await Task.sleep(for: .milliseconds(500)) }
             if workoutLands {
@@ -329,9 +333,17 @@ final class WatchWorkoutHub: ObservableObject {
             }
             if stops == "refused" { return .refused(.insufficientHeld) }
             if let reason = WatchNotSent.allCases.first(where: { "\($0)" == stops }) { return .notSent(reason) }
+            if let landed, landed.requestID == request.requestID { return .done(landed) }
             let reply = lampRitualReviewReply(request, totalXP: skills.snapshots.first { $0.skill == request.skill }?.totalXP)
             if case .done(let response) = reply {
                 server.spend(1, of: ItemID(rawValue: request.itemID), awarding: response.xp, to: request.skill)
+                if losesAnswer {
+                    losesAnswer = false
+                    landed = .init(requestID: response.requestID, itemID: response.itemID, skill: response.skill,
+                        quantity: response.quantity, xpByLamp: response.xpByLamp, levelBefore: response.levelBefore,
+                        levelAfter: response.levelAfter, bag: response.bag, duplicate: true)
+                    return .unanswered
+                }
             }
             return reply
         }

@@ -148,7 +148,8 @@ enum WatchMasterProof {
     private static var bagPayload: BagPayload {
         if let gear = WatchGearProof.shared { return gear.bag }
         let lamps: [ItemID] = ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant"]
-        return .init(stacks: lamps.compactMap { LampRitualReviewServer.shared.remaining(ItemStack(itemID: $0, quantity: 3)) }
+        let held = ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_HELD"].flatMap(Int.init) ?? 3
+        return .init(stacks: lamps.compactMap { LampRitualReviewServer.shared.remaining(ItemStack(itemID: $0, quantity: held)) }
                          + WatchBoxProof.gearFound,
                      worn: [], coins: 0)
     }

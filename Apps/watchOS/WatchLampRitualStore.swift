@@ -20,7 +20,10 @@ final class WatchLampRitualStore: ObservableObject {
     }
     typealias Send = @MainActor (LampSpendRequest) async -> WatchActionResult<LampSpendResponse, LampSpendRefusal>
 
-    @Published private(set) var status: Status = .idle
+    @Published private(set) var status: Status = .idle { didSet { outcomeIsRead = false } }
+    /// The player has had what came of the last rub in front of them. An answer can
+    /// come after the page was left, and then only the next visit can show it.
+    @Published private var outcomeIsRead = false
     /// Why the last Check result changed nothing. The rub itself is still
     /// unknown: this says nothing about the time it was first sent.
     @Published private(set) var checkStopped: WatchNotSent?
@@ -67,6 +70,10 @@ final class WatchLampRitualStore: ObservableObject {
         }
     }
     private var failed: Rub?
+
+    /// The rub the player has not heard the end of: on its way, waiting for Check
+    /// result, or over without its outcome having been read. Inventory leads back to it.
+    var unread: Rub? { outcomeIsRead ? nil : rubOnShow }
 
     /// Check result is asking about the waiting rub, as opposed to a new rub being sent.
     var isChecking: Bool { status == .sending && checking.contains(currentScope) }
@@ -119,6 +126,23 @@ final class WatchLampRitualStore: ObservableObject {
         refresh()
         guard let request = outstanding, status != .sending else { return }
         await deliver(request, isRetry: true)
+    }
+
+    /// The page has had this outcome in front of the player. What has no outcome
+    /// yet is never over because somebody looked at it.
+    func outcomeWasRead() {
+        refresh()
+        switch status {
+        case .confirmed, .notSent, .refused: outcomeIsRead = true
+        case .idle, .sending, .pending: break
+        }
+    }
+
+    /// The store outlives the page. One opened again starts on choosing, unless
+    /// something has come of the last rub that nobody has read.
+    func pageOpened() {
+        refresh()
+        if outcomeIsRead { status = .idle }
     }
 
     /// After the result has been shown, the screen returns to choosing.

@@ -232,6 +232,11 @@ Clear it and say so. **On Check result, or for any rub loaded from disk,** the s
 about the first send: keep it under the same ID, show the reason, ask for a key after a 401. New rubs are
 never queued.
 
+*Added 27 December 2026 after review:* Inventory shows a row, "Check result", for as long as the player has not
+heard the end of a rub: on its way, waiting for Check result, or over with nobody looking. It does not depend on
+the bag, because the last lamp takes its space with it. An outcome counts as read once the page has had it in
+view for a second; until then the next visit shows it.
+
 ## Gear, finds, shakes
 
 - Barbell copies: `updateEquipment(slot:itemID:copyID:)`. Everything else: `wear(itemID:slot:)`, nil takes
