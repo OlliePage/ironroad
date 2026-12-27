@@ -690,11 +690,13 @@ final class WatchNotificationCoordinator: ObservableObject {
         guard presentedOutcome == nil, fetch == nil, item.seenAt == nil, !foregroundEventIDs.contains(item.id),
               !pendingReceiptIDs.contains(item.id), !receiptEventIDs.contains(item.id),
               (try? Self.validate(item, eventID: item.id)) != nil else { return }
-        present(item, isForeground: true)
+        present(item)
     }
 
-    private func present(_ item: ProgressionInboxItem, isForeground: Bool) {
-        if isForeground { foregroundEventIDs.insert(item.id) }
+    /// From now on a notice for it that nobody taps leaves it alone, however it was opened: a new
+    /// presentation would close its page, and an open box above it, and open it again.
+    private func present(_ item: ProgressionInboxItem) {
+        foregroundEventIDs.insert(item.id)
         presentedOutcome = .canonical(.init(item: item, generation: generation, id: UUID()))
         acceptedResult = .init(item: item, readScope: connection.readScope)
         haptics.play(WatchOutcomeFeedback.haptic(for: item))
@@ -733,11 +735,7 @@ final class WatchNotificationCoordinator: ObservableObject {
 
         fallbackFailure = nil
         guard let client = clientProvider() else {
-            fallbackFailure = .connectionRequired
-            presentedOutcome = .connectionRequired(
-                eventID: eventID,
-                envelope: envelope
-            )
+            showFallback(.connectionRequired(eventID: eventID, envelope: envelope), .connectionRequired, isForeground: isForeground)
             return
         }
         let requestID = UUID()
@@ -767,18 +765,21 @@ final class WatchNotificationCoordinator: ObservableObject {
             let item = try await client.inboxItem(eventID: eventID)
             guard acceptsFetch(requestID, generation: requestGeneration) else { return }
             try Self.validate(item, eventID: eventID)
-            present(item, isForeground: isForeground)
+            present(item)
         } catch let error as WorkoutOutcomeClientError where error == .notFound {
             guard acceptsFetch(requestID, generation: requestGeneration) else { return }
-            presentedOutcome = .unavailable(eventID: eventID, envelope: envelope)
+            showFallback(.unavailable(eventID: eventID, envelope: envelope), nil, isForeground: isForeground)
         } catch {
             guard acceptsFetch(requestID, generation: requestGeneration) else { return }
-            fallbackFailure = WatchReadFailure(error)
-            presentedOutcome = .connectionRequired(
-                eventID: eventID,
-                envelope: envelope
-            )
+            showFallback(.connectionRequired(eventID: eventID, envelope: envelope), WatchReadFailure(error), isForeground: isForeground)
         }
+    }
+
+    /// A notice that nobody tapped takes no result off the page only to say that its own cannot be read.
+    private func showFallback(_ fallback: WatchOutcomePresentation, _ failure: WatchReadFailure?, isForeground: Bool) {
+        guard !isForeground || presentedOutcome?.canonical == nil else { return }
+        fallbackFailure = failure
+        presentedOutcome = fallback
     }
 
     private func acceptsFetch(_ id: UUID, generation expected: Int) -> Bool {
