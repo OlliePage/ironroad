@@ -58,13 +58,28 @@ page. XP Forecast stays on Home, and finished workouts land in Log.
   rules the server already has: a warm-up pays its flat rate and never holds a record, a failure set
   pays 15% more, a drop set pays as a normal one.
 - **Rep ladder.** Six cells (eight on iPad), each a rep count with the XP it pays. Tapping the rep
-  you stopped on logs the set. The first rep that would reach a level or a record carries that
-  icon. Tapping the last finished row undoes it. A logged set never needs a second screen.
+  you stopped on logs the set. The fewest reps that would beat your best
+  estimated one-rep max carry a rosette, and it moves as the weight changes (**Ollie** asked how it
+  forms: it is the app's own record arithmetic, never a prediction). No level icon on a rep (**Ollie**). Tapping the last finished row undoes it. A logged set never needs a second screen.
 - **Session road.** One thin XP line across the workout, with the levels it reaches and a tick for
   last time. A reached level is ringed, not awarded.
 - **Weight.** Tapping it opens a drawn bar that loads the plates for that weight.
-- **Rest** starts by itself, with −15 and +15.
+- **Rest** starts by itself, with −15 and +15. See "Rest between sets".
 - **Swap** opens "Swap exercise": exercises for the same muscles, one tap to change.
+
+### Rest between sets
+
+**Ollie** asked for the resting period to be delightful and useful without being gimmicky.
+
+- A few seconds after a set the table gives way to the road before dawn, with your character sitting
+  beside it. The light rises as the rest runs down; full daylight means ready. A tap on the chevron
+  brings the table back, and the choice is remembered.
+- The panel for the next set stays in the same place, so logging is still one tap.
+- The next set's bar waits on the road, and the panel says what to add to each side.
+- Heart rate falls beside the clock and turns green once it is back where your last set began. Only
+  with a Watch or another live source; otherwise it is absent.
+- One line from your own history each rest, never repeated in a workout, and none when there is
+  nothing true to say.
 
 ### Names
 
@@ -76,7 +91,7 @@ smaller size, and is never cut off.
 
 | Moment | Response | Length |
 |---|---|---|
-| Set logged | The row flashes and "+1,747" floats up to the total | About 1 s |
+| Set logged | The row flashes and "+1,747" floats up to the total on a small bronze plate (**Ollie**) | About 1 s |
 | Record beaten | A rosette in the row and one line at the top | About 2.6 s |
 | Level reached | The marker on the road is ringed. Nothing else | Still |
 | Workout saved | XP pours out, bars fill, levels land one at a time | About 8 s |
@@ -84,7 +99,8 @@ smaller size, and is never cut off.
 **Record pop-up.** One line, three things: a rosette, which record, the figure. "Best one-rep max,
 104 kg". **Ollie** asked that it say which record it is, and then that it be far simpler than a card
 with a picture, name, figure and gain. The lift's name is already on the screen beneath; anywhere
-else, such as the Lock Screen, the name replaces the rosette. The gain, and the fact that a one-rep
+else, such as the Lock Screen, the name replaces the rosette. A gold light runs twice round the
+pill's edge and fades (**Ollie**). The gain, and the fact that a one-rep
 max is an estimate, belong in the lift's record. One pop-up per set: the most meaningful record
 wins, in the order estimated one-rep max, heaviest weight, most reps at a weight, set volume. The
 rest are listed at the finish. Easter eggs, such as a lift passing your body weight, use the same
@@ -125,12 +141,16 @@ run strip, a map, a view without animation, and larger heart rate and splits.
 - **Gap chart:** metres in front of or behind the pacer. It climbs when you are faster, falls when
   you slow, and crossing the dotted line is the overtake. It replaces an XP line because XP
   follows distance, so that line barely bends.
-- **Name badge (Ollie):** the ghost wears its name overhead: Last run, Your usual, Best 5 km, or the
-  pace you set. It steps aside for the overtake message.
+- **Name badge (Ollie):** the ghost wears its name and the live gap overhead, "Last run +14 m", green
+  in front and amber behind, on iPhone, Watch and iPad. It steps aside for the overtake message. The
+  gap is not repeated on the chart (**Ollie**).
+- **Heart zones (Ollie):** five bars, each growing with the time spent in that zone, the current one lit.
 - **Off screen:** a marker holds the edge with an arrow, the name and the metres. The pacer also stays on
   the strip and the map.
-- **Map:** the line you have run, over a tea-stained drawing of mountains, a river and a lake
-  (**Ollie** asked for drawn scenery). The scenery is decoration and does not match real streets.
+- **Map:** the road belongs to the drawing (**Ollie**): the route is laid first and the mountains, water,
+  bridges and trees are arranged round it, and the part you have run soaks in as red ink. Levels are
+  peaks with a flag and a name lettered on the map. To prove when building: arranging scenery round
+  any real route. The concept shows one hand-laid route. The scenery does not match real places.
   Levels stand on the road ahead only when following
   a route you have run before. On a new route only the strip shows them, because we cannot know
   where you will turn.
