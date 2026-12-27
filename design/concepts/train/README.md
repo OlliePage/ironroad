@@ -23,5 +23,6 @@ the Watch's confirm button, and a blank parchment run map.
 These are not screenshots of a working app. They use the app's own font, icons, exercise pictures
 and painted scenes. No new painted art could be made in that session. The small pieces in `art/`
 were made in code: `dawn0` to `dawn8` (the road relit from night to day), `pl-*` (bar and plates),
+`nav-train` (the TRAIN tab's dumbbell; a first version of flat, thin discs was rejected),
 `runner`, `stone`, `far` and `ground` (the run scene), and `runmap` (the run map, cut from the
 app's painted world map and faded to ink, without its castle or road). Final painted art should replace them.
