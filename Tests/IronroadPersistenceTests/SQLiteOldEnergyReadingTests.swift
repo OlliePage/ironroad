@@ -211,6 +211,25 @@ struct SQLiteOldEnergyReadingTests {
         }
     }
 
+    /// The iPad was opened half an hour in, so it carried on from the iPhone's
+    /// old reading over the start. By morning the iPhone keeps Energy again,
+    /// and began from the iPad's reading, after the start.
+    @Test("An iPad that took over during the workout still puts it right after the iPhone took back", arguments: [5, 1])
+    func theKeeperInBetweenMayAnswer(daysOld: Double) async throws {
+        let database = try await database()
+        let old = try await upload(database, balance: 0, at: start.addingTimeInterval(-daysOld * day), sleep: .measured)
+        let between = try await upload(database, from: "tablet", balance: 70, at: start.addingTimeInterval(1_800),
+                                       sleep: .measured, continues: old)
+        try await upload(database, balance: 90, at: start.addingTimeInterval(14 * 3_600), sleep: .measured, continues: between)
+        try await commit(database)
+        let scoredFrom = try await outcome(database).optional("store_instance_id") as String?
+        #expect(scoredFrom == (daysOld > 3 ? nil : "phone"))
+        guard case .applied = try await check(database, by: "tablet", balance: 100, at: start.addingTimeInterval(15 * 3_600)) else {
+            Issue.record("The iPad knows what the workout started with"); return
+        }
+        #expect(abs(try await chest(database) - 440) < 1e-9)
+    }
+
     @Test("A device that never kept this player's Energy may not answer, and the keeper may")
     func onlyAKeeperMayAnswer() async throws {
         let database = try await database()

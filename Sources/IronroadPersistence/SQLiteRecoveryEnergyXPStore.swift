@@ -907,23 +907,26 @@ private func deadlineNeutralReason(_ row: Row, policy: WorkoutXPFinalizationPoli
 
 /// The keeper answers, and so may the ledger the workout was scored from: an
 /// iPhone that measured the night before can still say so after an iPad took
-/// over. A workout scored from no reading, because the last was too old, names
-/// no ledger, so whoever kept Energy when it began may answer. A player with no
-/// reading yet has no keeper, so anyone may.
+/// over. So may those on either side of its start. A player with no reading yet
+/// has no keeper, so anyone may.
 private func mayAnswerForEnergy(_ storeInstanceID: String, workoutID: String, scoredFrom: String?,
                                 for user: UserID, in db: Database) throws -> Bool {
     guard let keeper = try energyKeeper(for: user, in: db), keeper.storeInstanceID != storeInstanceID else { return true }
-    return try storeInstanceID == (scoredFrom ?? energyKeeperWhenItBegan(workoutID, for: user, in: db))
+    return try storeInstanceID == scoredFrom || ledgersAroundTheStart(of: workoutID, for: user, in: db).contains(storeInstanceID)
 }
 
-/// The ledger of the last reading before the workout, however old. One more
-/// than fourteen days old may have been cleared away, and then the first
-/// reading after the start says who it was.
-private func energyKeeperWhenItBegan(_ workoutID: String, for user: UserID, in db: Database) throws -> String? {
-    try String.fetchOne(db, sql: """
-        SELECT snapshot.store_instance_id FROM recovery_energy_snapshot snapshot
-        JOIN recovery_energy_workout_debit debit ON debit.user_id = snapshot.user_id AND debit.workout_id = ?
-        WHERE snapshot.user_id = ? AND debit.started_at IS NOT NULL
-        ORDER BY snapshot.as_of >= debit.started_at, ABS(snapshot.as_of - debit.started_at), snapshot.id DESC LIMIT 1
-        """, arguments: [workoutID, user.rawValue])
+/// The ledgers of the last reading before a workout, however old, and of the
+/// first from its start on. The second carried on from the first or is the same
+/// one, so its figures reach back over the start as well. A device that did not
+/// have Energy by then says so itself, by not answering.
+private func ledgersAroundTheStart(of workoutID: String, for user: UserID, in db: Database) throws -> [String] {
+    guard let startedAt = try Double.fetchOne(db, sql: """
+        SELECT started_at FROM recovery_energy_workout_debit WHERE user_id = ? AND workout_id = ? AND started_at IS NOT NULL
+        """, arguments: [user.rawValue, workoutID]) else { return [] }
+    return try [("<", "DESC"), (">=", "ASC")].compactMap { side, order in
+        try String.fetchOne(db, sql: """
+            SELECT store_instance_id FROM recovery_energy_snapshot WHERE user_id = ? AND as_of \(side) ?
+            ORDER BY as_of \(order), id \(order) LIMIT 1
+            """, arguments: [user.rawValue, startedAt])
+    }
 }

@@ -290,8 +290,10 @@ WatchGrant: Codable { schemaVersion = 1, scope: String, revision: Int64, watchKe
   first POST gets no answer at all, takes the saved connection's place.
   *Added 27 December 2026, after the review with the sign-in work:* the same address no longer means the same
   player. Another player's key at this address is ended before one is made for the player now connected. If the
-  server answers but will not end it, as while signing in is switched off, the new key is made all the same and
-  the ending stays owed. Should that ending later turn out to be this player's own, a new key is asked for at once.
+  server answers but will not end it, as while signing in or Watch keys are switched off, the new key is asked for
+  all the same and the ending stays owed. If that ending comes later, the present key may have been the same
+  player's and have ended too, so it is dropped and another asked for at once. The names cannot tell the two cases
+  apart. An ending put off for an earlier connection does not keep "Turning off…" on the screen.
 - The switch shows when a Watch is paired or a key exists. A Watch that is no longer paired ends the key
   the same way. Turning it on always makes a new key.
 - No app-write key, or a server that answers 404: `changes: "unavailable"`.

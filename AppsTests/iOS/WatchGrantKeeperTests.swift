@@ -21,6 +21,8 @@ private final class FakeKeyServer {
     var requests: [URLRequest] = []
     /// Full keys that only get "try later", as a player's own do while signing in is switched off.
     var putsOff: Set<String> = []
+    /// Full keys whose requests get no answer at all.
+    var unheard: Set<String> = []
     /// Runs while a request is out, before it is answered.
     var whileOut: (() async -> Void)?
     private(set) var mostOutAtOnce = 0
@@ -38,7 +40,7 @@ private final class FakeKeyServer {
         out += 1
         defer { out -= 1 }
         mostOutAtOnce = max(mostOutAtOnce, out)
-        let mode = putsOff.contains(full) ? .busy : mode
+        let mode = unheard.contains(full) ? .noSignal : putsOff.contains(full) ? .busy : mode
         if let whileOut { self.whileOut = nil; await whileOut() }
         func reply(_ status: Int, _ body: String = "") -> (Data, URLResponse) {
             (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
@@ -808,7 +810,7 @@ struct WatchGrantKeeperTests {
     func theSamePlayerDoesNotWait() async {
         let phone = PhoneFixture()
         await phone.keeper.finishWork()
-        phone.server.putsOff = ["full-1"]
+        phone.server.unheard = ["full-1"]
         await phone.turnOff()
         phone.connect(full: "full-2")
         phone.keeper.setOn(true)
@@ -828,15 +830,73 @@ struct WatchGrantKeeperTests {
         await phone.keeper.finishWork()
         let first = try #require(phone.grant?.watchKey)
         #expect(first == phone.server.living["full-2"] && phone.record.endingsOwed.count == 1, "Still owed.")
-        // The two were one player all along, so ending the one ends the other.
-        phone.server.putsOff = []
+        // The two may have been one player all along, and then ending the one
+        // ends the other. The new key does not come at the first attempt.
+        phone.server.putsOff = ["full-2"]
         await phone.refresh()
         #expect(phone.server.log.suffix(2) == ["DELETE full-1", "POST full-2"])
+        #expect(phone.grant?.watchKey == nil && phone.grant?.changes == .on, "The Watch is not left with a dead key.")
+        #expect(phone.record.endingsOwed.isEmpty)
+        phone.server.putsOff = []
+        phone.now += 61
+        phone.launch()
+        await phone.keeper.finishWork()
         #expect(phone.grant?.watchKey != first && phone.grant?.watchKey == phone.server.living["full-2"])
-        #expect(phone.record.endingsOwed.isEmpty && phone.server.living.count == 1)
+        #expect(phone.server.living.count == 1)
         let asked = phone.server.log.count
+        phone.now += 61
         await phone.refresh()
         #expect(phone.server.log.count == asked, "Once.")
+    }
+
+    @Test("A last player whose sign-in has ended took their key along, and the present key is left alone")
+    func anEndingPutOffThenRefused() async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        phone.server.putsOff = ["full-1"]
+        phone.connect(read: "read-2", full: "full-2")
+        await phone.keeper.finishWork()
+        let grant = phone.grant
+        phone.server.putsOff = []
+        phone.server.mode = .refusesFullKey
+        await phone.refresh()
+        #expect(phone.server.log.last == "DELETE full-1" && phone.record.endingsOwed.isEmpty)
+        #expect(phone.grant == grant && grant?.watchKey != nil)
+    }
+
+    @Test("Turned off while the last player's ending is put off: it is off, and only that one stays owed",
+          arguments: Ending.allCases)
+    func offWithAnEndingPutOff(ending: Ending) async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        phone.server.putsOff = ["full-1"]
+        phone.connect(read: "read-2", full: "full-2")
+        await phone.keeper.finishWork()
+        await end(phone, by: ending)
+        #expect(phone.server.living["full-2"] == nil)
+        #expect(!phone.keeper.isTurningOff && phone.keeper.isShown == (ending == .off))
+        #expect(phone.record.endingsOwed.count == 1)
+        phone.server.putsOff = []
+        await phone.refresh()
+        #expect(phone.server.living.isEmpty && phone.record.endingsOwed.isEmpty)
+    }
+
+    @Test("Another player where Watch keys have been switched off: both devices say so, as for the first")
+    func anotherPlayerWithoutWatchKeys() async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        phone.server.mode = .notOffered
+        phone.connect(read: "read-2", full: "full-2")
+        await phone.keeper.finishWork()
+        #expect(phone.grant?.changes == .unavailable && phone.keeper.obstacle == .notOffered)
+        #expect(phone.record.endingsOwed.count == 1, "Still owed, for when they are back on.")
+        phone.server.mode = .normal
+        phone.keeper.appBecameActive()
+        await phone.keeper.finishWork()
+        #expect(phone.server.living["full-1"] == nil && phone.record.endingsOwed.isEmpty)
+        phone.launch()
+        await phone.keeper.finishWork()
+        #expect(phone.grant?.changes == .on && phone.grant?.watchKey == phone.server.living["full-2"])
     }
 
     @Test("Off and on again with no signal: when it returns the old key is ended and the new one made, in one go")

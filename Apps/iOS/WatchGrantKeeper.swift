@@ -248,10 +248,12 @@ final class WatchGrantKeeper: ObservableObject {
               // Another player's key at this address ends first. It may be this
               // player after all, whose name here changed with the key, and then
               // ending it after making this one would end this one. A server that
-              // will not end it yet may never do so, and is not waited for.
+              // has answered and will not end it yet may never do so, and is not
+              // waited for.
               !record.endingsOwed.contains(where: {
                   $0.url == connection.url && !$0.isSamePlayer(as: connection)
                       && !endingPutOffSinceLaunch.contains($0.fingerprint)
+                      && !endingNotOfferedSinceActive.contains($0.fingerprint)
               }),
               // A Watch that asks is there, whatever this session says.
               request != nil || presence().map({ $0.isPaired && $0.hasIronroad }) == true
@@ -305,10 +307,10 @@ final class WatchGrantKeeper: ObservableObject {
             let answer = await WatchKeyClient(connection: owed, transport: transport).end()
             switch answer {
             case .ended:
-                settle(owed)
+                settle(owed, endedNow: true, readsOutings: readsOutings)
             case .refused where owed != connection:
                 // A full key the server no longer knows took its Watch key with it.
-                settle(owed)
+                settle(owed, endedNow: false, readsOutings: readsOutings)
             case .notOffered:
                 notOfferedSinceLaunch.insert(owed.fingerprint)
                 endingNotOfferedSinceActive.insert(owed.fingerprint)
@@ -320,24 +322,31 @@ final class WatchGrantKeeper: ObservableObject {
                 break
             case .putOff:
                 endingPutOffSinceLaunch.insert(owed.fingerprint)
-                tryAgainLater()
+                // One from an earlier connection may be put off for good, so it
+                // is asked again only when the app next has a reason to look.
+                if owed == connection { tryAgainLater() }
             case .noAnswer:
                 tryAgainLater()
             }
         }
     }
 
-    private func settle(_ owed: WatchKeyConnection) {
+    private func settle(_ owed: WatchKeyConnection, endedNow: Bool, readsOutings: Bool?) {
         guard var next = record else { return }
         next.endingsOwed.removeAll { $0 == owed }
         if next.madeWith == owed { next.madeWith = nil }
         // Turned on again while this waited for a signal: the key it asked for
         // then never came, or has just been ended, so it asks now.
-        if next.isOn, owed == connection { next.askedAt = nil }
+        if next.isOn, owed.url == connection?.url { next.askedAt = nil }
+        guard endedNow, next.isOn, next.madeWith?.url == owed.url else {
+            store(next)
+            return
+        }
         // Ended late, at the address the present key is from. If that was this
-        // player all along, the present key has ended with it.
-        if let connection, owed != connection, owed.url == connection.url, next.madeWith == connection { next.askedWith = nil }
-        store(next)
+        // player all along, the present key has ended with it. So it is dropped,
+        // and stays dropped until another has come.
+        next.askedWith = nil
+        tell(next, readsOutings: readsOutings)
     }
 
     /// "Turning off…" keeps trying while the app is open, and at each launch.
@@ -426,8 +435,11 @@ final class WatchGrantKeeper: ObservableObject {
 
     private func publish() {
         guard let record else { return }
-        let shown = presence()?.isPaired == true || record.madeWith != nil || !record.endingsOwed.isEmpty
-        let turningOff = !record.isOn && record.endingsOwed.contains { !notOfferedSinceLaunch.contains($0.fingerprint) }
+        // Not one from an earlier connection that the server puts off: the
+        // player can do nothing about it, and it may never be settled.
+        let owed = record.endingsOwed.filter { $0 == connection || !endingPutOffSinceLaunch.contains($0.fingerprint) }
+        let shown = presence()?.isPaired == true || record.madeWith != nil || !owed.isEmpty
+        let turningOff = !record.isOn && owed.contains { !notOfferedSinceLaunch.contains($0.fingerprint) }
         if isShown != shown { isShown = shown }
         if isOn != record.isOn { isOn = record.isOn }
         if isTurningOff != turningOff { isTurningOff = turningOff }
