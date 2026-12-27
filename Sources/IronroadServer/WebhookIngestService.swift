@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 import Logging
 
 /// The webhook receiver, independent of HTTP.
@@ -147,6 +148,26 @@ public struct WebhookIngestService: Sendable {
         await submit(workoutID: workoutID, isRecovery: true)
     }
 
+    /// A lift logged in Ironroad, which goes through the claim and the processor
+    /// that Hevy's go through. The player is watching, so this waits for it to be
+    /// scored. One that could not be is left to `FailedWorkoutRetryService`.
+    public func submitLogged(workoutID: String) async -> LoggedWorkoutReceipt.State {
+        do {
+            // A repeat finds the row claimed, and is told how far the first got.
+            if try await ledger.claim(workoutID: workoutID, staleAfter: .greatestFiniteMagnitude) {
+                await process(workoutID: workoutID, isRecovery: true)
+            }
+            if case .completed = try await ledger.status(workoutID: workoutID) { return .scored }
+        } catch {
+            // It is stored, so the next start or the next send of it claims it.
+            logger.error("Ingest ledger unavailable for a logged workout", metadata: [
+                "workoutID": .string(workoutID),
+                "error": .string(String(describing: error))
+            ])
+        }
+        return .pending
+    }
+
     private func submit(workoutID: String, isRecovery: Bool) async -> Outcome {
         let claimed: Bool
         do {
@@ -291,7 +312,10 @@ public struct WebhookIngestService: Sendable {
             // the background runner rather than inline, is a copy offered to
             // the dev server -- so a slow or dead one cannot delay this
             // path, and cannot reach the failure branch below.
-            await forwardToDev(workoutID: workoutID)
+            // It asks Hevy for what it is told of, and Hevy never has ours.
+            if !LoggedWorkouts.isLoggedHere(workoutID: workoutID) {
+                await forwardToDev(workoutID: workoutID)
+            }
         } catch {
             // The work is done and the XP is written, but the ledger does not
             // know it. Startup recovery will retry the work; the append-only

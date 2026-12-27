@@ -132,6 +132,8 @@ enum AccountTableManifest {
         .account("lift_history_set"),
         .account("lift_history_workout"),
         .account("lifting_reattribution_operation"),
+        .account("logged_workout"),
+        .account("logged_workout_repeat"),
         .account("muscle_memory_event"),
         .account("notification_preference"),
         .account("operator_item_grant"),
