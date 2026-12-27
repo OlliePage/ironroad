@@ -278,17 +278,14 @@ struct PreviewMatchesServerTests {
     }
 
     /// The day's stretching pays in full for an hour and by half for the next
-    /// half hour, whichever workouts it was in. The figures do not say how much
-    /// was done earlier (`flexibilityMinutesEarlier`), so the phone shows too much
-    /// for the second. Once they do, this fails and the known issue comes off.
+    /// half hour, whichever workouts it was in. Two in one workout end together,
+    /// so neither is the earlier of the two and both pay in full.
     @Test("Stretching a second time in one day")
     func stretchingTwiceInADay() async throws {
         let world = try await Self.practised()
         let hour: Exercise = (Self.stretching, [LoggedSet(kind: "normal", durationSeconds: 3_600)])
         try await world.log([Self.press, hour], ending: Self.end.addingTimeInterval(-3 * 3_600))
-        let done = try await world.log([Self.press, hour])
-        withKnownIssue("The figures leave out the day's earlier stretching") {
-            #expect(abs(done.shown.distanceXP - done.activityXP) < 0.01, "\(done.shown.distanceXP) shown, \(done.activityXP) paid")
-        }
+        let done = try await world.expectMatch([Self.press, hour, Self.press, hour])
+        #expect(done.activityXP > 100)
     }
 }

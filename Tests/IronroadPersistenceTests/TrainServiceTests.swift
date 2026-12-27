@@ -21,6 +21,8 @@ struct TrainServiceTests {
                              secondaryMuscleGroups: [], isCustom: false),
         HevyExerciseTemplate(id: "213AB238", title: "Spinning", type: "duration", primaryMuscleGroup: .cardio,
                              secondaryMuscleGroups: [], isCustom: false),
+        HevyExerciseTemplate(id: "EC2510CD", title: "Stretching", type: "duration", primaryMuscleGroup: .abdominals,
+                             secondaryMuscleGroups: [], isCustom: false),
         HevyExerciseTemplate(id: "OWN-PRESS", title: "My press", type: "weight_reps", primaryMuscleGroup: .chest,
                              secondaryMuscleGroups: [], isCustom: true),
         HevyExerciseTemplate(id: "OWN-FLOW", title: "My flow", type: "duration", primaryMuscleGroup: .chest,
@@ -66,13 +68,15 @@ struct TrainServiceTests {
         let stores: SQLiteStoreSet
         let forecasts: XPForecastService
         let train: TrainService
+        let policy: WorkoutXPFinalizationPolicy
 
         init(_ routines: [HevyRoutine]? = [], parts: Set<TrainPart> = [.lift], weekend: BonusWeekend? = nil,
-             outfits: OutfitLadder? = nil, now: Date = TrainServiceTests.now) async throws {
+             policy: WorkoutXPFinalizationPolicy = .immediateNeutral, outfits: OutfitLadder? = nil, now: Date = TrainServiceTests.now) async throws {
             let reads = reads
             database = try IronroadDatabase.inMemory()
+            self.policy = policy
             stores = SQLiteStoreSet(
-                database: database, user: .owner, energyXPDeadlinePolicy: .default, workoutXPFinalizationPolicy: .immediateNeutral,
+                database: database, user: .owner, energyXPDeadlinePolicy: .default, workoutXPFinalizationPolicy: policy,
                 now: { now }, projectionBodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true,
                 refreshExerciseTemplates: { reads.note("exercises"); return TrainServiceTests.templates })
             forecasts = XPForecastService(
@@ -92,8 +96,9 @@ struct TrainServiceTests {
             }
         }
 
-        /// Scores a workout an hour long, as if Hevy had sent it when it ended.
-        func done(_ title: String, _ exercises: [HevyRoutineExercise], at end: Date, minutes: Double = 60) async throws {
+        /// Scores a workout an hour long, as if Hevy had sent it when it ended, or
+        /// sent it again since.
+        func done(_ title: String, _ exercises: [HevyRoutineExercise], at end: Date, minutes: Double = 60, corrected: Bool = false) async throws {
             let stamp = ISO8601DateFormatter()
             let workout = HevyWorkout(
                 id: "\(title)-\(end.timeIntervalSince1970)", title: title, startTime: stamp.string(from: end.addingTimeInterval(-minutes * 60)),
@@ -103,13 +108,14 @@ struct TrainServiceTests {
                                 durationSeconds: $0.durationSeconds)
                     })
                 })
-            try await ScoringWorkoutProcessor(
+            let processor = ScoringWorkoutProcessor(
                 fetchWorkout: { _ in workout }, templates: stores.exerciseTemplates,
                 scoreStore: SQLiteWorkoutScoreStore(
-                    database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: .immediateNeutral,
+                    database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: policy,
                     now: { end }, user: .owner, mixingEnabled: true, pilotDropRoll: { 0.999 }),
-                configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
-            ).process(workoutID: workout.id!)
+                configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { 0.999 }, gearRoll: { _ in 0.999 })
+            guard corrected else { return try await processor.process(workoutID: workout.id!) }
+            #expect(try await processor.reingest(workoutID: workout.id!, causeKey: "hevy-revision:1", at: TrainServiceTests.now) != nil)
         }
 
         func start(_ id: String) async throws -> TrainStartPayload { try await train.start(routineID: id, energy: nil, for: .owner) }
@@ -297,6 +303,46 @@ struct TrainServiceTests {
         #expect(try await world.figures(startedAt: Self.instant(started), at: end).player.trainingMultiplier == multiplier)
     }
 
+    @Test("The day's stretching so far is what the server counts when it pays the next, by London's midnight")
+    func stretchingEarlier() async throws {
+        func stretch(_ minutes: Double) -> HevyRoutineExercise { Self.exercise("EC2510CD", [Self.set(seconds: minutes * 60)]) }
+        // Twenty past midnight in London, and still the day before in UTC.
+        let end = Self.instant("2026-10-07T23:20:00Z")
+        let world = try await World(now: end)
+        #expect(try await world.figures().player.flexibilityMinutesEarlierToday == 0)
+        try await world.done("Evening", [stretch(60)], at: Self.instant("2026-10-07T22:30:00Z"))
+        try await world.done("Late", [Self.bench(80), stretch(40)], at: Self.instant("2026-10-07T23:05:00Z"))
+        for (asked, minutes) in [("2026-10-07T22:30:00Z", 0.0), ("2026-10-07T22:50:00Z", 60), ("2026-10-07T23:05:00Z", 0), ("2026-10-07T23:20:00Z", 40)] {
+            #expect(try await world.figures(at: Self.instant(asked)).player.flexibilityMinutesEarlierToday == minutes, "\(asked)")
+        }
+        let player = try await world.figures(["EC2510CD"], startedAt: end.addingTimeInterval(-4_500), at: end).player
+        try await world.done("Later", [stretch(75)], at: end, minutes: 75)
+        let paid = try #require(try await world.database.writer.read {
+            try Double.fetchOne($0, sql: "SELECT founding_base_xp FROM activity WHERE occurred_at = ?", arguments: [end.timeIntervalSince1970])
+        })
+        func priced(earlier: Double) throws -> Double {
+            try ActivityScoring.score(
+                ActivityEvidence(activity: .yoga, source: .hevy, activeSeconds: 4_500, flexibilityMinutesEarlierToday: earlier),
+                version: #require(ScoringVersion.supported(id: player.scoringVersion))).baseXP
+        }
+        #expect(try abs(priced(earlier: player.flexibilityMinutesEarlierToday) - paid) < 1e-6)
+        #expect(try priced(earlier: 0) > paid + 1)
+    }
+
+    @Test("The day's stretching keeps London's day when the clocks change, and is one player's own", arguments: [
+        // The clocks go back at 01:00 UTC on 25 October: that day lasts 25 hours.
+        ("2026-10-24T23:10:00Z", "2026-10-25T23:50:00Z", 50.0), ("2026-10-25T23:50:00Z", "2026-10-26T00:10:00Z", 0),
+        // They go forward on 28 March: that day ends at 23:00 UTC.
+        ("2027-03-28T00:05:00Z", "2027-03-28T22:50:00Z", 50), ("2027-03-28T22:50:00Z", "2027-03-28T23:10:00Z", 0),
+    ])
+    func stretchingWhenTheClocksChange(first: String, next: String, minutes: Double) async throws {
+        let end = Self.instant(next), world = try await World(now: end), somebodyElse = try UserID("someone-else")
+        try await world.done("First", [Self.exercise("EC2510CD", [Self.set(seconds: 3_000)])], at: Self.instant(first))
+        #expect(try await world.figures(at: end).player.flexibilityMinutesEarlierToday == minutes)
+        #expect(try await world.train.figures(ids: [], startedAt: nil, at: end, energy: nil, for: somebodyElse)
+            .player.flexibilityMinutesEarlierToday == 0)
+    }
+
     // MARK: The tab
 
     @Test("The card says how long the routine takes and all that it brought, its run included")
@@ -319,6 +365,62 @@ struct TrainServiceTests {
             id: "push-\(Self.days(-2).timeIntervalSince1970)", for: .owner))
         #expect(card.lastXP! > detail.totalXP + 1)
         #expect(try await world.start("push").lastXP == card.lastXP)
+    }
+
+    @Test("Last time's XP is the Log's, with the muscle memory on its run")
+    func lastTimeAfterFading() async throws {
+        let run = Self.exercise("AC1BB830", [Self.set(seconds: 3_600, metres: 12_000)])
+        let world = try await World([Self.routine("push", [Self.bench(80), run]), Self.routine("run", [run])])
+        for day in 0..<6 { try await world.done("Before", [Self.bench(80), run], at: Self.days(Double(day) - 200)) }
+        // The Log carries muscle memory once any entry of it is saved.
+        try await world.database.writer.write { db throws in
+            let source = EnergyHistorySource(kind: "award", id: "Before-\(Self.days(-200).timeIntervalSince1970)", capturedAt: Self.days(-4))
+            #expect(try captureInitialEnergyHistory(source: source, in: db, for: .owner))
+        }
+        for (day, title, session) in [(-3.0, "push", [Self.bench(80), run]), (-2, "run", [run])] {
+            try await world.done(title, session, at: Self.days(day))
+            let id = "\(title)-\(Self.days(day).timeIntervalSince1970)"
+            let log = try #require(try await world.stores.workoutHistory.recentWorkouts(limit: 20, for: .owner).first { $0.id == id })
+            let page = try #require(try await world.stores.workoutHistory.workout(id: id, for: .owner))
+            let credited = (page.activities ?? []).flatMap(\.credited).reduce(0) { $0 + $1.xp }
+            let liftsMemory = WorkoutSkillTileFigure.bonusXP(attributions: page.attributions, bonus: page.bonusAttributions)
+            #expect(log.totalXPIncludingMuscleMemory > page.totalXP + liftsMemory + credited + 1, "without memory on the run this proves nothing")
+            let card = try #require(try await world.home().routines.first { $0.routineID == title })
+            #expect(abs(try #require(card.lastXP) - log.totalXPIncludingMuscleMemory) < 1e-6, "home, \(title)")
+            #expect(abs(try #require(try await world.start(title).lastXP) - log.totalXPIncludingMuscleMemory) < 1e-6, "start, \(title)")
+        }
+    }
+
+    @Test("Last time's XP is the Log's under the live Energy rules, for every sort of workout, corrected or deleted")
+    func lastTimeOfEverySort() async throws {
+        let run = Self.exercise("AC1BB830", [Self.set(seconds: 1_800, metres: 6_000)])
+        let spin = Self.exercise("213AB238", [Self.set(seconds: 1_200)]), stretch = Self.exercise("EC2510CD", [Self.set(seconds: 1_200)])
+        let routines = [("lift", [Self.bench(80)]), ("spin", [spin]), ("stretch", [stretch]), ("twice", [run, run]),
+                        ("all", [run, Self.bench(80), spin, stretch, run])]
+        let world = try await World(routines.map { Self.routine($0.0, $0.1) }, policy: .energyEvidence)
+        for day in 0..<4 { try await world.done("Before", routines[4].1, at: Self.days(Double(day) - 200)) }
+        for start in [-6.0, -3] {
+            for (index, routine) in routines.enumerated() {
+                try await world.done(routine.0, routine.1, at: Self.days(start + Double(index) / 4))
+            }
+        }
+        func compare(_ when: String) async throws {
+            let log = try await world.stores.workoutHistory.recentWorkouts(limit: 50, for: .owner)
+            let cards = try await world.home().routines
+            for (title, _) in routines {
+                let logged = log.filter { $0.title == title }.max { $0.endedAt < $1.endedAt }?.totalXPIncludingMuscleMemory
+                let card = try #require(cards.first { $0.routineID == title }).lastXP, start = try await world.start(title).lastXP
+                #expect((logged == nil) == (when == "both deleted" && title == "all"))
+                #expect((logged == nil) == (card == nil) && abs((logged ?? 0) - (card ?? 0)) < 1e-6 && start == card, "\(when), \(title)")
+            }
+        }
+        try await compare("as done")
+        try await world.done("all", [run, Self.bench(100), spin, stretch], at: Self.days(-2), corrected: true)
+        try await compare("corrected")
+        for (day, when) in [(-2.0, "deleted"), (-5, "both deleted")] {
+            #expect(try await world.stores.workoutHistory.removeWorkout(id: "all-\(Self.days(day).timeIntervalSince1970)", for: .owner))
+            try await compare(when)
+        }
     }
 
     @Test("It suggests today's plan, else what was done longest ago, else the first")
