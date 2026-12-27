@@ -316,7 +316,7 @@ public struct RecoveryEnergyRefreshOrchestration: Sendable {
     /// recorded: no real night ended within `sameNightWindow` of it, and those
     /// either side of it are at least `missingNightWait` apart. Until a later
     /// one comes the far side is `now`. With no earlier one the near side is
-    /// `since`.
+    /// `since`, the instant Health has been read from.
     public static func nightIsMissing(at morning: Date, realNightEnds: [Date], since: Date, now: Date) -> Bool {
         let before = realNightEnds.filter { $0 <= morning }.max()
         let after = realNightEnds.filter { $0 > morning }.min()
@@ -327,8 +327,9 @@ public struct RecoveryEnergyRefreshOrchestration: Sendable {
 
     /// Measured sleep counts only for nights ending after this: the newest
     /// standard night plus `sameNightWindow`, or no limit when none was ever
-    /// credited. Standard nights stay in the ledger, so the ledger is the
-    /// durable record and nothing else needs persisting when sleep is turned on.
+    /// credited. These stay in the ledger, so the ledger is the durable record
+    /// and nothing else needs persisting when sleep is turned on. One that
+    /// only stands in for a real night gives way to it, and is left out here.
     public static func measuredSleepFloor(events: [RecoveryEnergyEvent]) -> Date? {
         events.lazy.filter(\.isAssumedNight).map(\.effectiveAt).max()?.addingTimeInterval(sameNightWindow)
     }
@@ -341,6 +342,14 @@ public struct RecoveryEnergyRefreshOrchestration: Sendable {
             .filter { $0.id.hasPrefix(SleepRecoveryReconciler.measuredNightIDPrefix) && !$0.isDeepSleepBonus }
             .map(\.effectiveAt).max()
         return max(disabledAt, newestMeasured?.addingTimeInterval(sameNightWindow) ?? disabledAt)
+    }
+
+    /// When the night before a workout at `instant` is taken as missing, if
+    /// Health still lacks it: 19:00 that day, `sameNightWindow` after 07:00.
+    public static func lastNightIsAwaitedUntil(_ instant: Date, timeZone: TimeZone) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar.date(bySettingHour: 19, minute: 0, second: 0, of: instant) ?? instant
     }
 
     private static func canonicalSleepEvidence(

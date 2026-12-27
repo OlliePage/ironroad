@@ -173,8 +173,8 @@ an Energy tier. From Energy rules v3, that ledger also credits a standard
 more than `20 hours` before workout start; older, awake-only, failed, or
 incomplete results keep the claim pending and can only reach the neutral
 fallback. A workout from a stretch with no recorded sleep is the exception: it
-waits until a standard night has been credited there, and is then claimed with
-that night counted. This `20-hour` bound is an evidence-freshness safety policy,
+waits until a standard night has been credited there, and until 19:00 that day
+in case the real one is late, and is then claimed with that night counted. This `20-hour` bound is an evidence-freshness safety policy,
 not a sleep recommendation or physiological score.
 
 ### Corrections and duplicate data

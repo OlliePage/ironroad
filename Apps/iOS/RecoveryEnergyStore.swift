@@ -258,14 +258,14 @@ final class RecoveryEnergyStore: ObservableObject {
                 // Until Health shows a real night standard ones are owed, and
                 // one may be owed already.
                 var candidate = try document.creditingOwedNights(through: now(), timeZone: timeZone())
+                // Standard nights start now, or the next morning when this
+                // morning's night was measured. One that was missing is owed
+                // at once: with sleep off there is nothing to wait for.
+                candidate.standardNightsFrom = document.standardNightsStart(disabledAt: now())
                 candidate.sleepRecoveryEnabled = false
                 candidate.standInNightIDs = nil // they stay, whatever Health shows later
                 candidate.carriedStart?.countsMeasuredSleep = false
                 if candidate.carriedStart == nil { candidate.hasSeenRealNight = false }
-                // Standard nights start now, or the next morning when this
-                // morning's night was measured.
-                candidate.standardNightsFrom = RecoveryEnergyRefreshOrchestration.standardNightsStart(
-                    disabledAt: now(), events: candidate.events)
                 candidate.healthKitAnchor = nil
                 candidate.sleepSamplesByID = [:]
                 candidate.sleepStageBackfillPending = false
@@ -470,18 +470,24 @@ final class RecoveryEnergyStore: ObservableObject {
     /// This device kept the Energy until the server named another. The new
     /// keeper's ledger starts at this one's last reading, so a workout that
     /// began before it can only be answered from here, before this ledger goes.
-    /// False while that waits for a connection, for a day and a half at most.
+    /// False while that waits for a connection, or for a missing night to be
+    /// settled, for a day and a half at most.
     private func sayWhatOnlyThisDeviceKnows(_ refreshIdentity: RecoveryEnergyRefreshOrchestration.Identity,
                                             through caughtUpThrough: Date?) async -> Bool {
         guard document.mayAnswer, let last = document.lastSnapshotUpload else { return true }
+        let nightsShown = document.standInNightIDs ?? []
         var isSaid = false
         if let caughtUpThrough {
             if document.sleepRecoveryEnabled { _ = await refreshHealthKit() }
             isSaid = await finalizePendingWorkoutXP(refreshIdentity: refreshIdentity,
                 passiveRecoveryThrough: caughtUpThrough, startedBefore: last.uploadedAt)
         }
-        guard permitsWork, !refreshIdentityHasDrifted(refreshIdentity) else { return false }
-        return isSaid || now().timeIntervalSince(last.uploadedAt) >= RecoveryEnergyKeeping.longSilence
+        guard permitsWork, !refreshIdentityHasDrifted(refreshIdentity),
+              isSaid || now().timeIntervalSince(last.uploadedAt) >= RecoveryEnergyKeeping.longSilence else { return false }
+        // The new keeper's figure lacks a night that was counted only now, to
+        // answer with. Leaving it in would list 24 points and take them back.
+        let candidate = document.forgettingStandIns(besides: nightsShown)
+        return candidate == document ? true : (try? await commit(candidate)) != nil
     }
 
     /// A device that follows answers no questions about workouts, but still
@@ -1060,8 +1066,7 @@ final class RecoveryEnergyStore: ObservableObject {
                 )
             }
             if document.countsRealNights {
-                candidate = try candidate.settlingMissingNights(after: document.newestSettledNight, now: now(),
-                                                                timeZone: timeZone())
+                candidate = try candidate.settlingMissingNights(since: document, now: now(), timeZone: timeZone())
             }
             if candidate != document {
                 try await commit(candidate)
@@ -1105,7 +1110,8 @@ final class RecoveryEnergyStore: ObservableObject {
     /// Completes the second phase of workout scoring using only a bounded,
     /// derived pre-workout balance. Raw HealthKit data never leaves this store.
     /// True unless an answer has to be sent again. `startedBefore` leaves out
-    /// every later workout.
+    /// every later workout, and makes it false while an earlier one still
+    /// waits for its nights to be settled.
     @discardableResult
     private func finalizePendingWorkoutXP(
         refreshIdentity: RecoveryEnergyRefreshOrchestration.Identity,
@@ -1257,6 +1263,7 @@ final class RecoveryEnergyStore: ObservableObject {
                 }
 
                 var finalizedAny = false
+                var awaitsNights = false
                 var pageObservedStaleClaim = false
                 for challenge in page.challenges {
                     if let startedBefore, challenge.startedAt.map({ $0 >= startedBefore }) ?? true { continue }
@@ -1273,7 +1280,11 @@ final class RecoveryEnergyStore: ObservableObject {
                     guard let attestation = try makeXPAttestation(
                         for: challenge,
                         passiveRecoveryThrough: passiveRecoveryThrough
-                    ) else { continue }
+                    ) else {
+                        if startedBefore != nil, let startedAt = challenge.startedAt,
+                           document.awaitsNights(before: startedAt) { awaitsNights = true }
+                        continue
+                    }
                     let queuedRequest = try RecoveryEnergyXPOutboxRequest(
                         attestation: attestation
                     )
@@ -1313,7 +1324,7 @@ final class RecoveryEnergyStore: ObservableObject {
                 }
                 // If every challenge is waiting on authoritative evidence,
                 // another identical GET in this refresh cannot make progress.
-                guard finalizedAny else { return !encounteredSubmissionFailure }
+                guard finalizedAny else { return !encounteredSubmissionFailure && !awaitsNights }
             } catch SkillsAPIError.stale {
                 // A debit arrived between the challenge read and the server's
                 // transaction. Re-enter the full refresh loop and drain the
@@ -1447,7 +1458,7 @@ final class RecoveryEnergyStore: ObservableObject {
         ) != nil else {
             return nil
         }
-        let sleepEvidenceIsComplete = RecoveryEnergyRefreshOrchestration
+        let hasFreshSleep = RecoveryEnergyRefreshOrchestration
             .hasCompleteSleepEvidence(
                 sleepRecoveryEnabled: document.countsRealNights,
                 lastRefreshFailed: document.lastSleepRefreshFailed,
@@ -1457,7 +1468,9 @@ final class RecoveryEnergyStore: ObservableObject {
                 samples: Array(document.sleepSamplesByID.values),
                 activationAt: document.healthReadsFrom,
                 workoutStartedAt: startedAt
-            ) || document.missingNightsAreSettled(around: startedAt)
+            )
+        let sleepEvidenceIsComplete = document.nightsAreSettled(before: startedAt, isFresh: hasFreshSleep,
+                                                                now: now(), timeZone: timeZone())
         // The challenge names the rules in force at the workout's start; a
         // phone whose schedule disagrees has not seen the switch yet and
         // waits for the next debit page rather than attesting under the wrong era.
@@ -1577,7 +1590,7 @@ final class RecoveryEnergyStore: ObservableObject {
             refreshedAt: snapshotDate
         )
         deviceSnapshot = replica
-        nightsAreMissing = document.countsRealNights && !document.measuresSleep
+        nightsAreMissing = document.nightsAreMissing
         followedAsOf = document.isFollowing ? document.carriedStart?.confirmedAt : nil
         followedNightIsMissing = document.followedNightIsMissing(at: instant, timeZone: timeZone())
         sleepCountsElsewhere = document.isFollowing && document.carriedStart?.sleepSource == .measured
