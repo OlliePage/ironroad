@@ -113,6 +113,23 @@ struct LiveWorkoutScorerTests {
         #expect(try Self.near(Self.figures(Self.read(workout), workout.blocks[0])[1], strip[8]))
     }
 
+    @Test("The strip shows what the row then shows when going back to a superset takes its first-time sum away again")
+    func stripBackInASuperset() throws {
+        // A little below a level once held: the first 150 XP pay double, whichever set brings them.
+        let held = Double(LevelCurve.xp(forLevel: 40))
+        var workout = Self.workout([Lift("a", superset: 0, sets: [Self.set(20), Self.set(20)]),
+                                    Lift("b", best: nil, superset: 0, sets: [Self.set(20), Self.set(20)]), Lift("c", sets: [Self.set(20)])],
+                                   totals: [.init(skill: "chest", earned: held, granted: 0, decayed: 300, muscleMemory: 0)])
+        for minute in 0..<2 { try Self.log(&workout, minute: minute) }
+        workout.bringForward(workout.blocks[2].id)
+        try Self.log(&workout, minute: 2)
+        #expect(try Self.read(workout).sums.count == 1 && workout.current?.block == workout.blocks[0].id)
+        let strip = try Self.strip(workout, through: 8)
+        try Self.log(&workout, 8, minute: 3)
+        let reading = try Self.read(workout)
+        #expect(reading.sums.isEmpty && Self.near(Self.figures(reading, workout.blocks[0])[1], strip[7].figure))
+    }
+
     @Test("A hold's strip goes up in fives, and a lift with no weight has a hundred steps")
     func stripLengths() throws {
         var hold = Self.workout([Lift("plank", .timed, shares: [.core: 1], sets: [LoggedSet(kind: "normal", durationSeconds: 45)])])
@@ -259,6 +276,31 @@ struct LiveWorkoutScorerTests {
         #expect(Self.near(rows.reduce(0) { $0 + ($1 ?? 0) }, paid) && Self.near(reading.distanceXP, paid) && Self.near(reading.total, paid))
     }
 
+    /// The server's order is by place, read as text, and places move up as
+    /// exercises are begun. What a run paid must not move with them.
+    @Test("Beginning another exercise leaves the runs' figures alone")
+    func runsKeepTheirPlace() throws {
+        let run = Lift("run", .distance, activity: Self.running, sets: [Self.sprint(1_500)])
+        let far = Lift("far", .distance, activity: .init(type: .walking, countsDistance: true), sets: [Self.sprint(9_000)])
+        let lifts = (0..<10).map { Lift("lift\($0)", shares: [.back: 1], sets: [Self.set()]) }
+        let held = Double(LevelCurve.xp(forLevel: 40))
+        // Muscle memory pays the first of the two that trains the legs.
+        var workout = Self.workout(Array(lifts[..<2]) + [run] + Array(lifts[2...]) + [far], totals: [
+            .init(skill: "quads", earned: held, granted: 0, decayed: 200, muscleMemory: 0),
+        ])
+        func legs() throws -> [Double?] { try [2, 11].flatMap { try Self.figures(Self.read(workout), workout.blocks[$0]) } }
+        for index in [2, 11] + Array(0..<2) + Array(3..<9) {
+            workout.bringForward(workout.blocks[index].id)
+            try Self.log(&workout, seconds: index == 2 ? 300 : index == 11 ? 6_000 : nil, minute: index)
+        }
+        let before = try legs()
+        for index in 9..<11 {
+            workout.bringForward(workout.blocks[index].id)
+            try Self.log(&workout, minute: index)
+            #expect(try zip(legs(), before).allSatisfy { Self.near($0, $1) })
+        }
+    }
+
     @Test("A warm-up lap is left out, as the server leaves it out, and an indoor bike is paid for its time")
     func countedRows() throws {
         var workout = Self.workout([Lift("sprints", .distance, activity: Self.running, sets: [Self.sprint(), Self.sprint()])])
@@ -301,6 +343,17 @@ struct LiveWorkoutScorerTests {
         #expect(try waits(Lift("pull-up", .bodyweight, sets: [Self.set(nil)]), bodyMass: nil))
         #expect(try !waits(Lift("pull-up", .bodyweight, sets: [Self.set(nil)])))
         #expect(try !waits(sprint, seconds: 90))
+    }
+
+    /// A second workout begun straight after the first, on a phone whose clock is slow.
+    @Test("A phone's clock behind the last time an exercise was done stops nothing")
+    func slowClock() throws {
+        var workout = Self.workout([Lift("press", sets: [Self.set(), Self.set()])])
+        try Self.log(&workout, minute: 0)
+        let scorer = try Self.scorer(workout), before = Self.six.addingTimeInterval(-90_000), row = try #require(workout.current)
+        #expect(try scorer.read(workout, at: before) == scorer.read(workout, at: Self.six))
+        #expect(try scorer.road(workout, at: before).total == scorer.road(workout, at: Self.six).total)
+        #expect(try scorer.strip(workout, row: row, through: 3, at: before) == scorer.strip(workout, row: row, through: 3, at: Self.six))
     }
 
     @Test("A scoring version this app has never heard of gives no scorer")
@@ -384,6 +437,39 @@ struct LiveWorkoutScorerTests {
         // A level already passed keeps its place.
         try Self.log(&workout, minute: 0)
         #expect(try Self.near(Self.road(workout).levels.first?.at, 100))
+    }
+
+    /// Ten minutes in all turns intervals of climbing from one skill to another,
+    /// so the first of them reaches a level that the second takes back.
+    @Test("A level the later laps take back is not marked")
+    func levelTakenBack() throws {
+        let lap = LoggedSet(kind: "normal", durationSeconds: 400)
+        let climbing = Lift("steps", .distance, activity: .init(type: .stairClimbing, countsDistance: false), sets: [lap, lap], last: [lap, lap])
+        let road = try Self.road(Self.workout([climbing]))
+        #expect((road.xpBySkill[.conditioning] ?? 0) < 1e-6 && (road.xpBySkill[.endurance] ?? 0) > 1_000)
+        #expect(road.levels.map(\.skill) == [.endurance, .endurance])
+        #expect(road.levels.allSatisfy { $0.at > 0 && $0.at <= road.total })
+    }
+
+    /// A crawl after a sprint takes most of the sprint's XP back, but the time it
+    /// adds trains endurance, which keeps its level.
+    @Test("A level kept while the total falls is marked inside the road")
+    func levelKeptAsTheTotalFalls() throws {
+        let sprints = Lift("sprints", .distance, activity: Self.running, sets: [Self.sprint(1_500), Self.sprint(100)])
+        func road(_ totals: [XPForecastScoringContextPayload.Totals]) throws -> LiveWorkoutScorer.Road {
+            var workout = Self.workout([sprints], totals: totals)
+            for (row, seconds) in zip(workout.blocks[0].rows, [300.0, 2_000]) {
+                workout.setTime(seconds, .init(block: workout.blocks[0].id, row: row.id))
+            }
+            return try Self.road(workout)
+        }
+        let endurance = try #require(road([]).xpBySkill[.endurance])
+        let short = Double(LevelCurve.xp(forLevel: 30)) - endurance * 0.9
+        let far = Double(LevelCurve.xp(forLevel: 60))
+        let marked = try road(Skill.allCases.map {
+            .init(skill: $0.rawValue, earned: $0 == .endurance ? short : far, granted: 0, decayed: 0, muscleMemory: 0)
+        })
+        #expect(marked.levels.map(\.level) == [30] && marked.levels.allSatisfy { $0.at > 0 && $0.at <= marked.total + 1e-6 })
     }
 
     @Test("Two levels at most are marked")

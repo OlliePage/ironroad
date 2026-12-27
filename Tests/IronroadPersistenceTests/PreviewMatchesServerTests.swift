@@ -265,4 +265,14 @@ struct PreviewMatchesServerTests {
         ])
         #expect(done.activityXP > 100 && (done.shown.xpBySkill[.quads] ?? 0) > 0)
     }
+
+    /// The server takes them by their place in the workout, read as text: the
+    /// eleventh exercise ("10") before the third ("2").
+    @Test("Two runs in a workout of more than ten exercises")
+    func besideTenExercises() async throws {
+        let lifts: [Exercise] = Array(repeating: ("squat", [Self.set(60, 5)]), count: 8)
+        let done = try await World().expectMatch(
+            [Self.press, ("squat", [Self.set(100)]), (Self.run, [Self.lap(400, 90)])] + lifts.dropLast() + [(Self.run, [Self.lap(5_000, 1_500)])])
+        #expect(done.activityXP > 100)
+    }
 }

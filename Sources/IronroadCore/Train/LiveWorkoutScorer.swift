@@ -16,7 +16,8 @@ public struct LiveWorkoutScorer: Sendable {
         /// Adds up to `total`.
         public let xpBySkill: [Skill: Double]
         /// One for each logged row. Below zero when a slow lap costs the laps
-        /// before it more than it brings, because the server pays them as one.
+        /// before it more than it brings, because the server pays them as one,
+        /// or a warm-up takes the place of a bigger one among the three paid.
         public let rows: [UUID: SetXP]
         /// By block: what a lift never done before brought, once it is done.
         public let sums: [UUID: Double]
@@ -79,9 +80,14 @@ public struct LiveWorkoutScorer: Sendable {
     public func strip(_ workout: LiveWorkout, row: LiveWorkout.RowReference, through: Int, at instant: Date) throws -> [SetXP] {
         guard through > 0, let block = workout.blocks.firstIndex(where: { $0.id == row.block }),
               let index = workout.blocks[block].rows.firstIndex(where: { $0.id == row.row }) else { return [] }
-        let done = doneBlocks(workout, isFinishing: false), set = workout.blocks[block].rows[index].set
+        let set = workout.blocks[block].rows[index].set
         let isHold = exercises[workout.blocks[block].templateID]?.entryKind == .timed
         var blocks = workout.blocks
+        // Logging it puts its exercise in front, which can bring another's
+        // first-time sum or take one away. That is not what this set pays.
+        let front = blocks[block].rows[index].loggedAt == nil ? row.block : workout.front
+        blocks[block].rows[index].loggedAt = instant
+        let done = doneBlocks(blocks, front: front, isFinishing: false)
         blocks[block].rows[index].loggedAt = nil
         let before = try total(blocks, done: done, at: instant).xp
         blocks[block].rows[index].loggedAt = instant
@@ -150,8 +156,8 @@ public struct LiveWorkoutScorer: Sendable {
     /// up to it, less the total without it, so the column adds up to the total,
     /// muscle memory and all.
     private func gains(_ workout: LiveWorkout, at instant: Date, isFinishing: Bool) throws -> Gains {
-        let done = doneBlocks(workout, isFinishing: isFinishing)
-        var (gains, totals) = try distanceGains(workout.blocks)
+        let done = doneBlocks(workout.blocks, front: workout.front, isFinishing: isFinishing)
+        var (gains, totals) = try distanceGains(workout.blocks, isFinishing: isFinishing)
         let lifts = lifts(workout.blocks, done: done)
         gains.waiting.formUnion(lifts.waiting)
         let context = context(totals)
@@ -169,7 +175,7 @@ public struct LiveWorkoutScorer: Sendable {
     /// The same total without working out what each set brought to it, which is
     /// all the strip has time for.
     private func total(_ blocks: [LiveWorkout.Block], done: Set<UUID>, at instant: Date) throws -> (xp: Double, waiting: Set<UUID>) {
-        let (gains, totals) = try distanceGains(blocks)
+        let (gains, totals) = try distanceGains(blocks, isFinishing: false)
         let lifts = lifts(blocks, done: done)
         let lifted = try credited(lifts.sets, context(totals), at: instant).values.reduce(0, +)
         return (gains.known.reduce(lifted) { $0 + $1.xp }, gains.waiting.union(lifts.waiting))
@@ -177,16 +183,16 @@ public struct LiveWorkoutScorer: Sendable {
 
     /// The exercises whose first-time sum is due: every set that was planned is
     /// logged, or the player has gone on to another exercise, or is finishing.
-    private func doneBlocks(_ workout: LiveWorkout, isFinishing: Bool) -> Set<UUID> {
-        let front = workout.blocks.firstIndex { $0.id == workout.front }
-        return Set(workout.blocks.enumerated().filter { index, block in
+    private func doneBlocks(_ blocks: [LiveWorkout.Block], front: UUID?, isFinishing: Bool) -> Set<UUID> {
+        let front = blocks.firstIndex { $0.id == front }
+        return Set(blocks.enumerated().filter { index, block in
             if isFinishing { return true }
             let planned = block.rows.filter { $0.target != nil }
             if (planned.isEmpty ? block.rows : planned).allSatisfy({ $0.loggedAt != nil }) { return true }
             // The exercise in hand is the one in front and its superset, whose
             // sets come in turn (`LiveWorkout.current`).
             guard let front else { return true }
-            return front != index && !workout.blocks[min(front, index)...max(front, index)].allSatisfy {
+            return front != index && !blocks[min(front, index)...max(front, index)].allSatisfy {
                 $0.supersetID != nil && $0.supersetID == block.supersetID
             }
         }.map(\.element.id))
@@ -267,6 +273,9 @@ public struct LiveWorkoutScorer: Sendable {
 
     private func credited(_ sets: [LiftSet], _ context: XPForecastScoringContextPayload, at instant: Date) throws -> [Skill: Double] {
         guard !sets.isEmpty else { return [:] }
+        // Never before the server's own figures were true: a phone's slow clock
+        // can stand before an exercise's last time, which the engine refuses.
+        let instant = max(instant, player.instant)
         // One entry for each exercise, however many places it has in the
         // workout: the engine refuses the same one twice.
         return try context.credited(exercises: Dictionary(grouping: sets, by: \.templateID).map { id, sets in
@@ -279,9 +288,15 @@ public struct LiveWorkoutScorer: Sendable {
     /// An award of its own for each, which the server grades before the lifting
     /// and one after another, so what one brings can move a level for the next.
     /// `totals` are the player's once all of them are paid.
-    private func distanceGains(_ blocks: [LiveWorkout.Block]) throws -> (gains: Gains, totals: [Skill: SkillTotals]) {
+    private func distanceGains(_ blocks: [LiveWorkout.Block], isFinishing: Bool) throws -> (gains: Gains, totals: [Skill: SkillTotals]) {
         var gains = Gains(), totals = totalsBefore
-        for block in blocks {
+        // The server sorts them by their place among the exercises it is sent,
+        // read as text (`ActivityAwards.hevyRecordID`): "10" comes before "2".
+        // Until the end, one not begun yet keeps its place, or beginning it
+        // would change what the runs paid.
+        let sent = blocks.filter { isFinishing ? $0.loggedCount > 0 : !$0.rows.isEmpty }.enumerated()
+            .sorted { String($0.offset) < String($1.offset) }.map(\.element)
+        for block in sent {
             guard let activity = exercises[block.templateID]?.activity else { continue }
             let logged = block.rows.compactMap { row in row.loggedAt.map { (row: row, loggedAt: $0) } }.sorted { $0.loggedAt < $1.loggedAt }
             // Warm-up laps are neither paid nor counted against the pace.
@@ -368,26 +383,30 @@ public struct LiveWorkoutScorer: Sendable {
     }
 
     /// The first two levels the gains reach, each placed inside the set that
-    /// reaches it in proportion.
+    /// reaches it in proportion. A lap can take XP back, a slow one or one that
+    /// makes the run long enough to train another skill, and with it a level.
     private func levels(_ gains: [Gain]) -> [Level] {
         var levels: [Level] = [], xp = 0.0, bySkill = totalsBefore.mapValues(\.total), reached = totalsBefore.mapValues(\.level)
         for gain in gains {
-            var here: [Level] = []
             for (skill, amount) in gain.xpBySkill {
                 let before = bySkill[skill] ?? 0, after = before + amount
                 bySkill[skill] = after
                 while true {
                     let next = (reached[skill] ?? LevelCurve.minimumLevel) + 1, needed = Double(LevelCurve.xp(forLevel: next))
                     guard next <= LevelCurve.maximumLevel, after >= needed else { break }
-                    here.append(Level(skill: skill, level: next, at: xp + gain.xp * (needed - before) / amount))
+                    levels.append(Level(skill: skill, level: next, at: xp + gain.xp * (needed - before) / amount))
                     reached[skill] = next
                 }
+                let lost = levels.filter { $0.skill == skill && Double(LevelCurve.xp(forLevel: $0.level)) > after }
+                guard !lost.isEmpty else { continue }
+                levels.removeAll { $0.skill == skill && Double(LevelCurve.xp(forLevel: $0.level)) > after }
+                reached[skill]! -= lost.count
             }
-            levels += here.sorted { ($0.at, $0.skill.rawValue) < ($1.at, $1.skill.rawValue) }
-            if levels.count >= 2 { return Array(levels.prefix(2)) }
             xp += gain.xp
+            // Held at a smaller total now, so that is where it stands.
+            levels = levels.map { Level(skill: $0.skill, level: $0.level, at: min($0.at, xp)) }
         }
-        return levels
+        return Array(levels.sorted { ($0.at, $0.skill.rawValue, $0.level) < ($1.at, $1.skill.rawValue, $1.level) }.prefix(2))
     }
 }
 
