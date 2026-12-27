@@ -112,6 +112,26 @@ private func seedHistoryWorkout(
 
 @Suite("SQLite lift records store")
 struct SQLiteLiftRecordsStoreTests {
+    @Test("An exercise somebody made up is listed for them, and never for another player")
+    func madeUpExercisesStayPrivate() async throws {
+        try await AccountDataFixture.inFolder { folder in
+            let store = SQLiteLiftRecordsStore(database: try IronroadDatabase(path: try await AccountDataFixture.copy(in: folder)))
+            func listed(for user: UserID) async throws -> Set<String> {
+                var names: Set<String> = []
+                for skill in Skill.allCases {
+                    names.formUnion(try await store.skillLifts(skill, historyEnabled: true, for: user).lifts.map(\.name))
+                }
+                return names
+            }
+            let everyones: Set = ["Bench Press", "Bent Row"]
+            let friends = try await listed(for: AccountDataFixture.friend)
+            #expect(friends.isSuperset(of: everyones))
+            #expect(friends.subtracting(everyones).filter { $0.contains("by ") } == Set(["Typed by friend", "Typed by both", "Unmarked by friend"]))
+            // Until each player has a Hevy account, all of them came from the owner's.
+            #expect(try await listed(for: .owner).isSuperset(of: AccountDataFixture.templates.compactMap(\.title).filter { $0 != "Rowing Machine" }))
+        }
+    }
+
     @Test("Scored and historical workouts add up, and history status tracks the importer")
     func scoredAndHistoricalWorkoutsAddUp() async throws {
         let database = try IronroadDatabase.inMemory()

@@ -17,11 +17,12 @@ import ServiceLifecycle
 /// service outright (`ServerComposition` builds it only when the interval is
 /// positive, exactly as `WorkoutReconciliationService` is gated).
 public struct ActivitySettlementService: Service {
-    public typealias SettleDue = @Sendable (_ now: Date) async throws -> Int
+    public typealias SettleDue = @Sendable (_ now: Date, _ player: UserID) async throws -> Int
     typealias Clock = @Sendable () -> Date
     typealias Sleep = @Sendable (Duration) async throws -> Void
 
     private let interval: Duration
+    private let players: EveryPlayer
     private let settleDue: SettleDue
     private let now: Clock
     private let sleep: Sleep
@@ -29,17 +30,15 @@ public struct ActivitySettlementService: Service {
 
     public init(
         store: any ActivitySettlementStore,
-        user: UserID,
+        players: EveryPlayer,
         interval: Duration,
         now: @escaping @Sendable () -> Date = Date.init,
-        meter: UsageMeter? = nil,
         logger: Logger = Logger(label: "ironroad.activity-settlement")
     ) {
         self.init(
             interval: interval,
-            settleDue: { instant in
-                try await meter.job(for: user) { try await store.settleDue(now: instant, for: user) }
-            },
+            players: players,
+            settleDue: { try await store.settleDue(now: $0, for: $1) },
             now: now,
             sleep: { try await Task.sleep(for: $0) },
             logger: logger
@@ -50,6 +49,7 @@ public struct ActivitySettlementService: Service {
     /// `SkillDecayService` and `FailedWorkoutRetryService` do.
     init(
         interval: Duration,
+        players: EveryPlayer,
         settleDue: @escaping SettleDue,
         now: @escaping Clock,
         sleep: @escaping Sleep,
@@ -57,6 +57,7 @@ public struct ActivitySettlementService: Service {
     ) {
         precondition(interval > .zero, "Activity settlement interval must be positive.")
         self.interval = interval
+        self.players = players
         self.settleDue = settleDue
         self.now = now
         self.sleep = sleep
@@ -68,22 +69,15 @@ public struct ActivitySettlementService: Service {
             try await cancelWhenGracefulShutdown {
                 while true {
                     try Task.checkCancellation()
-                    do {
-                        let settled = try await settleDue(now())
+                    // A transient database failure must not terminate the HTTP
+                    // server. Keep the service alive and try again on the next
+                    // configured interval.
+                    let instant = now()
+                    try await players.each("Could not settle due activities", logger) { player in
+                        let settled = try await settleDue(instant, player)
                         if settled > 0 {
-                            logger.info("Settled due activities", metadata: [
-                                "count": .stringConvertible(settled)
-                            ])
+                            logger.info("Settled due activities", metadata: ["count": .stringConvertible(settled)])
                         }
-                    } catch is CancellationError {
-                        throw CancellationError()
-                    } catch {
-                        // A transient database failure must not terminate the
-                        // HTTP server. Keep the service alive and try again on
-                        // the next configured interval.
-                        logger.error("Could not settle due activities", metadata: [
-                            "error": .string(String(describing: error))
-                        ])
                     }
                     try await sleep(interval)
                 }
