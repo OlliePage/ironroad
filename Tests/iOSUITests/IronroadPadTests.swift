@@ -110,13 +110,13 @@ final class IronroadPadTests: XCTestCase {
 
     func testCommandFSearchesTheRoutines() {
         launch("--ironroad-xp-forecast-demo=mid", "--ironroad-open=plan/2026-10-08")
-        XCTAssertTrue(routine("r-full-a").waitForExistence(timeout: 20))
+        XCTAssertTrue(routine("r-push-a").waitForExistence(timeout: 20))
         press("f")
         let search = element("phone.forecast.picker.search")
         let isTypedIn = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: search)
         XCTAssertEqual(XCTWaiter().wait(for: [isTypedIn], timeout: 5), .completed, "The keys did not go to the search field")
         app.typeText("hill")
-        XCTAssertTrue(routine("r-full-a").waitForNonExistence(timeout: 5), "The search was not typed into")
+        XCTAssertTrue(routine("r-push-a").waitForNonExistence(timeout: 5), "The search was not typed into")
         XCTAssertTrue(routine("r-hills").exists)
     }
 
@@ -157,16 +157,16 @@ final class IronroadPadTests: XCTestCase {
 
     func testARoutineIsDraggedOntoADay() {
         launch(Self.refusingWeek + ["--ironroad-open=plan/2026-10-08"])
-        XCTAssertTrue(routine("r-full-a").waitForExistence(timeout: 20))
-        drag(routine("r-full-a"), to: planDay(11))
+        XCTAssertTrue(routine("r-push-a").waitForExistence(timeout: 20))
+        drag(routine("r-push-a"), to: planDay(11))
         assertAsked("Letting go over Sunday did not add the routine")
         XCTAssertTrue(paneShows("SUNDAY 11"))
     }
 
     func testADayThatIsOverTakesNothing() {
         launch(Self.refusingWeek + ["--ironroad-open=plan/2026-10-08"])
-        XCTAssertTrue(routine("r-full-a").waitForExistence(timeout: 20))
-        drag(routine("r-full-a"), to: planDay(5))
+        XCTAssertTrue(routine("r-push-a").waitForExistence(timeout: 20))
+        drag(routine("r-push-a"), to: planDay(5))
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "A past day asked for a change")
         XCTAssertTrue(paneShows("THURSDAY 8"))
     }
