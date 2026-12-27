@@ -4269,10 +4269,11 @@
         "nt-cardio-in-headline",
         "sh-connection-save-press",
         "sh-small-faults-releases",
-        "pl-smaller-app"
+        "pl-smaller-app",
+        "en-standard-nights-return"
       ],
       "evidence": [],
-      "updated": "2026-12-24"
+      "updated": "2026-12-27"
     },
     {
       "id": "go-update-progress",
@@ -11482,6 +11483,21 @@
         "teardown 2026-10-14: kept resources — release scripts and rehearsal receipt kept for the 14-day review"
       ],
       "updated": "2026-10-14"
+    },
+    {
+      "id": "en-standard-nights-return",
+      "area": "energy",
+      "title": "Standard nights come back when none is recorded",
+      "status": "active",
+      "size": "S",
+      "summary": "With Sleep recovery on, a player whose Watch stops recording gets a standard 8-hour night for each one missed, from about 36 hours after the last real night until the next. Ollie, 27 December 2026: \"bring them back\".",
+      "session": "claude/en-standard-nights-return — standard nights count again when no real night has been recorded for about 36 hours",
+      "depends": [
+        "en-sleep",
+        "pl-two-devices"
+      ],
+      "evidence": [],
+      "updated": "2026-12-27"
     },
     {
       "id": "qa-inventory-slots-reachable",
