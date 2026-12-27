@@ -31,6 +31,10 @@ struct WatchInventoryScreen: View {
     private var availableIDs: [String] {
         (balance > 0 ? [InventoryArrangement.currencyID] : []) + bagItems.map { $0.id }
     }
+    private var stackIDs: [String] { bag.stacks.map { BagInventoryProjection.Row.id(for: $0.itemID) } }
+    /// Everything this Watch knows to be held, in the order in which the iPhone's Inventory hands out
+    /// spaces, so that nothing moves when the iPhone next saves its own.
+    private var heldIDs: [String] { availableIDs + stackIDs }
     private var scope: String { "\(ReadRequestIdentity.current(settings).scope):\(settings.configurationVersion)" }
     private var arrangement: InventoryArrangement {
         var result = settings.inventoryArrangement
@@ -39,7 +43,7 @@ struct WatchInventoryScreen: View {
         // Legacy keys are resolved first so a pre-repeat-drops save doesn't
         // show the same item twice (its old key plus the discovered copy id).
         if model.hasLoadedOnce, skills.kinetics != nil {
-            result.includeMissing(availableIDs: availableIDs, resolvingLegacyKeysAgainst: bagItems)
+            result.includeMissing(availableIDs: heldIDs, resolvingLegacyKeysAgainst: bagItems)
         }
         var hidden = Set(model.items.filter(\.isEquipped).map { $0.id })
         if let wallet = skills.kinetics, wallet.balance == 0 {
@@ -49,7 +53,7 @@ struct WatchInventoryScreen: View {
         // clears the space of one that is gone only when its own Inventory is opened.
         // An answer from before its last layout came knows nothing of what is new there.
         if bag.hasAnswered(since: settings.inventoryCompanionAcceptedAt ?? .distantPast) {
-            let held = Set(bag.stacks.map { BagInventoryProjection.Row.id(for: $0.itemID) })
+            let held = Set(stackIDs)
             hidden.formUnion(result.slots.compactMap { $0 }.filter {
                 BagInventoryProjection.stackItemID(fromBagID: $0) != nil && !held.contains($0)
             })
@@ -59,14 +63,12 @@ struct WatchInventoryScreen: View {
     /// What each space holds, in the order they are drawn.
     var slots: [String?] { arrangement.slots }
     /// Held, but with no space. The saved order decides who has one, so this is
-    /// the newest find as a rule, not the last by id. A stack (a lamp, a potion,
-    /// a fragment) only gets a space when the iPhone gives it one. A clue scroll
-    /// is never here: the Watch learns of those from the saved order alone.
+    /// the newest find as a rule, not the last by id. A clue scroll is never
+    /// here: the Watch learns of those from the saved order alone.
     var overflow: [String] {
         guard model.hasLoadedOnce, skills.kinetics != nil else { return [] }
         let placed = Set(slots.compactMap { $0 })
-        return (availableIDs + bag.stacks.map { BagInventoryProjection.Row.id(for: $0.itemID) })
-            .filter { !placed.contains($0) }
+        return heldIDs.filter { !placed.contains($0) }
     }
 
     /// What to say about the reads behind the page: nothing once all are in. The
@@ -210,9 +212,9 @@ struct WatchInventoryScreen: View {
         // that apart from any other bag entry the Watch has no record for. Those
         // other entries (the phone's `bag:`-prefixed stacks, e.g. lamps) draw
         // through `WatchBagArt` below and, once `WatchBagReadModel` has read
-        // one, carry a real count and leave when it is gone — but they are
-        // still never draggable and never join `availableIDs`: a stack only
-        // gets a space when the iPhone gives it one.
+        // one, carry a real count, take the next free space and leave when they
+        // are gone — but they are still never draggable and never join
+        // `availableIDs`.
         let isClue = id.map(ClueScrollBag.isClueID) ?? false
         let framed = cell(id: id, index: index)
             .opacity(drag?.id == id && id != nil ? 0.25 : 1)
@@ -289,7 +291,7 @@ struct WatchInventoryScreen: View {
         }
     }
 
-    private func move(_ id: String, to destination: Int) {
+    func move(_ id: String, to destination: Int) {
         guard availableIDs.contains(id), model.hasLoadedOnce, skills.kinetics != nil else { return }
         // Presentation may hide equipped items or a spent wallet. A reorder
         // must preserve those identities and every companion-only placement.
@@ -297,7 +299,7 @@ struct WatchInventoryScreen: View {
         // a duplicate (the old key alongside the discovered copy id) into
         // the shared arrangement.
         var next = settings.inventoryArrangement
-        next.includeMissing(availableIDs: availableIDs, resolvingLegacyKeysAgainst: bagItems)
+        next.includeMissing(availableIDs: heldIDs, resolvingLegacyKeysAgainst: bagItems)
         guard next.move(id, to: destination) else { return }
         settings.saveInventoryArrangement(next)
     }

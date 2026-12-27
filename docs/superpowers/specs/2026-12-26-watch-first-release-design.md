@@ -243,6 +243,9 @@ never queued.
   would drop. When the list could not be read, say so instead of "No saved
   finds here yet."
 - Shakes: `drink(_:)`, the iPhone's request and answer handling, button disabled while sending.
+- **Added 27 December 2026, from the first real run with the iPhone off:** Inventory gives anything held the
+  next free space at once, in the iPhone's own order. Until then a lamp or a piece of gear had a space only
+  after the iPhone's Inventory had been opened, and what the Watch had just won sat under 28 empty squares.
 
 ## Same activity?
 

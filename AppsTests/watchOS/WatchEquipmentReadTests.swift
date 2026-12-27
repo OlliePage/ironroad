@@ -324,6 +324,34 @@ struct WatchInventoryCapacityTests {
         #expect(inventory(model, fixture, bag: bag).overflow == copies.suffix(1).map(\.id) + ["bag:lamp_lesser"])
     }
 
+    /// The iPhone may be at home: a lamp from a box opened here cannot wait for its Inventory to be opened.
+    @Test("What this Watch brought in has a space at once, before the iPhone has given it one")
+    func aNewStackHasASpaceWithoutTheIPhone() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let copy = equipmentCopies(1)[0]
+        var layout = InventoryArrangement()
+        layout.reconcile(availableIDs: [InventoryArrangement.currencyID, copy.id, "bag:bread"])
+        fixture.settings.saveInventoryArrangement(layout)
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in .init(items: [copy]) })
+        let bag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in
+            .init(stacks: [.init(itemID: "bread", quantity: 1), .init(itemID: "lamp_standard", quantity: 1),
+                           .init(itemID: "leather_hood", quantity: 1)], worn: [], coins: 0)
+        })
+        await model.refresh()
+        await bag.refresh()
+        let page = inventory(model, fixture, bag: bag)
+        #expect(Array(page.slots.prefix(6)) == ["kinetics", copy.id, "bag:bread", "bag:lamp_standard", "bag:leather_hood", nil])
+        #expect(page.overflow.isEmpty)
+        #expect(fixture.settings.inventoryArrangement == layout, "Only a move is saved. Looking at the page is not one.")
+
+        // The other spaces stay as they were drawn when something is moved.
+        page.move(copy.id, to: 5)
+        #expect(Array(inventory(model, fixture, bag: bag).slots.prefix(6))
+            == ["kinetics", nil, "bag:bread", "bag:lamp_standard", "bag:leather_hood", copy.id])
+    }
+
     @Test("A tap opens whatever a space holds, and nothing only where there is nothing")
     func everythingHeldOpens() async throws {
         let fixture = EquipmentReadFixture()
