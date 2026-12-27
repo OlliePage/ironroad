@@ -127,6 +127,18 @@ struct XPForecastPhoneStoreTests {
         #expect(subject.plannedInstant(for: fixedNow) == ISO8601DateFormatter().date(from: "2026-10-07T17:00:00Z")!)
     }
 
+    /// The iPad's page reads its routines again whenever this changes.
+    @Test("The routines are worked out for the chosen day, and for the start of today once that one is over")
+    func dayToPlan() {
+        let clock = MovableClock(fixedNow), subject = store(DrivenServer(), clock: clock)
+        subject.selectedDay = date("2026-10-09T12:00:00Z")
+        #expect(subject.dayToPlan == date("2026-10-08T23:00:00Z"))
+        subject.selectedDay = date("2026-10-05T12:00:00Z")
+        #expect(subject.dayToPlan == date("2026-10-06T23:00:00Z"))
+        clock.now = fixedNow.addingTimeInterval(0.5)
+        #expect(subject.dayToPlan == date("2026-10-06T23:00:00Z"))
+    }
+
     @Test("The forecast is on for players, off in UI test runs unless asked for, and the default can turn it off")
     func flag() {
         let defaults = freshDefaults()

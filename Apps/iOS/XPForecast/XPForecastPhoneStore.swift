@@ -479,6 +479,15 @@ final class XPForecastPhoneStore {
 
     // MARK: Planning a day
 
+    /// What the list of routines is worked out for: the chosen day, or today
+    /// when that one is over and nothing can be added to it. It is the start of
+    /// a day, never the time now: a page that reads again when it changes would
+    /// otherwise never stop reading.
+    var dayToPlan: Date {
+        guard let chosen = selectedTile?.day, calendar.canPlan(chosen, today: today) else { return calendar.day(containing: today).start }
+        return chosen.start
+    }
+
     /// The instant a routine added to `day` is planned for: 18:00 local, or
     /// the next minute if today is already past that.
     func plannedInstant(for day: Date) -> Date {

@@ -11,12 +11,7 @@ struct PadPlanRoutines: View {
     let isSearching: FocusState<Bool>.Binding
     let add: () -> Void
 
-    /// What the estimates are worked out for: the chosen day, or today when
-    /// that one is over and nothing can be added to it.
-    private var day: Date {
-        guard let chosen = store.selectedTile?.day, store.calendar.canPlan(chosen, today: store.today) else { return store.today }
-        return chosen.start
-    }
+    private var day: Date { store.dayToPlan }
 
     private var columnWidth: CGFloat {
         let inside = layout.routines.width - 30
