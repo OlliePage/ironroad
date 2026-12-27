@@ -13854,6 +13854,7 @@
         "in-train-log"
       ],
       "evidence": [
+        "AppsTests/iOS/TrainShellTests.swift",
         "Tests/iOSUITests/IronroadTrainTests.swift",
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
       ],
