@@ -9,6 +9,7 @@ struct PadSettingsConnection: View {
     @Bindable var form: SettingsForm
     let layout: SettingsPadLayout
     let onConnected: (() -> Void)?
+    @Environment(\.joinAsNewPlayer) private var joinAsNewPlayer
 
     var body: some View {
         PadSettingsWords(form.status, size: PadPanes.Size.button)
@@ -156,7 +157,6 @@ struct PadSettingsConnection: View {
                     PadSettingsWords(error, colour: IronroadStyle.decayText)
                         .accessibilityIdentifier("phone.settings.error")
                 }
-                if let world = form.worldToSignInTo { signInCard(world) }
                 // The page stays open: its first line now says what it is connected to.
                 Button(SettingsCopy.saveConnection) {
                     form.chosen = .connection
@@ -164,6 +164,14 @@ struct PadSettingsConnection: View {
                 }
                 .buttonStyle(SettingsButtonStyle())
                 .accessibilityIdentifier("phone.settings.save")
+                if let world = form.worldToSignInTo { signInCard(world) }
+                if let world = form.worldToJoinAsNew {
+                    Button(ConnectionCopy.joinAsNew) { joinAsNewPlayer(world) }
+                        .buttonStyle(SettingsButtonStyle(weight: .quiet))
+                        .accessibilityIdentifier("phone.settings.join-as-new")
+                    PadSettingsWords(ConnectionCopy.joinAsNewHint(on: DeviceWords.kind), size: PadPanes.Size.small,
+                                     colour: IronroadStyle.muted)
+                }
             }
         }
         .padding(.vertical, -4)

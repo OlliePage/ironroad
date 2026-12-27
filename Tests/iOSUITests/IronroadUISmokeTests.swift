@@ -533,6 +533,39 @@ final class IronroadUISmokeTests: XCTestCase {
         capture("Signed out")
     }
 
+    func testPlayingAsANewPlayerGoesFromTheWelcomeToBeingLetIn() {
+        func onScreen(_ step: String) {
+            XCTAssertTrue(element("phone.firstRun.\(step)").waitForExistence(timeout: 5), step)
+        }
+        button("phone.navigation.settings").tap()
+        button("phone.settings.connection").tap()
+        button("phone.settings.developer-disclosure").tap()
+        XCTAssertFalse(element("phone.settings.join-as-new").exists)
+        app.buttons["Dev"].firstMatch.tap()
+        reveal("phone.settings.join-as-new")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Play as a new player"; shot.lifetime = .keepAlways; add(shot)
+        press("phone.settings.join-as-new")
+
+        onScreen("gate")
+        app.buttons["phone.firstRun.primary"].tap()
+        onScreen("levelUp")
+        for _ in 0..<3 { app.buttons["phone.firstRun.lift"].tap() }
+        XCTAssertTrue(element("phone.firstRun.levelUp.parchment").waitForExistence(timeout: 5))
+        app.buttons["phone.firstRun.primary"].tap()
+        onScreen("loot")
+        app.buttons["phone.firstRun.primary"].tap()
+        onScreen("rest")
+        app.buttons["phone.firstRun.sleep"].tap()
+        app.buttons["phone.firstRun.primary"].tap()
+        onScreen("signIn")
+        app.buttons["phone.firstRun.apple"].tap()
+        onScreen("waiting")
+        XCTAssertTrue(app.staticTexts["OTTER"].exists)
+        app.buttons["phone.firstRun.let-in"].tap()
+        onScreen("weight")
+    }
+
     func testOneSetupCodeConnectsInOnePaste() {
         // The whole point of the code: paste once and the phone is
         // connected. Four separate pastes and then a Save is what this
@@ -645,7 +678,7 @@ final class IronroadUISmokeTests: XCTestCase {
         // And the refusal must be a row of its own, not buried in the
         // footer's small print.
         reveal("phone.settings.save")
-        button("phone.settings.save").tap()
+        press("phone.settings.save")
         reveal("phone.settings.error")
         assertVisible("phone.settings.error")
         XCTAssertTrue(

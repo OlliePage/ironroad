@@ -4,22 +4,34 @@ private struct OpenWelcomeKey: EnvironmentKey {
     static let defaultValue: @MainActor @Sendable () -> Void = {}
 }
 
+private struct JoinAsNewPlayerKey: EnvironmentKey {
+    static let defaultValue: @MainActor @Sendable (ServerWorld) -> Void = { _ in }
+}
+
 extension EnvironmentValues {
     /// Plays the four opening screens again (Settings, "See the welcome").
     var openWelcome: @MainActor @Sendable () -> Void {
         get { self[OpenWelcomeKey.self] }
         set { self[OpenWelcomeKey.self] = newValue }
     }
+
+    /// Plays the whole first run against a server, as somebody new would meet
+    /// it (Developer settings, "Play as a new player").
+    var joinAsNewPlayer: @MainActor @Sendable (ServerWorld) -> Void {
+        get { self[JoinAsNewPlayerKey.self] }
+        set { self[JoinAsNewPlayerKey.self] = newValue }
+    }
 }
 
 /// Puts the first run over the app: on a new install once
-/// `FirstRunLaunchPolicy.isOpen`, and its opening screens whenever Settings
-/// asks for them.
+/// `FirstRunLaunchPolicy.isOpen`, and its opening screens, or all of it against
+/// a chosen server, whenever Settings asks for them.
 struct PhoneFirstRunHost: ViewModifier {
-    enum Showing { case firstRun, tour }
+    enum Showing: Equatable { case firstRun, tour, joining(ServerWorld) }
 
     @ObservedObject var settings: ConnectionSettings
-    let services: () -> FirstRunServices
+    /// Given the server to sign in to, when there is one.
+    let services: (ServerWorld?) -> FirstRunServices
     /// Set while the welcome hides the game, so a keyboard cannot reach it either.
     @Binding var hidesGame: Bool
     @State private var showing: Showing?
@@ -31,9 +43,12 @@ struct PhoneFirstRunHost: ViewModifier {
             .opacity(showing == nil ? 1 : 0)
             .background(IronroadStyle.background.ignoresSafeArea())
             .environment(\.openWelcome, { showing = .tour })
+            .environment(\.joinAsNewPlayer, { showing = .joining($0) })
             .overlay {
                 if let showing {
-                    PhoneFirstRunScreen(isTourOnly: showing == .tour, services: services()) {
+                    let services = services(showing.world)
+                    PhoneFirstRunScreen(startingAt: Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
+                                        isTourOnly: showing == .tour, services: services) {
                         if showing == .firstRun { Self.markCompleted(.standard) }
                         self.showing = nil
                     }
@@ -53,6 +68,9 @@ struct PhoneFirstRunHost: ViewModifier {
             }
     }
 
+    /// Somebody already waiting to be let in has seen the opening screens.
+    static func start(waitingWords: [String]?) -> FirstRunStep { waitingWords == nil ? .gate : .waiting }
+
     static func opensOnLaunch(defaults: UserDefaults, isConnected: Bool, arguments: [String],
                               isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Bool {
         switch FirstRunLaunchPolicy.shouldPresent(
@@ -69,4 +87,8 @@ struct PhoneFirstRunHost: ViewModifier {
     static func markCompleted(_ defaults: UserDefaults) {
         defaults.set(FirstRunLaunchPolicy.currentVersion, forKey: FirstRunLaunchPolicy.completedKey)
     }
+}
+
+private extension PhoneFirstRunHost.Showing {
+    var world: ServerWorld? { if case .joining(let world) = self { world } else { nil } }
 }

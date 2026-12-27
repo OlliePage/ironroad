@@ -806,8 +806,10 @@ struct PhoneRootScreen: View {
                 }, including: layout.resources == nil ? .all : .subviews)
     }
 
-    private func firstRunServices() -> FirstRunServices {
-        .live(settings: settings, bodyMass: bodyMass, notifications: notifications, cardio: cardioStore,
+    private func firstRunServices(joining world: ServerWorld?) -> FirstRunServices {
+        .live(settings: settings,
+              joining: world.map { .init(world: $0, settings: settings, signIn: PhoneSignIn(settings: settings, services: .forThisLaunch)) },
+              bodyMass: bodyMass, notifications: notifications, cardio: cardioStore,
               prayer: prayerStore, energy: energyStore, bodyMassSync: bodyMassHealthSync)
     }
 
@@ -819,7 +821,7 @@ struct PhoneRootScreen: View {
         .environment(\.openConnection, { openConnection() })
         .environment(\.signInHasEnded, settings.signInHasEnded)
         .onChange(of: settings.configurationVersion) { place.clear() }
-        .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices, hidesGame: $firstRunHidesGame))
+        .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame))
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
         .onChange(of: keyboard?.request) { _, request in
             switch request?.action {

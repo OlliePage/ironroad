@@ -245,6 +245,9 @@ final class SettingsForm {
     /// signed in there already.
     var worldToSignInTo: ServerWorld? { selectedWorld == signedInWorld ? nil : selectedWorld }
 
+    /// Only the test world lets the owner join again as somebody new.
+    var worldToJoinAsNew: ServerWorld? { worldToSignInTo == .dev ? .dev : nil }
+
     enum Answer: Equatable { case connected(canWrite: Bool), refused, asksToReplace }
 
     /// One paste connects: the code is decoded and saved at once, through

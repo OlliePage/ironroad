@@ -20,6 +20,7 @@ struct SettingsScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.openWelcome) private var openWelcome
+    @Environment(\.joinAsNewPlayer) private var joinAsNewPlayer
     @Environment(\.watchGrantKeeper) private var watchGrantKeeper
     @FocusState private var isSetupCodeFocused: Bool
     /// What is open and typed. The root screen holds it, so a window that
@@ -365,7 +366,7 @@ struct SettingsScreen: View {
                         .accessibilityIdentifier("phone.settings.world")
 
                         Text(form.selectedWorld.summary)
-                            .font(.footnote)
+                            .font(IronroadStyle.font(.body))
                             .foregroundStyle(IronroadStyle.muted)
 
                         // Picking a world is the whole of setup on a build that
@@ -407,11 +408,7 @@ struct SettingsScreen: View {
                                 HStack {
                                     Text(SettingsCopy.accessDetails(isOpen: showsIndividualKeys))
                                     Spacer()
-                                    Image(
-                                        systemName: showsIndividualKeys
-                                            ? "chevron.up" : "chevron.down"
-                                    )
-                                    .foregroundStyle(IronroadStyle.muted)
+                                    PhoneLinkChevron().rotationEffect(.degrees(showsIndividualKeys ? -90 : 90))
                                 }
                         }
                         .settingsRowButton(.quiet)
@@ -430,9 +427,9 @@ struct SettingsScreen: View {
                 }
                 .listRowBackground(IronroadStyle.inset)
             if form.showsDeveloperSettings {
-                if let world = form.worldToSignInTo { signInSection(world) }
                 Section {
-                    // Where Save was pressed. By the address, it went in out of
+                    // Next to what it saves. Below the ways to sign in, it lay
+                    // under the keyboard. The reason stands where Save was pressed. By the address, it went in out of
                     // sight while a key was being typed.
                     if let error = settings.persistenceErrorMessage {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -444,6 +441,17 @@ struct SettingsScreen: View {
                         .settingsRowButton()
                         .accessibilityIdentifier("phone.settings.save")
                 }.listRowBackground(IronroadStyle.inset)
+                if let world = form.worldToSignInTo { signInSection(world) }
+                if let world = form.worldToJoinAsNew {
+                    Section {
+                        Button(ConnectionCopy.joinAsNew) { joinAsNewPlayer(world) }
+                            .settingsRowButton(.quiet)
+                            .accessibilityIdentifier("phone.settings.join-as-new")
+                    } footer: {
+                        Text(ConnectionCopy.joinAsNewHint(on: DeviceWords.kind))
+                    }
+                    .listRowBackground(IronroadStyle.inset)
+                }
             }
         }
     }
@@ -1006,6 +1014,7 @@ extension View {
         buttonStyle(SettingsButtonStyle(weight: weight))
             .frame(width: width)
             .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
     }
 }
 
