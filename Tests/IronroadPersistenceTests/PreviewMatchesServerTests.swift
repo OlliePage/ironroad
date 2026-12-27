@@ -16,11 +16,12 @@ struct PreviewMatchesServerTests {
     /// Tuesday 26 January 2027, 19:00 UTC, when the workout ends. It is an hour long.
     private static let end = Date(timeIntervalSince1970: 1_800_990_000)
     private static let run = "AC1BB830"
+    private static let stretching = "EC2510CD"
 
     private static let templates = [
         ("press", "weight_reps", HevyMuscleGroup.chest, false), ("squat", "weight_reps", .quadriceps, false),
         ("dip", "bodyweight_weighted", .triceps, false), ("chin", "bodyweight_assisted", .lats, false),
-        ("plank", "duration", .abdominals, false), (run, "distance_duration", .cardio, false), ("own", "bodyweight_weighted", .chest, true),
+        ("plank", "duration", .abdominals, false), (run, "distance_duration", .cardio, false), (stretching, "duration", .abdominals, false), ("own", "bodyweight_weighted", .chest, true),
     ].map { HevyExerciseTemplate(id: $0.0, title: $0.0, type: $0.1, primaryMuscleGroup: $0.2, secondaryMuscleGroups: [], isCustom: $0.3) }
 
     /// What the server takes for now.
@@ -274,5 +275,20 @@ struct PreviewMatchesServerTests {
         let done = try await World().expectMatch(
             [Self.press, ("squat", [Self.set(100)]), (Self.run, [Self.lap(400, 90)])] + lifts.dropLast() + [(Self.run, [Self.lap(5_000, 1_500)])])
         #expect(done.activityXP > 100)
+    }
+
+    /// The day's stretching pays in full for an hour and by half for the next
+    /// half hour, whichever workouts it was in. The figures do not say how much
+    /// was done earlier (`flexibilityMinutesEarlier`), so the phone shows too much
+    /// for the second. Once they do, this fails and the known issue comes off.
+    @Test("Stretching a second time in one day")
+    func stretchingTwiceInADay() async throws {
+        let world = try await Self.practised()
+        let hour: Exercise = (Self.stretching, [LoggedSet(kind: "normal", durationSeconds: 3_600)])
+        try await world.log([Self.press, hour], ending: Self.end.addingTimeInterval(-3 * 3_600))
+        let done = try await world.log([Self.press, hour])
+        withKnownIssue("The figures leave out the day's earlier stretching") {
+            #expect(abs(done.shown.distanceXP - done.activityXP) < 0.01, "\(done.shown.distanceXP) shown, \(done.activityXP) paid")
+        }
     }
 }
