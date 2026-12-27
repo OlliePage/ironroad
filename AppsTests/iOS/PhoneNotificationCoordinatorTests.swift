@@ -99,7 +99,8 @@ struct PhoneNotificationCoordinatorTests {
         #expect(coordinator.inbox.presentedDetail != nil)
         #expect(settings.save(
             serverURLString: "https://w2-scope.example.test",
-            readKey: "w2-read-fixture", appWriteKey: "", notificationWriteKey: ""
+            readKey: "w2-read-fixture", appWriteKey: "", notificationWriteKey: "",
+            accountTag: nil, appleUserID: nil
         ))
         #expect(coordinator.inbox.presentedDetail == nil)
         #expect(coordinator.inbox.outcomes.isEmpty)

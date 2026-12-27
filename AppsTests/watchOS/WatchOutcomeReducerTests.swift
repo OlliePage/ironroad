@@ -259,7 +259,8 @@ struct WatchIndependentReadTests {
         defer { fixture.clean() }
         let original = ReadRequestIdentity.current(fixture.settings)
         #expect(!fixture.settings.save(serverURLString: "https://typed-watch.invalid",
-            readKey: "typed-key", appWriteKey: "forbidden-broad", notificationWriteKey: "typed-alerts"))
+            readKey: "typed-key", appWriteKey: "forbidden-broad", notificationWriteKey: "typed-alerts",
+            accountTag: nil, appleUserID: nil))
         #expect(ReadRequestIdentity.current(fixture.settings) == original)
         #expect(fixture.settings.persistenceErrorMessage?.contains("iPhone") == true)
     }

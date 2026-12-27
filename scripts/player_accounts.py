@@ -13,7 +13,8 @@ to use which:
     python3 scripts/player_accounts.py sign-out    # one player, or everyone
     python3 scripts/player_accounts.py close       # stop a player playing; keeps their record
 
-Like scripts/grant_item.py it runs the server's own program on the server, over
+It first asks which server: the live one, or the test one, whose players are made
+up. Like scripts/grant_item.py it runs the server's own program on the server, over
 `fly ssh console`.
 """
 
@@ -25,8 +26,8 @@ import subprocess
 import sys
 
 FLY = os.environ.get("IRONROAD_FLY", "fly")
-LIVE_APP = "ironroad"
-SERVER = "/app/ironroad-server"
+# The name of each server at Fly, and of its program there.
+SERVERS = {"live": ("ironroad", "ironroad-server"), "test": ("ironroad-dev", "ironroad-qa-server")}
 # The server runs as 10001:10001; an ssh session is root. Running as the
 # server's own user keeps any file SQLite creates on the volume writable by it.
 AS_SERVER_USER = ["setpriv", "--reuid=10001", "--regid=10001", "--clear-groups"]
@@ -66,9 +67,10 @@ def ask_user(prompt: str) -> str:
     return user
 
 
-def run(*arguments: str) -> int:
-    remote = shlex.join([*AS_SERVER_USER, SERVER, *arguments])
-    result = subprocess.run([FLY, "ssh", "console", "-a", LIVE_APP, "-C", remote], capture_output=True, text=True)
+def run(server: str, *arguments: str) -> int:
+    app, program = SERVERS[server]
+    remote = shlex.join([*AS_SERVER_USER, f"/app/{program}", *arguments])
+    result = subprocess.run([FLY, "ssh", "console", "-a", app, "-C", remote], capture_output=True, text=True)
     lines = [line for line in result.stdout.splitlines() if not line.startswith("Connecting to ")]
     if lines:
         print("\n".join(lines))
@@ -77,27 +79,27 @@ def run(*arguments: str) -> int:
     return result.returncode
 
 
-def look(*arguments: str) -> int:
-    print("$ ironroad-server " + shlex.join(arguments), flush=True)
-    return run(*arguments)
+def look(server: str, *arguments: str) -> int:
+    print(f"$ {SERVERS[server][1]} {shlex.join(arguments)}", flush=True)
+    return run(server, *arguments)
 
 
-def change(effect: str, *arguments: str) -> int:
-    print(f"\n{effect}\n$ ironroad-server {shlex.join(arguments)}", flush=True)
-    if ask('Type "yes" to do this on the LIVE server') != "yes":
+def change(server: str, effect: str, *arguments: str) -> int:
+    print(f"\n{effect}\n$ {SERVERS[server][1]} {shlex.join(arguments)}", flush=True)
+    if ask(f'Type "yes" to do this on the {server.upper()} server') != "yes":
         print("Nothing was changed.")
         return 1
-    return run(*arguments)
+    return run(server, *arguments)
 
 
-def show_players() -> None:
+def show_players(server: str) -> None:
     """Whoever is asked about is on this list, so there is no going on without it."""
-    if look("account-list") != 0:
+    if look(server, "account-list") != 0:
         raise Stop("The list of players could not be read, so nothing was changed.")
     print()
 
 
-def costs() -> int:
+def costs(server: str) -> int:
     arguments = ["account-usage"]
     month = ask("Month, such as 2027-01 (blank for this one)")
     if month:
@@ -109,11 +111,11 @@ def costs() -> int:
         if not BILL_PATTERN.fullmatch(bill):
             raise Stop("Write the amount as 3.42.")
         arguments += ["--bill", bill]
-    return look(*arguments)
+    return look(server, *arguments)
 
 
-def let_in() -> int:
-    show_players()
+def let_in(server: str) -> int:
+    show_players(server)
     words = ask_words()
     # Two accounts for one person cannot be joined up again.
     if asks_yes("Does this person already play? You do yourself, as owner."):
@@ -123,36 +125,38 @@ def let_in() -> int:
         if asks_yes("Does the list say that an Apple Account is linked to them already?"):
             arguments.append("--replace")
             effect += " The Apple Account they had before stops working and they are signed out."
-        return change(effect, *arguments)
+        return change(server, effect, *arguments)
     label = ask("A name for them on the list, such as Sam")
     if not 1 <= len(label) <= 40 or label.startswith("-") or not label.isprintable():
         raise Stop("Use 1 to 40 characters, not starting with a dash.")
-    return change(f"This makes a new player, {label}, for whoever has the words {words}.",
+    return change(server, f"This makes a new player, {label}, for whoever has the words {words}.",
                   "account-admit", "--words", words, "--label", label)
 
 
-def refuse() -> int:
-    show_players()
+def refuse(server: str) -> int:
+    show_players(server)
     words = ask_words()
-    return change(f"This turns away whoever has the words {words}. They can ask again.", "account-refuse", "--words", words)
+    return change(server, f"This turns away whoever has the words {words}. They can ask again.",
+                  "account-refuse", "--words", words)
 
 
-def sign_out() -> int:
-    show_players()
+def sign_out(server: str) -> int:
+    show_players(server)
     if asks_yes("Everyone?"):
-        return change("This signs every player out. They can sign in again themselves.", "account-sign-out", "--all")
+        return change(server, "This signs every player out. They can sign in again themselves.", "account-sign-out", "--all")
     user = ask_user("The id of the player to sign out")
-    return change(f"This signs {user} out on their iPhone and Watch. They can sign in again themselves.",
+    return change(server, f"This signs {user} out on their iPhone and Watch. They can sign in again themselves.",
                   "account-sign-out", "--user", user)
 
 
-def close() -> int:
-    show_players()
+def close(server: str) -> int:
+    show_players(server)
     user = ask_user("The id of the player to close")
-    return change(f"This signs {user} out and stops them signing in again. Their record is kept.", "account-close", "--user", user)
+    return change(server, f"This signs {user} out and stops them signing in again. Their record is kept.",
+                  "account-close", "--user", user)
 
 
-ACTIONS = {"list": lambda: look("account-list"), "costs": costs, "let-in": let_in, "refuse": refuse,
+ACTIONS = {"list": lambda server: look(server, "account-list"), "costs": costs, "let-in": let_in, "refuse": refuse,
            "sign-out": sign_out, "close": close}
 
 
@@ -162,15 +166,12 @@ def main(argv: list[str]) -> int:
     action = parser.parse_args(argv).action
     try:
         server = ask("Live server or test server? live/test")
-        if server == "test":
-            # `pl-auth` step 8 gives the test server's program these commands.
-            raise Stop("The test server cannot do this yet. Nothing was run.")
-        if server != "live":
+        if server not in SERVERS:
             raise Stop("Answer live or test.")
         action = action or ask(", ".join(ACTIONS))
         if action not in ACTIONS:
             raise Stop(f"Choose one of {', '.join(ACTIONS)}.")
-        return ACTIONS[action]()
+        return ACTIONS[action](server)
     except Stop as reason:
         print(reason)
         return 2

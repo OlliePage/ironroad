@@ -332,7 +332,8 @@ final class CommonDropPresentationTests: XCTestCase {
                 let oldVersion = fixture.settings.configurationVersion
                 XCTAssertTrue(fixture.settings.save(serverURLString: fixture.settings.serverURLString,
                     readKey: changesAccount ? "account-b" : fixture.settings.readKey,
-                    appWriteKey: "fixture-new-write", notificationWriteKey: "fixture-notification"))
+                    appWriteKey: "fixture-new-write", notificationWriteKey: "fixture-notification",
+                    accountTag: nil, appleUserID: nil))
                 XCTAssertGreaterThan(fixture.settings.configurationVersion, oldVersion)
                 await store.refresh()
                 XCTAssertNotNil(store.bag.entry(for: Self.clueID))
@@ -492,7 +493,8 @@ final class CommonDropPresentationTests: XCTestCase {
                                                            readKey: fixture.settings.readKey)
             XCTAssertTrue(fixture.settings.save(serverURLString: fixture.settings.serverURLString,
                 readKey: changesAccount ? "account-b" : fixture.settings.readKey,
-                appWriteKey: "fixture-new-write", notificationWriteKey: "fixture-notification"))
+                appWriteKey: "fixture-new-write", notificationWriteKey: "fixture-notification",
+                accountTag: nil, appleUserID: nil))
             XCTAssertGreaterThan(fixture.settings.configurationVersion, oldVersion)
             let newScope = RecoveryEnergyScopeIdentity.make(baseURL: fixture.settings.cacheBaseURL,
                                                            readKey: fixture.settings.readKey)
@@ -690,7 +692,8 @@ private struct CommonDropReadFixture {
             loadsStoredValues: false, bundledCredentials: { _ in nil },
             phoneProfileWriter: { _ in errSecSuccess })
         guard settings.save(serverURLString: "https://common-drop.invalid", readKey: "account-a",
-            appWriteKey: "fixture-initial-write", notificationWriteKey: "fixture-initial-notification") else {
+            appWriteKey: "fixture-initial-write", notificationWriteKey: "fixture-initial-notification",
+            accountTag: nil, appleUserID: nil) else {
             defaults.removePersistentDomain(forName: defaultsDomain)
             throw FixtureError.configurationSaveFailed
         }

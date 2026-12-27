@@ -699,11 +699,12 @@ struct SettingsScreen: View {
     }
 
     private func saveConnection() {
-        if settings.save(serverURLString: serverURLString, readKey: readKey,
-                         appWriteKey: appWriteKey, notificationWriteKey: notificationWriteKey) {
-            settings.remember(ServerWorldCredentials(urlString: serverURLString,
-                readKey: readKey, appWriteKey: appWriteKey,
-                notificationWriteKey: notificationWriteKey), for: selectedWorld)
+        let credentials = settings.completing(ServerWorldCredentials(urlString: serverURLString,
+            readKey: readKey, appWriteKey: appWriteKey, notificationWriteKey: notificationWriteKey))
+        if settings.save(serverURLString: credentials.urlString, readKey: credentials.readKey,
+                         appWriteKey: credentials.appWriteKey, notificationWriteKey: credentials.notificationWriteKey,
+                         accountTag: credentials.accountTag, appleUserID: credentials.appleUserID) {
+            settings.remember(credentials, for: selectedWorld)
             closeScreen()
         }
     }

@@ -8,9 +8,6 @@ struct ReadRequestIdentity: Equatable, Sendable {
 
     @MainActor
     static func current(_ settings: ConnectionSettings, version: Int? = nil) -> Self {
-        .init(scope: RecoveryEnergyScopeIdentity.make(
-            baseURL: settings.configuration?.url,
-            readKey: settings.configuration?.key ?? ""
-        ), configurationVersion: version ?? settings.configurationVersion)
+        .init(scope: settings.accountScope, configurationVersion: version ?? settings.configurationVersion)
     }
 }

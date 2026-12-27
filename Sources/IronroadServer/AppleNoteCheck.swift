@@ -78,8 +78,7 @@ public struct AcceptedAppleNote: Sendable {
 /// Checks the signed note Apple gives a phone, against the table in section 1
 /// of `docs/superpowers/specs/2026-12-22-sign-in-design.md`.
 ///
-/// Nothing calls this until the sign-in routes are built. Those check the
-/// request body themselves; this starts from the note inside it.
+/// `SignInRoutes` checks the request body; this starts from the note inside it.
 ///
 /// A refusal is logged here. A good note is not: its one line needs the account
 /// it belongs to, which only the route knows.

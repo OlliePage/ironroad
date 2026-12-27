@@ -1570,8 +1570,8 @@ workout IDs; this does not add authentication or a composite-key migration.
 See [the account-isolation evidence](docs/operations/2026-09-15-workout-history-scoping.md).
 
 **Accounts are decided (decision 26) and designed** in
-`docs/superpowers/specs/2026-12-22-sign-in-design.md`. Its steps 1 to 7 are built, and sign-in is
-still off: `PlayerRoutes` asks who is calling on every
+`docs/superpowers/specs/2026-12-22-sign-in-design.md`. Its steps 1 to 9 are built, and sign-in is
+still off on the live server: `PlayerRoutes` asks who is calling on every
 player's route, and `OPERATOR_API_KEY` opens the health report, the
 reconciliation list and `GET /operator/summary`, which the release checks use.
 So is step 5, checking Apple's signed note, in `SignInTickets.swift`,
@@ -1590,7 +1590,13 @@ Step 6 is the routes, in `SignInRoutes.swift`, with the call to Apple in
 `Sources/AppleSignInKit`; they answer 503 until sign-in is on. Step 7 is the
 commands that let people in (`SQLiteAccountCommands`), Ollie's script for them,
 `scripts/player_accounts.py`, and [how to use
-it](docs/operations/player-accounts.md). Step 8, the test server, is next. Step 12 switches off a player's notification registrations in the place
+it](docs/operations/player-accounts.md). Step 8 is the test server:
+a stand-in for Apple (`StandInApple`) signs in made-up people there and nowhere
+else, both programs offer the account commands (`AccountCommandRunner`), and
+`TwoPlayersTests` plays two people through the whole server. It is not deployed
+yet; [how to use it](docs/operations/dev-server.md#playing-as-somebody-made-up).
+Step 9 names each player's files on the phone by a tag that survives a change of
+keys (`AccountTag`). Step 10, Apple's set-up, is next. Step 12 switches off a player's notification registrations in the place
 marked in `SQLiteSignInStore.end`.
 
 Friends see the grid and are ranked on total level. Authentication, per-user

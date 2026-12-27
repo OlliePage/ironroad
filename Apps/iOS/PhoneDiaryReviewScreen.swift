@@ -121,7 +121,7 @@ struct PhoneVisitorQualificationScreen<Content: View>: View {
             let root = FileManager.default.temporaryDirectory.appendingPathComponent("visitor-qualification-\(UUID().uuidString)")
             let persistence = PhoneRandomEventPersistence(rootOverride: root)
             do {
-                let scope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+                let scope = settings.accountScope
                 try await persistence.save(document, scope: scope)
                 let store = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence)
                 await store.refresh()

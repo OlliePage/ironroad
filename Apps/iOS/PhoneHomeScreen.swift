@@ -108,7 +108,7 @@ struct PhoneHomeScreen: View {
         if let configuration = settings.configuration {
             forecast.configure(.init(
                 baseURL: configuration.url, readKey: configuration.key, writeKey: settings.writeConfiguration?.key,
-                scope: RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)))
+                scope: settings.accountScope))
         } else {
             forecast.configure(nil)
         }
