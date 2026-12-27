@@ -268,28 +268,29 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                 VStack(spacing: displayed == .train && layout.style == .phone ? 1 : 8) {
                     HStack {
                         let custom = displayed.flatMap(title)
-                        let words = Text(custom?.text ?? displayed?.title.uppercased() ?? "")
+                        let words =
+                            Text(custom?.text ?? displayed?.title.uppercased() ?? "")
                             .font(IronroadStyle.gameFont(size: custom?.size ?? layout.titleSize))
                             .foregroundStyle(custom?.colour ?? IronroadStyle.figure)
-                        // A page's own name is short. A routine's may not be, and is never cut.
-                        let wrapped = words.lineLimit(custom == nil ? 1 : 3)
+                            // A page's own name is short. A routine's may not be, and is never cut.
+                            .lineLimit(custom == nil ? 1 : 3)
                             .minimumScaleFactor(layout.style == .phone ? 1 : custom == nil ? 0.7 : 0.4)
                         if let clockFrom = custom?.clockFrom {
                             let clock = WorkoutClock(startedAt: clockFrom).foregroundStyle(IronroadStyle.muted).fixedSize()
                             ViewThatFits(in: .horizontal) {
                                 HStack(spacing: 14) {
-                                    words.lineLimit(1).fixedSize()
+                                    words.fixedSize()
                                     clock.font(IronroadStyle.gameFont(size: 26))
                                 }
                                 // Beside a long name the clock would take the room the name needs.
                                 VStack(alignment: .leading, spacing: 0) {
-                                    wrapped
+                                    words
                                     clock.font(IronroadStyle.gameFont(size: 17))
                                 }
                             }
                             .layoutPriority(1)
                         } else {
-                            wrapped.layoutPriority(1)
+                            words.layoutPriority(1)
                         }
                         if layout.titleHoldsSwitch, let displayed {
                             accessory(displayed).padding(.leading, 14)
