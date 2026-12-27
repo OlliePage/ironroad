@@ -5,7 +5,10 @@ struct PhoneNotificationOverlay: View {
     @ObservedObject var inbox: PhoneOutcomeInbox
     let showsBell: Bool
     let topInset: CGFloat
+    var trailingInset: CGFloat = 16
     let availableHeight: CGFloat
+    @Environment(\.shellLayout) private var layout
+    private var isPad: Bool { layout.style == .pad }
 
     @State private var contentHeight: CGFloat = 155
     @State private var headerHeight: CGFloat = 83
@@ -15,14 +18,25 @@ struct PhoneNotificationOverlay: View {
         GeometryReader { geometry in
             ZStack(alignment: .topTrailing) {
                 if inbox.isShowingInbox {
-                    Color.black.opacity(0.45).ignoresSafeArea()
-                        .contentShape(Rectangle())
-                        .onTapGesture { inbox.isShowingInbox = false }
-                        .accessibilityIdentifier("phone.notifications.dismiss")
-                    panel(maxHeight: max(0, min(availableHeight, geometry.size.height - topInset - 48)))
-                        .frame(maxWidth: 390)
-                        .padding(.horizontal, 12)
-                        .padding(.top, topInset + 48)
+                    if isPad {
+                        veil(in: geometry.size)
+                    } else {
+                        Color.black.opacity(0.45).ignoresSafeArea()
+                            .contentShape(Rectangle())
+                            .onTapGesture { inbox.isShowingInbox = false }
+                            .accessibilityIdentifier("phone.notifications.dismiss")
+                    }
+                    panel(maxHeight: isPad ? max(0, layout.panel.maxY - 12 - padTop)
+                        : max(0, min(availableHeight, geometry.size.height - topInset - 48)))
+                        .frame(maxWidth: isPad ? min(400, padRight - layout.panel.minX - 6) : 390)
+                        .overlay(alignment: .topTrailing) {
+                            if isPad {
+                                PadBellPointer().offset(x: layout.bell.x - padRight + 10, y: -PadBellPointer.height)
+                            }
+                        }
+                        .padding(.leading, isPad ? 0 : 12)
+                        .padding(.trailing, isPad ? max(0, geometry.size.width - padRight) : 12)
+                        .padding(.top, isPad ? padTop : topInset + 48)
                         .transition(.scale(scale: 0.94, anchor: .topTrailing).combined(with: .opacity))
                 }
                 if showsBell || inbox.isShowingInbox {
@@ -38,14 +52,35 @@ struct PhoneNotificationOverlay: View {
                             }
                     }
                     .buttonStyle(.plain)
+                    .padHover()
                     .accessibilityIdentifier("phone.notifications.bell")
-                    .padding(.top, topInset).padding(.trailing, 16)
+                    .padding(.top, topInset).padding(.trailing, trailingInset)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             .animation(.easeOut(duration: 0.22), value: inbox.isShowingInbox)
         }
     }
+
+    /// Over the page and no further: the rail beside it still changes tab.
+    private func veil(in shell: CGSize) -> some View {
+        let page = layout.panel.insetBy(dx: PadPanes.outlineWidth, dy: PadPanes.outlineWidth)
+        return Button { inbox.isShowingInbox = false } label: {
+            RoundedRectangle(cornerRadius: PhoneShellOverlayLayout.cornerRadius)
+                .fill(Color.black.opacity(0.3))
+                .frame(width: max(0, page.width), height: max(0, page.height))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PadVeilButtonStyle())
+        .keyboardShortcut(.cancelAction)
+        .accessibilityIdentifier("phone.notifications.dismiss")
+        .padding(.top, page.minY).padding(.trailing, max(0, shell.width - page.maxX))
+        .transition(.opacity)
+    }
+
+    /// The iPad's panel hangs from the bell itself, wherever the bell stands.
+    private var padRight: CGFloat { min(layout.bell.x + 26, layout.panel.maxX - 6) }
+    private var padTop: CGFloat { layout.bell.y + ShellLayout.bellSize / 2 + 8 }
 
     private func panel(maxHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -55,18 +90,22 @@ struct PhoneNotificationOverlay: View {
                         .foregroundStyle(IronroadStyle.figure)
                     Spacer(minLength: 0)
                     Text(inbox.unreadNotificationCount == 0 ? "Up to date" : "\(inbox.unreadNotificationCount) unread")
-                        .font(IronroadStyle.font(.label, size: 11)).foregroundStyle(IronroadStyle.muted)
+                        .font(IronroadStyle.font(.label, size: isPad ? PadPanes.Size.caption : 11)).foregroundStyle(IronroadStyle.muted)
                 }.padding(.top, 12)
                 HStack {
                     Button { inbox.markAllNotificationsRead() } label: {
-                        Text("Mark all as read").frame(minHeight: 44).contentShape(Rectangle())
+                        ShellWords("Mark all as read", size: PadPanes.Size.small)
+                            .frame(minHeight: 44).contentShape(Rectangle())
                     }
+                        .padHover()
                         .disabled(inbox.unreadNotificationCount == 0)
                         .accessibilityIdentifier("phone.notifications.mark-all-read")
                     Spacer()
                     Button { inbox.clearNotifications() } label: {
-                        Text("Clear all").frame(minHeight: 44).contentShape(Rectangle())
+                        ShellWords("Clear all", size: PadPanes.Size.small)
+                            .frame(minHeight: 44).contentShape(Rectangle())
                     }
+                        .padHover()
                         .disabled(inbox.notifications.isEmpty)
                         .accessibilityIdentifier("phone.notifications.clear-all")
                 }
@@ -93,14 +132,25 @@ struct PhoneNotificationOverlay: View {
             VStack(spacing: 0) {
                 if inbox.canUndoClear {
                     HStack {
-                        Text("Notifications cleared")
+                        ShellWords("Notifications cleared", size: PadPanes.Size.small)
                         Spacer()
-                        Button("Undo") { inbox.undoClearNotifications() }
+                        Button { inbox.undoClearNotifications() } label: {
+                            ShellWords("Undo", size: PadPanes.Size.small)
+                                .frame(minWidth: isPad ? 44 : nil, minHeight: isPad ? 44 : nil)
+                                .contentShape(Rectangle())
+                                .padding(.vertical, isPad ? -8 : 0)
+                        }
+                            .tint(isPad ? IronroadStyle.figure : nil)
+                            .padHover()
                             .accessibilityIdentifier("phone.notifications.undo")
                     }.font(.system(size: 12)).padding(.vertical, 12)
                 }
                 if let message = inbox.notificationHistoryError {
-                    Text(message).font(.system(size: 12)).padding(.vertical, 8)
+                    if isPad {
+                        IronroadStyle.numberText(message, size: PadPanes.Size.small).padding(.vertical, 8)
+                    } else {
+                        Text(message).font(.system(size: 12)).padding(.vertical, 8)
+                    }
                 }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
@@ -135,7 +185,7 @@ struct PhoneNotificationOverlay: View {
                 if item.presentation.category == .levelUp, !gains.isEmpty {
                     HStack(spacing: 7) {
                         unreadDot(isRead: isRead)
-                        Text("Congratulations!").font(IronroadStyle.gameFont(size: 19))
+                        Text("Congratulations!").font(IronroadStyle.gameFont(size: isPad ? 20 : 19))
                             .foregroundStyle(isRead ? IronroadStyle.muted : IronroadStyle.cream)
                     }
                     PhoneNotificationLevelTiles(gains: gains)
@@ -144,9 +194,15 @@ struct PhoneNotificationOverlay: View {
                         PhoneOutcomeIcon(token: item.presentation.iconToken)
                             .frame(width: 40, height: 40).opacity(isRead ? 0.7 : 1)
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(item.presentation.title).font(IronroadStyle.gameFont(size: 19))
+                            Text(item.presentation.title).font(IronroadStyle.gameFont(size: isPad ? 20 : 19))
                                 .foregroundStyle(isRead ? IronroadStyle.muted : IronroadStyle.cream)
-                            Text(item.presentation.body).font(.system(size: 12))
+                            Group {
+                                if isPad {
+                                    IronroadStyle.numberText(item.presentation.body, size: PadPanes.Size.caption)
+                                } else {
+                                    Text(item.presentation.body).font(.system(size: 12))
+                                }
+                            }
                                 .foregroundStyle(IronroadStyle.cream).fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 0)
@@ -154,23 +210,25 @@ struct PhoneNotificationOverlay: View {
                     }
                 }
                 HStack {
-                    Text(item.listedAt, format: .dateTime.month(.abbreviated).day().hour().minute())
+                    ShellWords(item.listedAt.formatted(.dateTime.month(.abbreviated).day().hour().minute()),
+                               size: PadPanes.Size.caption)
                         .font(.system(size: 10))
                     Spacer()
                     Image(systemName: "chevron.right").resizable().scaledToFit().frame(width: 11, height: 11)
                 }.foregroundStyle(IronroadStyle.muted)
             }
-            .padding(.vertical, 10)
+            .padding(.vertical, isPad ? 12 : 10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .bottom) { Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.25)).frame(height: 1) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .padHover()
         .accessibilityIdentifier("phone.notifications.entry." + item.id)
     }
 
     private func unreadDot(isRead: Bool) -> some View {
-        Circle().fill(IronroadStyle.figure).frame(width: 5, height: 5).opacity(isRead ? 0 : 1)
+        Circle().fill(IronroadStyle.figure).frame(width: isPad ? 7 : 5, height: isPad ? 7 : 5).opacity(isRead ? 0 : 1)
     }
 }
 
@@ -178,6 +236,8 @@ struct PhoneNotificationOverlay: View {
 /// tiles are part of the enclosing notification's single tap target.
 struct PhoneNotificationLevelTiles: View {
     let gains: [PhoneLevelUpSequence.Gain]
+    @Environment(\.shellLayout) private var layout
+    private var isPad: Bool { layout.style == .pad }
 
     var body: some View {
         VStack(spacing: 6) {
@@ -189,14 +249,14 @@ struct PhoneNotificationLevelTiles: View {
                             HStack(spacing: 7) {
                                 SkillIcon(skill: skill).frame(width: 34, height: 34)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(skill.displayName).font(IronroadStyle.gameFont(size: 13))
+                                    Text(skill.displayName).font(IronroadStyle.gameFont(size: isPad ? PadPanes.Size.small : 13))
                                         .foregroundStyle(IronroadStyle.cream)
                                         .fixedSize(horizontal: false, vertical: true)
                                     transition(gain)
                                 }
                                 Spacer(minLength: 0)
                             }
-                            .padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                            .padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: isPad ? 52 : 48, alignment: .leading)
                             .background(tileBackground)
                             .accessibilityIdentifier("phone.notifications.skill." + skill.rawValue)
                         }
@@ -205,12 +265,12 @@ struct PhoneNotificationLevelTiles: View {
             }
             if let power = gains.first(where: { $0.subject == .fitness }) {
                 HStack {
-                    Text("Power level").font(IronroadStyle.gameFont(size: 15))
+                    Text("Power level").font(IronroadStyle.gameFont(size: isPad ? PadPanes.Size.small : 15))
                         .foregroundStyle(IronroadStyle.cream)
                     Spacer()
                     transition(power)
                 }
-                .padding(.horizontal, 12).frame(minHeight: 34)
+                .padding(.horizontal, 12).frame(minHeight: isPad ? 40 : 34)
                 .background(tileBackground)
                 .accessibilityIdentifier("phone.notifications.power")
             }

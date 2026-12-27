@@ -988,6 +988,59 @@ struct PhoneNotificationCoordinatorTests {
         #expect(!coordinator.preferences.levelUps)
     }
 
+    @Test("One account's switches are never shown or saved as another's")
+    func preferencesOfTheLastAccount() async throws {
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let coordinator = makeCoordinator(center: PhoneNotificationCenterFake(state: .authorized),
+                                          application: PhoneRemoteApplicationFake())
+        coordinator.configure(clientProvider: { api }, retryImmediately: false)
+        await coordinator.loadPreferences()
+        coordinator.set(.levelUps, enabled: false)
+        #expect(coordinator.hasUnsavedPreferences)
+        coordinator.connectionDidChange(.init(readScope: "account-b", configurationVersion: 2))
+        #expect(coordinator.preferences == .defaults)
+        #expect(coordinator.preferenceRevision == nil)
+        #expect(!coordinator.hasUnsavedPreferences)
+        await coordinator.savePreferences()
+        #expect(coordinator.preferenceMessage == "Load notification preferences before saving.")
+    }
+
+    @Test("Switches that arrive after the connection changed are not taken for the new account's")
+    func preferencesThatArriveLate() async throws {
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let coordinator = makeCoordinator(center: PhoneNotificationCenterFake(state: .authorized),
+                                          application: PhoneRemoteApplicationFake())
+        var version = 0
+        // Asked once for the request and once at its answer, a change apart.
+        coordinator.configure(clientProvider: { api }, retryImmediately: false, identityProvider: {
+            version += 1
+            return .init(readScope: "account", configurationVersion: version)
+        })
+        await coordinator.loadPreferences()
+        #expect(coordinator.preferenceRevision == nil)
+    }
+
+    @Test("A switch changed while they are read again stays changed, and is no longer unsaved once it is saved")
+    func preferencesChangedDuringARead() async throws {
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let coordinator = makeCoordinator(center: PhoneNotificationCenterFake(state: .authorized),
+                                          application: PhoneRemoteApplicationFake())
+        var asked = 0
+        // Who is connected is asked once for each request and once at its answer.
+        coordinator.configure(clientProvider: { api }, retryImmediately: false, identityProvider: { [weak coordinator] in
+            asked += 1
+            if asked == 4 { coordinator?.set(.levelUps, enabled: false) }
+            return .init(readScope: "account", configurationVersion: 1)
+        })
+        asked = 0
+        await coordinator.loadPreferences()
+        #expect(asked == 2 && !coordinator.hasUnsavedPreferences)
+        await coordinator.loadPreferences()
+        #expect(!coordinator.preferences.levelUps && coordinator.hasUnsavedPreferences)
+        await coordinator.savePreferences()
+        #expect(!coordinator.preferences.levelUps && !coordinator.hasUnsavedPreferences)
+    }
+
     private func makeCoordinator(
         center: PhoneNotificationCenterFake,
         application: PhoneRemoteApplicationFake

@@ -52,10 +52,9 @@ struct PhoneSealedRewardView: View {
     /// (`it-collection-log`'s new-entry banner). Empty when no item log is
     /// wired in (previews, tests).
     var newItemIDs: Set<String> = []
-    /// A caller-admitted fresh response. Nil for returned, inactive or obsolete
-    /// openings; mounting an opened receipt alone never earns a celebration.
-    var freshOpenID: String?
-    var configurationVersion = 0
+    /// Where the opening has got to. Nil for a chest nobody is opening here,
+    /// which is drawn as it stands: a receipt alone never earns a celebration.
+    var opening: SealedRewardOpening?
     /// The single button that closes the screen, shown once the items have
     /// landed. Nil when the caller supplies its own exit.
     var takeAll: (() -> Void)?
@@ -64,31 +63,27 @@ struct PhoneSealedRewardView: View {
     var fitsHeight = false
 
     @Environment(\.scenePhase) private var scenePhase
-    @State private var tapAt: Date?
-    @State private var answeredAt: Date?
-    @State private var failedAt: Date?
-    @State private var settled = false
-    /// Seen already opened on arrival (a return to the screen, a replay):
-    /// show the finished chest rather than replaying the opening.
-    @State private var arrivedOpen = false
-    @State private var attemptedFreshID: String?
-    @State private var smallPresentation = SmallCelebrationPresentation()
+    /// Follows `isAtRest` a moment behind it, so that what is beneath the chest
+    /// fades in after the chest itself has moved.
+    @State private var settled: Bool
 
     init(reveal: SealedRewardReveal, canOpen: Bool, open: @escaping () -> Void,
          newItemIDs: Set<String> = [], takeAll: (() -> Void)? = nil,
-         freshOpenID: String? = nil, configurationVersion: Int = 0, fitsHeight: Bool = false) {
+         opening: SealedRewardOpening? = nil, fitsHeight: Bool = false) {
         self.reveal = reveal
         self.canOpen = canOpen
         self.open = open
         self.newItemIDs = newItemIDs
         self.takeAll = takeAll
-        self.freshOpenID = freshOpenID
-        self.configurationVersion = configurationVersion
+        self.opening = opening
         self.fitsHeight = fitsHeight
-        if case .opened = reveal.state { _arrivedOpen = State(initialValue: true) }
+        _settled = State(initialValue: Self.isAtRest(reveal, opening))
     }
 
-    private var isOpening: Bool { reveal.state == .opening }
+    private static func isAtRest(_ reveal: SealedRewardReveal, _ opening: SealedRewardOpening?) -> Bool {
+        guard case .opened = reveal.state else { return false }
+        return !(opening?.show.isPlaying ?? false)
+    }
 
     private var isTappable: Bool {
         guard canOpen else { return false }
@@ -113,33 +108,11 @@ struct PhoneSealedRewardView: View {
     }
 
     private var running: Bool {
-        guard scenePhase == .active, !arrivedOpen, !settled else { return false }
-        switch reveal.state {
-        case .sealed: return false
-        case .opening: return reveal.casket == .clue
-        case .opened: return true
-        case .failed: return failedAt.map { Date().timeIntervalSince($0) * 1000 < ChestOpeningTimeline.shakeMS } ?? false
-        }
+        scenePhase == .active && (opening?.show ?? .init()).isMoving(reveal, at: Date())
     }
 
-    private struct Clock {
-        var tapAge: Double
-        var itemsAge: Double?
-        var failAge: Double?
-    }
-
-    private func clock(now: Date) -> Clock {
-        if arrivedOpen || settled || scenePhase != .active && opened != nil {
-            return Clock(tapAge: 100_000, itemsAge: opened == nil ? nil : 100_000, failAge: nil)
-        }
-        let tapAge = tapAt.map { max(0, now.timeIntervalSince($0) * 1000) } ?? 0
-        var itemsAge: Double?
-        if let tapAt, let answeredAt {
-            let start = ChestOpeningTimeline.itemsStart(answeredAtMS: answeredAt.timeIntervalSince(tapAt) * 1000)
-            itemsAge = tapAge - start
-        }
-        return Clock(tapAge: tapAge, itemsAge: itemsAge,
-                     failAge: failedAt.map { now.timeIntervalSince($0) * 1000 })
+    private func clock(now: Date) -> ChestOpeningShow.Clock {
+        (opening?.show ?? .init()).clock(for: reveal.state, at: now)
     }
 
     var body: some View {
@@ -150,66 +123,8 @@ struct PhoneSealedRewardView: View {
                 casketContent
             }
         }
-        .preference(key: PhoneRewardToastPreference.self, value: smallPresentation.current)
-        .onAppear { admitFreshOpen() }
-        .onChange(of: freshOpenID) { _, _ in admitFreshOpen() }
-        .onChange(of: configurationVersion) { _, _ in
-            smallPresentation.reset()
-            arrivedOpen = true; settled = true
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active {
-                smallPresentation.suspend()
-                if opened != nil { arrivedOpen = true; settled = true }
-            }
-        }
-        .task(id: smallPresentation.current?.id) {
-            guard let id = smallPresentation.current?.id else { return }
-            do { try await Task.sleep(for: .seconds(2)) } catch { return }
-            smallPresentation.dismiss(id: id)
-        }
-        .onChange(of: reveal.state) { _, new in
-            switch new {
-            case .opening:
-                // A clue is already explicitly identified by the sealed
-                // payload. Ordinary loot must await actual classification.
-                tapAt = reveal.casket == .clue ? Date() : nil
-                answeredAt = nil; failedAt = nil; settled = false; arrivedOpen = false
-                smallPresentation.suspend()
-            case .opened:
-                admitFreshOpen()
-            case .failed:
-                failedAt = Date(); tapAt = nil; answeredAt = nil
-            case .sealed: break
-            }
-        }
-    }
-
-    private func admitFreshOpen() {
-        guard opened != nil else { return }
-        guard let freshOpenID, freshOpenID == reveal.dropID,
-              attemptedFreshID != freshOpenID else {
-            if attemptedFreshID == nil { arrivedOpen = true; settled = true }
-            return
-        }
-        // Consume the opportunity before checking activity. An inactive
-        // response must never become a new celebration on foregrounding.
-        attemptedFreshID = freshOpenID
-        guard scenePhase == .active, OpenedDropCelebration.event(for: reveal) != nil else {
-            arrivedOpen = true; settled = true
-            return
-        }
-        if let notice = SmallCelebrationNotice.commonDrop(reveal: reveal, configurationVersion: configurationVersion) {
-            smallPresentation.present(notice, configurationVersion: configurationVersion, isActive: true)
-            arrivedOpen = true; settled = true
-        } else {
-            // Ordinary loot starts its clock at classification. A clue was
-            // explicitly known earlier: keep its already moving/open lid.
-            let now = Date()
-            if reveal.casket != .clue || tapAt == nil { tapAt = now }
-            answeredAt = now; failedAt = nil
-            arrivedOpen = false; settled = false
-        }
+        .modifier(ChestOpeningWatch(opening: opening))
+        .onChange(of: Self.isAtRest(reveal, opening)) { _, atRest in settled = atRest }
     }
 
     private var casketContent: some View {
@@ -222,8 +137,8 @@ struct PhoneSealedRewardView: View {
             TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !running)) { context in
                 let c = clock(now: context.date)
                 stage(c)
-                    .onChange(of: itemsLanded(c)) { _, landed in
-                        if landed { settled = true }
+                    .onChange(of: itemsLanded(c), initial: true) { _, landed in
+                        if landed { opening?.finishShow() }
                     }
             }
 
@@ -312,16 +227,16 @@ struct PhoneSealedRewardView: View {
                           cornerRadius: 3, seed: 9_612, shadow: true)
     }
 
-    private func itemsLanded(_ c: Clock) -> Bool {
-        guard let opened, let age = c.itemsAge else { return false }
+    private func itemsLanded(_ c: ChestOpeningShow.Clock) -> Bool {
+        guard let opened, opening?.show.isPlaying == true, let age = c.itemsAge else { return false }
         return ChestOpeningTimeline.isSettled(itemCount: opened.items.count, itemsAgeMS: age)
     }
 
     private func itemsLandedNow(_ opened: OpenedWorkoutDrop) -> Bool {
-        settled || arrivedOpen || opened.items.isEmpty
+        settled || opened.items.isEmpty
     }
 
-    private func stage(_ c: Clock) -> some View {
+    private func stage(_ c: ChestOpeningShow.Clock) -> some View {
         RewardCasketStageLayout(itemCount: opened?.items.count ?? 0, fitsHeight: fitsHeight) {
         GeometryReader { proxy in
             let width = proxy.size.width
@@ -330,8 +245,8 @@ struct PhoneSealedRewardView: View {
             let chest = CGFloat(layout.chestSize)
             let chestY = CGFloat(layout.itemsHeight)
             let isShut = reveal.isShut
-            let pressDip = CGFloat(ChestOpeningTimeline.press(at: isShut ? 0 : c.tapAge)) * 8
-            let lid = isShut ? 0 : ChestOpeningTimeline.lid(at: c.tapAge)
+            let pressDip = CGFloat(ChestOpeningTimeline.press(at: isShut ? 0 : c.lidAge)) * 8
+            let lid = isShut ? 0 : ChestOpeningTimeline.lid(at: c.lidAge)
             let shake = CGFloat(c.failAge.map(ChestOpeningTimeline.shake(at:)) ?? 0)
             let from = CGPoint(x: width / 2 - chest * 0.02, y: chestY + chest * 0.5)
             ZStack(alignment: .topLeading) {
@@ -341,7 +256,7 @@ struct PhoneSealedRewardView: View {
                             .fill(RadialGradient(colors: [IronroadStyle.levelUp.opacity(0.55), .clear],
                                                  center: .center, startRadius: 0, endRadius: chest * 0.75))
                             .frame(width: chest * 1.5, height: chest * 1.5)
-                            .opacity(lid * (0.65 + 0.35 * glowPulse(c.tapAge)))
+                            .opacity(lid * (0.65 + 0.35 * glowPulse(c.lidAge)))
                         RoadwardenCasketRig(progress: lid)
                             .frame(width: chest, height: chest)
                     }
@@ -411,7 +326,22 @@ struct PhoneSealedRewardView: View {
     }
 }
 
-private struct PhoneRewardToastPreference: PreferenceKey {
+/// Tells an opening that its chest is on the screen, and lets go of what it was
+/// playing when the player looks away or its time is up.
+struct ChestOpeningWatch: ViewModifier {
+    let opening: SealedRewardOpening?
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        content
+            .preference(key: PhoneRewardToastPreference.self, value: opening?.notice)
+            .onAppear { opening?.appeared() }
+            .onChange(of: scenePhase) { _, phase in if phase != .active { opening?.finishShow() } }
+            .task(id: opening?.notice?.id) { await opening?.dismissNoticeInTime() }
+    }
+}
+
+struct PhoneRewardToastPreference: PreferenceKey {
     static let defaultValue: SmallCelebrationNotice? = nil
     static func reduce(value: inout SmallCelebrationNotice?, nextValue: () -> SmallCelebrationNotice?) {
         if let next = nextValue() { value = next }
@@ -422,6 +352,7 @@ private struct PhoneRewardToastPreference: PreferenceKey {
 /// cannot expire above the viewport while its permanent receipt is scrolled.
 struct PhoneRewardToastRail: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.shellLayout) private var layout
     @State private var notice: SmallCelebrationNotice?
 
     func body(content: Content) -> some View {
@@ -433,7 +364,8 @@ struct PhoneRewardToastRail: ViewModifier {
                 if let notice {
                     PhoneSmallCelebrationToast(notice: notice)
                         .padding(.horizontal, 16).padding(.vertical, 8)
-                        .background(IronroadStyle.background)
+                        // As wide as its words on iPad, where a band this wide would be a box round it.
+                        .background(layout.style == .pad ? Color.clear : IronroadStyle.background)
                 }
             }
             .onChange(of: scenePhase) { _, phase in if phase != .active { notice = nil } }
@@ -446,6 +378,8 @@ struct PhoneCommonDropReceipt: View {
     let opened: OpenedWorkoutDrop
     var newItemIDs: Set<String> = []
     var takeAll: (() -> Void)?
+    /// The iPad's result has margins of its own.
+    var margin: CGFloat = 18
 
     var body: some View {
         VStack(spacing: 12) {
@@ -481,10 +415,11 @@ struct PhoneCommonDropReceipt: View {
                                       cornerRadius: 3, seed: 9_612, shadow: true)
                 }
                     .buttonStyle(.plain)
+                    .padHover(cornerRadius: 3)
                     .accessibilityIdentifier("phone.outcome.reward-done")
             }
         }
-        .padding(18)
+        .padding(margin)
         .frame(maxWidth: .infinity)
     }
 }

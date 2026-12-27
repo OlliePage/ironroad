@@ -1,0 +1,50 @@
+<!--{"tab": "settings", "title": "Settings", "dot": true, "badge": "3", "label": "Settings: decay paused"}-->
+<style>
+.s-list{gap:0}
+.s-h{font-size:18px;line-height:24px;color:#8F8468;padding:0 4px;margin-bottom:8px}
+.s-card{padding:0;margin-bottom:14px}
+.s-row{display:flex;align-items:center;gap:13px;min-height:66px;padding:0 14px;border-top:1px solid rgba(139,106,53,.3);position:relative}
+.s-row:first-child{border-top:0}
+.s-row.pick{background:#24291f;border-radius:7px;margin:-1px;padding:0 13.5px;min-height:68px;z-index:2}
+.s-row.pick.join:after{right:-20px;width:20px}
+.s-name{font-size:20px;line-height:24px;color:#F2E6C9}.s-row.pick .s-name{color:#FFE93F}
+.s-det{font-size:15px;line-height:20px;color:#A89E7E}
+.s-foot{padding:0 4px;color:#A89E7E;font-size:16px;line-height:21px}
+.s-sw{width:54px;height:32px;border-radius:16px;background:#0A0906;border:1px solid #7E6951;position:relative;flex:none;display:block}
+.s-sw i{position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#8F8468}
+.s-swon{background:#8B6A35;border-color:#C4AD69}.s-swon i{left:25px;background:#F2E6C9}
+.s-title{font-size:26px;line-height:34px;color:#FFE93F;text-transform:uppercase}
+.s-p{line-height:1.42;margin:0}
+.s-field{height:50px;border:1px solid #8B6A35;border-radius:5px;background:#0A0906;display:flex;align-items:center;padding:0 14px;font-size:20px;color:#A89E7E}
+.s-plain{text-transform:none!important;font-size:20px!important;letter-spacing:0!important}
+.s-kv{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid rgba(139,106,53,.35)}
+.gate{background:url("img/PauseTapestry.png") 112px 0/1264px 1037px no-repeat,#05070F}
+</style>
+<div class="body">
+ <section class="col s-list" style="width:420px;flex:none">
+  <div class="s-h">YOUR PREFERENCES</div>
+  <div class="card s-card">
+   <a class="s-row" href="Settings.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetWeight.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Body weight</span><span class="s-det" style="display:block">Measurements used for your training</span></span></a>
+   <a class="s-row" href="SettingsSleep.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetSleep.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Sleep recovery</span><span class="s-det" style="display:block">Apple Health &amp; Energy</span></span><span class="s-sw s-swon"><i></i></span></a>
+   <a class="s-row" href="SettingsHealth.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetHeart.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Workouts from Health</span><span class="s-det" style="display:block">Apple Health &amp; cardio XP</span></span></a>
+   <a class="s-row" href="SettingsMindfulness.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetSparkles.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Mindfulness from Health</span><span class="s-det" style="display:block">Apple Health &amp; Prayer XP</span></span><span class="s-sw s-swon"><i></i></span></a>
+   <a class="s-row pick join" href="SettingsDecay.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetPause.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Pause decay</span><span class="s-det" style="display:block">27 days left this year</span></span><span class="s-sw s-swon"><i></i></span></a>
+   <a class="s-row" href="SettingsNotices.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetBell.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Notifications</span><span class="s-det" style="display:block">Choose your workout alerts</span></span></a>
+   <div class="s-row"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetSparkles.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Sound</span><span class="s-det" style="display:block">App sounds, including celebrations</span></span><span class="s-sw s-swon"><i></i></span></div>
+  </div>
+  <div class="s-h">CONNECTION &amp; SUPPORT</div>
+  <div class="card s-card">
+   <a class="s-row" href="SettingsConnect.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetLink.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Connection</span><span class="s-det" style="display:block">Connected</span></span></a>
+   <a class="s-row" href="SettingsDiagnostics.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetWave.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Workout diagnostics</span><span class="s-det" style="display:block">Sync status &amp; last update</span></span></a>
+   <a class="s-row" href="WhatsNew.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetNews.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">What's new</span><span class="s-det" style="display:block">7 October 2026</span></span></a>
+   <a class="s-row" href="FirstRun01.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetPlay.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">See the welcome</span><span class="s-det" style="display:block">What the game is about</span></span></a>
+  </div>
+  <div class="s-foot"><div style="font-size:17px">IRONROAD</div><div>0.1.0 (1)</div><div class="xs">Build 0a1b2c3d4e5f</div></div>
+ </section>
+ <section class="work col f1" style="gap:14px;align-self:flex-start;min-height:382px">
+  <span class="s-title">Pause decay</span>
+  <div class="card stack" style="gap:12px;padding:20px 16px"><span class="n" style="font-size:26px">27 days left this year</span><span>Paused since 7 October 2026</span><span class="r">Skill decay paused until 4 November at 08:10.</span></div>
+  <div class="card stack f1" style="gap:16px"><span class="lab">About decay pauses</span>
+   <p class="s-p">Pausing stops every skill's decay clock, for injury, illness or a planned deload. Four weeks a year. Workouts and rewards continue.</p></div>
+ </section>
+</div>

@@ -8,29 +8,29 @@ struct PhoneWorkoutSyncStatusView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("HEVY STATUS")
+            Text(Self.title)
                 .font(IronroadStyle.gameFont(size: 21))
                 .foregroundStyle(IronroadStyle.figure)
 
             if viewModel.isLastKnown {
-                Text("Showing saved source status.")
+                Text(Self.showingSaved)
                     .foregroundStyle(IronroadStyle.cream)
             }
 
             if let snapshot = viewModel.snapshot {
                 sourceFacts(snapshot)
             } else if viewModel.readFailure == nil {
-                Text("Waiting for source status.")
+                Text(Self.nothingYet)
             }
 
             if let message = viewModel.errorMessage {
                 Text(message).foregroundStyle(IronroadStyle.cream)
             }
             if let date = viewModel.lastSuccessfulUpdate {
-                Text("Status last read \(formatted(date))")
+                Text("\(Self.lastRead) \(Self.formatted(date))")
                     .foregroundStyle(IronroadStyle.muted)
             }
-            Text(viewModel.isLoading ? "Reading source status…" : viewModel.snapshot == nil ? "No source status loaded" : "Source status loaded")
+            Text(Self.readState(isLoading: viewModel.isLoading, hasSnapshot: viewModel.snapshot != nil))
             if let message = viewModel.cacheErrorMessage {
                 Text(message).foregroundStyle(IronroadStyle.cream)
             }
@@ -46,41 +46,67 @@ struct PhoneWorkoutSyncStatusView: View {
 
     @ViewBuilder
     private func sourceFacts(_ snapshot: WorkoutSyncPayload) -> some View {
-        if !snapshot.configured {
-            Text("Hevy isn't connected to this server.")
-        } else {
-            if let failure = snapshot.failureCode {
-                Text(failure.message).foregroundStyle(IronroadStyle.cream)
-            } else if !snapshot.scanPending {
-                Text(snapshot.lastCompletedSourceCheckAt == nil
-                     ? "Waiting for the first Hevy check." : "Hevy check complete")
-            }
-            if snapshot.scanPending { Text("Checking for missed workouts.") }
+        ForEach(Self.standing(snapshot), id: \.words) { line in
+            Text(line.words).foregroundStyle(line.isFailure ? IronroadStyle.cream : IronroadStyle.header)
         }
 
         VStack(alignment: .leading, spacing: 4) {
-            if let date = snapshot.lastSourceContactAt {
-                Text("Last source contact: \(formatted(date))")
+            ForEach(Self.contacts(snapshot), id: \.name) { contact in
+                Text("\(contact.name): \(Self.formatted(contact.time))")
             }
-            if let date = snapshot.lastCompletedSourceCheckAt {
-                Text("Last completed check: \(formatted(date))")
-            }
-            if let date = snapshot.lastSuccessfulImportAt {
-                Text("Last workout import: \(formatted(date))")
-            } else if snapshot.configured {
-                Text("No workout import recorded yet.")
-            }
+            if Self.awaitsFirstImport(snapshot) { Text(Self.noImport) }
         }
 
-        if snapshot.queuedCount > 0 || snapshot.processingCount > 0 || snapshot.failedCount > 0 {
-            Text("\(snapshot.queuedCount) queued · \(snapshot.processingCount) processing · \(snapshot.failedCount) waiting to retry")
-            if snapshot.failedCount > 0, snapshot.failureCode == nil {
-                Text("Some workouts couldn't be imported. Ironroad will retry.")
-            }
-        }
+        ForEach(Self.backlog(snapshot), id: \.self) { Text($0) }
     }
 
-    private func formatted(_ date: Date) -> String {
+    static let title = "HEVY STATUS"
+    static let showingSaved = "Showing saved source status."
+    static let nothingYet = "Waiting for source status."
+    static let noImport = "No workout import recorded yet."
+    static let lastRead = "Status last read"
+
+    static func readState(isLoading: Bool, hasSnapshot: Bool) -> String {
+        isLoading ? "Reading source status…" : hasSnapshot ? "Source status loaded" : "No source status loaded"
+    }
+
+    struct Standing { let words: String; var isFailure = false }
+    struct Contact { let name: String; let time: Date }
+
+    static func standing(_ snapshot: WorkoutSyncPayload) -> [Standing] {
+        guard snapshot.configured else { return [Standing(words: "Hevy isn't connected to this server.")] }
+        var lines: [Standing] = []
+        if let failure = snapshot.failureCode {
+            lines.append(Standing(words: failure.message, isFailure: true))
+        } else if !snapshot.scanPending {
+            lines.append(Standing(words: snapshot.lastCompletedSourceCheckAt == nil
+                                  ? "Waiting for the first Hevy check." : "Hevy check complete"))
+        }
+        if snapshot.scanPending { lines.append(Standing(words: "Checking for missed workouts.")) }
+        return lines
+    }
+
+    static func contacts(_ snapshot: WorkoutSyncPayload) -> [Contact] {
+        [("Last source contact", snapshot.lastSourceContactAt),
+         ("Last completed check", snapshot.lastCompletedSourceCheckAt),
+         ("Last workout import", snapshot.lastSuccessfulImportAt)]
+            .compactMap { name, time in time.map { Contact(name: name, time: $0) } }
+    }
+
+    static func awaitsFirstImport(_ snapshot: WorkoutSyncPayload) -> Bool {
+        snapshot.configured && snapshot.lastSuccessfulImportAt == nil
+    }
+
+    static func backlog(_ snapshot: WorkoutSyncPayload) -> [String] {
+        guard snapshot.queuedCount > 0 || snapshot.processingCount > 0 || snapshot.failedCount > 0 else { return [] }
+        var lines = ["\(snapshot.queuedCount) queued · \(snapshot.processingCount) processing · \(snapshot.failedCount) waiting to retry"]
+        if snapshot.failedCount > 0, snapshot.failureCode == nil {
+            lines.append("Some workouts couldn't be imported. Ironroad will retry.")
+        }
+        return lines
+    }
+
+    static func formatted(_ date: Date) -> String {
         date.formatted(date: .abbreviated, time: .shortened)
     }
 }

@@ -26,7 +26,7 @@ struct PhoneNotificationRetryProof: View {
 }
 
 @MainActor
-private final class PhoneNotificationRetryFixture: ObservableObject,
+final class PhoneNotificationRetryFixture: ObservableObject,
     PhoneNotificationCenterClient, PhoneRemoteNotificationApplication, PhoneWorkoutOutcomeAPI
 {
     let settings = ConnectionSettings.preview()

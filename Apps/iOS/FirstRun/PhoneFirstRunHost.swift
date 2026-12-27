@@ -20,6 +20,8 @@ struct PhoneFirstRunHost: ViewModifier {
 
     @ObservedObject var settings: ConnectionSettings
     let services: () -> FirstRunServices
+    /// Set while the welcome hides the game, so a keyboard cannot reach it either.
+    @Binding var hidesGame: Bool
     @State private var showing: Showing?
 
     func body(content: Content) -> some View {
@@ -39,7 +41,11 @@ struct PhoneFirstRunHost: ViewModifier {
                 }
             }
             .animation(.easeOut(duration: 0.25), value: showing)
+            .onChange(of: showing) { _, now in hidesGame = now != nil }
             .task {
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { showing = .tour }
+                #endif
                 if Self.opensOnLaunch(defaults: .standard, isConnected: settings.configuration != nil,
                                       arguments: ProcessInfo.processInfo.arguments) {
                     showing = .firstRun

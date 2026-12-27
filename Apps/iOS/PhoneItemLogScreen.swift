@@ -29,7 +29,7 @@ struct PhoneItemLogSection: View {
 
     private func summary(_ payload: ItemLogPayload) -> some View {
         VStack(spacing: 5) {
-            Text("\(payload.obtainedCount) / \(payload.totalCount) COLLECTED")
+            Text(payload.collectedText)
                 .font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
             ProgressView(value: Double(payload.obtainedCount), total: Double(max(payload.totalCount, 1)))
                 .tint(IronroadStyle.levelUp)
@@ -59,6 +59,10 @@ struct PhoneItemLogSection: View {
         }
         .containerIdentifier("phone.item-log.group.\(group.group.rawValue)")
     }
+}
+
+extension ItemLogPayload {
+    var collectedText: String { "\(obtainedCount) / \(totalCount) COLLECTED" }
 }
 
 /// One catalogue slot's art: its own asset for an item, the skill's icon for
@@ -125,14 +129,16 @@ struct PhoneItemLogCard: View {
 /// A found item, under the name the panel gives it.
 struct PhoneItemLogDetail: View {
     let entry: ItemLogEntryPayload
+    @Environment(\.logLook) private var look
 
     var body: some View {
         VStack(spacing: 12) {
-            PhoneItemLogArt(entry: entry).frame(width: 110, height: 110)
+            PhoneItemLogArt(entry: entry, fit: look.isPad ? .slot : .contained)
+                .frame(width: look.size(110, 140), height: look.size(110, 128))
             Text("Found \(entry.timesFound) time\(entry.timesFound == 1 ? "" : "s")")
-                .ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.muted)
+                .ironroadText(.body, size: look.size(15, 17)).foregroundStyle(IronroadStyle.muted)
         }
-        .padding(20)
+        .padding(look.size(20, 0))
     }
 }
 

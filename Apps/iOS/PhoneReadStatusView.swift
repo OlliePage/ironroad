@@ -6,15 +6,23 @@ struct PhoneReadStatusView: View {
     let errorMessage: String?
     let cacheErrorMessage: String?
 
+    static let nothingYet = "Waiting for your workout progress."
+    static func lastUpdated(_ time: Date) -> String {
+        "Last updated \(time.formatted(date: .abbreviated, time: .shortened))"
+    }
+    static func state(isLoading: Bool, failed: Bool, updated: Date?) -> String {
+        isLoading ? "Updating…" : failed ? "Update unavailable" : updated == nil ? "Waiting for progress" : "Up to date"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let lastSuccessfulUpdate {
-                Text("Last updated \(lastSuccessfulUpdate.formatted(date: .abbreviated, time: .shortened))")
+                Text(Self.lastUpdated(lastSuccessfulUpdate))
                     .accessibilityIdentifier("phone.workout.last-updated")
             } else {
-                Text("Waiting for your workout progress.")
+                Text(Self.nothingYet)
             }
-            Text(isLoading ? "Updating…" : errorMessage != nil ? "Update unavailable" : lastSuccessfulUpdate == nil ? "Waiting for progress" : "Up to date")
+            Text(Self.state(isLoading: isLoading, failed: errorMessage != nil, updated: lastSuccessfulUpdate))
             if let errorMessage { Text(errorMessage).foregroundStyle(IronroadStyle.cream) }
             if let cacheErrorMessage { Text(cacheErrorMessage).foregroundStyle(IronroadStyle.cream) }
         }

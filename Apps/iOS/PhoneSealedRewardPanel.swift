@@ -24,7 +24,8 @@ extension SealedRewardOpening {
             celebrate: feedback.celebrate,
             answered: answered,
             opened: opened,
-            refreshItemLog: { await itemLog?.refresh() }
+            refreshItemLog: { await itemLog?.refresh() },
+            configurationVersion: { settings?.configurationVersion ?? 0 }
         )
     }
 }
@@ -46,9 +47,10 @@ extension View {
     /// out of sight, which SwiftUI does not report as a disappearance.
     func sealedRewardDetail(_ detail: Binding<PhoneSealedRewardDetail?>, identifier: String,
                             isActive: Bool = true, settings: ConnectionSettings,
-                            itemLog: PhoneItemLogStore?) -> some View {
+                            itemLog: PhoneItemLogStore?,
+                            unseen: Binding<[PhoneSealedRewardDetail]>? = nil) -> some View {
         modifier(PhoneSealedRewardPanel(detail: detail, identifier: identifier, isActive: isActive,
-                                        settings: settings, itemLog: itemLog))
+                                        settings: settings, itemLog: itemLog, keptUnseen: unseen))
     }
 }
 
@@ -60,23 +62,37 @@ private struct PhoneSealedRewardPanel: ViewModifier {
     let itemLog: PhoneItemLogStore?
     @Environment(\.celebrationFeedback) private var feedback
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.shellLayout) private var layout
     @State private var isVisible = false
-    /// Chests opened while another was on show, to be shown in turn.
-    @State private var unseen: [PhoneSealedRewardDetail] = []
+    @State private var id = UUID()
+    /// Chests opened while another was on show, to be shown in turn. Kept by
+    /// the caller where its page can be laid out afresh while one is opening.
+    let keptUnseen: Binding<[PhoneSealedRewardDetail]>?
+    @State private var ownUnseen: [PhoneSealedRewardDetail] = []
+    private var unseen: [PhoneSealedRewardDetail] {
+        get { keptUnseen?.wrappedValue ?? ownUnseen }
+        nonmutating set {
+            if let keptUnseen { keptUnseen.wrappedValue = newValue } else { ownUnseen = newValue }
+        }
+    }
 
     func body(content: Content) -> some View {
         content
-            .inFrameDetail(item: $detail, identifier: identifier, title: \.title) { shown in
-                PhoneSealedRewardPage(chest: shown.chest, configurationVersion: settings.configurationVersion,
-                                      open: { open(shown) }, takeAll: { detail = nil })
+            .inFrameDetail(item: $detail, identifier: identifier, title: \.title,
+                           hasOwnBack: layout.style == .pad) { shown in
+                PhoneSealedRewardPage(title: shown.title, chest: shown.chest, isActive: isActive,
+                                      open: { open(shown) }, close: { detail = nil })
             }
-            .onAppear { isVisible = true }
+            .onAppear { isVisible = true; look() }
             .onDisappear {
                 isVisible = false
-                detail?.chest.leave()
+                detail?.chest.hidden(in: id)
             }
-            .onChange(of: isActive) { _, active in if !active { detail?.chest.leave() } }
-            .onChange(of: scenePhase) { _, phase in if phase != .active { detail?.chest.leave() } }
+            .onChange(of: isActive) { _, active in if active { look() } else { detail?.chest.leave() } }
+            .onChange(of: scenePhase) { _, phase in if phase == .active { look() } else { detail?.chest.leave() } }
+            .onChange(of: detail.map { ObjectIdentifier($0.chest) }) { look() }
+            // It may open after the player glanced away and came back.
+            .onChange(of: detail?.chest.isUnseen) { _, isUnseen in if isUnseen == true { look() } }
             .onChange(of: detail == nil) { _, isClosed in
                 if isClosed, !unseen.isEmpty { detail = unseen.removeFirst() }
             }
@@ -86,9 +102,15 @@ private struct PhoneSealedRewardPanel: ViewModifier {
             }
     }
 
+    private func look() {
+        guard isVisible, let chest = detail?.chest else { return }
+        chest.shown(in: id)
+        if isActive, scenePhase == .active { chest.seen() }
+    }
+
     private func open(_ shown: PhoneSealedRewardDetail) {
         shown.chest.open(settings: settings, itemLog: itemLog, feedback: feedback,
-                         isOnScreen: { isVisible && detail?.chest === shown.chest },
+                         isOnScreen: { shown.chest.isOnShow && detail?.chest === shown.chest },
                          request: shown.request,
                          answered: { returnIfOpened(shown) },
                          opened: shown.opened)
@@ -105,10 +127,12 @@ private struct PhoneSealedRewardPanel: ViewModifier {
 
 /// Its own view, so that a change to the chest redraws the chest alone.
 private struct PhoneSealedRewardPage: View {
+    let title: String
     let chest: SealedRewardOpening
-    let configurationVersion: Int
+    let isActive: Bool
     let open: () -> Void
-    let takeAll: () -> Void
+    let close: () -> Void
+    @Environment(\.shellLayout) private var layout
 
     /// Everyday items are listed without a chest.
     private var showsChest: Bool {
@@ -116,17 +140,27 @@ private struct PhoneSealedRewardPage: View {
         return OpenedDropCelebration.size(for: opened, casket: chest.reveal.casket) != .small
     }
 
+    var body: some View {
+        if layout.style == .pad {
+            PadDrop(reveal: chest.reveal, canOpen: true, open: open, newItemIDs: chest.newItemIDs,
+                    opening: chest, takeAll: close, title: title, back: close, takesKeys: isActive)
+                .id(ObjectIdentifier(chest))
+                .modifier(PadRewardToast())
+        } else {
+            phone
+        }
+    }
+
     /// The chest shrinks until the button beneath it is on show. Where even the
     /// smallest is too tall, on the smallest phones or above a great many items,
     /// the page scrolls and starts at the button.
-    var body: some View {
+    private var phone: some View {
         GeometryReader { proxy in
             ScrollView {
                 OfferedHeight(height: showsChest ? proxy.size.height : nil) {
                     PhoneSealedRewardView(reveal: chest.reveal, canOpen: true, open: open,
-                                          newItemIDs: chest.newItemIDs, takeAll: takeAll,
-                                          freshOpenID: chest.freshOpenID,
-                                          configurationVersion: configurationVersion, fitsHeight: true)
+                                          newItemIDs: chest.newItemIDs, takeAll: close,
+                                          opening: chest, fitsHeight: true)
                         .id(ObjectIdentifier(chest))
                         .frame(maxWidth: 620)
                         .frame(maxWidth: .infinity)
@@ -146,7 +180,7 @@ private struct PhoneSealedRewardPage: View {
 
 /// Offers its one view a height, which a ScrollView never does, and takes
 /// whatever height the view then needs.
-private struct OfferedHeight: Layout {
+struct OfferedHeight: Layout {
     let height: CGFloat?
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

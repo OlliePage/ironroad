@@ -58,6 +58,22 @@ struct PhoneDiaryRewardChestLayoutTests {
         }
     }
 
+    /// An iPad lets the chest grow to one and a half times, in a 560 pt column.
+    @Test(arguments: ["summit_hood", "knurled_tabard"])
+    func onAnIPadEverythingGrowsTogether(_ cosmetic: String) {
+        let full = Layout(width: 560, height: Layout.fullHeight * 1.5, count: 2, largest: 1.5)
+        #expect(abs(full.chest.width - Layout.fullChest * 1.5) < 0.01)
+        #expect(abs(full.rewardWidth - 210) < 0.01)
+        for height in [300, Layout.fullHeight, 480, Layout.fullHeight * 1.5, 900] as [CGFloat] {
+            let layout = Layout(width: 560, height: height, count: 2, largest: 1.5)
+            let lamp = layout.restingFrame("lamp_radiant", index: 0)
+            let second = layout.restingFrame(cosmetic, index: 1)
+            #expect(lamp.minX >= 0 && second.maxX <= 560 && min(lamp.minY, second.minY) >= 0, "\(height): \(lamp) \(second)")
+            #expect(second.minX - lamp.maxX >= 14)
+            #expect(layout.hoodPixel == layout.hoodPixel.rounded())
+        }
+    }
+
     /// The fractions the layout uses are the approved pictures' own.
     @Test(arguments: RandomEventLampGrade.allCases)
     func theDrawnLampMatchesItsPicture(_ grade: RandomEventLampGrade) throws {

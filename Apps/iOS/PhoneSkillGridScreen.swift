@@ -30,7 +30,7 @@ struct PhoneSkillGridScreen: View {
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
                         ForEach(viewModel.snapshots) { snapshot in
-                            NavigationLink {
+                            SkillsLink(route: .skill(snapshot.skill)) {
                                 PhoneSkillDetailScreen(
                                     snapshot: snapshot, skillGridViewModel: viewModel,
                                     settings: settings, xpFinalizationRevision: xpFinalizationRevision,
@@ -42,7 +42,6 @@ struct PhoneSkillGridScreen: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("phone.skills.\(snapshot.skill.rawValue)")
-                            .phoneLinkIndicatorHidden()
                             .overlay(alignment: .topLeading) {
                                 // Outside the link so it stays its own element for UI tests.
                                 if snapshot.decayWarning != nil {
@@ -154,13 +153,16 @@ struct PhoneSkillTile: View {
             }
         }
         .overlay(alignment: .topLeading) {
-            if snapshot.decayWarning != nil {
-                Image(systemName: "arrow.down")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(IronroadStyle.decayText)
-                    .padding(4)
-            }
+            if snapshot.decayWarning != nil { PhoneSkillDecayArrow().padding(4) }
         }
+    }
+}
+
+struct PhoneSkillDecayArrow: View {
+    var body: some View {
+        Image(systemName: "arrow.down")
+            .font(.system(size: 11, weight: .bold))
+            .foregroundStyle(IronroadStyle.decayText)
     }
 }
 

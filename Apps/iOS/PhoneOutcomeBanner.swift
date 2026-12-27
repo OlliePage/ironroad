@@ -19,6 +19,8 @@ struct PhoneOutcomeRenderTaskIdentity: Equatable {
 struct PhoneOutcomeBanner: View {
     @StateObject private var levelUps: PhoneLevelUpSequence
     @Environment(\.celebrationFeedback) private var feedback
+    @Environment(\.shellLayout) private var layout
+    private var isPad: Bool { layout.style == .pad }
     /// Level-ups already felt by this banner, keyed by outcome as well as
     /// skill: the view is reused as queued outcomes swap in, so a second
     /// workout raising the same skill must still buzz.
@@ -56,24 +58,24 @@ struct PhoneOutcomeBanner: View {
                 Button(action: open) {
                     HStack(spacing: 12) {
                         icon
-                            .frame(width: 48, height: 48)
-                            .padding(5)
+                            .frame(width: isPad ? 44 : 48, height: isPad ? 44 : 48)
+                            .padding(isPad ? 7 : 5)
                             .background(IronroadStyle.inset)
                             .clipShape(Circle())
                             .overlay(Circle().stroke(borderColour, lineWidth: 1.5))
 
                         VStack(alignment: .leading, spacing: 3) {
                             Text(title)
-                                .font(IronroadStyle.gameFont(size: 21))
+                                .font(IronroadStyle.gameFont(size: isPad ? 22 : 21))
                                 .foregroundStyle(titleColour)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.68)
-                            Text(bodyText)
+                            ShellWords(bodyText, size: PadPanes.Size.small)
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundStyle(IronroadStyle.cream)
                                 .multilineTextAlignment(.leading)
                                 .lineLimit(2)
-                            Text(actionTitle.uppercased())
+                            ShellWords(actionTitle.uppercased(), size: PadPanes.Size.caption)
                                 .font(.system(size: 10, weight: .bold))
                                 .tracking(0.9)
                                 .foregroundStyle(IronroadStyle.header)
@@ -98,6 +100,7 @@ struct PhoneOutcomeBanner: View {
             }
         }
         .buttonStyle(.plain)
+        .padHover(cornerRadius: levelUpPage == nil ? 8 : 0)
         .overlay(alignment: .topTrailing) {
             Button {
                 if let page = levelUpPage {
@@ -109,8 +112,11 @@ struct PhoneOutcomeBanner: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 10, weight: .black))
                     .foregroundStyle(levelUpSubject == nil ? IronroadStyle.muted : LevelUpNotice.ink)
-                    .frame(width: 30, height: 30).contentShape(Rectangle())
+                    .frame(width: 30, height: 30)
+                    .frame(width: isPad ? 44 : 30, height: isPad ? 44 : 30, alignment: .topTrailing)
+                    .contentShape(Rectangle())
             }
+            .padHover()
             .accessibilityIdentifier("phone.outcome.banner.dismiss")
         }
         .containerIdentifier("phone.outcome.banner")

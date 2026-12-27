@@ -17,10 +17,33 @@ struct PhoneLampRitualResult: View {
     let freshBar: LampRitualBar?
     let left: Int?
     let offersRubAnother: Bool
+    let session: LampRitualSession
+    var pad: LampRitualPadLayout?
     let rubAnother: () -> Void
     let back: () -> Void
-    @State private var settledAfterReveal = false
-    @State private var fadedIn = false
+    @State private var settledAfterReveal: Bool
+    @State private var fadedIn: Bool
+
+    init(outcome: LampRitualOutcome, grade: LampGrade, revealBar: LampRitualBar?, safeTop: CGFloat, safeBottom: CGFloat,
+         railClearance: CGFloat, freshBar: LampRitualBar?, left: Int?, offersRubAnother: Bool, session: LampRitualSession,
+         pad: LampRitualPadLayout? = nil, rubAnother: @escaping () -> Void, back: @escaping () -> Void) {
+        self.outcome = outcome
+        self.grade = grade
+        self.revealBar = revealBar
+        self.safeTop = safeTop
+        self.safeBottom = safeBottom
+        self.railClearance = railClearance
+        self.freshBar = freshBar
+        self.left = left
+        self.offersRubAnother = offersRubAnother
+        self.session = session
+        self.pad = pad
+        self.rubAnother = rubAnother
+        self.back = back
+        // Drawn afresh by a change of layout, a settled result does not settle twice.
+        _settledAfterReveal = State(initialValue: session.clock.hasSettled)
+        _fadedIn = State(initialValue: session.clock.hasSettled)
+    }
 
     private var celebrates: Bool { outcome.crossedLevel && !outcome.duplicate }
     private var fromReveal: Bool { !outcome.duplicate }
@@ -28,30 +51,37 @@ struct PhoneLampRitualResult: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let sx = proxy.size.width / 402, sy = proxy.size.height / 874
+            let place = pad.map(LampRitualPlacement.pad) ?? .phone(size: proxy.size, safeTop: safeTop)
             let reveal = LampRitualStage.reveal, result = LampRitualStage.result
+            let lamp = settled ? place.settledLamp ?? place.at(reveal.lamp.centre) : place.at(reveal.lamp.centre)
             // Fixed-size card, scaled centre: the row's bottom edge on this screen.
-            let rowBottom = CGFloat(result.card.centre.y) * sy + CGFloat(result.card.height) / 2
+            let rowBottom = place.settledCard.y + CGFloat(result.card.height) / 2
             ZStack {
-                PhoneLampRitualPalette.resultShade.opacity(settled ? 1 : 0).ignoresSafeArea()
+                if pad == nil { PhoneLampRitualPalette.resultShade.opacity(settled ? 1 : 0).ignoresSafeArea() }
                 if fromReveal {
-                    PhoneLampRitualRewardLight(size: proxy.size, safeTop: safeTop)
+                    PhoneLampRitualRewardLight(size: proxy.size, place: place)
                         .opacity(settled ? 0 : 1)
                         .animation(.easeOut(duration: LampRitualStage.lightFade), value: settled)
                 }
                 ZStack {
-                    PhoneLampRitualGlow(color: PhoneLampRitualPalette.resultGlow, radius: 215, strength: 0.49).offset(y: 30)
-                    PhoneLampRitualGlow(color: PhoneLampRitualPalette.resultCoreGlow, radius: 98, strength: 0.33).offset(y: 6)
+                    PhoneLampRitualGlow(color: PhoneLampRitualPalette.resultGlow, radius: 215 * place.lampSize, strength: 0.49)
+                        .offset(y: 30 * place.lampSize)
+                    PhoneLampRitualGlow(color: PhoneLampRitualPalette.resultCoreGlow, radius: 98 * place.lampSize, strength: 0.33)
+                        .offset(y: 6 * place.lampSize)
                 }
                 .opacity(settled ? 1 : 0)
-                .position(CGPoint(reveal.lamp.centre, sx: sx, sy: sy))
-                PhoneLampRitualLamp(grade: grade).position(CGPoint(reveal.lamp.centre, sx: sx, sy: sy))
-                PhoneLampRitualXPFigure(text: LampRitualCopy.gain(outcome.xp), settled: settled, numericValue: Double(outcome.xp))
-                    .position(CGPoint(settled ? result.xp.centre : reveal.xp.centre, sx: sx, sy: sy))
+                .position(lamp)
+                PhoneLampRitualLamp(grade: grade, scale: place.lampSize)
+                    .scaleEffect(settled ? place.settledLampSize : 1)
+                    .position(lamp)
+                PhoneLampRitualXPFigure(text: LampRitualCopy.gain(outcome.xp), settled: settled, numericValue: Double(outcome.xp),
+                                        scale: settled ? place.settledXPSize : place.size)
+                    .position(settled ? place.settledXP : place.xp)
                 PhoneLampRitualSkillCard(skill: outcome.skill, levelBefore: outcome.levelBefore, bar: revealBar, settled: settled)
-                    .position(CGPoint(settled ? result.card.centre : reveal.card.centre, sx: sx, sy: sy))
+                    .scaleEffect(settled ? place.settledCardSize : place.size)
+                    .position(settled ? place.settledCard : place.at(reveal.card.centre))
                     .accessibilityIdentifier("phone.lamp.ritual.result.skill-card")
-                words(top: rowBottom + 8)
+                resultWords(top: rowBottom + 8)
                     .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
                     .opacity(settled ? 1 : 0)
                     .offset(y: settled ? 0 : 8)
@@ -61,13 +91,23 @@ struct PhoneLampRitualResult: View {
             .frame(width: proxy.size.width, height: proxy.size.height)
             .animation(.easeInOut(duration: LampRitualStage.settle), value: settled)
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(edges: pad == nil ? .all : [])
         .opacity(fromReveal || fadedIn ? 1 : 0)
         .animation(.easeOut(duration: 0.3), value: fadedIn)
         .identifiedBackdrop("phone.lamp.ritual.result")
         .onAppear {
             fadedIn = true
             settledAfterReveal = true
+            session.clock.settle()
+        }
+    }
+
+    @ViewBuilder private func resultWords(top: CGFloat) -> some View {
+        if let pad {
+            PadLampResultWords(layout: pad, outcome: outcome, celebrates: celebrates, freshBar: freshBar,
+                               left: offersRubAnother ? left : nil, rubAnother: rubAnother, back: back)
+        } else {
+            words(top: top)
         }
     }
 

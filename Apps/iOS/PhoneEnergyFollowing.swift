@@ -35,9 +35,8 @@ extension RecoveryEnergyStore {
         sleepSpeaksForItself ? sleepState.detail : "Your latest Energy reading counts real sleep. Each night counts once."
     }
     var sleepSwitchDetail: String {
-        if sleepSwitchIsOn { return "Apple Health & Energy" }
-        return sleepCountsElsewhere ? "Your latest Energy reading counts real sleep."
-            : "When off, Iron Road counts a standard 8-hour night each morning."
+        !sleepSwitchIsOn && sleepCountsElsewhere ? "Your latest Energy reading counts real sleep."
+            : SettingsCopy.sleepDetail(isOn: sleepSwitchIsOn)
     }
 }
 

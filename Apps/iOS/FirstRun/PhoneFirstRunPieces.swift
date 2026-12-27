@@ -50,6 +50,17 @@ struct FirstRunPage<Content: View>: View {
     }
 }
 
+/// A screen in the iPhone's column, or as an iPad's window has room for it.
+struct FirstRunEither<Column: View, Pad: View>: View {
+    @ViewBuilder let column: () -> Column
+    @ViewBuilder let pad: (FirstRunArrangement) -> Pad
+    @Environment(\.firstRunArrangement) private var arrangement
+
+    var body: some View {
+        if arrangement.kind == .column { column() } else { pad(arrangement) }
+    }
+}
+
 struct FirstRunHeading: View {
     let text: String
     var size: CGFloat = 46
@@ -113,6 +124,7 @@ struct FirstRunButtonStyle: ButtonStyle {
                     .background(FirstRunPalette.outline, in: RoundedRectangle(cornerRadius: 5))
             }
             .contentShape(Rectangle())
+            .padHover(cornerRadius: 5)
     }
 }
 
@@ -120,6 +132,7 @@ struct FirstRunButtonStyle: ButtonStyle {
 struct FirstRunPrimaryButton: View {
     let label: String
     let action: () -> Void
+    @Environment(\.firstRunArrangement) private var arrangement
 
     init(_ label: String, action: @escaping () -> Void) {
         self.label = label
@@ -128,7 +141,15 @@ struct FirstRunPrimaryButton: View {
 
     var body: some View {
         Button(action: action) { Text(label) }
-            .buttonStyle(FirstRunButtonStyle())
+            .firstRunPrimary(arrangement)
+    }
+}
+
+extension View {
+    /// The look, the name and, on an iPad, the Return key of a screen's main button.
+    func firstRunPrimary(_ arrangement: FirstRunArrangement) -> some View {
+        buttonStyle(FirstRunButtonStyle(size: arrangement.either(29, pad: 36), height: arrangement.either(56, pad: 68)))
+            .keyboardShortcut(arrangement.style == .pad ? .defaultAction : nil)
             .accessibilityIdentifier("phone.firstRun.primary")
     }
 }
@@ -139,15 +160,17 @@ struct FirstRunQuietButton: View {
     let identifier: String
     var underlined = true
     let action: () -> Void
+    @Environment(\.firstRunArrangement) private var arrangement
 
     var body: some View {
         Button(action: action) {
             Text(label)
-                .font(IronroadStyle.gameFont(size: 24))
+                .font(IronroadStyle.gameFont(size: arrangement.either(24, pad: 29)))
                 .underline(underlined)
                 .foregroundStyle(FirstRunPalette.line)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(Rectangle())
+                .padHover(cornerRadius: 5)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("phone.firstRun.\(identifier)")
@@ -191,12 +214,13 @@ struct FirstRunGate: View {
     let dim: Double
     /// How far up the dark under the words reaches, as a share of the height.
     let shade: Double
+    var alignment = Alignment.center
 
     var body: some View {
         GeometryReader { proxy in
             Image("WorldClosedGate")
                 .resizable().interpolation(.none).scaledToFill()
-                .frame(width: proxy.size.width, height: proxy.size.height)
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: alignment)
                 .clipped()
                 .overlay(Color(hex: 0x0C0A06).opacity(dim))
                 .overlay(alignment: .bottom) {
@@ -218,15 +242,18 @@ struct FirstRunGate: View {
 struct FirstRunLevelUp: View {
     let skill: Skill
     let level: Int
+    var icon: CGFloat = 46
+    var title: CGFloat = 25
+    var line: CGFloat = 22
 
     var body: some View {
         HStack(spacing: 14) {
-            SkillIcon(skill: skill).frame(width: 46, height: 46)
+            SkillIcon(skill: skill).frame(width: icon, height: icon)
             VStack(alignment: .leading, spacing: 4) {
                 Text(FirstRunCopy.congratulations)
-                    .font(IronroadStyle.gameFont(size: 25)).foregroundStyle(FirstRunPalette.title)
+                    .font(IronroadStyle.gameFont(size: title)).foregroundStyle(FirstRunPalette.title)
                 Text(FirstRunCopy.levelNow(skill.displayName, level))
-                    .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(FirstRunPalette.ink)
+                    .font(IronroadStyle.gameFont(size: line)).foregroundStyle(FirstRunPalette.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -238,32 +265,45 @@ struct FirstRunLevelUp: View {
 
 /// A skill and the levels it went up by.
 struct FirstRunSkillTile: View {
+    /// Its sizes: the iPhone's own, or an iPad's, which fill the room they get.
+    struct Measures {
+        var icon: CGFloat, name: CGFloat, from: CGFloat, to: CGFloat
+        var iconInset = CGSize(width: 6, height: 12)
+        var nameInset = CGSize(width: 7, height: 6)
+        var levelInset = CGSize(width: 8, height: 14)
+        var bar: CGFloat = 3, barInset: CGFloat = 5
+        var height: CGFloat?
+    }
+
     let gain: FirstRunSession.SkillGain
+    var measures: Measures?
     @Environment(\.firstRunIsShort) private var isShort
 
     var body: some View {
+        let measures = self.measures
+            ?? Measures(icon: isShort ? 40 : 48, name: 19, from: 18, to: 27, height: isShort ? 76 : 92)
         ZStack {
-            SkillIcon(skill: gain.skill).frame(width: isShort ? 40 : 48, height: isShort ? 40 : 48)
+            SkillIcon(skill: gain.skill).frame(width: measures.icon, height: measures.icon)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .padding(.leading, 6).padding(.bottom, 12)
+                .padding(.leading, measures.iconInset.width).padding(.bottom, measures.iconInset.height)
             Text(gain.skill.displayName)
-                .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
+                .font(IronroadStyle.gameFont(size: measures.name)).foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .padding(.trailing, 7).padding(.top, 6)
+                .padding(.trailing, measures.nameInset.width).padding(.top, measures.nameInset.height)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(gain.from) to")
-                    .font(IronroadStyle.gameFont(size: 18)).foregroundStyle(FirstRunPalette.line)
+                    .font(IronroadStyle.gameFont(size: measures.from)).foregroundStyle(FirstRunPalette.line)
                 Text("\(gain.to)")
-                    .font(IronroadStyle.gameFont(size: 27)).foregroundStyle(IronroadStyle.figure)
+                    .font(IronroadStyle.gameFont(size: measures.to)).foregroundStyle(IronroadStyle.figure)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-            .padding(.trailing, 8).padding(.bottom, 14)
-            FirstRunBar(progress: gain.progress, height: 3)
+            .padding(.trailing, measures.levelInset.width).padding(.bottom, measures.levelInset.height)
+            FirstRunBar(progress: gain.progress, height: measures.bar)
                 .frame(maxHeight: .infinity, alignment: .bottom)
-                .padding(5)
+                .padding(measures.barInset)
         }
-        .frame(height: isShort ? 76 : 92)
+        .frame(height: measures.height)
         .background(IronroadStyle.skillStone)
         .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(IronroadStyle.skillBevel, lineWidth: 2) }
         .clipShape(RoundedRectangle(cornerRadius: 5))

@@ -9,58 +9,69 @@ struct PhoneLampRitualScreen: View {
     @ObservedObject var book: PhoneLampSpendBook
     let bagReadStartedAt: Date?
     let onSpent: @MainActor () async -> Void
+    @Bindable var session: LampRitualSession
+    /// Leaves the ritual where it is drawn inside a page. Without one it is a cover, and dismisses itself.
+    var close: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
-    @State private var smallCelebration = SmallCelebrationPresentation()
-    @State private var phase: LampRitualPhase = .choosing
-    @State private var quantity = 1
-    @State private var showsMore = false
-    @State private var levelsNeededSince = Date()
-    @State private var spendSettledAt = Date()
-    @State private var holdProgress = 0.0
-    @State private var revealBar: LampRitualBar?
+    @State var smallCelebration = SmallCelebrationPresentation()
+    @State var holdProgress = 0.0
 
-    private var totals: [Skill: Double] {
+    var phase: LampRitualPhase {
+        get { session.phase }
+        nonmutating set { session.phase = newValue }
+    }
+    var quantity: Int {
+        get { session.quantity }
+        nonmutating set { session.quantity = newValue }
+    }
+    var showsMore: Bool {
+        get { session.showsMore }
+        nonmutating set { session.showsMore = newValue }
+    }
+    var levelsNeededSince: Date {
+        get { session.levelsNeededSince }
+        nonmutating set { session.levelsNeededSince = newValue }
+    }
+    var spendSettledAt: Date {
+        get { session.spendSettledAt }
+        nonmutating set { session.spendSettledAt = newValue }
+    }
+    var revealBar: LampRitualBar? {
+        get { session.revealBar }
+        nonmutating set { session.revealBar = newValue }
+    }
+
+    func leave() {
+        if let close { close() } else { dismiss() }
+    }
+
+    var totals: [Skill: Double] {
         Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
     }
-    private var levelsAreLive: Bool {
-        LampSpendPresentation.levelsAreLive(lastReadStartedAt: skills.lastSuccessfulReadStartedAt, neededSince: levelsNeededSince)
+    var levelsAreLive: Bool {
+        #if DEBUG
+        if session.reviewLevels != nil { return false }
+        #endif
+        return LampSpendPresentation.levelsAreLive(lastReadStartedAt: skills.lastSuccessfulReadStartedAt, neededSince: levelsNeededSince)
     }
     private var stockFresh: Bool { (bagReadStartedAt ?? .distantPast) >= spendSettledAt }
-    private var options: [LampSpendPresentation.SkillOption] {
+    var options: [LampSpendPresentation.SkillOption] {
         guard levelsAreLive else { return [] }
         return LampSpendPresentation.options(grade: grade, quantity: quantity, totalXPBySkill: totals)
     }
-    private func bar(_ option: LampSpendPresentation.SkillOption) -> LampRitualBar {
+    func bar(_ option: LampSpendPresentation.SkillOption) -> LampRitualBar {
         LampRitualBar.preview(totalXP: totals[option.skill] ?? 0, outcome: option.preview)
     }
-    private var selectedSkill: Skill? {
+    var selectedSkill: Skill? {
         if case .selected(let skill) = phase { return skill }
         return nil
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                PhoneLampRitualStoneBackdrop(safeTop: proxy.safeAreaInsets.top)
-                content(railClearance: railClearance(proxy), safeTop: proxy.safeAreaInsets.top, safeBottom: proxy.safeAreaInsets.bottom)
-            }
-            .overlay(alignment: .top) {
-                // Absent during the reveal; it fades back in with the result's words rather than popping.
-                ZStack {
-                    if phase.revealOutcome == nil {
-                        header.transition(.asymmetric(insertion: .opacity, removal: .identity))
-                    }
-                }
-                .animation(.easeOut(duration: 0.4).delay(LampRitualStage.textDelay + 0.25), value: phase.revealOutcome == nil)
-            }
-            .overlay(alignment: .top) {
-                if let notice = smallCelebration.current {
-                    PhoneSmallCelebrationToast(notice: notice)
-                        .padding(.horizontal, 25).padding(.top, 52)
-                        .transition(.opacity)
-                }
-            }
+        // Drawn inside a page, it has an iPad's room. The rub itself is the same either way.
+        Group {
+            if close == nil { phoneRitual } else { padRitual }
         }
         .foregroundStyle(IronroadStyle.cream)
         .identifiedBackdrop("phone.lamp.ritual")
@@ -68,6 +79,7 @@ struct PhoneLampRitualScreen: View {
         .overlay(alignment: .bottom) {
             if LampHoldGate.reviewFreezes > 0 { Text("Froze").accessibilityIdentifier("lamp.review.froze") }
         }
+        .task(id: levelsAreLive) { await PadLampReview.act(on: self) }
         #endif
         .onChange(of: held) { _, value in
             quantity = min(quantity, max(1, value))
@@ -91,11 +103,42 @@ struct PhoneLampRitualScreen: View {
         }
         .onChange(of: quantity) { _, _ in holdProgress = 0 }
         .task {
-            book.reload()
-            phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
-                                                isStorageBlocked: book.isStorageBlocked)
-            levelsNeededSince = Date()
+            // Drawn afresh by a change of layout, it carries on, but the read
+            // that went with the old screen may have been cut short.
+            if session.hasBegun, levelsAreLive { return }
+            if !session.hasBegun {
+                session.hasBegun = true
+                book.reload()
+                phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
+                                                    isStorageBlocked: book.isStorageBlocked)
+                levelsNeededSince = Date()
+            }
             await skills.refresh()
+        }
+    }
+
+    private var phoneRitual: some View {
+        GeometryReader { proxy in
+            ZStack {
+                PhoneLampRitualStoneBackdrop(safeTop: proxy.safeAreaInsets.top)
+                content(railClearance: railClearance(proxy), safeTop: proxy.safeAreaInsets.top, safeBottom: proxy.safeAreaInsets.bottom)
+            }
+            .overlay(alignment: .top) {
+                // Absent during the reveal; it fades back in with the result's words rather than popping.
+                ZStack {
+                    if phase.revealOutcome == nil {
+                        header.transition(.asymmetric(insertion: .opacity, removal: .identity))
+                    }
+                }
+                .animation(.easeOut(duration: 0.4).delay(LampRitualStage.textDelay + 0.25), value: phase.revealOutcome == nil)
+            }
+            .overlay(alignment: .top) {
+                if let notice = smallCelebration.current {
+                    PhoneSmallCelebrationToast(notice: notice)
+                        .padding(.horizontal, 25).padding(.top, 52)
+                        .transition(.opacity)
+                }
+            }
         }
     }
 
@@ -115,68 +158,84 @@ struct PhoneLampRitualScreen: View {
         // completes and carries on with the server's figures when they arrive.
         case .applying, .revealing:
             if let outcome = phase.revealOutcome {
-                PhoneLampRitualReveal(outcome: outcome, grade: grade, bar: revealBar, safeTop: safeTop,
-                                      isAwaitingServer: phase.isAwaitingServer) {
-                    phase = LampRitualFlow.reduce(phase, .revealFinished)
-                }
+                reveal(outcome, safeTop: safeTop)
             }
         case .result(let outcome):
-            PhoneLampRitualResult(
-                outcome: outcome,
-                grade: grade,
-                revealBar: revealBar,
-                safeTop: safeTop,
-                safeBottom: safeBottom,
-                railClearance: railClearance,
-                freshBar: levelsAreLive ? totals[outcome.skill].map { LampRitualBar.preview(totalXP: $0, outcome: nil) } : nil,
-                left: held > 0 ? held : nil,
-                offersRubAnother: LampRitualFlow.offersRubAnother(left: held, stockFresh: stockFresh, levelsLive: levelsAreLive),
-                rubAnother: {
-                    quantity = 1
-                    showsMore = false
-                    phase = LampRitualFlow.reduce(phase, .rubAnother)
-                    if options.first(where: { $0.skill == outcome.skill })?.isAvailable == true {
-                        phase = LampRitualFlow.reduce(phase, .select(outcome.skill))
-                    }
-                },
-                back: { dismiss() })
+            result(outcome, safeTop: safeTop, safeBottom: safeBottom, railClearance: railClearance)
         case .failed(let failure):
             PhoneLampRitualFailureView(
                 failure: failure, grade: grade, isWorking: book.isSpending, railClearance: railClearance,
-                checkResult: {
-                    Task {
-                        guard await book.retry() else {
-                            phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
-                                                                isStorageBlocked: book.isStorageBlocked)
-                            return
-                        }
-                        if let outcome = book.lastOutcome {
-                            // No preview exists for a checked earlier rub, so if it reveals (a reply
-                            // that is not a duplicate) its card has no bar. Duplicates go straight
-                            // to the result.
-                            revealBar = nil
-                            phase = LampRitualFlow.reduce(phase, .confirmed(outcome))
-                        } else if let next = book.lastFailure {
-                            phase = LampRitualFlow.reduce(phase, .failed(next))
-                        }
-                        await markSettledAndRefresh()
-                    }
-                },
-                reloadRecovery: {
-                    book.reload()
-                    phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
-                                                        isStorageBlocked: book.isStorageBlocked)
-                },
-                tryAgain: { phase = LampRitualFlow.reduce(phase, .dismissFailure) })
+                checkResult: checkResult, reloadRecovery: reloadRecovery, tryAgain: tryAgain)
         }
     }
+
+    func reveal(_ outcome: LampRitualOutcome, safeTop: CGFloat = 0, pad: LampRitualPadLayout? = nil) -> some View {
+        PhoneLampRitualReveal(outcome: outcome, grade: grade, bar: revealBar, safeTop: safeTop,
+                              isAwaitingServer: phase.isAwaitingServer, session: session, pad: pad) {
+            phase = LampRitualFlow.reduce(phase, .revealFinished)
+        }
+    }
+
+    func result(_ outcome: LampRitualOutcome, safeTop: CGFloat = 0, safeBottom: CGFloat = 0, railClearance: CGFloat = 0,
+                pad: LampRitualPadLayout? = nil) -> some View {
+        PhoneLampRitualResult(
+            outcome: outcome,
+            grade: grade,
+            revealBar: revealBar,
+            safeTop: safeTop,
+            safeBottom: safeBottom,
+            railClearance: railClearance,
+            freshBar: levelsAreLive ? totals[outcome.skill].map { LampRitualBar.preview(totalXP: $0, outcome: nil) } : nil,
+            left: held > 0 ? held : nil,
+            offersRubAnother: LampRitualFlow.offersRubAnother(left: held, stockFresh: stockFresh, levelsLive: levelsAreLive),
+            session: session,
+            pad: pad,
+            rubAnother: {
+                quantity = 1
+                showsMore = false
+                phase = LampRitualFlow.reduce(phase, .rubAnother)
+                if options.first(where: { $0.skill == outcome.skill })?.isAvailable == true {
+                    phase = LampRitualFlow.reduce(phase, .select(outcome.skill))
+                }
+            },
+            back: { leave() })
+    }
+
+    func checkResult() {
+        Task {
+            session.clock = LampRitualClock()
+            guard await book.retry() else {
+                phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
+                                                    isStorageBlocked: book.isStorageBlocked)
+                return
+            }
+            if let outcome = book.lastOutcome {
+                // No preview exists for a checked earlier rub, so if it reveals (a reply
+                // that is not a duplicate) its card has no bar. Duplicates go straight
+                // to the result.
+                revealBar = nil
+                phase = LampRitualFlow.reduce(phase, .confirmed(outcome))
+            } else if let next = book.lastFailure {
+                phase = LampRitualFlow.reduce(phase, .failed(next))
+            }
+            await markSettledAndRefresh()
+        }
+    }
+
+    func reloadRecovery() {
+        book.reload()
+        phase = LampRitualFlow.initialPhase(hasPendingRequest: book.pendingRequest != nil,
+                                            isStorageBlocked: book.isStorageBlocked)
+    }
+
+    func tryAgain() { phase = LampRitualFlow.reduce(phase, .dismissFailure) }
 
     // Title top left and Done top right, centred on one line as in the render.
     private var header: some View {
         HStack(alignment: .center) {
             Text(LampSpendPresentation.lampName(grade)).font(IronroadStyle.gameFont(size: 21))
             Spacer()
-            Button { dismiss() } label: {
+            Button { leave() } label: {
                 Text("Done").font(IronroadStyle.gameFont(size: 18)).frame(width: 67, height: 34)
                     .background(Capsule().fill(PhoneLampRitualPalette.doneFill))
                     .overlay(Capsule().stroke(PhoneLampRitualPalette.doneBorder, lineWidth: 0.7))
@@ -232,7 +291,7 @@ struct PhoneLampRitualScreen: View {
             }
             if LampRitualQuantity.offersMore(held: held), let range = LampSpendPresentation.quantityRange(held: held) {
                 if showsMore {
-                    Stepper(value: $quantity, in: 4...range.upperBound) {
+                    Stepper(value: $session.quantity, in: 4...range.upperBound) {
                         Text("×\(quantity)").font(IronroadStyle.gameFont(size: 21)).monospacedDigit()
                     }
                     .frame(maxWidth: 170)
@@ -329,7 +388,7 @@ struct PhoneLampRitualScreen: View {
         }
     }
 
-    private func submit(_ option: LampSpendPresentation.SkillOption) {
+    func submit(_ option: LampSpendPresentation.SkillOption) {
         guard let preview = option.preview else { return }
         let skill = option.skill
         let predicted = LampRitualOutcome(predicted: preview, skill: skill, grade: grade, quantity: quantity)
@@ -338,6 +397,7 @@ struct PhoneLampRitualScreen: View {
         // The reveal card keeps the bar the drawer showed, taken now because the refresh after
         // the spend replaces the levels it was drawn from.
         revealBar = bar(option)
+        session.clock = LampRitualClock()
         phase = next
         Task {
             guard await book.spend(grade: grade, skill: skill, quantity: quantity) else {
@@ -363,7 +423,7 @@ struct PhoneLampRitualScreen: View {
     }
 }
 
-private extension LampRitualPhase {
+extension LampRitualPhase {
     var revealOutcome: LampRitualOutcome? {
         switch self {
         case .applying(let outcome, _), .revealing(let outcome): outcome
@@ -378,22 +438,23 @@ private extension LampRitualPhase {
 struct PhoneLampRitualHero: View {
     let grade: LampGrade
     var holdProgress = 0.0
+    var scale: CGFloat = 1
 
     var body: some View {
         ZStack {
-            PhoneLampRitualGlow(color: PhoneLampRitualPalette.heroGlow, radius: 153, strength: 0.28 + 0.26 * holdProgress)
-                .offset(y: 4)
-            PhoneLampRitualGlow(color: PhoneLampRitualPalette.heroFlameGlow, radius: 70, strength: 0.13 + 0.13 * holdProgress)
-                .offset(x: -28, y: 2)
+            PhoneLampRitualGlow(color: PhoneLampRitualPalette.heroGlow, radius: 153 * scale, strength: 0.28 + 0.26 * holdProgress)
+                .offset(y: 4 * scale)
+            PhoneLampRitualGlow(color: PhoneLampRitualPalette.heroFlameGlow, radius: 70 * scale, strength: 0.13 + 0.13 * holdProgress)
+                .offset(x: -28 * scale, y: 2 * scale)
             if let name = ItemArtworkAsset.name(for: grade.itemID, imageExists: { UIImage(named: $0) != nil }) {
                 ItemTrimmedArtwork(assetName: name)
-                    .frame(width: 260, height: 162)
+                    .frame(width: 260 * scale, height: 162 * scale)
                     .brightness(0.15 * holdProgress)
                     .rotationEffect(.radians(-0.09 * holdProgress))
             } else {
-                ItemArtwork(itemID: grade.itemID).frame(width: 260, height: 162)
+                ItemArtwork(itemID: grade.itemID).frame(width: 260 * scale, height: 162 * scale)
             }
         }
-        .frame(height: 162)
+        .frame(height: 162 * scale)
     }
 }

@@ -15,6 +15,7 @@ import SwiftUI
 /// holding its struck task).
 struct PhoneDiaryReviewScreen: View {
     @StateObject private var diaries: PhoneDiaryStore
+    @State private var place = ChallengesPlace()
 
     init() {
         _diaries = StateObject(wrappedValue: PhoneDiaryStore(
@@ -63,10 +64,11 @@ struct PhoneDiaryReviewScreen: View {
         Group {
             if mode == "page", let diary = focusedDiary {
                 NavigationStack {
-                    PhoneDiaryPageScreen(diary: diary, diaries: diaries, scrollToTaskID: scrollTarget(diary))
+                    PhoneDiaryPageScreen(diary: diary, diaries: diaries, openedTask: $place.task,
+                                         example: $place.example, scrollToTaskID: scrollTarget(diary))
                 }
             } else {
-                PhoneAchievementsScreen(diaries: diaries, path: .constant([]))
+                PhoneAchievementsScreen(diaries: diaries, place: place)
             }
         }
         .preferredColorScheme(.dark)

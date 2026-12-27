@@ -7,7 +7,7 @@ import SwiftUI
 /// mint `IronroadStyle.progress` for evidence/strike-through/the completed
 /// heading, and the bright `IronroadStyle.decayText` for the struck-out
 /// note. Every colour below is checked at ≥4.5:1 against #F2E6C9.
-private enum ParchmentInk {
+enum ParchmentInk {
     /// Done evidence text, and the completed tier's heading/count. 5.0:1.
     static let doneGreen = Color(red: 0x3F / 255, green: 0x6B / 255, blue: 0x3A / 255)
     /// A done task's own (struck-through) sentence. 4.9:1.
@@ -24,6 +24,7 @@ private enum ParchmentInk {
 struct PhoneNoticeBoardScreen<Board: View>: View {
     @ObservedObject var diaries: PhoneDiaryStore
     @Binding var presentation: ChallengesPresentation
+    let place: ChallengesPlace
     var isActive: Bool
     /// nt-diary-notices: set when a tapped tier/diary push is already
     /// acknowledged (`PhoneDiaryCelebrationQueue.handlePushTap`'s
@@ -31,7 +32,6 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
     /// own page, then clears itself. `.constant(nil)` elsewhere.
     var openDiaryID: Binding<DiaryID?> = .constant(nil)
     @ViewBuilder var board: () -> Board
-    @State private var achievementsPath: [DiaryID] = []
 
     private var selection: Binding<ChallengesPresentation.Section> {
         Binding(get: { presentation.selectedSection }, set: { presentation.select($0) })
@@ -45,7 +45,7 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
                 label: { $0 == .visitor ? RandomEventPresentationCopy.visitorsTab : DiaryCopy.achievementsTab },
                 identifier: { $0 == .visitor ? "notice-board.tab-switch.visitor" : "notice-board.tab-switch.achievements" },
                 seedBase: 3_400,
-                onTap: { if $0 == .achievements { achievementsPath = [] } }
+                onTap: { if $0 == .achievements { place.close() } }
             )
             .padding(.horizontal, 16)
             .padding(.top, 10)
@@ -55,7 +55,7 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
             if presentation.showsVisitor {
                 board()
             } else {
-                PhoneAchievementsScreen(diaries: diaries, path: $achievementsPath)
+                PhoneAchievementsScreen(diaries: diaries, place: place)
             }
         }
         .background(IronroadStyle.background)
@@ -67,19 +67,15 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
         // timer-based acknowledgement racing it could mark a notice seen
         // before the celebration ever got to show it (coordinator review
         // 28 Sep, should-fix 6).
-        .onChange(of: openDiaryID.wrappedValue) { _, id in openDiaryPage(id) }
+        .onChange(of: openDiaryID.wrappedValue) { place.land(on: openDiaryID, in: $presentation) }
         // `.onChange` never fires for a value a view already carries on its
         // first appearance (this screen is only built once `.quests` is
         // first opened), so a push tap that opens it in the same update
         // would otherwise never navigate.
-        .onAppear { openDiaryPage(openDiaryID.wrappedValue) }
-    }
-
-    private func openDiaryPage(_ id: DiaryID?) {
-        guard let id else { return }
-        presentation.select(.achievements)
-        achievementsPath = [id]
-        openDiaryID.wrappedValue = nil
+        .onAppear { place.land(on: openDiaryID, in: $presentation) }
+        #if DEBUG
+        .task(id: diaries.book != nil) { await place.start(in: diaries.book, showing: $presentation) }
+        #endif
     }
 }
 
@@ -88,7 +84,8 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
 /// tapping Achievements in the temporary switch or the contextual return control.
 struct PhoneAchievementsScreen: View {
     @ObservedObject var diaries: PhoneDiaryStore
-    @Binding var path: [DiaryID]
+    @Bindable var place: ChallengesPlace
+    @Environment(\.pageIsInFront) private var isInFront
     // DEBUG-only: a full-shell review screenshot can push straight to a
     // diary page (and scroll it to a task or reward) with no simulator
     // interaction — `IRONROAD_DIARY_REVIEW_PUSH_ID` names the diary,
@@ -110,7 +107,7 @@ struct PhoneAchievementsScreen: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: place.path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     if let book = diaries.book {
@@ -162,7 +159,7 @@ struct PhoneAchievementsScreen: View {
             .navigationDestination(for: DiaryID.self) { id in
                 if let diary = diaries.book?.diaries.first(where: { $0.id == id }) {
                     PhoneDiaryPageScreen(
-                        diary: diary, diaries: diaries,
+                        diary: diary, diaries: diaries, openedTask: $place.task.waiting(unless: isInFront), example: $place.example,
                         scrollToTaskID: id == reviewPushDiaryID ? reviewScrollID : nil
                     )
                 }
@@ -170,8 +167,8 @@ struct PhoneAchievementsScreen: View {
         }
         .accessibilityIdentifier("notice-board.achievements")
         .onAppear {
-            guard path.isEmpty, let reviewPushDiaryID else { return }
-            path = [reviewPushDiaryID]
+            guard place.shelf.chosen == nil, let reviewPushDiaryID else { return }
+            place.open(reviewPushDiaryID)
         }
     }
 
@@ -205,17 +202,11 @@ struct PhoneAchievementsScreen: View {
     /// The latest three notices only (fix 3b): enough to greet the player
     /// without pushing the diary list below the fold.
     private func noticesStrip(_ notices: [DiaryNoticePayload]) -> some View {
-        // Capped at the latest three *lines* (fix 3b), not merely the
-        // latest three notice objects: a notice that finishes a tier
-        // contributes both its own line and a tier line, so capping the
-        // input objects alone could still show more than three lines.
-        let tierLines = Set(notices.compactMap(\.tierMessage))
-        let lines = Array(DiaryCopy.noticeLines(notices).suffix(3))
-        return VStack(alignment: .leading, spacing: 4) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                Text(line)
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(DiariesPresentation.latestNotices(notices).enumerated()), id: \.offset) { _, line in
+                Text(line.text)
                     .font(.system(size: 13))
-                    .foregroundStyle(tierLines.contains(line) ? IronroadStyle.progress : IronroadStyle.cream)
+                    .foregroundStyle(line.finishesTier ? IronroadStyle.progress : IronroadStyle.cream)
             }
         }
         .padding(10)
@@ -317,13 +308,14 @@ private struct DiarySegmentView: View {
 struct PhoneDiaryPageScreen: View {
     let diary: DiaryPayload
     @ObservedObject var diaries: PhoneDiaryStore
+    @Binding var openedTask: DiaryTaskSheet?
+    @Binding var example: DiaryExample?
     /// Scrolls to this task or reward once on appear. Never set in
     /// production; the no-network review harness uses it so one static
     /// screenshot can show a done task, an open one and a reward row
     /// together with no simulator interaction (`xcrun simctl` takes
     /// screenshots, never taps or swipes).
     var scrollToTaskID: String?
-    @State private var openedTask: DiaryTaskSheet?
 
     private var page: DiaryPageRow { DiariesPresentation.page(diary) }
 
@@ -350,7 +342,7 @@ struct PhoneDiaryPageScreen: View {
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("notice-board.diary-page.\(page.id.rawValue)")
         .sheet(item: $openedTask) { task in
-            PhoneDiaryTaskSheet(sheet: task)
+            PhoneDiaryTaskSheet(sheet: task, example: $example)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
@@ -429,8 +421,7 @@ struct PhoneDiaryPageScreen: View {
     }
 
     private func open(_ taskID: String) {
-        let task = diary.tiers.lazy.flatMap(\.tasks).first { $0.id == taskID }
-        openedTask = task.flatMap(DiariesPresentation.sheet)
+        openedTask = DiariesPresentation.taskSheet(for: taskID, in: diary)
     }
 
     private func rewardRow(_ tier: DiaryTierSection) -> some View {
@@ -462,17 +453,20 @@ struct PhoneDiaryPageScreen: View {
 
 /// The drawing's stone Claim button: game font, bronze-brown tile, bevelled
 /// border — not a rounded system pill.
-private struct DiaryClaimButton: View {
+struct DiaryClaimButton: View {
     let seed: UInt64
+    /// The iPad's, a full finger high.
+    var isLarge = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(DiaryCopy.claim)
-                .font(IronroadStyle.gameFont(size: 13))
+                .font(IronroadStyle.gameFont(size: isLarge ? 18 : 13))
                 .foregroundStyle(IronroadStyle.figure)
-                .padding(.horizontal, 20)
+                .padding(.horizontal, isLarge ? 22 : 20)
                 .padding(.vertical, 8)
+                .frame(minHeight: isLarge ? 44 : nil)
                 .stoneSurface(
                     IronroadStyle.phoneSelectedTile, border: IronroadStyle.phoneBronze,
                     cornerRadius: 3, seed: 4_100 &+ seed
@@ -553,7 +547,7 @@ struct DiaryTaskSwipeRow: View {
                 }
                 .modifier(DiarySwipeGestureModifier(
                     enabled: task.swipeAction != .none, offset: $offset,
-                    actionWidth: actionWidth, clamp: clamp
+                    actionWidth: actionWidth, clamp: { task.swipeAction.clamp($0, to: actionWidth) }
                 ))
         }
         .clipped()
@@ -570,30 +564,45 @@ struct DiaryTaskSwipeRow: View {
         withAnimation(.easeOut(duration: 0.2)) { offset = 0 }
     }
 
-    private func clamp(_ value: CGFloat) -> CGFloat {
-        switch task.swipeAction {
-        case .untick: min(0, max(-actionWidth, value))
-        case .restore: max(0, min(actionWidth, value))
+    private var actionButton: some View {
+        DiarySwipeActionButton(action: task.swipeAction, untick: untickAndClose, restore: restoreAndClose)
+    }
+}
+
+extension DiaryTaskSwipeAction {
+    /// How far a drag may carry the row: a tick is taken off leftwards, and
+    /// put back rightwards.
+    func clamp(_ value: CGFloat, to width: CGFloat) -> CGFloat {
+        switch self {
+        case .untick: min(0, max(-width, value))
+        case .restore: max(0, min(width, value))
         case .none: 0
         }
     }
+}
 
-    @ViewBuilder
-    private var actionButton: some View {
-        switch task.swipeAction {
+/// What a swipe uncovers: a red "Untick" or a green "Restore".
+struct DiarySwipeActionButton: View {
+    let action: DiaryTaskSwipeAction
+    var size: CGFloat = 12
+    let untick: () -> Void
+    let restore: () -> Void
+
+    var body: some View {
+        switch action {
         case .untick:
-            Button(action: untickAndClose) {
+            Button(action: untick) {
                 Text(DiaryCopy.untick)
-                    .font(IronroadStyle.gameFont(size: 12))
+                    .font(IronroadStyle.gameFont(size: size))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(IronroadStyle.decay)
             }
             .buttonStyle(.plain)
         case .restore:
-            Button(action: restoreAndClose) {
+            Button(action: restore) {
                 Text(DiaryCopy.restore)
-                    .font(IronroadStyle.gameFont(size: 12))
+                    .font(IronroadStyle.gameFont(size: size))
                     .foregroundStyle(IronroadStyle.darkLabel)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(IronroadStyle.progress)
@@ -614,7 +623,7 @@ struct DiaryTaskSwipeRow: View {
 /// `@GestureState`, since that must live on whichever view attaches the
 /// `.updating` gesture; the committed `offset` is a plain `Binding` so the
 /// row's own action buttons can reset it after acting.
-private struct DiarySwipeGestureModifier: ViewModifier {
+struct DiarySwipeGestureModifier: ViewModifier {
     let enabled: Bool
     @Binding var offset: CGFloat
     let actionWidth: CGFloat

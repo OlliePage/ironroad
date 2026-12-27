@@ -4,58 +4,28 @@ import UIKit
 
 struct SettingsScreen: View {
     @ObservedObject var settings: ConnectionSettings
-    private let energyStore: RecoveryEnergyStore?
-    private let cardioStore: CardioAwardStore?
-    private let prayerStore: PrayerAwardStore?
-    private let decayPauseStore: PhoneDecayPauseStore?
-    private let bodyMassStore: PhoneBodyMassStore?
-    private let bodyMassHealthSyncStore: BodyMassHealthSyncStore?
-    private let skillModel: SkillGridViewModel?
-    private let syncStatus: PhoneWorkoutSyncStatusViewModel?
-    private let refreshWorkoutProgress: () async -> Void
+    let energyStore: RecoveryEnergyStore?
+    let cardioStore: CardioAwardStore?
+    let prayerStore: PrayerAwardStore?
+    let decayPauseStore: PhoneDecayPauseStore?
+    let bodyMassStore: PhoneBodyMassStore?
+    let bodyMassHealthSyncStore: BodyMassHealthSyncStore?
+    let skillModel: SkillGridViewModel?
+    let syncStatus: PhoneWorkoutSyncStatusViewModel?
+    let refreshWorkoutProgress: () async -> Void
     @ObservedObject var notifications: PhoneNotificationCoordinator
     private let onClose: (() -> Void)?
     /// Where a full setup code takes the player once it has connected them.
-    private let onConnected: (() -> Void)?
+    let onConnected: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.openWelcome) private var openWelcome
-    @State private var serverURLString: String
-    @State private var readKey: String
-    @State private var appWriteKey: String
-    @State private var notificationWriteKey: String
-    /// Which world the fields describe. Seeded from the saved address so an
-    /// existing profile opens on its own world instead of the first one.
-    @State private var selectedWorldID: String
-    /// The one thing worth pasting. Everything below it is filled in from
-    /// this, so the ordinary way to connect a phone is one paste and nothing
-    /// else.
-    @State private var setupCode = ""
-    /// What the last paste did, said in one line under the field. Not an
-    /// alert: a wrong code is an ordinary thing to do and should not need
-    /// dismissing.
-    @State private var setupCodeMessage: String?
-    @State private var setupCodeFailed = false
-    @State private var showsDeveloperSettings = false
     @FocusState private var isSetupCodeFocused: Bool
-    private struct PendingReplacement {
-        let code: String
-        let configurationVersion: Int
-        let canWrite: Bool
-    }
-    @State private var pendingReplacement: PendingReplacement?
-    /// The three keys, hidden by default. They are still three keys and
-    /// still separately scoped; nobody should have to look at them.
-    @State private var showsIndividualKeys = false
-    /// Set for exactly one picker change: the one a setup code makes itself.
-    /// Without it the picker's own handler refills the fields from what was
-    /// remembered for that world -- which, for a world never saved before,
-    /// is blank -- and erases the keys the code had just supplied. The UI
-    /// test caught this: Done then refused a form that looked complete.
-    @State private var isApplyingSetupCode = false
-    /// Settings › Connection pushed on arrival: an unconnected screen's
-    /// CONNECT button opens Settings here, straight at the setup code.
-    @State private var showsConnection: Bool
+    /// What is open and typed. The root screen holds it, so a window that
+    /// turns or narrows keeps it; a proof or a test lets the screen hold its own.
+    private let givenForm: SettingsForm?
+    @State private var ownForm: SettingsForm
+    private var form: SettingsForm { givenForm ?? ownForm }
 
     init(
         settings: ConnectionSettings,
@@ -68,7 +38,7 @@ struct SettingsScreen: View {
         refreshWorkoutProgress: @escaping () async -> Void = {},
         onClose: (() -> Void)? = nil,
         onConnected: (() -> Void)? = nil,
-        opensConnection: Bool = false,
+        form: SettingsForm? = nil,
         cardioStore: CardioAwardStore? = nil,
         prayerStore: PrayerAwardStore? = nil,
         decayPauseStore: PhoneDecayPauseStore? = nil
@@ -86,164 +56,60 @@ struct SettingsScreen: View {
         self.notifications = notifications
         self.onClose = onClose
         self.onConnected = onConnected
-        _showsConnection = State(initialValue: opensConnection)
-        let world = ServerWorld.world(matching: settings.serverURLString)
-            ?? ServerWorld.production
-        _selectedWorldID = State(initialValue: world.id)
+        givenForm = form
+        _ownForm = State(initialValue: form ?? SettingsForm(settings: settings))
+    }
 
-        // A phone that has never been configured opens on the real world with
-        // its address already in the box, which is the point of the picker.
-        // A phone that has been configured shows what it is actually
-        // connected to, never a remembered value that differs from it.
-        if settings.serverURLString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let fields = settings.fields(for: world)
-            _serverURLString = State(initialValue: fields.urlString)
-            _readKey = State(initialValue: fields.readKey)
-            _appWriteKey = State(initialValue: fields.appWriteKey)
-            _notificationWriteKey = State(initialValue: fields.notificationWriteKey)
-        } else {
-            _serverURLString = State(initialValue: settings.serverURLString)
-            _readKey = State(initialValue: settings.readKey)
-            _appWriteKey = State(initialValue: settings.appWriteKey)
-            _notificationWriteKey = State(initialValue: settings.notificationWriteKey)
+    /// An iPad asks again whenever the switches come to the front. Any the
+    /// player has changed and not saved yet are left alone.
+    func readAlerts() async {
+        await notifications.refreshAuthorizationAndRegistration()
+        if notifications.hasUnsavedPreferences { return }
+        await notifications.loadPreferences()
+    }
+
+    /// A full code moves on to Home; a read-only one stays here to say what it
+    /// cannot do.
+    private func finish(_ answer: SettingsForm.Answer) {
+        switch answer {
+        case .connected(let canWrite):
+            guard canWrite else { return }
+            if let onConnected { onConnected() } else { closeScreen() }
+        case .refused: break
+        case .asksToReplace: isSetupCodeFocused = false
         }
     }
 
-    private var selectedWorld: ServerWorld {
-        ServerWorld.world(withID: selectedWorldID) ?? .production
-    }
-
-    /// Choosing a world fills the fields from what was remembered for it, or
-    /// from its address with the keys blank. Nothing is connected until Done:
-    /// this only changes what the boxes say.
-    private func selectWorld(_ world: ServerWorld) {
-        let fields = settings.fields(for: world)
-        serverURLString = fields.urlString
-        readKey = fields.readKey
-        appWriteKey = fields.appWriteKey
-        notificationWriteKey = fields.notificationWriteKey
-    }
-
-    /// One paste connects: the code is decoded and saved at once, through
-    /// the same save and remember calls as "Save connection". The fields and
-    /// the picker then show what was saved. A full code moves on to Home; a
-    /// read-only one stays here to say what it cannot do.
-    private func applySetupCode(_ pasted: String, replacingConfigurationVersion: Int? = nil) {
-        switch SetupCodeConnector.connect(pasted, settings: settings,
-                                         replacingConfigurationVersion: replacingConfigurationVersion) {
-        case .connected(let summary, let canWrite):
-            pendingReplacement = nil
-            serverURLString = settings.serverURLString
-            readKey = settings.readKey
-            appWriteKey = settings.appWriteKey
-            notificationWriteKey = settings.notificationWriteKey
-            // Follow the address to its world, so the picker agrees with the
-            // fields instead of contradicting them. The flag covers the one
-            // change this makes, so the picker's handler does not refill
-            // the fields that were just saved.
-            if let world = ServerWorld.world(matching: serverURLString),
-               world.id != selectedWorldID {
-                isApplyingSetupCode = true
-                selectedWorldID = world.id
-            }
-            setupCodeFailed = false
-            setupCodeMessage = canWrite ? summary : summary + " " + ConnectionCopy.readOnlyCode
-            setupCode = ""
-            if canWrite {
-                if let onConnected { onConnected() } else { closeScreen() }
-            }
-        case .failed(let message):
-            pendingReplacement = nil
-            setupCodeFailed = true
-            setupCodeMessage = message
-        case .confirmationRequired(_, let canWrite):
-            isSetupCodeFocused = false
-            setupCodeMessage = nil
-            pendingReplacement = .init(code: pasted, configurationVersion: settings.configurationVersion,
-                                       canWrite: canWrite)
-        }
+    /// The rows whose part of the app is not running are left out.
+    var list: SettingsList {
+        var missing: Set<SettingsPage> = []
+        if bodyMassStore == nil { missing.insert(.bodyWeight) }
+        if energyStore == nil { missing.insert(.sleep) }
+        if cardioStore == nil { missing.insert(.workoutsFromHealth) }
+        if prayerStore == nil { missing.insert(.mindfulness) }
+        if decayPauseStore == nil { missing.insert(.decay) }
+        if skillModel == nil || syncStatus == nil { missing.insert(.diagnostics) }
+        return SettingsList(missing: missing)
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: Bindable(form).phonePath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    settingsHeading("YOUR PREFERENCES")
-                    VStack(spacing: 0) {
-                        if let bodyMassStore {
-                            settingsLink("Body weight", detail: "Measurements used for your training", icon: "scalemass", id: "body-mass") {
-                                PhoneBodyMassScreen(store: bodyMassStore, healthSync: bodyMassHealthSyncStore,
-                                                    refresh: refreshWorkoutProgress)
+                    ForEach(list.sections) { section in
+                        settingsHeading(section.title)
+                        VStack(spacing: 0) {
+                            ForEach(section.rows, id: \.self) { row in
+                                if row != section.rows.first { settingsDivider }
+                                rowView(row)
                             }
-                            settingsDivider
                         }
-                        if let energyStore {
-                            SettingsEnergySection(energyStore: energyStore)
-                            settingsDivider
-                        }
-                        if let cardioStore {
-                            settingsLink("Workouts from Health", detail: "Apple Health & cardio XP", icon: "heart", id: "cardio") {
-                                PhoneSettingsPage(title: "Workouts from Health", identifier: "phone.settings.cardio.screen") {
-                                    SettingsCardioSection(store: cardioStore)
-                                }
-                            }
-                            settingsDivider
-                        }
-                        if let prayerStore {
-                            SettingsPrayerSection(store: prayerStore)
-                            settingsDivider
-                        }
-                        if let decayPauseStore {
-                            SettingsDecayPauseSection(store: decayPauseStore)
-                                .task { await decayPauseStore.refresh() }
-                            settingsDivider
-                        }
-                        settingsLink("Notifications", detail: "Choose your workout alerts", icon: "bell", id: "notifications") {
-                            notificationPage
-                        }
-                        settingsDivider
-                        CelebrationSoundsRow(settings: settings)
+                        .settingsSurface()
                     }
-                    .settingsSurface()
-
-                    settingsHeading("CONNECTION & SUPPORT")
-                    VStack(spacing: 0) {
-                        settingsLink("Connection", detail: connectionTitle, icon: "link", id: "connection") {
-                            connectionPage
-                        }
-                        if let skillModel, let syncStatus {
-                            settingsDivider
-                            settingsLink("Workout diagnostics", detail: "Sync status & last update", icon: "waveform.path", id: "workout-diagnostics") {
-                                ScrollView {
-                                    VStack(alignment: .leading, spacing: 14) {
-                                        Text("WORKOUT DIAGNOSTICS").font(IronroadStyle.gameFont(size: 22))
-                                            .foregroundStyle(IronroadStyle.figure)
-                                        PhoneWorkoutDiagnostics(skills: skillModel, syncStatus: syncStatus)
-                                    }.padding(14)
-                                }
-                                .background { PhoneDestinationBackground() }
-                                .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
-                                .accessibilityIdentifier("phone.settings.diagnostics.screen")
-                            }
-                        }
-                        settingsDivider
-                        settingsLink("What's new", detail: whatsNewDetail, icon: "newspaper", id: "whats-new") {
-                            whatsNewPage
-                        }
-                        settingsDivider
-                        Button { openWelcome() } label: {
-                            settingsRow("See the welcome", detail: "What the game is about", icon: "play")
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("phone.settings.welcome")
-                    }
-                    .settingsSurface()
 
                     #if DEBUG
                     settingsHeading("DEVELOPMENT")
-                    settingsLink("Avatar lab — live 3D proof", detail: "Explore body shape, equipment and motion", icon: "person", id: "avatar-proof") {
-                        AvatarRuntimeProofScreen()
-                    }
+                    settingsLink(.avatarLab, detail: Self.avatarLabDetail)
                     #endif
 
                     VStack(alignment: .leading, spacing: 5) {
@@ -262,15 +128,90 @@ struct SettingsScreen: View {
             .scrollIndicators(.hidden)
             .background { PhoneDestinationBackground() }
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(isPresented: $showsConnection) { connectionPage }
+            .navigationDestination(for: SettingsPage.self) { page($0) }
             .accessibilityIdentifier("phone.settings.screen")
-            .task {
-                await notifications.refreshAuthorizationAndRegistration()
-                await notifications.loadPreferences()
-            }
+            .task(id: settings.configurationVersion) { await readAlerts() }
         }
         .tint(IronroadStyle.figure)
         .transaction { $0.animation = nil }
+    }
+
+    #if DEBUG
+    static let avatarLabDetail = "Explore body shape, equipment and motion"
+    #endif
+
+    @ViewBuilder
+    private func rowView(_ row: SettingsRow) -> some View {
+        switch row {
+        case .page(.sleep): if let energyStore { SettingsEnergySection(energyStore: energyStore) }
+        case .page(.mindfulness): if let prayerStore { SettingsPrayerSection(store: prayerStore) }
+        case .page(.decay):
+            if let decayPauseStore {
+                SettingsDecayPauseSection(store: decayPauseStore)
+                    .task { await decayPauseStore.refresh() }
+            }
+        case .page(let page): settingsLink(page, detail: detail(of: page))
+        case .sound: CelebrationSoundsRow(settings: settings)
+        case .welcome:
+            Button { openWelcome() } label: {
+                settingsRow(SettingsCopy.welcomeTitle, detail: SettingsCopy.welcomeDetail, icon: "play")
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("phone.settings.welcome")
+        }
+    }
+
+    /// The line under a page's name in the list. The three switches write their own.
+    func detail(of page: SettingsPage) -> String {
+        switch page {
+        case .bodyWeight: SettingsCopy.bodyWeightDetail
+        case .workoutsFromHealth: SettingsCopy.workoutsDetail
+        case .notifications: SettingsCopy.notificationsDetail
+        case .connection:
+            SettingsCopy.connectionDetail(
+                canRead: settings.configuration != nil,
+                canWrite: settings.writeConfiguration != nil && settings.notificationWriteConfiguration != nil)
+        case .diagnostics: SettingsCopy.diagnosticsDetail
+        case .whatsNew: ReleaseLog.current.releases.first?.displayDate ?? SettingsCopy.nothingReleased
+        default: ""
+        }
+    }
+
+    @ViewBuilder
+    private func page(_ page: SettingsPage) -> some View {
+        switch page {
+        case .bodyWeight:
+            if let bodyMassStore {
+                PhoneBodyMassScreen(store: bodyMassStore, healthSync: bodyMassHealthSyncStore,
+                                    refresh: refreshWorkoutProgress, entry: form.weight)
+            }
+        case .workoutsFromHealth:
+            if let cardioStore {
+                PhoneSettingsPage(title: page.title, identifier: "phone.settings.cardio.screen") {
+                    SettingsCardioSection(store: cardioStore, entry: form.cardio)
+                }
+            }
+        case .notifications: notificationPage
+        case .connection: connectionPage
+        case .diagnostics:
+            if let skillModel, let syncStatus {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text("WORKOUT DIAGNOSTICS").font(IronroadStyle.gameFont(size: 22))
+                            .foregroundStyle(IronroadStyle.figure)
+                        PhoneWorkoutDiagnostics(skills: skillModel, syncStatus: syncStatus)
+                    }.padding(14)
+                }
+                .background { PhoneDestinationBackground() }
+                .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+                .accessibilityIdentifier("phone.settings.diagnostics.screen")
+            }
+        case .whatsNew: whatsNewPage
+        #if DEBUG
+        case .avatarLab: AvatarRuntimeProofScreen()
+        #endif
+        case .sleep, .mindfulness, .decay: EmptyView()
+        }
     }
 
     private func settingsHeading(_ title: String) -> some View {
@@ -282,13 +223,12 @@ struct SettingsScreen: View {
         Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.25)).frame(height: 1).padding(.horizontal, 12)
     }
 
-    private func settingsLink<Destination: View>(_ title: String, detail: String,
-        icon: String, id: String, @ViewBuilder destination: () -> Destination) -> some View {
-        NavigationLink(destination: destination) {
-            settingsRow(title, detail: detail, icon: icon)
+    private func settingsLink(_ page: SettingsPage, detail: String) -> some View {
+        NavigationLink(value: page) {
+            settingsRow(page.title, detail: detail, icon: page.symbol)
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("phone.settings.\(id)")
+        .accessibilityIdentifier("phone.settings.\(page.rawValue)")
         .phoneLinkIndicatorHidden()
     }
 
@@ -301,8 +241,11 @@ struct SettingsScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
     }
 
+    @ViewBuilder
     private var connectionPage: some View {
-        PhoneSettingsPage(title: "Connection", identifier: "phone.settings.connection.screen") {
+        @Bindable var form = form
+        let setupCodeFailed = form.setupCodeFailed
+        PhoneSettingsPage(title: SettingsPage.connection.title, identifier: "phone.settings.connection.screen") {
                 Section {
                     Text(ConnectionPageLayout.statusLine(
                         connectedURLString: settings.configuration?.url.absoluteString))
@@ -312,35 +255,29 @@ struct SettingsScreen: View {
                 .listRowBackground(IronroadStyle.inset)
                 Section {
                     HStack {
-                        TextField(ConnectionCopy.setupCodeField, text: $setupCode)
-                            .textContentType(.none)
-                            .autocorrectionDisabled()
-                            .textInputAutocapitalization(.never)
-                            .foregroundStyle(IronroadStyle.cream)
-                            .accessibilityIdentifier("phone.settings.setup-code")
+                        SetupCodeField(setupCode: $form.setupCode)
                             .focused($isSetupCodeFocused)
                             .id("phone.settings.setup-code")
                             .preference(key: PhoneSettingsFocusedField.self,
                                         value: isSetupCodeFocused ? "phone.settings.setup-code" : nil)
-                            .onChange(of: setupCode) { _, _ in pendingReplacement = nil }
+                            .onChange(of: form.setupCode) { _, _ in form.pendingReplacement = nil }
                             .submitLabel(.go)
                             // Return connects. One less control to find, and
                             // the button below can sit under the keyboard.
-                            .onSubmit { applySetupCode(setupCode) }
+                            .onSubmit { finish(form.apply(form.setupCode)) }
 
-                        Button("Paste") {
+                        Button(SettingsCopy.paste) {
                             guard let pasted = UIPasteboard.general.string else {
-                                setupCodeFailed = true
-                                setupCodeMessage = "There is nothing on the clipboard."
+                                form.say(failure: SettingsCopy.nothingToPaste)
                                 return
                             }
-                            applySetupCode(pasted)
+                            finish(form.apply(pasted))
                         }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("phone.settings.setup-code.paste")
                     }
 
-                    if let message = setupCodeMessage {
+                    if let message = form.setupCodeMessage {
                         Label(
                             message,
                             systemImage: setupCodeFailed
@@ -352,9 +289,9 @@ struct SettingsScreen: View {
                         .accessibilityIdentifier("phone.settings.setup-code.message")
                     }
 
-                    if !setupCode.isEmpty {
+                    if !form.setupCode.isEmpty {
                         Button(ConnectionCopy.setupCodeConnect) {
-                            applySetupCode(setupCode)
+                            finish(form.apply(form.setupCode))
                         }
                         .accessibilityIdentifier("phone.settings.setup-code.apply")
                     }
@@ -364,34 +301,34 @@ struct SettingsScreen: View {
                     Text(ConnectionCopy.setupCodeHint)
                 }
                 .listRowBackground(IronroadStyle.inset)
-                if let pending = pendingReplacement {
+                if let pending = form.pendingReplacement {
                     Section {
                         Text(ConnectionCopy.replaceTitle).font(IronroadStyle.font(.body))
                         Text(pending.canWrite ? ConnectionCopy.replaceHint : ConnectionCopy.readOnlyCode)
                             .font(IronroadStyle.font(.body))
                         Button(ConnectionCopy.replaceAction) {
-                            applySetupCode(pending.code,
-                                replacingConfigurationVersion: pending.configurationVersion)
+                            finish(form.apply(pending.code,
+                                replacingConfigurationVersion: pending.configurationVersion))
                         }
                         .accessibilityIdentifier("phone.settings.setup-code.confirm-replacement")
-                        Button("Cancel") { pendingReplacement = nil }
+                        Button(SettingsCopy.cancel) { form.pendingReplacement = nil }
                             .accessibilityIdentifier("phone.settings.setup-code.cancel-replacement")
                     }
                     .listRowBackground(IronroadStyle.inset)
                 }
-                if let world = selectedBundledWorld {
+                if let world = form.selectedBundledWorld {
                     Section {
-                        if connectionLayout.showsWorldPicker {
-                        Picker("World", selection: $selectedWorldID) {
-                            ForEach(connectionLayout.worldChoices) { world in
-                                Text(world == .production ? "Ironroad" : "Test world").tag(world.id)
+                        if form.connectionLayout.showsWorldPicker {
+                        Picker("World", selection: worldChoice) {
+                            ForEach(form.connectionLayout.worldChoices) { world in
+                                Text(world == .production ? SettingsCopy.productionWorld : SettingsCopy.testWorld).tag(world.id)
                             }
                         }
                         .pickerStyle(.segmented)
                         .accessibilityIdentifier("phone.settings.bundled-world")
                         }
                         Button(world == .production ? ConnectionCopy.connectProduction : ConnectionCopy.connectTest) {
-                            connectBundledWorld(world)
+                            finish(form.applyBundled(world))
                         }
                         .accessibilityIdentifier("phone.settings.bundled-connect")
                     }
@@ -399,17 +336,17 @@ struct SettingsScreen: View {
                 }
                 Section {
                     Button {
-                        showsDeveloperSettings.toggle()
+                        form.showsDeveloperSettings.toggle()
                     } label: {
                         HStack {
-                            Text("Developer settings")
+                            Text(SettingsCopy.developerSettings)
                             Spacer()
-                            PhoneLinkChevron().rotationEffect(.degrees(showsDeveloperSettings ? -90 : 90))
+                            PhoneLinkChevron().rotationEffect(.degrees(form.showsDeveloperSettings ? -90 : 90))
                         }
                     }
                     .accessibilityIdentifier("phone.settings.developer-disclosure")
-                    if showsDeveloperSettings {
-                        Picker("World", selection: $selectedWorldID) {
+                    if form.showsDeveloperSettings {
+                        Picker("World", selection: worldChoice) {
                             ForEach(ServerWorld.all) { world in
                                 Text(world.name).tag(world.id)
                             }
@@ -417,7 +354,7 @@ struct SettingsScreen: View {
                         .pickerStyle(.segmented)
                         .accessibilityIdentifier("phone.settings.world")
 
-                        Text(selectedWorld.summary)
+                        Text(form.selectedWorld.summary)
                             .font(.footnote)
                             .foregroundStyle(IronroadStyle.muted)
 
@@ -426,9 +363,9 @@ struct SettingsScreen: View {
                         // keys arrive with the choice, and Done connects
                         // (Ollie, 2026-09-07). Said out loud, because fields
                         // that fill themselves are otherwise unnerving.
-                        if !connectionLayout.worldChoices.isEmpty {
+                        if !form.connectionLayout.worldChoices.isEmpty {
                             Label(
-                                "Access is included in this build.",
+                                SettingsCopy.accessIncluded,
                                 systemImage: "checkmark.circle.fill"
                             )
                             .font(IronroadStyle.font(.body))
@@ -441,13 +378,7 @@ struct SettingsScreen: View {
                         // in link blue, so an empty field was indistinguishable
                         // from a filled one and Done refused a form that looked
                         // complete (2026-09-06).
-                        TextField("https://example.com", text: $serverURLString)
-                            .textContentType(.URL)
-                            .keyboardType(.URL)
-                            .autocorrectionDisabled()
-                            .textInputAutocapitalization(.never)
-                            .foregroundStyle(IronroadStyle.cream)
-                            .accessibilityIdentifier("phone.settings.server-url")
+                        ServerAddressField(address: $form.serverURLString)
                             .phoneKeyboardField("phone.settings.server-url")
 
                         // Folded away, not removed. A setup code above fills
@@ -458,11 +389,12 @@ struct SettingsScreen: View {
                         // group's header did not reliably toggle under UI test,
                         // and a control whose only job is to show four fields
                         // should not be the subtle part of the screen.
+                        let showsIndividualKeys = form.showsIndividualKeys
                         Button {
-                            showsIndividualKeys.toggle()
+                            form.showsIndividualKeys.toggle()
                         } label: {
                             HStack {
-                                Text(showsIndividualKeys ? "Hide access details" : "Access details")
+                                Text(SettingsCopy.accessDetails(isOpen: showsIndividualKeys))
                                 Spacer()
                                 Image(
                                     systemName: showsIndividualKeys
@@ -474,41 +406,17 @@ struct SettingsScreen: View {
                         .accessibilityIdentifier("phone.settings.keys-disclosure")
 
                         if showsIndividualKeys {
-                            TextField("Access key", text: $readKey)
-                                .textContentType(.none)
-                                .privacySensitive()
-                                .autocorrectionDisabled()
-                                .textInputAutocapitalization(.never)
-                                .foregroundStyle(IronroadStyle.cream)
-                                .accessibilityIdentifier("phone.settings.read-key")
-                                .phoneKeyboardField("phone.settings.read-key")
-
-                            TextField("App write key", text: $appWriteKey)
-                                .textContentType(.none)
-                                .privacySensitive()
-                                .autocorrectionDisabled()
-                                .textInputAutocapitalization(.never)
-                                .foregroundStyle(IronroadStyle.cream)
-                                .accessibilityIdentifier("phone.settings.app-write-key")
-                                .phoneKeyboardField("phone.settings.app-write-key")
-
-                            TextField("Notification write key", text: $notificationWriteKey)
-                                .textContentType(.none)
-                                .privacySensitive()
-                                .autocorrectionDisabled()
-                                .textInputAutocapitalization(.never)
-                                .foregroundStyle(IronroadStyle.cream)
-                                .accessibilityIdentifier("phone.settings.notification-write-key")
-                                .phoneKeyboardField("phone.settings.notification-write-key")
+                            AccessKeyFields(readKey: $form.readKey, appWriteKey: $form.appWriteKey,
+                                            notificationWriteKey: $form.notificationWriteKey)
                         }
                     }
                 } footer: {
-                    if showsDeveloperSettings {
-                        Text("Choose a world, then save to connect. Keys are stored securely on this device.")
+                    if form.showsDeveloperSettings {
+                        Text(SettingsCopy.developerHint)
                     }
                 }
                 .listRowBackground(IronroadStyle.inset)
-            if showsDeveloperSettings {
+            if form.showsDeveloperSettings {
                 Section {
                     // Where Save was pressed. By the address, it went in out of
                     // sight while a key was being typed.
@@ -518,58 +426,24 @@ struct SettingsScreen: View {
                             .font(IronroadStyle.font(.body))
                             .accessibilityIdentifier("phone.settings.error")
                     }
-                    Button("Save connection") { saveConnection() }
+                    Button(SettingsCopy.saveConnection) { if form.save() { closeScreen() } }
                         .font(IronroadStyle.gameFont(size: 20))
                         .frame(maxWidth: .infinity, minHeight: 32)
                         .accessibilityIdentifier("phone.settings.save")
                 }.listRowBackground(IronroadStyle.inset)
             }
         }
-        .onChange(of: selectedWorldID) { _, newValue in worldSelectionChanged(newValue) }
     }
 
-    private var connectionLayout: ConnectionPageLayout {
-        .init(bundledWorlds: settings.availableBundledWorlds)
-    }
-
-    private var selectedBundledWorld: ServerWorld? {
-        connectionLayout.worldChoices.first { $0.id == selectedWorldID }
-            ?? connectionLayout.worldChoices.first
-    }
-
-    private func connectBundledWorld(_ world: ServerWorld) {
-        do {
-            // Use the same validation, save boundary and version-bound
-            // replacement consent as paste. A picker change only previews.
-            let code = try SetupCode.encode(settings.fields(for: world))
-            applySetupCode(code)
-        } catch {
-            setupCodeFailed = true
-            setupCodeMessage = ConnectionCopy.bundledConnectionUnreadable
-        }
-    }
-
-    private func worldSelectionChanged(_ newValue: String) {
-        guard !isApplyingSetupCode else {
-            isApplyingSetupCode = false
-            return
-        }
-        guard let world = ServerWorld.world(withID: newValue) else { return }
-        pendingReplacement = nil
-        selectWorld(world)
-    }
-
-    /// The latest release's display date, or a plain fallback for the
-    /// unlikely case the bundled log is empty.
-    private var whatsNewDetail: String {
-        ReleaseLog.current.releases.first?.displayDate ?? "Nothing recorded yet"
+    private var worldChoice: Binding<String> {
+        Binding(get: { form.selectedWorldID }, set: { form.selectWorld($0) })
     }
 
     private var whatsNewPage: some View {
-        PhoneSettingsPage(title: "What's new", identifier: "phone.settings.whats-new.screen") {
+        PhoneSettingsPage(title: SettingsPage.whatsNew.title, identifier: "phone.settings.whats-new.screen") {
             if ReleaseLog.current.releases.isEmpty {
                 Section {
-                    Text("Nothing recorded yet.")
+                    Text(SettingsCopy.nothingReleased + ".")
                         .foregroundStyle(IronroadStyle.muted)
                 }.listRowBackground(IronroadStyle.inset)
             } else {
@@ -594,14 +468,14 @@ struct SettingsScreen: View {
     }
 
     private var notificationPage: some View {
-        PhoneSettingsPage(title: "Notifications", identifier: "phone.settings.notifications.screen") {
+        PhoneSettingsPage(title: SettingsPage.notifications.title, identifier: "phone.settings.notifications.screen") {
                 Section {
-                    LabeledContent("Apple permission") {
+                    LabeledContent(SettingsCopy.applePermission) {
                         Text(notifications.authorizationState.displayName)
                             .foregroundStyle(notificationStatusColour)
                     }
 
-                    LabeledContent("This iPhone") {
+                    LabeledContent("This \(DeviceWords.kind)") {
                         Text(notifications.registrationState.displayName)
                             .lineLimit(2, reservesSpace: true)
                             .foregroundStyle(IronroadStyle.cream)
@@ -610,12 +484,12 @@ struct SettingsScreen: View {
                     if notifications.authorizationState == .notDetermined {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(
-                                "Get an alert when your workout rewards are ready."
+                                SettingsCopy.whyNotifications
                             )
                             .font(IronroadStyle.font(.body))
                             .foregroundStyle(IronroadStyle.muted)
 
-                            Button("Enable workout notifications") {
+                            Button(SettingsCopy.enableNotifications) {
                                 Task {
                                     await notifications.requestPermissionFromUser()
                                 }
@@ -625,7 +499,7 @@ struct SettingsScreen: View {
                     }
 
                     if notifications.authorizationState.needsSystemSettings {
-                        Button("Open System Settings") {
+                        Button(SettingsCopy.openSystemSettings) {
                             guard let url = URL(
                                 string: UIApplication.openSettingsURLString
                             ) else { return }
@@ -635,7 +509,7 @@ struct SettingsScreen: View {
                     }
 
                     if notifications.registrationState.offersRetry(authorization: notifications.authorizationState) {
-                        Button("Retry device registration") {
+                        Button(SettingsCopy.retryRegistration) {
                             Task { await notifications.retryRegistration() }
                         }
                         .accessibilityIdentifier("phone.settings.notifications.retry")
@@ -652,7 +526,7 @@ struct SettingsScreen: View {
                         .disabled(notifications.preferenceRevision == nil)
                     }
 
-                    Button("Save notification preferences") {
+                    Button(SettingsCopy.saveNotifications) {
                         Task { await notifications.savePreferences() }
                     }
                     .disabled(
@@ -661,25 +535,11 @@ struct SettingsScreen: View {
                     )
                     .accessibilityIdentifier("phone.settings.notifications.save")
                 } header: {
-                    Text("Workout alerts").font(IronroadStyle.gameFont(size: 17))
+                    Text(SettingsCopy.workoutAlerts).font(IronroadStyle.gameFont(size: 17))
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(
-                            "Choose which alerts you receive. Apple permissions and Focus still apply."
-                        )
-                        if notifications.authorizationState == .provisional {
-                            Text(
-                                "Apple is delivering notifications quietly. Open System Settings to allow prominent alerts."
-                            )
-                        } else if notifications.authorizationState == .ephemeral {
-                            Text(
-                                "Apple granted temporary delivery. Open System Settings to review it."
-                            )
-                        } else if notifications.authorizationState == .denied {
-                            Text(
-                                "Notifications are denied. Ironroad will not ask again inside the app; change permission in System Settings."
-                            )
-                        }
+                        Text(SettingsCopy.notificationsRule)
+                        if let note = Self.deliveryNote(notifications.authorizationState) { Text(note) }
                         if let message = notifications.registrationMessage {
                             Text(message)
                                 .foregroundStyle(IronroadStyle.lagging)
@@ -698,14 +558,13 @@ struct SettingsScreen: View {
         }
     }
 
-    private func saveConnection() {
-        let credentials = settings.completing(ServerWorldCredentials(urlString: serverURLString,
-            readKey: readKey, appWriteKey: appWriteKey, notificationWriteKey: notificationWriteKey))
-        if settings.save(serverURLString: credentials.urlString, readKey: credentials.readKey,
-                         appWriteKey: credentials.appWriteKey, notificationWriteKey: credentials.notificationWriteKey,
-                         accountTag: credentials.accountTag, appleUserID: credentials.appleUserID) {
-            settings.remember(credentials, for: selectedWorld)
-            closeScreen()
+    /// What Apple's own answer means for the alerts chosen above.
+    static func deliveryNote(_ state: PhoneNotificationAuthorizationState) -> String? {
+        switch state {
+        case .provisional: SettingsCopy.deliveredQuietly
+        case .ephemeral: SettingsCopy.deliveredForNow
+        case .denied: SettingsCopy.notificationsDenied
+        case .notDetermined, .authorized: nil
         }
     }
 
@@ -713,8 +572,10 @@ struct SettingsScreen: View {
         if let onClose { onClose() } else { dismiss() }
     }
 
-    private var notificationStatusColour: Color {
-        switch notifications.authorizationState {
+    private var notificationStatusColour: Color { Self.colour(of: notifications.authorizationState) }
+
+    static func colour(of state: PhoneNotificationAuthorizationState) -> Color {
+        switch state {
         case .authorized: IronroadStyle.progress
         case .provisional, .ephemeral: IronroadStyle.levelUp
         case .notDetermined: IronroadStyle.muted
@@ -722,12 +583,69 @@ struct SettingsScreen: View {
         }
     }
 
-    private var connectionTitle: String {
-        guard settings.configuration != nil else { return "Not connected" }
-        return settings.writeConfiguration == nil
-            || settings.notificationWriteConfiguration == nil
-            ? "Read access ready"
-            : "Connected"
+}
+
+/// The setup code and the keys are typed into these on iPhone and iPad alike.
+/// Plain fields: iOS offers to fill or invent a password in any other kind.
+struct SetupCodeField: View {
+    @Binding var setupCode: String
+    var placeholder = ConnectionCopy.setupCodeField
+
+    var body: some View {
+        TextField(placeholder, text: $setupCode)
+            .textContentType(.none)
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .foregroundStyle(IronroadStyle.cream)
+            .accessibilityIdentifier("phone.settings.setup-code")
+    }
+}
+
+/// The placeholder must never be the address the owner is meant to type. It
+/// was, and on a real phone it rendered in link blue, so an empty field was
+/// indistinguishable from a filled one and Done refused a form that looked
+/// complete (2026-09-06).
+struct ServerAddressField: View {
+    @Binding var address: String
+
+    var body: some View {
+        TextField("https://example.com", text: $address)
+            .textContentType(.URL)
+            .keyboardType(.URL)
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .foregroundStyle(IronroadStyle.cream)
+            .accessibilityIdentifier("phone.settings.server-url")
+    }
+}
+
+struct AccessKeyFields: View {
+    @Binding var readKey: String
+    @Binding var appWriteKey: String
+    @Binding var notificationWriteKey: String
+    /// The iPad draws each in a box of its own; a list on iPhone gives each a row.
+    var boxed = false
+
+    var body: some View {
+        TextField("Access key", text: $readKey)
+            .accessKey("phone.settings.read-key", boxed: boxed)
+        TextField("App write key", text: $appWriteKey)
+            .accessKey("phone.settings.app-write-key", boxed: boxed)
+        TextField("Notification write key", text: $notificationWriteKey)
+            .accessKey("phone.settings.notification-write-key", boxed: boxed)
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func accessKey(_ id: String, boxed: Bool) -> some View {
+        let field = textContentType(.none)
+            .privacySensitive()
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .foregroundStyle(IronroadStyle.cream)
+            .accessibilityIdentifier(id)
+        if boxed { field.padSettingsField().phoneKeyboardField(id) } else { field.phoneKeyboardField(id) }
     }
 }
 
@@ -737,13 +655,15 @@ struct SettingsPreferenceLabel: View {
     let detail: String
     let icon: String
     var detailIdentifier: String? = nil
+    var titleColour = IronroadStyle.cream
+    var iconColour = IronroadStyle.header
 
     var body: some View {
         HStack(spacing: 13) {
             Image(systemName: icon).font(.system(size: 21, weight: .regular))
-                .foregroundStyle(IronroadStyle.header).frame(width: 29)
+                .foregroundStyle(iconColour).frame(width: 29)
             VStack(alignment: .leading, spacing: 4) {
-                IronroadStyle.numberText(title, size: 21).foregroundStyle(IronroadStyle.cream)
+                IronroadStyle.numberText(title, size: 21).foregroundStyle(titleColour)
                     .fixedSize(horizontal: false, vertical: true)
                 Group {
                     if let detailIdentifier {
@@ -771,7 +691,8 @@ private struct SettingsEnergySection: View {
                     set: { enabled in energyStore.setSleepRecoveryEnabled(enabled) }
                 )
             ) {
-                SettingsPreferenceLabel(title: "Sleep recovery", detail: energyStore.sleepSwitchDetail, icon: "moon")
+                SettingsPreferenceLabel(title: SettingsPage.sleep.title, detail: energyStore.sleepSwitchDetail,
+                                        icon: SettingsPage.sleep.symbol)
             }
             .tint(IronroadStyle.phoneBronze)
             .disabled(!energyStore.sleepSettingIsLoaded || energyStore.sleepChangeIsPending)
@@ -779,10 +700,11 @@ private struct SettingsEnergySection: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 IronroadStyle.numberText(energyStore.sleepTitle, size: 14)
-                DisclosureGroup("About sleep recovery") {
+                DisclosureGroup(SettingsCopy.aboutSleep) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(energyStore.sleepDetail)
-                        Text("Sleep restores Energy. It does not award skill XP.")
+                        Text(SettingsCopy.sleepRestores)
+                        if let note = energyStore.healthSourceNote { Text(note) }
                     }
                     .padding(.top, 4)
                 }
@@ -792,7 +714,7 @@ private struct SettingsEnergySection: View {
                         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
                         openURL(url)
                     } label: {
-                        Text("Review Apple Health access").underline()
+                        Text(SettingsCopy.reviewHealthAccess).underline()
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(IronroadStyle.header)
@@ -835,13 +757,16 @@ struct CelebrationSoundsRow: View {
 struct SettingsCardioSection: View {
     @ObservedObject var store: CardioAwardStore
     @Environment(\.openURL) private var openURL
-    /// A maximum typed but not yet applied. Applied only by "Use", so a
-    /// half-typed number never changes the scoring.
-    @State private var maximumEntry = ""
-    /// A resting rate typed but not yet applied, for the same reason.
-    @State private var restingEntry = ""
+    @State private var ownEntry = HeartRateEntry()
+    private let givenEntry: HeartRateEntry?
+
+    init(store: CardioAwardStore, entry: HeartRateEntry? = nil) {
+        self.store = store
+        givenEntry = entry
+    }
 
     var body: some View {
+        @Bindable var entry = givenEntry ?? ownEntry
         Section {
             Toggle(
                 isOn: Binding(
@@ -855,7 +780,7 @@ struct SettingsCardioSection: View {
                     IconAsset(.heart)
                         .frame(width: 30, height: 30)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Recorded workouts")
+                        Text(SettingsCopy.recordedWorkouts)
                             .foregroundStyle(IronroadStyle.cream)
                         IronroadStyle.numberText(store.state.title, size: 14)
                             .lineLimit(2, reservesSpace: true)
@@ -867,61 +792,61 @@ struct SettingsCardioSection: View {
             .accessibilityIdentifier("phone.settings.cardio.toggle")
 
             if store.enabled {
-                LabeledContent("Maximum heart rate") {
+                LabeledContent(SettingsCopy.maximumHeartRate) {
                     Text(Self.maximumDescription(store))
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.trailing)
                 }
                 .accessibilityIdentifier("phone.settings.cardio.maximum")
                 HStack {
-                    TextField("Set a maximum in bpm", text: $maximumEntry)
+                    TextField(SettingsCopy.maximumField, text: $entry.maximum)
                         .keyboardType(.numberPad)
                         .foregroundStyle(IronroadStyle.cream)
                         .accessibilityIdentifier("phone.settings.cardio.maximum-entry")
-                    Button("Use") {
-                        Task { await store.setMaximumHeartRateOverride(Double(maximumEntry)) }
+                    Button(SettingsCopy.use) {
+                        Task { await store.setMaximumHeartRateOverride(Double(entry.maximum)) }
                     }
                     .buttonStyle(.borderless)
-                    .disabled(Double(maximumEntry) == nil)
+                    .disabled(Double(entry.maximum) == nil)
                     .accessibilityIdentifier("phone.settings.cardio.maximum-use")
                 }
                 .phoneKeyboardField("phone.settings.cardio.maximum-entry")
                 if store.maximumHeartRateSource == .manual {
-                    Button("Use Health's figure instead") {
-                        maximumEntry = ""
+                    Button(SettingsCopy.maximumReset) {
+                        entry.maximum = ""
                         Task { await store.setMaximumHeartRateOverride(nil) }
                     }
                     .accessibilityIdentifier("phone.settings.cardio.maximum-reset")
                 }
-                LabeledContent("Resting heart rate") {
+                LabeledContent(SettingsCopy.restingHeartRate) {
                     Text(Self.restingDescription(store))
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.trailing)
                 }
                 .accessibilityIdentifier("phone.settings.cardio.resting")
                 HStack {
-                    TextField("Set a resting rate in bpm", text: $restingEntry)
+                    TextField(SettingsCopy.restingField, text: $entry.resting)
                         .keyboardType(.numberPad)
                         .foregroundStyle(IronroadStyle.cream)
                         .accessibilityIdentifier("phone.settings.cardio.resting-entry")
-                    Button("Use") {
-                        Task { await store.setRestingHeartRateOverride(Double(restingEntry)) }
+                    Button(SettingsCopy.use) {
+                        Task { await store.setRestingHeartRateOverride(Double(entry.resting)) }
                     }
                     .buttonStyle(.borderless)
-                    .disabled(Double(restingEntry) == nil)
+                    .disabled(Double(entry.resting) == nil)
                     .accessibilityIdentifier("phone.settings.cardio.resting-use")
                 }
                 .phoneKeyboardField("phone.settings.cardio.resting-entry")
                 if store.restingHeartRateSource == .manual {
-                    Button("Use Health's resting rate instead") {
-                        restingEntry = ""
+                    Button(SettingsCopy.restingReset) {
+                        entry.resting = ""
                         Task { await store.setRestingHeartRateOverride(nil) }
                     }
                     .accessibilityIdentifier("phone.settings.cardio.resting-reset")
                 }
                 if let last = store.lastRecordedAward {
-                    LabeledContent("Last recorded") {
-                        Text("\(last.skill.displayName) +\(XPFormat.whole(last.xp)) base XP")
+                    LabeledContent(SettingsCopy.lastRecorded) {
+                        Text(Self.award(last))
                             .foregroundStyle(IronroadStyle.cream)
                     }
                     .accessibilityIdentifier("phone.settings.cardio.last")
@@ -932,27 +857,24 @@ struct SettingsCardioSection: View {
                     }
                 }
                 if store.pendingWorkoutCount > 0 {
-                    LabeledContent("Waiting") {
+                    LabeledContent(SettingsCopy.waiting) {
                         Text("\(store.pendingWorkoutCount)")
                             .foregroundStyle(IronroadStyle.muted)
                     }
                 }
-                Button("Review Apple Health access") {
+                Button(SettingsCopy.reviewHealthAccess) {
                     guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
                     openURL(url)
                 }
             }
         } header: {
-            Text("Cardio").font(IronroadStyle.gameFont(size: 17))
+            Text(SettingsCopy.cardio).font(IronroadStyle.gameFont(size: 17))
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 Text(store.state.detail).lineLimit(3...)
-                Text(
-                    "A workout recorded in Apple Health earns XP from its distance, power, heart rate or time, depending on the workout. Its page in your Log shows which."
-                )
-                Text(
-                    "When heart rate is used, effort is measured on heart-rate reserve, as Fitness measures its zones: how far each reading sits between your resting and maximum heart rate. Bands two to five match the Apple Fitness app's zones two to five."
-                )
+                Text(SettingsCopy.howWorkoutsEarn)
+                Text(SettingsCopy.howEffortIsMeasured)
+                if let note = store.healthSourceNote { Text(note) }
                 if let error = store.errorMessage {
                     Text(error)
                         .foregroundStyle(.red)
@@ -962,14 +884,18 @@ struct SettingsCardioSection: View {
         .listRowBackground(IronroadStyle.well)
     }
 
-    private static func maximumDescription(_ store: CardioAwardStore) -> String {
+    static func award(_ last: CardioAwardRecordedSummary) -> String {
+        "\(last.skill.displayName) +\(XPFormat.whole(last.xp)) base XP"
+    }
+
+    static func maximumDescription(_ store: CardioAwardStore) -> String {
         guard let maximum = store.maximumHeartRate else { return "Not read yet" }
         let figure = "\(Int(maximum.rounded())) bpm"
         guard let source = store.maximumHeartRateSource else { return figure }
         return "\(figure), \(source.title)"
     }
 
-    private static func restingDescription(_ store: CardioAwardStore) -> String {
+    static func restingDescription(_ store: CardioAwardStore) -> String {
         guard let resting = store.restingHeartRate else { return "Not read yet" }
         let figure = "\(Int(resting.rounded())) bpm"
         guard let source = store.restingHeartRateSource else { return figure }
@@ -980,7 +906,7 @@ struct SettingsCardioSection: View {
     /// median against the maximum, and the minutes in each band, so the
     /// figure can be checked against what Fitness showed for the same
     /// workout.
-    private static func detail(for award: CardioAwardRecordedSummary) -> String? {
+    static func detail(for award: CardioAwardRecordedSummary) -> String? {
         // The kilocalorie fallback has no bands, no median and zero points;
         // a "0 points" line under a real award would only mislead.
         guard let points = award.points, let minutes = award.scoredMinutes,
@@ -1012,7 +938,7 @@ struct SettingsCardioSection: View {
     }
 }
 
-private struct PhoneWorkoutDiagnostics: View {
+struct PhoneWorkoutDiagnostics: View {
     @ObservedObject var skills: SkillGridViewModel
     @ObservedObject var syncStatus: PhoneWorkoutSyncStatusViewModel
     var body: some View {
@@ -1087,7 +1013,7 @@ struct PhoneSettingsPage<Content: View>: View {
         .preference(key: PhoneShellNavigationDepthPreferenceKey.self, value: PhoneShellNavigationDepth.firstPush)
         .containerIdentifier(identifier)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
-            keyboardFrame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .null
+            keyboardFrame = note.keyboardFrameInWindow ?? .null
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             keyboardFrame = .null
@@ -1100,7 +1026,7 @@ private struct PhoneSettingsViewportFrame: PreferenceKey {
     static func reduce(value: inout CGRect, nextValue: () -> CGRect) { value = nextValue() }
 }
 
-private struct PhoneSettingsFocusedField: PreferenceKey {
+struct PhoneSettingsFocusedField: PreferenceKey {
     static let defaultValue: String? = nil
     static func reduce(value: inout String?, nextValue: () -> String?) { value = nextValue() ?? value }
 }
@@ -1126,5 +1052,23 @@ private extension View {
         background(IronroadStyle.inset.opacity(0.88))
             .overlay { RoundedRectangle(cornerRadius: 3).stroke(IronroadStyle.phoneBronze.opacity(0.5), lineWidth: 1) }
             .clipShape(RoundedRectangle(cornerRadius: 3))
+    }
+}
+
+extension RecoveryEnergyStore {
+    /// On an iPad, where the nights in its Health come from. Nil on an iPhone.
+    var healthSourceNote: String? {
+        guard sleepSwitchIsOn else { return HealthSourceNote.beforeTurningOn(device: DeviceWords.kind) }
+        guard sleepState == .enabledNoData else { return nil }
+        return HealthSourceNote.nothingRecent(device: DeviceWords.kind, newest: nil, now: Date())
+    }
+}
+
+extension CardioAwardStore {
+    /// On an iPad, where the workouts in its Health come from. Nil on an iPhone.
+    var healthSourceNote: String? {
+        guard enabled else { return HealthSourceNote.beforeTurningOn(device: DeviceWords.kind) }
+        guard state == .active || state == .enabledNoData else { return nil }
+        return HealthSourceNote.nothingRecent(device: DeviceWords.kind, newest: lastRecordedAward?.occurredAt, now: Date())
     }
 }

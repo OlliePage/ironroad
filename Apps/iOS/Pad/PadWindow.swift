@@ -1,0 +1,59 @@
+import SwiftUI
+import UIKit
+
+/// The iPad's window: one of them, never smaller than an iPhone, with the
+/// system's own buttons kept above the rail rather than over it.
+final class IronroadSceneDelegate: NSObject, UIWindowSceneDelegate {
+    static let smallestWindow = CGSize(width: 375, height: 667)
+
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        (scene as? UIWindowScene)?.sizeRestrictions?.minimumSize = Self.smallestWindow
+    }
+
+    @available(iOS 26.0, *)
+    func preferredWindowingControlStyle(for scene: UIWindowScene) -> UIWindowScene.WindowingControlStyle { .minimal }
+}
+
+/// What a keyboard asks of the shell. The menu writes a request and the root
+/// screen answers it, so neither has to hold the other.
+@MainActor @Observable
+final class ShellKeyboard {
+    enum Action: Equatable { case open(ShellDestination), refresh }
+    struct Request: Equatable { let number: Int; let action: Action }
+
+    private(set) var request: Request?
+    /// The tabs that would answer now: none while a result, a visitor or the
+    /// welcome fills the window.
+    var available: Set<ShellDestination> = []
+
+    func ask(_ action: Action) {
+        if case .open(let tab) = action, !available.contains(tab) { return }
+        guard !available.isEmpty else { return }
+        request = Request(number: (request?.number ?? 0) + 1, action: action)
+    }
+}
+
+/// Command 1 to 9 for the tabs in the rail's order, Command-comma for
+/// Settings and Command-R to refresh.
+struct ShellCommands: Commands {
+    let keyboard: ShellKeyboard
+
+    var body: some Commands {
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings") { keyboard.ask(.open(.settings)) }
+                .keyboardShortcut(",", modifiers: .command)
+                .disabled(!keyboard.available.contains(.settings))
+        }
+        CommandMenu("Go") {
+            ForEach(Array(ShellDestination.railGroups(inFight: false).joined().enumerated()), id: \.element) { index, tab in
+                Button(tab.title) { keyboard.ask(.open(tab)) }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                    .disabled(!keyboard.available.contains(tab))
+            }
+            Divider()
+            Button("Refresh") { keyboard.ask(.refresh) }
+                .keyboardShortcut("r", modifiers: .command)
+                .disabled(keyboard.available.isEmpty)
+        }
+    }
+}
