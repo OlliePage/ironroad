@@ -116,7 +116,7 @@ struct ShellLayout: Equatable, Sendable {
             pageBottomMargin: ShellChrome.fadeHeight + 52 + max(0, liveBarHeight - phoneLiveBarHeight),
             notice: CGRect(x: 8, y: 0, width: max(0, size.width - 16), height: size.height),
             liveBar: liveBarHeight > 0
-                ? CGRect(x: well.minX + 11, y: well.maxY - 1 - liveBarHeight, width: max(0, well.width - 22), height: liveBarHeight)
+                ? CGRect(x: well.minX + 11, y: well.maxY - liveBarHeight, width: max(0, well.width - 22), height: liveBarHeight)
                 : nil)
     }
 

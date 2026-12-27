@@ -39,7 +39,8 @@ struct IronroadApp: App {
                     // (-12), for review and `IronroadEnergyDebtCaptureTests`.
                     : (isUISmokeTest
                         ? ConnectionSettings.preview(snapshot: ProcessInfo.processInfo.arguments
-                            .contains("--ironroad-energy-debt-review") ? RecoveryEnergyPreviewFixtures.debt : .initial(),
+                            .contains("--ironroad-energy-debt-review") ? RecoveryEnergyPreviewFixtures.debt
+                            : TrainFixture.board != nil ? RecoveryEnergyPreviewFixtures.noHistory : .initial(),
                             bundledCredentials: { world in
                                 guard demoBundledWorlds.contains(world) else { return nil }
                                 return .init(urlString: world.defaultURLString,
@@ -111,6 +112,11 @@ struct IronroadApp: App {
             settings.serverURLString = "https://ironroad-activity-demo.invalid"
             settings.readKey = "demo-activity-read"
             settings.appWriteKey = "demo-activity-write"
+        }
+        // A Train board's Home and Log stand behind it as a connected player's.
+        if TrainFixture.board != nil {
+            settings.serverURLString = "https://ironroad-train-fixture.invalid"
+            settings.readKey = "fixture"
         }
         // The same for a review casket that opens, which the root screen answers itself.
         if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-review-casket-opens") {

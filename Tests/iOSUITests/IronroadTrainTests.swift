@@ -53,8 +53,9 @@ final class IronroadTrainTests: XCTestCase {
         }
         tap("train.bar")
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "The bar did not bring the workout back")
-        // The whole screen is the workout's, so a page's tab is not under it to be hit.
-        XCTAssertFalse(app.buttons["phone.navigation.home"].isHittable)
+        // The whole screen is the workout's: a touch where a tab stands does not reach it.
+        app.buttons["phone.navigation.home"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertFalse(app.buttons["train.bar"].waitForExistence(timeout: 2), "A touch went through the workout to the tab under it")
     }
 
     func testLiftingStaysInsideThePage() throws {

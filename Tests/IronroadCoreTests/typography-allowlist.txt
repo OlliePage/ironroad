@@ -14,6 +14,7 @@
 
 # Audited screens: each remaining site with its own reason.
 Apps/iOS/PhoneAdventureLogScreen.swift: } label: { Label("Delete", systemImage: "trash") } # the swipe-to-delete action's system trash glyph, drawn by iOS's own swipe action
+Apps/iOS/Train/TrainRoutineList.swift: .font(.system(size: 9.5, weight: .bold)) # Hevy's own badge, which the agreed board draws in the system face, not the house one
 
 ## not yet moved to the house styles; outside the screens the 3 October 2026 audit cleared (PC1)
 Apps/iOS/Fight/FightActionRow.swift: .font(.system(size: 10))

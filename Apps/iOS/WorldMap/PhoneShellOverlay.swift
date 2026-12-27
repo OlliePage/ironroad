@@ -264,7 +264,8 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                         .allowsHitTesting(false)
                 }
 
-                VStack(spacing: 8) {
+                // TRAIN is full from its title to the figures, so its card stands nearer the title.
+                VStack(spacing: displayed == .train && layout.style == .phone ? 1 : 8) {
                     HStack {
                         let custom = displayed.flatMap(title)
                         Text(custom?.text ?? displayed?.title.uppercased() ?? "")

@@ -14,7 +14,7 @@ struct TrainSizes {
     let rowPadding: EdgeInsets
 
     static let phone = TrainSizes(
-        cardPadding: EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16),
+        cardPadding: EdgeInsets(top: 14, leading: 16, bottom: 20, trailing: 16),
         title: 34, facts: 17, skill: 34, skillGap: 2, factsGap: 4,
         picture: 60, pictureInset: 3, pictureCorner: 6, pictureGaps: (12, 14),
         start: 62, startText: 28, lastTime: 17, lastTimeGap: 9,
@@ -205,7 +205,8 @@ struct TrainInReach: View {
         let shape = EquipmentChamferedRectangle(cornerCut: 7)
         return HStack(spacing: sizes.tilePadding - 2) {
             SkillIcon(skill: tile.skill).frame(width: sizes.tileIcon, height: sizes.tileIcon)
-            VStack(alignment: .leading, spacing: 1) {
+            // The two lines stand closer than the face's own line height.
+            VStack(alignment: .leading, spacing: -2) {
                 Text("\(tile.level)")
                     .font(IronroadStyle.gameFont(size: sizes.level))
                     .foregroundStyle(IronroadStyle.figure)
@@ -217,7 +218,7 @@ struct TrainInReach: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, sizes.tilePadding)
-        .padding(.bottom, sizes.bar + sizes.barInset.foot)
+        .padding(.bottom, sizes.bar + sizes.barInset.foot + 3)
         .frame(maxWidth: .infinity)
         .frame(height: sizes.tile)
         .background {

@@ -19,7 +19,7 @@ struct LiveWorkoutHost: ViewModifier {
                 if let workout = store.workout {
                     GeometryReader { proxy in
                         let frame = layout.workoutFrame(.page, in: proxy.size)
-                        LiveWorkoutOutline(workout: workout, isPad: isPad, contentPadding: layout.contentPadding,
+                        LiveWorkoutOutline(workout: workout, isInFront: isInFront, isPad: isPad, contentPadding: layout.contentPadding,
                                            shrink: { place.isWorkoutOpen = false })
                             .frame(width: frame.width, height: frame.height)
                             .background { if !isPad { IronroadStyle.background.ignoresSafeArea() } }
@@ -48,6 +48,7 @@ struct LiveWorkoutHost: ViewModifier {
 /// in order, and how long it has gone on.
 private struct LiveWorkoutOutline: View {
     let workout: LiveWorkout
+    let isInFront: Bool
     let isPad: Bool
     let contentPadding: CGFloat
     let shrink: () -> Void
@@ -67,7 +68,8 @@ private struct LiveWorkoutOutline: View {
             }
             .padding(.horizontal, isPad ? contentPadding : 16)
         }
-        .containerIdentifier("train.workout")
+        // Shrunk, it is still there to come back to, so it must not be found as open.
+        .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
     }
 
     private var header: some View {

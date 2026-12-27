@@ -16,7 +16,8 @@ enum TrainFixture {
 
     private static let arguments = ProcessInfo.processInfo.arguments
 
-    static let board: Board? = arguments.firstIndex(of: "--ironroad-train-state")
+    static let stateArgument = "--ironroad-train-state"
+    static let board: Board? = arguments.firstIndex(of: stateArgument)
         .flatMap { arguments.indices.contains($0 + 1) ? Board(rawValue: arguments[$0 + 1]) : nil }
     static let isRequested = board != nil || arguments.contains("--ironroad-train-fixture")
     /// 18:04 on the day the boards are drawn for.
@@ -94,6 +95,7 @@ enum TrainFixture {
             card("legs", "Legs", sets: 16, minutes: 49, skills: [.quads, .hamstrings, .calves],
                  templates: ["D04AC939", "B8127AD1", "AA52E8D2"]),
         ]
+        // `TrainHome` lists the two that fit above its foot.
         if board != .home, board != .noSignal {
             routines.append(card("shoulders", "Shoulders, Arms and a Bit of Core", source: "ironroad", sets: 12, minutes: 29,
                                  skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]))
