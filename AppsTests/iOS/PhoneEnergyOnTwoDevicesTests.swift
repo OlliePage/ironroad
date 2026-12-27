@@ -578,6 +578,44 @@ struct PhoneEnergyOnTwoDevicesTests {
         #expect(await pair.server.answers["Early class"] == rested + 24)
     }
 
+    /// Works nights, sleeps 09:00 to 15:30 and trains on the way home. Both
+    /// days' sleep has a part in the row that ends at noon on the second day.
+    @Test("A workout is answered with the sleep that came before it, whatever a later one does to the same row")
+    func aDaySleeper() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.recordOneNightOnTheIPhone()
+        pair.iPhone.nights.value += [pair.night(from: 15, to: 17.5), pair.night(from: 17.5, to: 21.5)]
+        await pair.server.train("Class", endedAt: pair.time(37.75), cost: 20, asks: true)
+        await pair.at(38, pair.iPhone)
+        #expect(await pair.server.answers["Class"] == nil)
+        let rested = pair.iPhone.store.balance + 20
+        pair.iPhone.nights.value += [pair.night(from: 39, to: 41.5), pair.night(from: 41.5, to: 45.5)]
+        await pair.at(57.6, pair.iPhone)
+        #expect(await pair.server.answers["Class"] == rested)
+    }
+
+    /// The app stays shut from a morning in a run of standard nights until
+    /// after a nap, a night and a workout, so 07:00 counts before the nap is read.
+    @Test("A standard night counted too soon does not answer a workout")
+    func aStandardNightThatIsNotDueYet() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.recordOneNightOnTheIPhone()
+        await pair.server.train("More legs", endedAt: pair.time(50), cost: 35)
+        await pair.at(61.5, pair.iPhone)
+        pair.iPhone.nights.value.append(pair.night(from: 71, to: 72.6))
+        await pair.server.train("Class", endedAt: pair.time(86.5), cost: 20, asks: true)
+        await pair.at(87.2, pair.iPhone)
+        #expect(pair.iPhone.sleeps(after: pair.time(70)) == [false, true])
+        #expect(await pair.server.answers["Class"] == nil)
+        let rested = pair.iPhone.store.balance + 20 - 1
+        pair.iPhone.nights.value.append(pair.night(from: 100, to: 108.2)) // 35.6 hours after the nap
+        await pair.at(120.3, pair.iPhone)
+        #expect(pair.iPhone.sleeps(after: pair.time(70)) == [false, false])
+        #expect(await pair.server.answers["Class"] == rested - 24)
+    }
+
     @Test("A workout from before the first real night is answered once that night has come")
     func aWorkoutBeforeTheFirstRealNight() async throws {
         let pair = Pair()
