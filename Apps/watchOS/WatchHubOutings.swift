@@ -25,6 +25,7 @@ extension WatchWorkoutHub {
     func followOutings(_ settings: ConnectionSettings) -> AnyCancellable {
         outings.onNews = { [weak self] news in Task { await self?.outingsWereTaken(news) } }
         questions.answered = { [weak self] in await self?.questionAnswered(recordID: $0) }
+        questions.settled = { [weak self] in self?.outingsTaken += 1 }
         return settings.objectWillChange
             // A new connection is announced before it is in place.
             .receive(on: DispatchQueue.main)
@@ -48,11 +49,13 @@ extension WatchWorkoutHub {
     private func outingsWereTaken(_ news: WatchOutingNews) async {
         // Not on screen: the app reads everything again when it next is.
         guard isActive else { return }
-        // A settled visitor leaves his reward in the bag.
-        await reread(news.settledVisitor ? [.history, .skills, .results, .bag] : [.history, .skills, .results])
+        // A settled visitor leaves his reward in the bag, and changes nothing else.
+        guard let newest = news.newest else { return await reread([.bag]) }
+        await reread([.history, .skills, .results])
         guard isActive else { return }
         outingsTaken += 1
-        if let newest = news.newest { outingResult = results.result(for: newest.activityID) }
+        // Another account's is not found, and the app may have been closed while this was asked for.
+        if let result = await results.find(newest.activityID), isActive { outingResult = result }
     }
 
     /// For the answer to "Same activity?" given on this Watch, once the server

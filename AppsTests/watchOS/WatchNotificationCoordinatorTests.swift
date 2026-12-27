@@ -1070,6 +1070,41 @@ struct WatchNotificationCoordinatorTests {
         #expect(await api.outcomeRequestCount() == 1)
     }
 
+    @Test("A notice for a result opened by hand leaves its page as it is")
+    func noticeForAResultOpenedByHand() async throws {
+        let outcome = try watchLevelOutcome()
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome]), haptics = WatchHapticFake()
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(), api: api, haptics: haptics)
+        await coordinator.openResult(eventID: outcome.id)
+        let shown = try #require(coordinator.presentedOutcome?.id)
+        // One for each level gained, and the page may have the player's chest open on top of it.
+        for _ in 0..<2 {
+            await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+        }
+        #expect(coordinator.presentedOutcome?.id == shown, "Another ID closes the page and opens it again.")
+        #expect(await api.outcomeRequestCount() == 1)
+        #expect(haptics.played == [.levelUp])
+        // A notice the player taps opens it, whatever was opened before.
+        coordinator.presentedOutcome = nil
+        await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: false)
+        #expect(coordinator.presentedOutcome?.canonical?.item == .outcome(outcome))
+    }
+
+    @Test("A notice nobody tapped, for a result that cannot be read, takes away no result on show",
+          arguments: [WorkoutOutcomeClientError.transport, .notFound])
+    func failedNoticeLeavesTheResultOnShow(error: WorkoutOutcomeClientError) async throws {
+        let outcome = try watchLevelOutcome(), other = watchEventID(98)
+        let api = WatchOutcomeAPIFake(outcomes: [outcome.id: outcome], outcomeErrors: [other: error])
+        let coordinator = makeCoordinator(center: .init(state: .authorized), application: .init(), api: api)
+        await coordinator.openResult(eventID: outcome.id)
+        let shown = try #require(coordinator.presentedOutcome?.id)
+        await coordinator.receive(userInfo: watchPushPayload(eventID: other), isForeground: true)
+        #expect(coordinator.presentedOutcome?.id == shown)
+        // Tapped, it is what the player asked for, and they are told.
+        await coordinator.receive(userInfo: watchPushPayload(eventID: other), isForeground: false)
+        #expect(coordinator.presentedOutcome != nil && coordinator.presentedOutcome?.canonical == nil)
+    }
+
     @Test("The Watch foreground refresh retries a rendered receipt without its view")
     func foregroundRefreshRetriesReceipt() async throws {
         let outcome = try watchLevelOutcome()

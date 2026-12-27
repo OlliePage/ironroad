@@ -454,6 +454,7 @@ public enum WebhookRouter {
                     let bests = try await liftRecords.newBests(workoutIDs: [workoutID], historyEnabled: liftHistoryEnabled, for: user)
                     workout.newBests = bests[workoutID]
                 }
+                workout.resultID = try await workoutOutcomes?.resultID(ofWorkout: workoutID, for: user)
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(workout)
                 return Response(

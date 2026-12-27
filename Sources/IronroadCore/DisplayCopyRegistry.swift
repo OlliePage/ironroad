@@ -286,7 +286,7 @@ public enum DisplayCopyRegistry {
         }
         return [SealedRewardWords.openedAction] + samples.flatMap { key, arguments -> [String] in
             guard let content = try? provider.content(for: key, arguments: arguments) else { return [] }
-            return [content.title, content.body, content.actionTitle] + [SealedRewardWords.opened(content.body)].compactMap { $0 }
+            return [content.title, content.body, content.actionTitle] + [SealedRewardWords.opened(content.body), SealedRewardWords.unknown(content.body)].compactMap { $0 }
         }
     }
 

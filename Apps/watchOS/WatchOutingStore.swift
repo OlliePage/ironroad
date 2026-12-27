@@ -44,7 +44,7 @@ final class WatchOutingStore: ObservableObject {
     @Published private(set) var showsPanelInHistory = false
     @Published private(set) var isAsking = false
 
-    /// Called once after a round that changed something worth showing.
+    /// Called in a round for the newest outing taken, and again once the visitor is settled.
     var onNews: ((WatchOutingNews) -> Void)?
 
     private let reader: any WatchOutingReading
@@ -281,11 +281,10 @@ final class WatchOutingStore: ObservableObject {
         let canGoOn = await sendOutings(scope) { outing, receipt in
             if outing.end >= newest?.end ?? .distantPast { newest = (outing.end, receipt) }
         }
-        let settledVisitor = canGoOn ? await answerVisitor(scope) : false
-        // Another account's page must not open for this one's outing.
-        if isAllowed(scope), newest != nil || settledVisitor {
-            onNews?(.init(newest: newest?.receipt, settledVisitor: settledVisitor))
-        }
+        // Another account's page must not open for this one's outing. And the
+        // result does not wait for the visitor, who may take a minute to answer.
+        if let newest, isAllowed(scope) { onNews?(.init(newest: newest.receipt, settledVisitor: false)) }
+        if canGoOn, await answerVisitor(scope), isAllowed(scope) { onNews?(.init(newest: nil, settledVisitor: true)) }
     }
 
     /// Oldest first, unchanged. Then, the same way, one that waits under "Same

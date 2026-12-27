@@ -8,7 +8,20 @@ import Testing
 @MainActor
 private final class HubReads {
     private(set) var counts: [String: Int] = [:]
+    /// The unread ones, as far as the server's page goes.
     var results: [WorkoutOutcomePayload] = []
+    /// Every result, by the ID of its workout, for whoever asks for one alone.
+    var alone: [String: WorkoutOutcomePayload] = [:]
+    var failsAlone = false
+    /// Runs while a result asked for alone is on its way.
+    var duringAlone: (() -> Void)?
+
+    func result(of workoutID: String) throws -> ProgressionInboxItem? {
+        let item = note("result", alone[workoutID].map(ProgressionInboxItem.outcome))
+        duringAlone?()
+        if failsAlone { throw SkillsAPIError.transport }
+        return item
+    }
 
     func note<Value>(_ what: String, _ value: Value) -> Value {
         counts[what, default: 0] += 1
@@ -57,7 +70,8 @@ private final class HubBench {
                            request: { _, _ in await reads.note("history", .init(workouts: [])) }),
             source: .init(settings: settings, cache: .syncStatus(rootURL: root),
                           validate: ReadPayloadValidation.syncStatus, request: { _, _ in .init(configured: false) }),
-            results: .init(settings: settings, rootURL: root, request: { _, _ in try await reads.page() }),
+            results: .init(settings: settings, rootURL: root, request: { _, _ in try await reads.page() },
+                           requestOne: { _, _, workoutID in try await reads.result(of: workoutID) }),
             equipment: .init(settings: settings, rootURL: root, request: { _, _ in await reads.note("equipment", .empty) }),
             bag: .init(settings: settings, rootURL: root,
                        request: { _, _ in await reads.note("bag", .init(stacks: [], worn: [], coins: 0)) }),
@@ -246,15 +260,77 @@ struct WatchHubOutingsTests {
         bench.hub.setActive(false)
     }
 
-    @Test("A visitor settled by an outing brings a reward, so the bag is read as well", .timeLimit(.minutes(1)))
+    /// The server lists the oldest first, twenty at a time. Whoever never opens a result has more than that.
+    @Test("A result that the page of unread ones leaves out is asked for by itself, and opens all the same",
+          .timeLimit(.minutes(1)))
+    func resultOnNoPage() async throws {
+        let bench = HubBench()
+        try await bench.startLooking()
+        let outing = OutingBench.outing(), result = try HubBench.result(of: outing)
+        bench.reads.results = [try watchLevelOutcome()]
+        bench.reads.alone = ["activity-" + outing.id: result]
+        bench.reads.forget()
+        bench.health.hand([outing], anchor: "one")
+        try await bench.until { bench.hub.outingResult != nil }
+        #expect(bench.hub.outingResult == .outcome(result))
+        #expect(bench.reads.counts == ["history": 1, "skills": 1, "results": 1, "result": 1])
+        #expect(bench.hub.results.items.count == 2, "Results has it as well.")
+        #expect(bench.hub.outingsTaken == 1)
+        bench.hub.setActive(false)
+    }
+
+    /// One joined to a workout from Hevy is paid in that entry, and has no result of its own.
+    @Test("An outing whose result cannot be had opens nothing, and is asked about once",
+          .timeLimit(.minutes(1)), arguments: [false, true])
+    func noResult(fails: Bool) async throws {
+        let bench = HubBench()
+        try await bench.startLooking()
+        bench.reads.failsAlone = fails
+        bench.health.hand([OutingBench.outing()], anchor: "one")
+        try await bench.until { bench.reads.counts["result"] == 1 }
+        await bench.quiet()
+        #expect(bench.hub.outingResult == nil && bench.hub.outingsTaken == 1)
+        await bench.hub.refresh()
+        await bench.quiet()
+        #expect(bench.reads.counts["result"] == 1)
+        bench.hub.setActive(false)
+    }
+
+    @Test("Closed, or with another account, while its result is on its way: it opens nothing",
+          .timeLimit(.minutes(1)), arguments: [false, true])
+    func leftWhileAsking(changesAccount: Bool) async throws {
+        let bench = HubBench()
+        try await bench.startLooking()
+        let outing = OutingBench.outing(), result = try HubBench.result(of: outing)
+        bench.reads.alone = ["activity-" + outing.id: result]
+        bench.reads.duringAlone = { if changesAccount { bench.watch.connect("b") } else { bench.hub.setActive(false) } }
+        bench.health.hand([outing], anchor: "one")
+        try await bench.until { bench.reads.counts["result"] == 1 }
+        await bench.quiet()
+        #expect(bench.hub.outingResult == nil)
+        #expect((bench.hub.results.result(for: "activity-" + outing.id) == nil) == changesAccount)
+        bench.hub.setActive(false)
+    }
+
+    @Test("A visitor settled by an outing brings a reward, so the bag is read as well. The result opens before that",
+          .timeLimit(.minutes(1)))
     func visitorSettled() async throws {
         let bench = HubBench()
         bench.server.visit = .init(enabled: true, active: OutingBench.roadwarden(), completed: [])
         try await bench.startLooking()
+        let outing = OutingBench.outing()
+        bench.reads.results = [try HubBench.result(of: outing)]
         bench.reads.forget()
-        bench.health.hand([OutingBench.outing()], anchor: "one")
+        bench.server.holdsVisits = true
+        bench.health.hand([outing], anchor: "one")
+        try await bench.until { bench.hub.outingResult != nil }
+        #expect(bench.reads.counts == ["history": 1, "skills": 1, "results": 1])
+        #expect(bench.server.timesAskedForVisits == 1 && bench.server.proofs.isEmpty)
+        bench.server.holdsVisits = false
         try await bench.until { bench.reads.counts["bag"] == 1 }
+        await bench.quiet()
         #expect(bench.reads.counts == ["history": 1, "skills": 1, "results": 1, "bag": 1])
+        #expect(bench.hub.outingsTaken == 1)
         #expect(bench.server.proofs.count == 1)
         bench.hub.setActive(false)
     }

@@ -136,11 +136,11 @@ enum WatchMasterProof {
             if let inbox = try await WatchOutingProof.inbox { return inbox }
             return try APIJSONCoding.decode(WorkoutOutcomeListPayload.self,
                 from: Data(#"{"schemaVersion":1,"items":[],"outcomes":[],"unseenCount":0,"hasMore":false}"#.utf8))
-        })
+        }, requestOne: { _, _, _ in nil })
         return WatchWorkoutHub(settings: settings, notifications: notifications, skills: skills, history: history,
             source: source, results: results, equipment: equipment, bag: bag, character: character, journey: journey, quests: quests,
             actions: WatchGearProof.shared?.actions(settings) ?? WatchBoxProof.actions(settings: settings),
-            outings: WatchOutingProof.store(settings), drops: { _, _ in await WatchBoxProof.drops },
+            outings: WatchOutingProof.store(settings), drops: { _, _ in try await WatchBoxProof.drops() },
             // The hub reads everything again every half minute, which would hide a lamp page that forgets to.
             sleep: { try await Task.sleep(for: review ? .seconds(3_600) : $0) })
     }
@@ -205,7 +205,8 @@ enum WatchMasterProof {
         case "resources": [.resources]
         case "move", "kinetics": [.journey]
         case "history": [.tab(.adventureLog)]
-        case "skill", "levelup", "item", "receipt", "notification", "forge", "entry-boxes", "question", "question-offline": [.proof(screen!)]
+        case "skill", "levelup", "item", "receipt", "notification", "forge", "entry-boxes", "question", "question-offline",
+            "entry-result": [.proof(screen!)]
         case _ where WatchGearProof.shared != nil: [.proof(screen!)]
         default: []
         }

@@ -123,6 +123,13 @@ final class WatchResultBoxTests {
     func itsResult() async throws {
         let outcome = try watchBoxOutcome()
         #expect(store.box(for: outcome).button == .openBox)
+        #expect(store.box(for: outcome).words.body == "Evening row brought a loot box.", "The list has not been read.")
+        await store.refresh()
+        #expect(store.box(for: outcome).words.body == "A loot box from Evening row is waiting.")
+        server.listIsReadable = false
+        await store.refresh()
+        #expect(store.box(for: outcome).words.body == "Evening row brought a loot box.", "It may have been opened since.")
+        server.listIsReadable = true
         await tap()?.value
         let box = store.box(for: outcome)
         #expect(box.opened?.items == twoLamps)

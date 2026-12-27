@@ -26,7 +26,7 @@ struct IronroadWatchApp: App {
             } else if WatchCelebrationNotificationProof.isRequested {
                 notifications = WatchCelebrationNotificationProof.coordinator
             } else if WatchOutingProof.isRequested {
-                notifications = WatchOutingProof.coordinator()
+                notifications = WatchOutingProof.coordinator(settings)
             } else {
                 notifications = WatchNotificationCoordinator.shared
             }
@@ -102,7 +102,7 @@ struct IronroadWatchApp: App {
                             WatchWorkoutDetailScreen(workoutID: "proof-push", settings: settings,
                                 readModel: WatchMasterProof.detail(settings: settings))
                         } else if WatchBoxProof.isEntry {
-                            WatchWorkoutDetailScreen(workoutID: WatchBoxProof.entryID, settings: settings,
+                            WatchWorkoutDetailScreen(workoutID: WatchBoxProof.entryID, settings: settings, onResult: openResult,
                                 readModel: WatchBoxProof.entry(settings: settings), hub: workouts)
                         } else if screen == "item" {
                             // Matches the copy id `WatchMasterProof`'s fixture equipment read

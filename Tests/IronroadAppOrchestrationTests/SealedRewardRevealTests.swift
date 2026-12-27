@@ -92,7 +92,7 @@ struct SealedRewardRevealTests {
             Issue.record("A repeat open is still an opened drop"); return
         }
         #expect(again.alreadyOpened)
-        #expect(SealedRewardRevealCopy.result(for: again) == "Already opened. These items are in your inventory.")
+        #expect(SealedRewardRevealCopy.result(for: again) == "Already opened. These went to your inventory.")
 
         let empty = OpenedWorkoutDrop(workoutID: "w1", items: [], alreadyOpened: false)
         #expect(SealedRewardRevealCopy.result(for: empty) == "Nothing inside.")
@@ -104,7 +104,7 @@ struct SealedRewardRevealTests {
         #expect(SealedRewardRevealCopy.result(for: .init(workoutID: "w1", items: items, alreadyOpened: false))
             == "Added to your inventory.\n" + line)
         #expect(SealedRewardRevealCopy.result(for: .init(workoutID: "w1", items: items, alreadyOpened: true))
-            == "Already opened. These items are in your inventory.\n" + line)
+            == "Already opened. These went to your inventory.\n" + line)
         #expect(SealedRewardRevealCopy.all.contains(line), "The speech rule has to read it too")
     }
 

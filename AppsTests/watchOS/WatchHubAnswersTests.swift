@@ -160,12 +160,14 @@ final class WatchHubAnswersTests {
         #expect(entryReads == 1)
         #expect(hub.questions.messages.isEmpty)
         #expect(told == (status == 200 ? ["health-a"] : []))
+        #expect(hub.outingsTaken == 1, "An entry left and opened again meanwhile still shows the question.")
     }
 
     @Test("A new connection for another account shows nothing of the answers given here before")
     func questionsOfAnotherAccount() async throws {
         server.isOffline = true
         await hub.questions.answer("health-a", .same, reloadEntry: {})?.value
+        #expect(hub.outingsTaken == 0)
         connect("a", alerts: "other-alerts")
         #expect(hub.questions.messages.count == 1)
         connect("b")

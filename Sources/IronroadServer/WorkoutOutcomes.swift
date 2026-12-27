@@ -143,6 +143,8 @@ public protocol WorkoutOutcomeStore: Sendable {
     func unseen(limit: Int, for user: UserID) async throws -> WorkoutOutcomePage
     func unseen(limit: Int, includeDecayDigests: Bool, for user: UserID) async throws -> WorkoutOutcomePage
     func outcome(eventID: String, for user: UserID) async throws -> WorkoutOutcomePayload?
+    /// The ID of what a workout or activity came to, once that is settled.
+    func resultID(ofWorkout workoutID: String, for user: UserID) async throws -> String?
     func markSeen(eventID: String, at: Date, for user: UserID) async throws -> WorkoutOutcomePayload?
     func correction(eventID: String, for user: UserID) async throws -> CorrectionOutcomePayload?
     func markCorrectionSeen(eventID: String, at: Date, for user: UserID) async throws -> CorrectionOutcomePayload?
@@ -151,6 +153,7 @@ public protocol WorkoutOutcomeStore: Sendable {
 }
 
 public extension WorkoutOutcomeStore {
+    func resultID(ofWorkout workoutID: String, for user: UserID) async throws -> String? { nil }
     func unseen(limit: Int, includeDecayDigests: Bool, for user: UserID) async throws -> WorkoutOutcomePage {
         try await unseen(limit: limit, for: user)
     }

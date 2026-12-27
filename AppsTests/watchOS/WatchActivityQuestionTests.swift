@@ -65,6 +65,30 @@ final class WatchActivityQuestionTests {
         #expect(told.isEmpty)
     }
 
+    @Test("Settled here or elsewhere: an entry opened again meanwhile is told, once the buttons are free",
+          arguments: [Reply.done(.init(recordID: "health-a", answer: .same, activityIDs: [], duplicate: false)), .refused(.init()),
+                      .unanswered, .notSent(.noSignal)])
+    fileprivate func tellsOtherPages(reply: WatchActionResult<ActivityAnswerReceiptPayload, QuestionSettled>) async throws {
+        self.reply = reply
+        var heard: [Bool] = []
+        store.settled = { heard.append(self.store.isSending("health-a") || Set(self.reads) != ["entry", "others"]) }
+        await answer(.same)?.value
+        let isSettled = switch reply { case .done, .refused: true; default: false }
+        #expect(heard == (isSettled ? [false] : []))
+    }
+
+    @Test("Leaving the page forgets why an answer failed, but not that it may have arrived")
+    func leaving() async throws {
+        await answer(.same)?.value
+        store.forget("health-b")
+        #expect(store.messages.count == 1)
+        store.forget("health-a")
+        #expect(store.messages.isEmpty, "On the next visit there may be signal again.")
+        reply = .notSent(.unreachable)
+        await answer(.same)?.value
+        #expect(store.messages == ["health-a": "Can't reach Ironroad. Try again."])
+    }
+
     @Test("No signal: it says so and stays open")
     func noSignal() async throws {
         reply = .notSent(.noSignal)

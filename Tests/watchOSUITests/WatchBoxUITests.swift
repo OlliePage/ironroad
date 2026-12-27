@@ -47,14 +47,15 @@ final class WatchBoxUITests: XCTestCase {
         add(picture)
     }
 
-    private func waitForWords(_ words: String, file: StaticString = #filePath, line: UInt = #line) {
-        let found = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
-        XCTAssertTrue(found.waitForExistence(timeout: 15), "\"\(words)\" is not on the page", file: file, line: line)
+    private func words(_ words: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
     }
 
-    private func isOnThePage(_ words: String) -> Bool {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch.exists
+    private func waitForWords(_ words: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(self.words(words).waitForExistence(timeout: 15), "\"\(words)\" is not on the page", file: file, line: line)
     }
+
+    private func isOnThePage(_ words: String) -> Bool { self.words(words).exists }
 
     /// From a result whose box waits to the page with the chest.
     private func goToTheChest(_ screen: String) {
@@ -75,11 +76,24 @@ final class WatchBoxUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Lesser Lamp ×2"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Leather Hood"].exists)
         XCTAssertFalse(isOnThePage("Sealed"))
+        // They may be spent by now: only that they went there is certain.
+        bringToTheTop(words("Already opened. These went to your inventory."))
+        attachPicture("box-opened-elsewhere-words")
         scroll(to: action)
         attachPicture("box-opened-elsewhere")
         XCTAssertEqual(action.label, "View inventory")
         action.tap()
         XCTAssertTrue(app.descendants(matching: .any)["watch.inventory"].waitForExistence(timeout: 10))
+    }
+
+    func testAResultMakesNoClaimAboutABoxItCannotLookUp() {
+        launch("box-unlisted")
+        waitForWords("Push workout brought a loot box.")
+        attachPicture("box-unlisted")
+        XCTAssertFalse(isOnThePage("is waiting"))
+        scroll(to: action)
+        attachPicture("box-unlisted-end")
+        XCTAssertEqual(action.label, "Open loot")
     }
 
     func testABoxOpensOnTheWatchAndItsResultShowsWhatWasInIt() {
@@ -192,5 +206,13 @@ final class WatchBoxUITests: XCTestCase {
         scroll(to: message)
         attachPicture("question-no-signal")
         XCTAssertTrue(separate.exists && separate.isEnabled)
+        // Gone with the page: by the next visit there may be signal again.
+        let finds = app.descendants(matching: .any)["watch.workout.equipment-finds"].firstMatch
+        scroll(to: finds)
+        finds.tap()
+        XCTAssertTrue(separate.waitForNonExistence(timeout: 10))
+        back.tap()
+        XCTAssertTrue(separate.waitForExistence(timeout: 10))
+        XCTAssertFalse(message.exists)
     }
 }

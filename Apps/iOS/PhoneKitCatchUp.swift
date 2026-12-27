@@ -2,8 +2,8 @@ import IronroadCore
 import SwiftUI
 
 /// Reads the bag and the gear again after each of the refresh coordinator's
-/// passes, while Inventory or Equipment is open. The Watch opens boxes, rubs
-/// lamps and changes gear by itself
+/// passes, while Inventory or Equipment is open, and when Equipment opens. The
+/// Watch opens boxes, rubs lamps and changes gear by itself
 /// (`docs/superpowers/specs/2026-12-26-watch-first-release-design.md`), and these
 /// pages used to read again only when something was done here.
 ///
@@ -19,10 +19,16 @@ struct PhoneKitCatchUp: ViewModifier {
     func body(content: Content) -> some View {
         content.onReceive(coordinator.cycleFinished) {
             guard page == .inventory || page == .wornEquipment else { return }
-            Task { await bag.refresh() }
-            Task { await equipment.refresh() }
+            readTheKit()
             // A clue's casket sits in Inventory, shut, until it is opened.
             if page == .inventory { Task { await clueScrolls.refresh() } }
         }
+        // The next pass may be half a minute away. Inventory reads for itself.
+        .onChange(of: page) { if page == .wornEquipment, coordinator.isActive { readTheKit() } }
+    }
+
+    private func readTheKit() {
+        Task { await bag.refresh() }
+        Task { await equipment.refresh() }
     }
 }

@@ -345,7 +345,7 @@ public struct EnglishWorkoutOutcomeContentV3: WorkoutOutcomeContentProviding {
 }
 
 /// How a result speaks of its box: as it is stored, while the box is sealed,
-/// and once it has been opened.
+/// once it has been opened, and while nobody can tell which of the two it is.
 enum SealedRewardWords {
     static let lootBox = "loot box", clueCasket = "clue casket"
     static let openedAction = "View inventory"
@@ -356,9 +356,19 @@ enum SealedRewardWords {
     static func waits(_ container: String, from workoutTitle: String) -> String { "A \(container) from \(workoutTitle) is waiting." }
 
     /// `body` with its box open, or nil if it does not speak of one that waits.
+    static func opened(_ body: String) -> String? {
+        rewritten(body, after: { " Its \($0) is open." }, alone: { "The \($0) from \($1) is open." })
+    }
+
+    /// `body` without a word on whether its box is open, or nil as above.
+    static func unknown(_ body: String) -> String? {
+        rewritten(body, after: { _ in "" }, alone: { "\($1) brought a \($0)." })
+    }
+
     /// Only what the workout forged comes after the box. A workout's title may
     /// say the same words, and has more after it.
-    static func opened(_ body: String) -> String? {
+    private static func rewritten(_ body: String, after: (_ container: String) -> String,
+                                  alone: (_ container: String, _ workoutTitle: Substring) -> String) -> String? {
         func last(_ words: String) -> Range<String.Index>? {
             body.range(of: words, options: .backwards).flatMap { place in
                 let rest = body[place.upperBound...]
@@ -366,11 +376,10 @@ enum SealedRewardWords {
             }
         }
         for container in [lootBox, clueCasket] {
-            if let place = last(waits(container)) {
-                return body.replacingCharacters(in: place, with: " Its \(container) is open.")
-            }
-            if body.hasPrefix("A \(container) from "), let place = last(" is waiting.") {
-                return "The" + body.replacingCharacters(in: place, with: " is open.").dropFirst()
+            if let place = last(waits(container)) { return body.replacingCharacters(in: place, with: after(container)) }
+            let start = "A \(container) from "
+            if body.hasPrefix(start), let place = last(" is waiting.") {
+                return alone(container, body[..<place.lowerBound].dropFirst(start.count)) + body[place.upperBound...]
             }
         }
         return nil

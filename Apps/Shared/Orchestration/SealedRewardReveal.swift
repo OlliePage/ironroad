@@ -126,7 +126,7 @@ public enum SealedRewardRevealCopy {
     public static let addedToBag = "Added to your inventory."
     public static let itemsFound = "ITEMS FOUND"
     public static let commonAdded = "Loot added to your inventory."
-    public static let alreadyOpened = "Already opened. These items are in your inventory."
+    public static let alreadyOpened = "Already opened. These went to your inventory."
     public static let empty = "Nothing inside."
     public static let unreadable = "Couldn't show what was inside. Check your inventory."
     /// Beside a chest that may have been opened since: the list of them could not be read.

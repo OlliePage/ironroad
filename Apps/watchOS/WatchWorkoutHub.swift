@@ -51,6 +51,7 @@ final class WatchResultStore: ObservableObject {
     private let settings: ConnectionSettings
     private let cache: ReadSnapshotCache<WatchResultSnapshot>
     private let request: @Sendable (URL, String) async throws -> WorkoutOutcomeListPayload
+    private let requestOne: @Sendable (URL, String, _ workoutID: String) async throws -> ProgressionInboxItem?
     private var identity: ReadRequestIdentity?
     private var generation = 0
     private var localRevision = 0
@@ -59,9 +60,13 @@ final class WatchResultStore: ObservableObject {
     init(settings: ConnectionSettings, rootURL: URL? = nil,
          request: @escaping @Sendable (URL, String) async throws -> WorkoutOutcomeListPayload = {
              try await WorkoutOutcomeClient(baseURL: $0, readKey: $1).unseenOutcomes(limit: 20)
+         },
+         requestOne: @escaping @Sendable (URL, String, _ workoutID: String) async throws -> ProgressionInboxItem? = {
+             try await WatchWorkoutResult.read($0, $1, $2)
          }) {
         self.settings = settings
         self.request = request
+        self.requestOne = requestOne
         cache = .init(kind: "watch-results", rootURL: rootURL, validate: Self.validate)
         configurationDidChange()
         observation = settings.$configurationVersion.dropFirst().sink { [weak self] version in
@@ -126,6 +131,18 @@ final class WatchResultStore: ObservableObject {
 
     func result(for workoutID: String) -> ProgressionInboxItem? {
         items.first { $0.workoutOutcome?.workoutID == workoutID }
+    }
+
+    /// The same, and asks the server for that one alone if the page of unread
+    /// results left it out. Nil when it has none, or cannot be had just now.
+    func find(_ workoutID: String) async -> ProgressionInboxItem? {
+        if let known = result(for: workoutID) { return known }
+        guard let configuration = settings.configuration else { return nil }
+        let scope = ReadRequestIdentity.current(settings).scope
+        guard let item = try? await requestOne(configuration.url, configuration.key, workoutID),
+              item.workoutOutcome?.workoutID == workoutID else { return nil }
+        recordCanonical(item, scope: scope)
+        return result(for: workoutID)
     }
 
     func cancelRefresh() { generation &+= 1; isLoading = false }
@@ -215,7 +232,7 @@ final class WatchWorkoutHub: ObservableObject {
     let outings: WatchOutingStore
     /// The result of an outing just taken, for the app to open once or let go.
     @Published var outingResult: ProgressionInboxItem?
-    /// Goes up when an outing was taken, so that an open entry reads itself again.
+    /// Goes up when an outing was taken or a "Same activity?" settled, so that an open entry reads itself again.
     @Published var outingsTaken = 0
     @Published private(set) var isActive = false
     @Published private(set) var isRefreshing = false
