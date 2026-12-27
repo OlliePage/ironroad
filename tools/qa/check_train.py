@@ -38,6 +38,9 @@ def chosen_routine(library: dict, asked: str | None) -> dict:
     found = next((routine for routine in library['routines']
                   if (routine['id'] == asked if asked else fully_weighted(routine))), None)
     require(found is not None, 'no such routine in qa/practice/routines.json.')
+    # A run is paid as an activity, beside the workout and not in its total, and has no weights to change.
+    require(any(planned.get('weight_kg') for exercise in found['exercises'] for planned in exercise['sets']),
+            f'{found["title"]} has no lift with a weight, and this plays a lifting workout.')
     return found
 
 
@@ -200,7 +203,8 @@ class Control:
         self._listener = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(certificate, private_key)
-        self._listener.socket = context.wrap_socket(self._listener.socket, server_side=True)
+        # The handshake waits for the request's own thread, so a connection that says nothing holds up no other.
+        self._listener.socket = context.wrap_socket(self._listener.socket, server_side=True, do_handshake_on_connect=False)
         self.url = f'https://localhost:{self._listener.server_address[1]}'
 
     def __enter__(self) -> 'Control':
