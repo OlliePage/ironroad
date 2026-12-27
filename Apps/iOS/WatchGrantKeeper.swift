@@ -73,6 +73,8 @@ final class WatchGrantKeeper: ObservableObject {
     /// active. Their keys may only be switched off for now, so each is told
     /// again the next time.
     private var endingNotOfferedSinceActive: Set<String> = []
+    /// Those that answered since launch but would not end theirs yet.
+    private var endingPutOffSinceLaunch: Set<String> = []
     private var lastWork: Task<WatchGrant?, Never>?
     private var isWorkWaiting = false
     private var retry: Task<Void, Never>?
@@ -208,6 +210,11 @@ final class WatchGrantKeeper: ObservableObject {
             if next.madeWith == nil, holdsKey(next) { next.madeWith = connection }
         }
         if !isPaired, let made = next.madeWith { next.owe(made) }
+        // Somebody else is connected at the same address. Their key would leave
+        // the last player's alive, with nothing here to end it.
+        if let connection, let made = next.madeWith, made.url == connection.url, !made.isSamePlayer(as: connection) {
+            next.owe(made)
+        }
         let readsOutings = await savedOutingsSwitch(scope)
         guard record == opened, self.scope == scope, self.connection == connection else {
             // The player moved the switch or connected elsewhere meanwhile.
@@ -238,9 +245,14 @@ final class WatchGrantKeeper: ObservableObject {
     private func needsKey(_ request: WatchGrantRequest?, heldRevision: Int64) -> Bool {
         guard let record, record.isOn, let connection,
               !notOfferedSinceLaunch.contains(connection.fingerprint),
-              // The same player may be connected here in another way. Ending
-              // that key after making this one would end this one.
-              !record.endingsOwed.contains(where: { $0 != connection && $0.url == connection.url }),
+              // Another player's key at this address ends first. It may be this
+              // player after all, whose name here changed with the key, and then
+              // ending it after making this one would end this one. A server that
+              // will not end it yet may never do so, and is not waited for.
+              !record.endingsOwed.contains(where: {
+                  $0.url == connection.url && !$0.isSamePlayer(as: connection)
+                      && !endingPutOffSinceLaunch.contains($0.fingerprint)
+              }),
               // A Watch that asks is there, whatever this session says.
               request != nil || presence().map({ $0.isPaired && $0.hasIronroad }) == true
         else { return false }
@@ -253,10 +265,10 @@ final class WatchGrantKeeper: ObservableObject {
         guard let connection, var next = record else { return }
         next.askedWith = connection.fingerprint
         next.askedAt = now()
-        // This server ends the key before by making this one, and told to end
-        // it separately it could end the new one. Another server does not hear
-        // of this, so that one has to be told.
-        let before = next.madeWith.flatMap { $0.url == connection.url ? $0 : nil }
+        // The server ends this player's key before by making this one, and told
+        // to end it separately it could end the new one. Another server does not
+        // hear of this, so that one has to be told.
+        let before = next.madeWith.flatMap { $0.isSamePlayer(as: connection) ? $0 : nil }
         let left = before == nil ? next.madeWith : nil
         if let left { next.owe(left) }
         next.madeWith = connection
@@ -272,7 +284,7 @@ final class WatchGrantKeeper: ObservableObject {
         case .key(let key):
             next.isOffered = true
             // Making a key ends the one before it.
-            next.endingsOwed.removeAll { $0 == connection }
+            next.endingsOwed.removeAll { $0.isSamePlayer(as: connection) }
             tell(next, readsOutings: readsOutings, newKey: key)
         case .notOffered:
             notOfferedSinceLaunch.insert(connection.fingerprint)
@@ -306,6 +318,9 @@ final class WatchGrantKeeper: ObservableObject {
                 tell(next, readsOutings: readsOutings)
             case .refused:
                 break
+            case .putOff:
+                endingPutOffSinceLaunch.insert(owed.fingerprint)
+                tryAgainLater()
             case .noAnswer:
                 tryAgainLater()
             }
@@ -319,6 +334,9 @@ final class WatchGrantKeeper: ObservableObject {
         // Turned on again while this waited for a signal: the key it asked for
         // then never came, or has just been ended, so it asks now.
         if next.isOn, owed == connection { next.askedAt = nil }
+        // Ended late, at the address the present key is from. If that was this
+        // player all along, the present key has ended with it.
+        if let connection, owed != connection, owed.url == connection.url, next.madeWith == connection { next.askedWith = nil }
         store(next)
     }
 
@@ -338,7 +356,7 @@ final class WatchGrantKeeper: ObservableObject {
     private var scope: String { ReadRequestIdentity.current(settings).scope }
 
     private var connection: WatchKeyConnection? {
-        settings.writeConfiguration.map { .init(url: $0.url, appWriteKey: $0.key) }
+        settings.writeConfiguration.map { .init(url: $0.url, appWriteKey: $0.key, player: scope) }
     }
 
     private func holdsKey(_ record: Record) -> Bool {

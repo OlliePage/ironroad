@@ -19,6 +19,8 @@ private final class FakeKeyServer {
     /// Each request as "POST full-1".
     var log: [String] = []
     var requests: [URLRequest] = []
+    /// Full keys that only get "try later", as a player's own do while signing in is switched off.
+    var putsOff: Set<String> = []
     /// Runs while a request is out, before it is answered.
     var whileOut: (() async -> Void)?
     private(set) var mostOutAtOnce = 0
@@ -36,7 +38,7 @@ private final class FakeKeyServer {
         out += 1
         defer { out -= 1 }
         mostOutAtOnce = max(mostOutAtOnce, out)
-        let mode = mode
+        let mode = putsOff.contains(full) ? .busy : mode
         if let whileOut { self.whileOut = nil; await whileOut() }
         func reply(_ status: Int, _ body: String = "") -> (Data, URLResponse) {
             (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
@@ -782,6 +784,61 @@ struct WatchGrantKeeperTests {
         #expect(phone.server.log.dropFirst(2) == ["DELETE full-2"])
     }
 
+    @Test("Another player at the same address: the first one's key ends before theirs is made",
+          arguments: Ending.allCases, [true, false])
+    func anotherPlayerAtTheSameAddress(ending: Ending, hasSignal: Bool) async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        if !hasSignal { phone.server.mode = .noSignal }
+        phone.connect(read: "read-2", full: "full-2")
+        await phone.keeper.finishWork()
+        if !hasSignal {
+            #expect(phone.server.posts == 1 && phone.grant?.watchKey == nil)
+            phone.server.mode = .normal
+            await phone.refresh()
+        }
+        #expect(phone.server.log.suffix(2) == ["DELETE full-1", "POST full-2"])
+        #expect(phone.server.living == ["full-2": "irw1_fixture-2"] && phone.grant?.watchKey == "irw1_fixture-2")
+        #expect(phone.record.endingsOwed.isEmpty)
+        await end(phone, by: ending)
+        #expect(phone.server.living.isEmpty)
+    }
+
+    @Test("The same player with a new full key need not wait for an ending: making the key is one")
+    func theSamePlayerDoesNotWait() async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        phone.server.putsOff = ["full-1"]
+        await phone.turnOff()
+        phone.connect(full: "full-2")
+        phone.keeper.setOn(true)
+        await phone.keeper.finishWork()
+        #expect(phone.grant?.watchKey != nil && phone.grant?.watchKey == phone.server.living["full-2"])
+        #expect(phone.record.endingsOwed.isEmpty)
+    }
+
+    /// Signed in, then back on a setup code because signing in was switched
+    /// off. The server takes no word from the signed-in key until it is on again.
+    @Test("A server that will not end the last key yet does not keep the Watch without one")
+    func anEndingPutOff() async throws {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        phone.server.putsOff = ["full-1"]
+        phone.connect(read: "read-2", full: "full-2")
+        await phone.keeper.finishWork()
+        let first = try #require(phone.grant?.watchKey)
+        #expect(first == phone.server.living["full-2"] && phone.record.endingsOwed.count == 1, "Still owed.")
+        // The two were one player all along, so ending the one ends the other.
+        phone.server.putsOff = []
+        await phone.refresh()
+        #expect(phone.server.log.suffix(2) == ["DELETE full-1", "POST full-2"])
+        #expect(phone.grant?.watchKey != first && phone.grant?.watchKey == phone.server.living["full-2"])
+        #expect(phone.record.endingsOwed.isEmpty && phone.server.living.count == 1)
+        let asked = phone.server.log.count
+        await phone.refresh()
+        #expect(phone.server.log.count == asked, "Once.")
+    }
+
     @Test("Off and on again with no signal: when it returns the old key is ended and the new one made, in one go")
     func offAndOnWithNoSignal() async {
         let phone = PhoneFixture()
@@ -1059,9 +1116,9 @@ struct WatchGrantKeeperTests {
         var text = "\(record) \(String(reflecting: record))"
         dump(record, to: &text)
         #expect(!text.contains("full-1") && !text.contains("irw1_"))
-        let connection = WatchKeyConnection(url: URL(string: "https://one.invalid")!, appWriteKey: "full-1")
+        let connection = WatchKeyConnection(url: URL(string: "https://one.invalid")!, appWriteKey: "full-1", player: "one")
         #expect(!connection.fingerprint.contains("full-1"))
-        #expect(connection.fingerprint != WatchKeyConnection(url: connection.url, appWriteKey: "full-2").fingerprint)
+        #expect(connection.fingerprint != WatchKeyConnection(url: connection.url, appWriteKey: "full-2", player: "one").fingerprint)
     }
 }
 
