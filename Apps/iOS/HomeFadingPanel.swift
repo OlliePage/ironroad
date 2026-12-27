@@ -160,14 +160,14 @@ private struct HomeFadingTile: View {
     let isHeld: Bool
 
     var body: some View {
-        HStack(spacing: 2) {
-            SkillIcon(skill: snapshot.skill).frame(width: 28, height: 28)
+        HStack(spacing: 0) {
+            SkillIcon(skill: snapshot.skill).frame(width: 26, height: 26)
             Spacer(minLength: 0)
-            Text("\(snapshot.level)").font(IronroadStyle.gameFont(size: 19)).lineLimit(1)
+            Text("\(snapshot.level)").font(IronroadStyle.gameFont(size: 19)).lineLimit(1).fixedSize()
                 .foregroundStyle(isHeld ? IronroadStyle.progress : snapshot.levelsLost > 0 ? IronroadStyle.fadedLevel : IronroadStyle.figure)
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
         }
-        .padding(.horizontal, 5).padding(.bottom, 4)
+        .padding(.leading, 4).padding(.trailing, 5).padding(.bottom, 4)
         .frame(maxWidth: .infinity, minHeight: Self.height)
         .background {
             if isHeld { IronroadStyle.skillStone } else if let fading = snapshot.fading { FadingStone(skill: snapshot.skill, wear: fading.wear) }
