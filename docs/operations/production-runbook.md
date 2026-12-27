@@ -1484,6 +1484,11 @@ PROVEN is an answer about one snapshot. It does not show:
 It counts for most in the first minutes after a deploy, and for less the longer
 the new server has been running.
 
+**Server v40 and older take an Energy reading from any device.** While one of them runs, do
+not open Ironroad for the first time, or after reinstalling it, on an iPad or a second
+iPhone: it finds no reading to carry on from, starts at 100, and later workouts are scored on
+that. Before going forward again, ask which device keeps the Energy (section 3).
+
 ### Cached Energy rollback levers
 
 Use the smallest applicable lever; these preserve the database:
@@ -1638,7 +1643,11 @@ code would misread the v8 Energy model or omit the v10 event boundary.
    `PUSH_ENABLED=false` rollback. If code must change, deploy a reviewed
    forward fix based on the v10 server; do not deploy a pre-v10 image.
 4. Reinstall the last signed iPhone/Watch build and restore its matching
-   Keychain profile.
+   Keychain profile. **Not build 3609 or older once another device has kept the player's
+   Energy, or once the newer app was deleted and installed again:** it cannot read the
+   Energy file the newer one leaves, puts it aside and starts at 100. The query in
+   section 3 shows whether any other device has sent a reading. Ship a fixed newer build
+   instead.
 5. Leave pending Energy rows alone. The Energy-capable server's neutral timeout
    is the safe old-client compatibility path; a pre-Energy server has no such
    service.
