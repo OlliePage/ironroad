@@ -155,7 +155,11 @@ func readActivityReceipt(
     let shownMethod = original.flatMap { ActivityScoreMethod(rawValue: $0.method) } ?? method
     let shownCredit = original?.credited ?? credited
     // A recording that cannot be read costs the receipt its facts, never the receipt itself.
-    let record = scored.flatMap { try? readActivityRecord(recordID: $0.recordID, in: db, for: user) }
+    let stored = scored.flatMap { try? readActivityRecord(recordID: $0.recordID, in: db, for: user) }
+    let record = original?.measured.flatMap { measured in
+        stored?.measuring(activeSeconds: measured.activeSeconds, distanceMetres: measured.distanceMetres,
+                          averageWatts: measured.averageWatts, heartRateBaseXP: measured.heartRateBaseXP)
+    } ?? stored
     let comeback = try readComeback(sourceID: activityID, in: db, for: user)
     var basis: ActivityXPBasisPayload?
     if let record, let scored {

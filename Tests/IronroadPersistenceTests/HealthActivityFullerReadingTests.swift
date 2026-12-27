@@ -10,7 +10,8 @@ import Testing
 @Suite("A fuller Apple Health reading of one outing")
 struct HealthActivityFullerReadingTests {
     private static let now = Date(timeIntervalSince1970: 86_400 * 20_350 + 12 * 3_600)
-    private static let iPad = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+    /// One whose loot box holds something.
+    private static let iPad = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a7"
     private static let iPhone = "4d17c9e6-2b58-4f03-9a71-c0e85d6b1f94"
 
     private struct Kept: Equatable {
@@ -18,7 +19,8 @@ struct HealthActivityFullerReadingTests {
         var revision: Int
         var skills: [String: Double]
         var totals: [String: Double]
-        var rewards: Int
+        /// Boxes, forges, results and notices, row for row.
+        var rewards: [String: [String]]
     }
 
     /// An hour of tennis, with what its heart rate is worth where that was read.
@@ -49,12 +51,17 @@ struct HealthActivityFullerReadingTests {
                 revision: try Int.fetchOne(db, sql: "SELECT MAX(revision) FROM activity")!,
                 skills: try figures("SELECT skill, SUM(base_xp) FROM activity_award_skill GROUP BY skill"),
                 totals: try figures("SELECT skill, SUM(xp) FROM xp_event GROUP BY skill"),
-                rewards: try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_settlement")!)
+                rewards: Dictionary(uniqueKeysWithValues: try [
+                    "activity_settlement", "session_drop_roll", "session_drop", "kinetics_forge", "game_event",
+                    "event_receipt", "workout_level_up_notice", "correction_event"
+                ].map { ($0, try Row.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid").map(\.description)) }))
         }
     }
 
     private func database(after submissions: HealthActivitySubmission...) async throws -> IronroadDatabase {
         let database = try IronroadDatabase.inMemory()
+        // Stamped with today's date, long after these outings.
+        try await database.writer.write { try $0.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0") }
         for submission in submissions { try await send(submission, to: database) }
         return database
     }
@@ -76,12 +83,13 @@ struct HealthActivityFullerReadingTests {
         let database = try await database(after: match(Self.iPad, heartRate: nil))
         let first = try await kept(database)
         #expect(first.totals.values.reduce(0, +) < alone.totals.values.reduce(0, +))
+        #expect(["activity_settlement", "session_drop", "kinetics_forge"].allSatisfy { first.rewards[$0]?.isEmpty == false })
         let receipt = try await send(match(secondID, heartRate: 9_000), to: database)
         #expect(receipt.duplicate && receipt.submissionID == "health-\(secondID)" && receipt.method == .heartRateFallback)
         let raised = try await kept(database)
         #expect(raised.activities == 1 && raised.revision == first.revision + 1)
         #expect(raised.skills == alone.skills && raised.totals == alone.totals)
-        #expect(raised.rewards == first.rewards) // the loot is not rolled again
+        #expect(raised.rewards == first.rewards) // nothing is given or announced twice
         let activityID = receipt.activityID
         let revisions = try await database.writer.read { try readActivityReceipt(activityID: activityID, in: $0, for: .owner)?.revisions }
         #expect(revisions?.last?.reason == "Updated when a fuller Apple Health reading arrived")

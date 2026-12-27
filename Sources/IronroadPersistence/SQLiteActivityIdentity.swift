@@ -416,6 +416,17 @@ private func raiseLaterFlexibility(at now: Date, in db: Database, for user: User
     return raised
 }
 
+extension ActivityRecord {
+    /// The same recording with these figures in place of its own.
+    func measuring(activeSeconds: Double?, distanceMetres: Double?, averageWatts: Double?,
+                   heartRateBaseXP: Double?) -> Self {
+        Self(recordID: recordID, source: source, sourceWorkoutID: sourceWorkoutID, activity: activity,
+             windowStart: windowStart, windowEnd: windowEnd, windowIsExact: windowIsExact, occurredAt: occurredAt,
+             activeSeconds: activeSeconds, elapsedSeconds: elapsedSeconds, distanceMetres: distanceMetres,
+             averageWatts: averageWatts, heartRateBaseXP: heartRateBaseXP)
+    }
+}
+
 /// Two devices read one outing from Apple Health, and the first to send it was
 /// counted. When the second read more of it, such as heart rate that had not
 /// reached the first, the outing is priced on that. Only ever raises a price.
@@ -436,11 +447,9 @@ func raiseToFullerReading(_ storedID: String, with newcomer: ActivityRecord, at 
     }
     let stored = try readActivityRecord(recordID: storedID, in: db, for: user)
     guard ActivityMatching.rank(newcomer, rules: rules) > ActivityMatching.rank(stored, rules: rules) else { return nil }
-    let fuller = ActivityRecord(
-        recordID: stored.recordID, source: stored.source, sourceWorkoutID: stored.sourceWorkoutID, activity: stored.activity,
-        windowStart: stored.windowStart, windowEnd: stored.windowEnd, windowIsExact: stored.windowIsExact,
-        occurredAt: stored.occurredAt, activeSeconds: newcomer.activeSeconds ?? stored.activeSeconds,
-        elapsedSeconds: stored.elapsedSeconds, distanceMetres: newcomer.distanceMetres ?? stored.distanceMetres,
+    let fuller = stored.measuring(
+        activeSeconds: newcomer.activeSeconds ?? stored.activeSeconds,
+        distanceMetres: newcomer.distanceMetres ?? stored.distanceMetres,
         averageWatts: newcomer.averageWatts ?? stored.averageWatts,
         heartRateBaseXP: newcomer.heartRateBaseXP ?? stored.heartRateBaseXP)
     func keep() throws {
