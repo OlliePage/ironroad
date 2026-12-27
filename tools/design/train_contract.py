@@ -20,7 +20,8 @@ for byte as on the canvas), `built/` (the accepted photo of the real app) and `v
 Slices are built in lanes, not in number order, so `gate --slice N` looks at the screens of N and of every
 slice the roadmap already calls built: a later one cannot quietly spoil an earlier one. With --photos, a
 screen that no longer looks like its accepted photo needs a fresh verdict. README.md beside the contract says
-who does what. """
+who does what.
+"""
 
 from __future__ import annotations
 
