@@ -13419,7 +13419,7 @@
       "id": "sh-train-map-proof",
       "area": "shell",
       "title": "Proof that a run can become a drawn map",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A trial, outside the app, that turns real-looking routes into the inked map on the boards.",
       "depends": [],
@@ -13429,8 +13429,7 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-map-proof",
-      "session": "claude/sh-train-map-proof — Reviewing the proof: clumps of trees stood on the road in seven maps"
+      "branch": "claude/sh-train-map-proof"
     },
     {
       "id": "sh-train-log-iphone",
