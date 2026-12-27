@@ -191,7 +191,7 @@ class Control:
                 try:
                     status = control_status(world, key, self.headers.get('Authorization'), self.path)
                 except SystemExit as failure:   # A server that would not start: say so here, and to the test.
-                    print(failure, flush=True)
+                    print(f'Refused {self.path}:', str(failure).removeprefix('Practice run stopped: '), flush=True)
                     status = 500
                 self.send_response(status)
                 self.send_header('Content-Length', '0')
