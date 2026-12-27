@@ -38,6 +38,7 @@ struct WorkoutFirstLook: View {
                 }
             }
             .padding(.horizontal, isPad ? contentPadding : 16)
+            .padding(.bottom, isPad ? contentPadding : 0)
         }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")

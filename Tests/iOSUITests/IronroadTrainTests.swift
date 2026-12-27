@@ -79,7 +79,8 @@ final class IronroadTrainTests: XCTestCase {
     // MARK: - Before a set can be logged
 
     private func photograph(_ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
+        // The whole screen: the app's own picture of itself is cropped on an iPad on its side.
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name; shot.lifetime = .keepAlways; add(shot)
     }
 
@@ -97,7 +98,6 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertTrue(element("train.workout").waitForNonExistence(timeout: 10), "Leave did not close the workout")
         XCTAssertFalse(app.alerts.firstMatch.exists, "Leave asked a question")
         XCTAssertTrue(element(page).waitForExistence(timeout: 10), "Leave did not return to TRAIN")
-        XCTAssertTrue(app.buttons["train.start"].isHittable)
         XCTAssertFalse(app.buttons["train.bar"].exists, "The bar outlived its workout")
     }
 
@@ -116,7 +116,9 @@ final class IronroadTrainTests: XCTestCase {
         // Opened over Home, it still ends on TRAIN.
         leaveFor()
         photograph("first-look-iphone-left")
-        startWorkout()
+        // The page underneath is not left dead: START opens it again.
+        tap("train.start")
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
         // Closing the app ends it, and it is not there on coming back.
         app.terminate()
         app.launch()
@@ -142,6 +144,7 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertTrue(app.buttons["train.leave"].waitForExistence(timeout: 10))
         photograph("first-look-ipad-upright")
         leaveFor()
+        photograph("first-look-ipad-left")
         // And from a routine's own page.
         app.staticTexts["train.card.title"].tap()
         XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10))

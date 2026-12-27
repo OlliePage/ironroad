@@ -273,7 +273,7 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                             .foregroundStyle(custom?.colour ?? IronroadStyle.figure)
                             // A page's own name is short. A routine's may not be, and is never cut.
                             .lineLimit(custom == nil ? 1 : 2)
-                            .minimumScaleFactor(layout.style == .pad ? 0.7 : 1)
+                            .minimumScaleFactor(layout.style == .pad ? (custom == nil ? 0.7 : 0.5) : 1)
                             .layoutPriority(1)
                         if let clockFrom = custom?.clockFrom {
                             WorkoutClock(startedAt: clockFrom)

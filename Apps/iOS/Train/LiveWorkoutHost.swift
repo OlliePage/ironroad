@@ -14,13 +14,17 @@ struct LiveWorkoutHost: ViewModifier {
 
     private var isPad: Bool { layout.style == .pad }
 
-    /// Back to TRAIN, whichever page the workout was opened over.
-    private func leave() {
-        withAnimation(isPad ? nil : .easeInOut(duration: 0.28)) {
-            place.isWorkoutOpen = false
-            store.leave()
+    /// Back to TRAIN, whichever page the workout was opened over. Nil once sets
+    /// can be logged, when Finish stands in its place.
+    private var leave: (() -> Void)? {
+        guard !store.canLog else { return nil }
+        return {
+            withAnimation(isPad ? nil : .easeInOut(duration: 0.28)) {
+                place.isWorkoutOpen = false
+                store.leave()
+            }
+            openTrain()
         }
-        openTrain()
     }
 
     func body(content: Content) -> some View {
@@ -30,7 +34,7 @@ struct LiveWorkoutHost: ViewModifier {
                     GeometryReader { proxy in
                         let frame = layout.workoutFrame(.page, in: proxy.size)
                         WorkoutFirstLook(workout: workout, isInFront: isInFront, isPad: isPad, contentPadding: layout.contentPadding,
-                                         shrink: { place.isWorkoutOpen = false }, leave: store.canLog ? nil : leave)
+                                         shrink: { place.isWorkoutOpen = false }, leave: leave)
                             .frame(width: frame.width, height: frame.height)
                             .background { if !isPad { IronroadStyle.background.ignoresSafeArea() } }
                             // On iPhone it slides down behind its bar. On iPad it is a page, and pages change in place.

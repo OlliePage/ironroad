@@ -49,22 +49,23 @@ public struct TrainService: Sendable {
         let fetchedAt = try await forecasts.currentLibrary(for: user)?.fetchedAt
         let routines = try await routines(for: user)
         let templates = try await templates(of: routines.map(\.routine), for: user)
+        // Every card says what it could reach, for the app shows whichever is
+        // chosen without asking again. One reading of the last sets, and one of
+        // the history inside `levelsInReach`, serve them all.
+        let startable = routines.filter { $0.routine.id != nil }
+        let last = try await workouts.lastSets(templateIDs: Self.templateIDs(of: startable.map(\.routine)), for: user)
+        let levels = try await forecasts.levelsInReach(
+            startable.map { (routine: $0.routine, overrides: Self.overrides($0.routine, templates: templates, last: last)) },
+            templates: templates, at: instant, energy: energy, for: user)
         var cards: [TrainRoutineCard] = []
-        for entry in routines where entry.routine.id != nil {
-            cards.append(try await card(entry.routine, folderTitle: entry.folderTitle, source: entry.source, templates: templates, for: user))
+        for (entry, levels) in zip(startable, levels) {
+            cards.append(try await card(entry.routine, folderTitle: entry.folderTitle, source: entry.source, templates: templates,
+                                        inReach: Array(levels.prefix(2)), for: user))
         }
 
-        var suggested: TrainRoutineCard?
         let planned = try await forecasts.routineIDPlannedToday(at: instant, timeZone: timeZone, for: user)
-        if let card = cards.first(where: { $0.routineID == planned })
-            ?? cards.filter({ $0.lastDoneAt != nil }).min(by: { $0.lastDoneAt! < $1.lastDoneAt! }) ?? cards.first,
-           let routine = routines.first(where: { $0.routine.id == card.routineID })?.routine {
-            let last = try await workouts.lastSets(templateIDs: card.templateIDs, for: user)
-            let levels = try await forecasts.levelsInReach(
-                [(routine: routine, overrides: Self.overrides(routine, templates: templates, last: last))], templates: templates,
-                at: instant, energy: energy, for: user)
-            suggested = card.with(inReach: Array(levels[0].prefix(2)))
-        }
+        let suggested = cards.first(where: { $0.routineID == planned })
+            ?? cards.filter({ $0.lastDoneAt != nil }).min(by: { $0.lastDoneAt! < $1.lastDoneAt! }) ?? cards.first
         // Those never done keep the library's order, after the rest.
         let order = cards.enumerated().sorted {
             ($1.element.lastDoneAt ?? .distantPast, $0.offset) < ($0.element.lastDoneAt ?? .distantPast, $1.offset)
@@ -74,7 +75,7 @@ public struct TrainService: Sendable {
     }
 
     private func card(_ routine: HevyRoutine, folderTitle: String?, source: String, templates: [String: HevyExerciseTemplate],
-                      for user: UserID) async throws -> TrainRoutineCard {
+                      inReach: [XPForecastLevelUpPayload], for user: UserID) async throws -> TrainRoutineCard {
         let id = routine.id ?? "", title = routine.title ?? "Routine"
         let runs = try await workouts.runs(routineID: id, title: title, limit: 3, for: user)
         let lengths = runs.compactMap { run in run.startedAt.map { run.endedAt.timeIntervalSince($0) / 60 } }.sorted()
@@ -93,7 +94,7 @@ public struct TrainService: Sendable {
             // The skills' own order settles a tie: a sort alone would not keep it.
             skills: Skill.allCases.enumerated().filter { (weights[$1] ?? 0) > 0 }
                 .sorted { (-weights[$0.element]!, $0.offset) < (-weights[$1.element]!, $1.offset) }.map(\.element.rawValue),
-            templateIDs: Self.unique(exercises.compactMap(\.exerciseTemplateID)), inReach: [])
+            templateIDs: Self.templateIDs(of: [routine]), inReach: inReach)
     }
 
     /// What the Log says the workout brought: its lifting, the muscle memory on
@@ -220,8 +221,12 @@ public struct TrainService: Sendable {
     }
 
     private func templates(of routines: [HevyRoutine], for user: UserID) async throws -> [String: HevyExerciseTemplate] {
-        let ids = Set(routines.flatMap { ($0.exercises ?? []).compactMap(\.exerciseTemplateID) })
+        let ids = Self.templateIDs(of: routines)
         return ids.isEmpty ? [:] : try await templates.templates(forIDs: ids.sorted(), for: user)
+    }
+
+    private static func templateIDs(of routines: [HevyRoutine]) -> [String] {
+        unique(routines.flatMap { ($0.exercises ?? []).compactMap(\.exerciseTemplateID) })
     }
 
     /// The rest each exercise has in the first of `routines` that gives it one.
@@ -239,13 +244,5 @@ public struct TrainService: Sendable {
     private static func unique(_ ids: [String]) -> [String] {
         var seen: Set<String> = []
         return ids.filter { seen.insert($0).inserted }
-    }
-}
-
-private extension TrainRoutineCard {
-    func with(inReach: [XPForecastLevelUpPayload]) -> TrainRoutineCard {
-        TrainRoutineCard(routineID: routineID, title: title, folderTitle: folderTitle, source: source, exerciseCount: exerciseCount,
-                         setCount: setCount, minutes: minutes, lastXP: lastXP, lastDoneAt: lastDoneAt, skills: skills,
-                         templateIDs: templateIDs, inReach: inReach)
     }
 }
