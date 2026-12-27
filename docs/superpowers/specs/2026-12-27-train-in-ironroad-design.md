@@ -245,7 +245,7 @@ A ring fills round the exercise picture with the XP so far, a mark for last time
 
 Built from the workout screens **Ollie** supplied: routines, exercise list, a set, actions, finish,
 discard. Weight and reps are two crown wheels; a plain tick confirms the set, with no number on it (**Ollie**),
-and the XP arrives afterwards; a rosette sits beside the rep that would be a record. Long names take two lines.
+and the XP arrives afterwards, the total always marked "XP"; a rosette sits beside the rep that would be a record. Long names take two lines.
 **Ollie** found the first version basic, so every workout screen now sits on dark forged stone with
 bronze-edged cards. Weight and reps are drums with the sets done as pips above; a record lights the
 screen edge; rest is the same road, heart rate and clock, with the time left drawn round the edge.
