@@ -76,12 +76,16 @@ final class PhoneRandomEventStore: ObservableObject {
     func askBeforeReopening(for limit: Duration = .seconds(2)) async {
         guard settings.configuration != nil, now().timeIntervalSince(answeredAt) >= PhoneDiaryStore.moments else { return }
         let read = Task {
-            await refresh() // returns at once when a read is already on its way
-            while awaitingAnswer { try? await Task.sleep(for: .milliseconds(20)) }
+            if !awaitingAnswer { await refresh() }
+            while awaitingAnswer, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(20)) }
         }
         let wait = Task { try? await Task.sleep(for: limit) }
         Task { await read.value; wait.cancel() }
         await wait.value
+        // Opening the visit has to wait for a read that is still on its way,
+        // whoever began it, so the player is not kept standing by one.
+        read.cancel()
+        reading?.cancel()
     }
 
     private func visible(_ event: RandomEventPayload, in payload: RandomEventsPayload) -> Bool {
@@ -104,6 +108,7 @@ final class PhoneRandomEventStore: ObservableObject {
     private var refreshQueued = false
     /// A read is on its way that will say who has gone.
     private var awaitingAnswer = false
+    private var reading: Task<RandomEventsPayload, any Error>?
     /// Asked once a launch, so a server with the feature off is not asked for ever.
     private var askedForRoadwarden = false
     /// The rewards and farewells the server has been told of since launch.
@@ -260,7 +265,7 @@ final class PhoneRandomEventStore: ObservableObject {
                 scheduleExpiry()
             }
             guard let read = settings.configuration else { return }
-            var fetched = try await fetchEvents(read.url, read.key)
+            var fetched = try await fetch(read.url, read.key)
             guard permits(scope) else { return }
             fetched = try await settleRoadwarden(fetched, readURL: read.url, scope: scope)
             guard permits(scope) else { return }
@@ -316,6 +321,13 @@ final class PhoneRandomEventStore: ObservableObject {
             errorMessage = "The visitor couldn’t refresh. Check the connection and try again."
             publish()
         }
+    }
+
+    private func fetch(_ url: URL, _ key: String) async throws -> RandomEventsPayload {
+        let read = Task { try await fetchEvents(url, key) }
+        reading = read
+        defer { reading = nil }
+        return try await withTaskCancellationHandler { try await read.value } onCancel: { read.cancel() }
     }
 
     /// The Roadwarden is one switch for the whole account, but each device
