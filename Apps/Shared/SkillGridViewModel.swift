@@ -111,7 +111,7 @@ final class SkillGridViewModel: ObservableObject {
     }
 
     /// A board's levels: each named skill at its level, that much XP short of the next.
-    static func trainReview(_ levels: [(skill: Skill, level: Int, xpLeft: Int)]) -> SkillGridViewModel {
+    static func trainReview(_ levels: [(skill: Skill, level: Int, xpLeft: Int)], coins: Int64 = 12) -> SkillGridViewModel {
         let skills = PreviewSkillState.skills.map { held -> SkillSnapshot in
             // Any other stands below the strongest of these, as on Home's board.
             let row = levels.first { $0.skill == held.skill } ?? (held.skill, min(held.level, 54), 1_000)
@@ -122,7 +122,7 @@ final class SkillGridViewModel: ObservableObject {
                                  isLagging: false, peakLevel: row.level, decayedXP: 0)
         }
         let model = SkillGridViewModel(previewing: skills, totalLevel: skills.reduce(0) { $0 + $1.level }, fitnessLevel: 55)
-        model.kinetics = .init(balance: 12, remainderUnits: 0)
+        model.kinetics = .init(balance: coins, remainderUnits: 0)
         return model
     }
 

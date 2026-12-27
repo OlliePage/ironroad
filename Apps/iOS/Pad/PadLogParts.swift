@@ -421,9 +421,9 @@ struct PadLogWorkoutCard: View {
                 PhoneLogIcon.journal.frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 4) {
                     ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
                             title
-                            Spacer(minLength: 0)
+                            Spacer(minLength: 8)
                             badge(.figure)
                         }
                         // Beside the figure a long name has no room for a whole word.

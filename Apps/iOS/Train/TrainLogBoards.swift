@@ -16,6 +16,9 @@ extension TrainFixture.Board {
     /// What is left once Push A has taken its 18.
     var energy: Int { self == .logRow || self == .logDetail ? 82 : 100 }
 
+    /// The three that Push A earned are in the purse.
+    var coins: Int64 { self == .logRow || self == .logDetail ? 15 : 12 }
+
     /// What is open there, as `--ironroad-open=` would name it.
     var logWords: [String]? {
         switch self {

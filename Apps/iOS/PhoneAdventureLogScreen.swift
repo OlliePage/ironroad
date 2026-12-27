@@ -997,11 +997,11 @@ struct PhoneWorkoutXPContext: View {
     var body: some View {
         ForEach(bonuses) { PhoneBonusWeekendReceiptLine(bonus: $0) }
         ForEach(drinks ?? [], id: \.itemID) { PhoneWorkoutDrinkLine(drink: $0) }
-        if !look.isPad || hasReceipt { receipt }
+        if hasReceipt { receipt }
     }
 
-    /// Whether the receipt has anything in it, so that an iPad's rows leave no
-    /// gap for one that has not.
+    /// Whether the receipt has anything in it, so that a row leaves no gap for
+    /// one that has not.
     private var hasReceipt: Bool {
         guard outcome?.finalizationPolicy != .immediateNeutral else { return false }
         return debit != nil || outcome?.hasEstimatedOrProvisionalEnergyReceipt == true
