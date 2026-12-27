@@ -881,6 +881,36 @@ struct WatchGrantKeeperTests {
         #expect(phone.server.living.isEmpty && phone.record.endingsOwed.isEmpty)
     }
 
+    @Test("An ending put off for an earlier full key stays quiet once the iPhone may only read")
+    func offWithAnEndingPutOffThenReadOnly() async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        phone.server.putsOff = ["full-1"]
+        phone.connect(read: "read-2", full: "full-2")
+        await phone.keeper.finishWork()
+        await phone.turnOff()
+        phone.connect(read: "read-2", full: "")
+        await phone.refresh()
+        #expect(phone.server.living["full-2"] == nil && phone.record.endingsOwed.count == 1)
+        #expect(!phone.keeper.isTurningOff, "Off was said, and is not taken back.")
+        let requests = phone.server.log.count
+        phone.retryIsDue.continuation.yield()
+        await phone.keeper.finishWork()
+        #expect(phone.server.log.count == requests, "Nothing is waiting to ask again.")
+    }
+
+    @Test("The same address typed another way is the same player: the key just made is not ended")
+    func theSameAddressTypedAnotherWay() async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        phone.connect(host: "ONE")
+        await phone.keeper.finishWork()
+        await phone.refresh()
+        #expect(phone.server.log == ["POST full-1", "POST full-1"])
+        #expect(phone.grant?.watchKey != nil && phone.grant?.watchKey == phone.server.living["full-1"])
+        #expect(phone.record.endingsOwed.isEmpty)
+    }
+
     @Test("A late ending brings back no promise while the server gives no keys")
     func lateEndingWithNoKeyToDrop() async {
         let phone = PhoneFixture()

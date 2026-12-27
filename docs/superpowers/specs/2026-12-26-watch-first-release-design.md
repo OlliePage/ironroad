@@ -358,7 +358,11 @@ old" with both ages.
 *Added 27 December 2026, after the review with the iPad work:* a workout scored from no reading names no device,
 and only the device that keeps Energy now, or the one a workout was scored from, may put its score right. So the
 devices that sent the last reading before the workout began and the first one after may as well: when Energy
-changes hands around a workout, they are the ones that know what it started with.
+changes hands around a workout, they are the ones that know what it started with. The first one after may only
+if it carried on from the reading before, which its passive anchor shows, or if that reading has been cleared
+away. An app from before devices shared one Energy counts on its own, and is refused once another device keeps
+the Energy again. Known gaps, all needing a second device on such an app: while it keeps the Energy it may
+always answer, and two counts that both began before 14 October 2026 look alike.
 
 Monitoring: a critical report sends an email, and a week away from the iPhone must not. The cause cannot be
 told apart later, so change the levels: `energySnapshotStale` turns critical at 14 days instead of 7, and

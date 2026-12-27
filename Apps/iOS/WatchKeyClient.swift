@@ -12,8 +12,11 @@ struct WatchKeyConnection: Codable, Sendable, Equatable {
     static func == (one: Self, other: Self) -> Bool { one.url == other.url && one.appWriteKey == other.appWriteKey }
 
     /// The server keeps one Watch key for each player, so making one with
-    /// either of these ends the other's.
-    func isSamePlayer(as other: Self) -> Bool { self == other || (url == other.url && player == other.player) }
+    /// either of these ends the other's. The player's name holds the address,
+    /// however it was typed: `https://host/` is the server `https://host` is.
+    func isSamePlayer(as other: Self) -> Bool {
+        self == other || (player == other.player && (url == other.url || player != RecoveryEnergyScopeIdentity.unconfigured))
+    }
 
     /// Says whether it is the same connection without holding the key again.
     var fingerprint: String {

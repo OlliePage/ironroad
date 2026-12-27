@@ -907,8 +907,8 @@ private func deadlineNeutralReason(_ row: Row, policy: WorkoutXPFinalizationPoli
 
 /// The keeper answers, and so may the ledger the workout was scored from: an
 /// iPhone that measured the night before can still say so after an iPad took
-/// over. So may those on either side of its start. A player with no reading yet
-/// has no keeper, so anyone may.
+/// over. So may those on either side of its start that share one count. A player
+/// with no reading yet has no keeper, so anyone may.
 private func mayAnswerForEnergy(_ storeInstanceID: String, workoutID: String, scoredFrom: String?,
                                 for user: UserID, in db: Database) throws -> Bool {
     guard let keeper = try energyKeeper(for: user, in: db), keeper.storeInstanceID != storeInstanceID else { return true }
@@ -918,7 +918,9 @@ private func mayAnswerForEnergy(_ storeInstanceID: String, workoutID: String, sc
 /// The ledgers of the last reading before a workout, however old, and of the
 /// first from its start on, if that one carried on from the other: then its
 /// figures reach back over the start as well. An app from before devices shared
-/// one Energy counts on its own from 100, and only its passive anchor tells. A
+/// one Energy counts on its own from 100, and its passive anchor tells: not of
+/// two that both began before the rules in force, nor once the reading before
+/// the start has been cleared away, when the iPhone's own later one must do. A
 /// device that got Energy later says so itself, by not answering.
 private func ledgersAroundTheStart(of workoutID: String, for user: UserID, in db: Database) throws -> [String] {
     guard let startedAt = try Double.fetchOne(db, sql: """

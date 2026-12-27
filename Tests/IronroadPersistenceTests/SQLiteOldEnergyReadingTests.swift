@@ -233,7 +233,7 @@ struct SQLiteOldEnergyReadingTests {
     /// An app from before devices shared one Energy carries nothing on. Once
     /// the keeper has been silent for long enough its own count is taken, but
     /// what it says of earlier workouts is not.
-    @Test("An older app that kept Energy for a while with a count of its own may not answer for a workout before that")
+    @Test("An older app that kept Energy for a while with a count of its own may not answer once another device keeps it again")
     func anUnrelatedCountMayNotAnswer() async throws {
         let database = try await database()
         try await upload(database, balance: 0, at: start.addingTimeInterval(-5 * day), sleep: .measured)

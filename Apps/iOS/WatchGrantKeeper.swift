@@ -368,9 +368,11 @@ final class WatchGrantKeeper: ObservableObject {
         settings.writeConfiguration.map { .init(url: $0.url, appWriteKey: $0.key, player: scope) }
     }
 
-    /// Whether this iPhone has a full key again, and another one.
+    /// Whether this iPhone has had another full key since. With none now, the
+    /// record tells which one it asked with last.
     private func isReplaced(_ owed: WatchKeyConnection) -> Bool {
-        connection.map { $0 != owed } ?? false
+        let latest = connection?.fingerprint ?? record?.askedWith
+        return latest.map { $0 != owed.fingerprint } ?? false
     }
 
     private func holdsKey(_ record: Record) -> Bool {
