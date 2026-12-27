@@ -305,6 +305,75 @@ struct WatchActionsTests {
         #expect(watch.settings.watchWriteConfiguration?.key == "irw1_newer")
     }
 
+    // MARK: - What the server said
+
+    /// An action that hands over everything it was told, or nothing at all.
+    private func refusedOpening(_ watch: ActionFixture, naming: (ServerRefusal) -> String?) async
+        -> WatchActionResult<OpenDropsResponse, String> {
+        await watch.actions.send { try await $0.client.openDrop(workoutID: "w1") } refused: { _, answer in
+            answer.flatMap(naming)
+        }
+    }
+
+    private func words(_ answer: ServerRefusal) -> String {
+        [String(answer.status), answer.code ?? "-", answer.message ?? "-", answer.reason ?? "-"].joined(separator: "|")
+    }
+
+    @Test("A refusal with a name of its own reaches the action with all the server said")
+    func aNamedRefusalReachesTheAction() async {
+        let off = refusal("train_off", "Train is switched off.")
+        let other = Data(#"{"error":{"code":"other_copy","message":"Already logged.","reason":"same_lift"},"copy":"w2"}"#.utf8)
+        for (status, body, expected) in [(403, off, "403|train_off|Train is switched off.|-"),
+                                         (409, other, "409|other_copy|Already logged.|same_lift")] {
+            let watch = ActionFixture()
+            watch.wire.answer = .reply(status, body)
+            var whole: Data?
+            let result = await refusedOpening(watch) { whole = $0.body; return words($0) }
+            #expect(result == .refused(expected))
+            #expect(whole == body, "A refusal may carry more than its words.")
+        }
+    }
+
+    @Test("A route shut to the Watch's key is never the action's to explain")
+    func aShutRouteIsNeverTheActions() async {
+        let watch = ActionFixture()
+        watch.wire.answer = .reply(403, refusal("key_not_allowed"))
+        var askedTheAction = false
+        let result = await refusedOpening(watch) { askedTheAction = true; return words($0) }
+        #expect(result == .notSent(.notAllowed))
+        #expect(!askedTheAction)
+    }
+
+    @Test("A refusal that is not the server's JSON has no words, and ends as it did before")
+    func anUnreadableRefusal() async {
+        for body in [Data("<html>".utf8), Data()] {
+            for (status, expected) in [(403, WatchActionResult<OpenDropsResponse, String>.notSent(.notAllowed)),
+                                       (409, .unanswered)] {
+                let watch = ActionFixture()
+                watch.wire.answer = .reply(status, body)
+                var heard: [String] = []
+                let result = await refusedOpening(watch) { heard.append(words($0)); return nil }
+                #expect(result == expected, "\(status)")
+                #expect(heard == ["\(status)|-|-|-"])
+            }
+        }
+    }
+
+    @Test("A request that was answered twice is refused in the second answer's words")
+    func aRefusalIsTheLastAnswer() async {
+        let watch = ActionFixture()
+        watch.wire.answer = .reply(409, refusal("first", "The first."))
+        let result: WatchActionResult<String, String> = await watch.actions.send { way in
+            _ = try await way.transport(URLRequest(url: way.url))
+            watch.wire.answer = .reply(409, refusal("second", "The second."))
+            _ = try await way.transport(URLRequest(url: way.url))
+            throw SkillsAPIError.conflict
+        } refused: { _, answer in
+            answer.map(words)
+        }
+        #expect(result == .refused("409|second|The second.|-"))
+    }
+
     // MARK: - The account moving
 
     @Test("An answer for the player before is dropped, whatever it says, and the old key goes nowhere again")

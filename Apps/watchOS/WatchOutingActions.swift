@@ -7,17 +7,14 @@ import IronroadCore
 extension WatchActions: WatchOutingSending {
     func sendOuting(_ body: Data) async -> WatchOutingSendResult {
         let result: WatchActionResult<HealthActivityReceiptPayload, WatchOutingSendResult> = await send { way in
-            let reply = LastReply()
-            do {
-                return try await way.client(noting: reply).submitHealthActivity(body: body)
-            } catch where reply.saysTooSoon {
-                throw TooSoon()
-            }
-        } refused: { error, status in
-            switch status {
+            try await way.client.submitHealthActivity(body: body)
+        } refused: { _, answer in
+            switch answer?.status {
             case 409: .alreadyHeld
             case 429: .busy
-            case 400: error is TooSoon ? .wait(.serverBusy) : .rejected
+            // The outing ends in the server's future, because this Watch's clock
+            // is ahead. That passes by itself, which no other 400 does.
+            case 400: answer?.reason == "occurred_in_the_future" ? .wait(.serverBusy) : .rejected
             default: nil
             }
         }
@@ -34,8 +31,8 @@ extension WatchActions: WatchOutingSending {
             // Another visitor's receipt settles nothing about this one.
             guard receipt.eventID == eventID else { throw SkillsAPIError.malformedResponse }
             return receipt
-        } refused: { _, status in
-            switch status {
+        } refused: { _, answer in
+            switch answer?.status {
             case 400, 404, 409: .refused
             case 429: .busy
             default: nil
@@ -69,40 +66,5 @@ private extension WatchActionResult {
         case .notPossible: .notPossible
         case .notAllowed: .notAllowed
         }
-    }
-}
-
-/// The outing ends in the server's future, because this Watch's clock is ahead.
-/// That passes by itself, which no other 400 does.
-private struct TooSoon: Error {}
-
-/// The words of the last answer, which the shared client reduces to its status.
-@MainActor
-private final class LastReply {
-    private var data = Data()
-
-    func noting(_ transport: @escaping WatchActions.Transport) -> WatchActions.Transport {
-        { request in
-            let (data, response) = try await transport(request)
-            await self.keep(data)
-            return (data, response)
-        }
-    }
-
-    private func keep(_ data: Data) { self.data = data }
-
-    var saysTooSoon: Bool {
-        struct Envelope: Decodable {
-            struct Refusal: Decodable { let reason: String? }
-            let error: Refusal
-        }
-        return (try? JSONDecoder().decode(Envelope.self, from: data))?.error.reason == "occurred_in_the_future"
-    }
-}
-
-private extension WatchActions.Way {
-    @MainActor
-    func client(noting reply: LastReply) -> SkillsAPIClient {
-        .init(baseURL: url, readKey: "", appWriteKey: key, transport: reply.noting(transport))
     }
 }
