@@ -2032,43 +2032,6 @@ extension ConnectionSettings: WCSessionDelegate {
     #endif
 }
 
-#if os(watchOS)
-extension ConnectionSettings {
-    func relayEquipmentDiscoveryAction(id: String,
-                                       request: EquipmentDiscoveryActionRequest) async throws -> EquipmentDiscoveryPayload {
-        let session = WCSession.default
-        guard session.activationState == .activated, session.isReachable,
-              configuration != nil else { throw EquipmentDiscoveryClientError.phoneUnavailable }
-        let identity = ReadRequestIdentity.current(self)
-        let envelope = EquipmentDiscoveryRelayRequest(findID: id, readScope: identity.scope, action: request)
-        let encoded = try JSONEncoder().encode(envelope)
-        let result: EquipmentDiscoveryRelayResponse = try await withCheckedThrowingContinuation { continuation in
-            session.sendMessage(["equipmentDiscoveryAction": encoded], replyHandler: { reply in
-                if let data = reply["equipmentDiscoveryResult"] as? Data {
-                    continuation.resume(returning: .payload(data))
-                } else if let error = reply["error"] as? String {
-                    continuation.resume(returning: .error(error))
-                } else {
-                    continuation.resume(returning: .error("malformedResponse"))
-                }
-            }, errorHandler: { _ in
-                continuation.resume(throwing: EquipmentDiscoveryClientError.phoneUnavailable)
-            })
-        }
-        guard identity == ReadRequestIdentity.current(self) else { throw EquipmentDiscoveryClientError.connectionChanged }
-        switch result {
-        case .error(let code): throw EquipmentDiscoveryClientError(relayCode: code)
-        case .payload(let data):
-            guard let find = try? APIJSONCoding.decode(EquipmentDiscoveryPayload.self, from: data),
-                  find.id == id, EquipmentDiscoveryClient.valid(find) else {
-                throw EquipmentDiscoveryClientError.malformedResponse
-            }
-            return find
-        }
-    }
-}
-#endif
-
 // MARK: - Remembered worlds
 
 /// Picking a server by name instead of typing an address, with each world's

@@ -227,7 +227,6 @@ Apps/watchOS/WatchEquipmentDiscovery.swift: Text(fact).font(.caption2).frame(max
 Apps/watchOS/WatchEquipmentDiscovery.swift: Text(find.item.name).font(.caption.bold())
 Apps/watchOS/WatchEquipmentDiscovery.swift: Text(find.item.name).font(.headline).multilineTextAlignment(.center)
 Apps/watchOS/WatchEquipmentDiscovery.swift: Text(warning).font(.caption2).foregroundStyle(WatchMasterStyle.gold)
-Apps/watchOS/WatchEquipmentDiscovery.swift: if store.items.isEmpty && !store.isLoading { Text("No saved finds here yet.").font(.caption) }
 Apps/watchOS/WatchEquipmentScreens.swift: .font(.caption2).foregroundStyle(WatchMasterStyle.muted)
 Apps/watchOS/WatchEquipmentScreens.swift: .font(.footnote)
 Apps/watchOS/WatchEquipmentScreens.swift: .font(.footnote)

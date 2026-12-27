@@ -1289,8 +1289,10 @@ enum WatchOSRSStyle {
 
     #Preview("Inventory") {
         NavigationStack {
-            WatchInventoryScreen(model: .init(settings: .preview()), skills: .preview(), settings: .preview(),
-                bag: .init(settings: .preview()),
+            let settings = ConnectionSettings.preview()
+            let equipment = WatchEquipmentReadModel(settings: settings), bag = WatchBagReadModel(settings: settings)
+            WatchInventoryScreen(model: equipment, skills: .preview(), settings: settings, bag: bag,
+                gear: .init(settings: settings, actions: .init(settings: settings), equipment: equipment, bag: bag),
                 lampRitual: WatchLampRitualStore(settings: .preview(), defaults: UserDefaults(suiteName: "preview")!) { _ in .unanswered },
                 refresh: {})
         }

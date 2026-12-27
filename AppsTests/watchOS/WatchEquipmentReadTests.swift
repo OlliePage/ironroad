@@ -209,7 +209,7 @@ struct WatchEquipmentReadTests {
         let item = try #require(model.item(copyID: equipmentFixtureCopyID))
         for (name, width): (String, CGFloat) in [("small", 162), ("wide", 198)] {
             try export(VStack(alignment: .leading, spacing: 8) {
-                WatchWornPieces(model: model, bag: bag, selected: .constant(.head), refresh: {})
+                WatchWornPieces(model: model, bag: bag, gear: fixture.gear(model, bag), selected: .constant(.head), refresh: {})
             }, width: width, name: "watch-equipment-\(name).png")
             try export(WatchBagItemFacts(itemID: "leather_hood", spare: 1, isWorn: true),
                        width: width, name: "watch-bag-item-\(name).png")
@@ -417,8 +417,9 @@ struct WatchInventoryCapacityTests {
 
     private func inventory(_ model: WatchEquipmentReadModel, _ fixture: EquipmentReadFixture,
                            bag: WatchBagReadModel? = nil, skills: SkillGridViewModel? = nil) -> WatchInventoryScreen {
-        WatchInventoryScreen(model: model, skills: skills ?? .preview(kineticsBalance: 250), settings: fixture.settings,
-            bag: bag ?? .init(settings: fixture.settings, rootURL: fixture.root),
+        let bag = bag ?? .init(settings: fixture.settings, rootURL: fixture.root)
+        return WatchInventoryScreen(model: model, skills: skills ?? .preview(kineticsBalance: 250), settings: fixture.settings,
+            bag: bag, gear: fixture.gear(model, bag),
             lampRitual: .init(settings: fixture.settings, defaults: fixture.defaults) { _ in .unanswered }, refresh: {})
     }
 
@@ -480,11 +481,11 @@ struct WatchWornPiecesTests {
             request: { _, _ in throw SkillsAPIError.transport })
         await model.refresh()
         await bag.refresh()
-        #expect(WatchEquipmentScreen(model: model, bag: bag, refresh: {}).bagNote == WatchReadFailure.unavailable.message)
+        #expect(WatchEquipmentScreen(model: model, bag: bag, gear: fixture.gear(model, bag), refresh: {}).bagNote == WatchReadFailure.unavailable.message)
         let away = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
             request: { _, _ in throw SkillsAPIError.transport })
         await away.refresh()
-        #expect(WatchEquipmentScreen(model: away, bag: bag, refresh: {}).bagNote == nil, "The page says it already.")
+        #expect(WatchEquipmentScreen(model: away, bag: bag, gear: fixture.gear(away, bag), refresh: {}).bagNote == nil, "The page says it already.")
     }
 
     /// The server takes the Barbell off when a weapon from the bag goes on, so
@@ -513,12 +514,6 @@ struct WatchWornPiecesTests {
         #expect(WatchBagItemFacts(itemID: "creatine_shake", spare: 1, isWorn: false).drink == nil)
         #expect(WatchBagItemFacts(itemID: "creatine_shake", spare: 1, isWorn: false, mixingAvailable: true).drink
             == ItemDrinking.fact(for: "creatine_shake"))
-        // The Watch has no button for it, so there is a note that says where to go.
-        #expect(WatchBagItemFacts(itemID: "creatine_shake", spare: 1, isWorn: false, mixingAvailable: true).drinkNote
-            == "Drink it in Ironroad on iPhone.")
-        for (item, mixing) in [("creatine_shake", false), ("whey_shake", true), ("bread", true)] {
-            #expect(WatchBagItemFacts(itemID: ItemID(rawValue: item), spare: 1, isWorn: false, mixingAvailable: mixing).drinkNote == nil, "\(item)")
-        }
         #expect(WatchBagItemFacts(itemID: "leather_hood", spare: 2, isWorn: true).holdingText == "Equipped · 2 more in inventory")
         // The words for an item with none of its own say where it is, which is wrong of one that is only worn.
         #expect(hood.examine == nil)
@@ -527,13 +522,13 @@ struct WatchWornPiecesTests {
     }
 
     private func wornPieces(_ fixture: EquipmentReadFixture, worn: [(slot: String, itemID: String)]) -> WatchWornPieces {
-        WatchWornPieces(
-            model: .init(settings: fixture.settings, rootURL: fixture.root,
-                request: { _, _ in equipmentFixture(equipped: true) }),
-            bag: .init(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in
-                .init(stacks: worn.map { .init(itemID: ItemID(rawValue: $0.itemID), quantity: 1) },
-                      worn: worn.map { .init(slot: $0.slot, itemID: $0.itemID) }, coins: 0)
-            }), selected: .constant(.weapon), refresh: {})
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in equipmentFixture(equipped: true) })
+        let bag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in
+            .init(stacks: worn.map { .init(itemID: ItemID(rawValue: $0.itemID), quantity: 1) },
+                  worn: worn.map { .init(slot: $0.slot, itemID: $0.itemID) }, coins: 0)
+        })
+        return WatchWornPieces(model: model, bag: bag, gear: fixture.gear(model, bag), selected: .constant(.weapon), refresh: {})
     }
 }
 
@@ -725,6 +720,10 @@ private struct EquipmentReadFixture {
         settings.serverURLString = "https://equipment-\(host).invalid"
         settings.readKey = "equipment-read-\(host)"
         settings.notificationWriteKey = ""
+    }
+    /// Only so that a page can be made: nothing here taps its button.
+    @MainActor func gear(_ model: WatchEquipmentReadModel, _ bag: WatchBagReadModel) -> WatchGearStore {
+        .init(settings: settings, actions: .init(settings: settings), equipment: model, bag: bag)
     }
     func clean() {
         UserDefaults.standard.removePersistentDomain(forName: suite)

@@ -1,22 +1,27 @@
 import IronroadCore
 import SwiftUI
+import WatchKit
 
 struct WatchEquipmentDiscoveryScreen: View {
     @StateObject private var store: EquipmentDiscoveryStore
     let workoutID: String?
     let initialID: String?
+    /// What is held and worn, once a choice may have changed it.
+    let reread: () async -> Void
 
-    init(settings: ConnectionSettings, workoutID: String? = nil, initialID: String? = nil) {
+    init(settings: ConnectionSettings, actions: WatchActions, workoutID: String? = nil, initialID: String? = nil,
+         reread: @escaping () async -> Void) {
         self.workoutID = workoutID
         self.initialID = initialID
+        self.reread = reread
         #if DEBUG
         if EquipmentDiscoveryProof.isRequested {
             _store = StateObject(wrappedValue: EquipmentDiscoveryProof.store(settings: settings))
         } else {
-            _store = StateObject(wrappedValue: EquipmentDiscoveryStore(settings: settings))
+            _store = StateObject(wrappedValue: EquipmentDiscoveryStore(settings: settings, actions: actions))
         }
         #else
-        _store = StateObject(wrappedValue: EquipmentDiscoveryStore(settings: settings))
+        _store = StateObject(wrappedValue: EquipmentDiscoveryStore(settings: settings, actions: actions))
         #endif
     }
 
@@ -28,7 +33,13 @@ struct WatchEquipmentDiscoveryScreen: View {
                 } else {
                     Text("Found equipment").font(IronroadStyle.gameFont(size: 18))
                         .foregroundStyle(WatchMasterStyle.gold)
-                    if store.items.isEmpty && !store.isLoading { Text("No saved finds here yet.").font(.caption) }
+                    if store.listCouldNotBeRead {
+                        Text(WatchGearCopy.findsNotRead).ironroadText(.body, size: 13)
+                            .foregroundStyle(WatchMasterStyle.gold).multilineTextAlignment(.center)
+                            .accessibilityIdentifier("watch.discovery.not-read")
+                    } else if store.items.isEmpty && !store.isLoading {
+                        Text(WatchGearCopy.noFinds).ironroadText(.body, size: 13)
+                    }
                     ForEach(store.items) { find in
                         Button { Task { await store.open(id: find.id) } } label: {
                             HStack(spacing: 7) {
@@ -47,7 +58,8 @@ struct WatchEquipmentDiscoveryScreen: View {
                         .buttonStyle(WatchWorkoutButtonStyle())
                 }
                 if store.isLoading || store.isActing { ProgressView() }
-                if let error = store.errorMessage {
+                // About a list that could not be read, the line above has said it all.
+                if let error = store.errorMessage, store.selected != nil || !store.listCouldNotBeRead {
                     Text(error).font(.caption2).foregroundStyle(WatchMasterStyle.gold)
                         .accessibilityIdentifier("watch.discovery.error")
                 }
@@ -80,13 +92,13 @@ struct WatchEquipmentDiscoveryScreen: View {
                 Text(warning).font(.caption2).foregroundStyle(WatchMasterStyle.gold)
             }
             if find.quantityOwned > 0 && !find.isEquipped {
-                Button("Equip") { Task { await store.choose(.equip) } }
+                Button("Equip") { choose(.equip) }
                     .disabled(store.isActing)
                     .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
                     .accessibilityIdentifier("watch.discovery.equip")
             }
             if find.seenAt == nil {
-                Button("Keep in inventory") { Task { await store.choose(.keep) } }
+                Button("Keep in inventory") { choose(.keep) }
                     .disabled(store.isActing)
                     .buttonStyle(WatchWorkoutButtonStyle())
                     .accessibilityIdentifier("watch.discovery.keep")
@@ -98,5 +110,31 @@ struct WatchEquipmentDiscoveryScreen: View {
                 .buttonStyle(WatchWorkoutButtonStyle())
         }
         .containerIdentifier("watch.discovery.detail.\(find.item.id.rawValue)")
+    }
+
+    private func choose(_ choice: EquipmentDiscoveryChoice) {
+        Task {
+            let isDone = await store.choose(choice)
+            if isDone || store.errorMessage != nil { WKInterfaceDevice.current().play(isDone ? .success : .failure) }
+            // Also after no answer: it may have been done.
+            await reread()
+        }
+    }
+}
+
+extension EquipmentDiscoveryStore {
+    /// The Watch sends a choice itself, with the key the iPhone gave it.
+    convenience init(settings: ConnectionSettings, actions: WatchActions, list: List? = nil, detail: Detail? = nil,
+                     operationPersistence: EquipmentDiscoveryOperationPersistence = .standard) {
+        self.init(settings: settings, list: list, detail: detail, operationPersistence: operationPersistence) { id, request in
+            switch await actions.actOnFind(id: id, request: request) {
+            case .done(let find): return find
+            case .refused(let refusal): throw refusal
+            case .notSent(let reason): throw EquipmentDiscoveryUnsettled.notSent(reason)
+            // The store drops an answer for another account before reading it,
+            // and the choice waits on disk for its own.
+            case .unanswered, .superseded: throw EquipmentDiscoveryUnsettled.unanswered
+            }
+        }
     }
 }

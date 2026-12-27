@@ -203,6 +203,7 @@ final class WatchWorkoutHub: ObservableObject {
     let equipment: WatchEquipmentReadModel
     let bag: WatchBagReadModel
     let lampRitual: WatchLampRitualStore
+    let gear: WatchGearStore
     let character: WatchScopedRead<WatchCharacterPayload>
     let journey: WatchScopedRead<JourneyStatePayload>
     let quests: WatchScopedRead<QuestsPayload>
@@ -250,6 +251,7 @@ final class WatchWorkoutHub: ObservableObject {
         self.bag = bag ?? WatchBagReadModel(settings: settings)
         let actions = actions ?? WatchActions(settings: settings)
         self.actions = actions
+        gear = WatchGearStore(settings: settings, actions: actions, equipment: self.equipment, bag: self.bag)
         #if DEBUG
         if let lampRitual {
             self.lampRitual = lampRitual

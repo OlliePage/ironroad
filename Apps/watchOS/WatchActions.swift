@@ -207,8 +207,7 @@ private extension EquipmentDiscoveryClientError {
     var isRefusal: Bool {
         switch self {
         case .invalidRequest, .notFound, .itemNotOwned, .requirementNotMet, .staleSlot, .operationConflict: true
-        case .notConfigured, .writeNotConfigured, .unauthorized, .transport, .malformedResponse, .server,
-             .phoneUnavailable, .connectionChanged: false
+        case .notConfigured, .writeNotConfigured, .unauthorized, .transport, .malformedResponse, .server: false
         }
     }
 }

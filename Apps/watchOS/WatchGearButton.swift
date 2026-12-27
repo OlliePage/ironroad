@@ -1,0 +1,40 @@
+import SwiftUI
+import WatchKit
+
+/// The one button on an item's page, with what came of it underneath.
+struct WatchGearButton: View {
+    @ObservedObject var gear: WatchGearStore
+    let piece: WatchGearStore.Piece
+
+    var body: some View {
+        let offer = gear.offer(for: piece)
+        if let offer {
+            Button(gear.sending == piece ? WatchGearCopy.sending : offer.title) {
+                Task {
+                    guard let isDone = await gear.act(on: piece) else { return }
+                    WKInterfaceDevice.current().play(isDone ? .success : .failure)
+                }
+            }
+            .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
+            .disabled(gear.sending != nil)
+            .accessibilityIdentifier("watch.gear.button")
+        }
+        if let note = gear.note(for: piece) { WatchGearNote(text: note) }
+        if offer?.changesKit == true {
+            Text(WatchGearCopy.whatCounts).ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+struct WatchGearNote: View {
+    let text: String
+
+    var body: some View {
+        Text(text).ironroadText(.body, size: 14).foregroundStyle(WatchWorkoutStyle.gold)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("watch.gear.note")
+    }
+}

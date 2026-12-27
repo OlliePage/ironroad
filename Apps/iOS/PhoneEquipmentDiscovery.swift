@@ -165,3 +165,23 @@ struct PhoneDiscoveryNoticeModifier: ViewModifier {
         selection.clear()
     }
 }
+
+extension EquipmentDiscoveryStore {
+    typealias Action = @Sendable (URL, String, String?, String, EquipmentDiscoveryActionRequest) async throws -> EquipmentDiscoveryPayload
+
+    /// The iPhone sends a choice with the player's own write key, and only to the server it reads from.
+    convenience init(settings: ConnectionSettings, list: List? = nil, detail: Detail? = nil, action: Action? = nil,
+                     operationPersistence: EquipmentDiscoveryOperationPersistence = .standard) {
+        let action = action ?? {
+            try await EquipmentDiscoveryClient(baseURL: $0, readKey: $1, appWriteKey: $2).action(id: $3, request: $4)
+        }
+        let writeKey: @MainActor () -> String? = { [settings] in
+            settings.writeConfiguration.flatMap { $0.url == settings.configuration?.url ? $0.key : nil }
+        }
+        self.init(settings: settings, list: list, detail: detail, operationPersistence: operationPersistence,
+                  whyNot: { writeKey() == nil ? .writeNotConfigured : nil }) { [settings] id, request in
+            guard let configuration = settings.configuration else { throw EquipmentDiscoveryClientError.notConfigured }
+            return try await action(configuration.url, configuration.key, writeKey(), id, request)
+        }
+    }
+}
