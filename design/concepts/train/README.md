@@ -6,9 +6,10 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 
 | Sheet | Shows | Verdict |
 |---|---|---|
-| `01-lifting` | Set table, rep ladder, record pop-up, rest, plate bar, set type, rep counting (later) | Table: "a good base" (Ollie). Set blocks and sheet follow Ollie's reference. Ladder and pop-up proposed |
+| `01-lifting` | Set table, rep strip that swipes (asked for by Ollie), record pop-up, rest, plate bar, set type, rep counting (later) | Table: "a good base" (Ollie). Set blocks and sheet follow Ollie's reference. Ladder and pop-up proposed |
 | `01b-rest` | Rest on iPhone, night to daylight, with each kind of exercise | "Looks good" (Ollie). The fact box has since become a strip, as on the iPad; proposed |
 | `02-run-and-timed-hold` | Pacer, road, map, numbers, overtake, off screen, locked phone, stretch | Ghost runner liked (Ollie). Redesign proposed |
+| `02c-pick-any-past-run` | Choosing who to race: the quick choices, then every past run, sorted three ways | Asked for by Ollie; look proposed |
 | `02b-run-paused-and-finished` | A paused run, changing the ghost, then one finish screen filled in for a run, a row and a walk, before and after saving | Asked for by Ollie, who wanted one template with nothing hard-coded; look proposed |
 | `07-row-and-ride` | A rowing machine drawn as a boat on a river and a stationary bike as a bicycle on the road, with a ghost, on iPhone, Watch and iPad | Asked for by Ollie, who did not want the machines drawn; look proposed |
 | `03-before-and-after` | One log for every app, Home, Train tab, swap, Lock Screen | Proposed |

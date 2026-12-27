@@ -61,7 +61,7 @@ page. XP Forecast stays on Home, and finished workouts land in Log.
   number, so the count reads as it does in Hevy. Changing the type re-scores the row at once by the
   rules the server already has: a warm-up pays its flat rate and never holds a record, a failure set
   pays 15% more, a drop set pays as a normal one.
-- **Rep ladder.** Six cells (eight on iPad), each a rep count with the XP it pays. Tapping the rep
+- **Rep strip.** One cell for each rep count with the XP it pays. Tapping the rep
   you stopped on logs the set. The fewest reps that would beat your best
   estimated one-rep max carry a rosette, and it moves as the weight changes (**Ollie** asked how it
   forms: it is the app's own record arithmetic, never a prediction). No level icon on a rep (**Ollie**). Tapping the last finished row undoes it. A logged set never needs a second screen.
@@ -70,6 +70,12 @@ page. XP Forecast stays on Home, and finished workouts land in Log.
 - **Weight.** Tapping it opens a drawn bar that loads the plates for that weight.
 - **Rest** starts by itself, with −15 and +15. See "Rest between sets".
 - **Swap** opens "Swap exercise": exercises for the same muscles, one tap to change.
+
+**The reps are a strip you swipe (Ollie).** It runs from 1 to 30 and opens centred on the reps you are aiming
+for. The numbers are cut off and faded at both edges so it plainly carries on, and roll into place when a
+set opens. The fade goes at either end of the strip. It settles on a whole rep, changing the weight keeps your
+place, and only a tap logs a set, never a swipe. The iPhone's set and rest screens and the iPad share it; the
+Watch keeps the crown. Each figure comes from the same scoring rules the server uses, for that weight, set type and rep count.
 
 ### Rest between sets
 
@@ -151,7 +157,13 @@ This holds for lifts, runs, timed holds, iPhone, Watch, iPad and the Lock Screen
 **Ollie** asked for a pacer, an overtake, a clear answer when a runner leaves the screen, a whole
 run strip, a map, a view without animation, and larger heart rate and splits.
 
-- **Before:** how far, and who with: last time, your usual, your best, a pace you set, or nobody.
+- **Before:** how far, and who with: last time, your usual, your best, any past workout, a pace you set, or nobody.
+- **History (Ollie):** every workout of this kind Ironroad holds, whichever app it came from, in one scrolling
+  list. Tap one and it is the ghost. Sorted by newest (under months), fastest, or nearest to the distance you
+  set; the best has a rosette. A workout with no distance or no time is left out, since it cannot be raced.
+  If the one picked was shorter than today's, the ghost carries on at its average pace. The badge names it by
+  its date. Rowing and cycling use the same screen.
+- **Nobody:** no ghost, and the chart shows your own pace against your average instead of a gap.
 - **Whole-run strip:** you, the pacer, kilometre marks, levels ahead and the finish. With no
   distance set it runs to the next level, then redraws.
 - **Three views** by one switch: the road (animated), the map, and numbers only. The choice is
@@ -253,7 +265,7 @@ This revises decision 25, under which live cardio on the Watch has no haptics.
 While lifting, the exercises are on the left with Swap and Finish beneath them, and the set table is on the
 right with the current set given the most room.
 
-Exercise list on the left, the same table and an eight-cell ladder on the right. Rest is a sunrise:
+Exercise list on the left, the same table and rep strip on the right. Rest is a sunrise:
 the road starts dark and full daylight means lift, so it reads across a gym without the number.
 What waits on the road follows the same rule as the iPhone. The −15 and +15 buttons are large (**Ollie**).
 
