@@ -327,6 +327,28 @@ struct WatchOutingStoreTests {
         #expect(bench.health.timesAsked == 0 && bench.health.begunFrom.isEmpty)
     }
 
+    @Test("While no key can be had there is no button that promises to send; what is kept already stays, and it goes on looking")
+    func noKeyToBeHad() async throws {
+        let impossible = WatchOutingPermission(scope: "first", readsOutings: true, changesOff: false, isPossible: false)
+        bench.permission = impossible
+        await store.setActive(true)
+        #expect(store.panel == .notPossible)
+        await store.lookInHealth()
+        #expect(bench.health.timesAsked == 0 && bench.health.begunFrom.isEmpty)
+
+        bench.permission = .init(scope: "first", readsOutings: true, changesOff: false)
+        await store.refresh()
+        #expect(store.panel == .ask)
+        await bench.startLooking()
+        let run = OutingBench.outing()
+        try await bench.keepOffline(run)
+        bench.permission = impossible
+        await store.refresh()
+        #expect(store.panel == .looking(lastFound: run.end))
+        #expect(bench.health.isListening)
+        #expect(try bench.saved().progress.startLine == OutingBench.startOfDay)
+    }
+
     @Test("While the account is not known everything is kept and nothing is done",
           arguments: [nil, WatchOutingPermission(scope: RecoveryEnergyScopeIdentity.unconfigured, readsOutings: false, changesOff: true)])
     func accountNotKnown(_ permission: WatchOutingPermission?) async throws {

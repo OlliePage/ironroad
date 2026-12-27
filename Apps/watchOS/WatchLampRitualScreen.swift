@@ -25,6 +25,7 @@ struct WatchLampRitualScreen: View {
     @State private var ring = 0.0
     /// The reward's lamp starts exactly where the chooser's was and eases up to its smaller size.
     @State private var lampSettled = false
+    @Environment(\.scenePhase) private var scenePhase
 
     private var totals: [Skill: Double] {
         Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
@@ -112,15 +113,17 @@ struct WatchLampRitualScreen: View {
         }
         #endif
         .task {
-            // The store outlives this screen: a reward or a known failure from an
-            // earlier visit is finished, so the ritual reopens on choosing. A
-            // pending rub stays until Check result settles it.
-            store.refresh()
-            if case .confirmed = store.status { store.acknowledge() }
-            store.acknowledgeFailure()
+            store.pageOpened()
             await skills.refresh()
         }
-        .onChange(of: store.status) { _, status in
+        .task(id: LampLook(status: store.status, isOnScreen: scenePhase == .active)) {
+            // An outcome that comes as the page is being left, or with the wrist
+            // down, has not been read. So it has to stay in view for a moment.
+            guard scenePhase == .active, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            store.outcomeWasRead()
+        }
+        // Also for a reward that was there before the page was.
+        .onChange(of: store.status, initial: true) { _, status in
             if status != .sending { endHold() }
             if case .confirmed = status {
                 ring = 0
@@ -421,6 +424,12 @@ struct WatchLampRitualScreen: View {
     }
 }
 
+/// What the player has in front of them, and whether they can be looking at it.
+private struct LampLook: Equatable {
+    let status: WatchLampRitualStore.Status
+    let isOnScreen: Bool
+}
+
 // MARK: - Drawing, after the render's helpers
 
 private enum LampStyle {
@@ -575,7 +584,7 @@ private extension WatchNotSent {
     /// What to do about it is done on the iPhone, so the page shows one.
     var isSettledOnTheIPhone: Bool {
         switch self {
-        case .noKey, .keyRefused, .changesOff, .notAllowed: true
+        case .noKey, .keyRefused, .changesOff, .notPossible, .notAllowed: true
         case .noSignal, .unreachable: false
         }
     }

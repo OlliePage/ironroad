@@ -4,10 +4,11 @@ import IronroadCore
 import SwiftUI
 
 /// The Watch's outstanding lamp rubs, one per account. A rub is saved before
-/// sending and cleared only when the server confirms it, refuses it, or the
-/// first send proves it never got that far, so a restart or a lost reply
-/// leaves Check result and never a second, different spend. Another account's
-/// record is never read, replaced or deleted.
+/// sending and cleared only when the player has read what the server gave for
+/// it, the server refuses it, or the first send proves it never got that far.
+/// So a restart, a lost reply or a reward nobody saw leaves Check result and
+/// never a second, different spend. Another account's record is never read,
+/// replaced or deleted.
 ///
 /// It is kept as the iPhone used to be sent it, so a rub that was waiting when
 /// the Watch began to send its own is finished under the ID it already has.
@@ -20,7 +21,10 @@ final class WatchLampRitualStore: ObservableObject {
     }
     typealias Send = @MainActor (LampSpendRequest) async -> WatchActionResult<LampSpendResponse, LampSpendRefusal>
 
-    @Published private(set) var status: Status = .idle
+    @Published private(set) var status: Status = .idle { didSet { outcomeIsRead = false } }
+    /// The player has had what came of the last rub in front of them. An answer can
+    /// come after the page was left, and then only the next visit can show it.
+    @Published private var outcomeIsRead = false
     /// Why the last Check result changed nothing. The rub itself is still
     /// unknown: this says nothing about the time it was first sent.
     @Published private(set) var checkStopped: WatchNotSent?
@@ -42,8 +46,15 @@ final class WatchLampRitualStore: ObservableObject {
 
     private var currentScope: String { ReadRequestIdentity.current(settings).scope }
 
-    /// The current account's waiting rub, if any.
-    var outstanding: LampRelayRequest? { saved[currentScope] }
+    /// The current account's rub that waits for an answer, if any.
+    var outstanding: LampRelayRequest? { isAnswered ? nil : saved[currentScope] }
+
+    /// The rub has its reward. It stays saved until that has been read: after a
+    /// restart Check result asks again, and the server repeats what it gave.
+    private var isAnswered: Bool {
+        if case .confirmed = status { return statusScope == currentScope }
+        return false
+    }
 
     struct Rub: Equatable {
         let grade: LampGrade, skill: Skill
@@ -67,6 +78,10 @@ final class WatchLampRitualStore: ObservableObject {
         }
     }
     private var failed: Rub?
+
+    /// The rub the player has not heard the end of: on its way, waiting for Check
+    /// result, or over without its outcome having been read. Inventory leads back to it.
+    var unread: Rub? { outcomeIsRead ? nil : rubOnShow }
 
     /// Check result is asking about the waiting rub, as opposed to a new rub being sent.
     var isChecking: Bool { status == .sending && checking.contains(currentScope) }
@@ -121,10 +136,30 @@ final class WatchLampRitualStore: ObservableObject {
         await deliver(request, isRetry: true)
     }
 
+    /// The page has had this outcome in front of the player. What has no outcome
+    /// yet is never over because somebody looked at it.
+    func outcomeWasRead() {
+        refresh()
+        switch status {
+        case .confirmed, .notSent, .refused:
+            if isAnswered { save(nil, scope: statusScope) }
+            outcomeIsRead = true
+        case .idle, .sending, .pending: break
+        }
+    }
+
+    /// The store outlives the page. One opened again starts on choosing, unless
+    /// something has come of the last rub that nobody has read.
+    func pageOpened() {
+        refresh()
+        if outcomeIsRead { status = .idle }
+    }
+
     /// After the result has been shown, the screen returns to choosing.
     func acknowledge() {
         refresh()
         guard outstanding == nil, status != .sending else { return }
+        if isAnswered { save(nil, scope: statusScope) }
         status = .idle
     }
 
@@ -151,7 +186,6 @@ final class WatchLampRitualStore: ObservableObject {
         guard currentScope == scope else { finish(.pending, scope: scope); return }
         switch answer {
         case .done(let response) where response.requestID == request.serverRequestID:
-            save(nil, scope: scope)
             finish(.confirmed(response), scope: scope)
         case .done, .unanswered, .superseded:
             finish(.pending, scope: scope)

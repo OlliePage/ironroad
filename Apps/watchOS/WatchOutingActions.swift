@@ -66,6 +66,7 @@ private extension WatchActionResult {
         case .noSignal: .noSignal
         case .unreachable: .serverBusy
         case .noKey, .keyRefused, .changesOff: .needsKey
+        case .notPossible: .notPossible
         case .notAllowed: .notAllowed
         }
     }

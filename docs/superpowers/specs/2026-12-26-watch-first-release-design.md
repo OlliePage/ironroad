@@ -71,6 +71,7 @@ One that has not gone yet sits at the top of History with its name, its time and
 | No connection | Kept on this Watch until there is signal. |
 | The server is down or busy | Kept on this Watch. Ironroad isn't answering; it will try again. |
 | No key, or it was refused | Kept on this Watch. Open Ironroad on your iPhone once to send it. |
+| No key can be had (added 27 December 2026 after review) | Kept on this Watch. Ironroad Settings on your iPhone says why it can't go yet. |
 
 - What counts: exactly what the iPhone would score by distance. Runs, walks, hikes, swims and outdoor
   rides, from any app that saves them to Health. *Mine: the page said Apple's own app; the iPhone takes
@@ -94,6 +95,7 @@ settled then, not when the iPhone next wakes. Otherwise he can leave first.
 | What happened | What it says |
 |---|---|
 | No key on this Watch yet | Open Ironroad on your iPhone once, then try again. |
+| The iPhone can get no key for it (added 27 December 2026 after review) | This Watch can't do that. Use Ironroad on your iPhone. |
 | You turned Watch changes off | Changes from this Watch are off. Turn them on in Ironroad Settings on your iPhone. |
 | No connection; nothing was sent | No signal. Try again when this Watch is online. |
 | Connected, but the server could not be reached; nothing was sent | Can't reach Ironroad. Nothing was sent; try again. |
@@ -232,6 +234,12 @@ Clear it and say so. **On Check result, or for any rub loaded from disk,** the s
 about the first send: keep it under the same ID, show the reason, ask for a key after a 401. New rubs are
 never queued.
 
+*Added 27 December 2026 after review:* Inventory shows a row, "Check result", for as long as the player has not
+heard the end of a rub: on its way, waiting for Check result, or over with nobody looking. It does not depend on
+the bag, because the last lamp takes its space with it. An outcome counts as read once the page has had it in
+view for a second; until then the next visit shows it. A rub whose reward has come stays saved until it has been
+read, so after a restart Check result asks again under the same ID and the server repeats what it gave.
+
 ## Gear, finds, shakes
 
 - Barbell copies: `updateEquipment(slot:itemID:copyID:)`. Everything else: `wear(itemID:slot:)`, nil takes
@@ -242,6 +250,8 @@ never queued.
   action and `stale_slot` handling stay. On the Watch a 401 or 403 keeps the saved action, which today it
   would drop. When the list could not be read, say so instead of "No saved
   finds here yet."
+  *Added 27 December 2026 after review:* the saved action is for trying the same choice again. The other choice
+  is a new action that takes its place, on both devices; the server judges each by itself.
 - Shakes: `drink(_:)`, the iPhone's request and answer handling, button disabled while sending.
 - **Added 27 December 2026, from the first real run with the iPhone off:** Inventory gives anything held the
   next free space at once, in the iPhone's own order. Until then a lamp or a piece of gear had a space only
@@ -281,6 +291,8 @@ signal: say so and leave it open.
   *Added 27 December 2026 after review:* after a round the server failed in, outings wait 1, 2, 4, 8, then 15
   minutes, until one is answered for good. Each send counts towards the Watch's 60 a day, whatever the answer.
   The visitor's answer is still sent meanwhile.
+  *Added 27 December 2026 after review:* while the grant says `unavailable`, what is kept stays and waits as it
+  does for a missing key, but the panel offers no button and says that the iPhone's Settings has the reason.
 - A workout purged from the Watch's Health does not remove its kept summary. Only these do: `readsOutings`
   false or `changes: "off"` for the current account, or a different configured account. Never a missing
   answer, an unreadable Keychain or a Watch not yet unlocked.

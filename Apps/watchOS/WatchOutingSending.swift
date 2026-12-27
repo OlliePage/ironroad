@@ -8,6 +8,9 @@ struct WatchOutingPermission: Equatable, Sendable {
     let readsOutings: Bool?
     /// "Watch can make changes" is off.
     let changesOff: Bool
+    /// False while the iPhone can get no key for this Watch. What is kept stays:
+    /// that can change, and it is not the player's "off".
+    var isPossible = true
 
     var isOff: Bool { changesOff || readsOutings == false }
 }

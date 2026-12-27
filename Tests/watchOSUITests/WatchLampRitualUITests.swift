@@ -20,7 +20,7 @@ final class WatchLampRitualUITests: XCTestCase {
         let slot = app.descendants(matching: .any)["watch.inventory.slot.0"].firstMatch
         XCTAssertTrue(slot.waitForExistence(timeout: 30))
         slot.tap()
-        XCTAssertTrue(app.staticTexts["Lesser Lamp ×3"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Lesser Lamp ×\(environment["IRONROAD_LAMP_REVIEW_HELD"] ?? "3")"].waitForExistence(timeout: 10))
         XCTAssertTrue(hold(app).waitForExistence(timeout: 10))
         return app
     }
@@ -116,6 +116,7 @@ final class WatchLampRitualUITests: XCTestCase {
     func testEveryReasonIsShownWithAWayBackToTheLamp() {
         for (reason, words) in [
             ("noKey", "Open Ironroad on your iPhone once, then try again."),
+            ("notPossible", "This Watch can't do that. Use Ironroad on your iPhone."),
             ("changesOff", "Changes from this Watch are off. Turn them on in Ironroad Settings on your iPhone."),
             ("notAllowed", "This Watch can't do that. Use Ironroad on your iPhone."),
             ("noSignal", "No signal. Try again when this Watch is online."),
@@ -147,6 +148,76 @@ final class WatchLampRitualUITests: XCTestCase {
         XCTAssertTrue(check.exists)
         XCTAssertFalse(app.staticTexts["Your lamp is safe and hasn't been rubbed."].exists)
         keepPicture("lamp-check-stopped")
+    }
+
+    // MARK: - The page left before the rub is over
+
+    /// Inventory's way back to a rub the player has not heard the end of.
+    private func result(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["watch.inventory.lamp-result"].firstMatch
+    }
+
+    private func goBack(_ app: XCUIApplication) { app.navigationBars.buttons.firstMatch.tap() }
+
+    /// The answer is lost on its way back, so the bag no longer holds the lamp:
+    /// its space has gone, and only the row leads to Check result. It is still
+    /// there when the app has been closed in the meantime.
+    func testTheLastLampsLostAnswerIsReachedFromInventoryAlsoAfterARestart() {
+        let app = openRitual(environment: ["IRONROAD_LAMP_REVIEW_HELD": "1", "IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY": "answer"])
+        hold(app).press(forDuration: 3)
+        let check = app.descendants(matching: .any)["watch.lamp.check-result"].firstMatch
+        XCTAssertTrue(check.waitForExistence(timeout: 10))
+        XCTAssertFalse(result(app).exists)
+        goBack(app)
+        XCTAssertTrue(result(app).waitForExistence(timeout: 10), "Nothing leads back to the rub")
+        XCTAssertTrue(app.staticTexts["Check result"].exists)
+        keepPicture("inventory-lamp-result")
+        result(app).tap()
+        XCTAssertTrue(check.waitForExistence(timeout: 10))
+        keepPicture("lamp-last-one-unconfirmed")
+        check.tap()
+        XCTAssertTrue(reward(app).waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Your earlier rub had landed."].exists)
+        XCTAssertFalse(another(app).waitForExistence(timeout: 5), "None is left to offer")
+
+        // The same rub, with the app closed before anybody checked it.
+        app.launchEnvironment["IRONROAD_LAMP_REVIEW_HELD"] = "1"
+        app.launch()
+        app.descendants(matching: .any)["watch.inventory.slot.0"].firstMatch.tap()
+        XCTAssertTrue(hold(app).waitForExistence(timeout: 30))
+        hold(app).press(forDuration: 3)
+        XCTAssertTrue(check.waitForExistence(timeout: 10))
+        app.terminate()
+        app.launchEnvironment = ["IRONROAD_LAMP_REVIEW_HELD": "0", "IRONROAD_LAMP_REVIEW_KEEPS_RUBS": "1"]
+        app.launch()
+        XCTAssertTrue(result(app).waitForExistence(timeout: 30), "The rub was forgotten")
+        result(app).tap()
+        XCTAssertTrue(check.waitForExistence(timeout: 10))
+    }
+
+    /// The player goes back while the lamp is still being rubbed, and the server
+    /// answers only then. Whatever it says waits for them, once.
+    func testWhatComesAfterThePageWasLeftWaitsToBeSeen() {
+        for reason in [nil, "noSignal"] {
+            var environment = Self.answersOnTap
+            environment["IRONROAD_LAMP_REVIEW_HELD"] = "1"
+            let app = openRitual(notSent: reason, environment: environment)
+            sendTheLamp(app)
+            goBack(app)
+            XCTAssertTrue(result(app).waitForExistence(timeout: 10))
+            letTheServerAnswer(app)
+            XCTAssertTrue(app.buttons["lamp.review.answer"].firstMatch.waitForNonExistence(timeout: 10))
+            XCTAssertFalse(result(app).waitForNonExistence(timeout: 3), "What came of it can no longer be reached")
+            result(app).tap()
+            let outcome = reason == nil ? reward(app) : app.descendants(matching: .any)["watch.lamp.not-sent"].firstMatch
+            XCTAssertTrue(outcome.waitForExistence(timeout: 10), "What came of it was thrown away")
+            // Long enough to have been read, and for the ring to be drawn.
+            XCTAssertFalse(outcome.waitForNonExistence(timeout: 3))
+            keepPicture("lamp-seen-later-" + (reason ?? "reward"))
+            goBack(app)
+            XCTAssertTrue(app.staticTexts["Inventory"].firstMatch.waitForExistence(timeout: 10))
+            XCTAssertTrue(result(app).waitForNonExistence(timeout: 5), "It has been read")
+        }
     }
 
     private func keepPicture(_ name: String) {

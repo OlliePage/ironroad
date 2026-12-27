@@ -377,6 +377,86 @@ struct WatchLampRitualStoreTests {
         }
     }
 
+    @Test("What came of a rub after its page was left waits for the next visit, and is over after that one")
+    func outcomeNobodyHasSeen() async {
+        let rub = WatchLampRitualStore.Rub(grade: .lesser, skill: .quads)
+        for answer in [nil, .notSent(.noSignal), .refused(.insufficientHeld)] as [Answer?] {
+            let suite = "lamp-ritual-\(UUID().uuidString)"
+            defer { UserDefaults(suiteName: suite)!.removePersistentDomain(forName: suite) }
+            let store = WatchLampRitualStore(settings: makeSettings(), defaults: UserDefaults(suiteName: suite)!) {
+                answer ?? .done(response(for: $0))
+            }
+            store.pageOpened()
+            await store.rub(grade: .lesser, skill: .quads)
+            let outcome = store.status
+            #expect(store.unread == rub, "\(outcome)")
+
+            // The next page shows it, and goes on doing so once it has been read.
+            store.pageOpened()
+            #expect(store.status == outcome && outcome != .idle)
+            store.outcomeWasRead()
+            #expect(store.status == outcome)
+            #expect(store.unread == nil, "\(outcome)")
+
+            store.pageOpened()
+            #expect(store.status == .idle)
+            #expect(store.unread == nil)
+
+            // Having read that one says nothing about the next.
+            await store.rub(grade: .lesser, skill: .quads)
+            #expect(store.unread == rub, "\(outcome)")
+        }
+    }
+
+    @Test("A reward nobody has read outlives the app: Check result brings it back, and no second lamp goes")
+    func unreadRewardAfterARestart() async throws {
+        defer { cleanUp() }
+        var asked: [LampSpendRequest] = []
+        func launch() -> WatchLampRitualStore {
+            WatchLampRitualStore(settings: makeSettings(), defaults: defaults) { request in
+                asked.append(request)
+                return .done(response(for: request, duplicate: asked.count > 1))
+            }
+        }
+        let rub = WatchLampRitualStore.Rub(grade: .lesser, skill: .quads)
+        let first = launch()
+        await first.rub(grade: .lesser, skill: .quads)
+        #expect(first.unread == rub && first.outstanding == nil, "It has its answer, and waits for nothing.")
+
+        let second = launch()
+        #expect(second.status == .pending && second.unread == rub)
+        await second.checkResult()
+        guard case .confirmed(let reward) = second.status else { Issue.record("\(second.status)"); return }
+        #expect(reward.xp == 412 && reward.skill == .quads)
+        #expect(asked.count == 2 && asked[0] == asked[1])
+
+        // Read, by looking at it or by leaving it for the next lamp, it is over for good.
+        second.outcomeWasRead()
+        #expect(launch().status == .idle)
+        await second.rub(grade: .lesser, skill: .back)
+        #expect(asked.count == 3 && asked[2].requestID != asked[0].requestID)
+        #expect(launch().unread == .init(grade: .lesser, skill: .back))
+        second.acknowledge()
+        #expect(second.status == .idle && launch().status == .idle)
+    }
+
+    @Test("A rub on its way or waiting for Check result is never over because its page was looked at")
+    func nothingToReadYet() async {
+        defer { cleanUp() }
+        let gate = Gate(), rub = WatchLampRitualStore.Rub(grade: .greater, skill: .back)
+        let store = WatchLampRitualStore(settings: makeSettings(), defaults: defaults) { _ in await gate.wait() }
+        let sending = Task { await store.rub(grade: .greater, skill: .back) }
+        while gate.continuation == nil { await Task.yield() }
+        store.outcomeWasRead()
+        store.pageOpened()
+        #expect(store.status == .sending && store.unread == rub)
+        gate.continuation?.resume(returning: .unanswered)
+        await sending.value
+        store.outcomeWasRead()
+        store.pageOpened()
+        #expect(store.status == .pending && store.unread == rub)
+    }
+
     @Test("A clock put back does not make the page wait until the old time comes round again")
     func clockPutBack() async {
         defer { cleanUp() }

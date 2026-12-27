@@ -199,7 +199,7 @@ struct WatchActionsTests {
             ("no grant yet", .noKey, { ActionFixture(holdsKey: false) }),
             ("never connected", .noKey, { ActionFixture(connected: false, holdsKey: false) }),
             ("another account's", .noKey, { let watch = ActionFixture(); watch.connect("b"); return watch }),
-            ("not possible", .noKey, { let watch = ActionFixture(); watch.take(revision: 101, key: nil, changes: .unavailable); return watch }),
+            ("not possible", .notPossible, { let watch = ActionFixture(); watch.take(revision: 101, key: nil, changes: .unavailable); return watch }),
             ("switched off", .changesOff, { let watch = ActionFixture(); watch.take(revision: 101, key: nil, changes: .off); return watch }),
             // Not unlocked since it restarted: "try later", never "no key".
             ("locked", .unreachable, { let watch = ActionFixture(); watch.restart(locked: true); return watch })
@@ -214,7 +214,7 @@ struct WatchActionsTests {
         }
     }
 
-    @Test("Having no key, it asks the iPhone for one; being off or locked, it does not")
+    @Test("Having no key, it asks the iPhone for one; being off or locked, or told there is none to be had, it does not")
     func asksForAMissingKey() async {
         let none = ActionFixture(holdsKey: false)
         _ = await none.actions.openBox("w1")
@@ -222,9 +222,11 @@ struct WatchActionsTests {
         #expect(none.asked == [.init(reason: .none, revision: 0)])
         let off = ActionFixture()
         off.take(revision: 101, key: nil, changes: .off)
+        let impossible = ActionFixture()
+        impossible.take(revision: 101, key: nil, changes: .unavailable)
         let locked = ActionFixture()
         locked.restart(locked: true)
-        for watch in [off, locked] {
+        for watch in [off, impossible, locked] {
             _ = await watch.actions.openBox("w1")
             await watch.finishAsking()
             #expect(watch.asked.isEmpty)

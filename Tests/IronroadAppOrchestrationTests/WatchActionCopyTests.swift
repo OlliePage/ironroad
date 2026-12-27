@@ -16,7 +16,9 @@ struct WatchActionCopyTests {
             .changesOff: "Changes from this Watch are off. Turn them on in Ironroad Settings on your iPhone.",
             .noSignal: "No signal. Try again when this Watch is online.",
             .unreachable: "Can't reach Ironroad. Nothing was sent; try again.",
-            .notAllowed: "This Watch can't do that. Use Ironroad on your iPhone."
+            .notAllowed: "This Watch can't do that. Use Ironroad on your iPhone.",
+            // The iPhone can get no key: nothing the player does there "once" would bring one.
+            .notPossible: "This Watch can't do that. Use Ironroad on your iPhone."
         ]
         #expect(Set(words.keys) == Set(WatchNotSent.allCases))
         for (reason, sentence) in words {

@@ -20,7 +20,7 @@ struct WatchOutingViewTests {
         .init(id: activity.rawValue, activity: activity, endedAt: found, reason: reason)
     }
 
-    @Test("Each state of the panel, the three reasons and the foot line fit both sizes", arguments: widths)
+    @Test("Each state of the panel, the four reasons and the foot line fit both sizes", arguments: widths)
     func pictures(width: CGFloat) throws {
         let ask = try picture("panel-ask", width) { Self.panel(.ask) }
         let asking = try picture("panel-asking", width) { Self.panel(.ask, isAsking: true) }
@@ -30,9 +30,11 @@ struct WatchOutingViewTests {
         try picture("panel-switch-off", width) { Self.panel(.offOnPhone) }
         try picture("panel-changes-off", width) { Self.panel(.changesOff) }
         try picture("panel-not-known", width) { Self.panel(.notKnown) }
+        try picture("panel-not-possible", width) { Self.panel(.notPossible) }
         try picture("kept-rows", width) {
             WatchOutingKeptRows(rows: [
-                Self.row(.running, .noSignal), Self.row(.stairClimbing, .serverBusy), Self.row(.walking, .needsKey), Self.row(.cycling, nil),
+                Self.row(.running, .noSignal), Self.row(.stairClimbing, .serverBusy), Self.row(.walking, .needsKey), Self.row(.hiking, .notPossible),
+                Self.row(.cycling, nil),
             ])
         }
         try picture("foot-line", width) { WatchOutingFootLine() }

@@ -8,6 +8,8 @@ public enum WatchOutingWait: String, Codable, Sendable, CaseIterable {
     case serverBusy
     /// This Watch has no key, or the server no longer knows the one it has.
     case needsKey
+    /// The iPhone can get no key for this Watch either.
+    case notPossible
     /// The server knows the key and will not take outings from it.
     case notAllowed
 }
@@ -27,6 +29,7 @@ public enum WatchOutingCopy {
     public static let changesOff =
         "Changes from this Watch are off. Turn them on in Ironroad Settings on your iPhone."
     public static let notKnown = "Open Ironroad on your iPhone once to connect this Watch."
+    public static let notPossible = "This Watch can't send outings yet. Ironroad Settings on your iPhone says why."
     public static let footLine = "Lifts from Hevy, and outings with no distance, arrive through your iPhone."
 
     /// Health never says it was refused, so this is all the panel can promise.
@@ -39,13 +42,14 @@ public enum WatchOutingCopy {
         case .noSignal: "Kept on this Watch until there is signal."
         case .serverBusy: "Kept on this Watch. Ironroad isn't answering; it will try again."
         case .needsKey, .notAllowed: "Kept on this Watch. Open Ironroad on your iPhone once to send it."
+        case .notPossible: "Kept on this Watch. Ironroad Settings on your iPhone says why it can't go yet."
         case nil: "Waiting to be sent."
         }
     }
 
     static var all: [String] {
-        [title, ask, askAction, asking, looking, offOnPhone, changesOff, notKnown, footLine, lastFound(nil),
-         reason(for: nil)] + [.noSignal, .serverBusy, .needsKey].map(reason(for:))
+        [title, ask, askAction, asking, looking, offOnPhone, changesOff, notKnown, notPossible, footLine,
+         lastFound(nil), reason(for: nil)] + [.noSignal, .serverBusy, .needsKey, .notPossible].map(reason(for:))
     }
 
     /// Registers this table under `watchOutings`, the same way

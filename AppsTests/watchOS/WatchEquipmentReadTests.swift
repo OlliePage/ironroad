@@ -405,6 +405,58 @@ struct WatchInventoryCapacityTests {
                 "A copy from an earlier launch does not say that anything is gone.")
     }
 
+    /// The lamp may have been the last one, and since the Watch sends its own rubs no other device knows of this one.
+    @Test("A rub the player has not heard the end of has a way back, also after a restart and with no lamp left")
+    func aRubThatWaitsHasAWayBack() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in .empty })
+        let bag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root,
+            request: { _, _ in .init(stacks: [], worn: [], coins: 0) })
+        await model.refresh()
+        await bag.refresh()
+        let first = WatchLampRitualStore(settings: fixture.settings, defaults: fixture.defaults) { _ in .unanswered }
+        #expect(inventory(model, fixture, bag: bag, lamps: first).lampResult == nil)
+        await first.rub(grade: .greater, skill: .back)
+
+        let relaunched = WatchLampRitualStore(settings: fixture.settings, defaults: fixture.defaults) { request in
+            .done(.init(requestID: request.requestID, itemID: request.itemID, skill: request.skill, quantity: 1, xpByLamp: [90],
+                        levelBefore: 9, levelAfter: 9, bag: .init(stacks: [], worn: [], coins: 0), duplicate: true))
+        }
+        let page = inventory(model, fixture, bag: bag, lamps: relaunched)
+        try #require(!page.slots.contains("bag:lamp_greater") && page.overflow.isEmpty)
+        #expect(page.lampResult == .lamp(.greater))
+
+        // Its answer came after the page was left, so that has still to be shown.
+        await relaunched.checkResult()
+        #expect(page.lampResult == .lamp(.greater))
+        relaunched.outcomeWasRead()
+        #expect(page.lampResult == nil)
+    }
+
+    @Test("The way back to a rub does not say that a lamp is being rubbed while it only asks about the last one")
+    func theWayBackSaysWhatIsGoingOn() async throws {
+        let fixture = EquipmentReadFixture()
+        defer { fixture.clean() }
+        let model = WatchEquipmentReadModel(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in .empty })
+        var answers: [CheckedContinuation<WatchActionResult<LampSpendResponse, LampSpendRefusal>, Never>] = []
+        let lamps = WatchLampRitualStore(settings: fixture.settings, defaults: fixture.defaults) { _ in
+            await withCheckedContinuation { answers.append($0) }
+        }
+        let page = inventory(model, fixture, lamps: lamps)
+        let rubbing = Task { await lamps.rub(grade: .greater, skill: .back) }
+        while answers.isEmpty { await Task.yield() }
+        #expect(page.lampResultTitle == LampRitualCopy.rubbing)
+        answers[0].resume(returning: .unanswered)
+        await rubbing.value
+        #expect(page.lampResultTitle == LampRitualCopy.checkResult)
+        let checking = Task { await lamps.checkResult() }
+        while answers.count < 2 { await Task.yield() }
+        #expect(page.lampResultTitle == LampRitualCopy.checking)
+        answers[1].resume(returning: .unanswered)
+        await checking.value
+    }
+
     @Test("The page says that it is reading, or what went wrong, until all it shows is in")
     func saysHowItsReadsWent() async throws {
         let fixture = EquipmentReadFixture()
@@ -444,11 +496,12 @@ struct WatchInventoryCapacityTests {
     }
 
     private func inventory(_ model: WatchEquipmentReadModel, _ fixture: EquipmentReadFixture,
-                           bag: WatchBagReadModel? = nil, skills: SkillGridViewModel? = nil) -> WatchInventoryScreen {
+                           bag: WatchBagReadModel? = nil, skills: SkillGridViewModel? = nil,
+                           lamps: WatchLampRitualStore? = nil) -> WatchInventoryScreen {
         let bag = bag ?? .init(settings: fixture.settings, rootURL: fixture.root)
         return WatchInventoryScreen(model: model, skills: skills ?? .preview(kineticsBalance: 250), settings: fixture.settings,
             bag: bag, gear: fixture.gear(model, bag),
-            lampRitual: .init(settings: fixture.settings, defaults: fixture.defaults) { _ in .unanswered }, refresh: {})
+            lampRitual: lamps ?? .init(settings: fixture.settings, defaults: fixture.defaults) { _ in .unanswered }, refresh: {})
     }
 
     /// The catalogue has one piece of equipment, so different owned items are

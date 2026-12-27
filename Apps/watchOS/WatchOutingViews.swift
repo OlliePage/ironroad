@@ -30,6 +30,7 @@ struct WatchOutingPanel: View {
         case .looking(let found): [WatchOutingCopy.looking, WatchOutingCopy.lastFound(found.map(WatchOutingTime.text))]
         case .offOnPhone: [WatchOutingCopy.offOnPhone]
         case .changesOff: [WatchOutingCopy.changesOff]
+        case .notPossible: [WatchOutingCopy.notPossible]
         case .notKnown: [WatchOutingCopy.notKnown]
         }
     }

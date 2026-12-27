@@ -12,7 +12,8 @@ extension WatchOutingPermission {
         let scope = ReadRequestIdentity.current(settings).scope
         guard scope != RecoveryEnergyScopeIdentity.unconfigured, settings.watchGrantCanBeRead else { return nil }
         let grant = settings.watchGrant
-        return .init(scope: scope, readsOutings: grant?.readsOutings, changesOff: grant?.changes == .off)
+        return .init(scope: scope, readsOutings: grant?.readsOutings, changesOff: grant?.changes == .off,
+                     isPossible: grant?.changes != .unavailable)
     }
 }
 

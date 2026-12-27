@@ -217,8 +217,12 @@ final class WatchGearStore: ObservableObject {
     }
 
     private func hasLanded(_ tried: Offer, on piece: Piece, since sentAt: Date) -> Bool {
-        // Only a bag asked for since then can say that this is the drink waiting.
-        if case .drink(let itemID) = tried { return bag.hasAnswered(since: sentAt) && bag.waitingDrinks.contains(itemID) }
+        // Only a bag asked for since then can say that this is the drink waiting, or that none is
+        // left to drink: its boost may be used up already, and there is no button to tap any more.
+        if case .drink(let itemID) = tried {
+            return bag.hasAnswered(since: sentAt)
+                && (bag.waitingDrinks.contains(itemID) || (bag.quantity(for: itemID) ?? 0) == 0)
+        }
         // The button offers the way back, so what it offered has been done.
         return offer(for: piece) != tried
     }

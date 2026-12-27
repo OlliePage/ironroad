@@ -98,6 +98,20 @@ struct WatchOutingActionsTests {
         #expect(watch.wire.requests.isEmpty)
     }
 
+    @Test("When the iPhone can get no key, an outing waits for as long as that lasts, and nobody is asked for one")
+    func noKeyToBeHad() async throws {
+        let watch = ActionFixture()
+        watch.take(revision: 101, key: nil, changes: .unavailable)
+        #expect(Ending(await watch.actions.sendOuting(body)) == .wait(.notPossible))
+        #expect(Ending(await watch.actions.completeVisit(7, body: body)) == .wait(.notPossible))
+        await watch.finishAsking()
+        #expect(watch.asked.isEmpty && watch.wire.requests.isEmpty)
+        // A full setup code on the iPhone brings one, and the outing goes at once.
+        watch.take(revision: 102)
+        watch.wire.answer = .reply(200, try receipt())
+        guard case .taken = Ending(await watch.actions.sendOuting(body)) else { Issue.record("It still waits."); return }
+    }
+
     @Test("Another account's answer is not this one's")
     func accountChange() async throws {
         let watch = ActionFixture()
