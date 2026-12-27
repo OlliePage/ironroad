@@ -15,11 +15,9 @@ extension PhoneWorkoutOutcomeScreen {
                         rows: Self.shownChanges(correction.skills, awardedSkills: []),
                         after: [Self.statsDate(correction)]))
                 case .decayDigest(let digest):
-                    padChanges(.decayDigest(digest), window: proxy.size, facts: PadSkillChanges(
-                        rows: Self.shownChanges(digest.skills, awardedSkills: []),
-                        isForecast: true, forecastAt: digest.forecastAt,
-                        before: DecayDigestContentV1.forecastAssumption(forecastAt: digest.forecastAt),
-                        after: Self.forecastDates(digest)))
+                    PadHomeFading(digest: digest, act: { padPerform(.decayDigest(digest)) },
+                                  next: inbox.items.first { $0.id != digest.id }.map { next in { inbox.open(next) } },
+                                  close: { dismiss() })
                 case .connectionRequired(_, let envelope), .unavailable(_, let envelope):
                     padFallback(envelope)
                 }
@@ -78,7 +76,7 @@ extension PhoneWorkoutOutcomeScreen {
         .animation(.easeOut(duration: 0.3), value: outcome.id)
     }
 
-    /// A stats update or a fading warning: what happened, and what it changed.
+    /// A stats update: what happened, and what it changed.
     private func padChanges(_ item: ProgressionInboxItem, window: CGSize, facts: PadSkillChanges) -> some View {
         // One column, as wide as its lines are worth: there is nothing to stand beside them.
         PadResultPanel(window: window, isQuiet: true, isOneColumn: true, hasDrop: false, hasFacts: true,
@@ -87,11 +85,7 @@ extension PhoneWorkoutOutcomeScreen {
                        drop: { EmptyView() },
                        facts: { width in PadDetails(title: nil, bonuses: [], facts: facts, width: width) },
                        footer: { padActions(item, title: nil, date: nil, takesKeys: true) })
-            .containerIdentifier(padIdentifier(item))
-    }
-
-    private func padIdentifier(_ item: ProgressionInboxItem) -> String {
-        if case .decayDigest = item { "phone.decay-digest.detail" } else { "pad.outcome.changes" }
+            .containerIdentifier("pad.outcome.changes")
     }
 
     private func padHeader(_ item: ProgressionInboxItem) -> some View {
@@ -107,8 +101,7 @@ extension PhoneWorkoutOutcomeScreen {
             VStack(alignment: .leading, spacing: 10) {
                 Text(item.presentation.title)
                     .font(IronroadStyle.gameFont(size: 28))
-                    .foregroundStyle(category == .decayWarning ? IronroadStyle.decayText
-                        : category == .correction ? IronroadStyle.cream : IronroadStyle.figure)
+                    .foregroundStyle(category == .correction ? IronroadStyle.cream : IronroadStyle.figure)
                     .minimumScaleFactor(0.68)
                 Text(words(for: item).body)
                     .font(IronroadStyle.gameFont(size: PadPanes.Size.body))

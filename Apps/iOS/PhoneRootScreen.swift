@@ -1277,8 +1277,8 @@ struct PhoneRootScreen: View {
             )
             .id(settingsPresentationID)
         case .home:
-            NavigationStack {
-                PhoneHomeScreen(
+            HomePage(
+                home: PhoneHomeScreen(
                     viewModel: viewModel,
                     settings: settings,
                     energyStore: energyStore,
@@ -1296,10 +1296,10 @@ struct PhoneRootScreen: View {
                     outcomeInbox: outcomeInbox,
                     openFitnessWiki: { wikiTopic = .fitness; openDestination(.wiki) },
                     forecast: XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled ? xpForecast : nil
-                )
-                    .containerBackground(.clear, for: .navigation)
-                    .toolbar(.hidden, for: .navigationBar)
-            }
+                ),
+                place: place.home, plan: place.plan, isOpen: shell.openDestination == .home,
+                openLog: { openDestination(.adventureLog) }
+            )
             // The plan is changed on pages above Home, where an alert of Home's own would not show.
             .alert(xpForecast.actionMessage ?? "", isPresented: Binding(
                 get: { xpForecast.actionMessage != nil }, set: { if !$0 { xpForecast.actionMessage = nil } }

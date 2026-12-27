@@ -9,6 +9,7 @@ enum PadPanes {
     static let neckHeight: CGFloat = 30
     static let outline = PhoneShellOverlayLayout.outlineColour
     static let outlineWidth: CGFloat = 1.5
+    static let neck = Color(red: 0.14, green: 0.16, blue: 0.12)
     /// Reading text and buttons stop growing here, however wide the pane.
     static let readingWidth: CGFloat = 620
     static let buttonWidth: CGFloat = 360
@@ -83,8 +84,9 @@ extension View {
     /// `joins` draws the short neck to the pane beside or below it, across
     /// `gap`. Only a neighbour is joined: a line run through other things on
     /// the way reads as a mistake.
+    /// `fill` is the neck's, where what is joined is not the usual dark green.
     func padChosen(_ isChosen: Bool, joins edge: Edge? = nil, gap: CGFloat = PadPanes.gap,
-                   cornerRadius: CGFloat = 7) -> some View {
+                   cornerRadius: CGFloat = 7, fill: Color = PadPanes.neck) -> some View {
         overlay {
             if isChosen {
                 RoundedRectangle(cornerRadius: cornerRadius)
@@ -93,7 +95,7 @@ extension View {
             }
         }
         .overlay(alignment: edge == .bottom ? .bottom : .trailing) {
-            if isChosen, let edge { PadNeck(edge: edge, gap: gap) }
+            if isChosen, let edge { PadNeck(edge: edge, gap: gap, fill: fill) }
         }
     }
 
@@ -109,12 +111,13 @@ extension View {
 struct PadNeck: View {
     let edge: Edge
     let gap: CGFloat
+    var fill: Color = PadPanes.neck
 
     var body: some View {
         let sideways = edge == .trailing
         // It overlaps both outlines by their own width, so neither shows through it.
         let length = gap + 2 * PadPanes.outlineWidth
-        Rectangle().fill(Color(red: 0.14, green: 0.16, blue: 0.12))
+        Rectangle().fill(fill)
             .overlay(alignment: sideways ? .top : .leading) { line(sideways) }
             .overlay(alignment: sideways ? .bottom : .trailing) { line(sideways) }
             .frame(width: sideways ? length : PadPanes.neckHeight, height: sideways ? PadPanes.neckHeight : length)

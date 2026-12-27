@@ -130,12 +130,14 @@ struct XPForecastPeriodNavigator: View {
     let forward: () -> Void
     let home: () -> Void
     var identifier = "phone.forecast.period"
+    var labelSize: CGFloat = 16
+    var spacing: CGFloat = 8
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: spacing) {
             pageButton("‹", enabled: canGoBack, action: back).accessibilityIdentifier("\(identifier).previous")
             Text(label)
-                .font(IronroadStyle.gameFont(size: 16))
+                .font(IronroadStyle.gameFont(size: labelSize))
                 .foregroundStyle(IronroadStyle.cream)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -407,6 +409,8 @@ struct XPForecastHeading: View {
 /// no weight yet once, ending "Add weight ›", and any other gap on its own line.
 struct XPForecastGapNoticeView<Destination: View>: View {
     let notice: XPForecastGapNotice
+    /// The set page's place in Home's list of pages, where it has one.
+    var route: (String) -> HomeRoute? = { _ in nil }
     let destination: (String) -> Destination
 
     private let rowHeight: CGFloat = 36
@@ -444,11 +448,10 @@ struct XPForecastGapNoticeView<Destination: View>: View {
         VStack(spacing: 0) {
             ForEach(notice.unweighed) { row in
                 if let id = row.exerciseID {
-                    NavigationLink {
+                    HomeLink(route(id)) {
                         destination(id)
                     } label: { line(row) }
                     .buttonStyle(.plain)
-                    .phoneLinkIndicatorHidden()
                     .accessibilityIdentifier("phone.forecast.session.gaps.\(id)")
                 } else {
                     line(row)
@@ -564,18 +567,26 @@ struct XPForecastBand<Trailing: View>: View {
     var body: some View {
         HStack(spacing: 8) {
             Color.clear.frame(width: 14, height: 1)
-            HStack(spacing: 8) {
-                sparkle
-                Text("XP FORECAST").font(IronroadStyle.gameFont(size: 18)).tracking(0.7).foregroundStyle(IronroadStyle.figure)
-                sparkle
-            }
-            .frame(maxWidth: .infinity)
+            XPForecastBandTitle().frame(maxWidth: .infinity)
             trailing().frame(width: 14)
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 44)
         .background(Color(hex: 0x4B3C27))
         .overlay(alignment: .top) { Rectangle().fill(Color(hex: 0x77502B)).frame(height: 1) }
+    }
+}
+
+/// "✦ XP FORECAST ✦"
+struct XPForecastBandTitle: View {
+    var size: CGFloat = 18
+
+    var body: some View {
+        HStack(spacing: 8) {
+            sparkle
+            Text("XP FORECAST").font(IronroadStyle.gameFont(size: size)).tracking(0.7).foregroundStyle(IronroadStyle.figure)
+            sparkle
+        }
     }
 
     private var sparkle: some View {

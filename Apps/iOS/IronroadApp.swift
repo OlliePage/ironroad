@@ -213,6 +213,8 @@ struct IronroadApp: App {
                     PhoneBodyMassRefusedProof()
                 } else if PhonePauseCurtainProof.isRequested {
                     PhonePauseCurtainProof()
+                } else if PhoneDecayDigestProof.isRequested {
+                    PhoneDecayDigestProof()
                 } else if RoadwardenProofConfiguration.isRequested {
                     RoadwardenProof { rootScreen }
                 } else if EquipmentArtProof.isRequested {

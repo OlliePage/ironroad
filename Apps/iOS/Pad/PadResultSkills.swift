@@ -154,13 +154,10 @@ struct PadRows<Item, Card: View>: View {
     }
 }
 
-/// The recorded changes, for a workout, a stats update or a fading warning.
+/// The recorded changes, for a workout or a stats update.
 struct PadSkillChanges {
     var rows: [WorkoutOutcomeSkillProgression] = []
     var showsRows = true
-    var isForecast = false
-    var forecastAt: Date?
-    var before: String?
     var after: [String] = []
     var wallet: KineticsWallet?
 }
@@ -209,10 +206,7 @@ struct PadDetails: View {
 
     private var changes: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let before = facts.before {
-                Text(before).font(IronroadStyle.gameFont(size: PadPanes.Size.small)).foregroundStyle(IronroadStyle.cream)
-            }
-            Text(PhoneWorkoutOutcomeScreen.changesHeading(isForecast: facts.isForecast, forecastAt: facts.forecastAt))
+            Text(PhoneWorkoutOutcomeScreen.changesHeading(isForecast: false, forecastAt: nil))
                 .font(IronroadStyle.gameFont(size: PadPanes.Size.caption)).tracking(0.6)
                 .foregroundStyle(IronroadStyle.header)
             if facts.rows.isEmpty {
@@ -250,7 +244,7 @@ struct PadDetails: View {
                     .fixedSize()
             }
             .font(IronroadStyle.gameFont(size: PadPanes.Size.body))
-            IronroadStyle.numberText(PhoneWorkoutOutcomeScreen.xpLine(row, isForecast: facts.isForecast),
+            IronroadStyle.numberText(PhoneWorkoutOutcomeScreen.xpLine(row, isForecast: false),
                                      size: PadPanes.Size.small)
                 .foregroundStyle(IronroadStyle.muted)
                 .lineLimit(1).minimumScaleFactor(0.7)

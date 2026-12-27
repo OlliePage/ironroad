@@ -7,30 +7,15 @@ import SwiftUI
 struct XPForecastHomeBlock: View {
     @Bindable var store: XPForecastPhoneStore
 
-    /// First use keeps the gold band of the canvas; once anything is
-    /// planned the block takes the quieter stone surface with WEEK and MONTH
-    /// in its header row.
-    private var isPlanned: Bool {
-        store.weekModel.hasPlan || store.weekOffset != 0 || !store.plans.isEmpty
-    }
-
+    // First use keeps the gold band of the canvas; once anything is
+    // planned the block takes the quieter stone surface with WEEK and MONTH
+    // in its header row.
     var body: some View {
         Group {
-            if isPlanned { plannedBlock } else { firstUseBlock }
+            if store.isPlanned { plannedBlock } else { firstUseBlock }
         }
         .task(id: store.connection?.scope) { await store.readWeekIfNeeded() }
-        .navigationDestination(item: $store.nudgeDestination) { destination in
-            switch destination {
-            case .session(let planID):
-                if let session = store.week?.sessions.first(where: { $0.planID == planID }) {
-                    XPForecastSessionScreen(store: store, session: session)
-                        .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
-                }
-            case .plan(let day):
-                XPForecastPlanScreen(store: store, initialDay: day)
-                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
-            }
-        }
+        .modifier(XPForecastNudgeDestination(store: store))
     }
 
     private var firstUseBlock: some View {
@@ -132,7 +117,7 @@ struct XPForecastHomeBlock: View {
                     .foregroundStyle(IronroadStyle.figure)
                     .padding(.horizontal, 12).frame(minHeight: 28)
                     .background(IronroadStyle.phoneSelectedTile, in: Capsule())
-                NavigationLink {
+                HomeLink(.month) {
                     XPForecastMonthScreen(store: store)
                         .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
                 } label: {
@@ -144,7 +129,6 @@ struct XPForecastHomeBlock: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .phoneLinkIndicatorHidden()
                 .accessibilityIdentifier("phone.home.forecast.month")
             }
             .padding(2)
@@ -152,13 +136,11 @@ struct XPForecastHomeBlock: View {
             .overlay { Capsule().stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
 
             Spacer(minLength: 0)
-            NavigationLink {
+            HomeLink(.plan(day: store.selectedTile?.day.start ?? store.today)) {
                 XPForecastPlanScreen(store: store, initialDay: store.selectedTile?.day.start ?? store.today)
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
             } label: {
-                Image(systemName: "pencil")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(IronroadStyle.figure)
+                XPForecastPencil()
                     .frame(width: 32, height: 32)
                     .background(Color(hex: 0x1B160E), in: Circle())
                     .overlay { Circle().strokeBorder(IronroadStyle.phoneBronze, lineWidth: 1) }
@@ -166,7 +148,6 @@ struct XPForecastHomeBlock: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .phoneLinkIndicatorHidden()
             .accessibilityIdentifier("phone.home.forecast.edit")
         }
     }
@@ -190,7 +171,7 @@ struct XPForecastHomeBlock: View {
                 .font(IronroadStyle.gameFont(size: 19))
                 .foregroundStyle(IronroadStyle.cream)
                 .frame(maxWidth: .infinity)
-            NavigationLink {
+            HomeLink(.plan(day: store.today)) {
                 XPForecastPlanScreen(store: store, initialDay: store.today)
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
             } label: {
@@ -205,7 +186,6 @@ struct XPForecastHomeBlock: View {
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.figure, lineWidth: 2) }
             }
             .buttonStyle(.plain)
-            .phoneLinkIndicatorHidden()
             .accessibilityIdentifier("phone.home.forecast.set-up")
         }
     }
@@ -244,7 +224,7 @@ struct XPForecastHomeBlock: View {
 
         // A week that is over has no plan left to set against a rest.
         if !week.isOver {
-            NavigationLink {
+            HomeLink(.compare) {
                 XPForecastCompareScreen(payload: week, calendar: store.calendar)
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
             } label: {
@@ -260,7 +240,6 @@ struct XPForecastHomeBlock: View {
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
             }
             .buttonStyle(.plain)
-            .phoneLinkIndicatorHidden()
             .accessibilityIdentifier("phone.home.forecast.compare")
         }
     }
@@ -274,6 +253,59 @@ struct XPForecastHomeBlock: View {
     }
 }
 
+/// The mark of the button that opens planning.
+struct XPForecastPencil: View {
+    var colour = IronroadStyle.figure
+
+    var body: some View {
+        Image(systemName: "pencil")
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(colour)
+    }
+}
+
+extension XPForecastWeekModel.Tile {
+    /// "THURSDAY", or "MONDAY · DONE".
+    func dayLine(_ calendar: XPForecastCalendar) -> String {
+        let name = calendar.dayTitle(day).split(separator: " ").first.map(String.init) ?? ""
+        return (state == .done ? "\(name) · done" : name).uppercased()
+    }
+
+    static let nothingPlanned = "Nothing planned"
+    static let restDay = "A rest day"
+}
+
+extension XPForecastPhoneStore {
+    /// Whether anything has been planned yet, on the week on show or any other.
+    var isPlanned: Bool { weekModel.hasPlan || weekOffset != 0 || !plans.isEmpty }
+}
+
+/// Opens the page a tapped planner nudge names. Where the window can change
+/// its layout, `HomePlace` keeps that page with the rest instead.
+private struct XPForecastNudgeDestination: ViewModifier {
+    @Bindable var store: XPForecastPhoneStore
+    @Environment(\.homeKeepsPath) private var homeKeepsPath
+
+    func body(content: Content) -> some View {
+        if homeKeepsPath {
+            content
+        } else {
+            content.navigationDestination(item: $store.nudgeDestination) { destination in
+                switch destination {
+                case .session(let planID):
+                    if let session = store.week?.sessions.first(where: { $0.planID == planID }) {
+                        XPForecastSessionScreen(store: store, session: session)
+                            .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+                    }
+                case .plan(let day):
+                    XPForecastPlanScreen(store: store, initialDay: day)
+                        .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+                }
+            }
+        }
+    }
+}
+
 /// The selected day under the strip: its name on its own line, then what was
 /// earned on it, then each session still ahead. A title is truncated, never
 /// wrapped, and has its XP and Kinetics beside it and any Power level and
@@ -284,7 +316,7 @@ struct XPForecastDayPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(dayLine)
+            Text(tile.dayLine(store.calendar))
                 .font(IronroadStyle.font(.body, size: 15)).tracking(1.4)
                 .foregroundStyle(tile.state == .done ? IronroadStyle.progress : IronroadStyle.muted)
             if let actual = tile.actual {
@@ -294,11 +326,11 @@ struct XPForecastDayPanel: View {
             }
             if tile.actual == nil && tile.sessions.isEmpty {
                 HStack {
-                    Text(tile.canPlan ? "Nothing planned" : "A rest day")
+                    Text(tile.canPlan ? XPForecastWeekModel.Tile.nothingPlanned : XPForecastWeekModel.Tile.restDay)
                         .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.muted)
                     Spacer(minLength: 4)
                     if tile.canPlan {
-                        NavigationLink {
+                        HomeLink(.plan(day: tile.day.start)) {
                             XPForecastPlanScreen(store: store, initialDay: tile.day.start)
                                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
                         } label: {
@@ -307,7 +339,6 @@ struct XPForecastDayPanel: View {
                                 .frame(minHeight: 44).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .phoneLinkIndicatorHidden()
                         .accessibilityIdentifier("phone.home.forecast.add")
                     }
                 }
@@ -316,8 +347,8 @@ struct XPForecastDayPanel: View {
                     if tile.actual != nil || session.planID != tile.sessions.first?.planID {
                         Rectangle().fill(Color(hex: 0x4A3D2A)).frame(height: 1)
                     }
-                    NavigationLink {
-                        XPForecastSessionScreen(store: store, session: session)
+                    HomeLink(.session(planID: session.planID)) {
+                        XPForecastSessionScreen(store: store, session: session, isHomes: true)
                             .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
                     } label: {
                         HStack(spacing: 8) {
@@ -333,7 +364,6 @@ struct XPForecastDayPanel: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .phoneLinkIndicatorHidden()
                     .accessibilityIdentifier("phone.home.forecast.session.\(session.planID)")
                     if !session.coverage.isComplete, session.coverage.estimatedExerciseCount > 0 {
                         Text("\(session.coverage.notEstimatedExerciseCount) not estimated")
@@ -357,9 +387,9 @@ struct XPForecastDayPanel: View {
     /// several open that day's planning screen, where each has its own link.
     private var breakdownLink: some View {
         let only = tile.sessions.count == 1 ? tile.sessions.first : nil
-        return NavigationLink {
+        return HomeLink(only.map { .session(planID: $0.planID) } ?? .plan(day: tile.day.start)) {
             if let only {
-                XPForecastSessionScreen(store: store, session: only)
+                XPForecastSessionScreen(store: store, session: only, isHomes: true)
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
             } else {
                 XPForecastPlanScreen(store: store, initialDay: tile.day.start)
@@ -373,16 +403,10 @@ struct XPForecastDayPanel: View {
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.figure, lineWidth: 2) }
         }
         .buttonStyle(.plain)
-        .phoneLinkIndicatorHidden()
         .accessibilityIdentifier("phone.home.forecast.breakdown")
         // It would take the page it opened along to the next one it leads to,
         // so a link that leads elsewhere is another link.
         .id(only?.planID ?? "\(tile.day.start)")
-    }
-
-    private var dayLine: String {
-        let name = store.calendar.dayTitle(tile.day).split(separator: " ").first.map(String.init) ?? ""
-        return (tile.state == .done ? "\(name) · done" : name).uppercased()
     }
 
     private func powerLine(_ power: Int) -> some View {

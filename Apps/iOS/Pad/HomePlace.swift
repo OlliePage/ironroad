@@ -1,14 +1,196 @@
+import Foundation
+import IronroadCore
 import Observation
 import SwiftUI
 
-/// What the right-hand side of Home is showing.
+/// What is open over Home, or beside it.
 @MainActor @Observable
 final class HomePlace {
-    func clear() {}
+    /// What the player opened, first to last. Empty while Home shows its own
+    /// choice, which is never written here: a window that narrows to the
+    /// iPhone's layout opens only what was asked for.
+    private(set) var path: [HomeRoute] = []
+    /// The month's chosen day, and the set open for changing.
+    var monthDay: Date?
+    var openSet: HomeOpenSet?
 
     #if DEBUG
-    /// The words after the page's name in `--ironroad-open=`, for a picture or
-    /// a screen test that starts with something already open.
-    func open(_ words: [String]) {}
+    /// Pictures of what no demo's data can bring about.
+    private(set) var showsEnergyFromElsewhere = false
+    private(set) var showsIPhonePage = false
+    /// Another iPad's page, for a picture taken on this one.
+    private(set) var pictureSize: CGSize?
+    /// A bonus weekend that has begun, for a picture of its banner.
+    private(set) var pictureWeekend: BonusWeekend?
     #endif
+
+    /// Opens `route` beside Home, in place of whatever stood there.
+    func open(_ route: HomeRoute) { set([route]) }
+
+    /// Opens `route` over what already stands there, with a way back to it.
+    func push(_ route: HomeRoute) { set(path + [route]) }
+
+    func back() { set(Array(path.dropLast())) }
+
+    /// Back to Home's own choice.
+    func close() { set([]) }
+
+    /// One exercise of the session that is open, in place of another.
+    func choose(exerciseID: String, planID: String) {
+        var kept = path
+        if case .sets = kept.last { kept.removeLast() }
+        if kept.last != .session(planID: planID) { kept.append(.session(planID: planID)) }
+        set(kept + [.sets(planID: planID, exerciseID: exerciseID)])
+    }
+
+    /// Back from a session that has its sets beside it, which are one page
+    /// here and two on iPhone.
+    func leaveSession() {
+        var kept = path
+        if case .sets = kept.last { kept.removeLast() }
+        // Alone, it stays chosen in the week it was opened from.
+        if kept.count > 1 { kept.removeLast() }
+        set(kept)
+    }
+
+    private func set(_ new: [HomeRoute]) {
+        guard new != path else { return }
+        path = new
+        openSet = nil
+    }
+
+    /// The iPhone's pages over Home, in the order they were opened, with
+    /// planning the week, which `plan` keeps, on top.
+    func pages(with plan: PlanPlace) -> Binding<[HomeRoute]> {
+        Binding {
+            self.path + (plan.openedOn.map { [.plan(day: $0)] } ?? [])
+        } set: { new in
+            if case .plan(let day) = new.last {
+                if plan.openedOn != day { plan.open(on: day) }
+                self.set(Array(new.dropLast()))
+            } else {
+                plan.close()
+                self.set(new)
+            }
+        }
+    }
+
+    /// How many pages lie under `route` and with it over Home.
+    func depth(of route: HomeRoute, plan: PlanPlace) -> Int {
+        let pages = pages(with: plan).wrappedValue
+        return (pages.lastIndex(of: route) ?? 0) + 1
+    }
+
+    /// The planned session that is open, or whose sets are.
+    var openPlanID: String? {
+        switch path.last {
+        case .session(let planID), .sets(let planID, _): planID
+        default: nil
+        }
+    }
+
+    /// Opens the page a tapped planner notification names, once.
+    func follow(_ forecast: XPForecastPhoneStore?, plan: PlanPlace) {
+        guard let forecast, let destination = forecast.nudgeDestination else { return }
+        switch destination {
+        case .session(let planID):
+            plan.close()
+            open(.session(planID: planID))
+        case .plan(let day):
+            close()
+            plan.open(on: day)
+        }
+        forecast.nudgeDestination = nil
+    }
+
+    func clear() {
+        set([])
+        monthDay = nil
+        openSet = nil
+    }
+
+    #if DEBUG
+    /// The words after `home` in `--ironroad-open=`, for a picture or a screen
+    /// test that starts with something already open: `month`, `month/2026-10-10`,
+    /// `compare`, `energy`, `energy/elsewhere`, `workout/<id>`, `session/<plan>`,
+    /// `session/<plan>/<exercise>`. Before any of them, `iphone` for the
+    /// iPhone's own layout, a page's size such as `987x605`, or `weekend` for a
+    /// bonus weekend.
+    func open(_ words: [String]) {
+        let sides = (words.first ?? "").split(separator: "x").compactMap { Double($0) }
+        if sides.count == 2 {
+            pictureSize = CGSize(width: sides[0], height: sides[1])
+            return open(Array(words.dropFirst()))
+        }
+        switch words.first {
+        case "iphone":
+            showsIPhonePage = true
+            open(Array(words.dropFirst()))
+        case "weekend":
+            pictureWeekend = BonusWeekend(startsAt: Date().addingTimeInterval(-3600))
+            open(Array(words.dropFirst()))
+        case "month":
+            open(.month)
+            // The game's days begin at midnight in London.
+            let days = Date.ISO8601FormatStyle(timeZone: TimeZone(identifier: "Europe/London") ?? .current).year().month().day()
+            monthDay = words.dropFirst().first.flatMap { try? days.parse($0) }
+        case "compare": open(.compare)
+        case "energy":
+            open(.energy)
+            showsEnergyFromElsewhere = words.dropFirst().first == "elsewhere"
+        case "workout": if words.count > 1 { open(.workout(id: words[1])) }
+        case "session":
+            guard words.count > 1 else { return }
+            open(.session(planID: words[1]))
+            if words.count > 2 {
+                push(.sets(planID: words[1], exerciseID: words[2]))
+                openSet = words.dropFirst(3).first.flatMap(Int.init).map { HomeOpenSet(index: $0, editsWeight: true) }
+            }
+        default: break
+        }
+    }
+    #endif
+}
+
+/// The set of an exercise that is open for changing, and which of its figures.
+struct HomeOpenSet: Equatable {
+    let index: Int
+    let editsWeight: Bool
+}
+
+private struct HomeKeepsPathKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Whether what Home opens is listed in `HomePlace`, so that the window can
+    /// change its layout and find it again.
+    var homeKeepsPath: Bool {
+        get { self[HomeKeepsPathKey.self] }
+        set { self[HomeKeepsPathKey.self] = newValue }
+    }
+}
+
+/// A link on Home's pages. On an iPad its page is listed in `HomePlace`. An
+/// iPhone's window never changes its layout, so there it is the plain link it
+/// always was, as it is where a page has no place in the list.
+struct HomeLink<Destination: View, Label: View>: View {
+    let route: HomeRoute?
+    @ViewBuilder let destination: () -> Destination
+    @ViewBuilder let label: () -> Label
+    @Environment(\.homeKeepsPath) private var homeKeepsPath
+
+    init(_ route: HomeRoute?, @ViewBuilder destination: @escaping () -> Destination, @ViewBuilder label: @escaping () -> Label) {
+        self.route = route
+        self.destination = destination
+        self.label = label
+    }
+
+    var body: some View {
+        if homeKeepsPath, let route {
+            NavigationLink(value: route, label: label).phoneLinkIndicatorHidden()
+        } else {
+            NavigationLink(destination: destination, label: label).phoneLinkIndicatorHidden()
+        }
+    }
 }

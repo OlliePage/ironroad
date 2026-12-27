@@ -6,15 +6,24 @@ import SwiftUI
 struct PhoneBonusWeekendBanner: View {
     let weekend: BonusWeekend
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.shellLayout) private var shellLayout
+    /// The gate grows no wider than this. Across a whole iPad only a few of its
+    /// planks would show, larger than life.
+    private static let pictureWidth: CGFloat = 460
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             if weekend.contains(timeline.date) {
                 ZStack {
                     GeometryReader { proxy in
+                        let isPart = shellLayout.style == .pad && proxy.size.width > Self.pictureWidth
                         Image("WorldClosedGate")
                             .resizable().scaledToFill()
-                            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
+                            .frame(width: isPart ? Self.pictureWidth : proxy.size.width, height: proxy.size.height, alignment: .bottom)
                             .clipped()
+                            .mask { if isPart { Self.fadeIn } else { Rectangle() } }
+                            .frame(width: proxy.size.width, alignment: .trailing)
+                            .background(isPart ? IronroadStyle.phoneRail : .clear)
                         Color.black.opacity(0.66)
                         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: scenePhase != .active)) { frame in
                             LinearGradient(colors: [.clear, Color.white.opacity(0.12), .clear], startPoint: .leading, endPoint: .trailing)
@@ -55,6 +64,9 @@ struct PhoneBonusWeekendBanner: View {
             }
         }
     }
+    private static let fadeIn = LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.35)],
+                                               startPoint: .leading, endPoint: .trailing)
+
     private func shineOffset(width: CGFloat, at date: Date) -> CGFloat {
         let phase = date.timeIntervalSince(weekend.startsAt).truncatingRemainder(dividingBy: 12) / 12
         return width * (phase * 1.6 - 0.3)

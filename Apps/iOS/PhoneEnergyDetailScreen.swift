@@ -108,10 +108,10 @@ struct PhoneEnergyDetailScreen: View {
     @ViewBuilder
     private var historyPanel: some View {
         VStack(alignment: .leading, spacing: 8) {
-            heading("RECENT CHANGES")
+            heading(PhoneEnergyCopy.recentChanges)
 
             if store.recentRows.isEmpty {
-                Text("Workouts, elapsed rest and connected sleep will appear here.")
+                Text(PhoneEnergyCopy.emptyHistory)
                     .font(.system(size: 12))
                     .foregroundStyle(IronroadStyle.muted)
                     .padding(13)
@@ -140,13 +140,11 @@ struct PhoneEnergyDetailScreen: View {
                 .frame(width: 31, height: 31)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.kind == .workout ? WorkoutDisplayTitle.make(entry.title) : entry.title)
+                Text(entry.rowTitle)
                     .font(IronroadStyle.gameFont(size: 13))
                     .foregroundStyle(IronroadStyle.cream)
                     .lineLimit(1)
-                Text(entry.detail ?? entry.effectiveAt.formatted(
-                    .dateTime.weekday(.abbreviated).hour().minute()
-                ))
+                Text(entry.rowDetail)
                     .font(.system(size: 10))
                     .foregroundStyle(IronroadStyle.muted)
                     .lineLimit(1)
@@ -171,7 +169,7 @@ struct PhoneEnergyDetailScreen: View {
 
     private var howItWorksPanel: some View {
         VStack(alignment: .leading, spacing: 7) {
-            heading("HOW ENERGY WORKS")
+            heading(PhoneEnergyCopy.howItWorks)
             Text(EnergyExplainer.howItWorks(policy: latestPolicy, canWrite: canWrite, publishedPolicy: publishedPolicy))
                 .font(.system(size: 12))
                 .foregroundStyle(IronroadStyle.muted)
@@ -192,13 +190,13 @@ struct PhoneEnergyDetailScreen: View {
             RecoverySleepMoonIcon()
                 .frame(width: 38, height: 38)
             VStack(alignment: .leading, spacing: 3) {
-                Text("SLEEP RECOVERY")
+                Text(PhoneEnergyCopy.sleepRecovery)
                     .font(IronroadStyle.gameFont(size: 14))
                     .foregroundStyle(IronroadStyle.cream)
                 Text(store.sleepTitle)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(IronroadStyle.muted)
-                Text("Manage this optional connection in Settings.")
+                Text(PhoneEnergyCopy.sleepSettings)
                     .font(.system(size: 10))
                     .foregroundStyle(IronroadStyle.subdued)
             }

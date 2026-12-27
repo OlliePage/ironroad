@@ -14,14 +14,15 @@ struct PhoneHomeScreen: View {
     @ObservedObject var syncStatus: PhoneWorkoutSyncStatusViewModel
     let unseenOutcomeCount: Int
     let openOutcomeInbox: () -> Void
-    private let refreshWorkoutProgress: @MainActor () async -> Void
-    private let xpFinalizationRevision: Int
+    // iPad's Home is drawn from the same facts, so what it needs is not private.
+    let refreshWorkoutProgress: @MainActor () async -> Void
+    let xpFinalizationRevision: Int
     private let outcomeSyncMessage: String?
-    private let outcomeInbox: PhoneOutcomeInbox?
-    private let openFitnessWiki: () -> Void
+    let outcomeInbox: PhoneOutcomeInbox?
+    let openFitnessWiki: () -> Void
     /// The XP Forecast, while its flag is on; nil keeps Home exactly as
     /// before.
-    private let forecast: XPForecastPhoneStore?
+    let forecast: XPForecastPhoneStore?
 
     init(
         viewModel: SkillGridViewModel,
@@ -99,7 +100,7 @@ struct PhoneHomeScreen: View {
 
     /// Points the forecast at this connection (clearing anything read under
     /// another) and gives it today's Energy tier as its labelled assumption.
-    private func syncForecast() {
+    func syncForecast() {
         guard let forecast else { return }
         if XPForecastDemo.isEnabled {
             forecast.configure(XPForecastDemo.connection)
@@ -115,7 +116,7 @@ struct PhoneHomeScreen: View {
         forecast.energy = energyTier
     }
 
-    private var energyTier: RecoveryEnergyXPTier? {
+    var energyTier: RecoveryEnergyXPTier? {
         energyStore.isKnown ? RecoveryEnergyXPCalculator.tier(for: energyStore.balance) : nil
     }
 
@@ -162,7 +163,7 @@ struct PhoneHomeScreen: View {
         )
     }
 
-    private var fitnessGuide: FitnessLevelGuide {
+    var fitnessGuide: FitnessLevelGuide {
         FitnessLevelGuide(
             levelsBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) }),
             totalXPBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.totalXP) }))
@@ -188,8 +189,8 @@ struct PhoneHomeScreen: View {
             if let when = home.nextSessionWhen, let title = home.nextSessionTitle, let levels = home.nextSessionLevels,
                let planID = home.nextSessionPlanID,
                let session = forecast.thisWeek?.sessions.first(where: { $0.planID == planID }) {
-                NavigationLink {
-                    XPForecastSessionScreen(store: forecast, session: session)
+                HomeLink(.session(planID: planID)) {
+                    XPForecastSessionScreen(store: forecast, session: session, isHomes: true)
                         .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
                 } label: {
                     VStack(alignment: .leading, spacing: 1) {
@@ -206,17 +207,21 @@ struct PhoneHomeScreen: View {
                     .frame(minHeight: 40).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .phoneLinkIndicatorHidden()
                 .accessibilityIdentifier("phone.home.forecast.next-session")
             }
         }
     }
 
-    private var fitnessRoutes: some View {
-        VStack(alignment: .leading, spacing: 4) {
+    private var fitnessRoutes: some View { fitnessRoutes(isPad: false) }
+
+    /// `isPad` is the same words in the sizes an iPad is read at.
+    /// `headingHeight` leaves room for what stands opposite the first line.
+    func fitnessRoutes(isPad: Bool, headingHeight: CGFloat? = nil) -> some View {
+        VStack(alignment: .leading, spacing: isPad ? 8 : 4) {
             if let next = fitnessGuide.nextLevel {
                 Text("NEXT LEVEL: \(next)")
-                    .font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.header)
+                    .font(IronroadStyle.gameFont(size: isPad ? 17 : 15)).foregroundStyle(IronroadStyle.header)
+                    .frame(minHeight: headingHeight)
                 if fitnessGuide.routes.isEmpty {
                     Text("Build several skills together.")
                         .ironroadText(.body).foregroundStyle(IronroadStyle.cream)
@@ -225,10 +230,11 @@ struct PhoneHomeScreen: View {
                     // caption or the wiki link (design review, 4 Oct 2026).
                     if forecast == nil {
                         Text("Suggested routes · any one")
-                            .ironroadText(.body, size: 13).foregroundStyle(IronroadStyle.muted)
+                            .ironroadText(.body, size: isPad ? 15 : 13).foregroundStyle(IronroadStyle.muted)
                     }
                     ViewThatFits(in: .horizontal) {
-                        fitnessRouteRows(size: 15)
+                        if isPad { fitnessRouteRows(size: 18, isPad: true) }
+                        fitnessRouteRows(size: 15, isPad: isPad)
                         fitnessRouteRows(size: 13)
                         fitnessRouteRows(size: 13, figureBelow: true)
                     }
@@ -241,8 +247,8 @@ struct PhoneHomeScreen: View {
             if forecast == nil {
                 Button(action: openFitnessWiki) {
                     Text("All routes & how it works")
-                        .font(IronroadStyle.gameFont(size: 13))
-                        .frame(minHeight: 30, alignment: .leading).contentShape(Rectangle())
+                        .font(IronroadStyle.gameFont(size: isPad ? 15 : 13))
+                        .frame(minHeight: isPad ? 44 : 30, alignment: .leading).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).foregroundStyle(IronroadStyle.header)
                 .accessibilityIdentifier("phone.home.fitness-wiki")
@@ -252,15 +258,15 @@ struct PhoneHomeScreen: View {
 
     /// Where even the smaller size is too wide, the figure goes under the
     /// name: cut short, it would read as another figure.
-    private func fitnessRouteRows(size: CGFloat, figureBelow: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+    private func fitnessRouteRows(size: CGFloat, figureBelow: Bool = false, isPad: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: isPad ? 8 : 4) {
             ForEach(fitnessGuide.routes.prefix(3)) { route in
-                let name = HStack(spacing: 5) {
-                    SkillIcon(skill: route.skill).frame(width: 19, height: 19)
+                let name = HStack(spacing: isPad ? 10 : 5) {
+                    SkillIcon(skill: route.skill).frame(width: isPad ? 24 : 19, height: isPad ? 24 : 19)
                     Text(route.skill.displayName).foregroundStyle(IronroadStyle.cream)
                 }
-                let figure = HStack(spacing: 5) {
-                    IronroadStyle.numberText("\(XPFormat.whole(route.xpNeeded)) XP", size: 12)
+                let figure = HStack(spacing: isPad ? 12 : 5) {
+                    IronroadStyle.numberText("\(XPFormat.whole(route.xpNeeded)) XP", size: isPad ? 15 : 12)
                         .foregroundStyle(IronroadStyle.muted)
                     Text("+\(route.gain)").foregroundStyle(IronroadStyle.figure)
                 }
@@ -307,7 +313,7 @@ struct PhoneHomeScreen: View {
             )
 
             if let latestWorkout {
-                NavigationLink {
+                HomeLink(.workout(id: latestWorkout.id)) {
                     PhoneWorkoutDetailScreen(summary: latestWorkout, settings: settings,
                         xpFinalizationRevision: xpFinalizationRevision, outcomeInbox: outcomeInbox)
                         .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
@@ -316,49 +322,55 @@ struct PhoneHomeScreen: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("phone.home.latest-workout")
-                .phoneLinkIndicatorHidden()
-            } else if settings.configuration == nil {
-                // Unconnected, there is no log to wait for; the prompt at
-                // the top of Home already says what is missing.
-                PhoneHomeStatePanel(
-                    title: "NO WORKOUTS YET",
-                    message: "Once Ironroad is connected, your latest workout appears here.",
-                    showsProgress: false
-                )
-            } else if history.isLoading || (history.lastSuccessfulUpdate == nil && history.errorMessage == nil) {
-                PhoneHomeStatePanel(
-                    title: "CHECKING THE LOG...",
-                    message: "Waiting for the latest scored workout.",
-                    showsProgress: true
-                )
-            } else if let errorMessage = history.errorMessage {
-                PhoneHomeStatePanel(
-                    title: "LOG UNAVAILABLE",
-                    message: errorMessage,
-                    showsProgress: false
-                )
             } else {
-                PhoneHomeStatePanel(
-                    title: "TRAIN, THEN COME BACK",
-                    message: "Your next session shows up here by itself.",
-                    showsProgress: false
-                )
+                PhoneHomeStatePanel(title: workoutWait.title, message: workoutWait.message,
+                                    showsProgress: workoutWait.showsProgress)
             }
         }
     }
 
-    private var latestWorkout: WorkoutSummaryPayload? {
+    /// What stands in the latest workout's place until there is one.
+    var workoutWait: (title: String, message: String, showsProgress: Bool) {
+        if settings.configuration == nil {
+            // Unconnected, there is no log to wait for; the prompt at
+            // the top of Home already says what is missing.
+            ("NO WORKOUTS YET", "Once Ironroad is connected, your latest workout appears here.", false)
+        } else if history.isLoading || (history.lastSuccessfulUpdate == nil && history.errorMessage == nil) {
+            ("CHECKING THE LOG...", "Waiting for the latest scored workout.", true)
+        } else if let errorMessage = history.errorMessage {
+            ("LOG UNAVAILABLE", errorMessage, false)
+        } else {
+            ("TRAIN, THEN COME BACK", "Your next session shows up here by itself.", false)
+        }
+    }
+
+    var latestWorkout: WorkoutSummaryPayload? {
         history.workouts.first
     }
 
     /// Live or cached sync policy wins, including server rollbacks. Older
     /// servers fall back to the newest saved workout policy.
-    private var latestEnergyPolicy: WorkoutXPFinalizationPolicy? {
+    var latestEnergyPolicy: WorkoutXPFinalizationPolicy? {
         EnergyExplainer.effectivePolicy(live: syncStatus.snapshot?.liveWorkoutXPFinalizationPolicy,
                                         workouts: history.workouts)
     }
 
-    private var highlightedSkills: [PhoneHomeSkillHighlight] {
+    /// "NEXT WORKOUT · FULL XP" and its colour, as on the Energy card.
+    func energyHeadline(balance: Int) -> (words: String, colour: Color)? {
+        guard energyStore.isKnown else { return nil }
+        let canWrite = settings.writeConfiguration != nil
+        return EnergyExplainer.forecastHeadline(
+            balance: balance, published: syncStatus.snapshot?.liveWorkoutXPPolicy, fallback: latestEnergyPolicy, canWrite: canWrite
+        ).map { words in
+            (words, latestEnergyPolicy == .immediateNeutral || !canWrite
+                ? IronroadStyle.cream : RecoveryEnergyXPCalculator.tier(for: balance).colour)
+        }
+    }
+
+    /// Energy counts for XP, and this connection may not write any.
+    var energyNeedsConnection: Bool { latestEnergyPolicy == .energyEvidence && settings.writeConfiguration == nil }
+
+    var highlightedSkills: [PhoneHomeSkillHighlight] {
         let snapshotsBySkill = Dictionary(
             uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0) }
         )
@@ -392,7 +404,7 @@ struct PhoneHomeScreen: View {
         }
     }
 
-    private var connectionState: PhoneHomeConnectionState {
+    var connectionState: PhoneHomeConnectionState {
         guard settings.configuration != nil else { return .notConfigured }
         if let savedAt = history.lastSuccessfulUpdate {
             if history.errorMessage != nil || viewModel.errorMessage != nil {
@@ -406,7 +418,7 @@ struct PhoneHomeScreen: View {
         return .offline
     }
 
-    private var secondaryErrorMessage: String? {
+    var secondaryErrorMessage: String? {
         if history.lastSuccessfulUpdate != nil, let error = history.errorMessage {
             return "Showing the saved Adventure Log. \(error)"
         }
@@ -450,7 +462,7 @@ private struct PhoneHomeSectionHeading: View {
     }
 }
 
-private struct PhoneHomeSkillHighlight: Identifiable {
+struct PhoneHomeSkillHighlight: Identifiable {
     let snapshot: SkillSnapshot
     let recentXP: Double?
 
@@ -568,10 +580,13 @@ private struct PhoneHomeSkillPreview: View {
     }
 }
 
-private struct PhoneHomeLatestWorkoutCard: View {
+struct PhoneHomeLatestWorkoutCard: View {
     let workout: WorkoutSummaryPayload
 
-    private var visibleAttributions: [WorkoutXPAttributionPayload] {
+    private var visibleAttributions: [WorkoutXPAttributionPayload] { Array(attributions.prefix(4)) }
+
+    /// Every skill the workout paid, the most XP first.
+    var attributions: [WorkoutXPAttributionPayload] {
         WorkoutSkillTileFigure.figures(attributions: workout.attributions, bonus: workout.bonusAttributions)
             .map(\.attribution)
             .filter { $0.xp > 0 }
@@ -579,8 +594,6 @@ private struct PhoneHomeLatestWorkoutCard: View {
                 if $0.xp != $1.xp { return $0.xp > $1.xp }
                 return $0.displayName < $1.displayName
             }
-            .prefix(4)
-            .map { $0 }
     }
 
     var body: some View {
@@ -691,7 +704,7 @@ private struct PhoneHomeLatestWorkoutCard: View {
         )
     }
 
-    private var dominantSkill: Skill? {
+    var dominantSkill: Skill? {
         workout.attributions
             .max { $0.xp < $1.xp }
             .flatMap { Skill(rawValue: $0.skill) }
@@ -711,11 +724,11 @@ private struct PhoneHomeLatestWorkoutCard: View {
         }
     }
 
-    private var xpCaption: String {
+    var xpCaption: String {
         workout.recoveryEnergyXP?.status == .pending ? "XP RECORDED" : "XP"
     }
 
-    private var metadata: String {
+    var metadata: String {
         let date = workout.endedAt.formatted(
             .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()
         )
@@ -818,7 +831,7 @@ private struct PhoneHomeStatePanel: View {
     }
 }
 
-private struct PhoneHomeNotice: View {
+struct PhoneHomeNotice: View {
     let message: String
 
     var body: some View {
@@ -842,7 +855,7 @@ private struct PhoneHomeNotice: View {
     }
 }
 
-private enum PhoneHomeConnectionState {
+enum PhoneHomeConnectionState {
     case loading
     case updated(Date)
     case cached(Date)
@@ -850,15 +863,16 @@ private enum PhoneHomeConnectionState {
     case notConfigured
 }
 
-private struct PhoneHomeConnectionBadge: View {
+struct PhoneHomeConnectionBadge: View {
     let state: PhoneHomeConnectionState
+    var textSize: CGFloat = 12
 
     var body: some View {
         HStack(spacing: 5) {
             Circle()
                 .fill(colour)
                 .frame(width: 6, height: 6)
-            SectionLabel(label, colour: IronroadStyle.cream, size: 12)
+            SectionLabel(label, colour: IronroadStyle.cream, size: textSize)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)

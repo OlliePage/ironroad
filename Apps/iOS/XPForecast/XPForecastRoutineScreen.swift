@@ -280,40 +280,86 @@ struct XPForecastRevealScreen: View {
 /// The plan beside no training to the same instant: Power, total level, XP
 /// earned, Atrophy and Kinetics, the difference, then skill by skill.
 struct XPForecastCompareScreen: View {
+    static let title = "Plan vs rest"
     let payload: XPForecastPayload
     let calendar: XPForecastCalendar
+    /// The room the comparison has on iPad, where its title and Back are the
+    /// pane's. Nil for a page of its own.
+    var pane: CGSize?
 
     var body: some View {
-        XPForecastScreen(title: "Plan vs rest", subtitle: "By \(endLabel)", identifier: "phone.forecast.compare") {
+        if let pane {
+            comparison(in: pane)
+        } else {
+            page
+        }
+    }
+
+    private var page: some View {
+        XPForecastScreen(title: Self.title, subtitle: "By \(endLabel)", identifier: "phone.forecast.compare") {
             HStack(spacing: 8) {
                 card("WITH PLAN", scenario: payload.plan, highlighted: true)
                 card("NO TRAINING", scenario: payload.rest, highlighted: false)
             }
-            HStack(spacing: 14) {
-                Text("DIFFERENCE").font(IronroadStyle.font(.label, size: 15)).tracking(1.6).foregroundStyle(IronroadStyle.cream)
-                Text(XPForecastText.levels(max(0, payload.plan.end.totalLevel - payload.rest.end.totalLevel)))
-                    .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.progress)
-                Text("Power +\(max(0, payload.plan.end.power - payload.rest.end.power))")
-                    .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
-                XPForecastKinetics(text: "+\(payload.plan.kineticsForged - payload.rest.kineticsForged)", size: 19)
-            }
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(IronroadStyle.phoneFrame, in: RoundedRectangle(cornerRadius: 8))
-            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 2) }
-
+            difference
             XPForecastHeading(title: "SKILL BY SKILL", detail: "PLAN · REST")
-            VStack(spacing: 0) {
-                ForEach(Skill.allCases, id: \.self) { skill in
-                    row(skill)
-                    if skill != Skill.allCases.last { Divider().overlay(IronroadStyle.frame) }
-                }
-            }
-            .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
-            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
+            list(Skill.allCases)
         }
     }
 
-    private var endLabel: String {
+    /// The whole comparison at once: the two scenarios, what the plan makes of
+    /// them, and every skill, in as many columns as there is room for.
+    private func comparison(in pane: CGSize) -> some View {
+        let columns = pane.width >= 560 ? 2 : 1
+        let rows = CGFloat((Skill.allCases.count + columns - 1) / columns)
+        // The rows share the height that the cards above them leave.
+        let rowHeight = min(86, max(44, ((pane.height - 300) / rows).rounded(.down)))
+        return VStack(alignment: .leading, spacing: PadPanes.gap) {
+            HStack(spacing: PadPanes.gap) {
+                card("WITH PLAN", scenario: payload.plan, highlighted: true)
+                card("NO TRAINING", scenario: payload.rest, highlighted: false)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            difference
+            HStack(alignment: .top, spacing: PadPanes.gap) {
+                let half = (Skill.allCases.count + columns - 1) / columns
+                ForEach(0..<columns, id: \.self) { column in
+                    VStack(alignment: .leading, spacing: 8) {
+                        XPForecastHeading(title: column == 0 ? "SKILL BY SKILL" : " ", detail: "PLAN · REST")
+                        list(Array(Skill.allCases.dropFirst(column * half).prefix(half)), rowHeight: rowHeight)
+                    }
+                }
+            }
+        }
+        .containerIdentifier("phone.forecast.compare")
+    }
+
+    private var difference: some View {
+        HStack(spacing: 14) {
+            Text("DIFFERENCE").font(IronroadStyle.font(.label, size: 15)).tracking(1.6).foregroundStyle(IronroadStyle.cream)
+            Text(XPForecastText.levels(max(0, payload.plan.end.totalLevel - payload.rest.end.totalLevel)))
+                .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.progress)
+            Text("Power +\(max(0, payload.plan.end.power - payload.rest.end.power))")
+                .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.figure)
+            XPForecastKinetics(text: "+\(payload.plan.kineticsForged - payload.rest.kineticsForged)", size: 19)
+        }
+        .frame(maxWidth: .infinity, minHeight: 48)
+        .background(IronroadStyle.phoneFrame, in: RoundedRectangle(cornerRadius: 8))
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 2) }
+    }
+
+    private func list(_ skills: [Skill], rowHeight: CGFloat = 44) -> some View {
+        VStack(spacing: 0) {
+            ForEach(skills, id: \.self) { skill in
+                row(skill).frame(minHeight: rowHeight)
+                if skill != skills.last { Divider().overlay(IronroadStyle.frame) }
+            }
+        }
+        .background(pane == nil ? IronroadStyle.darkLabel : PadHomeStone.brown, in: RoundedRectangle(cornerRadius: 8))
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
+    }
+
+    var endLabel: String {
         let day = calendar.day(containing: payload.to.addingTimeInterval(-1))
         return calendar.dayTitle(day) + " " + ["January", "February", "March", "April", "May", "June", "July", "August",
                                                "September", "October", "November", "December"][day.month - 1]
@@ -322,29 +368,51 @@ struct XPForecastCompareScreen: View {
     private func card(_ title: String, scenario: XPForecastScenarioPayload, highlighted: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             IronroadStyle.numberText(title, size: 18).foregroundStyle(highlighted ? IronroadStyle.figure : IronroadStyle.muted)
-            HStack(spacing: 8) {
-                Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 24, height: 30)
-                    .opacity(highlighted ? 1 : 0.5)
-                Text("\(scenario.end.power)").font(IronroadStyle.gameFont(size: 38))
-                    .foregroundStyle(highlighted && scenario.end.power > payload.now.power ? IronroadStyle.progress : Color(hex: 0xC9BFA0))
-            }
-            VStack(spacing: 4) {
-                line("Total level", "\(scenario.end.totalLevel)")
-                line("XP earned", highlighted ? payload.planXP.map(XPForecastText.estimate) ?? "?" : "0",
-                     color: highlighted ? IronroadStyle.levelUp : IronroadStyle.cream)
-                line("Decay", scenario.atrophy > 0 ? "−" + XPForecastText.whole(scenario.atrophy) : "0", color: IronroadStyle.decayText)
-                HStack {
-                    Text("Kinetics").font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
-                    Spacer(minLength: 2)
-                    XPForecastKinetics(text: !highlighted ? "0" : payload.planXP == nil ? "?" : "+\(scenario.kineticsForged)", size: 16)
-                }
+            // Beside each other where the card is wide enough for both.
+            let row = (pane?.width ?? 0) >= 560
+                ? AnyLayout(HStackLayout(spacing: 20)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            row {
+                power(of: scenario, highlighted: highlighted)
+                facts(of: scenario, highlighted: highlighted)
             }
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(highlighted ? IronroadStyle.darkLabel : IronroadStyle.well, in: RoundedRectangle(cornerRadius: 8))
+        .padding(pane == nil ? 12 : 16)
+        .frame(maxWidth: .infinity, maxHeight: pane == nil ? nil : .infinity, alignment: .topLeading)
+        .background(ground(highlighted: highlighted), in: RoundedRectangle(cornerRadius: 8))
         .overlay {
-            RoundedRectangle(cornerRadius: 8).strokeBorder(highlighted ? IronroadStyle.figure : IronroadStyle.frame, lineWidth: 2)
+            RoundedRectangle(cornerRadius: 8).strokeBorder(
+                highlighted ? (pane == nil ? IronroadStyle.figure : PadPanes.outline) : IronroadStyle.frame, lineWidth: 2)
+        }
+    }
+
+    /// On iPad the rest is the darker of the two, as an unlit card is.
+    private func ground(highlighted: Bool) -> Color {
+        if pane == nil { return highlighted ? IronroadStyle.darkLabel : IronroadStyle.well }
+        return highlighted ? PadHomeStone.brown : IronroadStyle.inset.opacity(0.8)
+    }
+
+    private func power(of scenario: XPForecastScenarioPayload, highlighted: Bool) -> some View {
+        HStack(spacing: 8) {
+            Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
+                .frame(width: pane == nil ? 24 : 44, height: pane == nil ? 30 : 44)
+                .opacity(highlighted ? 1 : 0.5)
+            Text("\(scenario.end.power)").font(IronroadStyle.gameFont(size: pane == nil ? 38 : 44))
+                .foregroundStyle(highlighted && scenario.end.power > payload.now.power ? IronroadStyle.progress : Color(hex: 0xC9BFA0))
+        }
+        .fixedSize()
+    }
+
+    private func facts(of scenario: XPForecastScenarioPayload, highlighted: Bool) -> some View {
+        VStack(spacing: pane == nil ? 4 : 8) {
+            line("Total level", "\(scenario.end.totalLevel)")
+            line("XP earned", highlighted ? payload.planXP.map(XPForecastText.estimate) ?? "?" : "0",
+                 color: highlighted ? IronroadStyle.levelUp : IronroadStyle.cream)
+            line("Decay", scenario.atrophy > 0 ? "−" + XPForecastText.whole(scenario.atrophy) : "0", color: IronroadStyle.decayText)
+            HStack {
+                Text("Kinetics").font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
+                Spacer(minLength: 2)
+                XPForecastKinetics(text: !highlighted ? "0" : payload.planXP == nil ? "?" : "+\(scenario.kineticsForged)", size: 16)
+            }
         }
     }
 
@@ -365,7 +433,7 @@ struct XPForecastCompareScreen: View {
             ? "Both: −\(XPForecastText.whole(planLoss)) XP"
             : (restLoss > 0 ? "Rest: −\(XPForecastText.whole(restLoss)) XP" : nil)
         return HStack(spacing: 8) {
-            SkillIcon(skill: skill).frame(width: 30, height: 30)
+            SkillIcon(skill: skill).frame(width: pane == nil ? 30 : 40, height: pane == nil ? 30 : 40)
             VStack(alignment: .leading, spacing: 0) {
                 Text(skill.displayName).font(IronroadStyle.font(.body, size: 20)).foregroundStyle(IronroadStyle.cream)
                 if let loss { IronroadStyle.numberText(loss, size: 15).foregroundStyle(IronroadStyle.decayText) }
