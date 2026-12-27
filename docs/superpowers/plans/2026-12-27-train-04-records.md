@@ -24,7 +24,8 @@ and pop-up), `05-ipad.png`, `03b-finish-and-level-up.png`, `03-before-and-after.
 
 1. `in-train-records` (depends on `sh-train-finish`, `sh-train-rest-road` and `sh-train-holds`): **the rule and the server** (Tasks 1
    to 4). Changes no screen. Released `dark`, switched off by "no screen shows the records until sh-train-records".
-2. `sh-train-records` (depends on the first): **the screens** (Tasks 5 to 10). Carries the release note.
+2. `sh-train-records` (depends on the first): **the screens** (Tasks 5 to 9). Released as soon as it is in.
+3. `sh-train-lift-page` (depends on the second): **the lift's own page** (Task 10). A release of its own.
 
 **Names.** Those of [slice 1](2026-12-27-train-01-log-a-lift.md) and [slice 2](2026-12-27-train-02-the-finish.md) are used as
 their plans give them; `RestLine`, `RestRoad.Moment` and the rest road's screens are those of

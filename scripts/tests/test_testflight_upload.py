@@ -567,7 +567,7 @@ class LiveServerTests(unittest.TestCase):
         docker = (Path(__file__).parents[2]/'Dockerfile').read_text()
         copied = [name for line in docker.splitlines() if line.startswith('COPY ') and '--from' not in line
                   for name in line.split()[1:-1]]
-        tests_only = {'Tests', 'qa/calibration', 'qa/fixtures', 'qa/push'}
+        tests_only = {'Tests', 'qa/calibration', 'qa/fixtures', 'qa/practice', 'qa/push'}
         self.assertEqual(set(copied) - tests_only - set(up.SERVER_INPUTS), set())
 
 
