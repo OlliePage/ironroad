@@ -13048,7 +13048,7 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/pl-train-release-route — Docker for the release checks on the M5 Mac mini, and the release route written down"
+      "session": "claude/pl-train-release-route — Docker, the release route and Apple's answer on permissions written down"
     },
     {
       "id": "sh-energy-card-narrow",

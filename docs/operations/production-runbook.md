@@ -401,12 +401,45 @@ Ollie, 23 December 2026: a release of this project must take no more than 20
 minutes. That is from their go-ahead on finished, merged code to the server
 live and the build on the phone.
 
+**Which Mac.** Release from the M5 Mac mini, the one with the 2 TB drive. If its upload
+fails, release from the Mac with the 1 TB drive instead, and start afresh there: a run
+can only be resumed on the Mac that started it. First read "Resume a failed or
+interrupted run" in [testflight.md](testflight.md), because Apple may have taken an
+upload that seemed to fail. Nothing has been uploaded from the M5 Mac mini yet
+(27 December 2026). The receipt of each release says which Mac sent it.
+
 **Before starting,** make sure that the Mac is running at full speed and that Docker
-is on, which the boot check needs. On the Mac with the 1 TB drive, first run these in
-both terminals. They say where Docker keeps its files, and name a folder on the Mac's
-own disk for the apps that are tested on simulators, which hang on an app that was
-built on that drive. That folder may be deleted after a release; the next one then
-compiles the apps from nothing:
+is on, which the boot check needs.
+
+On the M5 Mac mini, Docker for a release is a Colima profile of its own, called
+`ironroad`. The one called `default` has a full disk and does not start; leave it alone.
+Start `ironroad` with one processor ("Signal 4" in section 3 says why), stopping it
+first in case it is on with more:
+
+```sh
+colima stop ironroad
+colima start ironroad --activate=false --cpus 1 --memory 8 --disk 20 --mount /Volumes/2TB_SSD_Storage/MacOffload:w
+```
+
+Then run this in both terminals. It must print 1. Do not set `DOCKER_CONTEXT`, which
+would win over it, nor the `COLIMA_` lines below, which belong to the other Mac:
+
+```sh
+export DOCKER_HOST="unix://$HOME/.colima/ironroad/docker.sock"
+docker info --format '{{.NCPU}}'
+```
+
+The rehearsal warns that Docker's disk is on the internal drive, because it looks at
+the socket. Docker's data is on the 2 TB drive, in
+`MacOffload/Development/Cache/colima/_disks/colima-ironroad` (20 GB). Only the small
+machine that runs it is on the Mac's own disk, in `~/.colima/_lima/colima-ironroad`
+(1.1 GB on 27 December 2026, 20 GB at most). Where the steps below say to quit Docker,
+run `colima stop ironroad`, and keep the profile for the next release.
+
+On the Mac with the 1 TB drive, first run these in both terminals. They say where Docker
+keeps its files, and name a folder on the Mac's own disk for the apps that are tested on
+simulators, which hang on an app that was built on that drive. That folder may be
+deleted after a release; the next one then compiles the apps from nothing:
 
 ```sh
 export COLIMA_HOME=/Volumes/1TB_SSD_Storage/MacOffload/Development/Tools/colima
@@ -798,12 +831,15 @@ rehearsal below caught it, but only after the release image was built.
 Run the gate on the branch that adds the migration, before it is merged. A
 release does not repeat it: the boot check runs the same SQLite on a copy of the
 live data. It needs Docker
-(`DOCKER_CONTEXT=colima` on the Mac mini), reads the checkout read-only, and
-writes only under the work directory (about 4 GiB; reuse it so later runs only
-recompile what changed). Name the drive that this Mac has:
+(on the M5 Mac mini, the `ironroad` profile started below), reads the checkout
+read-only, and writes only under the work directory (about 4 GiB; reuse it so later
+runs only recompile what changed). If that profile is on with one processor, stop it
+first. Name the drive that this Mac has:
 
 ```sh
-DOCKER_CONTEXT=colima ./scripts/linux-migration-gate.sh \
+colima start ironroad --activate=false --cpus 4 --memory 8 --disk 20 --mount /Volumes/2TB_SSD_Storage/MacOffload:w
+export DOCKER_HOST="unix://$HOME/.colima/ironroad/docker.sock"
+./scripts/linux-migration-gate.sh \
     --work-dir /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/<node-id>/linux-gate
 ```
 
@@ -1021,9 +1057,10 @@ with "Signal 4", at random, and more often on a busy Mac. Fly runs the image wit
 an emulator, so this never happens there.
 
 Give Docker one processor, as the live Machine has, and run the step again. It starts
-from a fresh copy of the download. On the Mac with the 1 TB drive, first repeat the two
-`COLIMA_` exports of "A release in 20 minutes", or Colima starts an empty Docker on the
-Mac's own disk:
+from a fresh copy of the download. On the M5 Mac mini, use the `ironroad` lines of
+"A release in 20 minutes" in place of the first three here. On the Mac with the 1 TB
+drive, first repeat the two `COLIMA_` exports from there, or Colima starts an empty
+Docker on the Mac's own disk:
 
 ```sh
 colima stop
