@@ -24,6 +24,9 @@ public struct AppAuthenticator: Sendable {
     private let notificationWrite: WebhookAuthenticator?
     private let contentPublish: WebhookAuthenticator?
     private let operatorKey: WebhookAuthenticator?
+    /// The fingerprint of the app-write key configured now, or nil without one.
+    /// A Watch key made with a shared key lasts as long as this stays the same.
+    let appWriteFingerprint: Data?
 
     public init(
         readAPIKey: String?,
@@ -39,6 +42,7 @@ public struct AppAuthenticator: Sendable {
         )
         self.contentPublish = contentPublishAPIKey.map(WebhookAuthenticator.init(expectedHeader:))
         self.operatorKey = operatorAPIKey.map(WebhookAuthenticator.init(expectedHeader:))
+        self.appWriteFingerprint = appWriteAPIKey.map(PersonalKey.fingerprint(of:))
     }
 
     public func verify(scope: Scope, header: String?) -> Result {

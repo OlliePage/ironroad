@@ -209,7 +209,7 @@ struct ActivityReceiptWorkingTests {
         ])
         let tennis = ActivityAwardSample(activity: .tennis, active: 1_800, heartRateBaseXP: 2_000, levels: [.conditioning: 60])
         let tennisWorking = try #require(try tennis.receipt().working(bonus: []))
-        #expect(printed(tennisWorking.steps) == ["Scored from heart rate on your iPhone = 2000"])
+        #expect(printed(tennisWorking.steps) == ["Scored from heart rate in Apple Health = 2000"])
         #expect(printed(tennisWorking.credits) == ["Conditioning: all of it, × 4.306 for level 60 = 8612"])
         let pilates = ActivityAwardSample(activity: .pilates, active: 1_800, levels: [.core: 40, .flexibility: 10])
         let pilatesWorking = try #require(try pilates.receipt().working(bonus: []))

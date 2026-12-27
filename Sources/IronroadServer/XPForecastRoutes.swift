@@ -9,7 +9,7 @@ extension WebhookRouter {
 
     /// The XP Forecast routes (`pr-xp-forecast-api`). Reads use the read
     /// key; anything that writes (plans, a library refresh) needs the app
-    /// write key. Every route is scoped to its caller and answers 503
+    /// write key, or for the refresh alone a Watch's own. Every route is scoped to its caller and answers 503
     /// while the forecast is switched off (`IRONROAD_XP_FORECAST`).
     ///
     /// Dates are RFC 3339 (`APIJSONCoding`). `timeZone` is the player's IANA
@@ -83,7 +83,7 @@ extension WebhookRouter {
             } catch { return failure(error, "library read") }
         }
 
-        players.post("/forecast/routines/refresh", .appWrite) { request, _, caller -> Response in
+        players.post("/forecast/routines/refresh", .appWrite, watch: .hevy) { request, _, caller -> Response in
             guard let service else { return unavailable() }
             let query = ForecastQuery(request)
             guard let energy = query.energy else {

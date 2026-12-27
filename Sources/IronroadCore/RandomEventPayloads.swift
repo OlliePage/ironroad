@@ -19,12 +19,16 @@ public struct RandomEventPayload: Codable, Equatable, Sendable, Identifiable {
     /// Best qualifying attempt in the template's units, judged by the server.
     /// Missing on old servers and before a traced attempt has been recorded.
     public let progress: Int?
+    /// When the player saw this visit's reward, or its farewell, on any device.
+    /// Missing on old servers and until then.
+    public let seenAt: Date?
 
     public init(id: Int64, visitorID: RandomEventVisitorID, templateID: RandomEventTemplateID,
                 params: RandomEventParameters, conditionText: String, pitch: RandomEventPitch,
                 targetLevel: Int, lampGrade: RandomEventLampGrade, cosmeticAlreadyOwned: Bool,
                 arrivedAt: Date, departsAt: Date?, completedAt: Date?,
-                reward: [SessionDropItemPayload], rewardWorkoutID: String?, progress: Int? = nil) {
+                reward: [SessionDropItemPayload], rewardWorkoutID: String?, progress: Int? = nil,
+                seenAt: Date? = nil) {
         self.id = id
         self.visitorID = visitorID
         self.templateID = templateID
@@ -40,6 +44,7 @@ public struct RandomEventPayload: Codable, Equatable, Sendable, Identifiable {
         self.reward = reward
         self.rewardWorkoutID = rewardWorkoutID
         self.progress = progress
+        self.seenAt = seenAt
     }
 
     /// True once `now` has reached `departsAt` with no completion — the same
@@ -69,11 +74,9 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
     /// (`RandomEventVisitors.visitor(for:).farewellLine`, looked up by
     /// `visitorID`, the same way an arrival's content is). This bucket is
     /// listed on *every* `GET /events` for as long as the visit stays
-    /// departed-and-unfinished (there is no server-side "seen" state); a
-    /// consumer that must show the farewell only once — `it-random-events-ui`
-    /// — needs to remember which farewells it has already shown, the same
-    /// way `PhoneRandomEventDocument`'s per-event presentations already
-    /// track what has been presented. Defaults to `[]` on the memberwise
+    /// departed-and-unfinished; `seenAt` on each says whether its farewell has
+    /// been said on any of the player's devices (`POST /events/{id}/seen`), so
+    /// that no other says it again. Defaults to `[]` on the memberwise
     /// init AND when decoding a document written before this field existed
     /// (the phone's on-disk cache and any pre-upgrade server row), via the
     /// custom `init(from:)` below — a missing key must not throw, or every
@@ -126,6 +129,25 @@ public enum RandomEventArrivalContentV1 {
 public struct RandomEventCapabilityRequest: Codable, Equatable, Sendable {
     public let roadwardenHealth: Bool
     public init(roadwardenHealth: Bool) { self.roadwardenHealth = roadwardenHealth }
+}
+
+/// Tells the server what this device has shown the player, so that no other
+/// device shows it again.
+public struct RandomEventSeenRequest: Codable, Equatable, Sendable {
+    /// True for the reward, false for the farewell of a visit that left unfinished.
+    public let rewarded: Bool
+    public init(rewarded: Bool) { self.rewarded = rewarded }
+}
+
+/// `seenAt` is when it was first seen, or nil when the visit has nothing of
+/// that kind to show, so nothing was marked.
+public struct RandomEventSeenReceipt: Codable, Equatable, Sendable {
+    public let eventID: Int64
+    public let seenAt: Date?
+    public init(eventID: Int64, seenAt: Date?) {
+        self.eventID = eventID
+        self.seenAt = seenAt
+    }
 }
 
 /// A finished on-device judgement, never raw distance, heart rate or Health samples.

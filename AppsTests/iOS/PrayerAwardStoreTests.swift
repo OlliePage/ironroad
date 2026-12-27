@@ -83,6 +83,10 @@ private final class SubmissionLog: @unchecked Sendable {
     private let lock = NSLock()
     private var storedBodies: [Data] = []
     private var storedFailure: SkillsAPIError?
+    private var storedPayment: Double?
+    private var predatesSittings = false
+    /// Runs as an older server refuses a sitting.
+    var whenRefused: (@MainActor @Sendable () -> Void)?
 
     var bodies: [Data] {
         lock.lock(); defer { lock.unlock() }
@@ -94,14 +98,34 @@ private final class SubmissionLog: @unchecked Sendable {
         storedFailure = error
     }
 
-    func submit(_ body: Data) throws -> DerivedAwardReceiptPayload {
+    /// The server pays this, whatever is asked: another device sent the rest.
+    func pay(_ xp: Double?) {
+        lock.lock(); defer { lock.unlock() }
+        storedPayment = xp
+    }
+
+    /// A server from before a sitting's own times were sent refuses them.
+    func refuseSittings() {
+        lock.lock(); defer { lock.unlock() }
+        predatesSittings = true
+    }
+
+    private var storedReadKeys: [String] = []
+    var readKeys: [String] {
+        lock.lock(); defer { lock.unlock() }
+        return storedReadKeys
+    }
+
+    func submit(_ body: Data, readKey: String = "read-key") throws -> DerivedAwardReceiptPayload {
         lock.lock(); defer { lock.unlock() }
         storedBodies.append(body)
+        storedReadKeys.append(readKey)
         if let failure = storedFailure { throw failure }
         let request = try APIJSONCoding.decode(DerivedAwardRequest.self, from: body)
+        if predatesSittings, request.startedAt != nil { throw SkillsAPIError.invalidRequest }
         return DerivedAwardReceiptPayload(
             awardID: request.awardID, source: request.source, skill: request.skill,
-            xp: request.xp, occurredAt: request.occurredAt,
+            xp: storedPayment ?? request.xp, occurredAt: request.occurredAt,
             formulaVersion: request.formulaVersion, duplicate: false,
             skillAfter: SkillPayload(
                 skill: request.skill.rawValue, displayName: request.skill.displayName,
@@ -152,9 +176,11 @@ private struct Harness {
     let sleep: SleepScript
     let submissions: SubmissionLog
     let clock: Clock
+    let settings: ConnectionSettings
     let store: PrayerAwardStore
 
     init() {
+        let settings = configuredSettings()
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let health = FakeMindfulHealth()
         let sleep = SleepScript()
@@ -165,12 +191,19 @@ private struct Harness {
         self.sleep = sleep
         self.submissions = submissions
         self.clock = clock
+        self.settings = settings
         store = PrayerAwardStore(
-            settings: configuredSettings(),
+            settings: settings,
             persistence: PrayerAwardPersistence(rootOverride: directory),
             healthKit: health,
             readSleepIntervals: { interval in sleep.read(interval) },
-            submitAward: { _, _, _, body in try submissions.submit(body) },
+            submitAward: { _, readKey, _, body in
+                do { return try submissions.submit(body, readKey: readKey) }
+                catch SkillsAPIError.invalidRequest {
+                    await submissions.whenRefused?()
+                    throw SkillsAPIError.invalidRequest
+                }
+            },
             now: { clock.now }
         )
     }
@@ -222,6 +255,119 @@ struct PrayerAwardStoreTests {
             from: try #require(harness.submissions.bodies.last))
         #expect(partial.xp == 5 * 136)
         #expect(restarted.todayCreditedMinutes == 15)
+    }
+
+    @Test("A sitting goes with its own times, and the last award is what the server paid")
+    func aSittingIsPaidOnceBetweenTwoDevices() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        await harness.enable()
+        let first = mindfulSession(endingAt: harness.clock.now, minutes: 10)
+        harness.submissions.pay(4 * 136)
+        harness.health.queued = [first]
+        await harness.store.refresh()
+        let request = try APIJSONCoding.decode(DerivedAwardRequest.self,
+            from: try #require(harness.submissions.bodies.first))
+        #expect(request.startedAt == first.start && request.creditedMinutes == 10)
+        #expect(request.localDay == PrayerCredit.dayKey(for: first.end, calendar: .current))
+        #expect(harness.store.lastAward?.xp == 544)
+        // The other device had already sent all of the next one.
+        harness.clock.advance(seconds: 1_200)
+        harness.submissions.pay(0)
+        harness.health.queued = [mindfulSession(endingAt: harness.clock.now, minutes: 10)]
+        await harness.store.refresh()
+        #expect(harness.submissions.bodies.count == 2)
+        #expect(harness.store.lastAward?.awardID == request.awardID)
+        #expect(harness.store.lastError == nil)
+        await harness.store.refresh()
+        #expect(harness.submissions.bodies.count == 2)
+    }
+
+    @Test("A figure the server will not take is never shown as the last award")
+    func aConflictIsNotAnAward() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        await harness.enable()
+        harness.submissions.fail(with: .conflict)
+        harness.health.queued = [mindfulSession(endingAt: harness.clock.now, minutes: 10)]
+        await harness.store.refresh()
+        harness.submissions.fail(with: nil)
+        await harness.store.refresh()
+        #expect(harness.submissions.bodies.count == 1)
+        #expect(harness.store.lastAward == nil && harness.store.lastError == nil)
+    }
+
+    @Test("A server from before the sitting's own times is asked once more without them")
+    func anOlderServerIsAskedPlainly() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        await harness.enable()
+        harness.submissions.refuseSittings()
+        harness.health.queued = [mindfulSession(endingAt: harness.clock.now, minutes: 10)]
+        await harness.store.refresh()
+        let requests = try harness.submissions.bodies.map { try APIJSONCoding.decode(DerivedAwardRequest.self, from: $0) }
+        #expect(requests.map { $0.startedAt == nil } == [false, true])
+        #expect(Set(requests.map(\.awardID)).count == 1 && Set(requests.map(\.xp)).count == 1)
+        #expect(harness.store.lastAward?.xp == 1_360)
+    }
+
+    @Test("A sitting an older server refuses is never sent with the keys of the next account")
+    func aRefusalAsTheAccountChanges() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        await harness.enable()
+        harness.submissions.refuseSittings()
+        let settings = harness.settings
+        harness.submissions.whenRefused = { settings.readKey = "read-key-b"; settings.appWriteKey = "write-key-b" }
+        harness.health.queued = [mindfulSession(endingAt: harness.clock.now, minutes: 10)]
+        await harness.store.refresh()
+        #expect(harness.submissions.readKeys == ["read-key"])
+    }
+
+    @Test("A refused sitting whose plainer copy cannot be saved waits for the next refresh")
+    func aRefusalThatCannotBeSaved() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        await harness.enable()
+        harness.submissions.refuseSittings()
+        let folder = harness.directory
+        // From here on a file stands where the folder was.
+        harness.submissions.whenRefused = {
+            try? FileManager.default.removeItem(at: folder)
+            try? Data().write(to: folder)
+        }
+        harness.health.queued = [mindfulSession(endingAt: harness.clock.now, minutes: 10)]
+        await harness.store.refresh()
+        #expect(harness.submissions.bodies.count == 1)
+        #expect(harness.store.lastError?.hasPrefix("Prayer XP is waiting") == true)
+    }
+
+    @Test("Sittings that share time are sent in the order they were credited, and never past one still waiting")
+    func overlappingSittingsKeepTheirOrder() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        await harness.enable()
+        harness.clock.advance(seconds: 7_200)
+        let now = harness.clock.now
+        func sitting(_ id: String, endingMinutesAgo ago: Double) -> PrayerCredit.Session {
+            mindfulSession(id: id, endingAt: now.addingTimeInterval(-ago * 60), minutes: 30)
+        }
+        let first = sitting("11111111-1111-4111-8111-111111111111", endingMinutesAgo: 0)
+        let late = sitting("22222222-2222-4222-8222-222222222222", endingMinutesAgo: 10)
+        let apart = sitting("33333333-3333-4333-8333-333333333333", endingMinutesAgo: 60)
+        func sent() throws -> [String] {
+            try harness.submissions.bodies.map { try APIJSONCoding.decode(DerivedAwardRequest.self, from: $0).awardID }
+        }
+        harness.submissions.fail(with: .server(status: 503))
+        harness.health.queued = [first]
+        await harness.store.refresh()
+        // Health brings two older ones. Of these `late` overlaps the one waiting.
+        harness.health.queued = [apart, late]
+        await harness.store.refresh()
+        #expect(try sent() == [first, first, apart].map { "derived-" + $0.id })
+        harness.submissions.fail(with: nil)
+        await harness.store.refresh()
+        #expect(try sent().suffix(3) == ([first, apart, late].map { "derived-" + $0.id })[...])
     }
 
     @Test("An overlapping batch is ordered deterministically and sleep is excluded only once")

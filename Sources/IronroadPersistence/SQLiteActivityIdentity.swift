@@ -288,6 +288,8 @@ struct DeletedActivityKnockOn {
 /// Marks a revision made because an earlier recording that day was deleted, so
 /// its receipt can say so.
 let earlierDeletionCauseKeyPrefix = "earlier-deleted:"
+/// Marks a revision made because another device had read more of the outing.
+let fullerReadingCauseKeyPrefix = "fuller-reading:"
 
 /// What a deleted activity leaves to others. A record that was matched with it
 /// and still stands is matched again. A later class that day gets the price it
@@ -412,6 +414,80 @@ private func raiseLaterFlexibility(at now: Date, in db: Database, for user: User
         }
     }
     return raised
+}
+
+extension ActivityRecord {
+    /// The same recording with these figures in place of its own.
+    func measuring(activeSeconds: Double?, distanceMetres: Double?, averageWatts: Double?,
+                   heartRateBaseXP: Double?) -> Self {
+        Self(recordID: recordID, source: source, sourceWorkoutID: sourceWorkoutID, activity: activity,
+             windowStart: windowStart, windowEnd: windowEnd, windowIsExact: windowIsExact, occurredAt: occurredAt,
+             activeSeconds: activeSeconds, elapsedSeconds: elapsedSeconds, distanceMetres: distanceMetres,
+             averageWatts: averageWatts, heartRateBaseXP: heartRateBaseXP)
+    }
+}
+
+/// Two devices read one outing from Apple Health, and the first to send it was
+/// counted. When the second read more of it, such as heart rate that had not
+/// reached the first, the outing is priced on that. Only ever raises a price.
+/// Returns when to replay from, or nil when what was paid stands.
+func raiseToFullerReading(_ storedID: String, with newcomer: ActivityRecord, at now: Date,
+                          in db: Database, for user: UserID) throws -> Date? {
+    guard let row = try Row.fetchOne(db, sql: """
+        SELECT record.activity_id, record.link_state, activity.rules_version, activity.revision, activity.occurred_at,
+               (SELECT SUM(skill.base_xp) FROM activity_award_skill skill
+                WHERE skill.user_id = activity.user_id AND skill.activity_id = activity.activity_id) AS base_xp
+        FROM activity_record record
+        JOIN activity ON activity.user_id = record.user_id AND activity.activity_id = record.activity_id
+        WHERE record.user_id = ? AND record.record_id = ? AND NOT \(activityIsDeletedSQL("activity"))
+        """, arguments: [user.rawValue, storedID]) else { return nil }
+    let activityID: String = row["activity_id"], rulesVersion: Int = row["rules_version"]
+    guard let version = ScoringVersion.supported(id: rulesVersion), let rules = version.activity else {
+        throw ActivityScoring.Error.versionHasNoActivityRules(versionID: rulesVersion)
+    }
+    let stored = try readActivityRecord(recordID: storedID, in: db, for: user)
+    guard ActivityMatching.rank(newcomer, rules: rules) > ActivityMatching.rank(stored, rules: rules) else { return nil }
+    // The two copies may differ by a moment, and an outing that was active for
+    // longer than it lasted is worth nothing.
+    let active = newcomer.activeSeconds ?? stored.activeSeconds
+    let fuller = stored.measuring(
+        activeSeconds: active.map { min($0, stored.elapsedSeconds ?? $0) },
+        distanceMetres: newcomer.distanceMetres ?? stored.distanceMetres,
+        averageWatts: newcomer.averageWatts ?? stored.averageWatts,
+        heartRateBaseXP: newcomer.heartRateBaseXP ?? stored.heartRateBaseXP)
+    func keep() throws {
+        try db.execute(sql: """
+            UPDATE activity_record SET active_seconds = ?, distance_metres = ?, average_watts = ?, heart_rate_base_xp = ?
+            WHERE user_id = ? AND record_id = ?
+            """, arguments: [fuller.activeSeconds, fuller.distanceMetres, fuller.averageWatts, fuller.heartRateBaseXP,
+                             user.rawValue, storedID])
+    }
+    // Still waiting on "Same activity?". Nothing is paid until that is
+    // answered, and the answer prices what is stored.
+    if (row["link_state"] as String) == ActivityLinkState.pending.rawValue { try keep(); return nil }
+    // Hevy's recording of the same activity may still be the better one.
+    let payer = try String.fetchAll(db, sql: """
+        SELECT record_id FROM activity_record
+        WHERE user_id = ? AND activity_id = ? AND record_id != ? AND link_state != 'pending'
+        """, arguments: [user.rawValue, activityID, storedID]).reduce(fuller) { best, other in
+            ActivityMatching.payingRecord(best, try readActivityRecord(recordID: other, in: db, for: user), rules: rules)
+        }
+    let occurredAt = Date(timeIntervalSince1970: row["occurred_at"])
+    let earlier = (payer.activity == .yoga || payer.activity == .pilates)
+        ? try flexibilityMinutesEarlier(than: occurredAt, excludingActivityID: activityID, in: db, for: user) : 0
+    let score = try ActivityScoring.score(payer.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
+    // Rounding alone is no rise.
+    guard score.skillShares.values.reduce(0, +) > ((row["base_xp"] as Double?) ?? 0) + 1e-6 else {
+        // Paid on Hevy's recording: kept in case that one is ever deleted. Paid
+        // on this one: its figures must go on explaining what was paid.
+        if payer.recordID != storedID { try keep() }
+        return nil
+    }
+    try keep()
+    let revision = (row["revision"] as Int) + 1
+    try reviseActivity(activityID, revision: revision, paidBy: payer.recordID, score: score, cause: .correction,
+                       causeKey: "\(fullerReadingCauseKeyPrefix)\(activityID):\(revision)", at: now, in: db, for: user)
+    return occurredAt
 }
 
 /// Task 7: "Same activity?" — final and idempotent. Same links exactly as a

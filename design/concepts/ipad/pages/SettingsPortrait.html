@@ -1,0 +1,69 @@
+<!--{"tab": "settings", "title": "Settings", "dot": true, "badge": "3", "label": "Settings: 13-inch portrait", "h": 1376, "w": 1032}-->
+<style>
+.s-list{gap:0}
+.s-h{font-size:18px;line-height:24px;color:#8F8468;padding:0 4px;margin-bottom:8px}
+.s-card{padding:0;margin-bottom:14px}
+.s-row{display:flex;align-items:center;gap:13px;min-height:66px;padding:0 14px;border-top:1px solid rgba(139,106,53,.3);position:relative}
+.s-row:first-child{border-top:0}
+.s-row.pick{background:#24291f;border-radius:7px;margin:-1px;padding:0 13.5px;min-height:68px;z-index:2}
+.s-row.pick.join:after{right:-20px;width:20px}
+.s-name{font-size:20px;line-height:24px;color:#F2E6C9}.s-row.pick .s-name{color:#FFE93F}
+.s-det{font-size:15px;line-height:20px;color:#A89E7E}
+.s-foot{padding:0 4px;color:#A89E7E;font-size:16px;line-height:21px}
+.s-sw{width:54px;height:32px;border-radius:16px;background:#0A0906;border:1px solid #7E6951;position:relative;flex:none;display:block}
+.s-sw i{position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#8F8468}
+.s-swon{background:#8B6A35;border-color:#C4AD69}.s-swon i{left:25px;background:#F2E6C9}
+.s-swg{background:#4CE887;border-color:#4CE887}.s-swg i{left:25px;background:#F2E6C9}
+.s-title{font-size:26px;line-height:34px;color:#FFE93F;text-transform:uppercase}
+.s-p{line-height:1.42;margin:0}
+.s-field{height:50px;border:1px solid #8B6A35;border-radius:5px;background:#0A0906;display:flex;align-items:center;padding:0 14px;font-size:20px;color:#A89E7E}
+.s-plain{text-transform:none!important;font-size:20px!important;letter-spacing:0!important}
+.s-kv{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid rgba(139,106,53,.35)}
+
+.w-cal{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:26px repeat(5,1fr);flex:1;text-align:center;place-items:center}
+.w-dow{font-size:15px;color:#8F8468;line-height:26px}
+.w-d{width:48px;height:48px;display:grid;place-items:center;font-size:18px;color:#F2E6C9;border-radius:5px;border:1px solid transparent}
+.w-no{color:rgba(168,158,126,.4)}.w-on{background:#77502B;border-color:#A67C45;color:#FFE93F}
+.w-chip{height:44px;display:flex;align-items:center;padding:0 14px;border-radius:5px;background:#0A0906;border:1px solid #8B6A35;font-size:18px}
+.s-row{min-height:96px}.s-row.pick{min-height:98px}</style>
+<div class="body">
+ <section class="col s-list" style="width:360px;flex:none">
+  <div class="s-h">YOUR PREFERENCES</div>
+  <div class="card s-card">
+   <a class="s-row pick join" href="Settings.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetWeight.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Body weight</span><span class="s-det" style="display:block">Measurements used for your training</span></span></a>
+   <a class="s-row" href="SettingsSleep.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetSleep.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Sleep recovery</span><span class="s-det" style="display:block">Apple Health &amp; Energy</span></span><span class="s-sw s-swon"><i></i></span></a>
+   <a class="s-row" href="SettingsHealth.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetHeart.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Workouts from Health</span><span class="s-det" style="display:block">Apple Health &amp; cardio XP</span></span></a>
+   <a class="s-row" href="SettingsMindfulness.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetSparkles.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Mindfulness from Health</span><span class="s-det" style="display:block">Apple Health &amp; Prayer XP</span></span><span class="s-sw s-swon"><i></i></span></a>
+   <a class="s-row" href="SettingsDecay.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetPause.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Pause decay</span><span class="s-det" style="display:block">28 days left this year</span></span><span class="s-sw"><i></i></span></a>
+   <a class="s-row" href="SettingsNotices.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetBell.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Notifications</span><span class="s-det" style="display:block">Choose your workout alerts</span></span></a>
+   <div class="s-row"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetSparkles.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Sound</span><span class="s-det" style="display:block">App sounds, including celebrations</span></span><span class="s-sw s-swon"><i></i></span></div>
+  </div>
+  <div class="s-h">CONNECTION &amp; SUPPORT</div>
+  <div class="card s-card">
+   <a class="s-row" href="SettingsConnect.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetLink.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Connection</span><span class="s-det" style="display:block">Connected</span></span></a>
+   <a class="s-row" href="SettingsDiagnostics.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetWave.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">Workout diagnostics</span><span class="s-det" style="display:block">Sync status &amp; last update</span></span></a>
+   <a class="s-row" href="WhatsNew.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetNews.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">What's new</span><span class="s-det" style="display:block">7 October 2026</span></span></a>
+   <a class="s-row" href="FirstRun01.dc.html"><span style="width:29px;display:grid;place-items:center;flex:none"><img src="img/SetPlay.png" alt="" style="width:26px;height:26px;flex:none"></span><span class="f1"><span class="s-name" style="display:block">See the welcome</span><span class="s-det" style="display:block">What the game is about</span></span></a>
+  </div>
+  <div class="s-foot"><div style="font-size:17px">IRONROAD</div><div>0.1.0 (1)</div><div class="xs">Build 0a1b2c3d4e5f</div></div>
+ </section>
+ <section class="work col f1" style="gap:14px;">
+  <span class="s-title">Body weight</span>
+  <div class="row" style="align-items:stretch;gap:14px"><div class="card f1 stack" style="gap:6px"><span class="lab">Current average</span><span class="n" style="font-size:40px;line-height:44px">82.4 kg</span><span>7-day average</span><span class="xs m">Last saved 7 Oct 2026 at 07:10</span></div>
+   <div class="card f1 stack" style="gap:6px"><span class="lab">Latest measurement</span><span class="n" style="font-size:40px;line-height:44px">82.1 kg</span><span class="xs m" style="margin-top:auto">Measured 7 Oct 2026 at 07:10</span></div></div>
+  <div class="card stack" style="gap:12px"><span class="lab">From Apple Health</span>
+   <div class="row"><img src="img/SetWeightGreen.png" alt="" style="width:30px;height:30px;flex:none"><span class="f1" style="font-size:20px">Weigh-ins from Health<span class="s-det" style="display:block">Syncing weigh-ins</span></span><span class="s-sw s-swg"><i></i></span></div>
+   <div class="s-kv" style="padding:10px 0 0"><span>Last synced</span><span>82.1 kg · 7 Oct 2026 at 07:10</span></div>
+   <p class="s-p sm m">Weigh-ins recorded in Apple Health are sent automatically, the same way a manual entry is. Enter a weight below any time to add another reading for the day.</p></div>
+  <div class="card f1 stack" style="gap:12px">
+   <span class="lab">Record a measurement</span>
+   <div class="row sb"><span>Weight (kg)</span><div class="s-field" style="width:210px">e.g. 82.4</div></div>
+   <div class="row sb"><span>Measured at</span><div class="row" style="gap:8px"><span class="w-chip">7 Oct 2026</span><span class="w-chip">14:26</span></div></div>
+   <div class="row sb" style="height:40px;border-top:1px solid rgba(139,106,53,.35);padding-top:8px"><span style="font-size:20px">October 2026</span><span class="row" style="gap:26px"><span class="chev l"></span><span class="chev" style="opacity:.35"></span></span></div>
+   <div class="w-cal"><span class="w-dow">MON</span><span class="w-dow">TUE</span><span class="w-dow">WED</span><span class="w-dow">THU</span><span class="w-dow">FRI</span><span class="w-dow">SAT</span><span class="w-dow">SUN</span><span></span><span></span><span></span><span class="w-d">1</span><span class="w-d">2</span><span class="w-d">3</span><span class="w-d">4</span><span class="w-d">5</span><span class="w-d">6</span><span class="w-d w-on">7</span><span class="w-d w-no">8</span><span class="w-d w-no">9</span><span class="w-d w-no">10</span><span class="w-d w-no">11</span><span class="w-d w-no">12</span><span class="w-d w-no">13</span><span class="w-d w-no">14</span><span class="w-d w-no">15</span><span class="w-d w-no">16</span><span class="w-d w-no">17</span><span class="w-d w-no">18</span><span class="w-d w-no">19</span><span class="w-d w-no">20</span><span class="w-d w-no">21</span><span class="w-d w-no">22</span><span class="w-d w-no">23</span><span class="w-d w-no">24</span><span class="w-d w-no">25</span><span class="w-d w-no">26</span><span class="w-d w-no">27</span><span class="w-d w-no">28</span><span class="w-d w-no">29</span><span class="w-d w-no">30</span><span class="w-d w-no">31</span></div>
+   <div class="btn" style="opacity:.55">Record weight</div>
+   <p class="s-p xs m">Enter 40–250 kg. Recorded measurements help calculate workout XP.</p>
+  </div>
+  <span class="xs m">Last updated 7 Oct 2026 at 14:26</span>
+ </section>
+</div>

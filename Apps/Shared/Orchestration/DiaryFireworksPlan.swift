@@ -101,6 +101,16 @@ enum DiaryFireworksPlan {
 
     enum Kind { case ring, double, peony, crackle, willow }
 
+    /// How large a show is drawn. An iPhone's is 1. An iPad's sparks fly
+    /// further, in the same time and at the same size, so the show fills its
+    /// window without looking like a smaller one enlarged.
+    struct Reach {
+        var scale = 1.0
+        /// The crest stands in the left half of a wide window: the later
+        /// bursts carry over to the right, where the words will come.
+        var acrossWindow = false
+    }
+
     struct Burst {
         var palette: [UInt32]
         var count: Int
@@ -118,15 +128,16 @@ enum DiaryFireworksPlan {
     /// the gold ring on the coin as the segment turns green, five more
     /// bursts around and above it, all spent before the headline; embers
     /// once it settles.
-    static func tier(coin c: CGPoint, screen: CGSize, timeline: DiaryCelebrationHeroTimeline) -> FireworksScript {
-        var b = Builder(seed: 0x71E2, screen: screen)
+    static func tier(coin c: CGPoint, screen: CGSize, timeline: DiaryCelebrationHeroTimeline,
+                     reach: Reach = Reach()) -> FireworksScript {
+        var b = Builder(seed: 0x71E2, screen: screen, reach: reach)
         let t = timeline.bursts.map(Double.init)
         b.shot(at: t[0], coin: c, dx: 0, dy: 0, .init(palette: Palette.gold, count: 140, kind: .ring, speed: 0.5, size: 5, life: 1_700, flash: 190), duration: 700)
-        b.shot(at: t[1], coin: c, dx: -112, dy: -58, .init(palette: Palette.orange, count: 120, kind: .peony, speed: 0.26, size: 5, life: 1_600), duration: 420)
-        b.shot(at: t[2], coin: c, dx: 112, dy: -64, .init(palette: Palette.green, count: 120, kind: .ring, speed: 0.25, size: 5, life: 1_600), duration: 420)
-        b.shot(at: t[3], coin: c, dx: 0, dy: -100, .init(palette: Palette.mixed, count: 120, kind: .crackle, speed: 0.27, size: 5, life: 1_600), duration: 420)
-        b.shot(at: t[4], coin: c, dx: -92, dy: 30, .init(palette: Palette.gold, count: 110, kind: .peony, speed: 0.24, size: 5, life: 1_500), duration: 420)
-        b.shot(at: t[5], coin: c, dx: 92, dy: 26, .init(palette: Palette.cream, count: 110, kind: .ring, speed: 0.24, size: 5, life: 1_500), duration: 420)
+        b.shot(at: t[1], coin: c, dx: -112, dy: -58, across: (0.127, 0.247), .init(palette: Palette.orange, count: 120, kind: .peony, speed: 0.26, size: 5, life: 1_600), duration: 420)
+        b.shot(at: t[2], coin: c, dx: 112, dy: -64, across: (0.476, 0.223), .init(palette: Palette.green, count: 120, kind: .ring, speed: 0.25, size: 5, life: 1_600), duration: 420)
+        b.shot(at: t[3], coin: c, dx: 0, dy: -100, across: (0.298, 0.097), .init(palette: Palette.mixed, count: 120, kind: .crackle, speed: 0.27, size: 5, life: 1_600), duration: 420)
+        b.shot(at: t[4], coin: c, dx: -92, dy: 30, across: (0.102, 0.806), .init(palette: Palette.gold, count: 110, kind: .peony, speed: 0.24, size: 5, life: 1_500), duration: 420)
+        b.shot(at: t[5], coin: c, dx: 92, dy: 26, across: (0.752, 0.137), .init(palette: Palette.cream, count: 110, kind: .ring, speed: 0.24, size: 5, life: 1_500), duration: 420)
         b.embers(at: Double(timeline.settled), coin: c)
         return b.script
     }
@@ -135,30 +146,32 @@ enum DiaryFireworksPlan {
     /// complete"): nine bursts, then the finale of gold rain, a huge double
     /// ring on the coin and three crackles, which now plays before the
     /// headline and chat rather than under them.
-    static func eliteOrDiary(coin c: CGPoint, screen: CGSize, timeline: DiaryCelebrationHeroTimeline) -> FireworksScript {
-        var b = Builder(seed: 0xD1A2, screen: screen)
+    static func eliteOrDiary(coin c: CGPoint, screen: CGSize, timeline: DiaryCelebrationHeroTimeline,
+                             reach: Reach = Reach()) -> FireworksScript {
+        var b = Builder(seed: 0xD1A2, screen: screen, reach: reach)
         let t = timeline.bursts.map(Double.init)
-        let finale = Double(timeline.finale)
+        let finale = Double(timeline.finale), rainMS = 2_200.0
         b.shot(at: t[0], coin: c, dx: 0, dy: 0, .init(palette: Palette.gold, count: 180, kind: .double, speed: 0.56, size: 6, life: 2_000, flash: 230), duration: 700)
-        b.shot(at: t[1], coin: c, dx: -115, dy: -55, .init(palette: Palette.orange, count: 150, kind: .peony, speed: 0.3, size: 6, life: 1_800), duration: 420)
-        b.shot(at: t[2], coin: c, dx: 115, dy: -62, .init(palette: Palette.green, count: 150, kind: .double, speed: 0.29, size: 6, life: 1_800), duration: 420)
-        b.shot(at: t[3], coin: c, dx: 0, dy: -105, .init(palette: Palette.gold, count: 170, kind: .willow, speed: 0.3, size: 6, life: 1_800), duration: 420)
-        b.shot(at: t[4], coin: c, dx: -95, dy: 28, .init(palette: Palette.mixed, count: 150, kind: .crackle, speed: 0.28, size: 6, life: 1_700), duration: 420)
-        b.shot(at: t[5], coin: c, dx: 95, dy: 24, .init(palette: Palette.mixed, count: 150, kind: .crackle, speed: 0.28, size: 6, life: 1_700), duration: 420)
-        b.shot(at: t[6], coin: c, dx: -45, dy: -85, .init(palette: Palette.cream, count: 140, kind: .ring, speed: 0.27, size: 6, life: 1_700), duration: 420)
-        b.shot(at: t[7], coin: c, dx: 50, dy: -88, .init(palette: Palette.orange, count: 140, kind: .ring, speed: 0.27, size: 6, life: 1_700), duration: 420)
-        b.rain(at: finale, durationMS: 2_200)
+        b.shot(at: t[1], coin: c, dx: -115, dy: -55, across: (0.127, 0.247), .init(palette: Palette.orange, count: 150, kind: .peony, speed: 0.3, size: 6, life: 1_800), duration: 420)
+        b.shot(at: t[2], coin: c, dx: 115, dy: -62, across: (0.476, 0.223), .init(palette: Palette.green, count: 150, kind: .double, speed: 0.29, size: 6, life: 1_800), duration: 420)
+        b.shot(at: t[3], coin: c, dx: 0, dy: -105, across: (0.298, 0.097), .init(palette: Palette.gold, count: 170, kind: .willow, speed: 0.3, size: 6, life: 1_800), duration: 420)
+        b.shot(at: t[4], coin: c, dx: -95, dy: 28, across: (0.102, 0.806), .init(palette: Palette.mixed, count: 150, kind: .crackle, speed: 0.28, size: 6, life: 1_700), duration: 420)
+        b.shot(at: t[5], coin: c, dx: 95, dy: 24, across: (0.752, 0.137), .init(palette: Palette.mixed, count: 150, kind: .crackle, speed: 0.28, size: 6, life: 1_700), duration: 420)
+        b.shot(at: t[6], coin: c, dx: -45, dy: -85, across: (0.56, 0.7), .init(palette: Palette.cream, count: 140, kind: .ring, speed: 0.27, size: 6, life: 1_700), duration: 420)
+        b.shot(at: t[7], coin: c, dx: 50, dy: -88, across: (0.905, 0.36), .init(palette: Palette.orange, count: 140, kind: .ring, speed: 0.27, size: 6, life: 1_700), duration: 420)
+        b.rain(at: finale, durationMS: rainMS)
         b.burst(at: finale, x: c.x, y: c.y, .init(palette: Palette.gold, count: 210, kind: .double, speed: 0.62, size: 6, life: 2_100, flash: 260))
-        b.burst(at: finale + 140, x: c.x - 105, y: c.y - 40, .init(palette: Palette.mixed, count: 110, kind: .crackle, speed: 0.25, size: 6, life: 1_600))
-        b.burst(at: finale + 290, x: c.x, y: c.y - 115, .init(palette: Palette.mixed, count: 110, kind: .crackle, speed: 0.25, size: 6, life: 1_600))
-        b.burst(at: finale + 430, x: c.x + 105, y: c.y - 40, .init(palette: Palette.mixed, count: 110, kind: .crackle, speed: 0.25, size: 6, life: 1_600))
+        b.burst(at: finale + 140, coin: c, dx: -105, dy: -40, across: (0.11, 0.33), .init(palette: Palette.mixed, count: 110, kind: .crackle, speed: 0.25, size: 6, life: 1_600))
+        b.burst(at: finale + 290, coin: c, dx: 0, dy: -115, across: (0.55, 0.16), .init(palette: Palette.mixed, count: 110, kind: .crackle, speed: 0.25, size: 6, life: 1_600))
+        b.burst(at: finale + 430, coin: c, dx: 105, dy: -40, across: (0.9, 0.8), .init(palette: Palette.mixed, count: 110, kind: .crackle, speed: 0.25, size: 6, life: 1_600))
         b.embers(at: Double(timeline.settled), coin: c)
+        b.thickenRain(at: finale, durationMS: rainMS)
         return b.script
     }
 
     /// The catch-up page's single burst (DESIGN.md §2 rule 4).
-    static func catchUp(centre: CGPoint, screen: CGSize) -> FireworksScript {
-        var b = Builder(seed: 0xCA7C, screen: screen)
+    static func catchUp(centre: CGPoint, screen: CGSize, reach: Reach = Reach()) -> FireworksScript {
+        var b = Builder(seed: 0xCA7C, screen: screen, reach: reach)
         b.shot(at: 700, coin: centre, dx: 0, dy: 0, .init(palette: Palette.gold, count: 140, kind: .ring, speed: 0.5, size: 5, life: 1_700, flash: 190), duration: 440)
         return b.script
     }
@@ -184,8 +197,8 @@ enum DiaryFireworksPlan {
     /// the session's last page adds a second ring and a crackle above the
     /// card.
     static func task(box: CGPoint, coin: CGPoint, rowIndex: Int, pageCount: Int, isLastOfSession: Bool,
-                     isLaterPage: Bool, screen: CGSize) -> FireworksScript {
-        var b = Builder(seed: 0x7A5C &+ UInt64(rowIndex), screen: screen)
+                     isLaterPage: Bool, screen: CGSize, reach: Reach = Reach()) -> FireworksScript {
+        var b = Builder(seed: 0x7A5C &+ UInt64(rowIndex), screen: screen, reach: reach)
         let at = Double(DiaryCelebrationTaskTimeline(isLaterPage: isLaterPage).pop)
         var cfg = taskPopConfig(rowIndex: rowIndex, pageCount: pageCount)
         cfg.r0 = 14
@@ -195,7 +208,7 @@ enum DiaryFireworksPlan {
         if isLastOfSession {
             b.emblemPop(at: at + 150, x: box.x, y: box.y,
                         .init(ring: 30, confetti: 0, speed: 0.2, size: 5, r0: 16, lifeK: 1.2, confettiK: 1, flash: 90))
-            b.burst(at: at + 220, x: coin.x, y: coin.y - 125,
+            b.burst(at: at + 220, x: coin.x, y: coin.y - 125 * reach.scale,
                     .init(palette: Palette.mixed, count: 70, kind: .crackle, speed: 0.19, size: 4, life: 1_000, flash: 90))
         }
         return b.script
@@ -206,11 +219,21 @@ enum DiaryFireworksPlan {
     private struct Builder {
         var random: SplitMix
         let screen: CGSize
+        let reach: Reach
+        let gravity: Double
         let script = FireworksScript()
 
-        init(seed: UInt64, screen: CGSize) {
+        init(seed: UInt64, screen: CGSize, reach: Reach) {
             random = SplitMix(seed: seed)
             self.screen = screen
+            self.reach = reach
+            gravity = DiaryFireworksPlan.gravity * reach.scale
+        }
+
+        /// A burst's place from the coin, or its share of a wide window.
+        func offset(_ dx: Double, _ dy: Double, across: (x: Double, y: Double)?, from c: CGPoint) -> (dx: Double, dy: Double) {
+            guard reach.acrossWindow, let across else { return (dx * reach.scale, dy * reach.scale) }
+            return (across.x * screen.width - c.x, across.y * screen.height - c.y)
         }
 
         mutating func rnd(_ a: Double, _ b: Double) -> Double { a + random.unit * (b - a) }
@@ -228,7 +251,9 @@ enum DiaryFireworksPlan {
 
         /// A burst launched by a rocket from below the screen, aimed at a
         /// point relative to the coin (`shot`).
-        mutating func shot(at t: Double, coin c: CGPoint, dx: Double, dy: Double, _ burst: Burst, duration: Double = 300) {
+        mutating func shot(at t: Double, coin c: CGPoint, dx: Double, dy: Double, across: (x: Double, y: Double)? = nil,
+                           _ burst: Burst, duration: Double = 300) {
+            let (dx, dy) = offset(dx, dy, across: across, from: c)
             let rocket = FireworkRocket(t0: t - duration, x0: c.x + dx * 0.55, y0: screen.height + 26,
                                         x1: c.x + dx, y1: c.y + dy, duration: duration)
             script.rockets.append(rocket)
@@ -243,17 +268,23 @@ enum DiaryFireworksPlan {
             self.burst(at: t, x: c.x + dx, y: c.y + dy, burst)
         }
 
+        mutating func burst(at t: Double, coin c: CGPoint, dx: Double, dy: Double, across: (x: Double, y: Double),
+                            _ burst: Burst) {
+            let place = offset(dx, dy, across: across, from: c)
+            self.burst(at: t, x: c.x + place.dx, y: c.y + place.dy, burst)
+        }
+
         mutating func burst(at t: Double, x: Double, y: Double, _ o: Burst) {
-            script.flashes.append(.init(t0: t, x: x, y: y, life: 320, radius: o.flash, front: o.front))
+            script.flashes.append(.init(t0: t, x: x, y: y, life: 320, radius: o.flash * reach.scale, front: o.front))
             let trail = 5
             func ring(_ builder: inout Builder, count: Int, speed: Double, colour: UInt32?, size: Double, life: Double) {
                 for i in 0..<count {
                     let a = Double(i) / Double(count) * 2 * .pi + builder.rnd(-0.02, 0.02)
-                    let sp = speed * builder.rnd(0.96, 1.03)
+                    let sp = speed * builder.rnd(0.96, 1.03) * builder.reach.scale
                     let particleLife = life * builder.rnd(0.85, 1.1)
                     let particleColour = colour ?? builder.pick(o.palette)
                     builder.add(FireworkParticle(t0: t, x0: x, y0: y, vx: cos(a) * sp, vy: sin(a) * sp, life: particleLife,
-                                                 drag: 0.9975, gravity: DiaryFireworksPlan.gravity, size: size,
+                                                 drag: 0.9975, gravity: builder.gravity, size: size,
                                                  colour: particleColour, trail: trail, front: o.front))
                 }
             }
@@ -270,14 +301,15 @@ enum DiaryFireworksPlan {
                 for _ in 0..<o.count {
                     let a = rnd(0, 2 * .pi)
                     let willow = o.kind == .willow
-                    let sp = willow ? o.speed * sqrt(random.unit) * 0.9 : o.speed * (0.3 + 0.7 * sqrt(random.unit))
+                    let sp = (willow ? o.speed * sqrt(random.unit) * 0.9 : o.speed * (0.3 + 0.7 * sqrt(random.unit)))
+                        * reach.scale
                     let life = (willow ? o.life * 1.25 : o.life) * rnd(0.75, 1.15)
                     let colour = pick(o.palette)
                     let crackles = o.kind == .crackle && random.unit < 0.45
                     let twinkle = o.kind == .crackle || random.unit < 0.15
                     var particle = FireworkParticle(t0: t, x0: x, y0: y, vx: cos(a) * sp, vy: sin(a) * sp, life: life,
                                                     drag: willow ? 0.9966 : 0.9975,
-                                                    gravity: willow ? DiaryFireworksPlan.gravity * 0.5 : DiaryFireworksPlan.gravity,
+                                                    gravity: willow ? gravity * 0.5 : gravity,
                                                     size: o.size, colour: colour, trail: willow ? trail + 3 : trail,
                                                     twinkle: twinkle, front: o.front)
                     particle.splits = crackles
@@ -291,27 +323,28 @@ enum DiaryFireworksPlan {
             for i in 0..<o.ring {
                 let a = Double(i) / Double(o.ring) * 2 * .pi
                 add(FireworkParticle(t0: t, x0: x + cos(a) * o.r0, y0: y + sin(a) * o.r0,
-                                     vx: cos(a) * o.speed, vy: sin(a) * o.speed, life: rnd(420, 560) * o.lifeK,
-                                     drag: 0.994, gravity: DiaryFireworksPlan.gravity * 0.2, size: o.size,
+                                     vx: cos(a) * o.speed * reach.scale, vy: sin(a) * o.speed * reach.scale,
+                                     life: rnd(420, 560) * o.lifeK, drag: 0.994, gravity: gravity * 0.2, size: o.size,
                                      colour: pick(i % 2 == 1 ? Palette.gold : Palette.cream), trail: 3, front: true))
             }
             for _ in 0..<o.confetti {
                 let a = -Double.pi / 2 + rnd(-1.25, 1.25)
-                let s = rnd(0.12, 0.26) * o.confettiK
+                let s = rnd(0.12, 0.26) * o.confettiK * reach.scale
                 add(FireworkParticle(t0: t, x0: x + rnd(-o.r0, o.r0) * 0.6, y0: y + rnd(-o.r0, o.r0) * 0.4,
                                      vx: cos(a) * s, vy: sin(a) * s, life: rnd(560, 760) * o.lifeK, drag: 0.996,
-                                     gravity: DiaryFireworksPlan.gravity * 1.5, size: o.size + 1,
+                                     gravity: gravity * 1.5, size: o.size + 1,
                                      colour: pick(Palette.confetti), trail: 0, confetti: true, phase: rnd(0, 6.28), front: true))
             }
         }
 
         mutating func spark(at t: Double, x: Double, y: Double, count: Int, palette: [UInt32], speed: Double,
                             life: Double, size: Double, front: Bool) {
+            let speed = speed * reach.scale
             for _ in 0..<count {
                 let a = rnd(0, 2 * .pi)
                 let sp = speed * rnd(0.4, 1)
                 add(FireworkParticle(t0: t, x0: x, y0: y, vx: cos(a) * sp, vy: sin(a) * sp - speed * 0.4,
-                                     life: life * rnd(0.7, 1.1), drag: 0.996, gravity: DiaryFireworksPlan.gravity * 0.9,
+                                     life: life * rnd(0.7, 1.1), drag: 0.996, gravity: gravity * 0.9,
                                      size: size, colour: pick(palette), trail: 2, front: front))
             }
         }
@@ -321,20 +354,37 @@ enum DiaryFireworksPlan {
         mutating func rain(at t: Double, durationMS: Double) {
             var age = 6.0
             while age <= durationMS {
-                add(FireworkParticle(t0: t + age, x0: rnd(8, screen.width - 8), y0: rnd(-10, 60), vx: rnd(-0.01, 0.01),
-                                     vy: rnd(0.05, 0.13), life: rnd(1_500, 2_200), drag: 0.999,
-                                     gravity: DiaryFireworksPlan.gravity * 0.08, size: 5, colour: pick(Palette.gold),
-                                     trail: 2, twinkle: true))
+                drop(at: t + age)
                 age += 6
             }
         }
 
+        /// A wide window needs more drops for rain as thick as an iPhone's.
+        /// They come last and from a seed of their own, so every other spark is
+        /// the same one in every window: turning an iPad moves the show and
+        /// changes nothing else in it.
+        mutating func thickenRain(at t: Double, durationMS: Double) {
+            let share = min(3, screen.width / 390) - 1
+            guard reach.scale > 1, share > 0 else { return }
+            random = SplitMix(seed: 0x6A1D)
+            for _ in 0..<Int(durationMS / 6 * share) { drop(at: t + rnd(0, durationMS)) }
+        }
+
+        private mutating func drop(at t: Double) {
+            let scale = reach.scale
+            add(FireworkParticle(t0: t, x0: rnd(8, screen.width - 8), y0: rnd(-10, 60) * scale, vx: rnd(-0.01, 0.01) * scale,
+                                 vy: rnd(0.05, 0.13) * scale, life: rnd(1_500, 2_200), drag: 0.999,
+                                 gravity: gravity * 0.08, size: 5, colour: pick(Palette.gold),
+                                 trail: 2, twinkle: true))
+        }
+
         /// Embers drifting up from the coin for 6 s once the show settles.
         mutating func embers(at t: Double, coin c: CGPoint) {
+            let scale = reach.scale
             var age = 150.0
             while age < 6_000 {
-                add(FireworkParticle(t0: t + age, x0: c.x + rnd(-70, 70), y0: c.y + rnd(0, 50), vx: rnd(-0.01, 0.01),
-                                     vy: rnd(-0.05, -0.025), life: rnd(1_200, 1_800), drag: 1, gravity: 0, size: 4,
+                add(FireworkParticle(t0: t + age, x0: c.x + rnd(-70, 70) * scale, y0: c.y + rnd(0, 50) * scale,
+                                     vx: rnd(-0.01, 0.01) * scale, vy: rnd(-0.05, -0.025) * scale, life: rnd(1_200, 1_800), drag: 1, gravity: 0, size: 4,
                                      colour: pick(Palette.gold), trail: 0, twinkle: true))
                 age += 150
             }

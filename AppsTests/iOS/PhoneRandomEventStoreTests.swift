@@ -63,7 +63,9 @@ extension PhoneRandomEventStoreTests {
         let fetch: PhoneRandomEventStore.FetchEvents = { _, _ in .init(enabled: false, active: nil, completed: [event]) }
         let first = PhoneRandomEventStore(settings: settings, cardioAwards: cardio,
             persistence: .init(rootOverride: root), fetchEvents: fetch,
-            submitCompletion: { _, _, _, _ in Issue.record("Presentation must never submit completion"); throw SkillsAPIError.invalidRequest })
+            submitCompletion: { _, _, _, _ in Issue.record("Presentation must never submit completion"); throw SkillsAPIError.invalidRequest },
+            // A first ever read passes over a reward more than three days old.
+            now: { Date(timeIntervalSince1970: 1_800_002_100) })
         await first.refresh()
         #expect(first.currentEvent?.id == 42)
         #expect(first.presentationStage == "stamp")
@@ -439,9 +441,10 @@ private final class VisitorNoticeVisibility: ObservableObject {
 private struct VisitorNoticeHost: View {
     let diaries: PhoneDiaryStore
     @ObservedObject var visibility: VisitorNoticeVisibility
+    @State private var place = ChallengesPlace()
     var body: some View {
         PhoneNoticeBoardScreen(diaries: diaries,
-            presentation: $visibility.presentation, isActive: visibility.active) {
+            presentation: $visibility.presentation, place: place, isActive: visibility.active) {
                 Text("Visitor test destination")
             }
     }

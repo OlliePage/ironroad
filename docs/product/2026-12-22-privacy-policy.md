@@ -2,6 +2,9 @@
 
 **Last changed:** 24 December 2026 · **Draft, not published yet**
 
+> **Not true of the released app yet (27 December 2026):** the lines below about your Watch looking for outings, and
+> keeping the ones it could not send, describe an app that is still being built. Remove this note when it goes out.
+
 Ironroad is a game that turns your training into experience points (XP). I run it as a hobby, for myself and
 friends I invite. I decide how your information is used and I am responsible for it. The law calls that the
 "controller".
@@ -24,7 +27,8 @@ and the exercises, sets, weights and repetitions. If you did the latest in the t
 one earns XP and is kept like a new one.
 
 **From Apple Health:** only what you switch on. There are four switches, all off to begin with, and your iPhone
-asks you as well. Ironroad never changes anything in Health.
+asks you as well. Your Watch may ask too, when you let it look for your outings. Ironroad never changes anything
+in Health.
 
 | Switch | What my server gets | What it never gets |
 |---|---|---|
@@ -44,6 +48,8 @@ could give me a rough idea of how long and how well you slept.
 - **Recorded workouts:** 14 days. The game's diaries (its lists of goals) can look further back for walks, runs,
   rides, swims, yoga and similar: to the first session that earned you XP, or 30 days if there is none yet.
 - **Weigh-ins:** 14 days. **Mindfulness:** not at all.
+- **On your Watch:** Recorded workouts looks for finished runs, walks, hikes, swims and rides from the day you turned
+  it on there. It never reads your heart rate.
 - **On your iPhone only:** Recorded workouts reads your heart rate during the past year's workouts, to find your
   highest. Sleep recovery reads your sleep since the day you first connected your iPhone.
 
@@ -104,7 +110,8 @@ Nobody else gets your information, unless the law makes me hand it over.
   you stop playing.
 - **After you ask:** I delete it within one month. Fly.io's daily copies go within 15 days of that, its logs
   within about 30 and its traffic samples within 60. Any copy I made by hand goes within 30 days too.
-- **On your iPhone and Watch:** until you delete the app. That includes how long you slept on each night that
+- **On your iPhone and Watch:** until you delete the app. Your Watch also keeps an outing it has not been able to
+  send yet, until it is sent or you turn Recorded workouts off. What the iPhone keeps includes how long you slept on each night that
   counted, and when it ended, even after you switch Sleep recovery off. An iPhone backup may still hold some of
   what the app keeps, such as recent workouts, your weight and past notifications. The app's connection details,
   and the levels shown on your Watch face, can stay in the Keychain, where your devices store passwords.

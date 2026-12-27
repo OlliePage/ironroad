@@ -124,6 +124,13 @@ class UpdateTests(unittest.TestCase):
         simulator["hardwareProperties"]["reality"] = "simulated"
         self.assertEqual(up.select_device([simulator, phone, device("watchOS", "watch")], "iOS"), "phone")
 
+    def test_a_paired_ipad_is_updated_only_when_it_is_named(self):
+        phone, pad = device("iOS", "phone"), device("iOS", "pad")
+        phone["hardwareProperties"]["deviceType"] = "iPhone"
+        pad["hardwareProperties"]["deviceType"] = "iPad"
+        self.assertEqual(up.select_device([pad, phone], "iOS"), "phone")
+        self.assertEqual(up.select_device([pad, phone], "iOS", "pad name"), "pad")
+
     def test_ambiguous_devices_require_selection_and_developer_mode(self):
         phones = [device("iOS", "one"), device("iOS", "two")]
         with self.assertRaisesRegex(up.UpdateError, "found 2"):

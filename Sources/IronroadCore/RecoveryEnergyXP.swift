@@ -636,7 +636,8 @@ public extension RecoveryEnergyLedger {
         startedAt: Date,
         excludingWorkoutID workoutID: String,
         events: [RecoveryEnergyEvent],
-        schedule: RecoveryEnergyRulesSchedule
+        schedule: RecoveryEnergyRulesSchedule,
+        startingBalance: Int? = nil
     ) throws -> RecoveryEnergySnapshot {
         guard startedAt.timeIntervalSince1970.isFinite else {
             throw RecoveryEnergyXPValidationError.invalidWorkoutStart
@@ -646,7 +647,8 @@ public extension RecoveryEnergyLedger {
             events.filter {
                 $0.id != targetEventID && $0.effectiveAt < startedAt
             },
-            schedule: schedule
+            schedule: schedule,
+            startingBalance: startingBalance
         )
     }
 }

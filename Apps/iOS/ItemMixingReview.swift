@@ -3,6 +3,37 @@ import Foundation
 import IronroadCore
 import OSLog
 
+/// A bag like the drawings': kit to wear and kit worn, lamps, drinks and
+/// fragments, in the order drawn. `--ironroad-kit-review-over` holds more than there are places for.
+@MainActor
+private enum KitReviewBag {
+    private static let drawn: [(ItemID, Int)] = [
+        ("lamp_lesser", 3), ("lamp_standard", 2), ("lamp_greater", 5), ("lamp_radiant", 1), ("stack_pin_dirk", 1), ("wood_axe", 1),
+        ("leather_hood", 1), ("plate_cuirass", 1), ("whey_shake", 2), ("whey_lump", 6), ("creatine_salts", 4), ("bonus_xp_potion", 1),
+        ("fragment_iron_frame", 2), ("fragment_moor_palette", 1), ("wayfarer_boots", 1)]
+    private static let more: [(ItemID, Int)] = [
+        ("plate_helm", 1), ("plate_gauntlets", 1), ("creatine_shake", 1), ("fragment_ash_icons", 1), ("leather_jerkin", 1),
+        ("leather_leggings", 1), ("leather_palm_guards", 1), ("plate_greaves", 1), ("plate_sabatons", 1), ("plate_flail", 1),
+        ("fellrunners_spear", 1)]
+    static let worn: [WornSlot: ItemID] = CommandLine.arguments.contains("--ironroad-review-equipped") ? [:] : [
+        .head: "ironbound_headguard", .neck: "road_amulet", .weapon: "braemar_hammer", .body: "strongmans_harness",
+        .shield: "wayfarer_shield", .legs: "quilted_knee_wraps", .hands: "knurled_gauntlets", .feet: "wooden_heeled_boots"]
+    private static var stacks: [(ItemID, Int)] {
+        CommandLine.arguments.contains("--ironroad-kit-review-over") ? drawn + more : drawn
+    }
+    static var quantities: [ItemID: Int] { Dictionary(uniqueKeysWithValues: stacks) }
+
+    /// Saves the slots as drawn, with the gap before the boots.
+    static func arrange(_ settings: ConnectionSettings) {
+        settings.forgetInventoryArrangementForReview()
+        var slots = InventoryArrangement()
+        slots.includeMissing(availableIDs: [InventoryArrangement.currencyID, "clue:review-scroll", "clue:review-casket",
+                                            "ironbound_barbell@preview-workout"] + stacks.map { "bag:\($0.0.rawValue)" })
+        if stacks.count == drawn.count { slots.move("bag:wayfarer_boots", to: 19) }
+        settings.saveInventoryArrangement(slots)
+    }
+}
+
 /// An explicitly requested, server-free review fixture. Only the bag uses
 /// injected reads/writes; no real economy, grant endpoint or drop odds exist.
 @MainActor
@@ -17,21 +48,63 @@ enum ItemMixingReview {
     }
     static func store(settings: ConnectionSettings) -> PhoneBagStore {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("MixingReview-" + UUID().uuidString)
-        let inventory = Inventory()
+        let kit = CommandLine.arguments.contains("--ironroad-kit-review") ? KitReviewBag.self : nil
+        let inventory = Inventory(quantities: kit?.quantities ?? ["whey_shake": 1, "creatine_salts": 1, "whey_lump": 1],
+                                  worn: kit?.worn ?? [:], countsOutfits: kit != nil)
+        kit?.arrange(settings)
         trace("Create fixture store; configured=\(settings.configuration != nil)")
         return PhoneBagStore(settings: settings,
             cache: ReadSnapshotCache<BagPayload>(kind: "mixing-review", rootURL: root) { _ = try BagInventoryProjection.rows($0) },
-            fetchBag: { _, _ in await inventory.bag() },
+            fetchBag: { _, _ in try await inventory.read() },
+            wearItem: { _, _, _, itemID, slot in try await inventory.wear(itemID, in: slot) },
             mixItems: { _, _, _, request in try await inventory.mix(request) },
+            drinkItem: { _, _, _, request in try await inventory.drink(request) },
             mixStorage: .init(directory: root.appendingPathComponent("intent")))
     }
     private actor Inventory {
-        var quantities: [ItemID: Int] = ["whey_shake": 1, "creatine_salts": 1, "whey_lump": 1]
+        /// Includes what is worn, as the server's stacks do.
+        var quantities: [ItemID: Int]
+        var worn: [WornSlot: ItemID]
+        let countsOutfits: Bool
+        var waiting: [ItemID] = []
         var completed: [String: ItemMixResponse] = [:]
+        private var hasRead = false
+        init(quantities: [ItemID: Int], worn: [WornSlot: ItemID], countsOutfits: Bool) {
+            self.quantities = quantities.merging(worn.values.map { ($0, 1) }, uniquingKeysWith: +)
+            self.worn = worn
+            self.countsOutfits = countsOutfits
+        }
+        /// `--ironroad-kit-review-offline` answers once, then loses the road.
+        func read() throws -> BagPayload {
+            defer { hasRead = true }
+            if hasRead, CommandLine.arguments.contains("--ironroad-kit-review-offline") { throw URLError(.notConnectedToInternet) }
+            return bag()
+        }
         func bag() -> BagPayload {
             ItemMixingReview.trace("Read fixture bag; items=\(quantities.count)")
             return BagPayload(stacks: quantities.filter { $0.value > 0 }.map { ItemStack(itemID: $0.key, quantity: $0.value) }
-                .sorted { $0.itemID.rawValue < $1.itemID.rawValue }, worn: [], coins: 0, mixingAvailable: true)
+                .sorted { $0.itemID.rawValue < $1.itemID.rawValue },
+                worn: worn.map { WornItemPayload(slot: $0.key.rawValue, itemID: $0.value.rawValue) }, coins: 0, mixingAvailable: true,
+                liftingXPMultiplier: countsOutfits
+                    ? worn.values.compactMap { OutfitLadder.live.multiplier(for: $0) }.reduce(1, *) : nil,
+                waitingDrinks: waiting)
+        }
+        func wear(_ itemID: ItemID?, in slot: WornSlot) async throws -> BagPayload {
+            // About a real server's round trip, so a piece is seen waiting to be on.
+            try await Task.sleep(for: .milliseconds(300))
+            if CommandLine.arguments.contains("--ironroad-kit-review-refuses") {
+                throw WearRefusal(code: "requirements_not_met", message: "Requires any lifting skill at level 55 to equip")
+            }
+            worn[slot] = itemID
+            if let itemID, ItemCatalog.isTwoHanded(itemID) { worn[.shield] = nil }
+            if slot == .shield, let weapon = worn[.weapon], ItemCatalog.isTwoHanded(weapon) { worn[.weapon] = nil }
+            return bag()
+        }
+        func drink(_ request: ItemDrinkRequest) throws -> ItemDrinkResponse {
+            guard quantities[request.itemID, default: 0] > 0 else { throw ItemMixRefusal(code: "none_left", message: "You have none left.") }
+            quantities[request.itemID, default: 0] -= 1
+            waiting.append(request.itemID)
+            return ItemDrinkResponse(bag: bag(), itemID: request.itemID, message: ItemDrinking.fact(for: request.itemID) ?? "", duplicate: false)
         }
         func mix(_ request: ItemMixRequest) throws -> ItemMixResponse {
             if let original = completed[request.requestID] {

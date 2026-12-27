@@ -126,8 +126,10 @@ func readActivityReceipt(
             throw SQLiteActivityAwardError.unknownStoredActivity(activityID)
         }
         let recordedAt = Date(timeIntervalSince1970: row["recorded_at"] as Double)
-        let reason = (row["cause_key"] as String).hasPrefix(earlierDeletionCauseKeyPrefix)
-            ? ActivityReceiptCopy.revisedAfterDeletion.message : ActivityReceipts.reason(for: cause)
+        let causeKey: String = row["cause_key"]
+        let reason = causeKey.hasPrefix(earlierDeletionCauseKeyPrefix) ? ActivityReceiptCopy.revisedAfterDeletion.message
+            : causeKey.hasPrefix(fullerReadingCauseKeyPrefix) ? ActivityReceiptCopy.revisedFullerReading.message
+            : ActivityReceipts.reason(for: cause)
         revisions.append(ActivityRevisionPayload(
             revision: row["revision"], cause: cause, reason: reason, recordedAt: recordedAt
         ))
@@ -153,7 +155,11 @@ func readActivityReceipt(
     let shownMethod = original.flatMap { ActivityScoreMethod(rawValue: $0.method) } ?? method
     let shownCredit = original?.credited ?? credited
     // A recording that cannot be read costs the receipt its facts, never the receipt itself.
-    let record = scored.flatMap { try? readActivityRecord(recordID: $0.recordID, in: db, for: user) }
+    let stored = scored.flatMap { try? readActivityRecord(recordID: $0.recordID, in: db, for: user) }
+    let record = original?.measured.flatMap { measured in
+        stored?.measuring(activeSeconds: measured.activeSeconds, distanceMetres: measured.distanceMetres,
+                          averageWatts: measured.averageWatts, heartRateBaseXP: measured.heartRateBaseXP)
+    } ?? stored
     let comeback = try readComeback(sourceID: activityID, in: db, for: user)
     var basis: ActivityXPBasisPayload?
     if let record, let scored {

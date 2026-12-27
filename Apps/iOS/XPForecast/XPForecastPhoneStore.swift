@@ -88,8 +88,10 @@ final class XPForecastPhoneStore {
     @ObservationIgnored private var outdated: Set<PartialKeyPath<XPForecastPhoneStore>> = []
     /// Each planned session in the newest forecast that had it. A page open on
     /// one stays with those figures once it is done, and is never taken back to
-    /// an older forecast's. `changes` is what `planChanges` was when it was read.
-    private var lastReads: [String: (session: XPForecastSessionPayload, asOf: Date, changes: Int)] = [:]
+    /// an older forecast's. `changes` is what `planChanges` was when it was read,
+    /// and `version` its routine's version in the plans held when it was asked
+    /// for: its sets have the places of that one, or of a newer.
+    private var lastReads: [String: (session: XPForecastSessionPayload, asOf: Date, changes: Int, version: String?)] = [:]
     /// The last change sent. The next one waits for it.
     @ObservationIgnored private var lastChange: Task<Bool, Never>?
 
@@ -99,6 +101,10 @@ final class XPForecastPhoneStore {
     private var libraryWeek: Date?
     /// Counts the picker's reads: only the last one asked for is kept.
     @ObservationIgnored private var libraryReads = 0
+    /// The day the last of them was for, and the last that had the server read
+    /// the workout app again.
+    @ObservationIgnored private var libraryDay: Date?
+    @ObservationIgnored private var lastRefresh = 0
     private(set) var libraryLoad: Load = .idle
     var pickedRoutineIDs: Set<String> = []
     /// Sessions done in the last 90 days that can be planned again; nil
@@ -107,7 +113,9 @@ final class XPForecastPhoneStore {
     var pickedPastSessionIDs: Set<String> = []
     /// Which routine folders the player has opened; remembered per player.
     private(set) var folderFolding: XPForecastFolderFolding
-    private(set) var isSaving = false
+    /// How many adds are out. The iPad can start one while another is.
+    private var adds = 0
+    var isSaving: Bool { adds > 0 }
     var actionMessage: String?
 
     private var generation = 0
@@ -193,6 +201,9 @@ final class XPForecastPhoneStore {
             defaults.set(hasSeenReveal, forKey: "ironroad.xpForecast.revealSeen.\(connection.scope)")
         }
     }
+
+    /// Set once this device has put something in the player's plan, or may have.
+    static func hasPlannedKey(scope: String) -> String { "ironroad.xpForecast.hasPlanned.\(scope)" }
 
     // MARK: Periods
 
@@ -300,7 +311,7 @@ final class XPForecastPhoneStore {
             if outdated.contains(\.thisWeek) { outdated.insert(\.week) } else { outdated.remove(\.week) }
         }
         countedFrom = thisMonday
-        let stamp = generation
+        let stamp = generation, askedWith = plans
         let isUpToDate = await load(from: first.start, to: calendar.end(of: last), into: \.week, state: \.weekLoad,
                                     current: { [weak self] in self?.weekDays.first?.start })
         guard stamp == generation else { return false }
@@ -320,7 +331,23 @@ final class XPForecastPhoneStore {
             }
         }
         await refreshPlans()
+        if isUpToDate, !outdated.contains(\.week) { settleVersions(askedWith: askedWith) }
         return isUpToDate
+    }
+
+    /// The plans are read right after the week. A session that is new to them
+    /// was read in the version they name now. One whose version has moved on
+    /// was updated on another device, so its week is read once more: which of
+    /// the two its sets are in is not known.
+    private func settleVersions(askedWith held: [XPForecastPlanPayload]) {
+        for id in week?.sessions.map(\.planID) ?? [] {
+            guard let version = plan(id: id)?.sourceRevision else { continue }
+            if let before = held.first(where: { $0.id == id })?.sourceRevision {
+                if before != version { needsReread = true }
+            } else if lastReads[id]?.version == nil {
+                lastReads[id]?.version = version
+            }
+        }
     }
 
     /// This week, read behind another one that is on show.
@@ -433,7 +460,7 @@ final class XPForecastPhoneStore {
                       state: ReferenceWritableKeyPath<XPForecastPhoneStore, Load>,
                       current: @escaping () -> Date?) async -> Bool {
         guard let connection else { self[keyPath: state] = .failed(Self.notConnected); return false }
-        let stamp = (generation, planChanges)
+        let stamp = (generation, planChanges), held = plans
         if self[keyPath: target] == nil { self[keyPath: state] = .loading }
         do {
             let payload = try await makeClient(connection).xpForecast(
@@ -445,7 +472,7 @@ final class XPForecastPhoneStore {
             if Self.isOutdated(payload, by: self[keyPath: target]) { return true }
             self[keyPath: target] = payload
             for session in payload.sessions where lastReads[session.planID].map({ $0.asOf <= payload.asOf }) ?? true {
-                lastReads[session.planID] = (session, payload.asOf, planChanges)
+                lastReads[session.planID] = (session, payload.asOf, planChanges, held.first { $0.id == session.planID }?.sourceRevision)
             }
             self[keyPath: state] = .ready
             outdated.remove(target)
@@ -469,6 +496,9 @@ final class XPForecastPhoneStore {
             let list = try await makeClient(connection).xpForecastPlans()
             guard stamp == (generation, planChanges) else { return }
             plans = list.plans
+            // Planned on another of the player's devices, which played the reveal.
+            // What is still being added here may be among them already.
+            if !isSaving, !plans.isEmpty, !defaults.bool(forKey: Self.hasPlannedKey(scope: connection.scope)) { hasSeenReveal = true }
         } catch {
             // Plans also arrive inside each forecast; a failed list read
             // leaves the last good one in place.
@@ -476,6 +506,15 @@ final class XPForecastPhoneStore {
     }
 
     // MARK: Planning a day
+
+    /// What the list of routines is worked out for: the chosen day, or today
+    /// when that one is over and nothing can be added to it. It is the start of
+    /// a day, never the time now: a page that reads again when it changes would
+    /// otherwise never stop reading.
+    var dayToPlan: Date {
+        guard let chosen = selectedTile?.day, calendar.canPlan(chosen, today: today) else { return calendar.day(containing: today).start }
+        return chosen.start
+    }
 
     /// The instant a routine added to `day` is planned for: 18:00 local, or
     /// the next minute if today is already past that.
@@ -489,6 +528,8 @@ final class XPForecastPhoneStore {
     func loadLibrary(for day: Date, refresh: Bool) async {
         guard let connection else { libraryLoad = .failed(Self.notConnected); return }
         libraryReads += 1
+        libraryDay = day
+        if refresh { lastRefresh = libraryReads }
         let stamp = (generation, libraryReads)
         let week = calendar.week(containing: day)
         if library == nil || refresh { libraryLoad = .loading }
@@ -497,8 +538,13 @@ final class XPForecastPhoneStore {
                 plannedAt: plannedInstant(for: day), weekStart: week.first?.start,
                 weekEnd: week.last.map { calendar.end(of: $0) }, timeZone: timeZone.identifier,
                 energy: energy, refresh: refresh)
-            guard stamp == (generation, libraryReads) else { return }
+            guard stamp == (generation, libraryReads) else {
+                if refresh, stamp == (generation, lastRefresh) { await takeIn(payload) }
+                return
+            }
             library = payload
+            // The row to untick is gone with the routine.
+            if payload.fetchedAt != nil { pickedRoutineIDs.formIntersection(payload.folders.flatMap(\.routines).map(\.id)) }
             libraryWeek = week.first?.start
             libraryLoad = .ready
             if !payload.folders.isEmpty {
@@ -506,7 +552,7 @@ final class XPForecastPhoneStore {
                     .union([XPForecastFolderFolding.pastSessionsKey]))
             }
             // A plan is told apart from its routine by the list as last read.
-            if refresh { await refreshPlans() }
+            if refresh { await refreshPlansAndSets() }
             await loadPastSessions(for: day, stamp: stamp)
             // Never read: read it now, once.
             if payload.fetchedAt == nil, payload.problem == nil, !refresh {
@@ -516,6 +562,27 @@ final class XPForecastPhoneStore {
             guard stamp == (generation, libraryReads) else { return }
             libraryLoad = .failed(Self.message(error))
         }
+    }
+
+    /// The routines are up to date on the server, but another day was chosen or
+    /// something planned while they were read. That read had the list from
+    /// before, so it is made once more, for the day it was for.
+    private func takeIn(_ refreshed: XPForecastRoutineLibraryPayload) async {
+        guard let libraryDay else { return }
+        let stamp = generation
+        await loadLibrary(for: libraryDay, refresh: false)
+        await refreshPlansAndSets()
+        // Only the refresh says that the workout app could not be read.
+        guard stamp == generation, let problem = refreshed.problem, let list = library else { return }
+        library = .init(fetchedAt: list.fetchedAt, problem: problem, folders: list.folders, weekXP: list.weekXP,
+                        weekKinetics: list.weekKinetics, weekKineticsRemainderXP: list.weekKineticsRemainderXP)
+    }
+
+    /// A plan that another device has updated from its routine may have its
+    /// sets in other places than the forecast on show, which is read again then.
+    private func refreshPlansAndSets() async {
+        await refreshPlans()
+        if plans.contains(where: { holds(planID: $0.id) && $0.sourceRevision != versionRead(planID: $0.id) }) { askForReread() }
     }
 
     /// Past sessions are offered beside the routines. A server from before
@@ -558,23 +625,46 @@ final class XPForecastPhoneStore {
     /// saved, for once the picker has gone: an alert does not show behind it.
     @discardableResult
     func addPicked(to day: Date) async -> String? {
-        guard let connection, hasPicked else { return nil }
+        await add(routineIDs: pickedRoutineIDs, pastSessionIDs: pickedPastSessionIDs, to: day) { _ in
+            pickedRoutineIDs = []
+            pickedPastSessionIDs = []
+            selectedDay = day
+        }
+    }
+
+    /// The same for these alone, on a page where the list stays in view. What
+    /// was refused stays ticked, to try again, and so does anything else, even
+    /// one of these ticked since; the player may be on another day by the time
+    /// they are in. One whose answer was lost may be in the plan by now, and
+    /// would go in twice.
+    @discardableResult
+    func add(routineIDs: Set<String>, pastSessionIDs: Set<String>, to day: Date) async -> String? {
+        let ticked = pickedRoutineIDs.intersection(routineIDs), tickedPast = pickedPastSessionIDs.intersection(pastSessionIDs)
+        return await add(routineIDs: routineIDs, pastSessionIDs: pastSessionIDs, to: day) { refused in
+            pickedRoutineIDs.subtract(ticked.subtracting(refused.compactMap(\.routineID)))
+            pickedPastSessionIDs.subtract(tickedPast.subtracting(refused.compactMap(\.pastSessionID)))
+        }
+    }
+
+    private func add(routineIDs: Set<String>, pastSessionIDs: Set<String>, to day: Date,
+                     whenAnswered: (_ refused: [XPForecastPlanCreateRequest]) -> Void) async -> String? {
+        guard let connection, !routineIDs.isEmpty || !pastSessionIDs.isEmpty else { return nil }
         let stamp = generation, plannedAt = plannedInstant(for: day), timeZone = timeZone.identifier
-        let requests = pickedRoutineIDs.sorted().map {
+        let requests = routineIDs.sorted().map {
             XPForecastPlanCreateRequest(routineID: $0, plannedAt: plannedAt, timeZone: timeZone)
-        } + pickedPastSessionIDs.sorted().map {
+        } + pastSessionIDs.sorted().map {
             XPForecastPlanCreateRequest(pastSessionID: $0, plannedAt: plannedAt, timeZone: timeZone)
         }
-        isSaving = true
-        defer { isSaving = false }
+        adds += 1
+        defer { adds -= 1 }
         let client = makeClient(connection)
-        var isAdded = false, isCertain = true, reason: String?
+        var added = false, isCertain = true, refused: [XPForecastPlanCreateRequest] = [], reason: String?
         for request in requests {
             do {
                 _ = try await client.createXPForecastPlan(request)
-                isAdded = true
+                added = true
             } catch {
-                isCertain = isCertain && Self.isRefusal(error)
+                if Self.isRefusal(error) { refused.append(request) } else { isCertain = false }
                 reason = if case SkillsAPIError.server(status: 404) = error {
                     "That \(request.routineID == nil ? "session" : "routine") is no longer in your list."
                 } else {
@@ -582,11 +672,10 @@ final class XPForecastPhoneStore {
                 }
             }
         }
+        if added || !isCertain { defaults.set(true, forKey: Self.hasPlannedKey(scope: connection.scope)) }
         guard stamp == generation else { return nil }
-        pickedRoutineIDs = []
-        pickedPastSessionIDs = []
-        selectedDay = day
-        if isAdded {
+        whenAnswered(refused)
+        if added {
             noteChange()
             let change = planChanges
             await readWeekOnShow()
@@ -596,7 +685,7 @@ final class XPForecastPhoneStore {
             askForReread()
         }
         guard let reason, stamp == generation else { return nil }
-        let result = switch (isAdded, isCertain) {
+        let result = switch (added, isCertain) {
         case (true, true): "Not everything was added."
         case (true, false): "Some of it may not have been added."
         case (false, true): "Nothing was added."
@@ -620,11 +709,16 @@ final class XPForecastPhoneStore {
 
     /// Saves set changes for this plan only; the routine itself never
     /// changes. They go to the account they were made for, which need not be
-    /// the one connected by the time their page closes. `whenAnswered` hears
+    /// the one connected by the time their page closes. `version` is what
+    /// `versionRead` was when the page took its sets. `whenAnswered` hears
     /// as soon as it is known whether the plan has them now.
-    func save(_ edit: XPForecastSetEdit, planID: String, for owner: Connection? = nil,
+    func save(_ edit: XPForecastSetEdit, planID: String, version: String? = nil, for owner: Connection? = nil,
               whenAnswered: @escaping (_ isSaved: Bool) -> Void = { _ in }) async {
-        await update(planID, for: owner, whenAnswered: whenAnswered) { (edit.applied(to: $0.overrides), $0.plannedAt) }
+        let version = version ?? versionRead(planID: planID)
+        await update(planID, for: owner, whenAnswered: whenAnswered) { plan in
+            guard version == nil || plan.sourceRevision == version else { throw PlanWasUpdated() }
+            return (edit.applied(to: plan.overrides), plan.plannedAt)
+        }
     }
 
     /// Takes the routine's newer version into the plan ("Update").
@@ -640,16 +734,16 @@ final class XPForecastPhoneStore {
     }
 
     private struct PlanIsGone: Error {}
+    private struct PlanWasUpdated: Error {}
 
     private func update(_ planID: String, for owner: Connection? = nil, refreshSource: Bool = false,
                         whenAnswered: @escaping (Bool) -> Void = { _ in },
-                        _ values: @escaping (XPForecastPlanPayload) -> (overrides: [XPForecastOverridePayload], plannedAt: Date)) async {
+                        _ values: @escaping (XPForecastPlanPayload) throws -> (overrides: [XPForecastOverridePayload], plannedAt: Date)) async {
         await change(for: owner, updating: refreshSource ? planID : nil, whenAnswered: whenAnswered) { client in
-            // The plans may not have been read yet, or their read failed.
-            var held = self.plan(id: planID)
-            if held == nil { held = try await client.xpForecastPlans().plans.first { $0.id == planID } }
-            guard let plan = held else { throw PlanIsGone() }
-            let new = values(plan)
+            // The whole plan is sent, so it is read first: another of the
+            // player's devices may have changed it since this one read it.
+            guard let plan = try await client.xpForecastPlans().plans.first(where: { $0.id == planID }) else { throw PlanIsGone() }
+            let new = try values(plan)
             let saved: XPForecastPlanPayload
             do {
                 saved = try await client.updateXPForecastPlan(id: planID, .init(
@@ -734,7 +828,7 @@ final class XPForecastPhoneStore {
     /// other failure the change may be saved, and only its answer lost.
     private static func isRefusal(_ error: any Error) -> Bool {
         switch error {
-        case is PlanIsGone, is XPForecastPlanIsFull, is XPForecastRoutineIsGone, SkillsAPIError.invalidRequest,
+        case is PlanIsGone, is PlanWasUpdated, is XPForecastPlanIsFull, is XPForecastRoutineIsGone, SkillsAPIError.invalidRequest,
              SkillsAPIError.unauthorised, SkillsAPIError.conflict, SkillsAPIError.writeNotConfigured: true
         case SkillsAPIError.server(let status): (400..<500).contains(status)
         default: false
@@ -753,6 +847,10 @@ final class XPForecastPhoneStore {
     /// A planned session as last read, in whichever forecast that was. No
     /// forecast holds it any more once it is done.
     func session(planID: String) -> XPForecastSessionPayload? { lastReads[planID]?.session }
+
+    /// The version of its routine that a plan's sets were last read in, which
+    /// gives them their places. The plan on hand may have a newer one.
+    func versionRead(planID: String) -> String? { lastReads[planID]?.version }
 
     /// The set changes in a plan, when its session was last read before the
     /// newest of them was saved: that forecast is still without them, or has
@@ -784,6 +882,7 @@ final class XPForecastPhoneStore {
     static func message(_ error: any Error) -> String {
         switch error {
         case is PlanIsGone: "That session is no longer in your plan."
+        case is PlanWasUpdated: "Its routine was updated on another device. Check the sets, then change them again."
         case is XPForecastPlanIsFull: "Your plan is full. Remove something from it first."
         case is XPForecastRoutineIsGone: "That routine is no longer in your list."
         // Off and in trouble both answer 503.

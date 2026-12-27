@@ -130,7 +130,8 @@ before the server promises nothing it does not pay:
 
 ## Not built here
 
-- The Watch's own narrow write key (`sh-watch-progression-items`).
+- The Watch's own narrow write key (`sh-watch-progression-items`). Built since, in
+  [the Watch's own key](2026-12-26-watch-key-design.md).
 - "Next to wear" on the skill pages, which the December release adds. It lists items
   by the skill they name, so it needs teaching about outfit pieces, which name none.
   Three of its tests fail until then, so the merge cannot forget it.

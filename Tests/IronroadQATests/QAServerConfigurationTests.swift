@@ -391,6 +391,17 @@ struct QAServerConfigurationTests {
         }
     }
 
+    @Test("Watch keys are on here too, and the switch for them reaches the server that starts")
+    func watchKeysPassThrough() throws {
+        for (value, isOn) in [(nil, true), ("true", true), ("false", false)] as [(String?, Bool)] {
+            let settings = try QAServerConfiguration.fromEnvironment(
+                environment(extra: value.map { ["WATCH_KEYS_ENABLED": $0] } ?? [:]), fileExists: alwaysExists
+            ).serverSettings(for: .owner, energyXPDeadlinePolicy: .default)
+            #expect(settings.watchKeysEnabled == isOn)
+        }
+        expectSameErrorAsProduction(["WATCH_KEYS_ENABLED": "on"])
+    }
+
     @Test("QA refuses every other sign-in setting that production refuses", arguments: [
         ["IRONROAD_SHARED_KEYS": "false"], ["IRONROAD_SIGN_IN": "owner"], ["IRONROAD_SIGN_IN": "on"], ["IRONROAD_SHARED_KEYS": ""],
         ["IRONROAD_PUBLIC_URL": "http://ironroad-dev.fly.dev"], ["READ_API_KEY": "irk1_8f2b41c07e9d4a6583ba1e7c9d05f3a26f2a9c31"]

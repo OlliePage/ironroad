@@ -3,6 +3,10 @@
 **Read:** 22 December 2026, at commit `0450dcdc` · **Roadmap node:** `pl-privacy-policy` ·
 **Replaces:** [the September audit](2026-09-02-privacy-manifest-audit.md)
 
+> **Not true of the released app yet (27 December 2026):** what is marked "26 December 2026" below, about the Watch reading
+> Apple Health, holding a key of its own and sending its choices straight to the server, describes `claude/sh-watch-first`.
+> The Watch app that players have does none of it. Remove this note when that branch is released.
+
 What Ironroad reads, keeps, sends and logs about a person, found by reading the source. The
 [privacy policy](2026-12-22-privacy-policy.md) tells players the same in plain words. After the audit
 come the [privacy manifests](#privacy-manifests), the
@@ -92,6 +96,12 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   (`CardioAwardPersistence.swift:95-129`) and the ids of up to 2,000 outings already sent
   (`PhoneDiaryOutingLedger.swift:12-15`).
 - No route, map or location: nothing in the source asks for one.
+- **From the Watch (added 26 December 2026):** the Watch app reads finished workouts and cycling power from
+  its own Health store, while it is open, and sends the same scored summary for a run, walk, hike, swim or
+  outdoor ride with a distance (`Apps/watchOS/WatchOutingReader.swift`, `WatchOutingStore.swift`). It reads no
+  heart rate, sleep or date of birth. It follows the iPhone's switch, asks only when the player taps, and looks
+  back no further than the day that was. Outings not sent yet wait in a file left out of backups; turning off
+  "Recorded workouts" or "Watch can make changes" deletes them.
 
 ### 2. Heart rate
 
@@ -130,6 +140,8 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   `RecoveryEnergyPersistence.swift:300-304`). With the switch on, the balance includes what the player's sleep
   gave. With it off, each night counts as a standard eight hours (`RecoveryEnergy.swift:164-175`), and the
   balance still includes nights measured before.
+- **Comes back:** the newest balance, and whether its nights were measured or assumed, to the player's other
+  devices (`GET /energy/reading`), so that a second device carries on from it. Nothing about the sleep itself.
 - **Also sent:** the balance before each workout (`RecoveryEnergyXP.swift:332-345`,
   `WebhookRouter.swift:1534`). Requests for a forecast carry today's Energy band, which the server uses for that
   answer and does not keep (`SkillsAPIClient.swift:505-515`).
@@ -226,7 +238,9 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
 - **Leaves the phone:** loot opened, gear worn or thrown away, lamps, mixing, shop, journey, fights, diary
   choices, breaks from decay, and answers to "was this the same workout?" questions
   (`WebhookRouter.swift:744,942,969,993,1224,1285,2087,2143,2291,2339,2423,2478,2500,2567,2690,2711,2874,2942,2986`).
-  The Watch sends lamp and found-gear choices through the iPhone (`ConnectionSettings.swift:1997,2039`).
+  The Watch sends its own choices straight to the server since 26 December 2026: loot opened, lamps, gear, shakes
+  and answers to "Same activity?" (`Apps/watchOS/WatchActions.swift`). An older Watch build still sends lamp and
+  found-gear choices through the iPhone.
 
 ### 11. What was opened, and when
 
@@ -258,8 +272,9 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
 ### 15. Server address and keys
 
 - **From:** a setup code, typed or pasted from the clipboard (`SettingsScreen.swift:321`).
-- **Kept:** in the Keychain. The Watch gets every key but the one that changes the game
-  (`ConnectionSettings.swift:472-474,1589-1609`). The Watch face gets the read key and the few results it
+- **Kept:** in the Keychain. The Watch gets every key but the one that changes everything in the game
+  (`ConnectionSettings.swift:472-474,1589-1609`), and since 26 December 2026 a narrow key of its own for a short
+  list of game actions (`WatchGrant.swift`). The server keeps only that key's fingerprint. The Watch face gets the read key and the few results it
   shows (`WatchComplicationData.swift:88-107`). The iPhone widget gets only levels and a picture choice
   (`SkillsWidgetData.swift:19-49`). The notification extensions get no keys, only the notice they draw
   (`LevelUpNotificationContentController.swift:30-38`). A level-up notice also lists the workout's other
@@ -422,6 +437,7 @@ values. The first three files pass. The fourth is a copy of the third.
 | | Added Other Data Types | Time zone (entry 14) and app version (entry 13) |
 | | Kept Health, Fitness, Gameplay Content, User Defaults `CA92.1` and "no tracking" | Still right: entries 1 to 6, 9 and 10 |
 | `Apps/watchOS/PrivacyInfo.xcprivacy` | The list was empty. Added Device ID, Product Interaction, Other Data Types and Gameplay Content | The Watch registers itself, reports its time zone and says what was opened. Its lamp and found-gear choices reach the server through the iPhone. |
+| | Added Fitness and Health on 26 December 2026 | The Watch now sends the outings it finds in Apple Health (entry 1), and its game choices by itself |
 | | Added System Boot Time, `35F9.1` | Holding a lamp (`WatchLampRitualScreen.swift:194-212`) |
 | | Kept User Defaults `CA92.1` and "no tracking" | Still right |
 | `Apps/WatchComplications/PrivacyInfo.xcprivacy` | New: User Defaults `CA92.1`, nothing collected | Apple wants the file in each bundle whose code uses the API. This extension compiles `AppSoundPreference.swift:38-44`. It only asks the server for numbers to show. |
@@ -430,7 +446,8 @@ values. The first three files pass. The fourth is a copy of the third.
 | `Apps/NotificationContent/PrivacyInfo.xcprivacy` | New: User Defaults `CA92.1`, nothing collected | The same. |
 
 Every collected type is marked linked to the person, not used for tracking, and for app functionality
-only. The Watch has no Health or Fitness entry because it only shows results the server worked out.
+only. The Watch had no Health or Fitness entry while it only showed results the server worked out; it has both
+since 26 December 2026.
 
 **Judgement calls.** Apple has no type for a time zone; Coarse Location was the other choice, and nothing
 here reads a location. User ID is left out until sign-in exists. Add it in the first build that contains

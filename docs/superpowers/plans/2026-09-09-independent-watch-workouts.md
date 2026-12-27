@@ -26,7 +26,8 @@ No backend/account/pairing protocol is added. Watch uses `SkillsAPIClient`,
 `WorkoutOutcomeClient`, `ReadRequestIdentity`, `ReadSnapshotCache` and the existing
 atomic device-only Keychain save. Watch receives only the server URL, read key and
 optional notification-write key. APP_WRITE, Hevy and provider credentials have no
-Watch setup or transfer path.
+Watch setup or transfer path. **[26 December 2026: it also receives a narrow
+[key of its own](../specs/2026-12-26-watch-key-design.md).]**
 
 ## Observable contract
 
@@ -89,6 +90,9 @@ Watch setup or transfer path.
 | Native preview only / not found | Frozen preview display only; no seen or Stats mutation | Existing preview boundary plus recovery tests |
 
 There is no XP, gameplay, workout-import or broad app-write mutation on Watch.
+**[26 December 2026: replaced for the actions listed in
+[the Watch's own key](../specs/2026-12-26-watch-key-design.md). There is still no
+broad app-write access.]**
 Receipt POST and device registration retain existing server idempotency/revision
 boundaries. Local profile/cache/receipt writes are not batch actions; failures are
 reported without overwriting an already committed connection.

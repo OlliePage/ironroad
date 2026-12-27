@@ -60,7 +60,11 @@ struct RecoveryEnergySnapshotUploadPolicyTests {
         document.sleepRecoveryEnabled = true
         let on = RecoveryEnergySnapshotUploadPolicy.payload(from: document, balance: 73, asOf: instant,
             snapshotID: "5b0df2de-c6e0-48ed-b150-512edb774af8", timeZoneIdentifier: "Europe/London")
-        #expect(on.sleepSource == .measured)
+        #expect(on.sleepSource == .assumed, "Standard nights count until Health has shown a real one.")
+        document.hasSeenRealNight = true
+        let measuring = RecoveryEnergySnapshotUploadPolicy.payload(from: document, balance: 73, asOf: instant,
+            snapshotID: "5b0df2de-c6e0-48ed-b150-512edb774af8", timeZoneIdentifier: "Europe/London")
+        #expect(measuring.sleepSource == .measured)
         // A ledger that has applied nothing says so with 0, never by omission.
         document.costRevisionCursor = nil
         let none = RecoveryEnergySnapshotUploadPolicy.payload(from: document, balance: 73, asOf: instant,

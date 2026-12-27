@@ -92,6 +92,12 @@ public struct DiaryFinishedRow: Identifiable, Equatable, Sendable {
     public let whenText: String
 }
 
+/// One line of the notices over the list.
+public struct DiaryNoticeLine: Equatable, Sendable {
+    public let text: String
+    public let finishesTier: Bool
+}
+
 public struct DiaryRewardItemRow: Identifiable, Equatable, Sendable {
     public let id: String
     /// "Lamp (Standard)", or "Lamp (Standard) × 3" for a quantity above one.
@@ -314,6 +320,20 @@ public enum DiariesPresentation {
             id: task.id, text: task.text, isDone: false, evidenceLine: nil, progressFraction: task.progress?.fraction,
             struckNote: struck ? DiaryCopy.struckHint : nil, swipeAction: struck ? .restore : .none
         )
+    }
+
+    /// The words over the list, at most `limit` lines of them: enough to greet
+    /// the player without pushing the diaries out of sight. Lines are counted,
+    /// not notices, because one that finishes a tier brings two.
+    public static func latestNotices(_ notices: [DiaryNoticePayload], limit: Int = 3) -> [DiaryNoticeLine] {
+        let tierLines = Set(notices.compactMap(\.tierMessage))
+        return DiaryCopy.noticeLines(notices).suffix(limit)
+            .map { DiaryNoticeLine(text: $0, finishesTier: tierLines.contains($0)) }
+    }
+
+    /// What opens for a task of `diary`, as the server last sent it.
+    public static func taskSheet(for taskID: String, in diary: DiaryPayload) -> DiaryTaskSheet? {
+        diary.tiers.lazy.flatMap(\.tasks).first { $0.id == taskID }.flatMap { sheet($0) }
     }
 
     /// Nil for a done task: its row already names what ticked it.

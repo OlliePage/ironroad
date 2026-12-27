@@ -9,6 +9,11 @@ struct PhoneKineticsForgeView: View {
     let receipt: KineticsForgeReceipt
     let onContinue: () -> Void
     var previewTime: Double? = nil
+    /// The scene beside the words, or above them, in a panel that has its own
+    /// Close and Skip. Everything else, the clock with it, is the same forge.
+    var isWide = false
+    var close: () -> Void = {}
+    var skip: () -> Void = {}
     @Environment(\.scenePhase) private var scenePhase
     @State private var clock = ForgeClock()
     @State private var visible = false
@@ -16,28 +21,32 @@ struct PhoneKineticsForgeView: View {
     @State private var strikesPlayed = 0
     @State private var stage = PhoneForgeStage.workout
 
-    private var displayedStage: PhoneForgeStage {
+    var displayedStage: PhoneForgeStage {
         guard let previewTime else { return stage }
         return previewTime < 3 ? .workout : previewTime < PhoneForgeStage.forging.endTime ? .forging : .banked
     }
 
+    static let title = "The Kinetic Forge", forgedCaption = "Kinetics forged"
+    static let nothingForged = (title: "Effort carried forward", line: "Nothing lost. Your next Kinetic is closer.")
+
     var body: some View {
         GeometryReader { geometry in
-            ScrollView {
-                TimelineView(.animation(minimumInterval: 1.0 / 60,
-                    paused: !visible || scenePhase != .active || settled || previewTime != nil)) { timeline in
-                    let time = previewTime ?? stage.animationTime(elapsed: clock.elapsed(at: timeline.date))
-                    composition(time: time, width: min(480, geometry.size.width),
-                                height: max(700, geometry.size.height))
-                        .onChange(of: time) { _, value in observe(time: value) }
-                }
-                .frame(maxWidth: .infinity)
-            }.scrollIndicators(.hidden)
+            if isWide {
+                clocked { padComposition(time: $0, window: geometry.size) }
+            } else {
+                ScrollView {
+                    clocked { time in
+                        composition(time: time, width: min(480, geometry.size.width),
+                                    height: max(700, geometry.size.height))
+                    }
+                    .frame(maxWidth: .infinity)
+                }.scrollIndicators(.hidden)
+            }
         }
-        .background(IronroadStyle.background)
+        .background(isWide ? .clear : IronroadStyle.background)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Text("The Kinetic Forge").font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+                Text(Self.title).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
             }
         }
         .onAppear {
@@ -58,7 +67,15 @@ struct PhoneKineticsForgeView: View {
         .containerIdentifier("phone.forge.screen")
     }
 
-    private func advance() {
+    private func clocked(@ViewBuilder _ scene: @escaping (Double) -> some View) -> some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 60,
+            paused: !visible || scenePhase != .active || settled || previewTime != nil)) { timeline in
+            let time = previewTime ?? stage.animationTime(elapsed: clock.elapsed(at: timeline.date))
+            scene(time).onChange(of: time) { _, value in observe(time: value) }
+        }
+    }
+
+    func advance() {
         guard stage != .forging else { return }
         guard let next = stage.next else { onContinue(); return }
         stage = next
@@ -96,7 +113,7 @@ struct PhoneKineticsForgeView: View {
         // its contact plane still stays above the caption and wallet.
         let sceneTop = max(24, min(120, height - 315 - width * 0.975))
         let contact = CGPoint(x: width / 2, y: sceneTop + width * 0.975)
-        let reveal = displayedStage == .banked ? 1.0 : motion.reveal
+        let reveal = shown(motion)
         return ZStack(alignment: .top) {
             ZStack {
                 Image("KineticsForgeDie").resizable().interpolation(.none)
@@ -110,40 +127,16 @@ struct PhoneKineticsForgeView: View {
                     .init(color: IronroadStyle.background.opacity(0), location: 0.28),
                     .init(color: IronroadStyle.background.opacity(0), location: 0.70),
                     .init(color: IronroadStyle.background, location: 1)], startPoint: .top, endPoint: .bottom)
-                ForgeEnergy(motion: motion, contact: contact, sourceY: 240)
-                ForgeMetal(motion: motion)
-                    .frame(width: 104 * scale, height: 104 * scale)
-                    .position(x: contact.x, y: contact.y - 104 * scale * 0.275)
-                    .opacity(receipt.forged > 0 ? 1 : 1 - reveal * 0.6)
-                if receipt.forged > 0 {
-                    ForgeBlank(motion: motion)
-                        .frame(width: 96 * scale, height: 96 * scale)
-                        .position(x: contact.x, y: contact.y - (3 + 78 * motion.coins) * scale)
-                        .opacity(motion.blank)
-                }
-                if motion.hammerOpacity > 0 {
-                    Ellipse().fill(.black.opacity(0.45 * motion.hammerOpacity))
-                        .frame(width: (70 - motion.hammerAngle * 0.45) * scale, height: 14 * scale)
-                        .blur(radius: 3 + motion.hammerAngle * 0.05)
-                        .position(x: contact.x + motion.hammerAngle * 0.5, y: contact.y + 3)
-                    let hammerWidth = 236 * scale
-                    Image("KineticsHammer").resizable().interpolation(.none)
-                        .frame(width: hammerWidth, height: hammerWidth * 0.929)
-                        .rotationEffect(.degrees(motion.hammerAngle), anchor: UnitPoint(x: 0.93, y: 0.93))
-                        .position(x: contact.x + hammerWidth * 0.30, y: contact.y - hammerWidth * 0.0929)
-                        .opacity(motion.hammerOpacity)
-                }
-                ForgeImpact(motion: motion, contact: contact)
+                work(motion, contact: contact, scale: scale, sourceY: 240)
             }
             .frame(width: width, height: height)
             .offset(y: motion.impact * 2)
             .allowsHitTesting(false)
 
             VStack(spacing: 7) {
-                Text(displayedStage == .workout ? "Your effort, ready to forge" : displayedStage == .forging
-                    ? "Effort, made metal" : receipt.forged > 0 ? "Made to carry you" : "Every spark counts")
+                Text(headline)
                     .font(IronroadStyle.gameFont(size: 31)).foregroundStyle(IronroadStyle.cream)
-                Text(displayedStage == .forging ? "At the forge" : "Workout complete")
+                Text(subheadline)
                     .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.muted)
             }.multilineTextAlignment(.center).padding(.horizontal, 18).padding(.top, 20)
 
@@ -171,10 +164,10 @@ struct PhoneKineticsForgeView: View {
                 if receipt.forged > 0 {
                     IronroadStyle.numberText("+\(CountFormat.whole(receipt.forged))", size: 58)
                         .foregroundStyle(IronroadStyle.figure)
-                    Text("Kinetics forged").font(IronroadStyle.gameFont(size: 25)).foregroundStyle(IronroadStyle.cream)
+                    Text(Self.forgedCaption).font(IronroadStyle.gameFont(size: 25)).foregroundStyle(IronroadStyle.cream)
                 } else {
-                    Text("Effort carried forward").font(IronroadStyle.gameFont(size: 27)).foregroundStyle(IronroadStyle.figure)
-                    Text("Nothing lost. Your next Kinetic is closer.")
+                    Text(Self.nothingForged.title).font(IronroadStyle.gameFont(size: 27)).foregroundStyle(IronroadStyle.figure)
+                    Text(Self.nothingForged.line)
                         .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.muted)
                 }
             }
@@ -201,7 +194,49 @@ struct PhoneKineticsForgeView: View {
         .frame(width: width, height: height, alignment: .top).clipped()
     }
 
-    private var walletSummary: some View {
+    /// The metal, the hammer and the sparks, on an anvil whose die is at
+    /// `contact`. `energyScale` is how much larger than the iPhone's the light
+    /// and the sparks are; their shapes there are its own.
+    @ViewBuilder
+    func work(_ motion: ForgeMotion, contact: CGPoint, scale: CGFloat, sourceY: CGFloat,
+              energyScale: CGFloat = 1) -> some View {
+        ForgeEnergy(motion: motion, contact: contact, sourceY: sourceY, scale: energyScale)
+        ForgeMetal(motion: motion)
+            .frame(width: 104 * scale, height: 104 * scale)
+            .position(x: contact.x, y: contact.y - 104 * scale * 0.275)
+            .opacity(receipt.forged > 0 ? 1 : 1 - shown(motion) * 0.6)
+        if receipt.forged > 0 {
+            ForgeBlank(motion: motion)
+                .frame(width: 96 * scale, height: 96 * scale)
+                .position(x: contact.x, y: contact.y - (3 + 78 * motion.coins) * scale)
+                .opacity(motion.blank)
+        }
+        if motion.hammerOpacity > 0 {
+            Ellipse().fill(.black.opacity(0.45 * motion.hammerOpacity))
+                .frame(width: (70 - motion.hammerAngle * 0.45) * scale, height: 14 * scale)
+                .blur(radius: 3 + motion.hammerAngle * 0.05)
+                .position(x: contact.x + motion.hammerAngle * 0.5, y: contact.y + 3)
+            let hammerWidth = 236 * scale
+            Image("KineticsHammer").resizable().interpolation(.none)
+                .frame(width: hammerWidth, height: hammerWidth * 0.929)
+                .rotationEffect(.degrees(motion.hammerAngle), anchor: UnitPoint(x: 0.93, y: 0.93))
+                .position(x: contact.x + hammerWidth * 0.30, y: contact.y - hammerWidth * 0.0929)
+                .opacity(motion.hammerOpacity)
+        }
+        ForgeImpact(motion: motion, contact: contact, scale: energyScale)
+    }
+
+    /// How far the result has come into view.
+    func shown(_ motion: ForgeMotion) -> Double { displayedStage == .banked ? 1 : motion.reveal }
+
+    var headline: String {
+        displayedStage == .workout ? "Your effort, ready to forge" : displayedStage == .forging
+            ? "Effort, made metal" : receipt.forged > 0 ? "Made to carry you" : "Every spark counts"
+    }
+
+    var subheadline: String { displayedStage == .forging ? "At the forge" : "Workout complete" }
+
+    var walletSummary: some View {
         VStack(spacing: 8) {
             Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.45)).frame(height: 1)
             HStack(alignment: .firstTextBaseline) {
@@ -368,20 +403,21 @@ private struct ForgeEnergy: View {
     let motion: ForgeMotion
     let contact: CGPoint
     let sourceY: CGFloat
+    var scale: CGFloat = 1
     var body: some View {
         Canvas { context, size in
             guard motion.time >= 3 else { return }
-            let center = CGPoint(x: contact.x, y: contact.y - 12)
+            let center = CGPoint(x: contact.x, y: contact.y - 12 * scale)
             let molten = motion.fill * (1 - motion.coins)
             // Warm spill light sits on the metal, beneath the physical mass.
             var spill = context
-            spill.addFilter(.blur(radius: 9))
-            spill.fill(Path(ellipseIn: CGRect(x: center.x - 75, y: contact.y - 15, width: 150, height: 40)),
+            spill.addFilter(.blur(radius: 9 * scale))
+            spill.fill(Path(ellipseIn: CGRect(x: center.x - 75 * scale, y: contact.y - 15 * scale, width: 150 * scale, height: 40 * scale)),
                        with: .color(.orange.opacity(molten * 0.48)))
             for lane in 0..<3 {
                 let side = Double(lane - 1)
-                let source = CGPoint(x: center.x + side * 42, y: sourceY)
-                let bend = CGPoint(x: center.x + side * 105, y: (sourceY + center.y) / 2)
+                let source = CGPoint(x: center.x + side * 42 * scale, y: sourceY)
+                let bend = CGPoint(x: center.x + side * 105 * scale, y: (sourceY + center.y) / 2)
                 // Finite emission: individual motes arrive and stay in the mass.
                 // There is no looping particle reset at the end of the pour.
                 for i in 0..<42 {
@@ -392,10 +428,10 @@ private struct ForgeEnergy: View {
                     let x = q * q * source.x + 2 * q * p * bend.x + p * p * center.x
                     let y = q * q * source.y + 2 * q * p * bend.y + p * p * center.y
                     let alpha = min(1, p * 8) * min(1, (1 - p) * 12)
-                    let length = 4.0 + p * 6
-                    let rect = Path(CGRect(x: x.rounded(), y: y.rounded(), width: i % 3 == 0 ? 3 : 2, height: length))
+                    let length = (4.0 + p * 6) * scale
+                    let rect = Path(CGRect(x: x.rounded(), y: y.rounded(), width: (i % 3 == 0 ? 3 : 2) * scale, height: length))
                     var glow = context
-                    glow.addFilter(.shadow(color: .orange.opacity(alpha * 0.6), radius: 4))
+                    glow.addFilter(.shadow(color: .orange.opacity(alpha * 0.6), radius: 4 * scale))
                     glow.fill(rect, with: .color((i % 4 == 0 ? Color.white : IronroadStyle.figure).opacity(alpha)))
                 }
             }
@@ -406,6 +442,7 @@ private struct ForgeEnergy: View {
 private struct ForgeImpact: View {
     let motion: ForgeMotion
     let contact: CGPoint
+    var scale: CGFloat = 1
     var body: some View {
         Canvas { context, size in
             guard let strikeTime = motion.lastContact else { return }
@@ -414,16 +451,16 @@ private struct ForgeImpact: View {
             let center = contact
             // A local hot contact flash, never a full-screen flash or shake.
             var light = context
-            light.addFilter(.blur(radius: 5))
-            light.fill(Path(ellipseIn: CGRect(x: center.x - 31, y: center.y - 10, width: 62, height: 16)),
+            light.addFilter(.blur(radius: 5 * scale))
+            light.fill(Path(ellipseIn: CGRect(x: center.x - 31 * scale, y: center.y - 10 * scale, width: 62 * scale, height: 16 * scale)),
                        with: .color(Color.yellow.opacity(max(0, 1 - life / 0.18) * 0.6)))
             for i in 0..<26 {
                 let angle = Double(i) * 2.399 + Double(motion.completedStrikes) * 0.3
                 let speed = Double(45 + (i * 23) % 80)
-                let x = center.x + cos(angle) * speed * life
-                let y = center.y - abs(sin(angle)) * speed * life + 85 * life * life
+                let x = center.x + cos(angle) * speed * life * scale
+                let y = center.y - (abs(sin(angle)) * speed * life - 85 * life * life) * scale
                 let alpha = pow(max(0, 1 - life / 0.75), 1.5)
-                context.fill(Path(CGRect(x: x.rounded(), y: y.rounded(), width: 2, height: i % 3 == 0 ? 4 : 2)),
+                context.fill(Path(CGRect(x: x.rounded(), y: y.rounded(), width: 2 * scale, height: (i % 3 == 0 ? 4 : 2) * scale)),
                              with: .color((i % 4 == 0 ? Color.white : .yellow).opacity(alpha)))
             }
         }.allowsHitTesting(false)

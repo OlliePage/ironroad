@@ -11,7 +11,8 @@ another, so they run after a change or a release, never in front of one. A
 failure there is fixed in the next build. No test is switched off.
 
 The tests use an iPhone and a Watch simulator of their own, made here the first
-time, so they never open one that is signed in to the live server.
+time, so they never open one that is signed in to the live server. The full run
+opens the app on an iPad as well.
 
 IRONROAD_APP_CHECK_BUILD names another folder for the compiled apps. The Mac with
 the 1 TB drive needs one on its internal disk (see TESTS_HANG_ON). The folder may
@@ -35,8 +36,11 @@ PHONE_NAME = 'Ironroad release check'
 PHONE_MODEL = 'iPhone 17 Pro'
 WATCH_NAME = 'Ironroad release check Watch'
 WATCH_MODEL = 'Apple Watch Series 11 (46mm)'
+PAD_NAME = 'Ironroad release check iPad'
+PAD_MODEL = 'iPad Pro 11-inch (M5)'
 # What the operator can set. A release hands these on to this check alone.
-SETTINGS = ('IRONROAD_PHONE_SIMULATOR', 'IRONROAD_WATCH_SIMULATOR', 'IRONROAD_APP_CHECK_BUILD', 'IRONROAD_SLOW_MAC')
+SETTINGS = ('IRONROAD_PHONE_SIMULATOR', 'IRONROAD_WATCH_SIMULATOR', 'IRONROAD_PAD_SIMULATOR',
+            'IRONROAD_APP_CHECK_BUILD', 'IRONROAD_SLOW_MAC')
 # For one simulator to start or answer. A hot Mac runs at a fifth of its speed or less.
 SIMULATOR_SECONDS = 600
 # On the Mac with this drive, an app that a test starts hangs when it opens a file on it.
@@ -44,10 +48,12 @@ TESTS_HANG_ON = Path('/Volumes/1TB_SSD_Storage')
 # Both compiled apps come to about 4 GiB, and a Mac's own disk must not fill up.
 # Less is asked for once they are there, because the next build writes over them.
 MINIMUM_FREE, MINIMUM_FREE_AGAIN = 10, 6
-# The two simulators come to 5 to 8 GiB, on the Mac's own disk wherever the apps are.
+# Two simulators come to 5 to 8 GiB, on the Mac's own disk wherever the apps are.
 MINIMUM_FREE_FOR_SIMULATORS = 15
 SMOKE = 'IronroadUITests/IronroadUISmokeTests/'
 CLOSED_GATE = 'IronroadUITests/IronroadClosedGateTests/'
+# These skip themselves on an iPhone, and the others were written for one.
+PAD_SCREENS = 'IronroadUITests/IronroadPadTests'
 # The app opens, connects, moves between its screens and starts a fight.
 SCREENS = (
     CLOSED_GATE + 'testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked',
@@ -79,13 +85,15 @@ def find_simulator(listing, name):
     return None
 
 
-def simulators(simctl=simctl, environment=None):
-    """The iPhone and Watch to test on: named in the environment, or found, or made."""
+def simulators(simctl=simctl, environment=None, *, full=False):
+    """The iPhone and Watch to test on, and for the full run the iPad: named in the
+    environment, or found, or made."""
     environment = os.environ if environment is None else environment
     listing = simctl('list', 'devices', 'available', '--json')
     chosen = []
     for setting, name, model in (('IRONROAD_PHONE_SIMULATOR', PHONE_NAME, PHONE_MODEL),
-                                 ('IRONROAD_WATCH_SIMULATOR', WATCH_NAME, WATCH_MODEL)):
+                                 ('IRONROAD_WATCH_SIMULATOR', WATCH_NAME, WATCH_MODEL),
+                                 ('IRONROAD_PAD_SIMULATOR', PAD_NAME, PAD_MODEL))[:3 if full else 2]:
         wanted = environment.get(setting)
         found = find_simulator(listing, wanted or name)
         if wanted and not found:
@@ -123,13 +131,13 @@ def check_room(folder, needed, what):
         raise AppCheckError(f'Only {tenths / 10} GiB free at {folder} for {what}; {needed} are needed.')
 
 
-def test_command(scheme, platform, simulator, output, only, package_cache, build):
+def test_command(scheme, platform, simulator, output, only, package_cache, build, result=None):
     command = ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', scheme,
                '-configuration', 'Debug',
                '-destination', f'platform={platform} Simulator,id={simulator}', '-destination-timeout', '120',
                '-derivedDataPath', str(build or output / 'DerivedData'),
                '-clonedSourcePackagesDirPath', str(output / 'packages'),
-               '-resultBundlePath', str(output / f'{scheme}.xcresult'),
+               '-resultBundlePath', str(output / f'{result or scheme}.xcresult'),
                '-disableAutomaticPackageResolution', '-onlyUsePackageVersionsFromResolvedFile',
                '-parallel-testing-enabled', 'NO', '-collect-test-diagnostics', 'never',
                'COMPILER_INDEX_STORE_ENABLE=NO']
@@ -138,14 +146,18 @@ def test_command(scheme, platform, simulator, output, only, package_cache, build
     return command + [f'-only-testing:{name}' for name in only] + ['test']
 
 
-def commands(phone, watch, output, *, full=False, package_cache=None, build=None):
-    """One command for each device, so each app is built once."""
+def commands(phone, watch, output, *, pad=None, full=False, package_cache=None, build=None):
+    """One command for each device, so each app is built once: the iPad opens the
+    iPhone's build."""
     phone_tests = ['IronroadTests', 'IronroadUITests'] if full else ['IronroadTests', *SCREENS]
     result = [
         ('iPhone', test_command('Ironroad', 'iOS', phone, output, phone_tests, package_cache, build)),
         ('Watch', test_command('IronroadWatch', 'watchOS', watch, output, ['IronroadWatchTests'], package_cache,
                                build)),
     ]
+    if pad:
+        result.insert(1, ('iPad', test_command('Ironroad', 'iOS', pad, output, [PAD_SCREENS], package_cache, build,
+                                               'IronroadPad')))
     if full:
         result.append(('Watch screens', test_command('IronroadWatchUIAcceptance', 'watchOS', watch, output,
                                                      ['IronroadWatchUITests'], package_cache, build)))
@@ -156,13 +168,13 @@ def fresh_output(root):
     """A folder of this run's own: xcodebuild refuses to write over a result. Compiled
     output is shared by the runs of one checkout, so the second is much quicker."""
     root.mkdir(parents=True, exist_ok=True)
-    for scheme in ('Ironroad', 'IronroadWatch', 'IronroadWatchUIAcceptance'):
-        result = root / f'{scheme}.xcresult'
+    for name in ('Ironroad', 'IronroadPad', 'IronroadWatch', 'IronroadWatchUIAcceptance'):
+        result = root / f'{name}.xcresult'
         if result.exists():
             number = 1
-            while (root / f'{scheme}-{number}.xcresult').exists():
+            while (root / f'{name}-{number}.xcresult').exists():
                 number += 1
-            result.rename(root / f'{scheme}-{number}.xcresult')
+            result.rename(root / f'{name}-{number}.xcresult')
     return root
 
 
@@ -184,13 +196,14 @@ def main(argv=None):
             raise AppCheckError(f'The tests would hang with the compiled apps on {TESTS_HANG_ON}. First run '
                                 'export IRONROAD_APP_CHECK_BUILD="$HOME/Library/Caches/ironroad-app-check"')
         check_room(apps, MINIMUM_FREE_AGAIN if (apps / 'Build').exists() else MINIMUM_FREE, 'the compiled apps')
-        phone, watch = simulators()
+        phone, watch, *pads = simulators(full=options.full)
+        pad = pads[0] if pads else None
         output = fresh_output(options.output)
         failed = []
-        for name, command in commands(phone, watch, output, full=options.full, package_cache=options.package_cache,
-                                      build=Path(build) if build else None):
+        for name, command in commands(phone, watch, output, pad=pad, full=options.full,
+                                      package_cache=options.package_cache, build=Path(build) if build else None):
             started = time.monotonic()
-            with running(phone if name == 'iPhone' else watch):
+            with running({'iPhone': phone, 'iPad': pad}.get(name, watch)):
                 code = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL).returncode
             minutes = (time.monotonic() - started) / 60
             print(f'App check, {name}: {"passed" if code == 0 else "FAILED"} in {minutes:.1f} minutes.', flush=True)

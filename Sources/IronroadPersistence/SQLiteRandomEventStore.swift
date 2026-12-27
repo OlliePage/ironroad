@@ -112,7 +112,7 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                 arguments: [eventID, user.rawValue]) else { throw RandomEventStoreError.notFound }
             let canonical = String(decoding: try APIJSONCoding.encode(request), as: UTF8.self)
             if let saved = row["claim_json"] as String? {
-                guard saved == canonical else { throw RandomEventStoreError.conflict }
+                guard try saved == canonical || claimsTheSameOuting(request, asSaved: saved) else { throw RandomEventStoreError.conflict }
                 return RandomEventCompletionReceipt(eventID: eventID, duplicate: true, rewardWorkoutID: request.awardID)
             }
             guard try randomEventCapability(in: db, for: user) != nil else { throw RandomEventStoreError.unavailable }
@@ -148,31 +148,15 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                 // `derived-` prefix.
                 let recordID = ActivityAwards.healthRecordID(
                     workoutUUID: String(request.awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count)))
-                // Review finding 3 (PR #187, 28 Sep 2026): compare against
-                // the Health record's own occurred_at (`r`), not the
-                // activity's (`a`). For a Hevy-founded activity the two
-                // differ -- `a.occurred_at` is the founding Hevy workout's
-                // end and never moves (D5) -- so matching on it made the
-                // phone's own proof (which sends the Health workout's own
-                // end, `PhoneRandomEventStore.swift`) fail for exactly the
-                // activities this feature exists to complete. `separated`
-                // joins `founding`/`linked`: settlement's own `pays()` (see
-                // `SQLiteActivitySettlement.swift`) arrives the Roadwarden
-                // for a separated record's own activity too, so completion
-                // must accept it on the same terms.
-                // The record's own start decides whether the outing began
-                // once he had arrived; the claim is only the phone's word.
-                guard let activityProof = try Row.fetchOne(db, sql: """
-                    SELECT r.window_start, r.occurred_at, s.base_xp
-                    FROM activity_record r
-                    JOIN activity a ON a.user_id = r.user_id AND a.activity_id = r.activity_id
-                    JOIN activity_award_skill s ON s.user_id = a.user_id AND s.activity_id = a.activity_id AND s.skill = ?
-                    WHERE r.user_id = ? AND r.record_id = ? AND r.link_state IN ('founding', 'linked', 'separated')
-                      AND NOT \(activityIsDeletedSQL("a"))
-                    """, arguments: [Skill.endurance.rawValue, user.rawValue, recordID]),
-                      (activityProof["base_xp"] as Double) > 0,
-                      (activityProof["window_start"] as Double) >= event.arrivedAt.timeIntervalSince1970 - 0.001,
-                      abs((activityProof["occurred_at"] as Double) - request.endedAt.timeIntervalSince1970) < 0.001
+                // Another device may have recorded this outing under an ID of
+                // its own. The claim does not say what kind of outing it was,
+                // so each kind is looked for.
+                let isRecorded = try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM activity_record WHERE user_id = ? AND record_id = ?)",
+                                                   arguments: [user.rawValue, recordID]) ?? false
+                let recordIDs = isRecorded ? [recordID] : try ActivityType.allCases.compactMap {
+                    try sameOuting(activity: $0, start: request.startedAt, end: request.endedAt, distanceMetres: nil, for: user, in: db)
+                }
+                guard try recordIDs.contains(where: { try outingWasDuring(event, recordID: $0, endedAt: request.endedAt, in: db, for: user) })
                 else { throw RandomEventStoreError.invalidEvidence }
             }
             // The judgement happened within the visit. A delayed, unchanged offline
@@ -190,12 +174,71 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                                        date.timeIntervalSince1970])
             }
             try db.execute(sql: """
-                UPDATE random_event SET completed_at = ?, completed_ref = ?, claim_json = ?
+                UPDATE random_event SET completed_at = ?, completed_ref = ?, claim_json = ?, seen_at = NULL
                 WHERE id = ? AND user_id = ? AND completed_at IS NULL
                 """, arguments: [date.timeIntervalSince1970, request.awardID, canonical, eventID, user.rawValue])
             return RandomEventCompletionReceipt(eventID: eventID, duplicate: false, rewardWorkoutID: request.awardID)
         }
     }
+
+    /// Not behind the server's flag: a granted reward outlives it, so its mark must too.
+    public func markSeen(eventID: Int64, rewarded: Bool, at date: Date,
+                         for user: UserID) async throws -> RandomEventSeenReceipt {
+        try validateEventDate(date)
+        return try await database.writer.write { db in
+            guard let row = try Row.fetchOne(db, sql: "SELECT * FROM random_event WHERE id = ? AND user_id = ?",
+                arguments: [eventID, user.rawValue]) else { throw RandomEventStoreError.notFound }
+            let event = try readRandomEvent(row, in: db, for: user)
+            // A farewell said just before a late proof lands must not hide the reward.
+            guard rewarded ? event.completedAt != nil : event.hasDeparted(at: date) else {
+                return RandomEventSeenReceipt(eventID: eventID, seenAt: nil)
+            }
+            if let seenAt = event.seenAt { return RandomEventSeenReceipt(eventID: eventID, seenAt: seenAt) }
+            try db.execute(sql: "UPDATE random_event SET seen_at = ? WHERE id = ? AND user_id = ?",
+                arguments: [date.timeIntervalSince1970, eventID, user.rawValue])
+            return RandomEventSeenReceipt(eventID: eventID, seenAt: date)
+        }
+    }
+}
+
+/// Whether this claim is for the outing that already finished the visit, as
+/// when a second device sends its own copy: the same judgement at the same
+/// times. The award it names is the other device's own.
+private func claimsTheSameOuting(_ request: RandomEventCompletionRequest, asSaved json: String) throws -> Bool {
+    let saved = try APIJSONCoding.decode(RandomEventCompletionRequest.self, from: Data(json.utf8))
+    return DerivedAwards.isDerivedAwardID(request.awardID)
+        && request.formulaVersion == saved.formulaVersion && request.satisfied == saved.satisfied
+        && withinSameOutingSeconds(request.startedAt, saved.startedAt) && withinSameOutingSeconds(request.endedAt, saved.endedAt)
+}
+
+/// Whether a recorded outing paid Endurance and was during the visit. The
+/// record's own times decide that; the claim is only the device's word, and its
+/// end need only be near enough to be the same outing's.
+///
+/// Review finding 3 (PR #187, 28 Sep 2026): compare against the Health record's
+/// own occurred_at (`r`), not the activity's (`a`). For a Hevy-founded activity
+/// the two differ -- `a.occurred_at` is the founding Hevy workout's end and
+/// never moves (D5) -- so matching on it made the phone's own proof (which sends
+/// the Health workout's own end, `PhoneRandomEventStore.swift`) fail for exactly
+/// the activities this feature exists to complete. `separated` joins
+/// `founding`/`linked`: settlement's own `pays()` (see
+/// `SQLiteActivitySettlement.swift`) arrives the Roadwarden for a separated
+/// record's own activity too, so completion must accept it on the same terms.
+private func outingWasDuring(_ event: RandomEventPayload, recordID: String, endedAt: Date,
+                             in db: Database, for user: UserID) throws -> Bool {
+    guard let outing = try Row.fetchOne(db, sql: """
+        SELECT r.window_start, r.occurred_at, s.base_xp
+        FROM activity_record r
+        JOIN activity a ON a.user_id = r.user_id AND a.activity_id = r.activity_id
+        JOIN activity_award_skill s ON s.user_id = a.user_id AND s.activity_id = a.activity_id AND s.skill = ?
+        WHERE r.user_id = ? AND r.record_id = ? AND r.link_state IN ('founding', 'linked', 'separated')
+          AND NOT \(activityIsDeletedSQL("a"))
+        """, arguments: [Skill.endurance.rawValue, user.rawValue, recordID]) else { return false }
+    let ended = Date(timeIntervalSince1970: outing["occurred_at"])
+    return (outing["base_xp"] as Double) > 0
+        && (outing["window_start"] as Double) >= event.arrivedAt.timeIntervalSince1970 - 0.001
+        && event.departsAt.map({ ended < $0 }) ?? true
+        && withinSameOutingSeconds(ended, endedAt)
 }
 
 private func validateEventDate(_ date: Date) throws {
@@ -232,7 +275,8 @@ private func readRandomEvent(_ row: Row, in db: Database, for user: UserID) thro
         arrivedAt: frozen.arrivedAt, departsAt: frozen.departsAt, completedAt: completed,
         reward: rewards, rewardWorkoutID: row["completed_ref"],
         progress: try Int.fetchOne(db, sql: "SELECT progress FROM random_event_progress WHERE event_id = ? AND user_id = ?",
-            arguments: [row["id"] as Int64, user.rawValue]))
+            arguments: [row["id"] as Int64, user.rawValue]),
+        seenAt: (row["seen_at"] as Double?).map(Date.init(timeIntervalSince1970:)))
 }
 
 /// Runs only inside the successful derived-award transaction, after
@@ -398,7 +442,7 @@ private func judgeLiftingVisitors(workout: WorkoutDetailPayload, occurredAt: Dat
             """, arguments: [event.id, user.rawValue, max(0, judgement.progress)])
         guard judgement.satisfied else { continue }
         try db.execute(sql: """
-            UPDATE random_event SET completed_at = ?, completed_ref = ?
+            UPDATE random_event SET completed_at = ?, completed_ref = ?, seen_at = NULL
             WHERE id = ? AND user_id = ? AND completed_at IS NULL
             """, arguments: [now.timeIntervalSince1970, workout.id, event.id, user.rawValue])
         guard db.changesCount == 1 else { continue }

@@ -65,6 +65,32 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
         XCTAssertNil(viewModel.detail?.activities?.first?.question, "The refreshed detail must show the question resolved.")
     }
 
+    func testAQuestionAnsweredOnAnotherDeviceShowsHowItStands() async throws {
+        let pending = Self.rowingReceipt(question: Self.question(recordID: "health-a"), settled: false)
+        let resolved = Self.rowingReceipt(question: nil, settled: false)
+        let detailReads = ActivityFakeCounter()
+        let told = ActivityFakeCounter()
+        let viewModel = PhoneWorkoutDetailViewModel(
+            workoutID: "w", settings: Self.settings(),
+            request: { _, _, _ in
+                let call = await detailReads.increment()
+                return Self.detail(activities: [call == 1 ? pending : resolved])
+            },
+            answerRequest: { _, _, _, _, _ in throw SkillsAPIError.conflict },
+            onAnswered: { await told.increment() }
+        )
+        await viewModel.refresh()
+
+        await viewModel.answerActivityQuestion(recordID: "health-a", answer: .separate)
+
+        let reads = await detailReads.value
+        let calls = await told.value
+        XCTAssertEqual(reads, 2)
+        XCTAssertEqual(calls, 1, "The Log behind it must be read again too.")
+        XCTAssertNil(viewModel.detail?.activities?.first?.question)
+        XCTAssertNil(viewModel.errorMessage)
+    }
+
     func testAddingTheSameRecordingTwiceShowsOneEntry() async throws {
         let settings = Self.settings()
         let workouts = WorkoutListPayload(workouts: [

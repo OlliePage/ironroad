@@ -13,16 +13,18 @@ extension SleepRecoveryConnectionState {
         }
     }
 
-    var detail: String {
+    var detail: String { detail(on: DeviceWords.kind) }
+
+    func detail(on device: String) -> String {
         switch self {
         case .notEnabled:
             "Apple Health sleep is optional. While it is off, Iron Road counts a standard 8-hour night each morning."
         case .unavailable:
             "Apple Health is not available on this device. Passive recovery still works."
         case .enabledNoData:
-            "No sleep contribution is available yet. This never reduces Energy or XP."
+            "Standard nights count until Apple Health shows your first real one."
         case .active:
-            "Sleep duration is reconciled on this iPhone and raw samples stay on-device."
+            "Sleep duration is reconciled on this \(device) and raw samples stay on-device."
         case .needsAttention:
             "Sleep could not be refreshed. Existing Energy and passive recovery are unchanged."
         }

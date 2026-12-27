@@ -431,6 +431,7 @@ struct Entrypoint {
             contentPublishAPIKey: configuration.contentPublishAPIKey,
             operatorAPIKey: configuration.operatorAPIKey,
             signIn: configuration.signIn,
+            watchKeysEnabled: configuration.watchKeysEnabled,
             publicURL: configuration.publicURL,
             bodyMassKilograms: configuration.bodyMassKilograms,
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),

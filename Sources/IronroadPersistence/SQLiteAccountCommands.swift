@@ -115,8 +115,10 @@ public struct SQLiteAccountCommands: Sendable {
     public func signOut(_ user: UserID, at date: Date) throws -> String {
         try write { db in
             let account = try account(user, in: db)
+            let hadWatchKey = try Row.fetchOne(db, sql: "SELECT 1 FROM watch_key WHERE user_id = ?", arguments: [user.rawValue]) != nil
             let ended = try SQLiteSignInStore.end(for: user, because: .operator, at: date, in: db)
-            return (ended ? "\(account.name) is signed out." : "\(account.name) was not signed in.") + (user == .owner ? Self.sharedKeys : "")
+            return (ended ? "\(account.name) is signed out." : "\(account.name) was not signed in.")
+                + (hadWatchKey ? " Their Watch key was ended." : "") + (user == .owner ? Self.sharedKeys : "")
         }
     }
 
@@ -124,6 +126,10 @@ public struct SQLiteAccountCommands: Sendable {
     ///   people who had left. Nobody can sign in again until they are linked.
     public func signOutEveryone(unlinking: Bool, at date: Date) throws -> String {
         try write { db in
+            // By themselves, because one made with a shared key has no sign-in
+            // to end with.
+            try db.execute(sql: "DELETE FROM watch_key")
+            let watchKeys = db.changesCount
             // Every account, and not only those signed in, so that no device is
             // left getting notifications.
             let ended = try String.fetchAll(db, sql: "SELECT user_id FROM account").filter {
@@ -140,7 +146,7 @@ public struct SQLiteAccountCommands: Sendable {
                     record with account-link, the owner first.
                     """
             }
-            return text + Self.sharedKeys
+            return text + (watchKeys == 1 ? " 1 Watch key was ended." : " \(watchKeys) Watch keys were ended.") + Self.sharedKeys
         }
     }
 
@@ -179,7 +185,7 @@ public struct SQLiteAccountCommands: Sendable {
 
     private func write(_ change: (Database) throws -> String) throws -> String {
         try database.writer.write { db in
-            guard try db.tableExists("access_key") else { throw Refusal.olderDatabase }
+            guard try db.tableExists("watch_key") else { throw Refusal.olderDatabase }
             return try change(db)
         }
     }

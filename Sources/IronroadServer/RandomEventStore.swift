@@ -13,4 +13,6 @@ public protocol RandomEventStore: Sendable {
     func setCapability(_ request: RandomEventCapabilityRequest, at date: Date, for user: UserID) async throws
     func complete(eventID: Int64, request: RandomEventCompletionRequest, at date: Date,
                   for user: UserID) async throws -> RandomEventCompletionReceipt
+    /// Remembers that a visit's reward, or its farewell, has been shown on one of the player's devices.
+    func markSeen(eventID: Int64, rewarded: Bool, at date: Date, for user: UserID) async throws -> RandomEventSeenReceipt
 }

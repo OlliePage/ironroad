@@ -2,11 +2,14 @@ import Foundation
 import GRDB
 import IronroadCore
 import IronroadServer
+import Logging
 import Testing
 @testable import IronroadPersistence
 
 private let now = Date(timeIntervalSince1970: 86_400 * 20_350 + 12 * 3600)
 private let uuid = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+/// The same outing's ID on another device.
+private let otherUUID = "4d17c9e6-2b58-4f03-9a71-c0e85d6b1f94"
 
 private func run(active: Double = 1800, distance: Double? = 5000, id: String = uuid,
                  endedAt: Date = now.addingTimeInterval(-60), daysAgo: Double = 0) -> (HealthActivitySubmission, ActivityRecord) {
@@ -106,11 +109,14 @@ struct SQLiteHealthActivityStoreTests {
     }
 
     /// The phone hears how "Same activity?" was answered only by sending the
-    /// same bytes again.
-    @Test(arguments: [(ActivityAnswer.same, ActivityLinkState.linked), (.separate, .separated)])
-    func theSameSummaryIsToldHowItsQuestionWasAnswered(answer: ActivityAnswer, linkState: ActivityLinkState) async throws {
+    /// same bytes again. Another device hears it the same way, under the ID its
+    /// own copy of the outing has.
+    @Test(arguments: [(ActivityAnswer.same, ActivityLinkState.linked), (.separate, .separated)], [uuid, otherUUID])
+    func theSameSummaryIsToldHowItsQuestionWasAnswered(
+        answered: (answer: ActivityAnswer, linkState: ActivityLinkState), askingAgain: String
+    ) async throws {
         let database = try IronroadDatabase.inMemory()
-        let (submission, record) = run()
+        let (_, record) = run()
         // Hevy's own record of the outing, too far off in distance to join unasked.
         try await database.writer.write { db in
             _ = try resolveActivity(ActivityAwardRequest(record: ActivityRecord(
@@ -119,29 +125,40 @@ struct SQLiteHealthActivityStoreTests {
                 occurredAt: record.occurredAt, activeSeconds: 1800, elapsedSeconds: nil, distanceMetres: 2500, averageWatts: nil),
                 rulesVersion: 6), causeKey: "test:hevy-w1", recordedAt: now, bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
         }
-        func send() async throws -> HealthActivityReceiptPayload? {
+        func send(_ id: String) async throws -> HealthActivityReceiptPayload? {
+            let (submission, record) = run(id: id)
             switch try await store(database).record(submission, record: record, receivedAt: now, for: .owner) {
-            case .recorded(let receipt), .duplicate(let receipt): receipt
-            case .conflict: nil
+            case .recorded(let receipt), .duplicate(let receipt): return receipt
+            case .conflict: return nil
             }
         }
-        for _ in 0..<2 {
-            let asked = try #require(try await send())
+        for id in [uuid, askingAgain] {
+            let asked = try #require(try await send(id))
+            #expect(asked.submissionID == "health-\(id)")
             #expect(asked.linkState == .pending && asked.baseXP.isEmpty)
         }
         _ = try await SQLiteActivityAnswerStore(database: database, bodyMassResolver: { _, _, _ in nil })
-            .answer(recordID: record.recordID, ActivityAnswerRequest(answer: answer), answeredAt: now, for: .owner)
-        let told = try #require(try await send())
-        #expect(told.linkState == linkState && told.duplicate)
+            .answer(recordID: record.recordID, ActivityAnswerRequest(answer: answered.answer), answeredAt: now, for: .owner)
+        let told = try #require(try await send(askingAgain))
+        #expect(told.submissionID == "health-\(askingAgain)")
+        #expect(told.linkState == answered.linkState && told.duplicate)
         #expect(told.baseXP.contains { $0.skill == Skill.endurance.rawValue && $0.xp > 0 })
     }
 
-    @Test func changedBodyIsConflict() async throws {
+    /// An ID names one outing. Another kind of outing, or another time, under
+    /// the same ID is a mistake, and the first stands.
+    @Test(arguments: [(ActivityType.walking, 0.0, 0.0), (.running, 3, 3), (.running, -3, 0), (.running, 0, 3)])
+    func anotherOutingUnderTheSameIDIsAConflict(activity: ActivityType, startsLater: Double, endsLater: Double) async throws {
         let database = try IronroadDatabase.inMemory()
-        let (first, firstRecord) = run()
+        let (first, firstRecord) = run(active: 1_790)
         _ = try await store(database).record(first, record: firstRecord, receivedAt: now, for: .owner)
-        let (changed, changedRecord) = run(distance: 5100)
-        #expect(try await store(database).record(changed, record: changedRecord, receivedAt: now, for: .owner) == .conflict)
+        let changed = HealthActivitySubmission(
+            submissionID: first.submissionID, workoutUUID: uuid, sourceRevision: 1, activity: activity,
+            startedAt: first.startedAt.addingTimeInterval(startsLater), endedAt: first.endedAt.addingTimeInterval(endsLater),
+            activeSeconds: 1_790, distanceMetres: 5_000, averageWatts: nil, method: .performanceDistance,
+            heartRateBaseXP: nil, formulaVersion: 6)
+        #expect(try await store(database).record(changed, record: HealthActivities.validate(changed, now: now),
+                                                 receivedAt: now, for: .owner) == .conflict)
     }
 
     /// Owner question 10 (15 October 2026): no settlement window. A Health
@@ -267,5 +284,277 @@ struct SQLiteHealthActivityStoreTests {
 
         try await send(daysOld: 0)
         #expect(try await notices() > 0)
+    }
+}
+
+/// Apple does not promise that a run has the same ID on the Watch as on the
+/// iPhone, so the server also knows an outing by its times.
+@Suite("One outing pays once, whichever device sends it")
+struct SameOutingTests {
+    private static let watch = uuid, phone = otherUUID
+
+    private func store(_ database: IronroadDatabase, logger: Logger = Logger(label: "test.same-outing")) -> SQLiteHealthActivityStore {
+        SQLiteHealthActivityStore(database: database, dropRoll: { 0 }, pilotDropRoll: { 0.999 }, logger: logger)
+    }
+
+    /// One device's copy of an outing that ended about a minute ago. Health's
+    /// times are never whole seconds.
+    private func copy(_ id: String, _ activity: ActivityType = .running, startsLater: Double = 0, endsLater: Double = 0,
+                      minutes: Double = 30, active: Double? = nil, metres: Double? = 5_000) -> HealthActivitySubmission {
+        let end = now.addingTimeInterval(-60.437)
+        return HealthActivitySubmission(
+            submissionID: "health-\(id)", workoutUUID: id, sourceRevision: 1, activity: activity,
+            startedAt: end.addingTimeInterval(-minutes * 60 - 30 + startsLater), endedAt: end.addingTimeInterval(endsLater),
+            activeSeconds: active ?? minutes * 60, distanceMetres: metres, averageWatts: nil,
+            method: metres == nil ? .durationEstimate : .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+    }
+
+    /// Over the wire, which keeps the dates to the millisecond.
+    private func send(_ copy: HealthActivitySubmission, at date: Date = now, for user: UserID = .owner,
+                      logger: Logger = Logger(label: "test.same-outing"), to database: IronroadDatabase) async throws -> HealthActivityRecordResult {
+        let sent = try APIJSONCoding.decode(HealthActivitySubmission.self, from: APIJSONCoding.encode(copy))
+        return try await store(database, logger: logger)
+            .record(sent, record: HealthActivities.validate(sent, now: now), receivedAt: date, for: user)
+    }
+
+    private func delete(_ id: String, from database: IronroadDatabase) async throws {
+        let log = SQLiteWorkoutHistoryStore(database: database, bodyMassResolver: { _, _, _ in 80 }, now: { now })
+        #expect(try await log.removeWorkout(id: "activity-health-\(id)", for: .owner))
+    }
+
+    /// Everything a new outing could add to.
+    private func stored(_ database: IronroadDatabase) async throws -> [String: [SQLiteTestRowSnapshot]] {
+        var tables = try await HealthSessionTestSupport.snapshot(database)
+        for table in ["activity", "activity_record", "activity_award_skill", "activity_revision", "activity_settlement", "bag_item"] {
+            tables[table] = try await database.writer.read { db in
+                try SQLiteTestRowSnapshot.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid")
+            }
+        }
+        return tables
+    }
+
+    @Test("The second copy is told yes under its own ID, and adds nothing", arguments: [true, false])
+    func theFirstCopyStands(theWatchIsFirst: Bool) async throws {
+        let database = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()
+        let copies = [copy(Self.watch), copy(Self.phone, startsLater: 0.4, endsLater: -1, active: 1_795, metres: 4_900)]
+        let (first, second) = theWatchIsFirst ? (copies[0], copies[1]) : (copies[1], copies[0])
+        guard case .recorded(let paid) = try await send(first, to: database) else { Issue.record("not recorded"); return }
+        let before = try await stored(database)
+
+        // Each device may lose its answer and send again.
+        for sent in [second, first, second] {
+            guard case .duplicate(let receipt) = try await send(sent, at: now.addingTimeInterval(600), to: database)
+            else { Issue.record("a second copy was taken for another outing"); return }
+            #expect(receipt == HealthActivityReceiptPayload(
+                submissionID: sent.submissionID, activityID: paid.activityID, linkState: .founding, method: paid.method,
+                explanation: paid.explanation, baseXP: paid.baseXP, duplicate: true))
+        }
+
+        #expect(try await stored(database) == before)
+        _ = try await send(first, to: alone)
+        let total = try await skillTotals(database), expected = try await skillTotals(alone)
+        #expect(total == expected && total.values.contains { $0 > 0 })
+    }
+
+    @Test("Two seconds apart at either end is the same outing, and any more is another", arguments: [
+        (2.0, 0.0, true), (0, -2, true), (-2, 2, true), (2, -2, true),
+        (2.1, 0, false), (0, -2.1, false), (-2.1, 2, false), (3, 3, false)
+    ])
+    func howFarApartTheTimesMayBe(startsLater: Double, endsLater: Double, isTheSame: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        _ = try await send(copy(Self.watch), to: database)
+        let before = try await skillTotals(database)
+        let answer = try await send(copy(Self.phone, startsLater: startsLater, endsLater: endsLater), to: database)
+        let after = try await skillTotals(database)
+        if isTheSame {
+            guard case .duplicate = answer else { Issue.record("expected the same outing"); return }
+            #expect(after == before)
+        } else {
+            guard case .recorded = answer else { Issue.record("expected another outing"); return }
+            #expect((after[.endurance] ?? 0) > (before[.endurance] ?? 0))
+        }
+    }
+
+    @Test("Another kind of outing at the same times is another outing")
+    func anotherKind() async throws {
+        let database = try IronroadDatabase.inMemory()
+        _ = try await send(copy(Self.watch), to: database)
+        guard case .recorded = try await send(copy(Self.phone, .walking, metres: 3_000), to: database)
+        else { Issue.record("a walk was taken for the run"); return }
+    }
+
+    @Test("Another player's outing at the same times is theirs")
+    func anotherPlayer() async throws {
+        let database = try IronroadDatabase.inMemory(), friend = try UserID("friend")
+        let mine = copy(Self.watch)
+        _ = try await send(mine, to: database)
+        let found = try await database.writer.read { db in
+            try [UserID.owner, friend].map {
+                try sameOuting(activity: .running, start: mine.startedAt, end: mine.endedAt, distanceMetres: nil, for: $0, in: db)
+            }
+        }
+        #expect(found == [mine.submissionID, nil])
+        guard case .recorded(let theirs) = try await send(copy(Self.phone), for: friend, to: database)
+        else { Issue.record("one player was answered with another's outing"); return }
+        #expect(theirs.activityID == "activity-health-\(Self.phone)")
+        #expect(try await SQLiteSkillXPStore(database: database).totals(for: friend).contains { $0.total > 0 })
+    }
+
+    /// A ride typed into Health as 50 km, deleted there and typed again as
+    /// 5 km, has the same times and is a correction.
+    @Test("A distance put right is a new outing, whether or not the wrong one was deleted from the Log", arguments: [false, true])
+    func aCorrectedDistance(theWrongOneIsDeleted: Bool) async throws {
+        let database = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()
+        let right = copy(Self.phone, .cycling, minutes: 120, metres: 5_000)
+        _ = try await send(copy(Self.watch, .cycling, minutes: 120, metres: 50_000), to: database)
+        if theWrongOneIsDeleted { try await delete(Self.watch, from: database) }
+        guard case .recorded = try await send(right, to: database) else { Issue.record("the correction was not taken"); return }
+        guard theWrongOneIsDeleted else { return }
+        _ = try await send(right, to: alone)
+        let paid = try await skillTotals(database)[.endurance] ?? 0, expected = try await skillTotals(alone)[.endurance] ?? 0
+        #expect(paid > 0 && abs(paid - expected) < 1e-6)
+    }
+
+    @Test("Distances up to 5 per cent apart, or missing from either copy, are the same outing", arguments: [
+        (5_000.0 as Double?, 4_800.0 as Double?, true), (4_800, 5_000, true), (5_000, 4_750, true),
+        (nil, 5_000, true), (5_000, nil, true), (nil, nil, true), (0, 5_000, true), (5_000, 0, true),
+        (5_000, 4_700, false), (4_700, 5_000, false)
+    ])
+    func howFarApartTheDistancesMayBe(first: Double?, second: Double?, isTheSame: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        _ = try await send(copy(Self.watch, metres: first), to: database)
+        let answer = try await send(copy(Self.phone, metres: second), to: database)
+        if isTheSame {
+            guard case .duplicate = answer else { Issue.record("expected the same outing"); return }
+        } else {
+            guard case .recorded = answer else { Issue.record("expected another outing"); return }
+        }
+    }
+
+    /// The first figures stand. Nothing the server has already paid is worked
+    /// out again, however far off the second copy is.
+    @Test("The same ID with other figures is the same outing", arguments: [
+        (5_100.0 as Double?, 1_800.0, 0.0), (50_000, 1_800, 0), (nil, 1_800, 0), (5_000, 1_700, 0), (5_000, 1_800, 1)
+    ])
+    func otherFiguresUnderTheSameID(metres: Double?, active: Double, endsLater: Double) async throws {
+        let database = try IronroadDatabase.inMemory()
+        guard case .recorded(let paid) = try await send(copy(Self.watch), to: database) else { Issue.record("not recorded"); return }
+        let before = try await stored(database)
+        guard case .duplicate(let receipt) = try await send(copy(Self.watch, endsLater: endsLater, active: active, metres: metres), to: database)
+        else { Issue.record("expected the same outing"); return }
+        #expect(receipt.baseXP == paid.baseXP && receipt.method == .performanceDistance)
+        #expect(try await stored(database) == before)
+    }
+
+    @Test("An outing deleted from the Log does not come back from another device")
+    func aDeletedOutingStaysDeleted() async throws {
+        let database = try IronroadDatabase.inMemory()
+        _ = try await send(copy(Self.watch), to: database)
+        try await delete(Self.watch, from: database)
+        let before = try await stored(database)
+        guard case .duplicate(let receipt) = try await send(copy(Self.phone), to: database)
+        else { Issue.record("a deleted outing came back"); return }
+        #expect(receipt.submissionID == "health-\(Self.phone)")
+        #expect(try await stored(database) == before)
+        #expect(try await skillTotals(database).values.allSatisfy { $0 == 0 })
+    }
+
+    /// Hevy's own row is matched by other rules (D4), never by this one.
+    @Test("A copy of an outing already joined to its Hevy workout is told so")
+    func anOutingJoinedToHevy() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let first = copy(Self.watch)
+        try await database.writer.write { db in
+            _ = try resolveActivity(ActivityAwardRequest(record: ActivityRecord(
+                recordID: "hevy-w1", source: .hevy, sourceWorkoutID: "w1", activity: .running,
+                windowStart: first.startedAt, windowEnd: first.endedAt, windowIsExact: false, occurredAt: first.endedAt,
+                activeSeconds: 1_800, elapsedSeconds: nil, distanceMetres: 5_000, averageWatts: nil), rulesVersion: 6),
+                causeKey: "test:hevy-w1", recordedAt: now, bodyMassResolver: { _, _, _ in nil }, in: db, for: .owner)
+        }
+        guard case .recorded(let joined) = try await send(first, to: database) else { Issue.record("not recorded"); return }
+        #expect(joined.linkState == .linked && joined.activityID == "activity-hevy-w1")
+        guard case .duplicate(let receipt) = try await send(copy(Self.phone), to: database)
+        else { Issue.record("expected the same outing"); return }
+        #expect(receipt.linkState == .linked && receipt.activityID == "activity-hevy-w1" && receipt.baseXP == joined.baseXP)
+    }
+
+    /// Two rides at the same times, far apart in distance. A copy that says no
+    /// distance could be either.
+    @Test("Where two could match, one still in the Log is chosen, then the first to arrive", arguments: [
+        ([String](), uuid), ([uuid], otherUUID), ([otherUUID], uuid), ([uuid, otherUUID], uuid)
+    ])
+    func whichOfTwoIsMeant(deleted: [String], chosen: String) async throws {
+        let database = try IronroadDatabase.inMemory()
+        // The first to arrive has the later ID, so the order is not the IDs'.
+        #expect(Self.watch > Self.phone)
+        for (minutes, (id, metres)) in [(Self.watch, 50_000.0), (Self.phone, 5_000)].enumerated() {
+            _ = try await send(copy(id, .cycling, minutes: 120, metres: metres), at: now.addingTimeInterval(Double(minutes) * 60), to: database)
+        }
+        for id in deleted { try await delete(id, from: database) }
+        let ride = copy(Self.phone, .cycling, minutes: 120)
+        let found = try await database.writer.read { db in
+            try sameOuting(activity: .cycling, start: ride.startedAt, end: ride.endedAt, distanceMetres: nil, for: .owner, in: db)
+        }
+        #expect(found == "health-\(chosen)")
+    }
+
+    /// The test evening reads this line to learn whether Health gives a synced
+    /// outing the same ID, times and figures.
+    @Test("Every repeat writes one line: which kind it was and how far apart the two are, and nothing about the outing")
+    func whatTheLogSays() async throws {
+        let database = try IronroadDatabase.inMemory(), log = Log()
+        func lines(_ copy: HealthActivitySubmission) async throws -> [String] {
+            let before = log.lines.count
+            _ = try await send(copy, logger: log.logger, to: database)
+            return Array(log.lines.dropFirst(before))
+        }
+        #expect(try await lines(copy(Self.watch)).isEmpty, "a new outing is no repeat")
+        #expect(try await lines(copy(Self.watch, .walking)).isEmpty, "nor is a refused one")
+
+        let same = try await lines(copy(Self.watch))
+        let changed = try await lines(copy(Self.watch, metres: 4_321))
+        let byTimes = try await lines(copy(Self.phone, startsLater: 0.25, endsLater: -1.5, active: 1_777, metres: 4_987.5))
+        let noDistance = try await lines(copy(Self.phone, metres: nil))
+
+        for (line, says) in [
+            (same, ["same_id_same_figures", "startSecondsApart: 0.000", "distanceMetresApart: 0.000"]),
+            (changed, ["same_id_other_figures", "endSecondsApart: 0.000", "distanceMetresApart: 679.000"]),
+            (byTimes, ["matched_by_times", "startSecondsApart: 0.250", "endSecondsApart: 1.500",
+                       "activeSecondsApart: 23.000", "distanceMetresApart: 12.500"]),
+            (noDistance, ["matched_by_times", "distanceMetresApart: one_missing"])
+        ] {
+            #expect(line.count == 1)
+            let text = try #require(line.first)
+            for part in says { #expect(text.contains(part), "\(part) in \(text)") }
+            for hidden in [Self.watch, Self.phone, "health-", "owner", "running", "5000", "4321", "4987", "1800", "1777",
+                           String(Int(now.timeIntervalSince1970) - 61)] {
+                #expect(!text.localizedCaseInsensitiveContains(hidden), "\(hidden) in \(text)")
+            }
+        }
+    }
+
+    /// Keeps every line written, whatever the level.
+    private final class Log: @unchecked Sendable {
+        private let lock = NSLock()
+        private var written: [String] = []
+
+        var lines: [String] { lock.withLock { written } }
+        var logger: Logger { Logger(label: "test.same-outing") { _ in Handler(log: self) } }
+
+        private struct Handler: LogHandler {
+            let log: Log
+            var metadata: Logger.Metadata = [:]
+            var logLevel: Logger.Level = .trace
+
+            subscript(metadataKey key: String) -> Logger.Metadata.Value? {
+                get { metadata[key] }
+                set { metadata[key] = newValue }
+            }
+
+            func log(event: LogEvent) {
+                let fields = (event.metadata ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }
+                log.lock.withLock { log.written.append(([event.message.description] + fields).joined(separator: " ")) }
+            }
+        }
     }
 }
