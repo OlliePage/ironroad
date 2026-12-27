@@ -180,8 +180,10 @@ run strip, a map, a view without animation, and larger heart rate and splits.
   distance ("Your best 5 km", "Your best 5,000 m"), taken from the workout and never typed in. A long name
   slides to stay on the screen.
 - **Heart zones (Ollie):** five bars, each growing with the time spent in that zone, the current one lit.
-- **Off screen:** a marker holds the edge with an arrow, the name and the metres, above everyone's heads so no name covers a runner. The pacer also stays on
+- **Off screen:** a marker holds the edge with an arrow, the name and the same signed, coloured gap (**Ollie**: you should see who is gaining), above everyone's heads so no name covers a runner. The pacer also stays on
   the strip and the map.
+- **On the Watch:** the same badge, counting live for running, rowing and cycling. When the ghost is out of
+  sight the badge stays and a small arrow shows which way it went.
 - **Map:** the road belongs to the drawing (**Ollie**): the route is laid first and the mountains, water,
   bridges and trees are arranged round it, and the part you have run soaks in as red ink. Levels are
   peaks with a flag and a name lettered on the map. To prove when building: arranging scenery round
