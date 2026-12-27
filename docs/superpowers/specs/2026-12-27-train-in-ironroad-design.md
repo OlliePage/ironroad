@@ -116,7 +116,7 @@ smaller size, and is never cut off.
 | Moment | Response | Length |
 |---|---|---|
 | Set logged | The row flashes and "+1,747" rises straight up to the total above it on a small bronze plate (**Ollie**). The total waits for it, then counts up. The same on the iPad | About 1 s |
-| Record beaten | A rosette in the row and one line at the top | About 2.6 s |
+| Record beaten | A rosette in the row and one line at the top | About 3 s |
 | Level reached | The marker on the road is ringed once the XP arrives, and stays ringed. Nothing else | Still |
 | Workout saved | XP pours out, bars fill, levels land one at a time | About 8 s |
 
@@ -124,7 +124,7 @@ smaller size, and is never cut off.
 104 kg". **Ollie** asked that it say which record it is, and then that it be far simpler than a card
 with a picture, name, figure and gain. The lift's name is already on the screen beneath; anywhere
 else, such as the Lock Screen, the name replaces the rosette. A gold light leaves the rosette,
-draws the pill's edge once, meets its own tail in a spark, and fades (**Ollie**). About 2.5 s. The gain, and the fact that a one-rep
+draws the pill's edge once, meets its own tail in a spark, and fades (**Ollie**). The pill then slides back up the way it came. About 3 s, the same on the iPad. The gain, and the fact that a one-rep
 max is an estimate, belong in the lift's record. One pop-up per set: the most meaningful record
 wins, in the order estimated one-rep max, heaviest weight, most reps at a weight, set volume. The
 rest are listed at the finish. Easter eggs, such as a lift passing your body weight, use the same
