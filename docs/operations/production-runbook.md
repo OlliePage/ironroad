@@ -2004,10 +2004,6 @@ still read, keep the outings they have not sent and can change nothing. No key i
 the same ones work again once it is back on. To end them as well, run
 `account-sign-out --all`, which also signs out every player who is signed in.
 
-**Not in use yet (27 December 2026):** `WATCH_KEYS_ENABLED` is `"false"` on the live server, and no released app asks for a
-key. The iPhone's and Watch's half is on `claude/sh-watch-first`. Until it is released, what the other documents say of
-the Watch acting by itself describes that branch. Its release turns the setting on and removes this note.
-
 General rules:
 
 1. Use a no-workout maintenance window and take a snapshot.

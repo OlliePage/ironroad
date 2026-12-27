@@ -2,9 +2,6 @@
 
 **Last changed:** 27 December 2026 · **Draft, not published yet**
 
-> **Not true of the released app yet (27 December 2026):** the lines below about your Watch looking for outings, and
-> keeping the ones it could not send, describe an app that is still being built. Remove this note when it goes out.
-
 Ironroad is a game that turns your training into experience points (XP). I run it as a hobby, for myself and
 friends I invite. I decide how your information is used and I am responsible for it. The law calls that the
 "controller".

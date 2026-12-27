@@ -3,10 +3,6 @@
 **Read:** 22 December 2026, at commit `0450dcdc` · **Roadmap node:** `pl-privacy-policy` ·
 **Replaces:** [the September audit](2026-09-02-privacy-manifest-audit.md)
 
-> **Not true of the released app yet (27 December 2026):** what is marked "26 December 2026" below, about the Watch reading
-> Apple Health, holding a key of its own and sending its choices straight to the server, describes `claude/sh-watch-first`.
-> The Watch app that players have does none of it. Remove this note when that branch is released.
-
 What Ironroad reads, keeps, sends and logs about a person, found by reading the source. The
 [privacy policy](2026-12-22-privacy-policy.md) tells players the same in plain words. After the audit
 come the [privacy manifests](#privacy-manifests), the

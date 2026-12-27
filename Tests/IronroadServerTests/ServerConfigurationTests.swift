@@ -907,7 +907,7 @@ struct ServerConfigurationTests {
 
     /// The one way back for every Watch at once, so a slip in it must not pass
     /// for either answer.
-    @Test("Watch keys are on unless the setting says otherwise, and the live server has them off for now")
+    @Test("Watch keys are on unless the setting says otherwise, and the live server has them on")
     func watchKeys() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).watchKeysEnabled)
         for (value, expected) in [("true", true), ("TRUE", true), ("1", true), ("false", false), ("False", false), ("0", false)] {
@@ -917,7 +917,7 @@ struct ServerConfigurationTests {
         for value in ["", "off", "no", "false "] {
             #expect(refused(environment(extra: ["WATCH_KEYS_ENABLED": value]), "\(value)") == "WATCH_KEYS_ENABLED")
         }
-        #expect(try productionEnvironment()["WATCH_KEYS_ENABLED"] == "false")
+        #expect(try productionEnvironment()["WATCH_KEYS_ENABLED"] == "true")
     }
 
     @Test("Push startup obeys the disabled and enabled credential truth table")
