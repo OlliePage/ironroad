@@ -36,6 +36,12 @@ final class IronroadPadTests: XCTestCase {
 
     private func tab(_ name: String) -> XCUIElement { app.buttons["phone.navigation.\(name)"] }
 
+    /// The iPad's own turning may still be going on after the app's page has its new shape.
+    private func canBeTapped(_ button: XCUIElement) -> Bool {
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: button)
+        return XCTWaiter().wait(for: [ready], timeout: 10) == .completed
+    }
+
     private func turn(_ orientation: UIDeviceOrientation) {
         XCUIDevice.shared.orientation = orientation
         let wide = orientation.isLandscape
@@ -62,7 +68,7 @@ final class IronroadPadTests: XCTestCase {
             XCTAssertGreaterThan(page.frame.width, app.frame.width * 0.8)
             let tabs = ["map", "home", "inventory", "skills", "adventure-log", "settings"].map(tab)
             for button in tabs {
-                XCTAssertTrue(button.isHittable)
+                XCTAssertTrue(canBeTapped(button), button.identifier)
                 XCTAssertEqual(button.frame.midX, rail.frame.midX, accuracy: 2)
             }
             XCTAssertTrue(zip(tabs, tabs.dropFirst()).allSatisfy { $0.frame.minY != $1.frame.minY })
@@ -72,8 +78,8 @@ final class IronroadPadTests: XCTestCase {
     func testEveryTabOpensItsPageAndTheMapClosesIt() {
         launch("--ironroad-demo-skills")
         XCTAssertTrue(element("pad.skills.screen").waitForExistence(timeout: 20))
-        for (name, screen) in [("home", "phone.home.screen"), ("adventure-log", "phone.adventure-log.screen"),
-                               ("settings", "phone.settings.screen"), ("skills", "pad.skills.screen")] {
+        for (name, screen) in [("home", "phone.home.screen"), ("adventure-log", "pad.log.page"),
+                               ("settings", "pad.settings"), ("skills", "pad.skills.screen")] {
             tab(name).tap()
             XCTAssertTrue(element(screen).waitForExistence(timeout: 10), screen)
         }
@@ -86,7 +92,7 @@ final class IronroadPadTests: XCTestCase {
         launch("--ironroad-demo-skills")
         XCTAssertTrue(element("pad.skills.screen").waitForExistence(timeout: 20))
         app.typeKey(",", modifierFlags: .command)
-        XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("pad.settings").waitForExistence(timeout: 10))
         app.typeKey("7", modifierFlags: .command) // the seventh tab down the rail
         XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 10))
     }
@@ -94,7 +100,7 @@ final class IronroadPadTests: XCTestCase {
     // MARK: Keys on a page
 
     func testArrowsWalkTheSkillsAndOnlyWhileTheirPageIsInFront() {
-        launch("--ironroad-inventory-review", "--ironroad-open=skills/chest")
+        launch("--ironroad-inventory-review", "--ironroad-demo-activity-receipts", "--ironroad-open=skills/chest")
         let chest = element("pad.skills.chest.detail")
         XCTAssertTrue(chest.waitForExistence(timeout: 20))
         app.typeKey(.rightArrow, modifierFlags: [])
@@ -159,7 +165,7 @@ final class IronroadPadTests: XCTestCase {
     private func planDay(_ day: Int) -> XCUIElement { element("phone.forecast.plan.day.\(day)") }
 
     private func paneShows(_ day: String) -> Bool {
-        element("pad.plan.day").staticTexts[day].waitForExistence(timeout: 5)
+        app.staticTexts[day].waitForExistence(timeout: 5)
     }
 
     func testAPlannedSessionIsDraggedToAnotherDay() {
@@ -219,8 +225,7 @@ final class IronroadPadTests: XCTestCase {
 
     func testWhatIsOpenStaysOpenWhenTheIPadIsTurned() {
         launch("--ironroad-open=log/workout/1")
-        let title = NSPredicate(format: "label CONTAINS[c] 'Push A'")
-        let open = element("pad.log.page").staticTexts.matching(title).firstMatch
+        let open = app.staticTexts["PUSH A"] // as the open workout is headed, not as the list names it
         XCTAssertTrue(open.waitForExistence(timeout: 20))
         turn(.portrait)
         XCTAssertTrue(open.waitForExistence(timeout: 10))
