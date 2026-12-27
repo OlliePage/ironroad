@@ -105,7 +105,12 @@ struct PadPlanRoutines: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
                         XPForecastLibraryNotice(library: library)
-                        if columns == 1 {
+                        if groups.isEmpty, !plan.search.isEmpty {
+                            Text("No routine or past session has \u{201C}\(plan.search)\u{201D} in its name")
+                                .font(IronroadStyle.font(.body, size: PadPanes.Size.small)).foregroundStyle(IronroadStyle.muted)
+                                .padding(.vertical, 6)
+                                .accessibilityIdentifier("pad.plan.routines.none")
+                        } else if columns == 1 {
                             column(groups)
                         } else {
                             // By everything that is in them: opening one, or a search, moves no other.
