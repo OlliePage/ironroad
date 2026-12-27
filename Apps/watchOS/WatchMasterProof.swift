@@ -51,6 +51,12 @@ enum WatchMasterProof {
               let value = Int64(args[index + 1]) else { return 2_547 }
         return value
     }
+    /// `--watch-proof-fading`: eight weeks in, then two weeks off.
+    private static func fadingSample(_ skill: Skill) -> (lost: Int, dropsAt: Date?) {
+        guard ProcessInfo.processInfo.arguments.contains("--watch-proof-fading"), skill != .flexibility else { return (0, nil) }
+        let place = Skill.allCases.firstIndex(of: skill) ?? 0
+        return ([0, 1, 5][place % 3], Date().addingTimeInterval(Double([1, 9, 12, 5][place % 4]) * 86_400))
+    }
     static var skillsPayload: SkillsPayload {
         let levels = [30,29,1,14,12,1,lampRitualReview ? 27 : 24,20,1,1,14,1,1,1,1]
         return .init(skills: zip(Skill.allCases, levels).map { skill, starting in
@@ -62,7 +68,8 @@ enum WatchMasterProof {
             return .init(skill: skill.rawValue, displayName: skill.displayName, level: level,
                 earnedXP: Double(xp), grantedXP: 0, totalXP: Double(xp),
                 xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: xp), progress: Double(xp - floor) / Double(ceiling - floor),
-                decayed: 0, peakLevel: level)
+                decayed: 0, peakLevel: level + fadingSample(skill).lost,
+                decayStartsAt: fadingSample(skill).dropsAt == nil ? nil : .distantPast, dropsAt: fadingSample(skill).dropsAt)
         // 2,547 Kinetics, as in the QA rig's sample history, so the island and
         // the bag show a grouped figure and its pixel comma (app audit PC1).
         // `--watch-proof-kinetics <n>` overrides it, e.g. a five-digit balance
