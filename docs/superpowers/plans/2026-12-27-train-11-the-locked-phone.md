@@ -281,7 +281,8 @@ again before letting go. A press on the panel with the app away calls `set` itse
   one line.
   Every success other people report was on a simulator ([what was
   found](../../research/2026-12-27-david-lloyd-bristol-machines.md)), so a pass
-  here ships switched off, with the ordinary alert speaking, and slice 17 tries it on Ollie's own locked iPhone before it is switched on.
+  here ships switched off, with the ordinary alert speaking and the owner's row "Try the timed rest card" (slice 17, Task 1) in the same release.
+  It is switched on for everybody after it passes on Ollie's own locked iPhone, by slice 17's rule in Task 4.
 
 ### Task 7: The panel itself, and a build Apple accepts
 **Files:** `TrainPanelView.swift`, `TrainLiveActivity.swift`, `IronroadSkillsWidget.swift`, `project.yml`, the release scripts and their
