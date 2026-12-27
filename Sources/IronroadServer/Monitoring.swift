@@ -73,10 +73,14 @@ public struct MonitoringThresholds: Sendable, Equatable {
     public var overdueGraceSeconds: TimeInterval
 
     public var energySnapshotStaleWarnHours: Double
+    /// Critical sends an email, and a week away from the iPhone must not. The
+    /// cost: uploads that have silently broken are not emailed about for two weeks.
     public var energySnapshotStaleCriticalHours: Double
     /// Snapshot freshness matters only when a workout was scored in this window.
     public var energyRecentScoreWindowHours: Double
     public var energyProvisionalScoresWarnCount: Int
+    /// Critical only when the readings have stopped too: none at all, or none
+    /// within `energySnapshotStaleCriticalHours`.
     public var energyProvisionalScoresCriticalCount: Int
     public var energyProvisionalScoreWindowDays: Int
 
@@ -118,7 +122,7 @@ public struct MonitoringThresholds: Sendable, Equatable {
         overdueEnergyCriticalCount: Int = 10,
         overdueGraceSeconds: TimeInterval = 3_600,
         energySnapshotStaleWarnHours: Double = 72,
-        energySnapshotStaleCriticalHours: Double = 168,
+        energySnapshotStaleCriticalHours: Double = 336,
         energyRecentScoreWindowHours: Double = 72,
         energyProvisionalScoresWarnCount: Int = 1,
         energyProvisionalScoresCriticalCount: Int = 5,
@@ -396,8 +400,9 @@ public struct MonitoringSignalPayload: Codable, Sendable, Equatable {
     /// of those two when its own closure threw (that closure's error,
     /// marking only that signal critical rather than the whole report —
     /// fixer pass L8); or snapshot freshness with no recent score or a
-    /// missing reading; on `unscoredWorkouts` when it leaves workouts out; or
-    /// on a `webhookSilence` that Hevy itself explains. Nil otherwise.
+    /// missing reading; on `energyProvisionalScores` held at `warn` because
+    /// readings still come in; on `unscoredWorkouts` when it leaves workouts
+    /// out; or on a `webhookSilence` that Hevy itself explains. Nil otherwise.
     public let note: String?
 
     public init(
@@ -470,12 +475,7 @@ public enum MonitoringEvaluator {
                 critical: thresholds.overdueEnergyCriticalCount
             ),
             energySnapshotStaleSignal(measurements: measurements, thresholds: thresholds, now: now),
-            countSignal(
-                id: .energyProvisionalScores,
-                count: measurements.energyProvisionalScores,
-                warn: thresholds.energyProvisionalScoresWarnCount,
-                critical: thresholds.energyProvisionalScoresCriticalCount
-            ),
+            energyProvisionalScoresSignal(measurements: measurements, thresholds: thresholds, now: now),
             reconciliationStale,
             countSignal(
                 id: .unscoredWorkouts,
@@ -615,6 +615,28 @@ public enum MonitoringEvaluator {
         }
         return fixedSignal(id: .energySnapshotStale, value: max(0, now.timeIntervalSince(asOf)) / 3_600,
             unit: .hours, warn: warn, critical: critical)
+    }
+
+    /// Workouts with the iPhone at home are scored provisionally by design, and
+    /// nothing in the count says that was why. So it stops at `warn` while
+    /// readings still come in, however rarely.
+    private static func energyProvisionalScoresSignal(
+        measurements: MonitoringMeasurements, thresholds: MonitoringThresholds, now: Date
+    ) -> MonitoringSignalPayload {
+        let scores = countSignal(
+            id: .energyProvisionalScores,
+            count: measurements.energyProvisionalScores,
+            warn: thresholds.energyProvisionalScoresWarnCount,
+            critical: thresholds.energyProvisionalScoresCriticalCount
+        )
+        guard scores.status == .critical, let asOf = measurements.energySnapshotAsOf,
+              now.timeIntervalSince(asOf) / 3_600 < thresholds.energySnapshotStaleCriticalHours
+        else { return scores }
+        return MonitoringSignalPayload(
+            id: scores.id, status: .warn, value: scores.value, unit: scores.unit,
+            warnAt: scores.warnAt, criticalAt: scores.criticalAt,
+            note: "Energy readings have not stopped."
+        )
     }
 
     private static func countSignal(

@@ -43,7 +43,7 @@ struct MonitoringEvaluatorTests {
     @Test("Energy snapshot ages and originally provisional counts determine the worst report status")
     func energyThresholdsAndWorstSignal() throws {
         for (hours, expected): (Double, MonitoringSignalStatus) in [
-            (71.999, .ok), (72, .warn), (167.999, .warn), (168, .critical)
+            (71.999, .ok), (72, .warn), (73, .warn), (13 * 24, .warn), (335.999, .warn), (336, .critical)
         ] {
             var measurements = Self.allOK
             measurements.energyRecentScoredWorkouts = 1
@@ -52,7 +52,7 @@ struct MonitoringEvaluatorTests {
             let snapshot = try signal(report, .energySnapshotStale)
             #expect(snapshot.status == expected)
             #expect(snapshot.warnAt == 72)
-            #expect(snapshot.criticalAt == 168)
+            #expect(snapshot.criticalAt == 336)
             #expect(snapshot.unit == .hours)
             #expect(report.status == expected)
         }
@@ -62,6 +62,37 @@ struct MonitoringEvaluatorTests {
             let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
             #expect(try signal(report, .energyProvisionalScores).status == expected)
             #expect(report.status == expected)
+        }
+    }
+
+    /// A critical report sends an email, and a week away from the iPhone is not
+    /// a fault. Two weeks without a reading may be.
+    @Test("Provisional scores are critical only when the iPhone's readings have stopped")
+    func provisionalScoresNeedTheReadingsToHaveStopped() throws {
+        for (hours, expected): (Double?, MonitoringSignalStatus) in [
+            (1, .warn), (5 * 24, .warn), (335.999, .warn), (336, .critical), (nil, .critical)
+        ] {
+            var measurements = Self.allOK
+            measurements.energyProvisionalScores = 5
+            measurements.energySnapshotAsOf = hours.map { Self.now.addingTimeInterval(-$0 * 3_600) }
+            let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+            let provisional = try signal(report, .energyProvisionalScores)
+            #expect(provisional.status == expected)
+            #expect(report.status == expected)
+            #expect(provisional.value == 5 && provisional.warnAt == 1 && provisional.criticalAt == 5)
+            #expect((provisional.note != nil) == (expected == .warn), "A held-back alarm says why.")
+        }
+    }
+
+    @Test("A few provisional scores never need a note")
+    func aFewProvisionalScoresWarnAsBefore() throws {
+        for (count, expected): (Int, MonitoringSignalStatus) in [(0, .ok), (1, .warn), (4, .warn)] {
+            var measurements = Self.allOK
+            measurements.energyProvisionalScores = count
+            measurements.energySnapshotAsOf = Self.now
+            let report = MonitoringEvaluator.evaluate(measurements: measurements, thresholds: .default, now: Self.now)
+            let provisional = try signal(report, .energyProvisionalScores)
+            #expect(provisional.status == expected && provisional.note == nil)
         }
     }
 

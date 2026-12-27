@@ -393,7 +393,9 @@ for exact source/image, evidence, rollback and retained resources.
 scores within 72 hours; snapshot `asOf` age warns at 72 hours, critical at
 seven days, missing reading critical) and `energyProvisionalScores` (original
 cached-era provisional scores in seven days, warn one/critical five, retained
-after correction). No recent scores leaves snapshot freshness `ok`/null.
+after correction). *(Since 27 December 2026 a reading turns critical at 14 days,
+and five provisional scores only when no reading has come for 14 days.)*
+No recent scores leaves snapshot freshness `ok`/null.
 The sweep pass alert is `Could not run Energy checks`, with fixed error
 classes only; row failures also alert. The production runbook covers these
 signals, shadow-line interpretation and the three rollback levers. Task 13

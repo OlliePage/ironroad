@@ -1856,19 +1856,26 @@ shared keys are turned off.
   `Cannot open the database`, and restart loops.
 - `energySnapshotStale`: when this account scored a workout within 72 hours,
   warns at a snapshot evidence age of 72 hours and becomes critical at
-  seven days. A missing snapshot is immediately critical with a missing
-  reading note; no recent scored workouts reports `ok`/null. Age comes from
-  the newest `asOf`, never its upload/`receivedAt` time. Check the phone's
-  write-key configuration, refresh/upload path, clock and fixed snapshot
-  rejection reasons. Uploading an old reading cannot clear the warning.
+  14 days, so a week away from the iPhone sends no email. An iPhone whose
+  uploads have broken shows only as `warn` until then. A missing snapshot is
+  immediately critical with a missing reading note; no recent scored workouts
+  reports `ok`/null. Age comes from the newest `asOf`, never its
+  upload/`receivedAt` time. Check the phone's write-key configuration,
+  refresh/upload path, clock and fixed snapshot rejection reasons. Uploading
+  an old reading cannot clear the warning.
 - `energyProvisionalScores`: counts this account's **originally provisional
-  cached-era** scores within seven days of initial scoring, warning at one
-  and critical at five. Later successful checks do not erase that count;
+  cached-era** scores within seven days of initial scoring, warning at one.
+  Five are critical only when the account has no reading at all, or none from
+  the last 14 days; otherwise it stops at `warn` with the note `Energy
+  readings have not stopped.` Later successful checks do not erase that count;
   historical neutral/timeout outcomes do not count. Inspect `Workout scored
-  provisionally`'s fixed `no snapshot`/`no start time` reason, then restore
-  the reading or investigate the missing start time. Both signal windows
-  include their exact boundary. The report takes the worst signal and
-  responds `503` for critical, `200` for warn/ok.
+  provisionally`'s fixed reason: `no snapshot`, `no start time` or `reading
+  too old`. Restore the reading or investigate the missing start time.
+  `reading too old` is normal when the iPhone was left at home or unopened for
+  three days: the workout is paid ×1.00, and the iPhone can still correct it
+  within seven days. Both signal windows include their exact boundary. The
+  report takes the worst signal and responds `503` for critical, `200` for
+  warn/ok.
 - `webhookSilence`: days since a workout last came in and was processed,
   warning at five. At ten it is critical, unless Hevy itself shows the weeks
   were only quiet: reconciliation has completed a pass, `reconciliationStale`
@@ -1921,6 +1928,12 @@ would-be `tier` (or `none`) and `snapshot_age_seconds`. Divide that age by
 failed; the neutral score still commits. In evidence mode, `Workout scored
 from cached Energy` reports actual tier, `snapshot_age_minutes`, rolled
 `ticks` and `debits`; `Workout scored provisionally` reports a fixed reason.
+For `reading too old` it adds two ages at the workout's start:
+`reading_seconds_before_start`, the reading the estimate would have used, and
+`newest_reading_seconds_before_start`, the iPhone's newest by then. They differ
+only when newer readings were passed over for holding a re-priced workout's old
+cost. If the newest is under 259,200 (72 hours), the iPhone is sending readings
+and has not yet applied the new costs.
 `Energy snapshot stored` reports disposition, evidence `age_seconds` and
 `cursor_gap`; `Energy snapshot rejected` reports a fixed reason.
 `Energy check applied` reports source, tier change, floored skills and floor
