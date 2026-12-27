@@ -808,7 +808,8 @@ struct CachedEnergyEstimate: Equatable {
 /// Read-only, including on the production neutral path. The strict snapshot
 /// boundary excludes a passive tick exactly at the workout's start. Debits are
 /// priced as the server prices them now, and a reading that still holds a
-/// re-priced debit's old cost is passed over (`cachedEnergySnapshotRow`).
+/// re-priced debit's old cost is passed over, as is one taken too long before
+/// the workout (`cachedEnergySnapshotRow`).
 func shadowEstimate(workoutID: String, startedAt: Date?, at: Date,
                     for user: UserID, in db: Database) throws -> CachedEnergyEstimate {
     let highWater = try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(sequence), 0) FROM recovery_energy_workout_debit WHERE user_id = ?",

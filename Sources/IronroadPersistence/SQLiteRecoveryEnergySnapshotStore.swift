@@ -70,7 +70,9 @@ public struct SQLiteRecoveryEnergySnapshotStore: RecoveryEnergySnapshotStore {
     }
 
     /// Keep snapshots referenced by cached outcomes or immutable check evidence.
-    /// Fourteen days is a cache pruning threshold, never an evidence expiry.
+    /// Fourteen days is a cache pruning threshold, not when a reading stops
+    /// counting: that is `longestUsableEnergyReading` before the workout began,
+    /// or never for a phone with Sleep recovery off.
     static func prune(for user: UserID, receivedAt: Date, in db: Database) throws {
         try db.execute(sql: """
             DELETE FROM recovery_energy_snapshot

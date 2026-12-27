@@ -1071,9 +1071,19 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                         "snapshot_age_minutes": .string(estimate.snapshotAge.map { String($0 / 60) } ?? "none"),
                         "ticks": .string(String(estimate.ticks)), "debits": .string(String(estimate.debits))])
                 } else {
-                    visitorLogger.warning("Workout scored provisionally", metadata: [
-                        "user_id": .string(user.rawValue), "workout_id": .string(workoutID),
-                        "reason": .string(recoveryEnergyDebit.startedAt == nil ? "no start time" : "no snapshot")])
+                    var metadata: Logger.Metadata = ["user_id": .string(user.rawValue), "workout_id": .string(workoutID)]
+                    if let startedAt = recoveryEnergyDebit.startedAt {
+                        if let old = try tooOldEnergyReading(before: startedAt, for: user, in: db) {
+                            metadata["reason"] = "reading too old"
+                            metadata["reading_seconds_before_start"] = .string(String(old.age))
+                            metadata["newest_reading_seconds_before_start"] = .string(String(old.newestAge))
+                        } else {
+                            metadata["reason"] = "no snapshot"
+                        }
+                    } else {
+                        metadata["reason"] = "no start time"
+                    }
+                    visitorLogger.warning("Workout scored provisionally", metadata: metadata)
                 }
             }
             try writeWorkoutCalculationReceipt(workout: workout, scoringInput: scoringInput,
