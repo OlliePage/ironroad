@@ -115,7 +115,8 @@ final class WatchOutingStore: ObservableObject {
     }
 
     /// Call this when "Same activity?" is answered on this Watch: an outing
-    /// that waited for it may now settle the visitor.
+    /// that waited for it may now settle the visitor, without waiting for the
+    /// server to be asked again.
     func questionAnswered(recordID: String) async {
         guard var visitor = account?.visitor, visitor.release(recordID: recordID) else { return }
         save(visitor)
@@ -281,33 +282,42 @@ final class WatchOutingStore: ObservableObject {
         }
     }
 
-    /// Oldest first, unchanged. False when nothing more should be sent now.
+    /// Oldest first, unchanged. Then, the same way, the ones that wait under
+    /// "Same activity?": the server has them and pays nothing for a repeat, but
+    /// its answer says whether they still wait. False when nothing more should
+    /// be sent now.
     private func sendOutings(
         _ scope: String, onNew: (WatchKeptOuting, HealthActivityReceiptPayload) -> Void
     ) async -> Bool {
         // The server refuses for good an outing that ends in its future, so one
         // that a put-back clock has left there waits for the clock.
         let waiting = (account?.kept ?? []).filter { $0.end <= now() }.sorted { $0.end < $1.end }
+        let questions = account?.visitor.questions(at: now()) ?? []
         var failures = 0
-        for (index, outing) in waiting.prefix(Self.sendsInOneRound).enumerated() {
+        for (index, outing) in (waiting.prefix(Self.sendsInOneRound) + questions).enumerated() {
             let result = await sender.send(outing.body)
             guard isAllowed(scope) else {
                 // Another account or a switch: what came back is not ours to act on.
                 _ = settle()
                 return false
             }
-            let rest = Array(waiting[index...])
+            // Only a kept outing has a row to give a reason. A question has none.
+            let rest = Array(waiting.dropFirst(min(index, Self.sendsInOneRound)))
             switch result {
             case .taken(let receipt) where receipt.submissionID == outing.submissionID:
-                note(outing, receipt)
+                changeVisitor { $0.note(outing, receipt, now: now()) }
                 remove(outing)
                 if receipt.linkState != .pending, !receipt.duplicate { onNew(outing, receipt) }
             case .alreadyHeld:
+                changeVisitor { $0.drop(outing.id) }
                 remove(outing)
             case .rejected:
                 Self.log.error("The server refused an outing for good.")
+                changeVisitor { $0.drop(outing.id) }
                 remove(outing)
             case .taken, .wait(.serverBusy):
+                // It counted towards the day all the same, so a question waits its hour.
+                changeVisitor { $0.asked(outing.id, at: now()) }
                 failures += 1
                 guard failures < Self.failuresInOneRound else {
                     wait(for: .serverBusy, in: rest)
@@ -359,8 +369,8 @@ final class WatchOutingStore: ObservableObject {
 
     /// Written before the outing is removed, so that stopping between the two
     /// loses neither. A failure here is never the outing's.
-    private func note(_ outing: WatchKeptOuting, _ receipt: HealthActivityReceiptPayload) {
-        guard var visitor = account?.visitor, visitor.note(outing, receipt) else { return }
+    private func changeVisitor(_ change: (inout WatchVisitorNotes) -> Bool) {
+        guard var visitor = account?.visitor, change(&visitor) else { return }
         save(visitor)
     }
 

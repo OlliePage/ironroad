@@ -13,6 +13,10 @@ struct WatchVisitorNotes: Codable, Equatable, Sendable {
         let awardID: String
         /// The server has asked "Same activity?" and has paid nothing yet.
         var isPending: Bool
+        /// While that lasts, the bytes the outing was sent as, and when the
+        /// server last had them. Facts saved by an earlier build have neither.
+        var body: Data?
+        var askedAt: Date?
     }
     struct Proof: Codable, Equatable, Sendable {
         let eventID: Int64
@@ -22,17 +26,47 @@ struct WatchVisitorNotes: Codable, Equatable, Sendable {
     var facts: [Facts] = []
     var proofs: [Proof] = []
 
-    /// Keeps what may answer the visitor from an outing the server has. False
-    /// when it can never be his, because it paid no endurance.
-    mutating func note(_ outing: WatchKeptOuting, _ receipt: HealthActivityReceiptPayload) -> Bool {
+    /// Keeps what may answer the visitor from an outing the server has, and
+    /// drops it when it can never be his, because it paid no endurance. False
+    /// when there is nothing to save.
+    mutating func note(_ outing: WatchKeptOuting, _ receipt: HealthActivityReceiptPayload, now: Date) -> Bool {
         let isPending = receipt.linkState == .pending
-        guard isPending || RandomEventHealthProof.isAccepted(receipt, submissionID: outing.submissionID) else { return false }
-        facts.removeAll { $0.id == outing.id }
+        // Still waiting. What is kept stays, and so does an answer given on
+        // this Watch while the outing was on its way.
+        if isPending, asked(outing.id, at: now) { return true }
+        let isDropped = drop(outing.id)
+        guard isPending || RandomEventHealthProof.isAccepted(receipt, submissionID: outing.submissionID) else { return isDropped }
         facts.append(.init(
             id: outing.id, activity: outing.activity, start: outing.start, end: outing.end,
             distanceMetres: outing.distanceMetres, awardID: DerivedAwardConstants.awardIDPrefix + outing.id,
-            isPending: isPending))
+            isPending: isPending, body: isPending ? outing.body : nil, askedAt: isPending ? now : nil))
         return true
+    }
+
+    /// The outings to ask the server about again, as they were first sent.
+    /// "Same activity?" can be answered on the iPhone, or be filed under the
+    /// iPhone's record, and nothing tells this Watch.
+    func questions(at now: Date) -> [WatchKeptOuting] {
+        facts.compactMap { facts in
+            guard facts.isDue(at: now), let body = facts.body else { return nil }
+            return .init(id: facts.id, activity: facts.activity, start: facts.start, end: facts.end,
+                         distanceMetres: facts.distanceMetres, body: body)
+        }
+    }
+
+    /// The server has had the outing again and settled nothing. False when
+    /// nothing is kept for it.
+    mutating func asked(_ id: String, at now: Date) -> Bool {
+        guard let index = facts.firstIndex(where: { $0.id == id }) else { return false }
+        facts[index].askedAt = now
+        return true
+    }
+
+    /// False when nothing was kept for it.
+    mutating func drop(_ id: String) -> Bool {
+        let count = facts.count
+        facts.removeAll { $0.id == id }
+        return facts.count < count
     }
 
     /// "Same activity?" was answered. The server checks a claim again, so either
@@ -72,4 +106,11 @@ struct WatchVisitorNotes: Codable, Equatable, Sendable {
 private extension WatchVisitorNotes.Facts {
     /// Not while the clock says it has not ended: that is a clock put back.
     func isReady(at now: Date) -> Bool { !isPending && end <= now }
+
+    /// Once an hour, because each time counts towards the few outings a Watch
+    /// may send in a day. A clock put back must not make the hour longer.
+    func isDue(at now: Date) -> Bool {
+        guard isPending, let askedAt else { return isPending }
+        return !(0..<3_600).contains(now.timeIntervalSince(askedAt))
+    }
 }

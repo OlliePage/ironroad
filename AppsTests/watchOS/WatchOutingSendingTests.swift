@@ -217,7 +217,7 @@ struct WatchOutingSendingTests {
         let kept = try #require(try bench.saved().kept.first)
         let submission = try APIJSONCoding.decode(HealthActivitySubmission.self, from: kept.body)
         var notes = WatchVisitorNotes()
-        let isHis = notes.note(kept, StandInServer.receipt(submission))
+        let isHis = notes.note(kept, StandInServer.receipt(submission), now: bench.now)
         #expect(isHis)
         try WatchOutingFiles(root: bench.folder).save(notes, scope: "first")
         bench.restart()
@@ -305,6 +305,143 @@ struct WatchOutingSendingTests {
         #expect(bench.server.proofs.isEmpty)
         await store.questionAnswered(recordID: "health-" + run.id)
         #expect(bench.server.proofs.map(\.eventID) == [7])
+    }
+
+    /// The visitor is on the road, and `run` has been sent and waits under
+    /// "Same activity?".
+    private func askSameActivity(_ run: RecordedCardioWorkout) async throws {
+        await bench.startLooking()
+        bench.server.visit = .init(enabled: true, active: OutingBench.roadwarden(), completed: [])
+        bench.server.answers = [StandInServer.answer(.pending)]
+        try await bench.hand(run)
+        #expect(bench.server.bodies.count == 1 && bench.server.answers.isEmpty)
+    }
+
+    @Test("\"Same activity?\" answered on the iPhone: the same bytes are sent an hour later, and the outing is the visitor's",
+          arguments: [true, false])
+    func answeredElsewhere(isRepeat: Bool) async throws {
+        let run = OutingBench.outing()
+        try await askSameActivity(run)
+        bench.now += 3_599
+        await store.refresh()
+        #expect(bench.server.bodies.count == 1 && bench.server.proofs.isEmpty)
+        bench.now += 1
+        bench.server.answers = [StandInServer.answer(.linked, duplicate: isRepeat)]
+        await store.refresh()
+        #expect(bench.server.bodies.count == 2 && Set(bench.server.bodies).count == 1)
+        #expect(bench.server.proofs.map(\.eventID) == [7])
+        // Only an outing paid for the first time opens its result.
+        #expect(bench.news.map(\.newest?.activityID) == [isRepeat ? nil : "activity-" + run.id])
+        #expect(bench.news.map(\.settledVisitor) == [true])
+        #expect(try store.rows.isEmpty && bench.saved().visitor == .init())
+    }
+
+    @Test("A question filed under the iPhone's record: its answer here names another outing, and the hour still brings it")
+    func answeredUnderAnotherRecord() async throws {
+        try await askSameActivity(OutingBench.outing())
+        await store.questionAnswered(recordID: "health-the-iphones-own")
+        #expect(bench.server.bodies.count == 1 && bench.server.proofs.isEmpty)
+        bench.now += 3_600
+        bench.server.answers = [StandInServer.answer(.founding, duplicate: true)]
+        await store.refresh()
+        #expect(bench.server.proofs.map(\.eventID) == [7])
+    }
+
+    @Test("A question still waiting is asked about once an hour, a restart included, and shows nothing")
+    func stillPending() async throws {
+        try await askSameActivity(OutingBench.outing())
+        for hour in 1...3 {
+            bench.now += 3_600
+            bench.server.answers = [StandInServer.answer(.pending, duplicate: true)]
+            await store.refresh()
+            #expect(bench.server.bodies.count == hour + 1)
+            await store.refresh()
+            bench.now += 3_599
+            bench.restart()
+            await store.setActive(true)
+            #expect(bench.server.bodies.count == hour + 1)
+            bench.now -= 3_599
+        }
+        #expect(try bench.saved().visitor.facts.map(\.isPending) == [true])
+        #expect(store.rows.isEmpty && bench.news.isEmpty && bench.server.proofs.isEmpty)
+    }
+
+    @Test("A question the server refuses to hear about again, or pays no endurance for, is dropped",
+          arguments: [nil, WatchOutingSendResult.alreadyHeld, .rejected])
+    func questionDropped(_ answer: WatchOutingSendResult?) async throws {
+        try await askSameActivity(OutingBench.outing())
+        bench.now += 3_600
+        bench.server.answers = [{ submission in
+            answer ?? .taken(.init(submissionID: submission.submissionID, activityID: "a", linkState: .linked,
+                                   method: submission.method, explanation: "", baseXP: [], duplicate: true))
+        }]
+        await store.refresh()
+        #expect(bench.server.bodies.count == 2)
+        #expect(try bench.saved().visitor == .init())
+        bench.now += 3_600
+        await store.refresh()
+        #expect(bench.server.bodies.count == 2 && bench.news.isEmpty && bench.server.timesAskedForVisits == 0)
+    }
+
+    @Test("A question that gets no answer waits: for the next round without signal, for the next hour if the server fails")
+    func questionNotAnswered() async throws {
+        try await askSameActivity(OutingBench.outing())
+        bench.now += 3_600
+        bench.server.answers = [{ _ in .wait(.noSignal) }, { _ in .wait(.serverBusy) }]
+        await store.refresh()
+        #expect(bench.server.bodies.count == 2)
+        await store.refresh()
+        #expect(bench.server.bodies.count == 3 && store.rows.isEmpty)
+        bench.now += 3_599
+        await store.refresh()
+        #expect(bench.server.bodies.count == 3 && bench.server.proofs.isEmpty)
+        bench.now += 1
+        await store.refresh()
+        #expect(bench.server.bodies.count == 4 && bench.server.proofs.map(\.eventID) == [7])
+    }
+
+    @Test("An answer given here while the question is on its way to the server is not undone")
+    func answeredHereMeanwhile() async throws {
+        await bench.startLooking()
+        try await bench.keepOffline(OutingBench.outing())
+        let kept = try #require(try bench.saved().kept.first)
+        let submission = try APIJSONCoding.decode(HealthActivitySubmission.self, from: kept.body)
+        let waiting = StandInServer.receipt(submission, state: .pending)
+        var notes = WatchVisitorNotes()
+        _ = notes.note(kept, waiting, now: bench.now)
+        let isReleased = notes.release(recordID: "health-" + kept.id)
+        _ = notes.note(kept, waiting, now: bench.now.addingTimeInterval(3_600))
+        #expect(isReleased && notes.facts.map(\.isPending) == [false])
+    }
+
+    @Test("Facts saved before their bytes were kept with them still open, and wait for the answer given here")
+    func factsWithoutTheirBytes() async throws {
+        await bench.startLooking()
+        let run = OutingBench.outing()
+        let folder = try #require(try FileManager.default.contentsOfDirectory(at: bench.folder, includingPropertiesForKeys: nil).first)
+        try Data("""
+        {"facts": [{"id": "\(run.id)", "activity": "running", "start": \(run.start.timeIntervalSinceReferenceDate),
+                    "end": \(run.end.timeIntervalSinceReferenceDate), "distanceMetres": 8000,
+                    "awardID": "derived-\(run.id)", "isPending": true}], "proofs": []}
+        """.utf8).write(to: folder.appendingPathComponent("visitor.json"))
+        bench.server.visit = .init(enabled: true, active: OutingBench.roadwarden(), completed: [])
+        bench.restart()
+        await store.setActive(true)
+        #expect(try bench.saved().visitor.facts.map(\.id) == [run.id])
+        #expect(bench.server.bodies.isEmpty && bench.server.proofs.isEmpty)
+        await store.questionAnswered(recordID: "health-" + run.id)
+        #expect(bench.server.proofs.map(\.eventID) == [7])
+    }
+
+    @Test("The visitor's answer waits when an outing finds no signal, no key, a refusal or too many requests",
+          arguments: [WatchOutingSendResult.wait(.noSignal), .wait(.needsKey), .wait(.notAllowed), .busy])
+    func visitorWaitsToo(_ answer: WatchOutingSendResult) async throws {
+        await bench.startLooking()
+        try await bench.hand(OutingBench.outing())
+        bench.server.visit = .init(enabled: true, active: OutingBench.roadwarden(), completed: [])
+        bench.server.answers = [{ _ in answer }]
+        try await bench.hand(OutingBench.outing())
+        #expect(bench.server.bodies.count == 2 && bench.server.proofs.isEmpty)
     }
 
     @Test("An outing that paid no endurance is not the visitor's")
