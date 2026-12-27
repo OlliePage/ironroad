@@ -23,7 +23,8 @@ struct AppleKeyClientTests {
             let client = AppleKeyClient()
             do {
                 try await body(client) { path, limit in
-                    ApplePublicKeys.Request(url: URL(string: "http://127.0.0.1:\(port)\(path)")!, followsRedirects: false,
+                    // The test server listens on "localhost", which is ::1 on some Macs.
+                    ApplePublicKeys.Request(url: URL(string: "http://localhost:\(port)\(path)")!, followsRedirects: false,
                                             timeLimit: .seconds(5), maximumBodyBytes: limit)
                 }
             } catch {

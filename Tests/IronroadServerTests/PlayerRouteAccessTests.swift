@@ -24,6 +24,9 @@ struct PlayerRouteAccessTests {
         case wrong = "wrong-key-0d3b8f1c6a2e49758b04c9d7e1f3a562"
     }
 
+    private typealias Route = ListedRoute
+    private typealias Answer = RouteAnswer
+
     private struct NoProcessor: WorkoutProcessor {
         func process(workoutID: String) async throws {}
     }
@@ -37,45 +40,16 @@ struct PlayerRouteAccessTests {
     /// database had failed.
     private struct Always: CallerIdentifying {
         let check: CallerCheck
-        func identify(scope: AppAuthenticator.Scope, cost: RequestCost, header: String?) async -> CallerCheck { check }
+        func identify(scope: AppAuthenticator.Scope, cost: RequestCost, watch: WatchCost?, header: String?) async -> CallerCheck { check }
     }
 
-    /// Keeps the cost each request was counted at.
+    /// Keeps the cost each request was counted at, and what it would be from a Watch.
     private actor Costs: CallerIdentifying {
         private(set) var last: RequestCost?
-        func identify(scope: AppAuthenticator.Scope, cost: RequestCost, header: String?) async -> CallerCheck {
-            last = cost
+        private(set) var lastFromAWatch: WatchCost?
+        func identify(scope: AppAuthenticator.Scope, cost: RequestCost, watch: WatchCost?, header: String?) async -> CallerCheck {
+            (last, lastFromAWatch) = (cost, watch)
             return .unavailable
-        }
-    }
-
-    /// A route as the router lists it, and an address a client could call.
-    private struct Route: Sendable, CustomStringConvertible {
-        let method: HTTPRequest.Method
-        let path: String
-        let uri: String
-        var description: String { "\(method) \(path)" }
-
-        init(_ route: Router<BasicRequestContext>.RouteDescription) {
-            let parts = route.path.components.map(\.description)
-            method = route.method
-            path = "/" + parts.joined(separator: "/")
-            uri = "/" + parts.map { $0.hasPrefix("{") ? "test-value" : $0 }.joined(separator: "/")
-        }
-    }
-
-    /// Everything a caller can tell two answers apart by.
-    private struct Answer: Equatable {
-        let status: HTTPResponse.Status
-        let headers: [String]
-        let body: String
-        let isStored: Bool
-
-        init(_ response: TestResponse) {
-            status = response.status
-            headers = response.headers.map { "\($0.name): \($0.value)" }.sorted()
-            body = String(buffer: response.body)
-            isStored = response.headers[.cacheControl] != "no-store"
         }
     }
 
@@ -130,7 +104,7 @@ struct PlayerRouteAccessTests {
         let router = Self.router()
         let routes = Self.playerRoutes(of: router)
         // The design takes the number of player routes from here.
-        #expect(routes.count == 83, "check the new route's key, then change this number")
+        #expect(routes.count == 87, "check the new route's key, then change this number")
         try await Application(router: router).test(.router) { client in
             for route in routes {
                 func answer(to key: Key?) async throws -> Answer {
@@ -257,6 +231,56 @@ struct PlayerRouteAccessTests {
         }
     }
 
+    /// A Watch has less of everything. Two of these are ordinary from an iPhone
+    /// and replay the history all the same.
+    @Test("What a Watch may do counts as this, and every other route is shut to it")
+    func watchCosts() async throws {
+        let costs = Costs()
+        let router = Self.router(callers: costs)
+        let routes = Self.playerRoutes(of: router)
+        try await Application(router: router).test(.router) { client in
+            var open: [String: WatchCost] = [:]
+            for route in routes {
+                _ = try await client.execute(uri: route.uri, method: route.method)
+                open[route.description] = await costs.lastFromAWatch
+            }
+            #expect(open == [
+                "POST /drops/{workoutID}/open": .ordinary, "POST /bag/lamps/spend": .ordinary,
+                "PUT /bag/worn/{slot}": .ordinary, "PUT /equipment/slots/{slot}": .ordinary,
+                "POST /equipment-discoveries/{id}/action": .ordinary, "POST /bag/drink": .ordinary,
+                "POST /events/{eventID}/complete": .ordinary, "POST /diaries/outings": .ordinary,
+                "POST /diaries/seen": .ordinary, "POST /diaries/{diary}/{tier}/claim": .ordinary,
+                "PUT /notification-preferences": .ordinary,
+                "POST /activities/health": .replay, "POST /activities/questions/{recordID}/answer": .replay,
+                "POST /body-mass": .replay,
+                "POST /forecast/routines/refresh": .hevy
+            ])
+        }
+    }
+
+    @Test("A live Watch key on a route that is shut to it is told so, in the shape of the route's own refusals")
+    func notAllowed() async throws {
+        let refusing = Self.router(), router = Self.router(callers: Always(check: .notAllowed))
+        let routes = Self.playerRoutes(of: router)
+        let bare = try await Application(router: refusing).test(.router) { client in
+            var bare: Set<String> = []
+            for route in routes where try await client.execute(uri: route.uri, method: route.method).body.readableBytes == 0 {
+                bare.insert(route.description)
+            }
+            return bare
+        }
+        #expect(!bare.isEmpty && bare.count < routes.count)
+        try await Application(router: router).test(.router) { client in
+            for route in routes {
+                let answer = Answer(try await client.execute(uri: route.uri, method: route.method))
+                #expect(answer.status == .forbidden, "\(route)")
+                #expect(!answer.isStored, "\(route)")
+                #expect(answer.body.contains(#""code":"key_not_allowed""#) == !bare.contains(route.description), "\(route)")
+                #expect(answer.body.isEmpty == bare.contains(route.description), "\(route)")
+            }
+        }
+    }
+
     /// The reports are the owner's business: one tells of the server's own
     /// health, and the other of the owner's Hevy account.
     @Test("A player's own read key opens neither report, and the shared read key opens both while there is one")
@@ -264,6 +288,8 @@ struct PlayerRouteAccessTests {
         for (check, opens) in [
             (CallerCheck.caller(Caller(user: .owner, signInID: nil)), true),
             (.caller(Caller(user: .owner, signInID: "a sign-in")), false),
+            // A Watch key that a shared key made has no sign-in either.
+            (.caller(Caller(user: .owner, signInID: nil, isWatch: true)), false), (.notAllowed, false),
             (.unavailable, false), (.tooMany, false), (.mismatch, false), (.missing, false)
         ] {
             try await Application(router: Self.router(callers: Always(check: check))).test(.router) { client in

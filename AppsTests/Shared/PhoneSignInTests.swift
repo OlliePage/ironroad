@@ -115,6 +115,7 @@ struct PhoneSignInTests {
         #expect(await closed.signIn(to: .production) == .cancelled)
         let failed = signIn(settings, Server([]), on: phone) { _ in throw URLError(.unknown) }
         #expect(await failed.signIn(to: .production) == .failed(SignInProblem.appleFailed.message))
+        #expect(closed.problem == nil && failed.problem == SignInProblem.appleFailed.message)
         #expect(settings.configuration == nil)
     }
 
@@ -199,7 +200,7 @@ struct PhoneSignInTests {
         let before = try #require(WatchConnectionTransfer.parse(settings.savedWatchApplicationContext ?? [:]))
         let version = settings.configurationVersion
 
-        #expect(await signIn.signOut() == nil)
+        #expect(await signIn.signOut())
         #expect(await server.signedOut == ["irk1_app1"])
         #expect(settings.owedSignOuts.isEmpty)
         #expect(settings.isSignedOut && !settings.isSignedIn)
@@ -229,7 +230,7 @@ struct PhoneSignInTests {
         #expect(await signIn.signIn(to: .production) == .signedIn)
         #expect(watch.receive(try #require(WatchConnectionTransfer.parse(settings.savedWatchApplicationContext ?? [:]))))
         #expect(watch.profile.accountTag == Self.tag)
-        #expect(await signIn.signOut() == nil)
+        #expect(await signIn.signOut())
         #expect(watch.receive(try #require(WatchConnectionTransfer.parse(settings.savedWatchApplicationContext ?? [:]))))
         #expect(watch.profile.readKey.isEmpty && watch.profile.accountTag == nil)
         #expect(!watch.canUsePhoneConnection)
@@ -243,7 +244,7 @@ struct PhoneSignInTests {
         let first = signIn(settings, server, on: phone)
         #expect(await first.signIn(to: .production) == .signedIn)
         await server.reach(false)
-        #expect(await first.signOut() == nil)
+        #expect(await first.signOut())
         #expect(settings.isSignedOut)
         #expect(settings.owedSignOuts.map(\.appWriteKey) == ["irk1_app1"])
         await first.keepUp()
@@ -268,7 +269,8 @@ struct PhoneSignInTests {
         let signIn = signIn(settings, server, on: phone)
         #expect(await signIn.signIn(to: .production) == .signedIn)
         phone.keychain.refuses = true
-        #expect(await signIn.signOut() != nil)
+        #expect(await signIn.signOut() == false)
+        #expect(signIn.problem != nil)
         #expect(settings.isSignedIn && settings.configuration != nil)
         #expect(settings.owedSignOuts.isEmpty)
         #expect(await server.signedOut.isEmpty)

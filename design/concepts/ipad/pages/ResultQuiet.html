@@ -1,0 +1,44 @@
+<!--{"shell":"none","backdrop":"gate","label":"Workout result: no level raised, everyday items"}-->
+<style>
+.cover{left:8px;background:rgba(20,17,9,.86)}
+.sect{color:#FFE93F;font-size:23px;line-height:1.1}
+.grown{flex:1;min-width:0;border:1px solid #8B6A35;border-radius:6px;background:url("img/stone.png"),#23201A;box-shadow:inset 1px 1px 0 rgba(255,255,255,.08);padding:18px 6px 22px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.lvup{font-size:40px;line-height:1;display:flex;align-items:baseline;gap:10px}.lvup span{font-size:24px;color:#8F8468}
+.gold{color:#F2C94C}
+.award{flex:1;min-width:0;height:66px;display:flex;align-items:center;gap:12px;padding:0 14px;border:1px solid rgba(139,106,53,.64);border-radius:5px;background:url("img/stone.png"),#23201A}
+.chg{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:11px 0;border-top:1px solid rgba(139,106,53,.35)}
+.wallet{border:1px solid rgba(139,106,53,.7);border-radius:6px;background:#23201A;padding:14px;display:flex;align-items:center;gap:14px}
+.mframe{position:relative;padding:9px;border-radius:3px;background:linear-gradient(135deg,#C79C52,#7A592E 45%,#3D3324);box-shadow:0 0 0 1px #000}
+.mframe > .in{height:100%;background:url("img/stone.png"),#0F0D09;border:1px solid #0A0805;box-shadow:inset 0 0 0 1px rgba(199,156,82,.35);display:flex;flex-direction:column;align-items:center}
+.plate{position:absolute;width:24px;height:24px;border-radius:3px;border:1px solid #0A0805;background:linear-gradient(135deg,#C79C52,#7A592E 50%,#2a2015)}
+.plate:after{content:"";position:absolute;left:7px;top:7px;width:8px;height:8px;border-radius:50%;background:#C79C52;border:1px solid #1d150b}
+.cover{bottom:auto}
+.round{width:112px;height:112px;border-radius:50%;background:#0A0906;border:2px solid #8B6A35;display:grid;place-items:center;flex:none}
+.hdr{border:1px solid #8B6A35;border-radius:7px;background:url("img/stone.png"),#33291C;padding:20px;display:flex;align-items:center;gap:20px}
+.drow{display:flex;align-items:center;gap:14px;padding:0 16px;height:72px;border:1px solid rgba(139,106,53,.82);border-radius:6px;background:url("img/stone.png"),#33291C;font-size:19px}
+</style>
+<main class="page cover" style="left:128px;right:128px;top:236px;height:560px">
+ <div class="head"><a class="btn quiet" href="Main.dc.html" style="min-width:104px">Close</a></div>
+ <div class="body">
+  <section class="col f1" style="gap:12px">
+   <div class="hdr"><div class="round">[[i NavLog 80]]</div><div class="f1 stack" style="gap:6px"><span class="n" style="font-size:28px">Scored</span><span>1,036 XP earned from Walking. Current stats updated.</span></div></div>
+   <span class="lab" style="margin-top:6px">Workout XP by skill</span>
+   <div class="award" style="flex:none">[[i SkillEndurance 38]]<span class="f1">Endurance</span><span class="n">+1,036 XP</span></div>
+   <span class="lab" style="margin-top:6px">Workout details</span>
+   <div class="card f1 row" style="gap:22px;padding:16px 18px;align-items:stretch">
+    <div class="f1"><div class="lab" style="padding-bottom:11px">Recorded skill changes</div>
+     <div class="chg" style="flex-wrap:wrap;gap:4px"><span class="f1">Endurance</span><span>Level 47 → 47</span><span class="sm m" style="width:100%">Total XP 80,945 → 81,981 (+1,036)</span></div></div>
+    <div class="wallet" style="width:236px">[[i KineticCoin 48]]<div class="f1 stack" style="gap:7px"><span class="n">2,477 Kinetics</span><div class="bar"><i style="width:60%;background:#FFE93F"></i></div><span class="xs">2,389 / 4,000 XP</span></div></div>
+   </div>
+  </section>
+  <section class="col" style="width:440px;gap:12px">
+   <span class="n" style="font-size:23px;line-height:1.1;text-align:center;color:#8F8468">ITEMS FOUND</span>
+   <div class="drow">[[i Item_creatine_salts 46]]<span class="n f1">CREATINE SALTS</span><span>× 2</span></div>
+   <div class="drow">[[i Item_whey_shake 46]]<span class="n f1">WHEY SHAKE</span><span>× 1</span></div>
+   <span class="m" style="text-align:center;margin-top:6px">Loot added to your inventory.</span>
+   <a class="btn" href="Main.dc.html" style="width:180px;align-self:center">TAKE ALL</a>
+   <div class="f1"></div>
+   <div class="row sb"><div class="stack" style="gap:3px"><span>Walking</span><span class="xs m">2 Oct 2026 at 12:10</span></div><a class="btn" href="Log.dc.html">View the log</a></div>
+  </section>
+ </div>
+</main>

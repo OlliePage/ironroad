@@ -6,16 +6,15 @@ struct PhoneSignInSection: View {
     let world: ServerWorld
     @ObservedObject var signIn: PhoneSignIn
     let onSignedIn: () -> Void
-    @State private var problem: String?
 
     var body: some View {
         Section {
             if signIn.isWaitingToReplace {
                 Text(ConnectionCopy.replaceTitle).font(IronroadStyle.font(.body))
-                Text(ConnectionCopy.signInReplaceHint).font(IronroadStyle.font(.body))
-                Button(ConnectionCopy.replaceAction) { show(signIn.replace()) }
+                Text(ConnectionCopy.signInReplaceHint(on: DeviceWords.kind)).font(IronroadStyle.font(.body))
+                Button(ConnectionCopy.replaceAction) { if signIn.replace() == .signedIn { onSignedIn() } }
                     .accessibilityIdentifier("phone.settings.sign-in.confirm-replacement")
-                Button("Cancel") { Task { await signIn.keepCurrentConnection() } }
+                Button(SettingsCopy.cancel) { Task { await signIn.keepCurrentConnection() } }
                     .accessibilityIdentifier("phone.settings.sign-in.cancel-replacement")
             } else {
                 if let words = signIn.waitingWords(for: world) {
@@ -25,34 +24,31 @@ struct PhoneSignInSection: View {
                         .lineLimit(1).minimumScaleFactor(0.6)
                         .accessibilityIdentifier("phone.settings.sign-in.words")
                 }
-                AppleSignInButton(identifier: "phone.settings.sign-in") { ask() }
-                    .frame(maxWidth: 375).frame(height: 50)
-                    .opacity(signIn.isAsking ? 0.5 : 1)
-                    .disabled(signIn.isAsking)
-                if let problem {
-                    Text(problem).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.decayText)
-                        .accessibilityIdentifier("phone.settings.sign-in.problem")
-                }
+                SettingsAppleButton(world: world, signIn: signIn, onSignedIn: onSignedIn)
+            }
+            if let problem = signIn.problem {
+                Text(problem).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.decayText)
+                    .accessibilityIdentifier("phone.settings.sign-in.problem")
             }
         } footer: {
             Text(FirstRunCopy.signInLine)
         }
         .listRowBackground(IronroadStyle.inset)
-        .onChange(of: world) { _, _ in problem = nil }
     }
+}
 
-    private func ask() {
-        problem = nil
-        Task { show(await signIn.signIn(to: world)) }
-    }
+struct SettingsAppleButton: View {
+    let world: ServerWorld
+    @ObservedObject var signIn: PhoneSignIn
+    let onSignedIn: () -> Void
 
-    private func show(_ outcome: PhoneSignIn.Outcome) {
-        switch outcome {
-        case .signedIn: onSignedIn()
-        case .failed(let message): problem = message
-        // The words, or the question, are on the page already.
-        case .waiting, .replacesSomebody, .cancelled: break
+    var body: some View {
+        AppleSignInButton(identifier: "phone.settings.sign-in") {
+            Task { if await signIn.signIn(to: world) == .signedIn { onSignedIn() } }
         }
+        .frame(maxWidth: 375).frame(height: 50)
+        .opacity(signIn.isAsking ? 0.5 : 1)
+        .disabled(signIn.isAsking)
     }
 }
 
@@ -62,10 +58,6 @@ struct PhoneSignedInSection: View {
     /// The server ended this sign-in, and the page says so above.
     let hasEnded: Bool
     @ObservedObject var signIn: PhoneSignIn
-    let onSignedOut: () -> Void
-    @State private var asksFirst = false
-    @State private var isLeaving = false
-    @State private var problem: String?
 
     var body: some View {
         Section {
@@ -73,31 +65,22 @@ struct PhoneSignedInSection: View {
                 Text(ConnectionCopy.signedIn).font(IronroadStyle.font(.body))
                     .accessibilityIdentifier("phone.settings.signed-in")
             }
-            if asksFirst {
-                Text(ConnectionCopy.signOutTitle).font(IronroadStyle.font(.body))
+            if signIn.asksToSignOut {
+                Text(ConnectionCopy.signOutTitle(on: DeviceWords.kind)).font(IronroadStyle.font(.body))
                 Text(ConnectionCopy.signOutHint).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.muted)
-                Button(ConnectionCopy.signOut) { leave() }
-                    .disabled(isLeaving)
+                Button(ConnectionCopy.signOut) { Task { await signIn.signOut() } }
                     .accessibilityIdentifier("phone.settings.sign-out.confirm")
-                Button("Cancel") { asksFirst = false }
+                Button(SettingsCopy.cancel) { signIn.asksToSignOut = false }
                     .accessibilityIdentifier("phone.settings.sign-out.cancel")
             } else {
-                Button(ConnectionCopy.signOut) { asksFirst = true }
+                Button(ConnectionCopy.signOut) { signIn.asksToSignOut = true }
                     .accessibilityIdentifier("phone.settings.sign-out")
             }
-            if let problem {
+            // With a way back in above, that is where a problem is said.
+            if !hasEnded, let problem = signIn.problem {
                 Text(problem).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.decayText)
             }
         }
         .listRowBackground(IronroadStyle.inset)
-    }
-
-    private func leave() {
-        isLeaving = true
-        Task {
-            problem = await signIn.signOut()
-            isLeaving = false
-            if problem == nil { onSignedOut() }
-        }
     }
 }

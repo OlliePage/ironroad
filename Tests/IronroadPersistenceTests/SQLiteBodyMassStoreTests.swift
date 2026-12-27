@@ -112,6 +112,106 @@ struct SQLiteBodyMassStoreTests {
         #expect(other.projectionRunID != original.projectionRunID)
     }
 
+    @Test("One Health weigh-in read by two devices counts once, whichever ID or half second each gives it")
+    func aHealthWeighInFromTwoDevicesCountsOnce() async throws {
+        let db = try IronroadDatabase.inMemory()
+        let (_, store) = graph(db)
+        let phone = request(1, kg: 80, day: 1, source: .healthKit)
+        let original = try receipt(await store.record(phone, receivedAt: at(1), for: user))
+        _ = try await store.record(request(2, kg: 90, day: 2, source: .healthKit), receivedAt: at(2), for: user)
+        let before = try await auditSnapshot(db)
+
+        let copies = [
+            BodyMassReadingRequest(readingID: request(3, kg: 80, day: 1).readingID, kilograms: 80,
+                                   measuredAt: at(1), source: .healthKit),
+            BodyMassReadingRequest(readingID: request(4, kg: 80, day: 1).readingID, kilograms: 80.04,
+                                   measuredAt: at(1).addingTimeInterval(1.9), source: .healthKit),
+            BodyMassReadingRequest(readingID: request(5, kg: 80, day: 1).readingID, kilograms: 79.96,
+                                   measuredAt: at(1).addingTimeInterval(-1.9), source: .healthKit)
+        ]
+        for copy in copies {
+            guard case .duplicate(let answer) = try await store.record(copy, receivedAt: at(3), for: user) else {
+                Issue.record("\(copy.readingID) was counted again")
+                continue
+            }
+            // An installed app refuses an answer that is not about its own reading.
+            #expect(answer.readingID == copy.readingID)
+            #expect(answer.kilograms == copy.kilograms)
+            #expect(answer.measuredAt == copy.measuredAt)
+            #expect(answer.source == .healthKit)
+            #expect(answer.duplicate && !answer.replayed)
+            #expect(answer.projectionRunID == original.projectionRunID)
+            // Counted twice, the first weigh-in would pull this below 85.
+            #expect(answer.state.averageKilograms == 85)
+        }
+        #expect(try await auditSnapshot(db) == before)
+
+        // Another player's weigh-in is never this one.
+        guard case .recorded = try await store.record(copies[0], receivedAt: at(3), for: try UserID("other")) else {
+            Issue.record("Another player's weigh-in was taken for a copy")
+            return
+        }
+    }
+
+    @Test("The same Health entry read a little differently keeps its first figure, and is no error")
+    func theSameHealthEntryKeepsItsFirstFigure() async throws {
+        let db = try IronroadDatabase.inMemory()
+        let (_, store) = graph(db)
+        let phone = request(1, kg: 80, day: 1, source: .healthKit)
+        let original = try receipt(await store.record(phone, receivedAt: at(1), for: user))
+        let before = try await auditSnapshot(db)
+
+        let tablet = BodyMassReadingRequest(readingID: phone.readingID, kilograms: 80.3,
+                                            measuredAt: at(1).addingTimeInterval(2), source: .healthKit)
+        guard case .duplicate(let answer) = try await store.record(tablet, receivedAt: at(2), for: user) else {
+            Issue.record("The same Health entry was refused")
+            return
+        }
+        #expect(answer.kilograms == 80.3 && answer.measuredAt == tablet.measuredAt)
+        #expect(answer.projectionRunID == original.projectionRunID)
+        #expect(answer.state.averageKilograms == 80)
+        #expect(try await auditSnapshot(db) == before)
+
+        // A different time is a different claim, as before.
+        let elsewhere = BodyMassReadingRequest(readingID: phone.readingID, kilograms: 80,
+                                               measuredAt: at(1).addingTimeInterval(2.5), source: .healthKit)
+        #expect(try await store.record(elsewhere, receivedAt: at(2), for: user) == .conflict)
+    }
+
+    @Test("A weigh-in corrected in Health at the same minute still counts")
+    func aCorrectedWeighInAtTheSameMinuteStillCounts() async throws {
+        let db = try IronroadDatabase.inMemory()
+        let (_, store) = graph(db)
+        _ = try await store.record(request(1, kg: 88, day: 1, source: .healthKit), receivedAt: at(1), for: user)
+        let corrected = request(2, kg: 78, day: 1, source: .healthKit)
+        guard case .recorded(let answer) = try await store.record(corrected, receivedAt: at(1), for: user) else {
+            Issue.record("The correction was lost behind the wrong figure")
+            return
+        }
+        #expect(answer.state.averageKilograms == 83)
+        // The same weight a few seconds later is a second weigh-in.
+        let again = BodyMassReadingRequest(readingID: request(3, kg: 78, day: 1).readingID, kilograms: 78,
+                                           measuredAt: at(1).addingTimeInterval(3), source: .healthKit)
+        guard case .recorded = try await store.record(again, receivedAt: at(2), for: user) else {
+            Issue.record("A second weigh-in was taken for a copy")
+            return
+        }
+    }
+
+    @Test("A weigh-in typed in by hand always counts, whatever Health says at the same moment")
+    func aManualEntryAtTheSameMinuteStillCounts() async throws {
+        let db = try IronroadDatabase.inMemory()
+        let (_, store) = graph(db)
+        for value in [request(1, kg: 80, day: 1, source: .healthKit), request(2, kg: 80, day: 1),
+                      request(3, kg: 80, day: 1)] {
+            guard case .recorded = try await store.record(value, receivedAt: at(1), for: user) else {
+                Issue.record("\(value.readingID) was taken for a copy")
+                continue
+            }
+        }
+        #expect(try await auditSnapshot(db)[0].count == 3)
+    }
+
     @Test("Concurrent identical requests create one reading and one original audit")
     func concurrentDuplicate() async throws {
         let db = try IronroadDatabase.inMemory()

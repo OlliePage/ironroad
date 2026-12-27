@@ -32,6 +32,17 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
 
     func application(
         _ application: UIApplication,
+        configurationForConnecting session: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
+        // SwiftUI still owns the window; this only settles its size and buttons.
+        if session.role == .windowApplication { configuration.delegateClass = IronroadSceneDelegate.self }
+        return configuration
+    }
+
+    func application(
+        _ application: UIApplication,
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
         #if DEBUG
@@ -84,9 +95,8 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         case .outcome:
             // `.foreground`'s origin never forces navigation to a detail
             // screen (that is `.response`, reserved for an actual user tap);
-            // it only readies the banner/inbox state, which is exactly right
-            // whether the app is genuinely foreground right now or merely
-            // backgrounded and prefetching for the next time it opens.
+            // it only readies the banner/inbox state, and only while the app
+            // is on screen.
             await PhoneNotificationCoordinator.shared.receive(userInfo: userInfo, origin: .foreground)
             return .newData
         }

@@ -15,13 +15,15 @@ struct InventoryArrangement: Codable, Equatable, Sendable {
             && occupied.allSatisfy { !$0.isEmpty && $0.utf8.count <= 128 }
     }
 
-    mutating func reconcile(availableIDs: [String]) {
+    /// `landing` names the slot a piece taken off is to come back to, if it is still free.
+    mutating func reconcile(availableIDs: [String], landing: [String: Int] = [:]) {
         if !isValid { self = .init() }
         if let index = slots.firstIndex(of: Self.currencyID) { preferredCurrencySlot = index }
         let available = Set(availableIDs)
         slots = slots.map { $0.flatMap { available.contains($0) ? $0 : nil } }
         for id in availableIDs where !slots.contains(id) {
-            let preferred = id == Self.currencyID ? preferredCurrencySlot.flatMap { slots[$0] == nil ? $0 : nil } : nil
+            let preferred = (id == Self.currencyID ? preferredCurrencySlot : landing[id])
+                .flatMap { slots.indices.contains($0) && slots[$0] == nil ? $0 : nil }
             guard let index = preferred ?? slots.firstIndex(of: nil) else { break }
             slots[index] = id
         }

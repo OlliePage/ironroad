@@ -1,5 +1,42 @@
 # Ironroad — handover
 
+**WHAT THE WATCH MAY DO, 2026-12-26 (`sh-watch-first`).** Ollie asked for a Watch that
+works with the iPhone left at home. It now has a narrow key of its own, opens boxes, rubs
+lamps, changes gear, answers "Same activity?" and sends the outings it finds in Apple
+Health. Rules a later change must keep
+([the key](docs/superpowers/specs/2026-12-26-watch-key-design.md),
+[the first release](docs/superpowers/specs/2026-12-26-watch-first-release-design.md)):
+- The full app-write key never reaches the Watch. A route is shut to the Watch's key
+  unless its own line in `PlayerRoutes` opens it, and a test holds the whole list.
+- One outing pays once, whichever device sends it: `sameOuting` matches by activity,
+  times and distance. Do not match on the Health ID alone.
+- On the Watch, only a request's **first** send can be proved unsent. Anything sent
+  before stays saved under its own ID until the server settles it.
+- "Not known" from the iPhone is never "off". A Watch told that "Recorded workouts" is
+  off forgets the outings it has kept.
+- It is not live until [the evening with the iPhone switched
+  off](docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md) has passed.
+
+**ONE PLAYER, TWO DEVICES, 2026-12-27 (`pl-two-devices`).** Ollie: an iPad "should work in
+complementary as well as substitution". No device is the main one, and nobody is asked
+to choose. Rules a later change must keep:
+- **Energy has one keeper**, the device whose reading the server stored last
+  (`RecoveryEnergyKeeping`). The others show its figure and send nothing. One takes over
+  at once if Apple Health has shown it a night the keeper lacks, or after 8 quiet hours.
+  A build from before this rule waits 36.
+- **A new install never starts at 100** for a player who already has Energy. It says "—"
+  until the server has answered.
+- **Standard nights count until Apple Health shows the first real one**, so an iPad with
+  no sleep data does not drain. After that only real nights count.
+- **Two copies of one outing pay once, and the fuller one decides the pay**
+  (`raiseToFullerReading`). Pay a player has seen never goes down.
+- **Only a tap sends the Roadwarden away.** A device that was never asked says nothing.
+- The server goes out before the app, after the "which device keeps Energy" check in the
+  runbook. `POST /activities/health` answers 409, not 503, for an outing another account
+  has, or the app would send it for ever.
+- Signing in on an iPad would still sign the iPhone out. That is its own card, and must
+  come before sign-in opens to players.
+
 **BUILD PLANS FOR WHAT COMES NEXT, 2026-12-25.** Eighteen plans, none built yet, are in
 `docs/superpowers/plans/2026-12-22-next-features/`: sign-in, friends, each player's
 own Hevy key, the shop, won pets, the Whetstone, later regions, wild creatures,
@@ -1539,8 +1576,8 @@ workout IDs; this does not add authentication or a composite-key migration.
 See [the account-isolation evidence](docs/operations/2026-09-15-workout-history-scoping.md).
 
 **Accounts are decided (decision 26) and designed** in
-`docs/superpowers/specs/2026-12-22-sign-in-design.md`. Its steps 1 to 9 are built, and sign-in is
-still off on the live server: `PlayerRoutes` asks who is calling on every
+`docs/superpowers/specs/2026-12-22-sign-in-design.md`. Its steps 1 to 14, 18
+and 19 are built, and sign-in is still off on the live server: `PlayerRoutes` asks who is calling on every
 player's route, and `OPERATOR_API_KEY` opens the health report, the
 reconciliation list and `GET /operator/summary`, which the release checks use.
 So is step 5, checking Apple's signed note, in `SignInTickets.swift`,
@@ -1570,8 +1607,17 @@ sign-in and at every end of one (`SQLiteSignInStore.end`), and a token or a phon
 that changes hands stops getting the last player's notices. Step 18 keeps the
 owner's weight, made-up exercises and Hevy routines from other players, and
 refuses a Health sample that another player has sent (`anotherPlayerSent`).
-Step 19 does the timed work for every open account (`EveryPlayer`). Step 10,
-Apple's set-up, is next.
+Step 19 does the timed work for every open account (`EveryPlayer`).
+
+Steps 10, 11, 13 and 14 are the app. Apple's button is in Settings › Connection ›
+Developer settings, on the iPhone and the iPad, and signs in to the world chosen
+there (`Apps/iOS/SignIn`, over `SignInExchange`). A player's own keys are never
+shown, and signing in forgets the shared keys for that server, those inside the
+build too. Signing out empties the iPhone and its Watch at once; the server is told
+then or when the app next opens (`OwedSignOut`). A personal key the server refuses
+stops every request and deletes nothing (`signInHasEnded`). **Every new request to
+our server goes through `URLSession.serverData`**, which is how the app hears of it.
+Step 20, the reports and commands for everyone, is next, and step 15 moves Ollie over.
 
 Friends see the grid and are ranked on total level. Authentication, per-user
 Hevy keys, webhook routing by secret, push tokens per user, deletion and a
@@ -1683,7 +1729,8 @@ to Watch. `sh-watch-phone-parity` replaces the previous local-versus-optional-
 companion choice. The Watch retains a securely saved connection for independent
 direct reads, but iPhone saves, changes and clears become authoritative when
 delivered. Only endpoint/read/notification-write credentials belong on Watch;
-app-write, Hevy and provider secrets remain excluded. No Watch setup code, URL
+app-write, Hevy and provider secrets remain excluded. (Since 26 December 2026 the
+Watch also has a narrow key of its own; see the top of this page.) No Watch setup code, URL
 field, key entry or opt-in transfer button remains. Settings reports automatic
 sync and offers a supplemental retry. Read the
 [parity work order](docs/superpowers/plans/2026-09-09-watch-phone-parity.md)
@@ -2599,6 +2646,25 @@ Map-to-Bag substitution when extending these surfaces. `sh-tab-overlays` tracks
 native integration separately from the accepted concept artefact.
 
 ---
+
+## The iPad
+
+The design is `docs/superpowers/specs/2026-12-26-ipad-native-design.md`, with the drawings beside it in
+`design/concepts/ipad/` and the research in `2026-12-26-ipad-native-notes/`. An iPad does everything an iPhone
+does and needs no iPhone (Ollie, 26 December 2026). It is one app and one target.
+
+- **The width decides the layout, not the device.** From 700 points wide the shell is an iPad's: a rail of tabs, and
+  each page in panes side by side. Below 690 it is the iPhone's. `ShellLayout` holds the rule, `PhoneRootScreen` picks
+  the page, and the iPad's pages are in `Apps/iOS/Pad/`. For what to call the machine, use `DeviceWords`.
+- **What is open outlives the layout.** Turning the iPad or narrowing its window lays a page out afresh, so anything
+  opened, chosen or half typed is kept in `ShellPlace` and never in a view's own state. The two layouts read one path.
+- **Pages stay alive while hidden.** A page takes keys only through `padPageKeys`, which lets go when another page or
+  a card is in front. Command-R belongs to the menu; a page adds its own reads with `padRefreshes`.
+- **Two devices, one player.** The rules for Energy, Health duplicates, the forge and rewards are in
+  `two-devices.md` in the notes. Read it before anything that pays, counts or celebrates.
+- **To see one page,** start a DEBUG build with `--ironroad-ui-smoke --ironroad-open=<page>/<part>`, such as
+  `log/lifts` or `settings/body-mass/sample`. Each `*Place.swift` lists its words. Without `--ironroad-ui-smoke` a
+  local build that embeds connection details talks to the real server.
 
 ## How to work
 

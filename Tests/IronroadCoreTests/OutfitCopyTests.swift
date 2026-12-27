@@ -65,6 +65,19 @@ struct OutfitCopyTests {
         #expect(text.contains("without an outfit"))
     }
 
+    @Test("The iPad's table of outfits says what the guide's own lines say")
+    func guideRows() {
+        let rows = OutfitCopy.guideRows()
+        #expect(rows.map(\.grade) == OutfitGrade.allCases)
+        #expect(rows.first?.opensAt == "from level 1")
+        #expect(rows.first?.piece == "+8% a piece")
+        #expect(rows.first?.allFive == "+50% for all five")
+        let text = OutfitCopy.guide().joined(separator: "\n")
+        for row in rows {
+            #expect(text.contains("\(row.grade.displayName) · \(row.opensAt): \(row.piece), \(row.allFive)"))
+        }
+    }
+
     @Test("The copy checks read every outfit line")
     func registered() {
         let shown = Set(DisplayCopyRegistry.allDisplayStrings().map(\.text))

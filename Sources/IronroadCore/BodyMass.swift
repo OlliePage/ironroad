@@ -72,6 +72,7 @@ public enum BodyMassValidationError: String, Error, Equatable, Sendable {
 
 public enum BodyMassReadings {
     public static let readingIDPrefix = "mass-"
+    public static func newReadingID() -> String { readingIDPrefix + UUID().uuidString.lowercased() }
     public static let readingIDPattern = #"\Amass-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z"#
 
     public static func validate(_ request: BodyMassReadingRequest, now: Date) throws(BodyMassValidationError) {

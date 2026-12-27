@@ -39,19 +39,25 @@ struct PhoneBagItemDetail: View {
             }
         }
     }
-    /// What a drink does, or what a wearable item does and asks for; food, lamps and the rest have none.
     private var facts: [String] {
-        if mixingAvailable, let drink = ItemDrinking.fact(for: stack.itemID) { return [drink] }
-        guard let item = ItemCatalog.item(stack.itemID), item.slot != nil else { return [] }
+        Self.facts(for: stack.itemID, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable)
+    }
+    /// What a drink does, or what a wearable item does and asks for; food, lamps and the rest have none.
+    static func facts(for itemID: ItemID, outfitsCount: Bool, mixingAvailable: Bool) -> [String] {
+        if mixingAvailable, let drink = ItemDrinking.fact(for: itemID) { return [drink] }
+        guard let item = ItemCatalog.item(itemID), item.slot != nil else { return [] }
         return EquipmentBoostSummary.facts(item, liftingXPMultiplier: outfitsCount ? OutfitLadder.live.multiplier(for: item.id) : nil)
     }
+    static func quantity(_ stack: ItemStack) -> String { "Quantity: \(CountFormat.whole(stack.quantity))" }
+    /// Worn for its looks alone.
+    static func note(for itemID: ItemID) -> String? { itemID.rawValue == "roadwarden_boots" ? "Cosmetic" : nil }
     private var content: some View {
         ScrollView {
             VStack(spacing: 24) {
                 Text(ItemCatalog.name(of: stack.itemID))
                     .font(.system(.title, design: .serif).bold())
                 PhoneBagItemArt(stack: stack).frame(height: 240)
-                Text("Quantity: \(stack.quantity)").font(.headline)
+                Text(Self.quantity(stack)).font(.headline)
                 Text(ItemExamine.text(for: stack.itemID)).font(.body)
                 if !facts.isEmpty {
                     VStack(spacing: 6) {
@@ -59,7 +65,7 @@ struct PhoneBagItemDetail: View {
                     }
                     .accessibilityIdentifier("event.bag-item.facts")
                 }
-                if stack.itemID.rawValue == "roadwarden_boots" { Text("Cosmetic").font(.subheadline) }
+                if let note = Self.note(for: stack.itemID) { Text(note).font(.subheadline) }
             }.padding(24).frame(maxWidth: .infinity)
         }.foregroundStyle(IronroadStyle.cream).background(IronroadStyle.background)
             .accessibilityIdentifier("event.bag-item")

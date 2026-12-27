@@ -134,6 +134,209 @@ struct PhoneDiaryCelebrationQueueTests {
         guard case .task(let page) = queue.currentPage else { Issue.record("expected a task page"); return }
         #expect(page.rows.map(\.id) == ["e2"])
     }
+
+    // MARK: The player's other device
+
+    /// A finished tier with its chest: still to be celebrated, or already
+    /// celebrated and opened on another device.
+    private static func finishedTier(waiting: Bool) -> DiariesPayload {
+        let task = Self.task(id: "e1", completedAt: Date(timeIntervalSince1970: 100))
+        let reward = DiaryRewardPayload(items: [DiaryRewardItemPayload(itemID: "lamp", name: "Standard Lamp", quantity: 1)],
+                                        claimable: waiting, claimedAt: waiting ? nil : Date(timeIntervalSince1970: 200))
+        let tier = DiaryTierPayload(tier: .easy, name: "Easy", tasks: [task], completedCount: 1, taskCount: 1, reward: reward)
+        let notice = DiaryNoticePayload(taskID: "e1", diary: "road", tier: .easy, completedAt: Date(timeIntervalSince1970: 100),
+                                        message: "Well done!", tierMessage: "Easy tier complete")
+        return book(diaries: [DiaryPayload(id: "road", name: "Road", motto: "—", icon: "road", tiers: [tier])],
+                    notices: waiting ? [notice] : [])
+    }
+
+    /// A device that has just read the book from `server`, and its clock.
+    private static func device(_ server: DiaryServer, health: SlowOutings? = nil) async
+        -> (PhoneDiaryStore, PhoneDiaryCelebrationQueue, WallClock) {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let clock = WallClock()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = PhoneDiaryStore(settings: settings, persistence: PhoneDiaryPersistence(rootOverride: root),
+                                    fetchDiaries: { _, _ in try await server.diaries() },
+                                    seen: { _, _, _, ids in DiaryAcknowledgementReceipt(acknowledged: ids.count) },
+                                    healthEnabled: { health != nil }, health: health,
+                                    now: { clock.now })
+        await store.refresh()
+        return (store, PhoneDiaryCelebrationQueue(diaries: store), clock)
+    }
+
+    private static func until(_ done: @MainActor () async -> Bool) async {
+        for _ in 0..<1_000 {
+            if await done() { return }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    @Test("A celebration played on another device while this one waited does not play again")
+    func playedElsewhereDoesNotPlayAgain() async {
+        let server = DiaryServer(.book(Self.finishedTier(waiting: true)))
+        let (store, queue, clock) = await Self.device(server)
+        // Left open on the Log, where a celebration may not start.
+        clock.advance(by: 60)
+        await server.answer(.book(Self.finishedTier(waiting: false)))
+        queue.presentIfNeeded()
+        #expect(!queue.isPresenting)
+        await Self.until { store.book?.notices.isEmpty == true }
+        queue.presentIfNeeded()
+        #expect(!queue.isPresenting)
+        #expect(await server.reads == 2)
+    }
+
+    @Test("A book from moments ago plays at once, and an older one after one more read")
+    func aFreshBookNeedsNoSecondRead() async {
+        let server = DiaryServer(.book(Self.finishedTier(waiting: true)))
+        let (_, first, _) = await Self.device(server)
+        first.presentIfNeeded()
+        #expect(first.isPresenting)
+        #expect(await server.reads == 1)
+
+        let (store, second, clock) = await Self.device(server)
+        clock.advance(by: 60)
+        second.presentIfNeeded()
+        #expect(!second.isPresenting)
+        await Self.until { store.answeredAt == clock.now }
+        second.presentIfNeeded()
+        #expect(second.isPresenting)
+        #expect(await server.reads == 3)
+    }
+
+    @Test("With no connection a celebration waits, and plays once the server answers")
+    func offlineCelebrationWaits() async {
+        let server = DiaryServer(.book(Self.finishedTier(waiting: true)))
+        let (store, queue, clock) = await Self.device(server)
+        clock.advance(by: 60)
+        await server.answer(.offline)
+        queue.presentIfNeeded()
+        await Self.until { await server.reads == 2 }
+        await Self.until { !store.isLoading }
+        queue.presentIfNeeded()
+        #expect(!queue.isPresenting && store.book?.notices.count == 1)
+        await Self.until { await server.reads == 3 }
+        await Self.until { !store.isLoading }
+        await server.answer(.book(Self.finishedTier(waiting: true)))
+        queue.presentIfNeeded()
+        await Self.until { store.answeredAt == clock.now }
+        queue.presentIfNeeded()
+        #expect(queue.isPresenting)
+    }
+
+    @Test("A read that never answers is waited for only for moments")
+    func aReadThatNeverAnswersIsReplaced() async {
+        let server = DiaryServer(.book(Self.finishedTier(waiting: true)))
+        let (store, queue, clock) = await Self.device(server)
+        clock.advance(by: 60)
+        await server.answer(.never)
+        queue.presentIfNeeded()
+        await Self.until { await server.reads == 2 }
+        // The next safe moment comes while that read is still young.
+        queue.presentIfNeeded()
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(await server.reads == 2)
+        clock.advance(by: 10)
+        await server.answer(.book(Self.finishedTier(waiting: true)))
+        queue.presentIfNeeded()
+        await Self.until { store.answeredAt == clock.now }
+        queue.presentIfNeeded()
+        #expect(queue.isPresenting)
+        #expect(await server.reads == 3)
+    }
+
+    @Test("A tapped notice opens the diary when the server cannot say whether its tier was celebrated")
+    func aTappedNoticeWaitsForAnAnswer() async {
+        let server = DiaryServer(.book(Self.finishedTier(waiting: true)))
+        let (_, queue, clock) = await Self.device(server)
+        let push = DiaryTierPushPayload(diary: "road", tier: .easy, diaryComplete: false)
+        clock.advance(by: 60)
+        await server.answer(.offline)
+        #expect(await queue.handlePushTap(push) == .openDiary("road"))
+        #expect(!queue.isPresenting)
+        await server.answer(.book(Self.finishedTier(waiting: true)))
+        #expect(await queue.handlePushTap(push) == .openedCelebration)
+        #expect(queue.isPresenting)
+    }
+
+    @Test("A tapped notice and a celebration that comes due together share one read")
+    func aTappedNoticeIsNotOvertaken() async {
+        let server = DiaryServer(.book(Self.finishedTier(waiting: true)))
+        let (_, queue, clock) = await Self.device(server)
+        clock.advance(by: 60)
+        queue.presentIfNeeded()
+        let push = DiaryTierPushPayload(diary: "road", tier: .easy, diaryComplete: false)
+        #expect(await queue.handlePushTap(push) == .openedCelebration)
+        #expect(await server.reads == 2)
+    }
+
+    /// The book is on hand before the read is over: the outings in Health are
+    /// sent next. The celebration can begin by itself meanwhile.
+    @Test("A tapped notice leaves a celebration alone that began while the book was read")
+    func aTappedNoticeDoesNotStartItAgain() async throws {
+        let server = DiaryServer(.book(Self.finishedTier(waiting: true)))
+        let health = SlowOutings()
+        let (_, queue, clock) = await Self.device(server, health: health)
+        clock.advance(by: 60)
+        await health.hold()
+        let push = DiaryTierPushPayload(diary: "road", tier: .easy, diaryComplete: false)
+        async let opened = queue.handlePushTap(push)
+        await Self.until { await health.isAsked }
+        queue.presentIfNeeded()
+        let page = try #require(queue.currentPage)
+        #expect(queue.begin(page, chest: .closed))
+        queue.showChest()
+        let playing = queue.show
+        await health.release()
+        #expect(await opened == .openedCelebration)
+        #expect(queue.currentPage?.id == page.id && queue.show == playing)
+        #expect(!queue.begin(page), "Its sound would play again")
+    }
+}
+
+/// Health, which can be slow to say what outings there were.
+private actor SlowOutings: DiaryOutingHealthReading {
+    private(set) var isAsked = false
+    private var isHeld = false
+    private var waiting: CheckedContinuation<Void, Never>?
+    func hold() { isHeld = true; isAsked = false }
+    func release() { isHeld = false; waiting?.resume(); waiting = nil }
+    func outings(since: Date, until: Date) async throws -> [DiaryOutingPayload] {
+        isAsked = true
+        if isHeld { await withCheckedContinuation { waiting = $0 } }
+        return []
+    }
+}
+
+/// The one book the player's devices share.
+private actor DiaryServer {
+    enum Answer { case book(DiariesPayload), offline, never }
+    private var next: Answer
+    private(set) var reads = 0
+    init(_ answer: Answer) { next = answer }
+    func answer(_ answer: Answer) { next = answer }
+    func diaries() async throws -> DiariesPayload {
+        reads += 1
+        switch next {
+        case .book(let book): return book
+        case .offline: throw SkillsAPIError.transport
+        case .never:
+            try await Task.sleep(for: .seconds(600))
+            throw SkillsAPIError.transport
+        }
+    }
+}
+
+/// A device's own clock, moved only by the test.
+private final class WallClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var instant = Date(timeIntervalSince1970: 1_800_000_000)
+    var now: Date { lock.withLock { instant } }
+    func advance(by seconds: TimeInterval) { lock.withLock { instant.addTimeInterval(seconds) } }
 }
 
 private actor SeenRecorder {

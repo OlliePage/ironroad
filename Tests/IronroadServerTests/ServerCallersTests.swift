@@ -20,14 +20,16 @@ struct ServerCallersTests {
     private let clock = SignInClock()
     private let log = SignInLog()
     private let shelf = KeyShelf()
+    private let watches = WatchShelf()
 
     private func callers(
-        _ mode: SignInMode, sharedKeys: Bool = true, runner: any BackgroundRunner = ImmediateBackgroundRunner()
+        _ mode: SignInMode, sharedKeys: Bool = true, appWriteKey: String? = sharedKeys[1].key,
+        runner: any BackgroundRunner = ImmediateBackgroundRunner()
     ) -> ServerCallers {
-        let authenticator = AppAuthenticator(readAPIKey: Self.sharedKeys[0].key, appWriteAPIKey: Self.sharedKeys[1].key,
+        let authenticator = AppAuthenticator(readAPIKey: Self.sharedKeys[0].key, appWriteAPIKey: appWriteKey,
             notificationWriteAPIKey: Self.sharedKeys[2].key)
         return ServerCallers(shared: sharedKeys ? SharedKeyCallers(authenticator: authenticator) : nil, signIn: mode,
-            store: shelf, runner: runner, now: { [clock] in clock.now }, logger: log.logger)
+            store: shelf, watchKeys: watches, runner: runner, now: { [clock] in clock.now }, logger: log.logger)
     }
 
     /// Asks with a player's own key, which cannot print itself if a test fails.
@@ -37,9 +39,18 @@ struct ServerCallersTests {
         await callers.identify(scope: scope, cost: cost, header: key.text)
     }
 
-    private func isInTheLog(_ key: PersonalKey) -> Bool {
-        let fingerprint = PersonalKey.fingerprint(of: key.text)
-        let hidden = [String(key.text.dropFirst(5)), fingerprint.map { String(format: "%02x", $0) }.joined(),
+    /// Asks with a Watch's own key, on a route that is open to it unless `cost`
+    /// is nil.
+    private func ask(
+        _ callers: ServerCallers, _ key: WatchKey, _ scope: AppAuthenticator.Scope = .appWrite, _ cost: WatchCost? = .ordinary
+    ) async -> CallerCheck {
+        await callers.identify(scope: scope, cost: .ordinary, watch: cost, header: key.text)
+    }
+
+    private func isInTheLog(_ key: PersonalKey) -> Bool { isInTheLog(key.text) }
+    private func isInTheLog(_ key: String) -> Bool {
+        let fingerprint = PersonalKey.fingerprint(of: key)
+        let hidden = [String(key.dropFirst(5)), fingerprint.map { String(format: "%02x", $0) }.joined(),
                       fingerprint.base64EncodedString(), Base64URL.encode(fingerprint)]
         return log.lines.contains { line in hidden.contains(where: line.contains) }
     }
@@ -242,6 +253,172 @@ struct ServerCallersTests {
     }
 }
 
+/// A Watch's own key opens a short list of routes, and is never stronger than
+/// the key that asked for it.
+extension ServerCallersTests {
+    private static let ownersWatch = CallerCheck.caller(Caller(user: .owner, signInID: nil, isWatch: true))
+    private static let madeByTheSharedKey = sharedKeys[1].key
+
+    @Test("A Watch key that a shared key made works while that is the shared key, however sign-in is set",
+          arguments: SignInMode.allCases)
+    func watchBySharedKey(mode: SignInMode) async {
+        let key = watches.make(for: .owner, madeBy: Self.madeByTheSharedKey)
+        #expect(await ask(callers(mode), key) == Self.ownersWatch)
+        #expect(await ask(callers(mode, appWriteKey: "write-key-0c7f3e91b5d248a6903ec71f5ab8d264"), key) == .mismatch)
+        #expect(await ask(callers(mode, appWriteKey: nil), key) == .mismatch)
+        #expect(await ask(callers(mode, sharedKeys: false), key) == .mismatch)
+        // Its own list opens it, and never the kind of key that made it.
+        let other = watches.make(for: .owner, madeBy: Self.sharedKeys[0].key)
+        #expect(await ask(callers(mode), other) == .mismatch)
+    }
+
+    /// Off is for good as far as such a key goes: the player is back on a setup
+    /// code, and the iPhone has to be asked for one that goes with that.
+    @Test("A Watch key that a sign-in made follows how sign-in is set, whatever becomes of the shared keys", arguments: [
+        (SignInMode.off, CallerCheck.mismatch, CallerCheck.mismatch),
+        (.owner, .caller(Caller(user: .owner, signInID: "ollie", isWatch: true)), .unavailable),
+        (.friends, .caller(Caller(user: .owner, signInID: "ollie", isWatch: true)), .caller(Caller(user: friend, signInID: "sam", isWatch: true))),
+        (.closed, .caller(Caller(user: .owner, signInID: "ollie", isWatch: true)), .caller(Caller(user: friend, signInID: "sam", isWatch: true)))
+    ])
+    func watchBySignIn(mode: SignInMode, owner: CallerCheck, friend: CallerCheck) async {
+        let owners = watches.make(for: .owner, signIn: "ollie", madeBy: "irk1_ollie")
+        let friends = watches.make(for: Self.friend, signIn: "sam", madeBy: "irk1_sam")
+        for callers in [callers(mode), callers(mode, sharedKeys: false), callers(mode, appWriteKey: nil)] {
+            #expect(await ask(callers, owners) == owner)
+            #expect(await ask(callers, friends) == friend)
+            #expect(await ask(callers, WatchKey()) == .mismatch)
+        }
+    }
+
+    @Test("A good Watch key is told that a route is shut to it, and one that is no good is only told that",
+          arguments: [AppAuthenticator.Scope.read, .appWrite, .notificationWrite, .contentPublish, .operator])
+    func watchOnAShutRoute(scope: AppAuthenticator.Scope) async {
+        let shared = watches.make(for: .owner, madeBy: Self.madeByTheSharedKey)
+        let signedIn = watches.make(for: .owner, signIn: "ollie", madeBy: "irk1_ollie")
+        let friends = watches.make(for: Self.friend, signIn: "sam", madeBy: "irk1_sam")
+        let callers = callers(.owner)
+        #expect(await ask(callers, shared, scope, nil) == .notAllowed)
+        #expect(await ask(callers, signedIn, scope, nil) == .notAllowed)
+        #expect(await ask(callers, friends, scope, nil) == .unavailable)
+        #expect(await ask(callers, WatchKey(), scope, nil) == .mismatch)
+        #expect(await ask(self.callers(.off), signedIn, scope, nil) == .mismatch)
+        #expect(await ask(self.callers(.owner, sharedKeys: false), shared, scope, nil) == .mismatch)
+    }
+
+    @Test("Each kind of key is looked for in one place, and the others are the same on a route a Watch may use")
+    func oneKindOneLookUp() async {
+        let keys = shelf.signIn("first", for: .owner, at: clock.now)
+        let watch = watches.make(for: .owner, madeBy: Self.madeByTheSharedKey)
+        let callers = callers(.owner)
+        _ = await ask(callers, watch)
+        _ = await ask(callers, WatchKey())
+        #expect(watches.lookups == 2 && shelf.lookups == 0)
+
+        func open(_ header: String?) async -> CallerCheck {
+            await callers.identify(scope: .appWrite, cost: .ordinary, watch: .ordinary, header: header)
+        }
+        #expect(await open(keys.appWrite.text) == .caller(Caller(user: .owner, signInID: "first")))
+        #expect(await open(keys.read.text) == .mismatch)
+        #expect(await open(Self.sharedKeys[1].key) == .caller(Caller(user: .owner, signInID: nil)))
+        #expect(await open(Self.sharedKeys[0].key) == .mismatch)
+        #expect(await open(nil) == .missing)
+        #expect(watches.lookups == 2 && shelf.lookups == 2)
+        // A key the server was never given is its own fault, on these routes too.
+        let unset = self.callers(.owner, appWriteKey: nil)
+        #expect(await unset.identify(scope: .appWrite, cost: .ordinary, watch: .ordinary, header: Self.sharedKeys[1].key) == .unavailable)
+    }
+
+    @Test("Switched off, or with nowhere to keep keys, every Watch is told to try later")
+    func watchKeysOff() async {
+        let callers = ServerCallers(shared: nil, signIn: .friends, store: shelf, watchKeys: nil, runner: ImmediateBackgroundRunner(),
+            now: { [clock] in clock.now }, logger: log.logger)
+        #expect(await ask(callers, WatchKey()) == .unavailable)
+        #expect(await ask(callers, WatchKey(), .appWrite, nil) == .unavailable)
+        #expect(shelf.lookups == 0)
+    }
+
+    @Test("When Watch keys cannot be looked up a Watch is told to try later, and the log says why without the key")
+    func watchDatabaseFault() async {
+        let key = watches.make(for: .owner, madeBy: Self.madeByTheSharedKey)
+        watches.fails = true
+        #expect(await ask(callers(.owner), key) == .unavailable)
+        #expect(log.lines.count == 1)
+        #expect(log.lines.first?.contains("disk I/O error") == true)
+        #expect(!isInTheLog(key.text))
+    }
+
+    @Test("A Watch has its own limit, and at it the iPhone goes on, with a shared key or the player's own")
+    func watchLimit() async {
+        let keys = shelf.signIn("first", for: .owner, at: clock.now)
+        let watch = watches.make(for: .owner, madeBy: Self.madeByTheSharedKey)
+        let friends = watches.make(for: Self.friend, signIn: "sam", madeBy: "irk1_sam")
+        let callers = callers(.friends)
+        for _ in 0..<60 {
+            #expect(await ask(callers, watch) == Self.ownersWatch)
+            // Refused for another reason, so counted for nothing.
+            _ = await ask(callers, watch, .appWrite, nil)
+            _ = await ask(callers, WatchKey())
+        }
+        #expect(await ask(callers, watch) == .tooMany)
+        for _ in 0..<100 {
+            #expect(await callers.identify(scope: .appWrite, cost: .replay, header: Self.sharedKeys[1].key)
+                == .caller(Caller(user: .owner, signInID: nil)))
+        }
+        #expect(await ask(callers, keys.appWrite, .appWrite) == .caller(Caller(user: .owner, signInID: "first")))
+        #expect(await ask(callers, friends) == .caller(Caller(user: Self.friend, signInID: "sam", isWatch: true)))
+        clock.advance(by: 60)
+        #expect(await ask(callers, watch) == Self.ownersWatch)
+    }
+
+    @Test("What a Watch does counts towards the player's own limit")
+    func watchCountsForThePlayer() async {
+        let keys = shelf.signIn("first", for: .owner, at: clock.now)
+        let watch = watches.make(for: .owner, signIn: "first", madeBy: "irk1_first")
+        let callers = callers(.owner)
+        for _ in 0..<10 { _ = await ask(callers, watch, .appWrite, .replay) }
+        #expect(await ask(callers, watch, .appWrite, .replay) == .tooMany)
+        for _ in 0..<20 { _ = await ask(callers, keys.appWrite, .appWrite, .replay) }
+        #expect(await ask(callers, keys.appWrite, .appWrite, .replay) == .tooMany)
+    }
+
+    @Test("A Watch key's last use is written down the first time and then once a day, and only when it opened something")
+    func watchLastUse() async {
+        let watch = watches.make(for: .owner, madeBy: Self.madeByTheSharedKey)
+        let callers = callers(.owner)
+        _ = await ask(callers, watch, .appWrite, nil)
+        #expect(watches.uses.isEmpty)
+        let first = clock.now
+        for _ in 0..<20 { _ = await ask(callers, watch) }
+        #expect(watches.uses == [first])
+        clock.advance(by: Self.day)
+        _ = await ask(callers, watch)
+        #expect(watches.uses == [first])
+        clock.advance(by: 1)
+        for _ in 0..<20 { _ = await ask(callers, watch) }
+        #expect(watches.uses == [first, clock.now])
+        // It is not the shared key that worked.
+        #expect(shelf.sharedKeyUses.isEmpty && shelf.uses.isEmpty)
+    }
+
+    @Test("A Watch is answered without waiting for that, and whether or not it works")
+    func watchUseNotWritten() async {
+        let watch = watches.make(for: .owner, madeBy: Self.madeByTheSharedKey)
+        let runner = HeldRunner()
+        #expect(await ask(callers(.owner, runner: runner), watch) == Self.ownersWatch)
+        #expect(watches.uses.isEmpty)
+        await runner.release()
+        #expect(watches.uses == [clock.now])
+
+        clock.advance(by: 2 * Self.day)
+        watches.forgetsUses = true
+        let callers = callers(.owner)
+        for _ in 0..<20 { #expect(await ask(callers, watch) == Self.ownersWatch) }
+        #expect(log.lines.count == 1)
+        #expect(log.lines.first?.contains("disk I/O error") == true)
+        #expect(!isInTheLog(watch.text))
+    }
+}
+
 private struct Use: Equatable {
     let signIn: String
     let at: Date
@@ -309,4 +486,48 @@ private final class KeyShelf: SignInStore, @unchecked Sendable {
     }
 
     func upkeep(at date: Date) async throws -> AccountUpkeep { AccountUpkeep(signInsEnded: 0, requestsForgotten: 0) }
+}
+
+/// The same for Watches' keys.
+private final class WatchShelf: WatchKeyStore, @unchecked Sendable {
+    private struct Fault: Error, CustomStringConvertible { let description = "disk I/O error" }
+
+    private let lock = NSLock()
+    private var keys: [Data: OpenWatchKey] = [:]
+    private var state = (lookups: 0, uses: [Date](), fails: false, forgetsUses: false)
+
+    var lookups: Int { lock.withLock { state.lookups } }
+    var uses: [Date] { lock.withLock { state.uses } }
+    var fails: Bool { get { lock.withLock { state.fails } } set { lock.withLock { state.fails = newValue } } }
+    var forgetsUses: Bool { get { lock.withLock { state.forgetsUses } } set { lock.withLock { state.forgetsUses = newValue } } }
+
+    func make(for user: UserID, signIn: String? = nil, madeBy header: String) -> WatchKey {
+        let made = WatchKey()
+        lock.withLock {
+            keys[WatchKey.fingerprint(of: made.text)] = OpenWatchKey(
+                user: user, signInID: signIn, madeBy: PersonalKey.fingerprint(of: header), lastUsedAt: nil)
+        }
+        return made
+    }
+
+    func watchKey(fingerprint: Data, at date: Date) async throws -> OpenWatchKey? {
+        try lock.withLock {
+            state.lookups += 1
+            if state.fails { throw Fault() }
+            return keys[fingerprint]
+        }
+    }
+
+    func noteWatchKeyUse(for user: UserID, at date: Date) async throws {
+        try lock.withLock {
+            if state.forgetsUses { throw Fault() }
+            state.uses.append(date)
+            keys = keys.mapValues { key in
+                key.user == user ? OpenWatchKey(user: user, signInID: key.signInID, madeBy: key.madeBy, lastUsedAt: date) : key
+            }
+        }
+    }
+
+    func makeWatchKey(for caller: Caller, madeBy: Data, at date: Date) async throws -> WatchKey? { throw Fault() }
+    func endWatchKey(for user: UserID) async throws { throw Fault() }
 }

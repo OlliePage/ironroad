@@ -7,6 +7,8 @@ struct PhoneRandomEventDocument: Codable, Sendable, Equatable {
         var bestMetres: Int = 0
         var returnDestination: String?
         var returnDestinationRecorded: Bool?
+        /// Passed over on a first ever read. Never shown, so never reported as seen.
+        var skipped: Bool?
     }
 
     struct Proof: Codable, Sendable, Equatable {
@@ -31,6 +33,9 @@ struct PhoneRandomEventDocument: Codable, Sendable, Equatable {
     var rejectedProofs: [String: RejectedProof]?
     /// Departure dates, scoped by the same account file; absent in old documents.
     var seenFarewells: [String: Date]?
+    /// This device's cardio was on while it had the Roadwarden, so turning it
+    /// off here may send him away. Absent in documents saved before 27 Dec 2026.
+    var hasRoadwarden: Bool?
     var schemaVersion = 1
     var cachedPayload: RandomEventsPayload?
     var cachedAt: Date?

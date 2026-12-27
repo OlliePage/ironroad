@@ -3391,7 +3391,7 @@
       "title": "Authentication and registration",
       "status": "active",
       "size": "L",
-      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and 12 are built, the first 9 and three more of the server's: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, a script lets them in, and the app keeps each player's files under a name that survives a change of keys. Two made-up people have each sent a run, an Energy reading, an item and a phone through the whole test server, and nothing of one reached the other; that has worked on the real test server since 27 December. Notifications follow whoever is signed in on a phone, the owner's weight, made-up exercises and Hevy routines stay the owner's, and the server's timed work reaches everyone. Sign-in is still switched off on the live server. Next: Apple's set-up (step 10), which needs Ollie's Apple developer account, then the sign-in screen. Nothing changes for the installed apps until step 15. Decision 26.",
+      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and 16 are built, the first 14 and two more of the server's: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, a script lets them in, and the app keeps each player's files under a name that survives a change of keys. Two made-up people have each sent a run, an Energy reading, an item and a phone through the whole test server, and nothing of one reached the other; that has worked on the real test server since 27 December. Notifications follow whoever is signed in on a phone, the owner's weight, made-up exercises and Hevy routines stay the owner's, and the server's timed work reaches everyone. Sign-in is still switched off on the live server. The iPhone and the iPad have Apple's button in Developer settings, signing out, and what they and the Watch do when the server ends a sign-in; that is built and waits for its run on the Mac, then for a real iPhone. Next: the reports and commands for everyone (step 20). Nothing changes for the installed apps until step 15. Decision 26.",
       "depends": [
         "pl-user-seams",
         "pl-notification-scoping"
@@ -3408,7 +3408,9 @@
         "docs/superpowers/plans/2026-12-22-next-features/signinroutes.md",
         "docs/superpowers/plans/2026-12-22-next-features/qasignin.md",
         "docs/superpowers/plans/2026-12-22-next-features/pushsignin.md",
-        "docs/superpowers/plans/2026-12-22-next-features/second.md"
+        "docs/superpowers/plans/2026-12-22-next-features/second.md",
+        "AppsTests/Shared/PhoneSignInTests.swift",
+        "Tests/IronroadAppOrchestrationTests/SignInExchangeTests.swift"
       ],
       "updated": "2026-12-27",
       "branch": "claude/festive-babbage-29houx",
@@ -12613,17 +12615,20 @@
       "id": "pl-two-devices",
       "area": "platform",
       "title": "One player, two devices",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "An iPhone and an iPad, or two iPhones, on one account. One Energy for the player, carried on by whichever device is in use; a workout, a mindful sitting or a weigh-in read by both counts once, on the better reading; a visitor's reward is shown once. Also means a new iPhone keeps its Energy instead of starting at 100.",
-      "session": "claude/pl-two-devices — Built and pushed (pull request 442). Last test run going, then merge and release today",
       "depends": [
         "en-multiplier-on",
         "sh-iphone"
       ],
-      "evidence": [],
+      "evidence": [
+        "AppsTests/iOS/PhoneEnergyOnTwoDevicesTests.swift",
+        "docs/superpowers/specs/2026-12-26-ipad-native-notes/two-devices.md"
+      ],
       "updated": "2026-12-27",
-      "releaseExemption": "Needed by the iPad, which Ollie asked for on 26 December 2026; the one-device game does not wait for it."
+      "releaseExemption": "Needed by the iPad, which Ollie asked for on 26 December 2026; the one-device game does not wait for it.",
+      "branch": "claude/pl-two-devices"
     },
     {
       "id": "sh-energy-card-narrow",
@@ -12771,7 +12776,7 @@
       "status": "active",
       "size": "L",
       "summary": "A player chooses where they log. Keep your own app, as today, or log every set, run and stretch in Ironroad and see the XP land as you do it, on the iPhone, the Watch and the iPad: each rep shows what it pays, a personal best says exactly what was beaten, and a run has a pacer and the next level ahead. Levels land only once the workout is saved. The XP and the loot odds are the same either way. A friend with no Hevy Pro could then score lifts. This is the design; nothing is built.",
-      "session": "claude/unruffled-snyder-696a7e — Designing Ironroad as the main workout app: log sets here, or keep using your own app",
+      "session": "claude/unruffled-snyder-696a7e — design finished on its branch, warm-up rows and set types added; waiting for Ollie to say build",
       "depends": [
         "nt-source-neutral-outcomes",
         "pr-xp-forecast-screens"
@@ -12782,6 +12787,24 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-ipad-on",
+      "area": "shell",
+      "title": "Ironroad opens full size on an iPad",
+      "status": "branch",
+      "size": "S",
+      "summary": "The small change that switches the iPad on: the app fills an iPad in every direction, opens in one window that can be resized, and starts dark rather than white. It goes in last, once the pages and the rules for two devices are in, so that nobody meets half an iPad app.",
+      "depends": [
+        "sh-ipad-native"
+      ],
+      "evidence": [
+        "Tests/iOSUITests/IronroadPadTests.swift",
+        "design/concepts/ipad/README.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "Part of the iPad addition; the iPhone game does not wait for it.",
+      "branch": "claude/sh-ipad-on"
     }
   ],
   "branches": [

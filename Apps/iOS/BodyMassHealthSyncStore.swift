@@ -318,11 +318,8 @@ final class BodyMassHealthSyncStore: ObservableObject {
                     // different body. It cannot be resolved by retrying:
                     // Health's own sample id will never produce another
                     // value, so this entry is dropped rather than queued
-                    // forever.
-                    try? await dropFromOutbox(
-                        readingID: readingID,
-                        note: "Already recorded by the server with a different figure."
-                    )
+                    // forever. It is counted, so nothing is said about it.
+                    try? await dropFromOutbox(readingID: readingID, note: nil)
                 case .rejected, .invalidInput:
                     try? await dropFromOutbox(readingID: readingID, note: "The server rejected this weigh-in.")
                 case .readNotConfigured, .writeNotConfigured, .invalidConfiguration, .unauthorised:
@@ -364,11 +361,11 @@ final class BodyMassHealthSyncStore: ObservableObject {
         syncRevision &+= 1
     }
 
-    private func dropFromOutbox(readingID: String, note: String) async throws {
+    private func dropFromOutbox(readingID: String, note: String?) async throws {
         var candidate = document
         guard candidate.outboxByReadingID.removeValue(forKey: readingID) != nil else { return }
         try await commit(candidate)
-        setError(note)
+        if let note { setError(note) }
     }
 
     // MARK: - Scope, commits and publication

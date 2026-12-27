@@ -22,13 +22,9 @@ public enum ConnectionCopy {
     public static let readOnlyCode = "This code can show your progress but cannot change anything, so lamps, drops and Health XP stay locked. Ask for a full setup code to unlock them."
 
     public static let signInWaiting = "You are on the list. Tell Ollie these words, then tap the button again once you are let in."
-    public static let signInReplaceHint = "Someone else plays on this iPhone now. Their progress stays safe on the server."
     public static let signedIn = "Signed in with Apple."
     public static let signOut = "Sign out"
-    public static let signOutTitle = "Sign out of this iPhone and its Watch?"
     public static let signOutHint = "Your progress stays safe. Sign in again to carry on."
-    /// The server ended this sign-in, or knows nothing of it.
-    public static let signInEnded = "This iPhone was signed out. Sign in again to carry on."
     public static let signInEndedOnWatch = "Sign in again on your iPhone."
 
     public static let promptTitle = "NOT CONNECTED"
@@ -38,9 +34,29 @@ public enum ConnectionCopy {
                                     connectedProduction, connectedTest, connectedOther, notConnectedYet,
                                     connectProduction, connectTest, bundledConnectionUnreadable,
                                     replaceTitle, replaceAction, replaceHint, readOnlyCode,
-                                    signInWaiting, signInReplaceHint, signedIn,
-                                    signOut, signOutTitle, signOutHint, signInEnded, signInEndedOnWatch,
+                                    signInWaiting, signedIn,
+                                    signOut, signOutHint, signInEndedOnWatch,
                                     promptTitle, promptAction]
+
+    public static func signInReplaceHint(on device: String) -> String {
+        "Someone else plays on this \(device) now. Their progress stays safe on the server."
+    }
+
+    /// Only an iPhone passes its connection to a Watch.
+    public static func signOutTitle(on device: String) -> String {
+        "Sign out of this \(device)\(device == "iPad" ? "" : " and its Watch")?"
+    }
+
+    /// The server ended this sign-in, or knows nothing of it.
+    public static func signInEnded(on device: String) -> String {
+        "This \(device) was signed out. Sign in again to carry on."
+    }
+
+    /// What a page says before there is a connection. An iPad has its own
+    /// Settings, so it does not send the player to the iPhone's.
+    public static func notConnected(on device: String) -> String {
+        "Ironroad isn't connected yet. Add your setup code in Settings → Connection\(device == "iPad" ? "" : " on iPhone")."
+    }
 
     public static func needsFullAccess(to action: String) -> String {
         "To \(action), reconnect with a full setup code in Settings → Connection."

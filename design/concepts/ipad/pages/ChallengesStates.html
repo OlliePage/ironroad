@@ -1,0 +1,43 @@
+<!--{"shell": "none", "backdrop": "gate", "label": "Challenges: loading, not connected, switched off, failed"}-->
+<style>.ch-sw{width:340px;flex:none}.ch-sw>*{text-transform:none;font-size:18px;letter-spacing:0}
+.ch-list{flex:1;display:flex;flex-direction:column;gap:7px;min-height:0}
+.ch-d{flex:1;max-height:64px;padding:0 12px 0 10px;display:flex;align-items:center;gap:11px}
+.ch-d.pick{background:#24291f}
+.ch-seg{display:flex;gap:2px;height:7px}.ch-seg i{flex:1;background:#2A2620;border:1px solid #171109;border-radius:1.5px;display:block;overflow:hidden}
+.ch-seg b{display:block;height:100%}
+.ch-tall .ch-d{max-height:78px}.ch-tall + .stack .ell{white-space:normal}
+.ch-news{padding:12px 13px;line-height:1.3;display:flex;flex-direction:column;gap:8px;font-size:17px;background:#23201A;border-radius:6px;border:1px solid rgba(139,106,53,.55)}
+.ch-tag{background:#F2C94C;color:#241F16;font-size:15px;line-height:19px;padding:0 9px;border-radius:10px;text-transform:uppercase}
+.ch-fin{display:block;text-wrap:balance;padding:8px 12px;font-size:16px;line-height:1.25}
+.ch-paper{position:relative;border:2px solid rgba(139,106,53,.85);border-radius:4px;color:#241F16;background:linear-gradient(rgba(242,230,201,.62),rgba(242,230,201,.62)),url("img/ChParchment.jpg") center/100% 100%,#F2E6C9;box-shadow:0 3px 8px rgba(0,0,0,.4);overflow:hidden}
+.ch-s{color:#5A4A30}
+.ch-spine{position:absolute;left:50%;top:0;bottom:0;z-index:0;width:64px;margin-left:-32px;background:linear-gradient(90deg,transparent,rgba(90,60,20,.17) 46%,rgba(60,38,10,.26) 50%,rgba(90,60,20,.17) 54%,transparent)}
+.ch-pg{flex:1;min-width:0;position:relative;display:flex;flex-direction:column}.ch-tier{display:flex;flex-direction:column;flex:1 1 auto}
+.ch-th{display:flex;align-items:center;gap:9px;height:40px;font-size:22px}.ch-th small{margin-left:auto;font-size:16px}
+.ch-th.ok{color:#3F6B3A}
+.ch-row{display:flex;gap:11px;align-items:flex-start;color:#241F16;padding:4px 0;min-height:48px;position:relative;flex:1 0 auto;text-wrap:balance}
+.ch-box{width:20px;height:20px;border:2px solid rgba(36,31,22,.62);border-radius:3px;flex:none;margin-top:2px;display:grid;place-items:center}
+.ch-box.ok{background:#3F6B3A;border-color:#3F6B3A}
+.ch-done{color:#6E6048;text-decoration:line-through;text-decoration-color:rgba(110,96,72,.6)}.ch-ev{color:#3F6B3A;font-size:15px;line-height:1.25;margin-top:2px}.ch-red{color:#8B1A10;font-size:15px;line-height:1.25;margin-top:2px}
+.ch-pb{height:7px;border-radius:2px;background:rgba(90,74,48,.24);margin-top:7px;overflow:hidden}.ch-pb i{display:block;height:100%;background:#8B6A35}
+.ch-rw{display:flex;align-items:center;gap:11px;min-height:54px;padding:0 10px;margin:2px -10px 0;background:rgba(139,106,53,.15);border-radius:4px}
+.ch-rw .btn{min-height:44px;padding:0 22px}
+.ch-hr{height:1px;flex:none;background:rgba(139,106,53,.5);margin:10px 0 2px}
+
+.ch-open{z-index:2;margin:-4px -10px -4px -12px;padding:8px 9px 8px 10.5px;background:#24291f;color:#F2E6C9;border:1.5px solid #C4AD69;border-radius:7px}
+.ch-open .ch-box{border-color:#A89E7E}.ch-open .ch-pb{background:#0A0906}.ch-open .ch-pb i{background:#E8A33D}.ch-open .chev{color:#F2E6C9}
+.ch-open:before{content:"";position:absolute;left:-19.5px;top:50%;margin-top:-15px;width:19.5px;height:30px;background:#24291f;border-top:1.5px solid #C4AD69;border-bottom:1.5px solid #C4AD69;z-index:3}
+.ch-card{position:absolute;z-index:1;width:396px;border:1.5px solid #C4AD69;border-radius:12px;background:#1f231a;box-shadow:0 8px 26px rgba(20,14,4,.6);padding:18px;display:flex;flex-direction:column;gap:14px;color:#F2E6C9}
+.ch-step{display:flex;align-items:center;gap:10px}.ch-step>div{flex:1;text-align:center}
+.ch-plate{width:98px;height:50px;border:1px solid #7E6951;border-radius:6px;background:#241F16;display:flex;align-items:center;justify-content:center;flex:none}.ch-plate.no{opacity:.35}
+
+.ch-cover{left:8px;background:radial-gradient(ellipse 62% 78% at 50% 52%,rgba(12,10,6,.94) 30%,rgba(16,13,8,.80));padding:0;align-items:center}
+.ch-brand{position:absolute;left:26px;top:12px;height:48px;display:flex;align-items:center;font-size:22px;color:#F2E6C9}
+.ch-c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ch-stage{position:relative;flex:none}
+.ch-stage img{position:absolute}
+.ch-go{width:420px;height:54px;font-size:22px}
+
+.ch-mini{flex:1;border:1.5px solid #C4AD69;border-radius:14px;background:rgba(24,32,25,.92);padding:0 22px 20px;display:flex;flex-direction:column}
+.ch-ask{width:420px;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px;background:#0A0906;border:1px solid rgba(139,106,53,.55);border-radius:8px}</style>
+<div style="position:relative;height:1032px;background:rgba(12,10,6,.74);padding:30px 28px 28px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:24px 24px"><section class="stack" style="gap:10px;min-width:0"><span class="lab" style="color:#F2E6C9">Loading for the first time</span><div class="ch-mini"><div class="head"><h1>Challenges</h1><div class="seg ch-sw"><a class="on" href="Challenges.dc.html">Achievements</a><a class="" href="Visitors.dc.html">Visitors</a></div></div><div class="ch-c"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M22 4v9" stroke="#F2E6C9" stroke-width="4" stroke-linecap="round" opacity="1.00" transform="rotate(0 22 22)"/><path d="M22 4v9" stroke="#F2E6C9" stroke-width="4" stroke-linecap="round" opacity="0.90" transform="rotate(-45 22 22)"/><path d="M22 4v9" stroke="#F2E6C9" stroke-width="4" stroke-linecap="round" opacity="0.80" transform="rotate(-90 22 22)"/><path d="M22 4v9" stroke="#F2E6C9" stroke-width="4" stroke-linecap="round" opacity="0.70" transform="rotate(-135 22 22)"/><path d="M22 4v9" stroke="#F2E6C9" stroke-width="4" stroke-linecap="round" opacity="0.60" transform="rotate(-180 22 22)"/><path d="M22 4v9" stroke="#F2E6C9" stroke-width="4" stroke-linecap="round" opacity="0.50" transform="rotate(-225 22 22)"/><path d="M22 4v9" stroke="#F2E6C9" stroke-width="4" stroke-linecap="round" opacity="0.40" transform="rotate(-270 22 22)"/><path d="M22 4v9" stroke="#F2E6C9" stroke-width="4" stroke-linecap="round" opacity="0.30" transform="rotate(-315 22 22)"/></svg></div></div></section><section class="stack" style="gap:10px;min-width:0"><span class="lab" style="color:#F2E6C9">Not connected</span><div class="ch-mini"><div class="head"><h1>Challenges</h1><div class="seg ch-sw"><a class="on" href="Challenges.dc.html">Achievements</a><a class="" href="Visitors.dc.html">Visitors</a></div></div><div class="ch-c"><div class="ch-ask">[[i ChLock 64]]<span style="font-size:24px">NOT CONNECTED</span><a class="btn" style="width:200px;height:50px" href="SettingsConnect.dc.html">CONNECT</a></div></div></div></section><section class="stack" style="gap:10px;min-width:0"><span class="lab" style="color:#F2E6C9">Diaries off on the server</span><div class="ch-mini"><div class="head"><h1>Challenges</h1><div class="seg ch-sw"><a class="on" href="Challenges.dc.html">Achievements</a><a class="" href="Visitors.dc.html">Visitors</a></div></div><div class="ch-c"><span class="m" style="font-size:20px;max-width:420px;line-height:1.4;text-wrap:balance">The diaries are not switched on yet.</span></div></div></section><section class="stack" style="gap:10px;min-width:0"><span class="lab" style="color:#F2E6C9">Refresh failed with nothing saved</span><div class="ch-mini"><div class="head"><h1>Challenges</h1><div class="seg ch-sw"><a class="on" href="Challenges.dc.html">Achievements</a><a class="" href="Visitors.dc.html">Visitors</a></div></div><div class="ch-c"><span class="m" style="font-size:20px;max-width:420px;line-height:1.4;text-wrap:balance">The diaries couldn't refresh. Check the connection and try again.</span></div></div></section></div>

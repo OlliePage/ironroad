@@ -26,7 +26,7 @@ struct SettingsBodyMassHealthSyncSection: View {
                         .foregroundStyle(IronroadStyle.progress)
                         .frame(width: 30, height: 30)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Weigh-ins from Health")
+                        Text(SettingsCopy.weighIns)
                             .foregroundStyle(IronroadStyle.cream)
                         Text(store.state.title)
                             .font(.system(size: 11))
@@ -39,24 +39,24 @@ struct SettingsBodyMassHealthSyncSection: View {
             .accessibilityIdentifier("phone.settings.body-mass-health.toggle")
 
             if store.enabled, let recordedAt = store.lastRecordedAt, let kilograms = store.lastRecordedKilograms {
-                LabeledContent("Last synced") {
-                    Text("\(kilograms.formatted(.number.precision(.fractionLength(0...3)))) kg · \(recordedAt.formatted(date: .abbreviated, time: .shortened))")
+                LabeledContent(SettingsCopy.lastSynced) {
+                    Text("\(PhoneBodyMassScreen.weight(kilograms)) · \(PhoneBodyMassScreen.date(recordedAt))")
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.trailing)
                 }
                 .accessibilityIdentifier("phone.settings.body-mass-health.last-synced")
             }
             if store.enabled, store.pendingSampleCount > 0 {
-                Text("\(store.pendingSampleCount) weigh-in\(store.pendingSampleCount == 1 ? "" : "s") waiting to reach the server.")
+                Text(SettingsCopy.weighInsWaiting(store.pendingSampleCount))
                     .font(.system(size: 11))
                     .foregroundStyle(IronroadStyle.muted)
                     .accessibilityIdentifier("phone.settings.body-mass-health.pending")
             }
         } header: {
-            Text("From Apple Health").font(IronroadStyle.gameFont(size: 17))
+            Text(SettingsCopy.fromAppleHealth).font(IronroadStyle.gameFont(size: 17))
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Weigh-ins recorded in Apple Health are sent automatically, the same way a manual entry is. Enter a weight below any time to add another reading for the day.")
+                Text(SettingsCopy.weighInRule)
                 if let error = store.errorMessage {
                     Text(error)
                         .foregroundStyle(.red)

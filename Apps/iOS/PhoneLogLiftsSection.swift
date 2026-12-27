@@ -162,7 +162,11 @@ struct PhoneLogLiftsSection: View {
     /// which case no row is ever marked and nothing errors (it-diaries-polish
     /// task 3).
     var diaries: PhoneDiaryStore?
-    @State private var query = ""
+    /// The Log keeps the words typed, so that they outlast this list.
+    var keptQuery: Binding<String>?
+    @State private var ownQuery = ""
+    private var search: Binding<String> { keptQuery ?? $ownQuery }
+    private var query: String { search.wrappedValue }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -251,7 +255,7 @@ struct PhoneLogLiftsSection: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(IronroadStyle.muted)
-            TextField("Search lifts", text: $query)
+            TextField("Search lifts", text: search)
                 .font(IronroadStyle.font(.body, size: 16))
                 .foregroundStyle(IronroadStyle.cream)
                 .autocorrectionDisabled()
@@ -259,7 +263,7 @@ struct PhoneLogLiftsSection: View {
                 .accessibilityIdentifier("phone.log.lifts.search.field")
             if !query.isEmpty {
                 Button {
-                    query = ""
+                    search.wrappedValue = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 13))

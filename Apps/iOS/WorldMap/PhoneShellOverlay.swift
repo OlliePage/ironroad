@@ -2,38 +2,39 @@ import SwiftUI
 
 /// One set of dimensions for the rails, attached chrome, and reveal timing.
 enum PhoneShellOverlayLayout {
-    static let sideRailWidth: CGFloat = 4
-    static let topRailHeight: CGFloat = 79
-    static let bottomRailHeight: CGFloat = 85
+    static let sideRailWidth = ShellLayout.sideRailWidth
+    static let topRailHeight = ShellLayout.topRailHeight
+    static let bottomRailHeight = ShellLayout.bottomRailHeight
     static let panelInset: CGFloat = 4
     static let verticalInset: CGFloat = 8
     static let contentPadding: CGFloat = 12
     /// The floating bar of levels rests on the foot of the well, so it covers
     /// this much of the foot of every page.
-    static let resourceHeight: CGFloat = 44
+    static let resourceHeight = ShellLayout.resourceHeight
     static let resourceOverlap = resourceHeight - verticalInset - contentPadding
     static let cornerRadius: CGFloat = 14
     static let neckWidth: CGFloat = 36
     static let surfaceOpacity = 0.68
+    /// An iPad's page is three times as wide, so more of the gate shows through it.
+    static let padSurfaceOpacity = 0.80
     static let presentationAnimationDuration = 0.45
+    static let outlineColour = Color(red: 0.77, green: 0.68, blue: 0.41)
 
     static func wellFrame(in size: CGSize, inFight: Bool) -> CGRect {
-        let top = inFight ? 0 : topRailHeight
-        return CGRect(
-            x: sideRailWidth, y: top, width: max(0, size.width - 2 * sideRailWidth),
-            height: max(0, size.height - top - bottomRailHeight)
-        )
+        ShellLayout.make(size: size, inFight: inFight).well
     }
 }
 
 /// A short pixel-stepped edge lets a partially scrolled heading disappear
 /// into the panel, rather than being sawn off by its final pixel row.
 struct PhonePanelViewportFade: View {
+    @Environment(\.shellPageFades) private var fades
+
     var body: some View {
         VStack(spacing: 0) {
             Color.black
             ForEach(ShellChrome.fadeBandOpacities.indices, id: \.self) { index in
-                Color.black.opacity(ShellChrome.fadeBandOpacities[index])
+                Color.black.opacity(fades ? ShellChrome.fadeBandOpacities[index] : 1)
                     .frame(height: ShellChrome.fadeBandHeight)
             }
         }
@@ -47,6 +48,41 @@ struct PhoneShellTabFrames: PreferenceKey {
         nextValue: () -> [ShellDestination: CGRect]
     ) {
         value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
+}
+
+private struct ShellOpenDestinationKey: EnvironmentKey {
+    static let defaultValue: ShellDestination? = nil
+}
+
+private struct ShellPageFadesKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+private struct ShellLayoutEnvironmentKey: EnvironmentKey {
+    static let defaultValue = ShellLayout.make(size: CGSize(width: 388, height: 756), inFight: false)
+}
+
+extension EnvironmentValues {
+    /// The page in front. The others stay loaded behind it, and must not hear
+    /// the keyboard from there.
+    var shellOpenDestination: ShellDestination? {
+        get { self[ShellOpenDestinationKey.self] }
+        set { self[ShellOpenDestinationKey.self] = newValue }
+    }
+
+    /// Off for a page that has a foot of its own, where nothing runs on under it.
+    fileprivate var shellPageFades: Bool {
+        get { self[ShellPageFadesKey.self] }
+        set { self[ShellPageFadesKey.self] = newValue }
+    }
+
+    /// The frame the shell is drawn in, for a page that has to know whether it
+    /// stands beside the iPad's rail. How many panes a page shows is its own
+    /// measured width's business, not this value's.
+    var shellLayout: ShellLayout {
+        get { self[ShellLayoutEnvironmentKey.self] }
+        set { self[ShellLayoutEnvironmentKey.self] = newValue }
     }
 }
 
@@ -87,21 +123,15 @@ struct PhonePanelCell: ViewModifier {
 }
 
 /// The outline is continuous through the clicked tab and its broad neck.
-/// Mirroring the path produces precisely the same shape for the lower rail.
+/// Mirroring the path produces precisely the same shape for the lower rail,
+/// and turning it on its side the same shape for the iPad's.
 struct PhoneConnectedPanelShape: Shape {
     var source: CGRect
     var panel: CGRect
-    var fromTop: Bool
+    var edge: ShellEdge
 
     func path(in rect: CGRect) -> Path {
-        let tab = fromTop ? source : CGRect(
-            x: source.minX, y: rect.height - source.maxY,
-            width: source.width, height: source.height
-        )
-        let box = fromTop ? panel : CGRect(
-            x: panel.minX, y: rect.height - panel.maxY,
-            width: panel.width, height: panel.height
-        )
+        let tab = asFromTop(source, in: rect), box = asFromTop(panel, in: rect)
         guard tab.width > 0, box.width > 0, box.height > 0 else { return Path() }
         let r = min(PhoneShellOverlayLayout.cornerRadius, box.height / 2)
         let t: CGFloat = 11
@@ -134,7 +164,20 @@ struct PhoneConnectedPanelShape: Shape {
         p.addLine(to: CGPoint(x: tab.minX, y: tab.minY + t))
         p.addQuadCurve(to: CGPoint(x: tab.minX + t, y: tab.minY), control: CGPoint(x: tab.minX, y: tab.minY))
         p.closeSubpath()
-        return fromTop ? p : p.applying(CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: rect.height))
+        return switch edge {
+        case .top: p
+        case .bottom: p.applying(CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: rect.height))
+        case .leading: p.applying(CGAffineTransform(a: 0, b: 1, c: 1, d: 0, tx: 0, ty: 0))
+        }
+    }
+
+    /// Where `frame` would be if its tab stood above the page.
+    private func asFromTop(_ frame: CGRect, in rect: CGRect) -> CGRect {
+        switch edge {
+        case .top: frame
+        case .bottom: CGRect(x: frame.minX, y: rect.height - frame.maxY, width: frame.width, height: frame.height)
+        case .leading: CGRect(x: frame.minY, y: frame.minX, width: frame.height, height: frame.width)
+        }
     }
 }
 
@@ -159,20 +202,27 @@ private struct PhonePanelReveal: Shape {
     }
 }
 
-struct PhoneShellOverlay<Content: View>: View {
+struct PhoneShellOverlay<Content: View, Accessory: View>: View {
     let destination: ShellDestination?
     let tabFrames: [ShellDestination: CGRect]
-    let wellFrame: CGRect
+    let layout: ShellLayout
     let onDismiss: () -> Void
     let didDismiss: (ShellDestination) -> Void
+    /// What a wide page keeps beside its title, such as the Log's three-way switch.
+    @ViewBuilder let accessory: (ShellDestination) -> Accessory
     @ViewBuilder let content: (ShellDestination?) -> Content
 
+    @Environment(ShellPlace.self) private var place: ShellPlace?
     @State private var displayed: ShellDestination?
     @State private var reveal: CGFloat = 0
     @State private var transitionID = 0
 
-    private var panelFrame: CGRect {
-        wellFrame.insetBy(dx: PhoneShellOverlayLayout.panelInset, dy: PhoneShellOverlayLayout.verticalInset)
+    /// On iPad planning the week is a page of its own over Home, with its own name.
+    private var plansWeek: Bool { layout.style == .pad && displayed == .home && place?.plan.isOpen == true }
+    private var wellFrame: CGRect { layout.well }
+    private var panelFrame: CGRect { layout.panel }
+    private var surfaceOpacity: Double {
+        layout.style == .pad ? PhoneShellOverlayLayout.padSurfaceOpacity : PhoneShellOverlayLayout.surfaceOpacity
     }
     private var source: CGRect { displayed.flatMap { tabFrames[$0] } ?? .zero }
     private var animation: Animation {
@@ -191,37 +241,53 @@ struct PhoneShellOverlay<Content: View>: View {
 
             ZStack(alignment: .topLeading) {
                 if let displayed {
-                    PhoneConnectedPanelShape(source: source, panel: panelFrame, fromTop: displayed.opensFromTop)
-                        .fill(Color(red: 0.094, green: 0.125, blue: 0.098)
-                            .opacity(PhoneShellOverlayLayout.surfaceOpacity))
+                    let outline = PhoneConnectedPanelShape(source: source, panel: panelFrame,
+                                                           edge: layout.sourceEdge(for: displayed))
+                    outline
+                        .fill(Color(red: 0.094, green: 0.125, blue: 0.098).opacity(surfaceOpacity))
                         .overlay {
-                            PhoneConnectedPanelShape(source: source, panel: panelFrame, fromTop: displayed.opensFromTop)
-                                .stroke(Color(red: 0.77, green: 0.68, blue: 0.41), lineWidth: 1.5)
+                            outline
+                                .stroke(PhoneShellOverlayLayout.outlineColour, lineWidth: 1.5)
                         }
                         .allowsHitTesting(false)
                 }
 
                 VStack(spacing: 8) {
                     HStack {
-                        Text(displayed?.title.uppercased() ?? "")
-                            .font(IronroadStyle.gameFont(size: 23))
-                            .foregroundStyle(IronroadStyle.figure)
-                            .lineLimit(1)
+                        Group {
+                            if plansWeek {
+                                Text("PLAN YOUR WEEK")
+                            } else {
+                                Text(displayed?.title.uppercased() ?? "")
+                            }
+                        }
+                        .font(IronroadStyle.gameFont(size: layout.titleSize))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .lineLimit(1)
+                        .minimumScaleFactor(layout.style == .pad ? 0.7 : 1)
+                        .layoutPriority(1)
+                        if layout.titleHoldsSwitch, let displayed {
+                            accessory(displayed).padding(.leading, 14)
+                        }
                         Spacer(minLength: 8)
 
                     }
-                    .frame(height: 44)
+                    .padding(.trailing, layout.titleTrailingInset)
+                    .frame(height: layout.titleHeight)
                     content(displayed)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .environment(\.isPhoneShellOverlay, true)
-                        .contentMargins(.bottom, displayed == .bag ? 0 : ShellChrome.fadeHeight + 52,
+                        .environment(\.shellOpenDestination, destination)
+                        .contentMargins(.bottom, displayed == .bag ? 0 : layout.pageBottomMargin,
                                         for: .scrollContent)
                         .mask {
                             if displayed == .bag { Rectangle() }
                             else { PhonePanelViewportFade() }
                         }
+                        .environment(\.shellPageFades, !plansWeek)
                 }
-                .padding(PhoneShellOverlayLayout.contentPadding)
+                .padding(.top, layout.titleTopPadding)
+                .padding([.horizontal, .bottom], layout.contentPadding)
                 .frame(width: max(0, panelFrame.width), height: max(0, panelFrame.height))
                 .clipped()
                 .contentShape(Rectangle())

@@ -30,7 +30,7 @@ public enum SignInProblem: Error, Equatable, Sendable, CaseIterable {
         switch self {
         case .offline: "Ironroad can't be reached. Check your connection, then try again."
         case .appleUnreachable: "Apple can't be reached. Try again soon."
-        case .appleFailed: "Apple couldn't sign you in. Check that this iPhone is signed in to your Apple Account, then try again."
+        case .appleFailed: "Apple couldn't sign you in. Check that you are signed in to your Apple Account in the Settings app, then try again."
         case .refused: "That sign-in was not accepted. Try again."
         case .tookTooLong: "That took too long. Try again."
         case .notOpenYet: "Ironroad is not open to other players yet."

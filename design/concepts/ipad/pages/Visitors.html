@@ -1,0 +1,53 @@
+<!--{"tab": "quests", "title": "Challenges", "dot": true, "badge": "3", "label": "Visitors: the Roadwarden's notice", "headExtra": "<div class=\"seg ch-sw\"><a class=\"\" href=\"Challenges.dc.html\">Achievements</a><a class=\"on\" href=\"Visitors.dc.html\">Visitors</a></div>"}-->
+<style>.ch-sw{width:340px;flex:none}.ch-sw>*{text-transform:none;font-size:18px;letter-spacing:0}
+.ch-list{flex:1;display:flex;flex-direction:column;gap:7px;min-height:0}
+.ch-d{flex:1;max-height:64px;padding:0 12px 0 10px;display:flex;align-items:center;gap:11px}
+.ch-d.pick{background:#24291f}
+.ch-seg{display:flex;gap:2px;height:7px}.ch-seg i{flex:1;background:#2A2620;border:1px solid #171109;border-radius:1.5px;display:block;overflow:hidden}
+.ch-seg b{display:block;height:100%}
+.ch-tall .ch-d{max-height:78px}.ch-tall + .stack .ell{white-space:normal}
+.ch-news{padding:12px 13px;line-height:1.3;display:flex;flex-direction:column;gap:8px;font-size:17px;background:#23201A;border-radius:6px;border:1px solid rgba(139,106,53,.55)}
+.ch-tag{background:#F2C94C;color:#241F16;font-size:15px;line-height:19px;padding:0 9px;border-radius:10px;text-transform:uppercase}
+.ch-fin{display:block;text-wrap:balance;padding:8px 12px;font-size:16px;line-height:1.25}
+.ch-paper{position:relative;border:2px solid rgba(139,106,53,.85);border-radius:4px;color:#241F16;background:linear-gradient(rgba(242,230,201,.62),rgba(242,230,201,.62)),url("img/ChParchment.jpg") center/100% 100%,#F2E6C9;box-shadow:0 3px 8px rgba(0,0,0,.4);overflow:hidden}
+.ch-s{color:#5A4A30}
+.ch-spine{position:absolute;left:50%;top:0;bottom:0;z-index:0;width:64px;margin-left:-32px;background:linear-gradient(90deg,transparent,rgba(90,60,20,.17) 46%,rgba(60,38,10,.26) 50%,rgba(90,60,20,.17) 54%,transparent)}
+.ch-pg{flex:1;min-width:0;position:relative;display:flex;flex-direction:column}.ch-tier{display:flex;flex-direction:column;flex:1 1 auto}
+.ch-th{display:flex;align-items:center;gap:9px;height:40px;font-size:22px}.ch-th small{margin-left:auto;font-size:16px}
+.ch-th.ok{color:#3F6B3A}
+.ch-row{display:flex;gap:11px;align-items:flex-start;color:#241F16;padding:4px 0;min-height:48px;position:relative;flex:1 0 auto;text-wrap:balance}
+.ch-box{width:20px;height:20px;border:2px solid rgba(36,31,22,.62);border-radius:3px;flex:none;margin-top:2px;display:grid;place-items:center}
+.ch-box.ok{background:#3F6B3A;border-color:#3F6B3A}
+.ch-done{color:#6E6048;text-decoration:line-through;text-decoration-color:rgba(110,96,72,.6)}.ch-ev{color:#3F6B3A;font-size:15px;line-height:1.25;margin-top:2px}.ch-red{color:#8B1A10;font-size:15px;line-height:1.25;margin-top:2px}
+.ch-pb{height:7px;border-radius:2px;background:rgba(90,74,48,.24);margin-top:7px;overflow:hidden}.ch-pb i{display:block;height:100%;background:#8B6A35}
+.ch-rw{display:flex;align-items:center;gap:11px;min-height:54px;padding:0 10px;margin:2px -10px 0;background:rgba(139,106,53,.15);border-radius:4px}
+.ch-rw .btn{min-height:44px;padding:0 22px}
+.ch-hr{height:1px;flex:none;background:rgba(139,106,53,.5);margin:10px 0 2px}
+
+.ch-open{z-index:2;margin:-4px -10px -4px -12px;padding:8px 9px 8px 10.5px;background:#24291f;color:#F2E6C9;border:1.5px solid #C4AD69;border-radius:7px}
+.ch-open .ch-box{border-color:#A89E7E}.ch-open .ch-pb{background:#0A0906}.ch-open .ch-pb i{background:#E8A33D}.ch-open .chev{color:#F2E6C9}
+.ch-open:before{content:"";position:absolute;left:-19.5px;top:50%;margin-top:-15px;width:19.5px;height:30px;background:#24291f;border-top:1.5px solid #C4AD69;border-bottom:1.5px solid #C4AD69;z-index:3}
+.ch-card{position:absolute;z-index:1;width:396px;border:1.5px solid #C4AD69;border-radius:12px;background:#1f231a;box-shadow:0 8px 26px rgba(20,14,4,.6);padding:18px;display:flex;flex-direction:column;gap:14px;color:#F2E6C9}
+.ch-step{display:flex;align-items:center;gap:10px}.ch-step>div{flex:1;text-align:center}
+.ch-plate{width:98px;height:50px;border:1px solid #7E6951;border-radius:6px;background:#241F16;display:flex;align-items:center;justify-content:center;flex:none}.ch-plate.no{opacity:.35}
+
+.ch-board{position:relative;flex:1;min-width:0;border:3px solid #8B6A35;border-radius:6px;background:url("img/stone.png"),#403321;display:flex;gap:22px;padding:16px;box-shadow:inset 0 0 40px rgba(0,0,0,.45)}
+.ch-scene{position:relative;overflow:hidden;flex:none;background:#141109}
+.ch-scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ch-scene .sh{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.08),transparent 50%,rgba(0,0,0,.20))}
+.ch-framed{border:2px solid #8B6A35;box-shadow:0 0 0 1px #171109,0 4px 14px rgba(0,0,0,.5)}
+.ch-note{position:relative;border:2px solid rgba(139,106,53,.85);border-radius:4px;color:#241F16;background:linear-gradient(rgba(240,222,179,.38),rgba(240,222,179,.38)),linear-gradient(rgba(242,230,201,.38),rgba(242,230,201,.38)),url("img/ChParchment.jpg") center/100% 100%,#F2E6C9;box-shadow:0 4px 12px rgba(0,0,0,.45);display:flex;flex-direction:column}
+.ch-note:before,.ch-note:after{content:"";position:absolute;top:11px;width:9px;height:9px;border-radius:50%;background:#8B6A35;box-shadow:inset 1px 1px 0 rgba(255,235,190,.55),0 1px 2px rgba(0,0,0,.4)}
+.ch-note:before{left:11px}.ch-note:after{right:11px}
+.ch-tk{width:28px;height:28px;border:2px solid #8B6A35;flex:none;margin-top:3px}
+.ch-gb{height:14px;border:1px solid #171109;border-radius:2px;background:#2A2620;overflow:hidden}.ch-gb i{display:block;height:100%;background:#33573D}
+.ch-line{height:1px;background:rgba(139,106,53,.75);flex:none}
+.ch-prize{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.ch-stamp{font-size:40px;line-height:1;letter-spacing:3px;color:#1F4730;border:4px solid #1F4730;border-radius:4px;padding:11px 14px 11px 17px;transform:rotate(-5deg)}
+.ch-side{position:absolute;left:688px;right:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(12,10,6,.93),rgba(16,13,8,.86));border-left:3px solid #8B6A35;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px}
+.ch-skip{position:absolute;right:14px;top:12px;min-width:64px;height:48px;display:flex;align-items:center;justify-content:center;font-size:20px}</style>
+<div class="body"><div class="ch-board"><div class="ch-scene ch-framed" style="width:582px;height:867px"><img src="img/RoadwardenRoad.jpg" alt=""><img src="img/ChRoadForeground.png" alt=""><div class="sh"></div><img src="img/ChWarden.png" alt="" style="inset:1.5% 1% 0 1%;width:98%;height:98%;object-fit:contain"></div><div class="ch-note f1" style="padding:36px 36px 30px;justify-content:space-between"><div class="stack" style="gap:14px"><span style="font-size:36px;line-height:1">The Roadwarden</span><span style="font-size:22px">A roadwarden falls into step with you and eyes the horizon.</span></div>
+<div class="ch-line"></div>
+<div class="stack" style="gap:16px"><span class="ch-s">Endurance</span><div class="row" style="gap:14px;align-items:flex-start"><span class="ch-tk"></span><span style="font-size:30px;line-height:1.2">Cover 8 km in one outing</span></div>
+<div class="stack" style="gap:7px"><span class="sm ch-s">Best outing</span><span style="font-size:36px;line-height:1.1">5.1 / 8 km</span><div class="ch-gb" style="margin-top:4px"><i style="width:64%"></i></div></div><span>Leaves in 8 days</span></div>
+<div class="ch-line"></div><div style="display:flex;gap:12px"><div class="ch-prize"><img src="img/ChLampGreater.png" alt="" style="width:230px;height:230px"><span style="font-size:21px">Greater lamp</span><span class="sm ch-s">Guaranteed reward</span></div><div class="ch-prize"><img src="img/ChBoots.png" alt="" style="width:230px;height:230px"><span style="font-size:21px">Roadwarden's Boots</span><span class="sm ch-s">Possible keepsake</span></div></div></div></div></div>

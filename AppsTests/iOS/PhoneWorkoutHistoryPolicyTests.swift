@@ -266,7 +266,8 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
         let progress = try XCTUnwrap(standing.progress)
         let row = DiaryTaskPayload(id: task.id, text: task.text, detail: nil, completedAt: nil, evidence: nil,
             progress: .init(fraction: progress.fraction, text: progress.text), strike: nil)
-        let host = try WorkoutViewHost(PhoneDiaryTaskSheet(sheet: try XCTUnwrap(DiariesPresentation.sheet(row))))
+        let host = try WorkoutViewHost(PhoneDiaryTaskSheet(sheet: try XCTUnwrap(DiariesPresentation.sheet(row)),
+                                                            example: .constant(nil)))
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "PC7-component-diary-dumbbell-exclusion",
             until: { $0.contains("this standard needs a barbell") })

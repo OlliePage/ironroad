@@ -1,0 +1,83 @@
+/* Ironroad on iPad: the shell and the pieces every screen is built from.
+   Colours are IronroadStyle's own. */
+@font-face{font-family:"RuneScape UF";src:url("img/runescape_uf.ttf") format("truetype")}
+*{box-sizing:border-box}
+.ir{position:relative;overflow:hidden;background:#141109;color:#F2E6C9;font:18px/1.3 "RuneScape UF",monospace;-webkit-font-smoothing:none}
+:where(.ir a){color:inherit;text-decoration:none}
+:where(.ir button,.ir input){font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;text-align:inherit}
+.ir img{display:block;object-fit:contain}
+.px{image-rendering:pixelated}
+/* backdrop: the shut gate, as behind every iPhone page */
+.gate{position:absolute;inset:0;background:url("img/WorldClosedGate.jpg") center 30%/cover}
+.gate:after{content:"";position:absolute;inset:0;background:rgba(10,9,6,.30)}
+/* rail */
+.rail{position:absolute;left:8px;top:28px;bottom:8px;width:96px;display:flex;flex-direction:column;background:url("img/stone.png"),#3B3A31;border:1px solid #8B6A35;z-index:3}
+.rail .gap{flex:1;border-top:1px solid rgba(139,106,53,.65);border-bottom:1px solid rgba(139,106,53,.65);background:rgba(10,9,6,.22)}
+.tab{height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#A89E7E;font-size:15px;position:relative;border-top:1px solid rgba(139,106,53,.65)}
+.tab:first-child,.gap + .tab{border-top:0}
+.tab img{width:46px;height:46px}
+.tab.on{color:#FFE93F;background:rgba(139,106,53,.24)}
+.tab.off img{filter:grayscale(1);opacity:.4}.tab.off{color:rgba(168,158,126,.45)}
+.tab .dot{position:absolute;right:20px;top:10px;width:11px;height:11px;border-radius:50%;background:#8F8468;border:2px solid #141109}
+.compact .tab{height:78px}
+/* page joined to its tab */
+.page{position:absolute;left:120px;top:28px;right:8px;bottom:8px;border:1.5px solid #C4AD69;border-radius:14px;background:rgba(24,32,25,.80);z-index:2;display:flex;flex-direction:column;padding:0 22px 20px}
+.neck{position:absolute;left:103px;width:19px;height:38px;border-top:1.5px solid #C4AD69;border-bottom:1.5px solid #C4AD69;background:#2a2c22;z-index:4}
+.tabline{position:absolute;left:8px;width:96px;height:86px;border:1.5px solid #C4AD69;border-radius:11px;z-index:4;pointer-events:none}
+.head{height:68px;flex:none;display:flex;align-items:center;gap:18px}
+.head h1{margin:0;font-weight:400;font-size:32px;color:#FFE93F;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+.head .sp{flex:1}
+.res{display:flex;height:44px;align-items:center;border:1px solid rgba(139,106,53,.85);border-radius:22px;background:rgba(44,44,44,.96);padding:0 10px;color:#FFE93F;font-size:22px}
+.res > *{display:flex;align-items:center;gap:7px;padding:0 13px;height:44px}
+.res img{width:22px;height:22px}
+.bell{width:44px;height:44px;display:grid;place-items:center;position:relative;color:#F2E6C9}
+.badge{position:absolute;right:0;top:0;min-width:19px;height:19px;border-radius:10px;background:#D8433B;color:#fff;font:800 11px/19px system-ui;text-align:center;padding:0 4px}
+.body{flex:1;min-height:0;display:flex;gap:18px}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0;min-height:0}
+/* surfaces */
+.card{background:url("img/stone.png"),rgba(51,41,28,.93);border:1px solid #171109;border-radius:7px;box-shadow:inset 1px 1px 0 rgba(255,255,255,.10),inset -1px -1px 0 rgba(0,0,0,.4);padding:16px}
+.dark{background:rgba(10,9,6,.78);border:1px solid rgba(139,106,53,.55);border-radius:7px;padding:16px}
+.pane{border:1px solid rgba(168,158,126,.38);border-radius:9px;background:rgba(10,9,6,.34);padding:16px}
+.slot{border:1px solid rgba(168,158,126,.5);border-radius:6px;background:rgba(41,46,37,.42);position:relative}
+.slot.on,.sel{border-color:#FFE93F!important;box-shadow:inset 0 0 0 1px #FFE93F}
+.stone{background:url("img/grain.png"),#4E4E4C;border:1px solid #7E6951;border-radius:6px;box-shadow:0 0 0 1px #171109,inset 0 0 0 1px #444441}
+.btn{min-height:46px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 20px;background:url("img/grain.png"),#77502B;border:1px solid #A67C45;box-shadow:0 0 0 1px #171109;border-radius:4px;color:#FFE93F;font-size:20px;text-align:center}
+.btn.quiet{background:url("img/grain.png"),#3B3A31;color:#F2E6C9;border-color:#7E6951}
+.seg{display:flex;gap:6px}
+.seg > *{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 16px;border:1px solid rgba(139,106,53,.6);border-radius:5px;background:rgba(51,41,28,.9);color:#A89E7E;font-size:17px;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+.seg .on{background:#77502B;color:#FFE93F;border-color:#A67C45}
+.bar{height:6px;background:#0A0906;border-radius:1px;overflow:hidden}.bar > i{display:block;height:100%;background:#4CE887}
+/* words */
+.t{font-size:26px;color:#FFE93F}.n{color:#FFE93F}.g{color:#4CE887}.m{color:#A89E7E}.o{color:#E8A33D}.r{color:#FF6B5B}.c{color:#F2E6C9}
+.lab{font-size:15px;letter-spacing:1px;text-transform:uppercase;color:#A89E7E}
+.sm{font-size:16px}.xs{font-size:15px}.big{font-size:32px}
+.row{display:flex;align-items:center;gap:12px}.sb{justify-content:space-between}.wrap{flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:8px}
+.f1{flex:1;min-width:0}
+.hr{height:1px;background:rgba(168,158,126,.28);border:0;margin:0}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the house comma: the font's own reads as a full stop */
+.cm{display:inline-block;width:.1875em;height:.25em;vertical-align:-.125em;background:linear-gradient(currentColor,currentColor) 0 0/66.7% 50% no-repeat,linear-gradient(currentColor,currentColor) 50% 66.7%/33.4% 25% no-repeat,linear-gradient(currentColor,currentColor) 0 100%/33.4% 25% no-repeat}
+.res b{font-weight:400}
+/* a chosen card or row, joined to the pane it opens */
+.pick{border:1.5px solid #C4AD69!important;position:relative}
+.pick.join:after{content:"";position:absolute;right:-19.5px;top:50%;margin-top:-15px;width:19.5px;height:30px;background:#24291f;border-top:1.5px solid #C4AD69;border-bottom:1.5px solid #C4AD69;z-index:3}
+.pick.flush:after{right:-36px;width:36px}
+.work{border:1.5px solid #C4AD69;border-radius:12px;background:rgba(16,18,13,.72);padding:16px 18px}
+/* level over base, as on every skill tile */
+.lv{position:relative;display:inline-block;width:2.2em;height:1.75em;color:#FFE93F;font-size:24px;line-height:1}
+.lv b{position:absolute;font-weight:400}.lv b:first-child{left:0;top:0}.lv b:last-child{right:0;bottom:0}
+.lv i{position:absolute;left:50%;top:14%;width:2px;height:72%;margin-left:-1px;background:#F2E6C9;transform:rotate(18deg)}
+/* skill tile: name top right, picture bottom left, level right, line along the foot */
+.sk{position:relative;border:1px solid rgba(168,158,126,.5);border-radius:6px;background:rgba(41,46,37,.42);display:block;overflow:hidden}
+.sk .nm{position:absolute;right:9px;top:7px;color:#FFE93F}
+.sk .pic{position:absolute;left:9px;bottom:14px}
+.sk .lv{position:absolute;right:9px;bottom:16px}
+.sk .ln{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(10,9,6,.5)}.sk .ln i{display:block;height:3px;background:#4CE887}
+.est{display:inline-block;border:1px dashed #C8A060;border-radius:4px;padding:0 6px;color:#F2C94C}
+.chev{width:9px;height:9px;border-right:2.5px solid currentColor;border-top:2.5px solid currentColor;transform:rotate(45deg);flex:none;margin-right:4px}
+.chev.l{transform:rotate(225deg);margin:0 0 0 4px}
+.ico{width:44px;height:44px;display:grid;place-items:center;border:1px solid rgba(139,106,53,.6);border-radius:5px;background:rgba(51,41,28,.9);color:#F2E6C9;flex:none}
+.thumb{border:1px solid rgba(139,106,53,.8);background:#141109;border-radius:3px;flex:none}
+.lv b:first-child{left:auto;right:calc(50% + .17em)}
+.lv b:last-child{right:auto;left:calc(50% + .17em)}

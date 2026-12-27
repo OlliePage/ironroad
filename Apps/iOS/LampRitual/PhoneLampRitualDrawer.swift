@@ -113,6 +113,10 @@ struct PhoneLampRitualDrawer: View {
     // Without a gain the skill cannot take this many lamps, and its own line says why.
     private func gainText(_ preview: LampSpend.Outcome?) -> String {
         guard let preview else { return option.detail }
+        return Self.gainLines(preview, grade: grade, quantity: quantity)
+    }
+
+    static func gainLines(_ preview: LampSpend.Outcome, grade: LampGrade, quantity: Int) -> String {
         let line = LampRitualCopy.drawerLine(grade: grade, quantity: quantity, outcome: preview)
         guard let comma = line.range(of: ", ") else { return line }
         return line.replacingCharacters(in: comma, with: ",\n")

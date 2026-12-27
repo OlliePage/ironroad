@@ -4,7 +4,7 @@ import SwiftUI
 // The screens that set the player up.
 
 /// What went wrong with the last tap, above the button that caused it.
-private struct FirstRunProblem: View {
+struct FirstRunProblem: View {
     let message: String?
 
     var body: some View {
@@ -19,31 +19,41 @@ struct FirstRunSignInPage: View {
     let privacyPolicy: URL?
     let signIn: () async -> String?
     @State private var isAsking = false
-    @State private var problem: String?
+    @State private(set) var problem: String?
 
-    var body: some View {
+    var body: some View { FirstRunEither { column } pad: { pad($0) } }
+
+    private var column: some View {
         FirstRunPage(spacing: 16) {
             Spacer(minLength: 0)
             FirstRunHeading(FirstRunCopy.signInTitle, size: 43)
             FirstRunLine(FirstRunCopy.signInLine, size: 23)
             FirstRunProblem(message: problem)
-            AppleSignInButton(identifier: "phone.firstRun.apple", action: ask)
-                .frame(maxWidth: 375).frame(height: 56)
+            apple(height: 56, width: 375)
                 .padding(.top, 10)
-                .disabled(isAsking)
-            if let privacyPolicy {
-                Link(destination: privacyPolicy) {
-                    Text(FirstRunCopy.privacy)
-                        .font(IronroadStyle.gameFont(size: 24)).underline()
-                        .foregroundStyle(FirstRunPalette.line)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .accessibilityIdentifier("phone.firstRun.privacy")
-            }
+            privacy(size: 24)
         }
     }
 
-    private func ask() {
+    func apple(height: CGFloat, width: CGFloat) -> some View {
+        AppleSignInButton(identifier: "phone.firstRun.apple", action: ask)
+            .frame(maxWidth: width).frame(height: height)
+            .disabled(isAsking)
+    }
+
+    @ViewBuilder func privacy(size: CGFloat) -> some View {
+        if let privacyPolicy {
+            Link(destination: privacyPolicy) {
+                Text(FirstRunCopy.privacy)
+                    .font(IronroadStyle.gameFont(size: size)).underline()
+                    .foregroundStyle(FirstRunPalette.line)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .accessibilityIdentifier("phone.firstRun.privacy")
+        }
+    }
+
+    func ask() {
         guard !isAsking else { return }
         isAsking = true
         problem = nil
@@ -58,36 +68,49 @@ struct FirstRunWaitingPage: View {
     let words: [String]
     let signIn: () async -> String?
     @State private var isAsking = false
-    @State private var problem: String?
+    @State private(set) var problem: String?
 
-    var body: some View {
+    var body: some View { FirstRunEither { column } pad: { pad($0) } }
+
+    private var column: some View {
         FirstRunPage(spacing: 18) {
             Spacer(minLength: 0)
-            VStack(spacing: 14) {
-                Text(FirstRunCopy.waitingTitle)
-                    .font(IronroadStyle.gameFont(size: 32)).foregroundStyle(FirstRunPalette.title)
-                VStack(spacing: 0) {
-                    ForEach(words, id: \.self) { word in
-                        Text(word.uppercased())
-                            .font(IronroadStyle.gameFont(size: 62)).foregroundStyle(FirstRunPalette.ink)
-                            .lineLimit(1).minimumScaleFactor(0.5)
-                    }
-                }
-                .containerIdentifier("phone.firstRun.words")
-            }
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 18).padding(.vertical, 26)
-            .frame(maxWidth: .infinity)
-            .background { LevelUpParchment() }
+            parchment(title: 32, word: 62, spacing: 14, edge: 26)
             FirstRunProblem(message: problem)
-            ShareLink(item: FirstRunCopy.waitingMessage(words)) { Text(FirstRunCopy.waitingSend) }
-                .buttonStyle(FirstRunButtonStyle())
-                .accessibilityIdentifier("phone.firstRun.primary")
+            send(.phone)
             FirstRunLine(FirstRunCopy.waitingLine, size: 22)
                 .shadow(color: .black, radius: 4)
-            FirstRunQuietButton(label: FirstRunCopy.waitingRetry, identifier: "let-in", action: ask)
-                .disabled(isAsking)
+            retry
         }
+    }
+
+    func parchment(title: CGFloat, word size: CGFloat, spacing: CGFloat, edge: CGFloat) -> some View {
+        VStack(spacing: spacing) {
+            Text(FirstRunCopy.waitingTitle)
+                .font(IronroadStyle.gameFont(size: title)).foregroundStyle(FirstRunPalette.title)
+            VStack(spacing: 0) {
+                ForEach(words, id: \.self) { word in
+                    Text(word.uppercased())
+                        .font(IronroadStyle.gameFont(size: size)).foregroundStyle(FirstRunPalette.ink)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                }
+            }
+            .containerIdentifier("phone.firstRun.words")
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 18).padding(.vertical, edge)
+        .frame(maxWidth: .infinity)
+        .background { LevelUpParchment() }
+    }
+
+    func send(_ arrangement: FirstRunArrangement) -> some View {
+        ShareLink(item: FirstRunCopy.waitingMessage(words)) { Text(FirstRunCopy.waitingSend) }
+            .firstRunPrimary(arrangement)
+    }
+
+    var retry: some View {
+        FirstRunQuietButton(label: FirstRunCopy.waitingRetry, identifier: "let-in", action: ask)
+            .disabled(isAsking)
     }
 
     private func ask() {
@@ -101,49 +124,65 @@ struct FirstRunWaitingPage: View {
 }
 
 struct FirstRunWeightPage: View {
+    @Binding var weight: FirstRunWeight
     let save: (Double) async -> String?
     let next: () -> Void
-    @State private var weight = FirstRunWeight()
     @Environment(\.firstRunIsShort) private var isShort
     @State private var isSaving = false
-    @State private var problem: String?
+    @State private(set) var problem: String?
 
-    var body: some View {
+    var body: some View { FirstRunEither { column } pad: { pad($0) } }
+
+    private var column: some View {
         FirstRunPage(spacing: isShort ? 12 : 18) {
             FirstRunHeading(FirstRunCopy.weightTitle, size: 53)
             FirstRunLine(FirstRunCopy.weightLine, size: 30)
             Spacer(minLength: 0)
-            VStack(spacing: isShort ? 16 : 26) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(weight.figure).font(IronroadStyle.gameFont(size: 88))
-                        .accessibilityIdentifier("phone.firstRun.kilograms")
-                    Text("kg").font(IronroadStyle.gameFont(size: 32))
-                }
-                .foregroundStyle(IronroadStyle.figure)
-                Slider(value: Binding(get: { min(weight.kilograms, FirstRunWeight.sliderRange.upperBound) },
-                                      set: { weight.set($0) }),
-                       in: FirstRunWeight.sliderRange, step: FirstRunWeight.step)
-                    .tint(IronroadStyle.figure)
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("phone.firstRun.weight.slider")
-                HStack(spacing: 14) {
-                    Button { weight.lighter() } label: { Text("-") }
-                        .disabled(!weight.canGoLighter)
-                        .accessibilityIdentifier("phone.firstRun.weight.lighter")
-                    Button { weight.heavier() } label: { Text("+") }
-                        .disabled(!weight.canGoHeavier)
-                        .accessibilityIdentifier("phone.firstRun.weight.heavier")
-                }
-                .buttonStyle(FirstRunButtonStyle(kind: .stone, size: 44, height: isShort ? 64 : 76))
-            }
-            .padding(.horizontal, 18).padding(.vertical, isShort ? 18 : 30)
-            .firstRunCard()
+            card(spacing: isShort ? 16 : 26, figure: 88, unit: 32, sign: 44, button: isShort ? 64 : 76,
+                 sides: 18, ends: isShort ? 18 : 30)
             FirstRunLine(FirstRunCopy.weightWhy, size: 23, colour: FirstRunPalette.line)
             Spacer(minLength: 0)
             FirstRunProblem(message: problem)
-            FirstRunPrimaryButton(FirstRunCopy.weightAction, action: keep)
-                .disabled(isSaving)
+            primary
         }
+    }
+
+    var primary: some View {
+        FirstRunPrimaryButton(FirstRunCopy.weightAction, action: keep)
+            .disabled(isSaving)
+    }
+
+    /// The figure, its slider and the two buttons. `arrows` lets a keyboard's
+    /// left and right take half a kilo off or put it on.
+    func card(spacing: CGFloat, figure: CGFloat, unit: CGFloat, sign: CGFloat, button: CGFloat,
+              sides: CGFloat, ends: CGFloat, arrows: Bool = false) -> some View {
+        VStack(spacing: spacing) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(weight.figure).font(IronroadStyle.gameFont(size: figure))
+                    .accessibilityIdentifier("phone.firstRun.kilograms")
+                Text("kg").font(IronroadStyle.gameFont(size: unit))
+            }
+            .foregroundStyle(IronroadStyle.figure)
+            Slider(value: Binding(get: { min(weight.kilograms, FirstRunWeight.sliderRange.upperBound) },
+                                  set: { weight.set($0) }),
+                   in: FirstRunWeight.sliderRange, step: FirstRunWeight.step)
+                .tint(IronroadStyle.figure)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("phone.firstRun.weight.slider")
+            HStack(spacing: 14) {
+                Button { weight.lighter() } label: { Text("-") }
+                    .keyboardShortcut(arrows ? KeyboardShortcut(.leftArrow, modifiers: []) : nil)
+                    .disabled(!weight.canGoLighter)
+                    .accessibilityIdentifier("phone.firstRun.weight.lighter")
+                Button { weight.heavier() } label: { Text("+") }
+                    .keyboardShortcut(arrows ? KeyboardShortcut(.rightArrow, modifiers: []) : nil)
+                    .disabled(!weight.canGoHeavier)
+                    .accessibilityIdentifier("phone.firstRun.weight.heavier")
+            }
+            .buttonStyle(FirstRunButtonStyle(kind: .stone, size: sign, height: button))
+        }
+        .padding(.horizontal, sides).padding(.vertical, ends)
+        .firstRunCard()
     }
 
     private func keep() {
@@ -159,15 +198,18 @@ struct FirstRunWeightPage: View {
 
 struct FirstRunHevyPage: View {
     let connection: FirstRunHevyConnection?
-    let connect: () async -> String?
+    /// Takes a key dropped on the last step, or the one just copied.
+    let connect: (String?) async -> String?
     let refused: () -> Void
     let noPro: () -> Void
     let next: () -> Void
     @Environment(\.openURL) private var openURL
     @State private var isConnecting = false
-    @State private var problem: String?
+    @State private(set) var problem: String?
 
-    var body: some View {
+    var body: some View { FirstRunEither { column } pad: { pad($0) } }
+
+    private var column: some View {
         FirstRunPage(spacing: 16) {
             FirstRunHeading(FirstRunCopy.hevyTitle)
             FirstRunLine(FirstRunCopy.hevyLine, size: 26)
@@ -177,56 +219,66 @@ struct FirstRunHevyPage: View {
                 Spacer(minLength: 0)
                 FirstRunPrimaryButton(FirstRunCopy.goOn, action: next)
             } else {
-                VStack(spacing: 14) {
-                    step(1, FirstRunCopy.hevyOpen) {
-                        small("OPEN", "hevy.open") { openURL(FirstRunServices.hevyKeyPage) }
-                    }
-                    step(2, FirstRunCopy.hevyMake) { EmptyView() }
-                    step(3, FirstRunCopy.hevyPaste) {
-                        small("PASTE", "hevy.paste", action: paste).disabled(isConnecting)
-                    }
-                }
+                steps(.phone)
                 FirstRunProblem(message: problem)
                 Spacer(minLength: 0)
-                VStack(spacing: 4) {
-                    FirstRunQuietButton(label: FirstRunCopy.hevyNoPro, identifier: "hevy.no-pro", action: noPro)
-                    FirstRunQuietButton(label: FirstRunCopy.hevyRefusedLink, identifier: "hevy.refused", action: refused)
-                }
+                VStack(spacing: 4) { waysOff }
             }
         }
     }
 
-    private func paste() {
+    @ViewBuilder var waysOff: some View {
+        FirstRunQuietButton(label: FirstRunCopy.hevyNoPro, identifier: "hevy.no-pro", action: noPro)
+        FirstRunQuietButton(label: FirstRunCopy.hevyRefusedLink, identifier: "hevy.refused", action: refused)
+    }
+
+    func steps(_ arrangement: FirstRunArrangement) -> some View {
+        VStack(spacing: 14) {
+            step(1, FirstRunCopy.hevyOpen, arrangement) {
+                small("OPEN", "hevy.open", arrangement) { openURL(FirstRunServices.hevyKeyPage) }
+            }
+            step(2, FirstRunCopy.hevyMake, arrangement) { EmptyView() }
+            step(3, FirstRunCopy.hevyPaste, arrangement) {
+                small("PASTE", "hevy.paste", arrangement) { send(nil) }.disabled(isConnecting)
+            }
+            .firstRunTakesKey(arrangement, send)
+        }
+    }
+
+    func send(_ dropped: String?) {
+        guard !isConnecting else { return }
         isConnecting = true
         problem = nil
         Task {
-            problem = await connect()
+            problem = await connect(dropped)
             isConnecting = false
         }
     }
 
-    private func small(_ label: String, _ identifier: String, action: @escaping () -> Void) -> some View {
+    private func small(_ label: String, _ identifier: String, _ arrangement: FirstRunArrangement,
+                       action: @escaping () -> Void) -> some View {
         Button(action: action) { Text(label) }
-            .buttonStyle(FirstRunButtonStyle(size: 22, height: 50))
-            .frame(width: 96)
+            .buttonStyle(FirstRunButtonStyle(size: arrangement.either(22, pad: 27), height: arrangement.either(50, pad: 58)))
+            .frame(width: arrangement.either(96, pad: 114))
             .accessibilityIdentifier("phone.firstRun.\(identifier)")
     }
 
-    private func step(_ number: Int, _ text: String, @ViewBuilder control: () -> some View) -> some View {
+    private func step(_ number: Int, _ text: String, _ arrangement: FirstRunArrangement,
+                      @ViewBuilder control: () -> some View) -> some View {
         HStack(spacing: 14) {
             Text("\(number)")
-                .font(IronroadStyle.gameFont(size: 25)).foregroundStyle(IronroadStyle.figure)
-                .frame(width: 40, height: 40)
+                .font(IronroadStyle.gameFont(size: arrangement.either(25, pad: 33))).foregroundStyle(IronroadStyle.figure)
+                .frame(width: arrangement.either(40, pad: 54), height: arrangement.either(40, pad: 54))
                 .background(IronroadStyle.skillStone)
                 .overlay { Rectangle().strokeBorder(IronroadStyle.skillBevel, lineWidth: 2) }
             Text(text)
-                .font(IronroadStyle.gameFont(size: 25)).foregroundStyle(IronroadStyle.cream)
+                .font(IronroadStyle.gameFont(size: arrangement.either(25, pad: 31))).foregroundStyle(IronroadStyle.cream)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             control()
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
-        .frame(minHeight: 84)
+        .frame(minHeight: arrangement.either(84, pad: 112))
         .firstRunCard()
     }
 
@@ -257,34 +309,44 @@ struct FirstRunKeyRefusedPage: View {
     let noPro: () -> Void
     let next: () -> Void
 
+    var body: some View { FirstRunEither { column } pad: { pad($0) } }
+
     /// A cross in the app's own pixels.
     private static let cross = [
         "##......##", "###....###", ".###..###.", "..######..", "...####...",
         "...####...", "..######..", ".###..###.", "###....###", "##......##",
     ]
 
-    var body: some View {
+    func cross(size: CGFloat) -> some View {
+        Canvas { context, size in
+            let pixel = size.width / CGFloat(Self.cross[0].count)
+            for (y, row) in Self.cross.enumerated() {
+                for (x, cell) in row.enumerated() where cell == "#" {
+                    context.fill(Path(CGRect(x: CGFloat(x) * pixel, y: CGFloat(y) * pixel,
+                                             width: pixel, height: pixel)), with: .color(IronroadStyle.decay))
+                }
+            }
+        }
+        .frame(width: size, height: size)
+    }
+
+    var wayOff: some View {
+        FirstRunQuietButton(label: FirstRunCopy.hevyNoPro, identifier: "hevy.no-pro", action: noPro)
+    }
+
+    private var column: some View {
         FirstRunPage {
             FirstRunHeading(FirstRunCopy.refusedTitle)
             Spacer(minLength: 0)
             VStack(spacing: 18) {
-                Canvas { context, size in
-                    let pixel = size.width / CGFloat(Self.cross[0].count)
-                    for (y, row) in Self.cross.enumerated() {
-                        for (x, cell) in row.enumerated() where cell == "#" {
-                            context.fill(Path(CGRect(x: CGFloat(x) * pixel, y: CGFloat(y) * pixel,
-                                                     width: pixel, height: pixel)), with: .color(IronroadStyle.decay))
-                        }
-                    }
-                }
-                .frame(width: 70, height: 70)
+                cross(size: 70)
                 FirstRunLine(FirstRunCopy.refusedLine, size: 27)
             }
             .padding(.horizontal, 18).padding(.vertical, 26)
             .firstRunCard(edge: IronroadStyle.decay)
             Spacer(minLength: 0)
             FirstRunPrimaryButton(FirstRunCopy.refusedAction, action: next)
-            FirstRunQuietButton(label: FirstRunCopy.hevyNoPro, identifier: "hevy.no-pro", action: noPro)
+            wayOff
         }
     }
 }
@@ -293,43 +355,61 @@ struct FirstRunNoProPage: View {
     let back: () -> Void
     let next: () -> Void
 
-    var body: some View {
+    var body: some View { FirstRunEither { column } pad: { pad($0) } }
+
+    private var column: some View {
         FirstRunPage {
             FirstRunHeading(FirstRunCopy.noProTitle)
             FirstRunLine(FirstRunCopy.noProLine)
             Spacer(minLength: 0)
             HStack(spacing: 14) {
-                card(.chest, "Lifts", "Not yet", counts: false)
-                card(.endurance, "Runs and rides", "Count now", counts: true)
+                cards { skill, name, answer, counts in
+                    VStack(spacing: 12) {
+                        icon(skill, counts: counts, size: 92)
+                        FirstRunLine(name, size: 27)
+                        Spacer(minLength: 0)
+                        FirstRunLine(answer, size: 24, colour: colour(counts))
+                    }
+                    .padding(.horizontal, 10).padding(.vertical, 20)
+                    .frame(maxHeight: .infinity)
+                    .firstRunCard(edge: edge(counts))
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             FirstRunPrimaryButton(FirstRunCopy.noProAction, action: next)
-            FirstRunQuietButton(label: FirstRunCopy.noProBack, identifier: "hevy.back", action: back)
+            wayBack
         }
     }
 
-    private func card(_ skill: Skill, _ name: String, _ answer: String, counts: Bool) -> some View {
-        VStack(spacing: 12) {
-            SkillIcon(skill: skill).frame(width: 92, height: 92)
-                .grayscale(counts ? 0 : 1).opacity(counts ? 1 : 0.5)
-            FirstRunLine(name, size: 27)
-            Spacer(minLength: 0)
-            FirstRunLine(answer, size: 24, colour: counts ? IronroadStyle.progress : IronroadStyle.decayText)
-        }
-        .padding(.horizontal, 10).padding(.vertical, 20)
-        .frame(maxHeight: .infinity)
-        .firstRunCard(edge: counts ? IronroadStyle.progress : IronroadStyle.phoneBronze)
+    var wayBack: some View {
+        FirstRunQuietButton(label: FirstRunCopy.noProBack, identifier: "hevy.back", action: back)
     }
+
+    /// What waits for Hevy Pro, then what does not.
+    @ViewBuilder func cards(@ViewBuilder _ card: (Skill, String, String, Bool) -> some View) -> some View {
+        card(.chest, "Lifts", "Not yet", false)
+        card(.endurance, "Runs and rides", "Count now", true)
+    }
+
+    func icon(_ skill: Skill, counts: Bool, size: CGFloat) -> some View {
+        SkillIcon(skill: skill).frame(width: size, height: size)
+            .grayscale(counts ? 0 : 1).opacity(counts ? 1 : 0.5)
+    }
+
+    func colour(_ counts: Bool) -> Color { counts ? IronroadStyle.progress : IronroadStyle.decayText }
+    func edge(_ counts: Bool) -> Color { counts ? IronroadStyle.progress : IronroadStyle.phoneBronze }
 }
 
 struct FirstRunHealthPage: View {
+    @Binding var choice: FirstRunHealthChoice
     let turnOn: ([FirstRunHealthSource]) async -> Void
     let next: () -> Void
-    @State private var choice = FirstRunHealthChoice(canWrite: true)
     @State private var isAsking = false
 
-    var body: some View {
+    var body: some View { FirstRunEither { column } pad: { pad($0) } }
+
+    private var column: some View {
         FirstRunPage(spacing: 16) {
             FirstRunHeading(FirstRunCopy.healthTitle)
             FirstRunLine(FirstRunCopy.healthLine, size: 26)
@@ -338,9 +418,13 @@ struct FirstRunHealthPage: View {
                 ForEach(FirstRunHealthSource.allCases, id: \.self) { row($0) }
             }
             Spacer(minLength: 0)
-            FirstRunPrimaryButton(choice.chosen.isEmpty ? FirstRunCopy.healthSkip : FirstRunCopy.goOn, action: goOn)
-                .disabled(isAsking)
+            primary
         }
+    }
+
+    var primary: some View {
+        FirstRunPrimaryButton(choice.chosen.isEmpty ? FirstRunCopy.healthSkip : FirstRunCopy.goOn, action: goOn)
+            .disabled(isAsking)
     }
 
     private func goOn() {
@@ -355,10 +439,9 @@ struct FirstRunHealthPage: View {
     }
 
     private func row(_ source: FirstRunHealthSource) -> some View {
-        let isOn = choice.chosen.contains(source)
-        return Button { choice.set(source, on: !isOn) } label: {
+        card(source) { isOn in
             HStack(spacing: 14) {
-                picture(source).frame(width: 54, height: 54)
+                picture(source, size: 54)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(FirstRunCopy.healthName(source))
                         .font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.cream)
@@ -371,8 +454,17 @@ struct FirstRunHealthPage: View {
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
             .frame(minHeight: 86)
-            .firstRunCard(edge: isOn ? IronroadStyle.progress : IronroadStyle.phoneBronze)
-            .contentShape(Rectangle())
+        }
+    }
+
+    /// One source's card, which turns it on and off wherever it is tapped.
+    func card(_ source: FirstRunHealthSource, @ViewBuilder label: (Bool) -> some View) -> some View {
+        let isOn = choice.chosen.contains(source)
+        return Button { choice.set(source, on: !isOn) } label: {
+            label(isOn)
+                .firstRunCard(edge: isOn ? IronroadStyle.progress : IronroadStyle.phoneBronze)
+                .contentShape(Rectangle())
+                .padHover(cornerRadius: 6)
         }
         .buttonStyle(.plain)
         .animation(.easeOut(duration: 0.15), value: isOn)
@@ -388,33 +480,38 @@ struct FirstRunHealthPage: View {
         }
     }
 
-    @ViewBuilder private func picture(_ source: FirstRunHealthSource) -> some View {
-        switch source {
-        case .activity: SkillIcon(skill: .endurance)
-        case .mindful: SkillIcon(skill: .prayer)
-        case .sleep: RecoverySleepMoonIcon()
-        case .weighIns:
-            Text("kg")
-                .font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
-                .frame(width: 54, height: 46)
-                .background(IronroadStyle.skillStone)
-                .overlay { Rectangle().strokeBorder(IronroadStyle.skillBevel, lineWidth: 2) }
+    func picture(_ source: FirstRunHealthSource, size: CGFloat) -> some View {
+        Group {
+            switch source {
+            case .activity: SkillIcon(skill: .endurance)
+            case .mindful: SkillIcon(skill: .prayer)
+            case .sleep: RecoverySleepMoonIcon()
+            case .weighIns:
+                Text("kg")
+                    .font(IronroadStyle.gameFont(size: size * 26 / 54)).foregroundStyle(IronroadStyle.figure)
+                    .frame(width: size, height: size * 46 / 54)
+                    .background(IronroadStyle.skillStone)
+                    .overlay { Rectangle().strokeBorder(IronroadStyle.skillBevel, lineWidth: max(2, size / 36)) }
+            }
         }
+        .frame(width: size, height: size)
     }
 }
 
 /// A square switch in the app's own stone.
-private struct FirstRunSwitch: View {
+struct FirstRunSwitch: View {
     let isOn: Bool
+    var height: CGFloat = 32
 
     var body: some View {
         Rectangle()
             .fill(isOn ? FirstRunPalette.switchOn : IronroadStyle.frame)
             .overlay { Rectangle().strokeBorder(FirstRunPalette.outline, lineWidth: 2) }
             .overlay(alignment: isOn ? .trailing : .leading) {
-                Rectangle().fill(IronroadStyle.cream).frame(width: 24, height: 24).padding(4)
+                Rectangle().fill(IronroadStyle.cream).frame(width: height * 0.75, height: height * 0.75)
+                    .padding(height / 8)
             }
-            .frame(width: 60, height: 32)
+            .frame(width: height * 1.875, height: height)
     }
 }
 
@@ -426,56 +523,69 @@ struct FirstRunAlertsPage: View {
     @State private var isAsking = false
 
     var body: some View {
+        FirstRunEither { column } pad: { pad($0) }
+            .onAppear { hasArrived = true }
+    }
+
+    private var column: some View {
         FirstRunPage(spacing: isShort ? 12 : 18) {
             FirstRunHeading(FirstRunCopy.alertsTitle)
             Spacer(minLength: 0)
-            phone
+            phone(clock: 80, spacing: 26, title: 21, line: 18, icon: 42, sides: 22, top: 44, corner: 44, rim: 8,
+                  width: 316, heights: (isShort ? 270 : 330)...400)
             Spacer(minLength: 0)
-            FirstRunPrimaryButton(FirstRunCopy.alertsAction) {
-                isAsking = true
-                Task {
-                    await turnOn()
-                    isAsking = false
-                    next()
-                }
-            }
-            .disabled(isAsking)
-            FirstRunQuietButton(label: FirstRunCopy.notNow, identifier: "not-now", underlined: false, action: next)
+            primary
+            notNow
         }
-        .onAppear { hasArrived = true }
     }
 
-    /// The top of a locked iPhone as the alert lands on it.
-    private var phone: some View {
-        VStack(spacing: 26) {
-            Text("18:42").font(IronroadStyle.gameFont(size: 80)).foregroundStyle(IronroadStyle.cream)
-            HStack(spacing: 11) {
-                SkillIcon(skill: .chest).frame(width: 42, height: 42)
+    var primary: some View {
+        FirstRunPrimaryButton(FirstRunCopy.alertsAction) {
+            isAsking = true
+            Task {
+                await turnOn()
+                isAsking = false
+                next()
+            }
+        }
+        .disabled(isAsking)
+    }
+
+    var notNow: some View {
+        FirstRunQuietButton(label: FirstRunCopy.notNow, identifier: "not-now", underlined: false, action: next)
+    }
+
+    /// The top of a locked iPhone as the alert lands on it. It stays an iPhone
+    /// on an iPad too: that is what is in the gym bag.
+    func phone(clock: CGFloat, spacing: CGFloat, title: CGFloat, line: CGFloat, icon: CGFloat,
+               sides: CGFloat, top: CGFloat, corner: CGFloat, rim: CGFloat,
+               width: CGFloat, heights: ClosedRange<CGFloat>) -> some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: corner, topTrailingRadius: corner)
+        return VStack(spacing: spacing) {
+            Text("18:42").font(IronroadStyle.gameFont(size: clock)).foregroundStyle(IronroadStyle.cream)
+            HStack(spacing: icon * 11 / 42) {
+                SkillIcon(skill: .chest).frame(width: icon, height: icon)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(FirstRunCopy.congratulations)
-                        .font(IronroadStyle.gameFont(size: 21)).foregroundStyle(.white)
+                        .font(IronroadStyle.gameFont(size: title)).foregroundStyle(.white)
                     Text(FirstRunCopy.levelNow(Skill.chest.displayName, 18))
-                        .font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream)
+                        .font(IronroadStyle.gameFont(size: line)).foregroundStyle(IronroadStyle.cream)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 12).padding(.vertical, 13)
-            .background(Color(hex: 0x34322C), in: RoundedRectangle(cornerRadius: 18))
+            .padding(.horizontal, icon * 12 / 42).padding(.vertical, icon * 13 / 42)
+            .background(Color(hex: 0x34322C), in: RoundedRectangle(cornerRadius: icon * 18 / 42))
             .offset(y: hasArrived ? 0 : -60)
             .opacity(hasArrived ? 1 : 0)
             .animation(.easeOut(duration: 0.4).delay(0.3), value: hasArrived)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 22).padding(.top, 44)
-        .frame(maxWidth: 316, minHeight: isShort ? 270 : 330, maxHeight: 400)
+        .padding(.horizontal, sides).padding(.top, top)
+        .frame(maxWidth: width, minHeight: heights.lowerBound, maxHeight: heights.upperBound)
         .background {
-            UnevenRoundedRectangle(topLeadingRadius: 44, topTrailingRadius: 44)
-                .fill(IronroadStyle.inset)
-                .overlay {
-                    UnevenRoundedRectangle(topLeadingRadius: 44, topTrailingRadius: 44)
-                        .strokeBorder(IronroadStyle.frame, lineWidth: 8)
-                }
+            shape.fill(IronroadStyle.inset)
+                .overlay { shape.strokeBorder(IronroadStyle.frame, lineWidth: rim) }
         }
     }
 }
@@ -484,14 +594,13 @@ struct FirstRunSessionPage: View {
     let session: FirstRunSession?
     let next: () -> Void
 
-    var body: some View {
+    var body: some View { FirstRunEither { column } pad: { pad($0) } }
+
+    private var column: some View {
         FirstRunPage(spacing: 16) {
             if let session {
                 FirstRunHeading(session.headline(now: Date()), size: 43)
-                IronroadStyle.numberText("\(session.title), \(session.xp.formatted()) XP", size: 27)
-                    .foregroundStyle(IronroadStyle.progress)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                total(session, size: 27)
                 Spacer(minLength: 0)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 2), spacing: 10) {
                     ForEach(session.gains) { FirstRunSkillTile(gain: $0) }
@@ -500,5 +609,12 @@ struct FirstRunSessionPage: View {
             Spacer(minLength: 0)
             FirstRunPrimaryButton(FirstRunCopy.sessionAction, action: next)
         }
+    }
+
+    func total(_ session: FirstRunSession, size: CGFloat) -> some View {
+        IronroadStyle.numberText("\(session.title), \(session.xp.formatted()) XP", size: size)
+            .foregroundStyle(IronroadStyle.progress)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }

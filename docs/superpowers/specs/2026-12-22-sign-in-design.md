@@ -641,6 +641,9 @@ discovery (`ConnectionSettings.swift:1901`), moving items in the bag (`:1009`)
 and the lamp rub (`Apps/Shared/Orchestration/LampRelay.swift:8`). An older Watch
 app is refused by all three, so update it before step 15. A separate Watch key
 was left out on purpose: one sign-in ends both devices.
+**[26 December 2026: the Watch has a narrow
+[key of its own](2026-12-26-watch-key-design.md), which the iPhone asks for and
+passes on. It ends with the sign-in it came from, so one sign-in still ends both.]**
 
 **The Watch mark** is `INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp`
 (`project.yml:302`). It touches the request recorded in the
@@ -904,11 +907,11 @@ the three shared ones are deleted. Section 7 of the
 | 7 | Letting people in | The other commands, the guided script, `docs/operations/player-accounts.md` and the restore steps in the runbook. Built as `SQLiteAccountCommands` in `Sources/IronroadPersistence` | – | No |
 | 8 | Test server ready | The four things in section 11, and the two-player run. Built as `StandInApple` in `Sources/IronroadQA`, `AccountCommandRunner` in `Sources/IronroadPersistence`, which both programs call, and `TwoPlayersTests`. The test server still has to be deployed | – | No |
 | 9 | Stable file names | `accountTag` everywhere in section 7, unused until there are personal keys. Built as `AccountTag` beside `RecoveryEnergyScopeIdentity`, and `ConnectionSettings.accountScope`, which every store now asks; `PlayerFileNameScanTests` keeps it that way | – | Yes |
-| 10 | Apple set-up | Capability, entitlement, profile, build check; the Watch mark tested with the phone off | – | Yes |
-| 11 | Sign-in screen | Button and waiting state; hiding the keys and forgetting the shared ones. In Developer settings, and tried against the test server first. One real note read by hand. | – | Yes |
+| 10 | Apple set-up | Capability, entitlement, profile, build check; the Watch mark tested with the phone off. Ollie switched the capability on, on 27 December 2026. `scripts/prepare_testflight.py` refuses an iPhone build without the entitlement, and the privacy manifest declares the User ID. The Watch mark waits for a real Watch | – | Yes |
+| 11 | Sign-in screen | Button and waiting state; hiding the keys and forgetting the shared ones. In Developer settings, and tried against the test server first. One real note read by hand. Built as `SignInExchange` in `Apps/Shared/Orchestration` and `Apps/iOS/SignIn`, on the connection page of both the iPhone and the iPad. It signs in to the world chosen in the Developer settings picker. A test run (`PhoneSignInReview`) reaches neither Apple nor a server. The real note is still to be read | – | Yes |
 | 12 | Notifications follow the sign-in | Server: registrations go off when a sign-in starts or ends, with the new reason `signed_out`; newest token wins. A phone's registration also passes to the next player with its level-up deliveries removed, so the clean start in step 21 is no longer the only thing that makes it work. Built as `SQLiteDevicePushRegistrationStore.switchOffAll`, called by `SQLiteSignInStore.end` | – | No |
-| 13 | Signing out, app | The order in section 7, the sign-out that is owed, and registering again after a sign-in | – | Yes |
-| 14 | Being signed out | What the iPhone, Watch, widget and complication do with a refused key (section 7), and the check with Apple at launch (section 8) | – | Yes |
+| 13 | Signing out, app | The order in section 7, the sign-out that is owed, and registering again after a sign-in. Built as `ConnectionSettings.signOut` and `OwedSignOut`, settled whenever the app comes to the front, and `followSignIn` in both notification coordinators | – | Yes |
+| 14 | Being signed out | What the iPhone, Watch, widget and complication do with a refused key (section 7), and the check with Apple at launch (section 8). Built as `ConnectionSettings.signInHasEnded` and `URLSession.serverData`, which every request goes through. The phone does not remember across launches that a key was refused: it asks once more at the next one, so a server put back to an earlier copy mends itself. The check with Apple is `PhoneSignInUpkeep` | – | Yes |
 | 15 | Ollie moves over | See below | `IRONROAD_SIGN_IN=owner` | No |
 | 16 | The button moves | From Developer settings into Connection and the first run | – | Yes |
 | 17 | The shared keys retire | See below | `IRONROAD_SHARED_KEYS=false` | Yes |

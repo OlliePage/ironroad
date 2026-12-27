@@ -490,6 +490,66 @@ struct SQLiteDiaryStoreTests {
         }
     }
 
+    /// One Apple Health run as the phone sends it for its XP.
+    private func recordHealthRun(_ uuid: String, endedAt: Date, in database: IronroadDatabase) async throws {
+        let submission = HealthActivitySubmission(
+            submissionID: ActivityAwards.healthRecordID(workoutUUID: uuid), workoutUUID: uuid, sourceRevision: 1,
+            activity: .running, startedAt: endedAt.addingTimeInterval(-1_800), endedAt: endedAt, activeSeconds: 1_800,
+            distanceMetres: 5_000, averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+        _ = try await SQLiteHealthActivityStore(database: database, pilotDropRoll: { 0.999 })
+            .record(submission, record: HealthActivities.validate(submission, now: endedAt), receivedAt: endedAt, for: .owner)
+    }
+
+    private func removeHealthRun(_ uuid: String, from database: IronroadDatabase) async throws {
+        let entryID = ActivityAwards.activityID(foundingRecordID: ActivityAwards.healthRecordID(workoutUUID: uuid))
+        #expect(try await SQLiteWorkoutHistoryStore(database: database, now: { now }).removeWorkout(id: entryID, for: .owner))
+    }
+
+    @Test("Deleting a run from the Log also takes back another device's copy of it", arguments: [0, 1.9])
+    func deletingARunUnticksAnotherDevicesCopy(secondsApart: Double) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = makeStore(database, source: try runCatalogueSource())
+        let phone = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", tablet = "9a3c52d1-7e9d-4a65-83ba-1e7c9d05f3a2"
+        try await recordHealthRun(phone, endedAt: firstDay, in: database)
+        let runs = [
+            outing(id: phone, kind: .running, endedAt: firstDay, distanceMetres: 5_000),
+            outing(id: tablet, kind: .running, endedAt: firstDay.addingTimeInterval(secondsApart), distanceMetres: 5_000)
+        ]
+        _ = try await store.recordOutings(DiaryOutingSubmission(outings: runs), at: now, for: .owner)
+        #expect(task(try await store.diaries(at: now, for: .owner), "run.easy.only")?.isComplete == true)
+
+        try await removeHealthRun(phone, from: database)
+
+        #expect(task(try await store.diaries(at: now, for: .owner), "run.easy.only")?.isComplete == false)
+
+        // A run at another time is its own, and ticks the task again.
+        let next = outing(id: "7b1d63e2-7e9d-4a65-83ba-1e7c9d05f3a2", kind: .running,
+                          endedAt: firstDay.addingTimeInterval(3), distanceMetres: 5_000)
+        _ = try await store.recordOutings(DiaryOutingSubmission(outings: [next]), at: now, for: .owner)
+        #expect(task(try await store.diaries(at: now, for: .owner), "run.easy.only")?.isComplete == true)
+    }
+
+    @Test("Deleting one of two recordings of a run leaves the other's tick alone")
+    func aStandingRecordingKeepsTheTick() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = makeStore(database, source: try runCatalogueSource())
+        let deleted = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", standing = "9a3c52d1-7e9d-4a65-83ba-1e7c9d05f3a2"
+        try await recordHealthRun(deleted, endedAt: firstDay, in: database)
+        try await recordHealthRun(standing, endedAt: firstDay.addingTimeInterval(20), in: database)
+        // Two devices' readings of one run, both stored before copies were recognised.
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                UPDATE activity_record SET window_start = window_start - 20, window_end = window_end - 20 WHERE record_id = ?
+                """, arguments: [ActivityAwards.healthRecordID(workoutUUID: standing)])
+        }
+        let runs = [deleted, standing].map { outing(id: $0, kind: .running, endedAt: firstDay, distanceMetres: 5_000) }
+        _ = try await store.recordOutings(DiaryOutingSubmission(outings: runs), at: now, for: .owner)
+
+        try await removeHealthRun(deleted, from: database)
+
+        #expect(task(try await store.diaries(at: now, for: .owner), "run.easy.only")?.isComplete == true)
+    }
+
     @Test("A second user's workout never ticks the first user's tasks, and their outings never cross either")
     func userIsolation() async throws {
         let database = try IronroadDatabase.inMemory()

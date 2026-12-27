@@ -22,6 +22,14 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
     @Published private(set) var pages: [DiaryCelebrationPage] = []
     @Published private(set) var index: Int = 0
     @Published private(set) var isPresenting = false
+    /// Where the page on show has got to. The root screen owns this queue, so
+    /// turning an iPad or resizing its window can never play a page again or
+    /// lose a claim that is still on its way.
+    @Published private(set) var show = DiaryCelebrationShow()
+
+    /// Review screens only: stands in for the diary claim, so a chest can be
+    /// opened without a server.
+    var claimOverride: ((DiaryID, DiaryTier) async -> PhoneDiaryStore.CelebrationClaimOutcome)?
 
     private let diaries: PhoneDiaryStore
     /// Task ids acknowledged but not yet confirmed by the server, and those
@@ -61,8 +69,13 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
         guard !notices.isEmpty else { return }
         let built = DiaryCelebrationPlan.pages(notices: notices, book: book, workoutName: workoutName)
         guard !built.isEmpty else { return }
+        // Another device may have played these, and opened the chest, since
+        // the book was read. The answer brings the root screen back here; if
+        // none comes, they wait for the next safe moment.
+        guard diaries.bookIsFromMomentsAgo else { diaries.askForNotices(); return }
         pages = built
         index = 0
+        show = DiaryCelebrationShow()
         isPresenting = true
     }
 
@@ -135,6 +148,74 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
         isPresenting = false
         pages = []
         index = 0
+        show = DiaryCelebrationShow()
+    }
+
+    // MARK: - The page on show
+
+    /// Starts the page on show, once. False when it is already playing, so its
+    /// sound and its taps in the hand are not given again.
+    func begin(_ page: DiaryCelebrationPage, chest: DiaryCelebrationShow.Chest? = nil) -> Bool {
+        var started = show
+        guard started.begin(page.id, at: Date(), chest: chest) else { return false }
+        show = started
+        return true
+    }
+
+    func skip(_ page: DiaryCelebrationPage, toMS settled: Double) -> Bool {
+        var skipped = show
+        guard skipped.skip(page.id, toMS: settled, at: Date()) else { return false }
+        show = skipped
+        return true
+    }
+
+    func leave(_ page: DiaryCelebrationPage) { show.leave(page.id) }
+
+    func showChest() { show.showChest() }
+
+    /// Opens the chest on show: the diary's own claim, asked for once.
+    func openChest(_ page: DiaryCelebrationTierPage) {
+        var claiming = show
+        guard claiming.beginChestClaim() else { return }
+        show = claiming
+        Task {
+            let succeeded = await claim(diary: page.diaryID, tier: page.tier)
+            show.endChestClaim(on: DiaryCelebrationPage.tier(page).id, succeeded: succeeded, at: Date())
+        }
+    }
+
+    /// Every unclaimed tier on the several-diaries page, one after another.
+    func claimAll(_ page: DiaryCelebrationCatchUpPage) {
+        var claiming = show
+        guard claiming.beginClaimAll() else { return }
+        show = claiming
+        Task {
+            var allSucceeded = true
+            for item in page.items where !item.alreadyClaimed {
+                let succeeded = await claim(diary: item.diaryID, tier: item.tier)
+                allSucceeded = allSucceeded && succeeded
+            }
+            show.endClaimAll(on: DiaryCelebrationPage.catchUp(page).id, succeeded: allSucceeded)
+        }
+    }
+
+    /// Another claim of the same tier may already be on its way. That is waited
+    /// for quietly, a few times at most, and never reported as offline.
+    private func claim(diary: DiaryID, tier: DiaryTier) async -> Bool {
+        for _ in 0..<6 {
+            let outcome: PhoneDiaryStore.CelebrationClaimOutcome
+            if let claimOverride {
+                outcome = await claimOverride(diary, tier)
+            } else {
+                outcome = await diaries.claimForCelebration(diary: diary, tier: tier)
+            }
+            switch outcome {
+            case .succeeded: return true
+            case .failed: return false
+            case .inFlight: try? await Task.sleep(for: .milliseconds(600))
+            }
+        }
+        return false
     }
 
     // MARK: - Notification tap (nt-diary-notices)
@@ -145,9 +226,12 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
     /// tier's celebration ... if already acknowledged, open that diary's
     /// page instead").
     func handlePushTap(_ push: DiaryTierPushPayload, workoutName: String = "Today") async -> PushRouteOutcome {
+        let previous = diaries.answeredAt
         await diaries.refresh()
         guard let diaryID = DiaryID(rawValue: push.diary) else { return .ignored }
-        guard let book = diaries.book else { return .openDiary(diaryID) }
+        // Without an answer the tier may have been celebrated on another
+        // device, so its diary opens and the celebration waits.
+        guard let book = diaries.book, diaries.answeredAt != previous else { return .openDiary(diaryID) }
         let built = DiaryCelebrationPlan.pages(notices: book.notices, book: book, workoutName: workoutName)
         guard let matchIndex = built.firstIndex(where: { page in
             guard case .tier(let tierPage) = page else { return false }
@@ -159,8 +243,11 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
         }) else {
             return .openDiary(diaryID)
         }
+        // It may have begun by itself while the book was read, and plays on.
+        if currentPage?.id == built[matchIndex].id { return .openedCelebration }
         pages = built
         index = matchIndex
+        show = DiaryCelebrationShow()
         isPresenting = true
         return .openedCelebration
     }

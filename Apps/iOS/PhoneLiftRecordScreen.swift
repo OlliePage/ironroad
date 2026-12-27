@@ -84,20 +84,23 @@ struct PhoneLiftRecordScreen: View {
             return
         }
         #endif
-        guard let configuration = settings.configuration else {
-            historyFailed = true
-            return
-        }
         do {
-            let payload = try await SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key)
-                .liftSessions(for: skill, key: record.key)
-            guard payload.skill == skill, payload.key == record.key else { throw SkillsAPIError.malformedResponse }
-            history = SkillLiftsPresentation.historyRows(payload)
+            history = try await Self.readHistory(of: record, skill: skill, settings: settings)
         } catch is CancellationError {
             return
         } catch {
             historyFailed = true
         }
+    }
+
+    /// Shared with the iPad's record, which stands beside the lifts.
+    static func readHistory(of record: LiftRecordPayload, skill: Skill,
+                            settings: ConnectionSettings) async throws -> [LiftHistoryRow] {
+        guard let configuration = settings.configuration else { throw SkillsAPIError.notConfigured }
+        let payload = try await SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key)
+            .liftSessions(for: skill, key: record.key)
+        guard payload.skill == skill, payload.key == record.key else { throw SkillsAPIError.malformedResponse }
+        return SkillLiftsPresentation.historyRows(payload)
     }
 
     private var historyCard: some View {

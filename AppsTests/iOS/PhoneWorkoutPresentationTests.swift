@@ -270,9 +270,9 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         let award = DerivedAwardRequest(awardID: id, source: "healthkit.mindful-minutes", skill: .prayer, xp: 640,
                                         occurredAt: ended, formulaVersion: 7)
         XCTAssertEqual(Set(Mirror(reflecting: award).children.compactMap(\.label)),
-                       ["awardID", "source", "skill", "xp", "occurredAt", "formulaVersion"])
+                       ["awardID", "source", "skill", "xp", "occurredAt", "formulaVersion", "startedAt", "localDay", "creditedMinutes"])
         for text in [HealthAwardCopy.credited(.mindfulSession), HealthAwardCopy.credited(.mobilitySession), HealthAwardCopy.mindfulRecord] {
-            XCTAssertTrue(["Your server gets", "ID", "finish time", "XP"].allSatisfy(text.contains), text)
+            XCTAssertTrue(["Your server gets", "ID", "start and finish times", "minutes", "XP"].allSatisfy(text.contains), text)
         }
 
         let session = WorkoutSummaryPayload(id: id, title: "Mindful minutes", startedAt: nil, endedAt: ended, exerciseCount: 0,
@@ -284,8 +284,8 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
                                      detailRequest: { _, _, _ in try await read.read() })
         })
         defer { host.close() }
-        let shown = try await host.renderedText(test: self, name: "log-detail-mindful-award", until: { $0.contains("finish time") })
-        XCTAssertTrue(shown.contains("finish time"), shown)
+        let shown = try await host.renderedText(test: self, name: "log-detail-mindful-award", until: { $0.contains("finish times") })
+        XCTAssertTrue(shown.contains("finish times"), shown)
     }
 
     /// Ollie, 10 Oct 2026: a skill page's XP history keeps adjustment entries

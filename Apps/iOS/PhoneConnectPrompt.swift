@@ -17,7 +17,7 @@ struct PhoneConnectPrompt: View {
                 .foregroundStyle(IronroadStyle.cream)
             // The one case the player did not bring about themselves.
             if signInHasEnded {
-                Text(ConnectionCopy.signInEnded)
+                Text(ConnectionCopy.signInEnded(on: DeviceWords.kind))
                     .font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.cream)
                     .multilineTextAlignment(.center)
             }

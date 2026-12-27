@@ -10,16 +10,77 @@ extension CGPoint {
     }
 }
 
+/// Where the light, the lamp, the gain and the card stand on this screen, and
+/// how large they are drawn. A phone's screen is the render's own shape, so its
+/// places spread with the screen and its sizes stay as they are. An iPad's plate
+/// shrinks or grows the whole picture evenly.
+struct LampRitualPlacement {
+    /// The render's point at `anchor` stands at `origin`.
+    let origin: CGPoint
+    let anchor: CGPoint
+    let sx: CGFloat
+    let sy: CGFloat
+    /// How much larger than the render the light and the card are drawn.
+    var size: CGFloat = 1
+    var lampSize: CGFloat = 1
+    /// The part of the screen the light may fall on.
+    let lit: CGRect
+    var cornerRadius: CGFloat = 0
+    let xp: CGPoint
+    let waiting: CGPoint
+    let settledXP: CGPoint
+    let settledCard: CGPoint
+    /// Nil where the lamp stays as the light left it.
+    var settledLamp: CGPoint?
+    var settledLampSize: CGFloat = 1
+    var settledXPSize: CGFloat = 1
+    var settledCardSize: CGFloat = 1
+
+    func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+        CGPoint(x: origin.x + (x - anchor.x) * sx, y: origin.y + (y - anchor.y) * sy)
+    }
+    func at(_ stage: (x: Double, y: Double)) -> CGPoint { at(CGFloat(stage.x), CGFloat(stage.y)) }
+
+    static func phone(size: CGSize, safeTop: CGFloat) -> LampRitualPlacement {
+        let sx = size.width / 402, sy = size.height / 874
+        let plate = PhoneLampRitualStoneBackdrop.plate(screenHeight: size.height, safeTop: safeTop)
+        return LampRitualPlacement(
+            origin: .zero, anchor: .zero, sx: sx, sy: sy,
+            lit: CGRect(x: 0, y: plate.top, width: size.width, height: max(0, size.height - plate.top)),
+            xp: CGPoint(LampRitualStage.reveal.xp.centre, sx: sx, sy: sy), waiting: CGPoint(x: 201 * sx, y: 796 * sy),
+            settledXP: CGPoint(LampRitualStage.result.xp.centre, sx: sx, sy: sy),
+            settledCard: CGPoint(LampRitualStage.result.card.centre, sx: sx, sy: sy))
+    }
+
+    static func pad(_ layout: LampRitualPadLayout) -> LampRitualPlacement {
+        let lamp = LampRitualStage.reveal.lamp.centre
+        let middle = layout.lamp.midX
+        let settled = PhoneLampRitualXPFigure.settledScale * layout.lightScale
+        return LampRitualPlacement(
+            origin: CGPoint(x: middle, y: layout.lamp.midY), anchor: CGPoint(x: lamp.x, y: lamp.y),
+            sx: layout.lightScale, sy: layout.lightScale, size: layout.lightScale, lampSize: layout.lampScale,
+            lit: layout.plate, cornerRadius: PadLampStone.cornerRadius,
+            xp: CGPoint(x: middle, y: layout.xpY), waiting: CGPoint(x: middle, y: layout.waitingY),
+            settledXP: CGPoint(x: layout.settledXP.midX, y: layout.settledXP.midY),
+            settledCard: CGPoint(x: layout.settledCard.midX, y: layout.settledCard.midY),
+            settledLamp: CGPoint(x: layout.settledLamp.midX, y: layout.settledLamp.midY),
+            settledLampSize: layout.settledLamp.height / layout.lamp.height,
+            settledXPSize: min(settled, layout.settledXP.width / PhoneLampRitualXPFigure.width) / PhoneLampRitualXPFigure.settledScale,
+            settledCardSize: layout.settledCardScale)
+    }
+}
+
 struct PhoneLampRitualLamp: View {
     let grade: LampGrade
+    var scale: CGFloat = 1
 
     var body: some View {
         if let name = ItemArtworkAsset.name(for: grade.itemID, imageExists: { UIImage(named: $0) != nil }) {
             ItemTrimmedArtwork(assetName: name)
-                .frame(width: 272, height: 179)
+                .frame(width: 272 * scale, height: 179 * scale)
                 .rotationEffect(.radians(-0.07))
         } else {
-            ItemArtwork(itemID: grade.itemID).frame(width: 272, height: 179)
+            ItemArtwork(itemID: grade.itemID).frame(width: 272 * scale, height: 179 * scale)
         }
     }
 }
@@ -28,29 +89,26 @@ struct PhoneLampRitualLamp: View {
 /// stone plate does, leaving the status bar's band dark as the render does.
 struct PhoneLampRitualRewardLight: View {
     let size: CGSize
-    let safeTop: CGFloat
+    let place: LampRitualPlacement
 
     var body: some View {
-        let sx = size.width / 402, sy = size.height / 874
-        let at = { (x: CGFloat, y: CGFloat) in CGPoint(x: x * sx, y: y * sy) }
         ZStack {
             ZStack {
-                PhoneLampRitualGlow(color: PhoneLampRitualPalette.revealGlow, radius: 530, strength: 0.63)
-                    .position(at(201, 380))
-                PhoneLampRitualGlow(color: PhoneLampRitualPalette.revealCoreGlow, radius: 286, strength: 0.74)
-                    .position(at(201, 283))
+                PhoneLampRitualGlow(color: PhoneLampRitualPalette.revealGlow, radius: 530 * place.size, strength: 0.63)
+                    .position(place.at(201, 380))
+                PhoneLampRitualGlow(color: PhoneLampRitualPalette.revealCoreGlow, radius: 286 * place.size, strength: 0.74)
+                    .position(place.at(201, 283))
                 Image("LampRitualRewardLight").resizable()
-                    .frame(width: 478 * sx, height: 820 * sy)
+                    .frame(width: 478 * place.sx, height: 820 * place.sy)
                     .opacity(0.95)
-                    .position(at(201, 434))
+                    .position(place.at(201, 434))
             }
-            .mask(alignment: .top) {
-                VStack(spacing: 0) {
-                    Color.clear.frame(height: PhoneLampRitualStoneBackdrop.plate(screenHeight: size.height, safeTop: safeTop).top)
-                    Rectangle()
-                }
+            .mask {
+                RoundedRectangle(cornerRadius: place.cornerRadius)
+                    .frame(width: place.lit.width, height: place.lit.height)
+                    .position(x: place.lit.midX, y: place.lit.midY)
             }
-            PhoneLampRitualMotes(source: at(205, 335), target: at(201, 622))
+            PhoneLampRitualMotes(source: place.at(205, 335), target: place.at(201, 622), scale: place.size)
         }
         .frame(width: size.width, height: size.height)
         .allowsHitTesting(false)
@@ -63,8 +121,10 @@ struct PhoneLampRitualXPFigure: View {
     let text: String
     var settled = false
     var numericValue: Double?
+    var scale: CGFloat = 1
 
     private static let size: CGFloat = 59
+    static let width: CGFloat = 266
     static let settledScale: CGFloat = 54 / 59
 
     var body: some View {
@@ -73,8 +133,8 @@ struct PhoneLampRitualXPFigure: View {
             .shadow(color: PhoneLampRitualPalette.revealHalo.opacity(settled ? 0 : 1), radius: 10)
             .shadow(color: PhoneLampRitualPalette.revealHalo.opacity(settled ? 0 : 1), radius: 4)
             .lineLimit(1).minimumScaleFactor(0.5)
-            .frame(width: 266)
-            .scaleEffect(settled ? Self.settledScale : 1)
+            .frame(width: Self.width)
+            .scaleEffect(settled ? Self.settledScale * scale : scale)
             .contentTransition(.numericText(value: numericValue ?? 0))
     }
 }

@@ -11,9 +11,9 @@ struct AppleNote: Sendable {
 
 /// Signs a player in to one of Ironroad's servers with Apple, and out again.
 ///
-/// Holds nothing that has to outlive the screen: `ConnectionSettings` keeps the
-/// connection and any sign-out the server has not heard about, and the words
-/// of a waiting phone are kept here in `UserDefaults`.
+/// `ConnectionSettings` keeps the connection and any sign-out the server has not
+/// heard about. The words of somebody still waiting are kept here, in
+/// `UserDefaults`. The rest is what the open page shows (`SettingsForm`).
 @MainActor
 final class PhoneSignIn: ObservableObject {
     enum Outcome: Equatable {
@@ -46,6 +46,10 @@ final class PhoneSignIn: ObservableObject {
     private static let waitingWordsKey = "ironroad.signIn.waitingWords.v1"
 
     @Published private(set) var isAsking = false
+    /// Why the last tap came to nothing.
+    @Published private(set) var problem: String?
+    /// Sign out was tapped, and not confirmed yet.
+    @Published var asksToSignOut = false
     /// Let in, but somebody else's connection is in the way.
     @Published private var arrival: Arrival?
     var isWaitingToReplace: Bool { arrival != nil }
@@ -71,11 +75,28 @@ final class PhoneSignIn: ObservableObject {
         defaults.set(all, forKey: Self.waitingWordsKey)
     }
 
+    /// What was said and asked is of its own moment only.
+    func putAway() {
+        problem = nil
+        asksToSignOut = false
+    }
+
+    @discardableResult
     func signIn(to world: ServerWorld) async -> Outcome {
         guard !isAsking else { return .cancelled }
         isAsking = true
         defer { isAsking = false }
         arrival = nil
+        problem = nil
+        return tell(await ask(world))
+    }
+
+    private func tell(_ outcome: Outcome) -> Outcome {
+        if case .failed(let message) = outcome { problem = message }
+        return outcome
+    }
+
+    private func ask(_ world: ServerWorld) async -> Outcome {
         let exchange = exchange(world.defaultURLString)
         do {
             let challenge = try await exchange.challenge()
@@ -107,9 +128,9 @@ final class PhoneSignIn: ObservableObject {
         self.arrival = nil
         // Whatever was agreed to replace has been replaced already.
         guard arrival.configurationVersion == settings.configurationVersion else {
-            return .failed(SignInProblem.tookTooLong.message)
+            return tell(.failed(SignInProblem.tookTooLong.message))
         }
-        return connect(arrival)
+        return tell(connect(arrival))
     }
 
     /// Changed their mind. The server made keys nobody will use, so they are
@@ -127,14 +148,17 @@ final class PhoneSignIn: ObservableObject {
             : .failed(settings.persistenceErrorMessage ?? SignInProblem.unexpected.message)
     }
 
-    /// Nil when the phone is signed out, whether or not the server could be
+    /// True once the phone is signed out, whether or not the server could be
     /// told: that is tried again whenever the app opens.
-    func signOut(because reason: OwedSignOut.Reason = .player) async -> String? {
+    @discardableResult
+    func signOut(because reason: OwedSignOut.Reason = .player) async -> Bool {
+        putAway()
         guard settings.signOut(because: reason) else {
-            return settings.persistenceErrorMessage ?? SignInProblem.unexpected.message
+            problem = settings.persistenceErrorMessage ?? SignInProblem.unexpected.message
+            return false
         }
         await settleOwedSignOuts()
-        return nil
+        return true
     }
 
     /// At launch and on coming to the front.
@@ -142,7 +166,7 @@ final class PhoneSignIn: ObservableObject {
         if settings.isSignedIn, let user = settings.appleUserID, await services.hasLeftApple(user),
            // Nobody else signed in while Apple was being asked.
            settings.appleUserID == user {
-            _ = await signOut(because: .apple)
+            await signOut(because: .apple)
         } else {
             await settleOwedSignOuts()
         }

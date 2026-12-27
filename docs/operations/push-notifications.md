@@ -72,7 +72,11 @@ push delivery is disabled:
 | `APP_WRITE_API_KEY` | iPhone only | Body-mass readings, Energy finalisation, equipment, and notification preferences |
 | `NOTIFICATION_WRITE_API_KEY` | iPhone and Watch | Push registration/disable, reading that registration back, the device's time zone, and seen receipts only |
 
-Only `NOTIFICATION_WRITE_API_KEY` may accompany `READ_API_KEY` in the
+Each player's Watch also has a key of its own (`irw1_…`). It is not a Fly secret: the server
+makes it when the iPhone asks, and keeps only its fingerprint. It opens a short list of game
+actions ([the design](../superpowers/specs/2026-12-26-watch-key-design.md)).
+
+Of these three, only `NOTIFICATION_WRITE_API_KEY` may accompany `READ_API_KEY` in the
 WatchConnectivity configuration. Never copy `APP_WRITE_API_KEY`, an APNs
 device token, `HEVY_API_KEY`, `HEVY_WEBHOOK_SECRET`, or Apple signing material
 to Watch.
@@ -143,8 +147,8 @@ environment-scoped key is installed.
    ```
 
    Both values must be `development` for the sandbox proof. Also confirm the
-   phone output still contains the existing HealthKit entitlements and the
-   Watch output does not acquire HealthKit.
+   phone output still contains the existing HealthKit entitlements, and that the
+   Watch output has `com.apple.developer.healthkit` and no background delivery.
 
 ## 2. OPERATOR TODO — create and stage credentials without echo
 
@@ -489,8 +493,8 @@ QA profile can exercise the same controls without changing production.
    notification-write keys; never place Hevy or APNs provider keys in the app.
 2. Open the paired Watch app. Verify automatic adoption of the iPhone connection
    and successful direct Stats/history reads. No manual Watch strings, setup code
-   or opt-in transfer action is required. Only read and notification-write access
-   crosses to Watch; app-write access stays on iPhone.
+   or opt-in transfer action is required. Read and notification-write access cross
+   to Watch, with the Watch's own narrow key; app-write access stays on iPhone.
 3. Verify phone changes and clears transfer automatically when connectivity is
    available. A temporary transport outage retains the last delivered saved
    connection; it is not evidence that a new change has arrived.
@@ -673,7 +677,9 @@ Generate `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` independently with
 `openssl rand -hex 32`; never reuse or derive one from the other.
 
 - Rotate `APP_WRITE_API_KEY` on Fly, restart, then update the iPhone promptly.
-  Watch must remain unchanged because it never holds that credential.
+  This also ends every Watch key made with the old value. The iPhone asks for a new
+  one by itself and passes it on; until then the Watch still reads, and keeps
+  whatever it has not sent.
 - Rotate `NOTIFICATION_WRITE_API_KEY` on Fly, restart, and save the new value
   only in iPhone Settings. Verify its versioned configuration arrives
   automatically on Watch. The older local-owned/opt-in setup policy is

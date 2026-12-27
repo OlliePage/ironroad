@@ -18,7 +18,9 @@ struct PhoneLampRitualFailureView: View {
             PhoneLampRitualHero(grade: grade).padding(.top, 91)
             Spacer(minLength: 24)
             messageBox
-            action.frame(width: 342, height: 53).padding(.top, 32).padding(.bottom, railClearance)
+            PhoneLampRitualFailureAction(failure: failure, isWorking: isWorking, checkResult: checkResult,
+                                         reloadRecovery: reloadRecovery, tryAgain: tryAgain)
+                .frame(width: 342, height: 53).padding(.top, 32).padding(.bottom, railClearance)
         }
         .frame(maxWidth: .infinity)
         .identifiedBackdrop("phone.lamp.ritual.failure")
@@ -41,8 +43,17 @@ struct PhoneLampRitualFailureView: View {
         .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(PhoneLampRitualPalette.messageFill))
         .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(PhoneLampRitualPalette.secondaryBorder, lineWidth: 1))
     }
+}
 
-    @ViewBuilder private var action: some View {
+/// The one thing to do about each failure.
+struct PhoneLampRitualFailureAction: View {
+    let failure: LampRitualFailure
+    let isWorking: Bool
+    let checkResult: () -> Void
+    let reloadRecovery: () -> Void
+    let tryAgain: () -> Void
+
+    var body: some View {
         switch failure {
         case .unconfirmed, .checkNeedsWriteKey:
             Button(LampRitualCopy.checkResult, action: checkResult)

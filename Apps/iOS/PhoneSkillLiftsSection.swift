@@ -74,7 +74,7 @@ struct PhoneSkillLiftsSection: View {
     }
 
     private func liftRow(_ row: SkillLiftRow, lift: LiftRecordPayload) -> some View {
-        NavigationLink {
+        SkillsLink(route: .lift(skill, lift)) {
             PhoneLiftRecordScreen(record: lift, skill: skill)
                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
         } label: {
@@ -82,7 +82,6 @@ struct PhoneSkillLiftsSection: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(rowIdentifier(row))
-        .phoneLinkIndicatorHidden()
     }
 
     private func liftRowContent(_ row: SkillLiftRow) -> some View {
@@ -288,7 +287,13 @@ final class PhoneSkillLiftsViewModel: ObservableObject {
             errorMessage = nil
         } catch {
             guard generation == refreshGeneration else { return }
-            errorMessage = LiftRecordCopy.unavailableMessage
+            // The page went away mid-read, which is not a failure. An iPad
+            // window made wider still shows this list, so finish the read.
+            if Task.isCancelled {
+                if payload == nil { Task { await self.refresh() } }
+            } else {
+                errorMessage = LiftRecordCopy.unavailableMessage
+            }
         }
 
         if generation == refreshGeneration {

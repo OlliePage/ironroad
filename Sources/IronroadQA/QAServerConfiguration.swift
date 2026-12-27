@@ -176,6 +176,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// off here too unless a setting turns it on.
     public let ownersReadKey: String?
     public let signIn: SignInMode
+    /// `WATCH_KEYS_ENABLED`, on here too unless it says otherwise.
+    public let watchKeysEnabled: Bool
     public let publicURL: String?
     /// `POST /content` (Task 7). Optional, exactly as production's own is:
     /// `nil` when the operator has not set one, so a QA server can boot
@@ -231,6 +233,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         notificationWriteAPIKey: String?,
         ownersReadKey: String?,
         signIn: SignInMode,
+        watchKeysEnabled: Bool,
         publicURL: String?,
         contentPublishAPIKey: String?,
         operatorAPIKey: String?,
@@ -264,6 +267,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.notificationWriteAPIKey = notificationWriteAPIKey
         self.ownersReadKey = ownersReadKey
         self.signIn = signIn
+        self.watchKeysEnabled = watchKeysEnabled
         self.publicURL = publicURL
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
@@ -346,6 +350,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             contentPublishAPIKey: contentPublishAPIKey,
             operatorAPIKey: operatorAPIKey,
             signIn: signIn,
+            watchKeysEnabled: watchKeysEnabled,
             publicURL: publicURL,
             bodyMassKilograms: bodyMassKilograms,
             failedIngestRetryInterval: .seconds(failedIngestRetryIntervalSeconds),
@@ -469,6 +474,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             notificationWriteAPIKey: base.notificationWriteAPIKey,
             ownersReadKey: base.ownersReadKey,
             signIn: base.signIn,
+            watchKeysEnabled: base.watchKeysEnabled,
             publicURL: base.publicURL,
             contentPublishAPIKey: base.contentPublishAPIKey,
             operatorAPIKey: base.operatorAPIKey,

@@ -68,12 +68,18 @@ public enum RandomEventPresentationCopy {
     public static let progressUnknown = "Progress not yet recorded"
     public static let visitorsTab = "Visitors"
     public static let leavesToday = "Leaves in less than a day"
+    public static let nothingToHurry = "There is nothing to hurry."
+    public static let bestOuting = "Best outing"
+    public static let guaranteedReward = "Guaranteed reward"
+    public static let possibleKeepsake = "Possible keepsake"
+    public static let keepsakeCollected = "Keepsake collected"
+    public static let complete = "COMPLETE"
     public static func leaves(days: Int) -> String { "Leaves in \(days) \(days == 1 ? "day" : "days")" }
     public static let all = [progressUnknown, visitorsTab, leavesToday, leaves(days: 1), leaves(days: 3), visitor, arrival, greeting, checking, verified, recorded, bag,
-        quiet, quietDetail, "Continue", "Skip", "Return", "Open casket", "Best outing",
-        "Guaranteed reward", "Possible keepsake", "Keepsake collected", "COMPLETE",
+        quiet, quietDetail, "Continue", "Skip", "Return", "Open casket", bestOuting,
+        guaranteedReward, possibleKeepsake, keepsakeCollected, complete,
         "A promise kept", "Your reward awaits.", "A rare keepsake", "Cosmetic",
-        "The road is yours.", "Until our paths cross again.", "There is nothing to hurry.",
+        "The road is yours.", "Until our paths cross again.", nothingToHurry,
         "Roadwarden's Boots", "Lesser lamp", "Standard lamp", "Greater lamp", "Radiant lamp",
         "Strength", "Core", "Prayer", "Conditioning", "Flexibility", "Keepsake",
         "1 / 3 efforts", "40 / 60 seconds", "12 / 20 minutes", "20 / 25 kg · 5 times",
