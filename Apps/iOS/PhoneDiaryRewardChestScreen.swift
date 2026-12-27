@@ -17,23 +17,25 @@ import SwiftUI
 /// wherever the player was. On failure the chest stays shut with a small
 /// shake, the waits-in-diary line appears, and Continue closes; nothing
 /// comes out.
+///
+/// Where the chest has got to is the queue's to keep, with the claim itself. On
+/// iPad this same view stands in a page of its own inside the gate, one and a
+/// half times the size, so a window that changes under an opening lid changes
+/// only its measurements.
 struct PhoneDiaryRewardChestScreen: View {
-    enum Outcome: Equatable { case succeeded, failed }
+    typealias Phase = DiaryCelebrationShow.Chest
 
     let diaryName: String
     let tier: DiaryTier
     let items: [DiaryRewardItemPayload]
-    let claim: () async -> Outcome
+    let phase: Phase
+    let window: DiaryCelebrationLayout
+    let open: () -> Void
     let done: () -> Void
     var haptics: DiaryCelebrationHapticPlayer?
     /// Review screens only: show the chest as opened this long ago.
     var previewOpenedAgoMS: Int? = nil
 
-    private enum Phase: Equatable { case closed, claiming, opened(Date), failed(Date) }
-    @State private var phase: Phase = .closed
-    /// Set false on disappear so a claim that finishes after the player has
-    /// dismissed the screen does not fire haptics on a shut-down player.
-    @State private var onScreen = false
     /// Stops the 60 fps timeline once the show is over: `animating` reads
     /// the clock, which no state change re-evaluates, so the body needs a
     /// state flip to re-read it (as PhoneDiaryCelebrationView does).
@@ -49,6 +51,8 @@ struct PhoneDiaryRewardChestScreen: View {
     /// the whole screen without scrolling.
     private static let stageSurroundings: CGFloat = 188
 
+    private var isPad: Bool { window.isPad }
+
     private func riseStart(_ index: Int) -> Double { Self.firstRiseMS + Double(index) * Self.spacingMS }
     private var allOutMS: Double { riseStart(max(0, items.count - 1)) + Self.riseMS + 150 }
 
@@ -60,13 +64,31 @@ struct PhoneDiaryRewardChestScreen: View {
                     if finished { timelinePaused = true }
                 }
         }
-        .background(IronroadStyle.background.ignoresSafeArea())
+        .background { if !isPad { IronroadStyle.background.ignoresSafeArea() } }
         .foregroundStyle(IronroadStyle.cream)
         .containerIdentifier("phone.diary.chest")
-        .onDisappear { onScreen = false }
-        .onAppear {
-            onScreen = true
-            if let previewOpenedAgoMS { phase = .opened(Date().addingTimeInterval(-Double(previewOpenedAgoMS) / 1000)) }
+        .background { if isPad, let press { PadDiaryMainKeys(action: press) } }
+        // An answer that comes once the player has closed the screen finds no
+        // view here to feel it.
+        .onChange(of: phase) { before, after in
+            guard before == .claiming else { return }
+            switch after {
+            case .opened:
+                let landings = items.indices.map { Int(riseStart($0) + Self.riseMS) }
+                haptics?.play(DiaryCelebrationHaptics.chestOpenBeats(landingsMS: landings))
+            case .failed: haptics?.play(DiaryCelebrationHaptics.claimBeats())
+            default: break
+            }
+        }
+    }
+
+    /// What the button would do now, for the keyboard.
+    private var press: (() -> Void)? {
+        switch phase {
+        case .closed: open
+        case .claiming: nil
+        case .opened(let at): Date().timeIntervalSince(at) * 1000 >= allOutMS ? done : nil
+        case .failed: done
         }
     }
 
@@ -97,33 +119,69 @@ struct PhoneDiaryRewardChestScreen: View {
         return now.timeIntervalSince(at) * 1000
     }
 
+    /// The iPad's page is the scroll view alone, inside its bronze frame, with
+    /// the name in one line with the cross and the button under the words. The
+    /// chest keeps one place in the tree in both.
     private func content(age: Double?, failAge: Double?) -> some View {
         let allOut = age.map { $0 >= allOutMS } ?? false
+        let panel = window.chestPanel
         return VStack(spacing: 0) {
-            HStack {
-                Text("IRONROAD").font(.system(.headline, design: .serif))
-                Spacer()
+            if !isPad {
+                HStack {
+                    Text("IRONROAD").font(.system(.headline, design: .serif))
+                    Spacer()
+                }
+                .frame(minHeight: 44)
+                .padding(.horizontal, 20)
             }
-            .frame(minHeight: 44)
-            .padding(.horizontal, 20)
             ScrollView {
-                VStack(spacing: 18) {
-                    Text("\(diaryName) Diary · \(DiaryCopy.tierName(tier))")
-                        .font(.system(.subheadline, design: .serif))
-                        .foregroundStyle(IronroadStyle.muted)
-                    Text(DiaryCopy.rewardChestTitle(diaryName: diaryName))
-                        .font(.system(.title2, design: .serif).bold())
-                        .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: isPad ? 0 : 18) {
+                    titles
                     stage(age: age, failAge: failAge)
                         .containerRelativeFrame(.vertical) { visible, _ in
-                            min(Layout.fullHeight, max(300, visible - Self.stageSurroundings))
+                            isPad ? window.chestStageHeight(rewards: items.count, full: Layout.fullHeight)
+                                : min(Layout.fullHeight, max(300, visible - Self.stageSurroundings))
                         }
-                    footer(age: age, allOut: allOut)
+                    if isPad {
+                        // In a stack, so the room is kept while there are no words.
+                        ZStack { padFooter(allOut: allOut) }
+                            .frame(height: DiaryCelebrationLayout.chestWords(rewards: items.count), alignment: .top)
+                            .padding(.top, 20)
+                        action(allOut: allOut).padding(.top, 20)
+                    } else {
+                        footer(age: age, allOut: allOut)
+                    }
                 }
-                .padding(.horizontal, 20).padding(.bottom, 20)
+                .frame(maxWidth: isPad ? DiaryCelebrationLayout.chestColumn : nil)
+                .padding(.horizontal, 20).padding(.bottom, isPad ? 0 : 20)
+                .frame(maxWidth: isPad ? .infinity : nil, minHeight: isPad ? panel.height : nil)
             }
-            action(allOut: allOut)
-                .padding(.horizontal, 20).padding(.bottom, 12)
+            .scrollBounceBehavior(isPad ? .basedOnSize : .automatic)
+            if !isPad {
+                action(allOut: allOut)
+                    .padding(.horizontal, 20).padding(.bottom, 12)
+            }
+        }
+        .modifier(PadDiaryChestPage(window: window))
+    }
+
+    @ViewBuilder private var titles: some View {
+        if isPad {
+            Text("\(diaryName) Diary · \(DiaryCopy.tierName(tier))")
+                .font(IronroadStyle.gameFont(size: PadPanes.Size.body))
+                .foregroundStyle(IronroadStyle.muted)
+            Text(DiaryCopy.rewardChestTitle(diaryName: diaryName))
+                .font(IronroadStyle.gameFont(size: PadPanes.Size.pageTitle))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 14)
+        } else {
+            Text("\(diaryName) Diary · \(DiaryCopy.tierName(tier))")
+                .font(.system(.subheadline, design: .serif))
+                .foregroundStyle(IronroadStyle.muted)
+            Text(DiaryCopy.rewardChestTitle(diaryName: diaryName))
+                .font(.system(.title2, design: .serif).bold())
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -131,10 +189,11 @@ struct PhoneDiaryRewardChestScreen: View {
 
     private func stage(age: Double?, failAge: Double?) -> some View {
         GeometryReader { proxy in
-            let layout = Layout(width: proxy.size.width, height: proxy.size.height, count: items.count)
+            let layout = Layout(width: proxy.size.width, height: proxy.size.height, count: items.count,
+                                largest: isPad ? 1.5 : 1)
             let chest = layout.chest
             let lid = age.map { Motion.bezier(0, 0, 0.58, 1, min(1, $0 / Self.lidMS)) } ?? 0
-            let shake = failAge.map { $0 < 450 ? sin($0 / 28) * 7 * (1 - $0 / 450) : 0 } ?? 0
+            let shake = failAge.map { $0 < 450 ? sin($0 / 28) * 7 * layout.enlarged * (1 - $0 / 450) : 0 } ?? 0
             ZStack(alignment: .topLeading) {
                 RoadwardenCasketRig(progress: lid)
                     .frame(width: chest.width, height: chest.height)
@@ -160,7 +219,7 @@ struct PhoneDiaryRewardChestScreen: View {
         if t >= 0 {
             let p = Motion.bezier(0.2, 0.8, 0.3, 1, min(1, t))
             let x = from.x + (target.x - from.x) * p
-            let y = from.y + (target.y - from.y) * p - CGFloat(sin(min(1, t) * .pi)) * 24
+            let y = from.y + (target.y - from.y) * p - CGFloat(sin(min(1, t) * .pi)) * 24 * layout.enlarged
             rewardArt(item, layout: layout)
                 .frame(width: rest.width, height: rest.height)
                 .scaleEffect(0.35 + 0.65 * p)
@@ -212,39 +271,94 @@ struct PhoneDiaryRewardChestScreen: View {
         }
     }
 
+    /// The iPad's words, in the house face. Their room is there before they are.
+    @ViewBuilder
+    private func padFooter(allOut: Bool) -> some View {
+        switch phase {
+        case .failed:
+            Text(DiaryCopy.claimOfflineMessage)
+                .font(IronroadStyle.gameFont(size: PadPanes.Size.body))
+                .foregroundStyle(Color(red: 1, green: 0.54, blue: 0.42))
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("phone.diary.chest.failed")
+        case .opened where allOut:
+            VStack(spacing: 6) {
+                ForEach(items) { item in
+                    Text(item.name).font(IronroadStyle.gameFont(size: 22))
+                }
+                Text(DiaryCopy.claimedIntoInventory).font(IronroadStyle.gameFont(size: PadPanes.Size.body))
+                    .accessibilityIdentifier("phone.diary.chest.added")
+            }
+        case .opened:
+            EmptyView()
+        default:
+            Text(DiaryCopy.rewardAwaits).font(IronroadStyle.gameFont(size: 22)).padding(.top, 10)
+        }
+    }
+
     @ViewBuilder
     private func action(allOut: Bool) -> some View {
         switch phase {
         case .closed, .claiming:
-            EventAction(title: phase == .claiming ? DiaryCopy.openingChest : DiaryCopy.openChest,
-                        identifier: "phone.diary.chest.open") {
-                guard phase == .closed else { return }
-                phase = .claiming
-                Task { await open() }
-            }
-            .disabled(phase == .claiming)
+            chestButton(phase == .claiming ? DiaryCopy.openingChest : DiaryCopy.openChest,
+                        identifier: "phone.diary.chest.open", action: open)
+                .disabled(phase == .claiming)
         case .opened:
-            EventAction(title: DiaryCopy.continueAction, identifier: "phone.diary.chest.continue", action: done)
+            chestButton(DiaryCopy.continueAction, identifier: "phone.diary.chest.continue", action: done)
                 .opacity(allOut ? 1 : 0.4)
                 .disabled(!allOut)
         case .failed:
-            EventAction(title: DiaryCopy.continueAction, identifier: "phone.diary.chest.continue", action: done)
+            chestButton(DiaryCopy.continueAction, identifier: "phone.diary.chest.continue", action: done)
         }
     }
 
-    private func open() async {
-        let outcome = await claim()
-        switch outcome {
-        case .succeeded:
-            let landings = items.indices.map { Int(riseStart($0) + Self.riseMS) }
-            if onScreen {
-                haptics?.play(DiaryCelebrationHaptics.chestOpenBeats(landingsMS: landings))
-            }
-            phase = .opened(Date())
-        case .failed:
-            if onScreen { haptics?.play(DiaryCelebrationHaptics.claimBeats()) }
-            phase = .failed(Date())
+    @ViewBuilder
+    private func chestButton(_ title: String, identifier: String, action: @escaping () -> Void) -> some View {
+        if isPad {
+            Button(title, action: action)
+                .buttonStyle(PadDiaryChestButtonStyle())
+                .accessibilityIdentifier(identifier)
+        } else {
+            EventAction(title: title, identifier: identifier, action: action)
         }
+    }
+}
+
+/// The iPad's page for the chest: darker in the middle, where the light comes
+/// out of it, with the gate showing round the edge.
+private struct PadDiaryChestPage: ViewModifier {
+    let window: DiaryCelebrationLayout
+
+    func body(content: Content) -> some View {
+        let panel = window.chestPanel
+        content
+            .frame(width: window.isPad ? panel.width : nil, height: window.isPad ? panel.height : nil)
+            .background {
+                if window.isPad {
+                    RoundedRectangle(cornerRadius: PhoneShellOverlayLayout.cornerRadius).fill(EllipticalGradient(
+                        stops: [.init(color: Color(red: 0.047, green: 0.039, blue: 0.024).opacity(0.94), location: 0.3),
+                                .init(color: Color(red: 0.063, green: 0.051, blue: 0.031).opacity(0.80), location: 1)],
+                        center: UnitPoint(x: 0.5, y: 0.52), startRadiusFraction: 0, endRadiusFraction: 0.7))
+                }
+            }
+            .overlay {
+                if window.isPad {
+                    RoundedRectangle(cornerRadius: PhoneShellOverlayLayout.cornerRadius)
+                        .strokeBorder(PadPanes.outline, lineWidth: PadPanes.outlineWidth)
+                        .allowsHitTesting(false)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if window.isPad {
+                    Text("IRONROAD").font(IronroadStyle.gameFont(size: 22))
+                        .frame(height: DiaryCelebrationLayout.crossSize)
+                        .padding(.leading, 26)
+                        .padding(.top, window.crossTop - panel.minY)
+                        .allowsHitTesting(false)
+                }
+            }
+            .padding(.top, window.isPad ? panel.minY : 0)
+            .frame(maxWidth: window.isPad ? .infinity : nil, maxHeight: window.isPad ? .infinity : nil, alignment: .top)
     }
 }
 
@@ -268,8 +382,14 @@ extension PhoneDiaryRewardChestScreen {
         let width: CGFloat
         let height: CGFloat
         let count: Int
+        /// How far past the iPhone's size the chest may grow, given the height.
+        var largest: CGFloat = 1
 
-        private var scale: CGFloat { min(1, height / Self.fullHeight) }
+        private var scale: CGFloat { min(largest, height / Self.fullHeight) }
+
+        /// What the shake and the rise are multiplied by. A chest drawn smaller
+        /// than the iPhone's full size keeps the full movement.
+        var enlarged: CGFloat { max(1, scale) }
 
         var chest: CGRect {
             let side = Self.fullChest * scale
