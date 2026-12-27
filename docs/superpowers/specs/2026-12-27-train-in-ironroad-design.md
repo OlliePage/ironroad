@@ -178,6 +178,10 @@ run strip, a map, a view without animation, and larger heart rate and splits.
   you slow, and crossing the dotted line is the overtake. It rescales when the gap is large, so the line never
   leaves the chart. It replaces an XP line because XP
   follows distance, so that line barely bends.
+- **The running is always animated (Ollie).** A full stride of twelve drawings from the app's own figure: heel strike,
+  the knee giving under the weight, push-off, both feet in the air, the heel tucking up. The planted foot moves back at
+  the same speed as the ground, so it never slides. The ghost runs its own stride, slightly out of step. No setting on
+  the device swaps this for a still picture gliding along; rowing and cycling follow the same rule.
 - **Name badge (Ollie):** the ghost wears its name and the live gap overhead, "Last time +14 m", green
   in front and amber behind, on iPhone, Watch and iPad. It steps aside for the overtake message. The
   gap is not repeated on the chart (**Ollie**). It uses the same name as the picker, so a best carries its
@@ -250,6 +254,12 @@ a stationary bike is a bicycle on the road, racing the ghost in the same way. Th
   share it over Bluetooth using a common standard (Fitness Machine Service). [ASSUMPTION] Which machines
   Ollie uses do so is not checked. Where one does not, there is no ghost: the scene keeps moving, time and
   heart rate still show, and the distance is typed in on the finish screen. A made-up distance is never shown.
+
+**Concept2 machines.** The PM5 monitor sends distance, time, pace, stroke rate and heart rate over Bluetooth, up to ten
+times a second, and Concept2 publishes the format and invites other developers to use it ([its developer
+page](https://www.concept2.com/support/software-development)). The app connects to the monitor directly: no Concept2
+account and no server work for the live figures. The older PM3 and PM4 monitors have no Bluetooth. Still to prove on a real
+machine: connecting mid-workout, and whether the monitor will talk to a second app at the same time.
 
 ## Timed holds and stretches
 
