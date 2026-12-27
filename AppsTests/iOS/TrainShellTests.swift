@@ -100,6 +100,26 @@ struct TrainShellTests {
         for word in ["shoulders", "arms", "bit of core", "114"] { #expect(words.contains(word), "\(word) in \(words)") }
     }
 
+    @Test("A comma after a word is drawn with its tail, and the name breaks over lines just as it did")
+    func commaAfterAWord() throws {
+        let name = "Shoulders, Arms and a Bit of Core", plain = Text(name).font(IronroadStyle.gameFont(size: 26))
+        func picture(_ text: Text) throws -> Data {
+            let renderer = ImageRenderer(content: text.foregroundStyle(.white).background(.black))
+            renderer.scale = 2
+            return try #require(renderer.uiImage?.pngData())
+        }
+        #expect(try picture(IronroadStyle.wordsText(name, size: 26)) != picture(plain))
+        // In a figure only the comma that groups is drawn.
+        #expect(try picture(IronroadStyle.numberText(name, size: 26)) == picture(plain))
+        for width in stride(from: CGFloat(110), through: 420, by: 5) {
+            func size(_ text: Text) -> CGSize {
+                UIHostingController(rootView: text.fixedSize(horizontal: false, vertical: true).frame(width: width))
+                    .sizeThatFits(in: CGSize(width: width, height: 2_000))
+            }
+            #expect(abs(size(IronroadStyle.wordsText(name, size: 26)).height - size(plain).height) < 3, "at \(width)")
+        }
+    }
+
     @Test("A routine's page opened with no signal is filled in when the signal is back")
     func routinePageAfterSignal() async throws {
         var isOffline = false

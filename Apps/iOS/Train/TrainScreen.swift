@@ -105,12 +105,10 @@ struct TrainRoutineBigCard: View {
         VStack(spacing: 0) {
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: sizes.factsGap) {
-                    Text(card.title)
-                        .font(IronroadStyle.gameFont(size: sizes.title))
+                    IronroadStyle.wordsText(card.title, size: sizes.title)
                         .foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("train.card.title")
-                    Text(WorkoutLogCopy.size(sets: card.setCount, minutes: card.minutes))
-                        .font(IronroadStyle.gameFont(size: sizes.facts))
+                    IronroadStyle.wordsText(WorkoutLogCopy.size(sets: card.setCount, minutes: card.minutes), size: sizes.facts)
                         .foregroundStyle(IronroadStyle.muted)
                 }
                 .fixedSize(horizontal: false, vertical: true)

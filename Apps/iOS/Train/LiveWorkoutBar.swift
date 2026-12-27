@@ -41,8 +41,7 @@ struct LiveWorkoutBar: View {
                 TrainExerciseArt(templateID: block?.templateID)
                     .frame(width: isPad ? 48 : 40, height: isPad ? 48 : 40)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(block?.title ?? workout.title)
-                        .font(IronroadStyle.gameFont(size: isPad ? 24 : 20))
+                    IronroadStyle.wordsText(block?.title ?? workout.title, size: isPad ? 24 : 20)
                         .foregroundStyle(IronroadStyle.figure)
                     if let set {
                         Text(set)

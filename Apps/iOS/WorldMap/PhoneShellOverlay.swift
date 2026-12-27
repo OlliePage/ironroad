@@ -269,8 +269,8 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                     HStack {
                         let custom = displayed.flatMap(title)
                         let words =
-                            Text(custom?.text ?? displayed?.title.uppercased() ?? "")
-                            .font(IronroadStyle.gameFont(size: custom?.size ?? layout.titleSize))
+                            IronroadStyle.wordsText(custom?.text ?? displayed?.title.uppercased() ?? "",
+                                                    size: custom?.size ?? layout.titleSize)
                             .foregroundStyle(custom?.colour ?? IronroadStyle.figure)
                             // A page's own name is short. A routine's may not be, and is never cut.
                             .lineLimit(custom == nil ? 1 : 3)

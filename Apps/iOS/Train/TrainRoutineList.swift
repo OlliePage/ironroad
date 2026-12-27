@@ -38,12 +38,10 @@ struct TrainRoutineList: View {
                 TrainExerciseArt(templateID: card.templateIDs.first)
                     .frame(width: sizes.rowPicture, height: sizes.rowPicture)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(card.title)
-                        .font(IronroadStyle.gameFont(size: 26))
+                    IronroadStyle.wordsText(card.title, size: 26)
                         .foregroundStyle(isChosen ? IronroadStyle.figure : IronroadStyle.cream)
                     if !isChosen {
-                        Text(WorkoutLogCopy.size(sets: card.setCount, minutes: card.minutes))
-                            .font(IronroadStyle.gameFont(size: sizes.rowFacts))
+                        IronroadStyle.wordsText(WorkoutLogCopy.size(sets: card.setCount, minutes: card.minutes), size: sizes.rowFacts)
                             .foregroundStyle(IronroadStyle.muted)
                     }
                 }

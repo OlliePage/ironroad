@@ -20,7 +20,7 @@ final class IronroadTrainTests: XCTestCase {
 
     private func launch(_ more: String...) {
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-train-fixture"] + more
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-train-fixture"] + more
         app.launch()
     }
 
@@ -35,7 +35,8 @@ final class IronroadTrainTests: XCTestCase {
     }
 
     private func startWorkout() {
-        tap("phone.navigation.train")
+        // A tap on the tab of the page in front closes it.
+        if !element("train.page").exists { tap("phone.navigation.train") }
         tap("train.start")
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "START did not open the workout")
     }
@@ -84,11 +85,30 @@ final class IronroadTrainTests: XCTestCase {
         shot.name = name; shot.lifetime = .keepAlways; add(shot)
     }
 
+    /// Every line on the screen, none of which may use the face's own comma: it
+    /// reads as a full stop. One that is drawn is a picture, and a line reads
+    /// without it.
+    private func wordsWithDrawnCommas(line: UInt = #line) -> [String] {
+        let words = app.staticTexts.allElementsBoundByIndex.map(\.label)
+        XCTAssertEqual(words.filter { $0.contains(",") }, [], "These read as if they had a full stop", line: line)
+        return words.map { $0.filter { !"\u{2060}\u{FFFC}".contains($0) } }
+    }
+
+    /// The routine with a comma in its own name, chosen into the card.
+    private func chooseTheLongName(_ name: String) {
+        tap("phone.navigation.train")
+        XCTAssertTrue(element("train.routine.shoulders").waitForExistence(timeout: 20))
+        tap("train.routine.shoulders")
+        XCTAssertTrue(wordsWithDrawnCommas().contains("Shoulders Arms and a Bit of Core"))
+        photograph(name)
+        tap("train.routine.push-a")
+    }
+
     /// Everything the look holds, that it asks nothing, and that Leave is its end.
     private func lookRound() {
         XCTAssertEqual(app.staticTexts["train.first-look"].label, "You can log your sets here in the next update. Nothing is saved yet.")
         XCTAssertEqual(app.staticTexts.matching(identifier: "train.first-look").count, 1)
-        XCTAssertTrue(app.staticTexts["4 sets, 80 kg × 8"].exists, "The planned sets are missing")
+        XCTAssertTrue(wordsWithDrawnCommas().contains("4 sets 80 kg × 8"), "The planned sets are missing")
         XCTAssertFalse(app.alerts.firstMatch.exists)
         XCTAssertFalse(XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch.exists, "The look asked for a permission")
     }
@@ -104,6 +124,7 @@ final class IronroadTrainTests: XCTestCase {
     func testAFirstLookIsShrunkOpenedAndLeft() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The iPad has its own test")
         launch("--ironroad-train-first-look")
+        chooseTheLongName("first-look-iphone-long-name")
         startWorkout()
         lookRound()
         photograph("first-look-iphone")
@@ -132,6 +153,7 @@ final class IronroadTrainTests: XCTestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
         XCUIDevice.shared.orientation = .landscapeLeft
         launch("--ironroad-train-first-look")
+        chooseTheLongName("first-look-ipad-long-name")
         startWorkout()
         lookRound()
         photograph("first-look-ipad")
@@ -147,7 +169,9 @@ final class IronroadTrainTests: XCTestCase {
         photograph("first-look-ipad-left")
         // And from a routine's own page.
         app.staticTexts["train.card.title"].tap()
-        XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 10))
+        XCTAssertTrue(wordsWithDrawnCommas().contains("4 sets 80 kg × 8"))
+        photograph("first-look-ipad-routine")
         tap("train.start")
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
         leaveFor("train.routine-page")

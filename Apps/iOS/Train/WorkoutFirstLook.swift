@@ -61,8 +61,7 @@ struct WorkoutFirstLook: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("train.shrink")
             Spacer(minLength: 0)
-            Text(workout.title)
-                .font(IronroadStyle.gameFont(size: 26))
+            IronroadStyle.wordsText(workout.title, size: 26)
                 .foregroundStyle(IronroadStyle.cream)
                 .multilineTextAlignment(.center)
             WorkoutClock(startedAt: workout.startedAt)
@@ -140,11 +139,9 @@ struct WorkoutFirstLook: View {
         return HStack(spacing: 12) {
             TrainExerciseArt(templateID: block.templateID).frame(width: 56, height: 56)
             VStack(alignment: .leading, spacing: 2) {
-                Text(block.title)
-                    .font(IronroadStyle.gameFont(size: 22))
+                IronroadStyle.wordsText(block.title, size: 22)
                     .foregroundStyle(IronroadStyle.cream)
-                Text(WorkoutLogCopy.plan(block.rows.compactMap(\.target), kind: kind))
-                    .font(IronroadStyle.gameFont(size: 17))
+                IronroadStyle.wordsText(WorkoutLogCopy.plan(block.rows.compactMap(\.target), kind: kind), size: 17)
                     .foregroundStyle(IronroadStyle.muted)
             }
             .fixedSize(horizontal: false, vertical: true)

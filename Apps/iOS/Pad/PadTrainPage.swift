@@ -77,11 +77,9 @@ private struct PadRoutineExercises: View {
         return HStack(spacing: 10) {
             TrainExerciseArt(templateID: exercise.templateID).frame(width: 60, height: 60)
             VStack(alignment: .leading, spacing: 2) {
-                Text(exercise.title)
-                    .font(IronroadStyle.gameFont(size: 21))
+                IronroadStyle.wordsText(exercise.title, size: 21)
                     .foregroundStyle(isFirst ? IronroadStyle.figure : IronroadStyle.cream)
-                Text(WorkoutLogCopy.plan(exercise.targets, kind: kind))
-                    .font(IronroadStyle.gameFont(size: 17))
+                IronroadStyle.wordsText(WorkoutLogCopy.plan(exercise.targets, kind: kind), size: 17)
                     .foregroundStyle(IronroadStyle.muted)
             }
             .fixedSize(horizontal: false, vertical: true)

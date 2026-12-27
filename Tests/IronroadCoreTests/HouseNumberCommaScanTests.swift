@@ -59,6 +59,31 @@ struct HouseNumberCommaScanTests {
         regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
     }
 
+    /// A house-face `Text` in Train that shows a routine's or an exercise's
+    /// name, or the line of sets under it: a player may have named it
+    /// "Shoulders, Arms", and the line always has a comma.
+    static func trainWordSites(in source: String) -> [String] {
+        let words = try! NSRegularExpression(pattern: #"\.title\b|\btitle\(|WorkoutLogCopy\.(size|plan)\("#)
+        let original = source.components(separatedBy: "\n"), code = SwiftLiteralMask.maskedLines(source)
+        return code.enumerated().flatMap { index, line in
+            textCall.matches(in: line, range: NSRange(line.startIndex..., in: line)).compactMap { match in
+                guard let open = Range(match.range, in: line)?.upperBound else { return nil }
+                let (argument, chain) = expression(from: open, line: index, in: code)
+                return matches(houseFace, chain) && matches(words, argument) ? original[index].trimmingCharacters(in: .whitespaces) : nil
+            }
+        }
+    }
+
+    @Test("A name and a line of sets in Train draw every comma, not only those in a figure")
+    func trainWordsDrawTheirCommas() throws {
+        #expect(Self.trainWordSites(in: "Text(card.title)\n    .font(IronroadStyle.gameFont(size: 26))") == ["Text(card.title)"])
+        let files = try SwiftLiteralMask.swiftFiles(under: "Apps/iOS/Train")
+            + ["Apps/iOS/Pad/PadTrainPage.swift", "Apps/iOS/WorldMap/PhoneShellOverlay.swift"].map { ($0, try SwiftLiteralMask.source($0)) }
+        #expect(files.count > 6)
+        let sites = files.flatMap { file in Self.trainWordSites(in: file.1).map { "\(file.0): \($0)" } }
+        #expect(sites.isEmpty, "Use IronroadStyle.wordsText(words, size:), or its comma reads as a full stop:\n\(sites.joined(separator: "\n"))")
+    }
+
     /// The balanced argument after `open`, and the modifier chain that
     /// follows it: the rest of its closing line, then every following line
     /// that starts with `.` or sits inside a modifier's open parentheses.
