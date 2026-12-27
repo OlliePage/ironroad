@@ -48,7 +48,7 @@ struct HealthActivityFullerReadingTests {
                 activities: try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity")!,
                 revision: try Int.fetchOne(db, sql: "SELECT MAX(revision) FROM activity")!,
                 skills: try figures("SELECT skill, SUM(base_xp) FROM activity_award_skill GROUP BY skill"),
-                totals: try figures("SELECT skill, SUM(amount) FROM xp_event GROUP BY skill"),
+                totals: try figures("SELECT skill, SUM(xp) FROM xp_event GROUP BY skill"),
                 rewards: try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM activity_settlement")!)
         }
     }
