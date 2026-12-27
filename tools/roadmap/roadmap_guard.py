@@ -312,7 +312,7 @@ def mode_session() -> None:
     mine = claims(graph, br)
     active = [n for n in nodes if n.get("status") == "active"]
     blocked = [n for n in nodes if n.get("status") == "blocked"]
-    settled = {"live", "merged", "branch"}
+    settled = {"live", "done", "dark", "merged", "branch"}
     by_id = {n["id"]: n for n in nodes}
     ready = [n for n in nodes if n.get("status") in ("designed", "open")
              and all(by_id.get(d, {}).get("status") in settled for d in n.get("depends", []))]

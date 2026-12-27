@@ -48,6 +48,8 @@ PLACEHOLDER = "__TECH_TREE_DATA__"
 BODY_START = '<div class="page">'
 
 SIZES = {"S": 1, "M": 2, "L": 3}
+# Built, whether or not a player has it yet: what later work may stand on.
+SETTLED = {"live", "done", "dark", "merged", "branch"}
 
 
 def load() -> dict:
@@ -77,8 +79,10 @@ def validate(tree: dict) -> list[str]:
         if node.get("size") not in SIZES:
             findings.append(f"{nid}: size must be S, M or L")
         status = node.get("status")
-        if status in ("live", "merged", "branch") and not node.get("evidence"):
+        if status in SETTLED and not node.get("evidence"):
             findings.append(f"{nid}: a {status} node must cite evidence")
+        if status == "dark" and not node.get("switchedOffBy"):
+            findings.append(f"{nid}: a switched-off node must say what keeps it from players (switchedOffBy)")
         if status == "blocked" and not node.get("blocker"):
             findings.append(f"{nid}: a blocked node must name its blocker")
         if status == "active" and not node.get("session"):
@@ -200,13 +204,12 @@ def compute(tree: dict) -> dict:
         ids = [n["id"] for n in tree["nodes"] if n["area"] == area["id"]]
         areas[area["id"]] = completion(ids)
 
-    settled = {"live", "merged", "branch"}
     frontier = []
     for node in tree["nodes"]:
         if node["status"] not in ("designed", "open"):
             continue
         deps = node.get("depends", [])
-        if all(by_id[d]["status"] in settled for d in deps if d in by_id):
+        if all(by_id[d]["status"] in SETTLED for d in deps if d in by_id):
             frontier.append(node["id"])
 
     overall_ids = [n["id"] for n in tree["nodes"] if n["area"] != "goal"]
