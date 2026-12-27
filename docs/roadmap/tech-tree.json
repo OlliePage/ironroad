@@ -13088,19 +13088,19 @@
       "id": "pl-train-playable-releases",
       "area": "platform",
       "title": "Train arrives in playable parts",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Each part of Train goes to TestFlight as soon as it can be used, is tried there, and what is found is mended while the next part is built.",
       "depends": [
         "qa-train-design-contract"
       ],
       "evidence": [
-        "Apps/Shared/releases.json"
+        "Apps/Shared/releases.json",
+        "docs/superpowers/plans/2026-12-27-train-0-programme.md"
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/unruffled-snyder-696a7e",
-      "session": "claude/unruffled-snyder-696a7e — Cutting the Train plan into releases Ollie can play with as they come"
+      "branch": "claude/unruffled-snyder-696a7e"
     },
     {
       "id": "sh-energy-card-narrow",
