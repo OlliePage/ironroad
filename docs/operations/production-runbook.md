@@ -425,6 +425,12 @@ step then gets six times as long before it is given up. On 23 December 2026 the 
 with the 1 TB drive ran at 0.79 GHz instead of about 4.4, and the tests inside the
 iPhone app alone took 29 to 36 minutes.
 
+Before the first release where one device keeps a player's Energy, and before going
+forward again after a rollback, ask a copy of the live data which device that will be
+("Before the first release where one device keeps a player's Energy" in section 3). Do
+it ahead of the go-ahead, on a copy fetched for it: if an iPad comes first, putting that
+right takes an hour, which the 20 minutes have no room for.
+
 Start both halves together, in two terminals on the Mac, from the same up-to-date
 `master`:
 
@@ -440,7 +446,7 @@ is over once production has changed, so its name is never used again.
 |---|---|---|
 | 0 to 8 | Snapshot, restore and download, while Fly builds the release image | Package tests, script tests, `scripts/app_check.py` and the signed archive, side by side |
 | 8 to 11 | The image migrates a copy of the live data twice, then today's server opens the result | Audit and export |
-| 11 to 14 | Log Docker out and quit it, `predeploy`, the deploy command it prints, then `predeploy` again, which also makes section 5's reads that need no key. Then section 5's reads with a key (`READ_API_KEY` until Fly holds an operator's key) | Waits for that second `predeploy`, then uploads |
+| 11 to 14 | Log Docker out and quit it, `predeploy`, the deploy command it prints, then `predeploy` again, which also makes section 5's reads that need no key. Then section 5's reads with a key (`READ_API_KEY` until Fly holds an operator's key). In the first release where one device keeps the Energy, `GET /energy/reading` comes between the deploy and the second `predeploy`, because that one starts the upload | Waits for that second `predeploy`, then uploads |
 | 14 to 20 | | Apple processes the build |
 
 These minutes are the plan. The server's half kept to it for the first time on

@@ -953,6 +953,14 @@ struct PhoneRootScreen: View {
             destination: shell.openDestination)
     }
 
+    /// The server is asked before a reward is opened again. Meanwhile the player
+    /// may have gone to another page, or something else may have come up.
+    private func stillAwaitsVisit(on destination: ShellDestination?) -> Bool {
+        shell.openDestination == destination && scenePhase == .active && !fight.isInFight
+            && outcomeInbox.presentedDetail == nil && !outcomeInbox.isShowingInbox
+            && !diaryCelebration.isPresenting && !UIApplication.shared.eventHasSystemPresentation
+    }
+
     // Redraw the well once now and once at expiry. An unpaused world has
     // no ticking timer, and navigation remains outside this timeline.
     private var pauseTimelineDates: [Date] {
@@ -1270,6 +1278,7 @@ struct PhoneRootScreen: View {
                             let destination = shell.openDestination
                             Task {
                                 await randomEvents.askBeforeReopening()
+                                guard stillAwaitsVisit(on: destination) else { return }
                                 guard await randomEvents.setReturnDestination(destination?.rawValue,
                                     eventID: eventID), randomEvents.currentEvent?.id == eventID else { return }
                                 eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))

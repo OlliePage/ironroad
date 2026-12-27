@@ -16,6 +16,7 @@ private actor VisitorServer {
     private(set) var seen: [String] = []
     private(set) var reads = 0
     private var offline = false
+    private var silent = false
     private var passed: TimeInterval = 0
     let clock: Date
 
@@ -28,14 +29,16 @@ private actor VisitorServer {
     func refuseSwitch(_ value: Bool) { refusesSwitch = value }
     func answerSeen(with status: Int?) { seenStatus = status }
     func goOffline(_ value: Bool) { offline = value }
+    func neverAnswer(_ value: Bool) { silent = value }
     func pass(_ seconds: TimeInterval) { passed += seconds }
 
     private var payload: RandomEventsPayload {
         .init(enabled: enabled, active: active, completed: completed, departed: departed,
               serverNow: clock.addingTimeInterval(passed))
     }
-    func visits() throws -> RandomEventsPayload {
+    func visits() async throws -> RandomEventsPayload {
         reads += 1
+        if silent { try await Task.sleep(for: .seconds(60)) }
         if offline { throw SkillsAPIError.transport }
         return payload
     }
@@ -262,6 +265,28 @@ struct PhoneVisitorsOnTwoDevicesTests {
         await server.set(completed: [visit(1, completedAgo: 60, seen: true)])
         await tablet.store.askBeforeReopening()
         #expect(tablet.store.currentEvent == nil)
+    }
+
+    /// The visit opens under the same lock as a read, so a read that is let go
+    /// must give the lock back, whether the board or the app itself began it.
+    @Test(arguments: [false, true])
+    func aRewardIsNotKeptWaitingForAServerThatNeverAnswers(isAlreadyReading: Bool) async throws {
+        let server = VisitorServer(clock: clock); await server.set(completed: [visit(1, completedAgo: 60)])
+        let tablet = try await Device(server); defer { tablet.close() }
+        await tablet.refresh()
+        tablet.wall.advance(by: 60)
+        await server.neverAnswer(true)
+        let store = tablet.store
+        if isAlreadyReading {
+            Task { await store.refresh() }
+            while await server.reads < 2 { try await Task.sleep(for: .milliseconds(5)) }
+        }
+        let began = ContinuousClock.now
+        await store.askBeforeReopening(for: .milliseconds(200))
+        #expect(await store.setReturnDestination("quests", eventID: 1))
+        #expect(ContinuousClock.now - began < .seconds(20))
+        #expect(store.currentEvent?.id == 1)
+        #expect(await server.reads == 2)
     }
 
     @Test func aNewDeviceShowsOnlyAFreshRewardAndTheVisitorWhoIsHere() async throws {
