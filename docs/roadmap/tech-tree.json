@@ -3088,7 +3088,7 @@
       "title": "Live cardio XP on the Watch",
       "status": "designed",
       "size": "M",
-      "summary": "During a Watch-recorded cardio workout the Watch shows XP accrued and the distance to the next level, updated on wrist-raise, no haptics, no audio; the figure is provisional and no level-up banner fires from it. The Watch gains a HealthKit read of heart rate and workouts for this alone; both privacy manifests change. Decision 25.",
+      "summary": "During a Watch-recorded cardio workout the Watch shows XP accrued and the distance to the next level, updated on wrist-raise, no haptics, no audio; the figure is provisional and no level-up banner fires from it. The Watch already reads finished outings and cycling power (sh-watch-first), so this adds heart rate and the one being recorded; the privacy wording changes for it. Decision 25.",
       "depends": [
         "pr-cardio",
         "sh-watch",
@@ -3097,7 +3097,7 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#25-the-watch-shows-live-cardio-xp"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-27"
     },
     {
       "id": "sh-friends",
@@ -6291,15 +6291,15 @@
       "title": "Native Watch reward and equipment actions",
       "status": "designed",
       "size": "L",
-      "summary": "E4: automatic narrow-capability provisioning, direct Watch open/equip, scoped offline state and existing Ironroad honeycomb/visual system. Includes defining the Watch's own narrow write key, which E1 left for here.",
+      "summary": "E4: loot opened and gear worn on the Watch itself, in Ironroad's own honeycomb and look. The Watch's narrow key, opening, wearing and what it says with no signal moved to sh-watch-first on 27 December 2026. What is left is E4's checklist gone through on a real Watch with the iPhone away.",
       "depends": [
         "it-progression-contracts",
-        "sh-watch-opens-boxes"
+        "sh-watch-first"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-12-24"
+      "updated": "2026-12-27"
     },
     {
       "id": "sh-kinetics-forge-concept",
@@ -12616,13 +12616,13 @@
       "status": "active",
       "size": "L",
       "summary": "An iPhone and an iPad, or two iPhones, on one account. One Energy for the player, carried on by whichever device is in use; a workout, a mindful sitting or a weigh-in read by both counts once, on the better reading; a visitor's reward is shown once. Also means a new iPhone keeps its Energy instead of starting at 100.",
-      "session": "claude/pl-two-devices — Building the server's rules, then the app's",
+      "session": "claude/pl-two-devices — Built and pushed (pull request 442). Last test run going, then merge and release today",
       "depends": [
         "en-multiplier-on",
         "sh-iphone"
       ],
       "evidence": [],
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "releaseExemption": "Needed by the iPad, which Ollie asked for on 26 December 2026; the one-device game does not wait for it."
     },
     {
@@ -12714,9 +12714,9 @@
       "id": "sh-watch-opens-boxes",
       "area": "shell",
       "title": "The Watch opens a loot box",
-      "status": "paused",
+      "status": "out",
       "size": "M",
-      "summary": "A workout's result on the Watch leads to its loot box or clue casket, and a tap opens it there and shows what was in it. The iPhone sends the request, as it does for a lamp rubbed on the Watch, so it has to be near. Putting gear on from the Watch, and a key of the Watch's own, stay with the Watch's reward and equipment card.",
+      "summary": "Superseded: the Watch opens a box by itself, with a key of its own and no iPhone near, in sh-watch-first. The chest, its pictures and its haptics came from this card's branch, claude/watch-opens-boxes. That branch still holds the version that asked the iPhone, which is not wanted.",
       "depends": [
         "sh-small-faults-releases"
       ],
@@ -12724,15 +12724,14 @@
         "docs/superpowers/plans/2026-12-24-watch-opens-boxes.md",
         "docs/superpowers/specs/2026-12-24-watch-opens-boxes-design.md"
       ],
-      "updated": "2026-12-24",
-      "branch": "claude/watch-opens-boxes",
-      "pauseReason": "Stopped part-way on 24 December 2026 for the restart of the Mac. The iPhone's answer and the Watch's request are written and have not been built or tested; the page with the chest is not written. What is left is at the top of the plan."
+      "updated": "2026-12-27",
+      "branch": "claude/watch-opens-boxes"
     },
     {
       "id": "sh-ipad-native",
       "area": "shell",
       "title": "Ironroad made for iPad",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "The same game laid out for an iPad: one stone rail of tabs down the left, lists that stay in view beside what they open, and the four figures at the top of every page. It follows the size of the window, so turning the iPad or sharing the screen never loses your place. It is a complete Ironroad on its own, with no iPhone needed, and works alongside one just as well.",
       "depends": [
@@ -12741,11 +12740,13 @@
       ],
       "evidence": [
         "design/concepts/ipad/README.md",
-        "docs/superpowers/specs/2026-12-26-ipad-native-design.md"
+        "design/concepts/ipad/main-pages.jpg",
+        "docs/superpowers/specs/2026-12-26-ipad-native-design.md",
+        "docs/superpowers/specs/2026-12-26-ipad-native-notes/two-devices.md"
       ],
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 26 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-ipad-native — Building Ironroad for iPad: complete on its own, and in step with the iPhone"
+      "branch": "claude/sh-ipad-native"
     },
     {
       "id": "sh-watch-first",
@@ -12754,13 +12755,13 @@
       "status": "active",
       "size": "L",
       "summary": "Set up once on the iPhone, then leave it behind. In the first release the Watch opens loot boxes, rubs lamps, changes gear and answers questions by itself, and sends in the runs, walks, hikes and rides you record in Apple's Workout app. The design, the Watch's own key and a test evening with the iPhone switched off are written; it is being built, and is not live until that evening passes.",
-      "session": "claude/sh-watch-first — Building the first release: the Watch's own key, boxes, lamps, gear and outings without the iPhone",
+      "session": "claude/sh-watch-first — Built and tried for real with the iPhone off; joining the last review fixes, then the final tests. Work is on GitHub under this branch",
       "depends": [
         "sh-watch",
         "it-lamp-ritual-watch"
       ],
       "evidence": [],
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 26 December 2026; the iPhone game does not wait for it."
     }
   ],
