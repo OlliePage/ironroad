@@ -92,6 +92,47 @@ struct PadPlacesTests {
         #expect(place.monthDay == nil)
     }
 
+    @Test("A session that is done while its page is open leaves the month it was opened from")
+    func goneSession() {
+        let place = HomePlace(), day = Date(timeIntervalSince1970: 1_791_525_600)
+        for rest in [[], [HomeRoute.sets(planID: "p", exerciseID: "e")]] {
+            place.open(.month)
+            place.monthDay = day
+            place.push(.session(planID: "p"))
+            rest.forEach(place.push)
+            place.closeWhatIsGone()
+            #expect(place.path == [.month] && place.monthDay == day)
+        }
+        place.open(.session(planID: "p"))
+        place.closeWhatIsGone()
+        #expect(place.path.isEmpty)
+        place.open(.workout(id: "w"))
+        place.push(.inWorkout(id: "w", .exercise(workout: "w", 0, under: nil)))
+        place.closeWhatIsGone()
+        #expect(place.path.isEmpty)
+    }
+
+    @Test("A workout's row is kept for its page until the page is closed, though it has left the Log")
+    func keptWorkoutRow() throws {
+        let place = HomePlace(), settings = Self.settings(), row = try #require(workoutHistoryFixture(id: "w").workouts.first)
+        place.open(.workout(id: "w"))
+        _ = place.workout("w", summary: row, settings: settings)
+        place.push(.inWorkout(id: "w", .exercise(workout: "w", 0, under: nil)))
+        _ = place.workout("w", summary: nil, settings: settings)
+        #expect(place.summary(of: "w") == row && place.summary(of: "other") == nil)
+        place.close()
+        #expect(place.summary(of: "w") == nil)
+    }
+
+    @Test("The first forecast plays over the plan itself, not over a page that was open on it")
+    func revealClosesTheDaysPage() {
+        let plan = PlanPlace()
+        plan.open(on: Date(timeIntervalSince1970: 1_791_525_600))
+        plan.dayPage = .session(planID: "p")
+        plan.showReveal()
+        #expect(plan.showsReveal && plan.dayPage == nil && plan.isOpen)
+    }
+
     @Test("What is open inside Home's workout is the same in both layouts, from one read that ends when it is closed")
     func pagesInsideHomesWorkout() {
         let place = HomePlace(), plan = PlanPlace(), settings = Self.settings()

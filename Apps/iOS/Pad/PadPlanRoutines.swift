@@ -105,8 +105,9 @@ struct PadPlanRoutines: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
                         XPForecastLibraryNotice(library: library)
-                        if groups.isEmpty, !plan.search.isEmpty {
-                            Text("No routine or past session has \u{201C}\(plan.search)\u{201D} in its name")
+                        // Nothing has been looked through until the first read is in.
+                        if groups.isEmpty, !plan.search.isEmpty, library.fetchedAt != nil {
+                            Text("No routine\(store.pastSessions == nil ? "" : " or past session") has \u{201C}\(plan.search)\u{201D} in its name")
                                 .font(IronroadStyle.font(.body, size: PadPanes.Size.small)).foregroundStyle(IronroadStyle.muted)
                                 .padding(.vertical, 6)
                                 .accessibilityIdentifier("pad.plan.routines.none")

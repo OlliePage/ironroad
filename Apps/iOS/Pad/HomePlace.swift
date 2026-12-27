@@ -19,6 +19,9 @@ final class HomePlace {
     private(set) var openingExerciseID: String?
     /// The open workout's read, which the pages inside it are drawn from too.
     @ObservationIgnored private var workout: PhoneWorkoutDetailViewModel?
+    /// Its row in the Log, for its page to be drawn from if the row goes while
+    /// a page inside it is open.
+    @ObservationIgnored private var workoutSummary: WorkoutSummaryPayload?
 
     #if DEBUG
     /// Pictures of what no demo's data can bring about.
@@ -52,6 +55,21 @@ final class HomePlace {
     /// Back from a session that has its sets beside it.
     func leaveSession(staysInWeek: Bool) { set(path.leavingSession(staysInWeek: staysInWeek)) }
 
+    /// The session or the workout on show no longer exists. The month that a
+    /// session was opened from stays.
+    func closeWhatIsGone() {
+        if openPlanID == nil { close() } else { leaveSession(staysInWeek: false) }
+    }
+
+    /// The iPad's week draws an open session in its own day, which the iPhone's
+    /// Home does not choose when it opens one. `afterPlanning`: the player has
+    /// gone to another day since, so the week stays there and the session closes.
+    func matchDay(in forecast: XPForecastPhoneStore?, afterPlanning: Bool = false) {
+        guard case .session(let planID)? = path.first, let forecast, let tile = forecast.chosenTile,
+              !tile.sessions.contains(where: { $0.planID == planID }) else { return }
+        if afterPlanning, path.count == 1 { close() } else { forecast.showDay(of: planID) }
+    }
+
     func opened(at exerciseID: String?) { openingExerciseID = exerciseID }
 
     private func set(_ new: [HomeRoute]) {
@@ -60,18 +78,27 @@ final class HomePlace {
         openSet = nil
         openingExerciseID = nil
         if !new.contains(.month) { monthDay = nil }
-        if let id = workout?.workoutID, !new.contains(.workout(id: id)) { workout = nil }
+        if let id = workout?.workoutID, !new.contains(.workout(id: id)) { forgetWorkout() }
     }
 
-    /// The read of a workout that is open here.
-    func workout(_ id: String, settings: ConnectionSettings,
+    private func forgetWorkout() {
+        workout = nil
+        workoutSummary = nil
+    }
+
+    /// The read of a workout that is open here. `summary` is its row in the
+    /// Log, while it has one.
+    func workout(_ id: String, summary: WorkoutSummaryPayload? = nil, settings: ConnectionSettings,
                  request: @escaping @Sendable (URL, String, String) async throws -> WorkoutDetailPayload = PhoneActivityAPI.detail)
         -> PhoneWorkoutDetailViewModel {
+        if let summary { workoutSummary = summary }
         if let workout, workout.workoutID == id { return workout }
         let model = PhoneWorkoutDetailViewModel(workoutID: id, settings: settings, request: request)
         workout = model
         return model
     }
+
+    func summary(of id: String) -> WorkoutSummaryPayload? { workoutSummary.flatMap { $0.id == id ? $0 : nil } }
 
     /// The pages open inside a workout that stands beside Home on iPad.
     func pages(inside id: String) -> Binding<[HomeRoute]> {
@@ -127,7 +154,7 @@ final class HomePlace {
         set([])
         monthDay = nil
         openSet = nil
-        workout = nil
+        forgetWorkout()
     }
 
     #if DEBUG

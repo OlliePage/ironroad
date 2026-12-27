@@ -60,7 +60,7 @@ struct PhoneHomeScreen: View {
 
     /// The read of a workout that is open on Home, which `place` keeps.
     func workout(_ id: String, in place: HomePlace) -> PhoneWorkoutDetailViewModel {
-        place.workout(id, settings: settings, request: workoutRequest)
+        place.workout(id, summary: history.workouts.first { $0.id == id }, settings: settings, request: workoutRequest)
     }
 
     var body: some View {

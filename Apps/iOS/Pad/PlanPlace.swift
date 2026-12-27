@@ -171,6 +171,8 @@ final class PlanPlace {
     }
 
     func showReveal() {
+        // The iPhone's plan plays it only while nothing covers it.
+        dayPage = nil
         revealStep = 0
         showsReveal = true
     }

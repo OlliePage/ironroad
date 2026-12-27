@@ -71,7 +71,7 @@ struct HomePage: View {
                                         canWrite: home.settings.writeConfiguration != nil,
                                         publishedPolicy: home.syncStatus.snapshot?.liveWorkoutXPPolicy)
             case .workout(let id):
-                KeptRow(home.history.workouts.first { $0.id == id }) { workout in
+                KeptRow(home.history.workouts.first { $0.id == id } ?? place.summary(of: id)) { workout in
                     PhoneWorkoutDetailScreen(summary: workout, settings: home.settings,
                                              xpFinalizationRevision: home.xpFinalizationRevision, outcomeInbox: home.outcomeInbox,
                                              viewModel: home.workout(id, in: place), depth: depth(of: route))
@@ -237,7 +237,9 @@ struct PadHomePage: View {
         .onChange(of: energyStore.isKnown) { forecast?.energy = home.energyTier }
         .task(id: forecast?.connection?.scope) { await forecast?.readWeekIfNeeded() }
         .onChange(of: forecast?.nudgeDestination, initial: true) { place.follow(forecast, plan: plan) }
-        .onChange(of: isGone, initial: true) { if isGone { place.close() } }
+        .onChange(of: isGone, initial: true) { if isGone { place.closeWhatIsGone() } }
+        .onAppear { if !plan.isOpen { place.matchDay(in: forecast) } }
+        .onChange(of: plan.isOpen) { if !plan.isOpen { place.matchDay(in: forecast, afterPlanning: true) } }
     }
 
     // MARK: What is open
@@ -319,9 +321,7 @@ struct PadHomePage: View {
     private func openSession(_ planID: String) {
         guard let forecast else { return }
         place.open(.session(planID: planID))
-        guard let session = forecast.session(planID: planID) else { return }
-        let day = forecast.calendar.day(containing: session.plannedAt).start
-        if forecast.weekOffset == 0 { forecast.selectedDay = day } else { Task { await forecast.showWeek(offset: 0, selecting: day) } }
+        forecast.showDay(of: planID)
     }
 
     // MARK: Stacked

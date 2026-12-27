@@ -281,6 +281,13 @@ extension XPForecastPhoneStore {
         let chosen = selectedDay.map { calendar.day(containing: $0).start }
         return model.tiles.first { $0.day.start == chosen } ?? model.openingTile
     }
+
+    func showDay(of planID: String) {
+        guard let session = session(planID: planID) else { return }
+        let day = calendar.day(containing: session.plannedAt).start
+        let offset = calendar.weekOffset(of: day, from: today)
+        if weekOffset == offset { selectedDay = day } else { Task { await showWeek(offset: offset, selecting: day) } }
+    }
 }
 
 /// How close together a panel's lines stand.

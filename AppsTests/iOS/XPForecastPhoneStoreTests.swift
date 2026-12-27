@@ -1844,7 +1844,16 @@ final class XPForecastSetPageTests: XCTestCase {
         place.plan.open(on: fixedNow)
         _ = place.plan.arriveOnPad(scope: nil)
         place.plan.dayPage = .sets(planID: "plan-today", exerciseID: "bench")
-        let page = NavigationStack { XPForecastPlanScreen(store: subject, initialDay: fixedNow) }
+        // Home's own pages, as the app draws them.
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let home = PhoneHomeScreen(
+            viewModel: .preview(), settings: fixture.settings, energyStore: .preview(snapshot: .initial()),
+            history: fixture.history(api: ControlledWorkoutRead(workoutHistoryFixture())),
+            syncStatus: PhoneWorkoutSyncStatusViewModel(settings: fixture.settings, cache: .syncStatus(rootURL: fixture.directory),
+                                                        request: { _, _ in WorkoutSyncPayload(configured: true) }),
+            unseenOutcomeCount: 0, openOutcomeInbox: {}, refreshWorkoutProgress: {}, forecast: subject)
+        let page = HomePage(home: home, place: place.home, plan: place.plan, isOpen: true, openLog: { _ in })
         let host = try WorkoutViewHost(page.environment(place))
         defer { host.close() }
         let open = try await host.renderedText(test: self, name: "forecast-sets-from-planning", until: { $0.contains("your plan only") })
@@ -1853,6 +1862,34 @@ final class XPForecastSetPageTests: XCTestCase {
         place.plan.dayPage = .session(planID: "plan-today")
         let back = try await host.renderedText(test: self, name: "forecast-session-from-planning", until: { $0.contains("level ups") })
         XCTAssertTrue(back.contains("level ups"), back)
+    }
+
+    /// The iPhone's Home opens the next session without choosing its day, and
+    /// the iPad's week draws an open session in the day that is chosen.
+    func testTheWeekBesideHomeShowsTheDayOfTheOpenSession() async throws {
+        let server = DrivenServer(), subject = store(server), place = HomePlace()
+        await server.serve(try session(kilograms: 60))
+        await subject.refreshWeek()
+        let friday = fixedNow.addingTimeInterval(2 * 86_400), today = subject.calendar.day(containing: fixedNow).start
+        for path in [[HomeRoute.session(planID: "plan-today")], [.session(planID: "plan-today"), .sets(planID: "plan-today", exerciseID: "bench")]] {
+            place.close()
+            path.forEach(place.push)
+            subject.selectedDay = friday
+            place.matchDay(in: subject)
+            XCTAssertEqual(subject.selectedDay, today)
+            XCTAssertEqual(place.path, path)
+        }
+        // Friday is chosen while the week is planned: its sets lead back to the session's own day, the session alone gives way.
+        subject.selectedDay = friday
+        place.matchDay(in: subject, afterPlanning: true)
+        XCTAssertEqual(subject.selectedDay, today)
+        place.back()
+        place.matchDay(in: subject, afterPlanning: true)
+        XCTAssertEqual(place.path, [.session(planID: "plan-today")])
+        subject.selectedDay = friday
+        place.matchDay(in: subject, afterPlanning: true)
+        XCTAssertEqual(subject.selectedDay, friday)
+        XCTAssertTrue(place.path.isEmpty)
     }
 
     /// The Reset is in, and its forecast has not been worked out yet.
