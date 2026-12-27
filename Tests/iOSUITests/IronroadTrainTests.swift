@@ -96,7 +96,7 @@ final class IronroadTrainTests: XCTestCase {
 
     /// The routine with a comma in its own name, chosen into the card.
     private func chooseTheLongName(_ name: String) {
-        tap("phone.navigation.train")
+        if !element("train.page").exists { tap("phone.navigation.train") }
         XCTAssertTrue(element("train.routine.shoulders").waitForExistence(timeout: 20))
         tap("train.routine.shoulders")
         XCTAssertTrue(wordsWithDrawnCommas().contains("Shoulders Arms and a Bit of Core"))
@@ -124,7 +124,9 @@ final class IronroadTrainTests: XCTestCase {
     func testAFirstLookIsShrunkOpenedAndLeft() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The iPad has its own test")
         launch("--ironroad-train-first-look")
-        chooseTheLongName("first-look-iphone-long-name")
+        tap("phone.navigation.train")
+        XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
+        photograph("first-look-iphone-train")
         startWorkout()
         lookRound()
         photograph("first-look-iphone")
@@ -147,6 +149,7 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
         XCTAssertFalse(app.buttons["train.bar"].exists)
         XCTAssertFalse(element("train.workout").exists)
+        chooseTheLongName("first-look-iphone-long-name")
     }
 
     func testAFirstLookOnIPadIsShrunkOpenedAndLeft() throws {

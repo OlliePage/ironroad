@@ -95,8 +95,8 @@ struct TrainShellTests {
         defer { shell.host.close() }
         shell.place.train.isWorkoutOpen = true
         try await Self.settle()
-        // The reader misses a small colon at some screens' scales.
-        let words = try PageReading(shell.host.window).text.replacing(":", with: "")
+        // The reader misses a small colon at some screens' scales, or takes it for a dash.
+        let words = try PageReading(shell.host.window).text.filter { $0 != ":" && $0 != "-" }
         for word in ["shoulders", "arms", "bit of core", "114"] { #expect(words.contains(word), "\(word) in \(words)") }
     }
 

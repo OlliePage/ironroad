@@ -84,6 +84,25 @@ struct HouseNumberCommaScanTests {
         #expect(sites.isEmpty, "Use IronroadStyle.wordsText(words, size:), or its comma reads as a full stop:\n\(sites.joined(separator: "\n"))")
     }
 
+    /// `minimumScaleFactor` shrinks the letters and leaves the drawn comma its
+    /// full size: in a narrow title it stood as tall as the letters beside it.
+    @Test("Words with drawn commas are never shrunk by a scale factor")
+    func drawnCommasAreNotOutgrown() throws {
+        let call = try NSRegularExpression(pattern: #"\bwordsText\("#), shrinks = try NSRegularExpression(pattern: "minimumScaleFactor")
+        var calls = 0, sites: [String] = []
+        for file in try Self.scannedDirectories.flatMap({ try SwiftLiteralMask.swiftFiles(under: $0) }) {
+            let code = SwiftLiteralMask.maskedLines(file.source)
+            for (index, line) in code.enumerated() {
+                for match in call.matches(in: line, range: NSRange(line.startIndex..., in: line)) {
+                    guard let open = Range(match.range, in: line)?.upperBound else { continue }
+                    calls += 1
+                    if Self.matches(shrinks, Self.expression(from: open, line: index, in: code).1) { sites.append("\(file.path):\(index + 1)") }
+                }
+            }
+        }
+        #expect(calls > 8 && sites == [])
+    }
+
     /// The balanced argument after `open`, and the modifier chain that
     /// follows it: the rest of its closing line, then every following line
     /// that starts with `.` or sits inside a modifier's open parentheses.

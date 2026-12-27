@@ -211,6 +211,35 @@ struct PhoneShellTitle {
     var colour = IronroadStyle.figure
 }
 
+/// The words of a page's title. A page's own name is short. A routine's may not
+/// be, and is never cut: it takes a second line, and then smaller letters.
+private struct PhoneShellTitleWords: View {
+    let title: PhoneShellTitle?
+    let name: String
+    let layout: ShellLayout
+
+    /// Drawn anew at each size, because a scale factor would leave the commas large.
+    private static let sizes: [CGFloat] = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4]
+
+    var body: some View {
+        if let title {
+            ViewThatFits(in: .vertical) {
+                ForEach(Self.sizes, id: \.self) { scale in
+                    IronroadStyle.wordsText(title.text, size: ((title.size ?? layout.titleSize) * scale).rounded())
+                        .lineLimit(scale == Self.sizes.last ? 3 : nil)
+                }
+            }
+            .foregroundStyle(title.colour)
+        } else {
+            Text(name)
+                .font(IronroadStyle.gameFont(size: layout.titleSize))
+                .foregroundStyle(IronroadStyle.figure)
+                .lineLimit(1)
+                .minimumScaleFactor(layout.style == .phone ? 1 : 0.7)
+        }
+    }
+}
+
 struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
     let destination: ShellDestination?
     let tabFrames: [ShellDestination: CGRect]
@@ -268,13 +297,7 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                 VStack(spacing: displayed == .train && layout.style == .phone ? 1 : 8) {
                     HStack {
                         let custom = displayed.flatMap(title)
-                        let words =
-                            IronroadStyle.wordsText(custom?.text ?? displayed?.title.uppercased() ?? "",
-                                                    size: custom?.size ?? layout.titleSize)
-                            .foregroundStyle(custom?.colour ?? IronroadStyle.figure)
-                            // A page's own name is short. A routine's may not be, and is never cut.
-                            .lineLimit(custom == nil ? 1 : 3)
-                            .minimumScaleFactor(layout.style == .phone ? 1 : custom == nil ? 0.7 : 0.4)
+                        let words = PhoneShellTitleWords(title: custom, name: displayed?.title.uppercased() ?? "", layout: layout)
                         if let clockFrom = custom?.clockFrom {
                             let clock = WorkoutClock(startedAt: clockFrom).foregroundStyle(IronroadStyle.muted).fixedSize()
                             ViewThatFits(in: .horizontal) {
