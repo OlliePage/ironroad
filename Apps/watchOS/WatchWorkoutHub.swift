@@ -208,6 +208,12 @@ final class WatchWorkoutHub: ObservableObject {
     let quests: WatchScopedRead<QuestsPayload>
     /// What the player can change from this Watch, with its own key.
     let actions: WatchActions
+    /// The outings found on this Watch, each kept until the server has it.
+    let outings: WatchOutingStore
+    /// The result of an outing just taken, for the app to open once or let go.
+    @Published var outingResult: ProgressionInboxItem?
+    /// Goes up when an outing was taken, so that an open entry reads itself again.
+    @Published var outingsTaken = 0
     @Published private(set) var isActive = false
     @Published private(set) var isRefreshing = false
     private let settings: ConnectionSettings
@@ -232,6 +238,7 @@ final class WatchWorkoutHub: ObservableObject {
          journey: WatchScopedRead<JourneyStatePayload>? = nil,
          quests: WatchScopedRead<QuestsPayload>? = nil,
          actions: WatchActions? = nil,
+         outings: WatchOutingStore? = nil,
          drops: @escaping @Sendable (URL, String) async throws -> SessionDropsPayload = {
              try await SkillsAPIClient(baseURL: $0, readKey: $1).drops()
          },
@@ -274,12 +281,15 @@ final class WatchWorkoutHub: ObservableObject {
         self.actions = actions ?? WatchActions(settings: settings)
         readDrops = drops
         self.sleep = sleep
+        self.outings = outings ?? WatchOutingStore(reader: HealthKitOutingReader(), sender: self.actions,
+                                                   permission: { .current(settings) })
         settings.$configurationVersion.dropFirst().sink { [weak self] version in
             self?.configurationDidChange(version)
         }.store(in: &observations)
         notifications.$acceptedResult.compactMap { $0 }.sink { [weak self] accepted in
             self?.canonicalDidChange(accepted)
         }.store(in: &observations)
+        followOutings(settings).store(in: &observations)
         if publishesComplications {
             complicationPublisher = WatchComplicationPublisher(settings: settings, skills: self.skills, character: self.character)
         }
@@ -336,6 +346,7 @@ final class WatchWorkoutHub: ObservableObject {
         guard isActive != active else { return }
         isActive = active
         if active { _ = beginRefresh() } else { cancelOwnedWork() }
+        outingsFollowActivity()
     }
 
     func refresh() async {
@@ -395,6 +406,7 @@ final class WatchWorkoutHub: ObservableObject {
         } while needsFollowUp
         cycle = nil
         isRefreshing = false
+        outingsMayGo()
         let delay: Duration = skills.errorMessage == nil && history.errorMessage == nil
             && source.failure == nil && results.failure == nil ? .seconds(30) : .seconds(60)
         scheduled = Task { @MainActor [weak self, sleep] in
@@ -425,6 +437,7 @@ final class WatchWorkoutHub: ObservableObject {
         journey.configurationDidChange(version: version)
         quests.configurationDidChange(version: version)
         equipmentRequested = false
+        outingResult = nil
         if isActive { _ = beginRefresh() }
     }
 

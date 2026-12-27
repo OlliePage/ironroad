@@ -666,6 +666,23 @@ final class WatchNotificationCoordinator: ObservableObject {
         await loadResult(eventID: eventID, envelope: envelope, isForeground: false)
     }
 
+    /// Opens a result that the Watch already holds and that nobody asked for:
+    /// once, whether this or its notice comes first, and never in place of
+    /// another. What is on the page behind it is for the caller to judge.
+    func openArrived(_ item: ProgressionInboxItem) {
+        guard presentedOutcome == nil, fetch == nil, item.seenAt == nil, !foregroundEventIDs.contains(item.id),
+              !pendingReceiptIDs.contains(item.id), !receiptEventIDs.contains(item.id),
+              (try? Self.validate(item, eventID: item.id)) != nil else { return }
+        present(item, isForeground: true)
+    }
+
+    private func present(_ item: ProgressionInboxItem, isForeground: Bool) {
+        if isForeground { foregroundEventIDs.insert(item.id) }
+        presentedOutcome = .canonical(.init(item: item, generation: generation, id: UUID()))
+        acceptedResult = .init(item: item, readScope: connection.readScope)
+        haptics.play(WatchOutcomeFeedback.haptic(for: item))
+    }
+
     func recoveryIdentity(for presentation: WatchOutcomePresentation) -> WatchRecoveryIdentity? {
         guard presentedOutcome == presentation else { return nil }
         return .init(presentation: presentation, generation: generation, presentationID: presentationID)
@@ -733,10 +750,7 @@ final class WatchNotificationCoordinator: ObservableObject {
             let item = try await client.inboxItem(eventID: eventID)
             guard acceptsFetch(requestID, generation: requestGeneration) else { return }
             try Self.validate(item, eventID: eventID)
-            if isForeground { foregroundEventIDs.insert(eventID) }
-            presentedOutcome = .canonical(.init(item: item, generation: generation, id: UUID()))
-            acceptedResult = .init(item: item, readScope: connection.readScope)
-            haptics.play(WatchOutcomeFeedback.haptic(for: item))
+            present(item, isForeground: isForeground)
         } catch let error as WorkoutOutcomeClientError where error == .notFound {
             guard acceptsFetch(requestID, generation: requestGeneration) else { return }
             presentedOutcome = .unavailable(eventID: eventID, envelope: envelope)

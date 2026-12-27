@@ -1555,7 +1555,7 @@ private let fixedWatchUUID: @Sendable () -> UUID = {
     UUID(uuidString: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")!
 }
 
-private func watchPushPayload(
+func watchPushPayload(
     eventID: String,
     title: String = "Level up!",
     body: String = "Chest reached level 4."
