@@ -110,7 +110,7 @@ enum WikiArticle {
                 "Longer workouts use more Energy. A workout costs between 8 and 35 points, set by how long it lasts, so a hard day on one muscle group does not hold back training a different one the next day. Below zero counts as Exhausted. Tap the Energy card to see your balance and recovery history. The card shows your reserves now; an earlier workout uses the balance at its own start."
             ]),
             Section(heading: "XP straight away", paragraphs: [
-                "When a workout arrives, Ironroad uses the latest Energy information it has to award XP straight away. If it cannot estimate your starting Energy, it awards normal XP provisionally, ready for a later check. With Sleep recovery on, that includes any workout that starts more than three days after you last opened Ironroad on your iPhone or iPad."
+                "When a workout arrives, Ironroad uses the latest Energy information it has to award XP straight away. If it cannot estimate your starting Energy, it awards normal XP provisionally, ready for a later check. With Sleep recovery on, that includes any workout that starts more than three days after you last opened Ironroad on an iPhone or iPad."
             ]),
             Section(heading: "Why XP can change later", paragraphs: [
                 "Sleep or workout information can arrive late. An Energy check can then correct the balance you had when you started and adjust the XP up or down. Look for Energy checks in your training history to see those changes.",
