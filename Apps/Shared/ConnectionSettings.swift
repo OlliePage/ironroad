@@ -2067,33 +2067,6 @@ extension ConnectionSettings {
         }
     }
 }
-
-enum LampRelayTransportError: Error, Equatable {
-    /// The iPhone was unreachable before anything was sent.
-    case phoneUnavailable
-}
-
-extension ConnectionSettings {
-    /// Sends one rub to the iPhone. Throws only when nothing left the Watch;
-    /// once sent, an error handler or an unreadable reply is `.pending`,
-    /// because the iPhone may already have spent the lamp.
-    func relayLampSpend(_ request: LampRelayRequest) async throws -> LampRelayReply {
-        let session = WCSession.default
-        guard session.activationState == .activated, session.isReachable, configuration != nil else {
-            throw LampRelayTransportError.phoneUnavailable
-        }
-        let message = request.message
-        guard !message.isEmpty else { throw LampRelayTransportError.phoneUnavailable }
-        return await withCheckedContinuation { continuation in
-            session.sendMessage(message, replyHandler: { reply in
-                continuation.resume(returning: LampRelayReply.decode(reply: reply))
-            }, errorHandler: { _ in
-                // Deliberately pending, not an error: the message may have been delivered before this failed.
-                continuation.resume(returning: .pending)
-            })
-        }
-    }
-}
 #endif
 
 // MARK: - Remembered worlds

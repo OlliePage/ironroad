@@ -248,16 +248,18 @@ final class WatchWorkoutHub: ObservableObject {
         self.results = results ?? WatchResultStore(settings: settings)
         self.equipment = equipment ?? WatchEquipmentReadModel(settings: settings)
         self.bag = bag ?? WatchBagReadModel(settings: settings)
+        let actions = actions ?? WatchActions(settings: settings)
+        self.actions = actions
         #if DEBUG
         if let lampRitual {
             self.lampRitual = lampRitual
         } else if CommandLine.arguments.contains("--watch-lamp-ritual-review") {
             self.lampRitual = Self.lampRitualReviewStore(settings: settings, skills: skills)
         } else {
-            self.lampRitual = WatchLampRitualStore(settings: settings)
+            self.lampRitual = WatchLampRitualStore(settings: settings) { await actions.rubLamp($0) }
         }
         #else
-        self.lampRitual = lampRitual ?? WatchLampRitualStore(settings: settings)
+        self.lampRitual = lampRitual ?? WatchLampRitualStore(settings: settings) { await actions.rubLamp($0) }
         #endif
         self.character = character ?? WatchScopedRead(settings: settings,
             cache: ReadSnapshotCache<WatchCharacterPayload>.character(),
@@ -271,7 +273,6 @@ final class WatchWorkoutHub: ObservableObject {
             cache: .init(kind: "watch-quests", validate: WatchResourceValidation.quests),
             validate: WatchResourceValidation.quests,
             request: { try await SkillsAPIClient(baseURL: $0, readKey: $1).watchQuests() })
-        self.actions = actions ?? WatchActions(settings: settings)
         readDrops = drops
         self.sleep = sleep
         settings.$configurationVersion.dropFirst().sink { [weak self] version in
@@ -286,8 +287,9 @@ final class WatchWorkoutHub: ObservableObject {
     }
 
     #if DEBUG
-    /// The lamp review's iPhone. Each launch starts with no rub outstanding.
-    /// - `--watch-lamp-ritual-review-away`: it is out of reach (W4).
+    /// The lamp review's server. Each launch starts with no rub outstanding.
+    /// - `IRONROAD_LAMP_REVIEW_NOT_SENT`: every rub stops at this reason (W4), a case of
+    ///   `WatchNotSent` such as `noSignal`; `refused` has the server turn it down.
     /// - `IRONROAD_LAMP_REVIEW_ANSWERS_ON_TAP`: it answers when a test taps `lamp.review.answer`, not after half a second.
     /// - `IRONROAD_LAMP_REVIEW_READ_SECONDS`: how long the skills and the bag take to read after a rub.
     /// - `IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY`: the first rub gets lost on its way to the server.
@@ -295,25 +297,26 @@ final class WatchWorkoutHub: ObservableObject {
     ///   Hamstrings one Lesser Lamp short of its next level too.
     private static func lampRitualReviewStore(settings: ConnectionSettings, skills: SkillGridViewModel) -> WatchLampRitualStore {
         let environment = ProcessInfo.processInfo.environment
-        let away = CommandLine.arguments.contains("--watch-lamp-ritual-review-away")
+        let stops = environment["IRONROAD_LAMP_REVIEW_NOT_SENT"]
         var losesReply = environment["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY"] == "1"
         var workoutLands = environment["IRONROAD_LAMP_REVIEW_NEW_XP"] == "1"
         let suite = "lamp-ritual-review", server = LampRitualReviewServer.shared
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         return WatchLampRitualStore(settings: settings, defaults: defaults) { request in
-            if WatchMasterProof.lampReviewAnswersOnTap { await server.waitForTheTap() } else { try await Task.sleep(for: .milliseconds(500)) }
+            if WatchMasterProof.lampReviewAnswersOnTap { await server.waitForTheTap() } else { try? await Task.sleep(for: .milliseconds(500)) }
             if workoutLands {
                 workoutLands = false
                 server.award(WatchMasterProof.hamstringsWorkoutXP, to: .hamstrings)
             }
-            if away { throw LampRelayTransportError.phoneUnavailable }
             if losesReply {
                 losesReply = false
-                return .pending
+                return .unanswered
             }
+            if stops == "refused" { return .refused(.insufficientHeld) }
+            if let reason = WatchNotSent.allCases.first(where: { "\($0)" == stops }) { return .notSent(reason) }
             let reply = lampRitualReviewReply(request, totalXP: skills.snapshots.first { $0.skill == request.skill }?.totalXP)
-            if case .confirmed(let response) = reply {
+            if case .done(let response) = reply {
                 server.spend(1, of: ItemID(rawValue: request.itemID), awarding: response.xp, to: request.skill)
             }
             return reply
@@ -322,11 +325,12 @@ final class WatchWorkoutHub: ObservableObject {
 
     /// The review fake's answer: the same Core rule the card previews, on the
     /// demo totals the review shows, so the reward never contradicts the card.
-    static func lampRitualReviewReply(_ request: LampRelayRequest, totalXP: Double?) -> LampRelayReply {
+    static func lampRitualReviewReply(_ request: LampSpendRequest, totalXP: Double?)
+        -> WatchActionResult<LampSpendResponse, LampSpendRefusal> {
         guard let totalXP, let grade = LampGrade(itemID: ItemID(rawValue: request.itemID)),
               case .success(let outcome) = LampSpend.spend(grade: grade, quantity: 1, atTotalXP: totalXP, rules: .default)
-        else { return .refused }
-        return .confirmed(LampSpendResponse(requestID: request.serverRequestID, itemID: request.itemID, skill: request.skill,
+        else { return .refused(.skillAtMaximumLevel) }
+        return .done(LampSpendResponse(requestID: request.requestID, itemID: request.itemID, skill: request.skill,
             quantity: 1, xpByLamp: outcome.lamps.map(\.xp), levelBefore: outcome.levelBefore, levelAfter: outcome.levelAfter,
             bag: .init(stacks: [], worn: [], coins: 0), duplicate: false))
     }

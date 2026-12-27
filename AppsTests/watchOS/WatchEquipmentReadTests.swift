@@ -419,7 +419,7 @@ struct WatchInventoryCapacityTests {
                            bag: WatchBagReadModel? = nil, skills: SkillGridViewModel? = nil) -> WatchInventoryScreen {
         WatchInventoryScreen(model: model, skills: skills ?? .preview(kineticsBalance: 250), settings: fixture.settings,
             bag: bag ?? .init(settings: fixture.settings, rootURL: fixture.root),
-            lampRitual: .init(settings: fixture.settings, defaults: fixture.defaults) { _ in .pending }, refresh: {})
+            lampRitual: .init(settings: fixture.settings, defaults: fixture.defaults) { _ in .unanswered }, refresh: {})
     }
 
     /// The catalogue has one piece of equipment, so different owned items are

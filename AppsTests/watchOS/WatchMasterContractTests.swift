@@ -166,7 +166,7 @@ struct WatchInventorySyncTests {
         let bag = WatchBagReadModel(settings: settings, rootURL: root, request: { _, _ in .init(stacks: [], worn: [], coins: 0) })
         let page = WatchInventoryScreen(model: .init(settings: settings, rootURL: root),
             skills: .preview(kineticsBalance: 250), settings: settings, bag: bag,
-            lampRitual: .init(settings: settings, defaults: defaults) { _ in .pending }, refresh: {})
+            lampRitual: .init(settings: settings, defaults: defaults) { _ in .unanswered }, refresh: {})
         #expect(page.slots.compactMap { $0 } == ["bag:lamp_lesser"])
         await bag.refresh()
         #expect(page.slots.compactMap { $0 }.isEmpty, "The lamp has been used up.")
