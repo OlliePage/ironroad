@@ -72,8 +72,11 @@ full contract is §4 of `docs/roadmap/production-schematic.md`. In practice:
    `--list <area code>`); if none fits, add one with `claim.py --new <id> --area <area> --title
    "..." --size M --depends a,b --summary "..." "what you are doing"`.
 2. **Move it when the evidence moves.** `python3 tools/roadmap/claim.py <node-id> --release
-   branch|merged|live --evidence <path>`. `branch` when the tests pass on your branch, `merged`
-   when it is on master, `live` when it is deployed or proven. Never before.
+   branch|merged|done|dark --evidence <path>`. `branch` when the tests pass on your branch.
+   After the merge: `merged` for work players get with the next release, `done` for work no
+   player ever receives (a test, tool, plan, record or art source), `dark` with
+   `--switched-off-by "<what keeps it from players>"` for work that ships but is hidden.
+   `live` means players can use it today; the release step below sets it. Never before.
 2a. **Tear down before merged/live.** Build in
     `MacOffload/Development/Scratch/ironroad/<node-id>/` and, when a worktree is needed,
     `MacOffload/Development/Worktrees/ironroad/<node-id>`. Once the work is merged, run
@@ -146,6 +149,12 @@ characters or fewer, saying what the player will notice — not the implementati
 numbers, node ids or jargon. Skip chores, refactors, tests, docs, CI, tooling, roadmap
 moves, and anything still behind an off flag (the PR that turns the flag on adds the
 line). Never rewrite a past entry except to fix a mistake in it.
+
+**After release** (the receipt step), move what it carried to live, so the public page is true:
+`python3 tools/roadmap/shipped.py --app-commit <sha> --server-commit <sha> --label "Server vN, TestFlight build N"`.
+Give the commit each half runs now, even if only one was released. Look at `--dry-run` first:
+name anything still hidden with `--switched-off ID "why"`, and anything players have that it
+leaves out with `--also ID`.
 
 **At release** (the receipt step, before `make update`): compare the PRs merged since the
 previous release receipt against `releases.json` and add any lines that are missing. When
