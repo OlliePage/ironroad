@@ -71,14 +71,15 @@ struct TrainServiceTests {
         let policy: WorkoutXPFinalizationPolicy
 
         init(_ routines: [HevyRoutine]? = [], parts: Set<TrainPart> = [.lift], weekend: BonusWeekend? = nil,
-             policy: WorkoutXPFinalizationPolicy = .immediateNeutral, outfits: OutfitLadder? = nil, now: Date = TrainServiceTests.now) async throws {
+             policy: WorkoutXPFinalizationPolicy = .immediateNeutral, outfits: OutfitLadder? = nil, now: Date = TrainServiceTests.now,
+             exercises: @escaping @Sendable () async throws -> [HevyExerciseTemplate] = { TrainServiceTests.templates }) async throws {
             let reads = reads
             database = try IronroadDatabase.inMemory()
             self.policy = policy
             stores = SQLiteStoreSet(
                 database: database, user: .owner, energyXPDeadlinePolicy: .default, workoutXPFinalizationPolicy: policy,
                 now: { now }, projectionBodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true,
-                refreshExerciseTemplates: { reads.note("exercises"); return TrainServiceTests.templates })
+                refreshExerciseTemplates: { reads.note("exercises"); return try await exercises() })
             forecasts = XPForecastService(
                 store: CountedStore(
                     store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true), reads: reads),
@@ -457,6 +458,42 @@ struct TrainServiceTests {
         #expect(reach["run"]?.isEmpty == false && reach["gone"] == [])
         #expect(reach.values.allSatisfy { $0.count <= 2 })
         #expect(home.suggested == home.routines.first { $0.routineID == home.suggested?.routineID })
+    }
+
+    /// Hevy as one test sets it: it answers, refuses, or says nothing for as long as the server would wait.
+    private final class Hevy: @unchecked Sendable {
+        enum Mood { case answers, isDown, saysNothing }
+        private let lock = NSLock()
+        private var kept = Mood.answers
+        var mood: Mood { get { lock.withLock { kept } } set { lock.withLock { kept = newValue } } }
+        func exercises() async throws -> [HevyExerciseTemplate] {
+            switch mood {
+            case .answers: return TrainServiceTests.templates
+            case .isDown: throw URLError(.cannotConnectToHost)
+            case .saysNothing:
+                try await Task.sleep(for: .seconds(31.6))
+                throw URLError(.timedOut)
+            }
+        }
+    }
+
+    @Test("An exercise Hevy has not told us of hides neither the routines nor its own, while Hevy is down or silent", .timeLimit(.minutes(1)),
+          arguments: [Hevy.Mood.isDown, .saysNothing])
+    private func hevyAway(_ mood: Hevy.Mood) async throws {
+        let hevy = Hevy()
+        let world = try await World([
+            Self.routine("push", [Self.bench(80)]), Self.routine("new", [Self.exercise("nobody", [Self.set(20, 8)]), Self.bench(60)]),
+        ], exercises: { try await hevy.exercises() })
+        try await world.done("push", [Self.bench(80)], at: Self.days(-2)) // The others are saved now.
+        hevy.mood = mood
+        // The iPhone gives up at fifteen seconds.
+        let clock = ContinuousClock(), began = clock.now
+        let home = try await world.home()
+        #expect(home.routines.map(\.routineID) == ["push", "new"])
+        #expect(home.routines[0].skills.first == Skill.chest.rawValue && home.routines[1].exerciseCount == 2)
+        let start = try await world.start("new")
+        #expect(start.exercises.map(\.templateID) == ["nobody", "BENCH"])
+        #expect(clock.now - began < .seconds(12))
     }
 
     @Test("Before the routines have been read there is a problem and no list")

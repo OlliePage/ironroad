@@ -206,9 +206,11 @@ public struct TrainService: Sendable {
         HevyExerciseType(rawValue: template?.type).entryKind ?? .weighted
     }
 
+    /// A routine with an exercise Hevy has not told us of is still shown and
+    /// started: one new exercise must not hide them all while Hevy is down.
     private func templates(of routines: [HevyRoutine], for user: UserID) async throws -> [String: HevyExerciseTemplate] {
         let ids = Self.templateIDs(of: routines)
-        return ids.isEmpty ? [:] : try await templates.templates(forIDs: ids.sorted(), for: user)
+        return ids.isEmpty ? [:] : try await templates.knownTemplates(forIDs: ids.sorted(), for: user)
     }
 
     private static func templateIDs(of routines: [HevyRoutine]) -> [String] {
