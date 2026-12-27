@@ -193,6 +193,10 @@ private actor PlanningServer {
     private var refused: [String: Int] = [:]
     private var holdsLibrary = false
     private(set) var heldLibrary: CheckedContinuation<Void, Never>?
+    /// The routines in the workout app, and those the server last read there.
+    private var routines = ["push"], routinesRead = ["push"]
+
+    func changeRoutines(to ids: [String]) { routines = ids }
 
     /// The routine or past session no plan is made of, and what the server answers.
     func refuse(_ id: String, with status: Int = 500) { refused[id] = status }
@@ -219,12 +223,14 @@ private actor PlanningServer {
                 holdsLibrary = false
                 await withCheckedContinuation { heldLibrary = $0 }
             }
+            if request.httpMethod == "POST" { routinesRead = routines }
             return reply(200, try APIJSONCoding.encode(XPForecastRoutineLibraryPayload(
                 fetchedAt: fixedNow, problem: nil,
-                folders: [.init(folderID: 1, title: "Push Pull Legs", routines: [
-                    .init(id: "push", title: "Push A", revision: nil, exerciseCount: 5,
+                folders: [.init(folderID: 1, title: "Push Pull Legs", routines: routinesRead.map { id in
+                    .init(id: id, title: id == "push" ? "Push A" : id, revision: nil, exerciseCount: 5,
                           estimate: .init(xp: 300, coverage: .init(exerciseCount: 5, estimatedExerciseCount: 5, isComplete: true, notEstimated: []),
-                                          topSkill: "chest"))])],
+                                          topSkill: "chest"))
+                })],
                 // Nothing is planned for next week yet.
                 weekXP: query["weekStart"] == nextWeek ? 0 : 1_000, weekKinetics: query["weekStart"] == nextWeek ? 0 : 2,
                 weekKineticsRemainderXP: 3_500)))
@@ -335,6 +341,21 @@ struct XPForecastPhoneStorePastSessionTests {
         await server.releaseLibrary()
         await slow.value
         #expect(subject.pickedEstimate(for: nextWednesday).weekXP == 0)
+    }
+
+    /// Its row is gone, so nothing could untick it, and every Add would ask for it again.
+    @Test("A ticked routine is unticked once the list is read without it")
+    func tickedRoutineIsGone() async throws {
+        let server = PlanningServer(knowsPastSessions: true)
+        let subject = planningStore(server)
+        subject.configure(connection("player-a"))
+        await subject.loadLibrary(for: fixedNow, refresh: false)
+        subject.pickedRoutineIDs = ["push"]
+        await subject.loadLibrary(for: fixedNow, refresh: true)
+        #expect(subject.pickedRoutineIDs == ["push"])
+        await server.changeRoutines(to: ["legs"])
+        await subject.loadLibrary(for: fixedNow, refresh: true)
+        #expect(!subject.hasPicked)
     }
 
     /// A plan says whether its routine has changed since.

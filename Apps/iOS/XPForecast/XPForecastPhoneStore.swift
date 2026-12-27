@@ -510,6 +510,8 @@ final class XPForecastPhoneStore {
                 energy: energy, refresh: refresh)
             guard stamp == (generation, libraryReads) else { return }
             library = payload
+            // The row to untick is gone with the routine.
+            if payload.fetchedAt != nil { pickedRoutineIDs.formIntersection(payload.folders.flatMap(\.routines).map(\.id)) }
             libraryWeek = week.first?.start
             libraryLoad = .ready
             if !payload.folders.isEmpty {
