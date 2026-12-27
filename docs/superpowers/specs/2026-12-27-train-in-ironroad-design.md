@@ -57,7 +57,7 @@ page. XP Forecast stays on Home, and finished workouts land in Log.
   green when beaten. The current set sits in its own framed panel.
 - **Set type (Ollie).** Every set has its own row, warm-ups included, and starts with a small block:
   W warm-up, F failure, D drop set, or the set's number. Tapping the block opens a half-sheet with
-  the four types and Remove set. Never a "2 warm-ups" summary row. Warm-ups and drop sets take no
+  the four types and Remove set; on the iPad the same menu opens beside the block. Never a "2 warm-ups" summary row. Warm-ups and drop sets take no
   number, so the count reads as it does in Hevy. Changing the type re-scores the row at once by the
   rules the server already has: a warm-up pays its flat rate and never holds a record, a failure set
   pays 15% more, a drop set pays as a normal one.
