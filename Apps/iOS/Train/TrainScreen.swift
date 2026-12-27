@@ -150,9 +150,12 @@ struct TrainRoutineBigCard: View {
                 if index > 0 { Spacer(minLength: 4) }
                 TrainExerciseArt(templateID: templateID)
                     .padding(sizes.pictureInset)
-                    .frame(width: sizes.picture, height: sizes.picture)
+                    // Smaller where five would not fit, as on an iPad held upright.
+                    .frame(maxWidth: sizes.picture)
+                    .aspectRatio(1, contentMode: .fit)
                     .background(TrainPalette.picture, in: RoundedRectangle(cornerRadius: sizes.pictureCorner))
                     .overlay { RoundedRectangle(cornerRadius: sizes.pictureCorner).strokeBorder(TrainPalette.edge) }
+                    .layoutPriority(1)
             }
             // Fewer than five stand together at the left, not spread across the card.
             if shown.count < 5 { Spacer(minLength: 0) }

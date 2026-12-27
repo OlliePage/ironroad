@@ -408,8 +408,8 @@ struct PhoneRootScreen: View {
                         tabFrames: tabFrames,
                         layout: layout,
                         title: { title(for: $0, in: layout) },
-                        // Both have a foot of their own, where nothing runs on under it.
-                        footFades: !(layout.style == .pad && (plansWeek || workoutIsInFront)),
+                        // Each has a foot of its own, where nothing runs on under it.
+                        footFades: !(layout.style == .pad && (plansWeek || workoutIsInFront || isRoutineOpen)),
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
                             shellOverlayVisible = false
@@ -1396,6 +1396,8 @@ struct PhoneRootScreen: View {
         guard case .waiting(let count) = outcomeInbox.launchRule, allows(.waitingBanner) else { return nil }
         return shellLayout.style == .phone || (fitnessGuideSource == nil && !outcomeInbox.isShowingInbox) ? count : nil
     }
+
+    private var isRoutineOpen: Bool { shell.openDestination == .train && place.train.isRoutineOpen }
 
     /// On iPad planning the week is a page of its own over Home, with its own name.
     private var plansWeek: Bool { shell.openDestination == .home && place.plan.isOpen }

@@ -300,7 +300,7 @@ struct IronroadApp: App {
                     PhoneDiaryReviewScreen()
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-demo-activity-receipts"
-                ) {
+                ) || TrainFixture.board == .shrunkOnLog {
                     // Stage 5, Task 3: the real app shell, opened on the
                     // Adventure Log, with the workout list, detail and
                     // "Same activity?" answer all served by the fixture
