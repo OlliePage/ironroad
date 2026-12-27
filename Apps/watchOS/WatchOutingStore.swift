@@ -100,8 +100,10 @@ final class WatchOutingStore: ObservableObject {
                 sendsAgain = false
                 await round()
             } while sendsAgain
+            // Here and not after the wait: anyone who asks in between would be
+            // told that a round is on, and no round would follow.
+            isSending = false
         }.value
-        isSending = false
     }
 
     /// The panel's button, and the only thing that ever asks for Health.

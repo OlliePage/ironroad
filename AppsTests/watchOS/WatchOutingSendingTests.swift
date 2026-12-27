@@ -223,6 +223,22 @@ struct WatchOutingSendingTests {
         #expect(store.rows.isEmpty && bench.server.bodies.count == 2)
     }
 
+    /// The gap is between the end of a round and whoever waited for it going on.
+    @Test("Asked to send in the moment a round ends, it goes round again")
+    func askedAsARoundEnds() async throws {
+        await bench.startLooking()
+        try await bench.keepOffline(OutingBench.outing())
+        await bench.quiet()
+        bench.server.answers = [{ _ in .wait(.noSignal) }]
+        bench.server.duringSend = { [server = bench.server, store] in
+            server.duringSend = nil
+            Task { await store.refresh() }
+        }
+        await store.refresh()
+        try await bench.until { store.rows.isEmpty }
+        #expect(bench.server.bodies.count == 3)
+    }
+
     @Test("Closing Ironroad mid-send does not lose the answer")
     func closedMidSend() async throws {
         await bench.startLooking()
