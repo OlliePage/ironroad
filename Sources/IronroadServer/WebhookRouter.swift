@@ -785,6 +785,23 @@ public enum WebhookRouter {
             } catch { return eventFailure(error) }
         }
 
+        players.post("/events/:eventID/seen", .appWrite) { request, context, caller -> Response in
+            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            guard let rawID = context.parameters.get("eventID"), let eventID = Int64(rawID), eventID > 0 else {
+                return apiError(.badRequest, code: "invalid_request", message: "The visitor ID is invalid.")
+            }
+            do {
+                let data = try await collectDerivedAwardBody(request, constants: .default)
+                let seen = try decodeExactJSON(RandomEventSeenRequest.self, from: data, keys: ["rewarded"])
+                return try apiJSONResponse(.ok, try await randomEvents.markSeen(eventID: eventID,
+                    rewarded: seen.rewarded, at: now(), for: caller.user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the visitor contract.")
+            } catch { return eventFailure(error) }
+        }
+
         @Sendable func diaryFailure(_ error: Error) -> Response {
             switch error as? DiaryStoreError {
             case .unavailable:

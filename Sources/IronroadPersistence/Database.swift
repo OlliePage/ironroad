@@ -2702,6 +2702,12 @@ public struct IronroadDatabase: Sendable {
             try db.execute(sql: "ALTER TABLE derived_award ADD COLUMN credited_minutes DOUBLE")
             try db.execute(sql: "ALTER TABLE derived_award ADD COLUMN local_day TEXT")
         }
+        // A visit's reward or farewell is shown once for the player, not once
+        // for each device. Additive column, no CHECK; see
+        // `MigrationPortabilityTests`.
+        migrator.registerMigration("v94-random-event-seen") { db in
+            try db.execute(sql: "ALTER TABLE random_event ADD COLUMN seen_at DOUBLE")
+        }
         return migrator
     }
 }

@@ -1105,6 +1105,7 @@ Declared foreign-key columns (same constraint number means a composite key):
 | `completed_at` | DOUBLE | no | — |
 | `completed_ref` | TEXT | no | — |
 | `claim_json` | TEXT | no | — |
+| `seen_at` | DOUBLE | no | — |
 
 No declared foreign keys. Logical joins require the audit/data dictionary.
 

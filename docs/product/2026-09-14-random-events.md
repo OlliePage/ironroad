@@ -139,10 +139,11 @@ lamp with a chance of its own cosmetic. Nothing is ticked by hand.
    `active` and `completed`, filtered by the same path/capability gate
    `active` already applies — a visit hidden behind a switched-off flag never
    surfaces later as a farewell either. The bucket is listed on every
-   `GET /events` read for as long as the visit stays departed-and-unfinished;
-   there is no server-side "seen" state, so showing the farewell only once on
-   screen is `it-random-events-ui`'s to track, the same way it already tracks
-   which presentations it has shown. No push notification marks the
+   `GET /events` read for as long as the visit stays departed-and-unfinished,
+   and each visit's `seenAt` says whether the player has seen its reward or
+   heard its farewell on any device, so a player with two devices is shown
+   each once. A device reports what it has shown with
+   `POST /events/{id}/seen`. No push notification marks the
    departure itself: the arrival gets one because it is the moment the
    player needs telling to go and look; a departure is found wherever the
    visit already lives, the same way a scroll's own state is found rather
@@ -156,13 +157,13 @@ lamp with a chance of its own cosmetic. Nothing is ticked by hand.
    accepted whenever the server hears of it (see "A sitting counts for a
    visit" above), so a visit the client already showed a farewell for can go
    on to pay out — the board must not treat "departed" as a dead end it can
-   stop polling. Second, because there is no server-side "seen" state, a
-   reinstall or a cleared local cache has no record of which farewells were
-   already shown, so it would replay every past departed-and-unfinished
-   visit's farewell on next read; bounding the client's own "seen" set (for
-   example to departures since the visit last arrived, or within a grace
-   window after `departsAt`) rather than trusting it to survive forever is
-   `it-random-events-ui`'s to design.
+   stop polling. The server clears `seenAt` when that happens, so a farewell
+   already said never hides the reward. Second, a reinstall, a new device or a
+   cleared local cache has no record of its own of what was shown. Since
+   December 2026 the server keeps one: a visit with `seenAt` is never shown
+   again. An app or server from before that, or a visit whose farewell was
+   never reported, has only the client's own "seen" set, so the client still
+   bounds a farewell to a grace window after `departsAt`.
 
 ## The six visitors
 
