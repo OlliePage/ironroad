@@ -34,7 +34,12 @@ struct PhoneFirstRunHost: ViewModifier {
     let services: (ServerWorld?) -> FirstRunServices
     /// Set while the welcome hides the game, so a keyboard cannot reach it either.
     @Binding var hidesGame: Bool
-    @State private var showing: Showing?
+    /// What is on show, with the services it began with: made afresh whenever
+    /// the game behind redraws, they would lose a sign-in half way through.
+    @State private var open: (showing: Showing, services: FirstRunServices)?
+    private var showing: Showing? { open?.showing }
+
+    private func show(_ showing: Showing) { open = (showing, services(showing.world)) }
 
     func body(content: Content) -> some View {
         content
@@ -42,15 +47,14 @@ struct PhoneFirstRunHost: ViewModifier {
             // found behind the first run, and is as it was afterwards.
             .opacity(showing == nil ? 1 : 0)
             .background(IronroadStyle.background.ignoresSafeArea())
-            .environment(\.openWelcome, { showing = .tour })
-            .environment(\.joinAsNewPlayer, { showing = .joining($0) })
+            .environment(\.openWelcome, { show(.tour) })
+            .environment(\.joinAsNewPlayer, { show(.joining($0)) })
             .overlay {
-                if let showing {
-                    let services = services(showing.world)
+                if let (showing, services) = open {
                     PhoneFirstRunScreen(startingAt: Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
                                         isTourOnly: showing == .tour, services: services) {
                         if showing == .firstRun { Self.markCompleted(.standard) }
-                        self.showing = nil
+                        open = nil
                     }
                     .transition(.opacity)
                 }
@@ -59,11 +63,11 @@ struct PhoneFirstRunHost: ViewModifier {
             .onChange(of: showing) { _, now in hidesGame = now != nil }
             .task {
                 #if DEBUG
-                if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { showing = .tour }
+                if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { show(.tour) }
                 #endif
                 if Self.opensOnLaunch(defaults: .standard, isConnected: settings.configuration != nil,
                                       arguments: ProcessInfo.processInfo.arguments) {
-                    showing = .firstRun
+                    show(.firstRun)
                 }
             }
     }
