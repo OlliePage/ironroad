@@ -12359,12 +12359,12 @@
       "session": "claude/qa-train-routines — The practice server gains routines, and a program plays a whole workout on it"
     },
     {
-      "id": "qa-train-hands-on",
+      "id": "qa-train-replay",
       "area": "quality",
-      "title": "Train tried for real, mended, 1.0",
+      "title": "Every Train workout replayed together",
       "status": "designed",
-      "size": "M",
-      "summary": "Everything tried on real devices and real machines, mended, and released as version 1.0.",
+      "size": "S",
+      "summary": "All that Train built is checked again as one, before it is tried on real devices.",
       "depends": [
         "sh-train-small-faults",
         "sh-train-watch-reasons",
@@ -12390,6 +12390,22 @@
         "sh-train-machines",
         "sh-train-treadmill-bike",
         "sh-train-map"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-17-tried-and-mended.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "qa-train-hands-on",
+      "area": "quality",
+      "title": "Train tried for real, mended, 1.0",
+      "status": "designed",
+      "size": "M",
+      "summary": "Everything tried on real devices and real machines, mended, and released as version 1.0.",
+      "depends": [
+        "qa-train-replay"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-17-tried-and-mended.md"
@@ -13441,7 +13457,7 @@
       "size": "S",
       "summary": "A plank or any timed set is held against a ring that fills.",
       "depends": [
-        "sh-train-log-iphone"
+        "sh-train-rest-road"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-03-rest-and-holds.md"
@@ -13569,7 +13585,7 @@
       "size": "M",
       "summary": "Heart rate and zones on the iPhone from the Watch, and the end of rest felt on the wrist.",
       "depends": [
-        "sh-train-beside-link"
+        "sh-train-pad-beside"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-12-watch-beside-iphone.md"
@@ -13729,7 +13745,7 @@
       "size": "S",
       "summary": "Checked facts about the exercise and the road, one each rest.",
       "depends": [
-        "sh-train-rest-road"
+        "sh-train-holds"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-03-rest-and-holds.md"
@@ -13821,6 +13837,22 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-pad-beside",
+      "area": "shell",
+      "title": "Your Watch's heart rate on the iPad",
+      "status": "designed",
+      "size": "M",
+      "summary": "The iPhone nearby passes the reading on, sealed, and keeps nothing.",
+      "depends": [
+        "sh-train-beside-link"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-12-watch-beside-iphone.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-watch-run-adapters",
       "area": "shell",
       "title": "The Watch measures a run by itself",
@@ -13845,7 +13877,9 @@
       "size": "M",
       "summary": "Rowing on the river, with the distance typed in until a machine is joined.",
       "depends": [
-        "in-train-machine-bytes"
+        "in-train-machine-bytes",
+        "sh-train-watch-beside",
+        "sh-train-watch-run"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md"
