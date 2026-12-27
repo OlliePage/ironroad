@@ -253,6 +253,12 @@ final class CardioAwardStore: ObservableObject {
         await runRefreshLoop()
     }
 
+    /// The saved switch, without a store: `enabled` says off until a screen has
+    /// started one, and the Watch can ask with no screen open. Nil: not known.
+    static func savedSwitch(scope: String, persistence: CardioAwardPersistence = CardioAwardPersistence()) async -> Bool? {
+        await persistence.savedSwitch(scope: scope)
+    }
+
     func setEnabled(_ enabled: Bool) async {
         guard permitsWork else { return }
         await acquireOperation()

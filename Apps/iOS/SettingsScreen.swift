@@ -20,6 +20,7 @@ struct SettingsScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.openWelcome) private var openWelcome
+    @Environment(\.watchGrantKeeper) private var watchGrantKeeper
     @State private var serverURLString: String
     @State private var readKey: String
     @State private var appWriteKey: String
@@ -203,6 +204,7 @@ struct SettingsScreen: View {
                         }
                         settingsDivider
                         CelebrationSoundsRow(settings: settings)
+                        if let watchGrantKeeper { SettingsWatchChangesRow(keeper: watchGrantKeeper) }
                     }
                     .settingsSurface()
 
