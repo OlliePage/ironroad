@@ -323,6 +323,12 @@ Rest days cost nothing but earn nothing. No XP for recovery — that gamifies no
 
 Unlike RuneScape, levels fall. Standing still requires work, which is the whole point.
 
+**The wait is the player's choice since 27 December 2026.** One wait covers every skill: Easy 14 days, Normal 7 (what
+everyone starts on), Hard 7 with half the half-life and a floor 3 levels deeper. The half-lives and floors in the table
+below still hold on Easy and Normal; its grace column and the 21-day argument under it describe only the days before
+the change. A speed is dated and never works out past days again. The rules are in
+`docs/superpowers/specs/2026-12-27-fading-redesign-design.md`.
+
 The rates have to differ by system, because detraining does. Aerobic capacity goes first and fast: Coyle's 1984 detraining study saw VO2 max drop about 7% in the first 12 days, and Mujika and Padilla's reviews put losses at roughly 4–14% after four weeks in trained athletes, much of it plasma volume. Strength is far stickier — most studies find the majority retained across 4–12 weeks of complete inactivity, with losses in the region of 7–12%. A single decay rate across all fifteen skills would be physiologically wrong and would feel wrong.
 
 | Skill group | Grace period | Decay half-life | Floor |

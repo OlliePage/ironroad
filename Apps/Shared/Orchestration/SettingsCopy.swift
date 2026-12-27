@@ -1,3 +1,5 @@
+import IronroadCore
+
 /// What Settings says, kept once so the iPhone's rows and the iPad's panes say the same.
 public enum SettingsCopy {
     public static let bodyWeightDetail = "Measurements used for your training"
@@ -29,6 +31,36 @@ public enum SettingsCopy {
     public static let asleepNotCredited = "Minutes asleep are not credited"
     public static let howPrayerCounts = "How Prayer XP is counted"
     public static let prayerRule = "The first 60 minutes a day count in full, the next 30 at half, nothing beyond 90. The server applies your Prayer level's multiplier."
+
+    // MARK: Fading speed
+
+    public static let chooseFadingSpeed = "Choose how fast skills fade"
+    public static let fadingHeading = "FADING SPEED"
+    public static let fadingSpeedStarts = "Starts today. You keep the levels you have."
+    public static let lastKnownSpeed = "Showing the last known speed. Connect to change it."
+    public static let fadingColumns = ["trained", "2 weeks", "4 weeks", "12 weeks"]
+
+    public static func fadingName(_ speed: SkillDecay.Speed) -> String {
+        switch speed {
+        case .easy: "Easy"
+        case .normal: "Normal"
+        case .hard: "Hard"
+        }
+    }
+
+    public static func fadingRule(_ speed: SkillDecay.Speed) -> String {
+        switch speed {
+        case .easy: "Fades after 2 weeks"
+        case .normal: "Fades after 1 week"
+        case .hard: "1 week, then twice as fast"
+        }
+    }
+
+    public static func fadingDetail(_ speed: SkillDecay.Speed?) -> String {
+        speed.map { "\(fadingName($0)): \(fadingRule($0).lowercased())" } ?? chooseFadingSpeed
+    }
+
+    public static func noTraining(_ skill: Skill) -> String { "\(skill.displayName) with no training" }
 
     // MARK: Pause decay
 

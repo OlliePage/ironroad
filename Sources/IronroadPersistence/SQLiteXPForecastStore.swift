@@ -45,6 +45,7 @@ public struct SQLiteXPForecastStore: XPForecastStore {
             return XPForecastInputs(
                 stream: stream,
                 rawDecayPauses: try rawPauseIntervals(in: db, for: user),
+                decaySpeeds: try decaySpeeds(in: db, for: user),
                 kineticsWallet: KineticsWallet(balance: units / Kinetics.unitsPerCoin,
                                                remainderUnits: units % Kinetics.unitsPerCoin),
                 bodyMassKilograms: try resolver(db, date, user),

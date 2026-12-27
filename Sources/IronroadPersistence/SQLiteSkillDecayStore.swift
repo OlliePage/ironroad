@@ -41,6 +41,7 @@ public struct SQLiteSkillDecayStore: SkillDecayStore {
             // decides. The recorded-inputs branch above reaches the same
             // list through `Projection.replay(decayPauses:)`.
             let rawPauses = try rawPauseIntervals(in: db, for: user)
+            let speeds = try decaySpeeds(in: db, for: user)
             let effectivePauses = SkillDecay.effectiveIntervals(rawPauses, rules: .default, now: now)
             var appendedRowCount = 0
             var totalXPRemoved = 0.0
@@ -51,6 +52,7 @@ public struct SQLiteSkillDecayStore: SkillDecayStore {
                     in: db,
                     for: user,
                     rules: legacyRules.group(for: skill),
+                    speeds: speeds,
                     pausedIntervals: effectivePauses
                 )
                 appendedRowCount += appended
@@ -94,9 +96,11 @@ private func evaluateOneSkill(
     in db: Database,
     for user: UserID,
     rules: SkillDecay.GroupRules,
+    speeds: [SkillDecay.SpeedChange],
     pausedIntervals: [SkillDecay.PauseInterval]
 ) throws -> (appended: Int, removed: Double) {
-    let rows = try legacyDecayPlan(skill, at: now, in: db, for: user, rules: rules, pausedIntervals: pausedIntervals)
+    let rows = try legacyDecayPlan(skill, at: now, in: db, for: user, rules: rules, speeds: speeds,
+                                   pausedIntervals: pausedIntervals)
     var appended = 0
     var removed = 0.0
     for row in rows {
@@ -130,6 +134,17 @@ func legacyPeakXP(_ skill: Skill, in db: Database, for user: UserID) throws -> D
     ) ?? 0
 }
 
+/// What muscle memory has paid a skill, under the same Energy multiplier. A
+/// skill fades from everything it holds, and this is part of it.
+private func legacyMuscleMemoryXP(_ skill: Skill, in db: Database, for user: UserID) throws -> Double {
+    try Double.fetchOne(db, sql: """
+        SELECT COALESCE(SUM(event.xp * (\(recoveryEnergyXPProgressionProjectionSQL))), 0)
+        FROM (SELECT user_id, workout_id, skill, xp_bonus AS xp, 'earned' AS kind FROM muscle_memory_event WHERE user_id = ?) event
+        LEFT JOIN recovery_energy_xp_outcome outcome ON \(activityAwareEnergyOutcomeJoinSQL())
+        WHERE event.skill = ?
+        """, arguments: [user.rawValue, skill.rawValue]) ?? 0
+}
+
 /// Read-only legacy plan shared by nightly materialization and digest forecasts.
 /// Existing append-only checkpoints retain their historical semantics.
 func legacyDecayPlan(
@@ -138,6 +153,7 @@ func legacyDecayPlan(
     in db: Database,
     for user: UserID,
     rules: SkillDecay.GroupRules,
+    speeds: [SkillDecay.SpeedChange],
     pausedIntervals: [SkillDecay.PauseInterval]
 ) throws -> [ProjectedDecayEvent] {
     // "Grace resets on any session that feeds it" — `granted` XP does not
@@ -157,17 +173,13 @@ func legacyDecayPlan(
     let peakXP = try legacyPeakXP(skill, in: db, for: user)
     guard peakXP.isFinite, peakXP > 0 else { return [] }
 
-    // Atrophy's manual pause: paused seconds are removed from elapsed time
-    // before the grace comparison, so a fully-paused stretch never counts
-    // towards, or past, grace.
-    let pausedSecondsNow = SkillDecay.pausedSeconds(in: pausedIntervals, from: lastFedAt, to: now)
-    let elapsedDaysNow = max(0, (now.timeIntervalSince(lastFedAt) - pausedSecondsNow) / secondsPerDay)
-    guard elapsedDaysNow > rules.graceDays else { return [] }
-
-    let graceEnd = graceEndInstant(
-        lastFedAt: lastFedAt, graceDays: rules.graceDays, pausedIntervals: pausedIntervals
+    // One definition, shared with the projection fold, so the nightly rows
+    // and a replay agree on the first decayed day under a pause or a speed.
+    let fadingStartsAt = SkillDecay.fadingStartsAt(
+        lastFedAt: lastFedAt, base: rules, speeds: speeds, pausedIntervals: pausedIntervals
     )
-    let firstDayPastGrace = epochDay(graceEnd)
+    guard fadingStartsAt < now else { return [] }
+    let firstDayPastGrace = epochDay(fadingStartsAt)
     let endDay = epochDay(now)
 
     let lastEvaluatedDay = try Int.fetchOne(
@@ -194,6 +206,12 @@ func legacyDecayPlan(
         arguments: [user.rawValue, skill.rawValue]
     ) ?? 0
 
+    let muscleMemoryXP = speeds.isEmpty ? 0 : try legacyMuscleMemoryXP(skill, in: db, for: user)
+    var fadedThrough = try Double.fetchOne(
+        db, sql: "SELECT MAX(occurred_at) FROM skill_decay_event WHERE user_id = ? AND skill = ?",
+        arguments: [user.rawValue, skill.rawValue]
+    ).map(Date.init(timeIntervalSince1970:)) ?? lastFedAt
+
     var rows: [ProjectedDecayEvent] = []
 
     for day in startDay...endDay {
@@ -204,15 +222,18 @@ func legacyDecayPlan(
         let checkpoint = day == endDay
             ? now
             : Date(timeIntervalSince1970: Double(day + 1) * secondsPerDay)
-        let currentTotal = max(0, peakXP - decayedSoFar)
         let amount = SkillDecay.amountToRemove(
-            currentTotal: currentTotal,
             peakXP: peakXP,
+            decayedXP: decayedSoFar,
+            muscleMemoryXP: muscleMemoryXP,
             lastFedAt: lastFedAt,
-            evaluatedAt: checkpoint,
-            rules: rules,
-            pausedSeconds: SkillDecay.pausedSeconds(in: pausedIntervals, from: lastFedAt, to: checkpoint)
+            from: max(lastFedAt, fadedThrough),
+            to: checkpoint,
+            base: rules,
+            speeds: speeds,
+            pausedIntervals: pausedIntervals
         )
+        fadedThrough = checkpoint
 
         rows.append(ProjectedDecayEvent(skill: skill, evaluatedDay: day, xpRemoved: amount, occurredAt: checkpoint))
         decayedSoFar += amount
@@ -237,29 +258,6 @@ func rawPauseIntervals(in db: Database, for user: UserID) throws -> [SkillDecay.
             end: endedAt.map { Date(timeIntervalSince1970: $0) }
         )
     }
-}
-
-/// Where grace actually ends for one skill's decay clock, given the same
-/// effective pause intervals the rest of this evaluation uses: the smallest
-/// wall-clock instant at which *effective* elapsed time (wall-clock time
-/// minus paused seconds) since `lastFedAt` reaches `graceDays`.
-///
-/// A single left-to-right pass over the sorted, non-overlapping
-/// `pausedIntervals`: every interval up to the answer contributes zero
-/// effective time (grace accrues only while unpaused), so each is skipped
-/// over in one step by jumping the wall-clock cursor to its end without
-/// advancing `elapsed`; once the remaining budget fits in the unpaused
-/// stretch that follows, that stretch's start plus what is left is the
-/// answer. Equivalent to (and safer than) iterating
-/// `lastFedAt + graceDays·86400 + pausedSeconds(lastFedAt...candidate)`
-/// to a fixed point: this reaches the same instant in one pass, with no
-/// floating-point convergence to reason about.
-private func graceEndInstant(
-    lastFedAt: Date, graceDays: Double, pausedIntervals: [SkillDecay.PauseInterval]
-) -> Date {
-    // One definition, shared with the projection fold, so the nightly rows
-    // and a replay agree on the first decayed day under a pause.
-    SkillDecay.graceEndInstant(lastFedAt: lastFedAt, graceDays: graceDays, pausedIntervals: pausedIntervals)
 }
 
 private let secondsPerDay: Double = 86_400
