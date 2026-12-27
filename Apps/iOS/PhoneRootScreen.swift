@@ -307,7 +307,7 @@ struct PhoneRootScreen: View {
         ZStack {
             IronroadStyle.background.ignoresSafeArea()
             if shellLayout.style == .pad, !Self.previewsWorld {
-                PadGateBackdrop(isDimmed: !shell.isShowingJourney).ignoresSafeArea()
+                PadGateBackdrop(isDimmed: !shell.isShowingJourney, isBesideRail: true).ignoresSafeArea()
             }
 
             GeometryReader { proxy in

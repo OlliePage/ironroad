@@ -173,20 +173,23 @@ private struct PhoneNavigationIcon: View {
 
 /// The shut gate across the whole of an iPad's window, under the status bar and
 /// behind the rail: the painting, with its own stones carried on either side.
-/// The gate stands in the middle of what the rail leaves, so an upright window
-/// hides neither a banner nor a torch behind the tabs.
+/// Beside the rail the gate stands in the middle of what that leaves, so an
+/// upright window hides neither a banner nor a torch behind the tabs.
 struct PadGateBackdrop: View {
     private static let painting = CGSize(width: 1_598, height: 1_200)
     /// The keyhole's place across the painting, whose left wall is the wider.
     private static let keyhole: CGFloat = 0.541
     let isDimmed: Bool
+    /// The rail stands over its left edge, so the gate is centred on what is left.
+    var isBesideRail = false
 
     var body: some View {
         GeometryReader { proxy in
             let window = proxy.size
             let scale = max(window.width / Self.painting.width, window.height / Self.painting.height)
             let width = Self.painting.width * scale
-            let middle = (ShellLayout.outerMargin + ShellLayout.railWidth + window.width) / 2
+            let covered = isBesideRail ? ShellLayout.outerMargin + ShellLayout.railWidth : 0
+            let middle = (covered + window.width) / 2
             Image("WorldClosedGateWide")
                 .resizable()
                 .interpolation(.none)
