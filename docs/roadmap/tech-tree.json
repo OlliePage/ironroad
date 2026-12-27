@@ -12640,6 +12640,20 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "in-train-quiet-hevy",
+      "area": "ingest",
+      "title": "A quiet Hevy no longer holds you up",
+      "status": "active",
+      "size": "S",
+      "summary": "If Hevy does not answer, the saved exercise list is used after five seconds.",
+      "session": "claude/in-train-quiet-hevy — waiting at most five seconds for Hevy when every exercise is already saved",
+      "depends": [
+        "sh-train-small-faults"
+      ],
+      "evidence": [],
+      "updated": "2026-12-27"
+    },
+    {
       "id": "sh-small-faults-dec",
       "area": "shell",
       "title": "Small faults seen while fixing the October reports",
