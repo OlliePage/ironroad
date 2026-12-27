@@ -787,6 +787,7 @@ struct PhoneRootScreen: View {
             if Self.previewsWorld { await journey.refresh() }
         }
         .onAppear {
+            outcomeInbox.isOnScreen = { UIApplication.shared.applicationState != .background }
             outcomeInbox.configureSmallXP(credentialsProvider: { [weak settings] in
                 guard let settings else { return nil }
                 return .current(settings)
@@ -815,6 +816,7 @@ struct PhoneRootScreen: View {
         }
         .onChange(of: scenePhase) { old, phase in
             outcomeInbox.setSmallXPActive(phase == .active)
+            if phase == .active { Task { await outcomeInbox.acknowledgeShown() } }
             workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
             randomEvents.setActive(runsLiveRefreshes && phase == .active)
             bagStore.setActive((runsLiveRefreshes || runsMixingReview) && phase == .active)
@@ -937,7 +939,8 @@ struct PhoneRootScreen: View {
     private var randomEventNotice: RandomEventNotice? {
         guard let event = randomEvents.currentEvent else { return nil }
         return RandomEventNotice(event: event, bestMetres: randomEvents.bestMetres,
-            checking: randomEvents.checking, isDeparture: randomEvents.isDepartureFarewell)
+            checking: randomEvents.checking, isDeparture: randomEvents.isDepartureFarewell,
+            measuredHere: cardioStore.enabled)
     }
 
     private var canPresentRandomEvent: Bool {

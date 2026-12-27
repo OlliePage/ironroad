@@ -19,6 +19,8 @@ struct RandomEventNotice {
     var cosmeticAwarded: Bool
     var cosmeticAlreadyOwned: Bool
     var departsAt: Date?
+    /// False on a device whose cardio is off: it has measured nothing, so it must not say "0".
+    var measuredHere = true
 
     var visitor: RandomEventVisitor { RandomEventVisitors.visitor(for: visitorID) }
     var cosmeticItemID: ItemID { visitor.cosmeticItemID }
@@ -32,7 +34,7 @@ struct RandomEventNotice {
     }
     var challengeProgress: RandomEventChallengeProgress {
         .init(templateID: templateID,
-            progress: visitorID == .roadwarden ? bestMetres : serverProgress,
+            progress: visitorID == .roadwarden ? (measuredHere || bestMetres > 0 ? bestMetres : nil) : serverProgress,
             target: targetMetres, repetitions: targetRepetitions)
     }
     var lampName: String {
@@ -54,7 +56,7 @@ struct RandomEventNotice {
 }
 
 extension RandomEventNotice {
-    init(event: RandomEventPayload, bestMetres: Int, checking: Bool, isDeparture: Bool) {
+    init(event: RandomEventPayload, bestMetres: Int, checking: Bool, isDeparture: Bool, measuredHere: Bool = true) {
         let visitor = RandomEventVisitors.visitor(for: event.visitorID)
         self.init(title: visitor.name, visitorID: event.visitorID, templateID: event.templateID,
             targetRepetitions: event.params.reps, serverProgress: event.progress, isDeparture: isDeparture,
@@ -62,7 +64,7 @@ extension RandomEventNotice {
             bestMetres: bestMetres, targetMetres: event.params.target, checking: checking,
             verified: event.completedAt != nil && !(event.rewardWorkoutID?.isEmpty ?? true) && !event.reward.isEmpty,
             cosmeticAwarded: event.reward.contains { $0.itemID == visitor.cosmeticItemID.rawValue },
-            cosmeticAlreadyOwned: event.cosmeticAlreadyOwned, departsAt: event.departsAt)
+            cosmeticAlreadyOwned: event.cosmeticAlreadyOwned, departsAt: event.departsAt, measuredHere: measuredHere)
     }
 }
 
