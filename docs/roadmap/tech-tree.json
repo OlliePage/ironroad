@@ -13355,7 +13355,7 @@
       "id": "sh-train-small-faults",
       "area": "shell",
       "title": "Plans and exercise lists that keep working",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A plan with more than one changed set saves, and workouts are still scored and forecast on a day when Hevy cannot be reached.",
       "depends": [],
@@ -13366,8 +13366,7 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-small-faults",
-      "session": "claude/sh-train-small-faults — review: the strict JSON reader also refuses a repeated key in a UTF-16 body"
+      "branch": "claude/sh-train-small-faults"
     },
     {
       "id": "sh-train-watch-reasons",
