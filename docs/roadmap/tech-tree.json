@@ -12803,7 +12803,7 @@
       "status": "active",
       "size": "L",
       "summary": "Set up once on the iPhone, then leave it behind. In the first release the Watch opens loot boxes, rubs lamps, changes gear and answers questions by itself, and sends in the runs, walks, hikes and rides you record in Apple's Workout app. The design, the Watch's own key and a test evening with the iPhone switched off are written; it is being built, and is not live until that evening passes.",
-      "session": "claude/sh-watch-first — Joined with the released iPad work; every app, server and shared test passes. Next: the Watch's screen tests on both sizes and a trial with the iPhone off",
+      "session": "claude/sh-watch-first — Joined with signing in on the iPhone; server and shared tests pass, a trial with the iPhone off passed. Next: app and Watch screen tests again on the joined code, then the pull request",
       "depends": [
         "sh-watch",
         "it-lamp-ritual-watch"
