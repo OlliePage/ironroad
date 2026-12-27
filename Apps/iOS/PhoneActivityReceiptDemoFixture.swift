@@ -68,6 +68,7 @@ actor PhoneActivityReceiptDemoFixture {
     private(set) var legDayQuestionAnswered = false
 
     var workoutList: WorkoutListPayload {
+        if let log = TrainFixture.board?.log { return WorkoutListPayload(workouts: log.map(TrainLogBoards.summary)) }
         var fullBody = WorkoutSummaryPayload(
             id: Self.fullBodyWorkoutID, title: "Full body",
             startedAt: Self.endedAt.addingTimeInterval(-3_600), endedAt: Self.endedAt,
@@ -134,6 +135,7 @@ actor PhoneActivityReceiptDemoFixture {
     }
 
     func detail(for workoutID: String) throws -> WorkoutDetailPayload {
+        if let workout = TrainFixture.board?.log?.first(where: { $0.id == workoutID }) { return workout }
         switch workoutID {
         case Self.fullBodyWorkoutID: return fullBodyDetail
         case Self.legDayWorkoutID: return legDayDetail

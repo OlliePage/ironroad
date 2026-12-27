@@ -24,6 +24,7 @@ enum TrainFixture {
         case firstTime = "SetsFirst", firstTimeSum = "SetsFirstSum", lastOfExercise = "SetsLastOfExercise", outOfOrder = "SetsOutOfOrder"
         case allDone = "SetsAllDone", padAllDone = "PadSetsAllDone"
         case sprint = "SetsSprint", padSprint = "PadSetsSprint", sprintRunning = "SetsSprintRunning"
+        case logRow = "LogRowIronroad", logDetail = "LogDetailIronroad"
     }
 
     private static let arguments = ProcessInfo.processInfo.arguments
@@ -51,7 +52,7 @@ enum TrainFixture {
         switch board {
         case nil: nil
         case .shrunkOnHome: .home
-        case .shrunkOnLog: .adventureLog
+        case .shrunkOnLog, .logRow, .logDetail: .adventureLog
         default: .train
         }
     }
