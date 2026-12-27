@@ -16,6 +16,7 @@ struct TrainPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if store.workout == nil { DraftProblemNotice(store: store).padding(.bottom, 10) }
             GeometryReader { proxy in
                 if let home = store.home, home.parts[.lift] {
                     page(home, in: proxy.size)
@@ -23,7 +24,6 @@ struct TrainPage: View {
                     ScrollView { PhoneConnectPrompt() }
                 }
             }
-            if store.workout == nil { DraftProblemNotice(store: store).padding(.top, 10) }
         }
         .refreshable { await store.refreshRoutines() }
         .task(id: waitsForSignal) {
@@ -81,7 +81,7 @@ struct TrainPage: View {
     }
 }
 
-/// At the foot of the page, or of the workout, while something is wrong with
+/// Over the page, or at the foot of the workout, while something is wrong with
 /// the workout kept on this device: why START will not start, or that the last
 /// set is not on disk.
 struct DraftProblemNotice: View {
