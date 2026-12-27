@@ -1110,7 +1110,7 @@ struct WatchGrantKeeperTests {
     @Test("No key is printed, by a connection kept for ending one or by the record around it")
     func redacted() {
         var record = WatchGrantKeeper.Record()
-        record.owe(.init(url: URL(string: "https://one.invalid")!, appWriteKey: "full-1"))
+        record.owe(.init(url: URL(string: "https://one.invalid")!, appWriteKey: "full-1", player: "one"))
         record.madeWith = record.endingsOwed.first
         record.grant = .init(scope: "a", revision: 1, watchKey: "irw1_fixture-1", changes: .on, readsOutings: nil)
         var text = "\(record) \(String(reflecting: record))"
