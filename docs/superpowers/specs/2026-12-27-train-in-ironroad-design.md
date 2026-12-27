@@ -115,9 +115,9 @@ smaller size, and is never cut off.
 
 | Moment | Response | Length |
 |---|---|---|
-| Set logged | The row flashes and "+1,747" rises straight up to the total above it on a small bronze plate (**Ollie**). The total waits for it, then counts up | About 1 s |
+| Set logged | The row flashes and "+1,747" rises straight up to the total above it on a small bronze plate (**Ollie**). The total waits for it, then counts up. The same on the iPad | About 1 s |
 | Record beaten | A rosette in the row and one line at the top | About 2.6 s |
-| Level reached | The marker on the road is ringed. Nothing else | Still |
+| Level reached | The marker on the road is ringed once the XP arrives, and stays ringed. Nothing else | Still |
 | Workout saved | XP pours out, bars fill, levels land one at a time | About 8 s |
 
 **Record pop-up.** One line, three things: a rosette, which record, the figure. "Best one-rep max,
