@@ -13083,6 +13083,21 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "pl-train-playable-releases",
+      "area": "platform",
+      "title": "Train arrives in playable parts",
+      "status": "active",
+      "size": "S",
+      "summary": "Each part of Train goes to TestFlight as soon as it can be used, is tried there, and what is found is mended while the next part is built.",
+      "session": "claude/unruffled-snyder-696a7e — The finished repairs go out, and the Train plan is cut into playable releases",
+      "depends": [
+        "qa-train-design-contract"
+      ],
+      "evidence": [],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-energy-card-narrow",
       "area": "shell",
       "title": "Figures and words that broke over two lines stay whole",
