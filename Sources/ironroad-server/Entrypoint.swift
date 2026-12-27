@@ -545,8 +545,10 @@ struct Entrypoint {
                     connection: XPForecastService.connectionTag(apiKey: configuration.hevyAPIKey),
                     configuredBodyMassKilograms: configuration.bodyMassKilograms,
                     scoringVersion: configuration.scoringVersion, outfits: configuration.outfits,
-                    bonusWeekends: storeSet.bonusWeekends),
+                    bonusWeekends: storeSet.bonusWeekends,
+                    playerTemplates: storeSet.stores.playerTemplates),
                 xpForecastEnabled: configuration.xpForecastEnabled,
+                trainParts: configuration.trainParts,
                 mixingEnabled: configuration.mixingEnabled,
                 outfits: configuration.outfits,
                 xpForecastNudges: configuration.xpForecastNudgesEnabled

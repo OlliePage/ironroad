@@ -101,6 +101,15 @@ public struct SQLiteReconciliationStore: ReconciliationStore {
                 }
             }
 
+            // Its row is completed with no award, because the award is under the
+            // ID of the lift logged here.
+            let repeats = try String.fetchAll(
+                db, sql: "SELECT workout_id FROM logged_workout_repeat WHERE user_id = ? AND workout_id IN (\(placeholders))",
+                arguments: StatementArguments([user.rawValue] + workoutIDs))
+            for workoutID in repeats where facts[workoutID] == nil {
+                facts[workoutID] = .repeatOfLogged
+            }
+
             for workoutID in workoutIDs where facts[workoutID] == nil {
                 facts[workoutID] = .unknown
             }

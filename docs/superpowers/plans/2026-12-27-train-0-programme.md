@@ -104,7 +104,7 @@ one cell left and two rows down; the canvas already reaches that far, and the sh
 | Version number | 0.2.0 in the release that shows TRAIN; 1.0 when slice 17 is done |
 | How a lift reaches scoring | Stored as an Ironroad workout and scored by the path Hevy lifts use. Never written to Hevy |
 | How a run reaches scoring | Saved to Apple Health, then sent through today's `POST /activities/health` with that workout's own ID, so the copy any device finds later answers `duplicate`. Never through the lifting path; no third source. If Health is refused it is sent under an ID the app makes |
-| The same lift in two places | Lifts that share half the shorter one's time are one workout, whichever app or device recorded them. The second Save is asked "KEEP ONE" or "Keep both". Hevy's later copy of a lift logged here is kept but not paid |
+| The same lift in two places | Lifts that share half the shorter one's time are one workout, whichever app or device recorded them. The second Save is asked "KEEP ONE" or "Keep both". Hevy's later copy of a lift logged here is kept but not paid. It is a copy only when what was logged here in that time holds at least half as many sets, so a set tried in Ironroad never costs a whole workout logged in Hevy (the lead's decision, 27 December 2026) |
 | The same run in two places | New server work in slice 6: two Apple Health runs that share 95 per cent of their time under different IDs ask today's "Same activity?" question before the second is paid. Today that question compares Hevy with Health only, so both would pay |
 | A lift deleted here that Hevy also has | Deleted means deleted |
 | Changing a workout after Save | Version 2 |
