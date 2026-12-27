@@ -6,7 +6,7 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 
 | Sheet | Shows | Verdict |
 |---|---|---|
-| `01-lifting` | Set table, rep ladder, record pop-up, rest, plate bar, rep counting (later) | Table: "a good base" (Ollie). Ladder and pop-up proposed |
+| `01-lifting` | Set table, rep ladder, record pop-up, rest, plate bar, set type, rep counting (later) | Table: "a good base" (Ollie). Set blocks and sheet follow Ollie's reference. Ladder and pop-up proposed |
 | `02-run-and-timed-hold` | Pacer, road, map, numbers, overtake, off screen, locked phone, stretch | Ghost runner liked (Ollie). Redesign proposed |
 | `03-before-and-after` | Where do you log, Home, Train tab, swap, Lock Screen | Proposed |
 | `03b-finish-and-level-up` | Save, XP pouring in, level landing, everything collected | Asked for by Ollie; look proposed |
@@ -18,7 +18,7 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 **Rejected by Ollie, 27 December 2026; do not bring back:** the forge scene and struck coin during
 a set, the red head splat, the full-screen medal, level-ups during a workout, "Bench taken?", a record
 pop-up that does not say which record, a record card crammed with five things, a bare XP number as
-the Watch's confirm button, and a blank parchment run map.
+the Watch's confirm button, a blank parchment run map, and a "2 warm-ups" summary row.
 
 These are not screenshots of a working app. They use the app's own font, icons, exercise pictures
 and painted scenes. No new painted art could be made in that session. The small pieces in `art/`

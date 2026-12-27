@@ -51,6 +51,12 @@ page. XP Forecast stays on Home, and finished workouts land in Log.
 
 - **Set table.** Finished rows are green with a tick. "Last" turns into "+1 rep" or "+2.5 kg" in
   green when beaten. The current set sits in its own framed panel.
+- **Set type (Ollie).** Every set has its own row, warm-ups included, and starts with a small block:
+  W warm-up, F failure, D drop set, or the set's number. Tapping the block opens a half-sheet with
+  the four types and Remove set. Never a "2 warm-ups" summary row. Warm-ups and drop sets take no
+  number, so the count reads as it does in Hevy. Changing the type re-scores the row at once by the
+  rules the server already has: a warm-up pays its flat rate and never holds a record, a failure set
+  pays 15% more, a drop set pays as a normal one.
 - **Rep ladder.** Six cells (eight on iPad), each a rep count with the XP it pays. Tapping the rep
   you stopped on logs the set. The first rep that would reach a level or a record carries that
   icon. Tapping the last finished row undoes it. A logged set never needs a second screen.
@@ -83,6 +89,9 @@ max is an estimate, belong in the lift's record. One pop-up per set: the most me
 wins, in the order estimated one-rep max, heaviest weight, most reps at a weight, set volume. The
 rest are listed at the finish. Easter eggs, such as a lift passing your body weight, use the same
 line and stay rare.
+
+The rosette takes the place of the set's number. On a failure or drop set the letter stays and the
+rosette takes the tick's place, so neither fact is lost.
 
 **Quiet rules.** One thing at a time. Nothing covers the current set. No response to a warm-up
 beyond its XP. After a set that falls short, only its XP. Never urge a heavy single. Sound follows
