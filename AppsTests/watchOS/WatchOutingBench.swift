@@ -59,6 +59,8 @@ final class StandInServer: WatchOutingSending {
     var duringSend: (() -> Void)?
     /// An outing that arrives gets no answer while this is true.
     var holdsAnswers = false
+    /// The question who is visiting gets no answer while this is true.
+    var holdsVisits = false
 
     func sendOuting(_ body: Data) async -> WatchOutingSendResult {
         bodies.append(body)
@@ -78,6 +80,7 @@ final class StandInServer: WatchOutingSending {
 
     func visits() async -> RandomEventsPayload? {
         timesAskedForVisits += 1
+        while holdsVisits, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(2)) }
         return visit
     }
 

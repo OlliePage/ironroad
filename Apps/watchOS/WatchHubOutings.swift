@@ -49,11 +49,12 @@ extension WatchWorkoutHub {
     private func outingsWereTaken(_ news: WatchOutingNews) async {
         // Not on screen: the app reads everything again when it next is.
         guard isActive else { return }
-        // A settled visitor leaves his reward in the bag.
-        await reread(news.settledVisitor ? [.history, .skills, .results, .bag] : [.history, .skills, .results])
+        // A settled visitor leaves his reward in the bag, and changes nothing else.
+        guard let newest = news.newest else { return await reread([.bag]) }
+        await reread([.history, .skills, .results])
         guard isActive else { return }
         outingsTaken += 1
-        if let newest = news.newest { outingResult = results.result(for: newest.activityID) }
+        outingResult = results.result(for: newest.activityID)
     }
 
     /// For the answer to "Same activity?" given on this Watch, once the server

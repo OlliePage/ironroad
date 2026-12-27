@@ -246,15 +246,25 @@ struct WatchHubOutingsTests {
         bench.hub.setActive(false)
     }
 
-    @Test("A visitor settled by an outing brings a reward, so the bag is read as well", .timeLimit(.minutes(1)))
+    @Test("A visitor settled by an outing brings a reward, so the bag is read as well. The result opens before that",
+          .timeLimit(.minutes(1)))
     func visitorSettled() async throws {
         let bench = HubBench()
         bench.server.visit = .init(enabled: true, active: OutingBench.roadwarden(), completed: [])
         try await bench.startLooking()
+        let outing = OutingBench.outing()
+        bench.reads.results = [try HubBench.result(of: outing)]
         bench.reads.forget()
-        bench.health.hand([OutingBench.outing()], anchor: "one")
+        bench.server.holdsVisits = true
+        bench.health.hand([outing], anchor: "one")
+        try await bench.until { bench.hub.outingResult != nil }
+        #expect(bench.reads.counts == ["history": 1, "skills": 1, "results": 1])
+        #expect(bench.server.timesAskedForVisits == 1 && bench.server.proofs.isEmpty)
+        bench.server.holdsVisits = false
         try await bench.until { bench.reads.counts["bag"] == 1 }
+        await bench.quiet()
         #expect(bench.reads.counts == ["history": 1, "skills": 1, "results": 1, "bag": 1])
+        #expect(bench.hub.outingsTaken == 1)
         #expect(bench.server.proofs.count == 1)
         bench.hub.setActive(false)
     }

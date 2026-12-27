@@ -46,7 +46,7 @@ protocol WatchOutingSending: AnyObject {
     func completeVisit(_ eventID: Int64, body: Data) async -> WatchVisitResult
 }
 
-/// What one round of sending changed on the server.
+/// Something that a round of sending changed on the server: an outing, or the visitor.
 struct WatchOutingNews: Equatable, Sendable {
     /// The newest outing taken for the first time and already paid. Its result
     /// is the one filed under `activityID`.

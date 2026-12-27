@@ -277,8 +277,40 @@ struct WatchOutingSendingTests {
         let request = try APIJSONCoding.decode(RandomEventCompletionRequest.self, from: proof.body)
         #expect(request.awardID == "derived-" + run.id && request.satisfied)
         #expect(request.startedAt == run.start && request.endedAt == run.end)
-        #expect(bench.news.map(\.settledVisitor) == [true])
+        #expect(bench.news.map(\.settledVisitor) == [false, true])
         #expect(try bench.saved().visitor == .init())
+    }
+
+    @Test("An outing's result does not wait for the visitor, who may take a minute to answer")
+    func resultBeforeTheVisitor() async throws {
+        await bench.startLooking()
+        bench.server.visit = .init(enabled: true, active: OutingBench.roadwarden(), completed: [])
+        bench.server.holdsVisits = true
+        let run = OutingBench.outing()
+        try await bench.hand(run)
+        try await bench.until { bench.server.timesAskedForVisits == 1 }
+        #expect(bench.news.map(\.newest?.activityID) == ["activity-" + run.id])
+        #expect(bench.server.proofs.isEmpty)
+        bench.server.holdsVisits = false
+        try await bench.until { bench.server.proofs.count == 1 && store.rows.isEmpty }
+        await bench.quiet()
+        #expect(bench.news.last == .init(newest: nil, settledVisitor: true) && bench.news.count == 2)
+    }
+
+    @Test("Another account while the visitor answers: only the outing's own result was told of")
+    func anotherAccountDuringTheVisit() async throws {
+        await bench.startLooking()
+        bench.server.visit = .init(enabled: true, active: OutingBench.roadwarden(), completed: [])
+        bench.server.holdsVisits = true
+        try await bench.hand(OutingBench.outing())
+        try await bench.until { bench.server.timesAskedForVisits == 1 }
+        bench.permission = .init(scope: "second", readsOutings: true, changesOff: false)
+        bench.server.holdsVisits = false
+        await store.refresh()
+        // The round that follows is the other account's, which has not asked for Health.
+        try await bench.until { !bench.health.isListening }
+        await bench.quiet()
+        #expect(bench.server.proofs.isEmpty && bench.news.map(\.settledVisitor) == [false])
     }
 
     @Test("An outing the server had already taken still settles the visitor when it is sent again")
@@ -436,8 +468,8 @@ struct WatchOutingSendingTests {
         #expect(bench.server.bodies.count == 2 && Set(bench.server.bodies).count == 1)
         #expect(bench.server.proofs.map(\.eventID) == [7])
         // Only an outing paid for the first time opens its result.
-        #expect(bench.news.map(\.newest?.activityID) == [isRepeat ? nil : "activity-" + run.id])
-        #expect(bench.news.map(\.settledVisitor) == [true])
+        #expect(bench.news.compactMap(\.newest?.activityID) == (isRepeat ? [] : ["activity-" + run.id]))
+        #expect(bench.news.map(\.settledVisitor) == (isRepeat ? [true] : [false, true]))
         #expect(try store.rows.isEmpty && bench.saved().visitor == .init())
     }
 
