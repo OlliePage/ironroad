@@ -12864,7 +12864,7 @@
       "id": "nt-fading-notices",
       "area": "outcomes",
       "title": "Notices that say what to do",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The weekly warning names a workout, and a workout says what it saved.",
       "depends": [
@@ -12874,7 +12874,8 @@
         "docs/superpowers/specs/2026-12-27-fading-redesign-design.md"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/fading-notices — Notices, widgets and the end of a workout say what was saved and what is still fading"
     },
     {
       "id": "sh-body-weight-retry",
