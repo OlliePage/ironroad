@@ -96,13 +96,10 @@ public struct TrainService: Sendable {
             templateIDs: Self.unique(exercises.compactMap(\.exerciseTemplateID)), inReach: [])
     }
 
-    /// What the Log says the workout brought: its lifting, the muscle memory on
-    /// its tiles, and the runs, rows and rides in it, which are awards of their own.
+    /// What the Log says the workout brought.
     private func xp(of run: RoutineRun?, for user: UserID) async throws -> Double? {
-        guard let run, let detail = try await history.workout(id: run.workoutID, for: user) else { return nil }
-        return detail.totalXP
-            + WorkoutSkillTileFigure.bonusXP(attributions: detail.attributions, bonus: detail.bonusAttributions)
-            + (detail.activities ?? []).flatMap(\.credited).reduce(0) { $0 + $1.xp }
+        guard let run else { return nil }
+        return try await history.workout(id: run.workoutID, for: user)?.totalXPIncludingMuscleMemory
     }
 
     private func skillShares(of template: HevyExerciseTemplate) -> [Skill: Double] {

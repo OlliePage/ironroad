@@ -2664,13 +2664,7 @@ extension WorkoutDetailPayload {
 /// figure does not jump when the detail arrives.
 enum PhoneWorkoutHeroTotal {
     static func xp(summary: WorkoutSummaryPayload, detail: WorkoutDetailPayload?) -> Double {
-        guard let detail else { return summary.totalXPIncludingMuscleMemory }
-        let earned = detail.totalXP + (detail.activities ?? []).reduce(0) {
-            $0 + ActivityReceiptLookup.creditedTotalXP($1)
-        }
         // Muscle memory is in the tiles, so it is in the total too (Ollie, 10 Oct).
-        return earned + WorkoutSkillTileFigure.bonusXP(
-            attributions: ActivityReceiptLookup.mergedAttributions(detail.attributions, activities: detail.activities),
-            bonus: detail.bonusAttributions)
+        detail?.totalXPIncludingMuscleMemory ?? summary.totalXPIncludingMuscleMemory
     }
 }

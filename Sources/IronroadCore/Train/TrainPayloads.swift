@@ -43,11 +43,15 @@ public struct TrainPlayerFigures: Codable, Sendable, Equatable {
     public let trainingMultiplier: Double?
     public let comebackMultiplier: Double?
     public let drinkMultiplier: Double?
+    /// Minutes of yoga and Pilates already paid on `instant`'s London day, by
+    /// workouts that ended before it. A day pays for ninety, so a workout that
+    /// ends at `instant` is scored with these as `ActivityEvidence`'s.
+    public let flexibilityMinutesEarlierToday: Double
     public let totalsBefore: [XPForecastScoringContextPayload.Totals]
 
     public init(schemaVersion: Int, scoringVersion: Int, instant: Date, bodyMassKilograms: Double?, energyMultiplier: Double,
                 trainingMultiplier: Double?, comebackMultiplier: Double?, drinkMultiplier: Double?,
-                totalsBefore: [XPForecastScoringContextPayload.Totals]) {
+                flexibilityMinutesEarlierToday: Double = 0, totalsBefore: [XPForecastScoringContextPayload.Totals]) {
         self.schemaVersion = schemaVersion
         self.scoringVersion = scoringVersion
         self.instant = instant
@@ -56,6 +60,7 @@ public struct TrainPlayerFigures: Codable, Sendable, Equatable {
         self.trainingMultiplier = trainingMultiplier
         self.comebackMultiplier = comebackMultiplier
         self.drinkMultiplier = drinkMultiplier
+        self.flexibilityMinutesEarlierToday = flexibilityMinutesEarlierToday
         self.totalsBefore = totalsBefore
     }
 }

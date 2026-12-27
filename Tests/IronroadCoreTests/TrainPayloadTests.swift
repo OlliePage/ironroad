@@ -14,6 +14,44 @@ struct TrainPayloadTests {
         #expect(sent == ["lift": false, "run": true, "watch": false, "lockScreen": true, "watchRun": false, "machines": false])
     }
 
+    @Test("A field a later server adds, at any depth, leaves this app reading all that it knows")
+    func newerServer() throws {
+        let instant = Date(timeIntervalSince1970: 1_798_000_000)
+        let card = TrainRoutineCard(
+            routineID: "push", title: "Push", folderTitle: "Split", source: "hevy", exerciseCount: 1, setCount: 4, minutes: 50, lastXP: 900,
+            lastDoneAt: instant, skills: ["chest"], templateIDs: ["press"],
+            inReach: XPForecastLevelUpPayload.rows(before: [.chest: 4], after: [.chest: 5]))
+        #expect(!card.inReach.isEmpty)
+        let home = TrainHomePayload(schemaVersion: 1, parts: TrainParts([.lift]), suggested: card, routines: [card], fetchedAt: instant)
+        let set = LoggedSet(kind: "normal", weightKilograms: 80, repetitions: 8)
+        let start = TrainStartPayload(
+            schemaVersion: 1, routineID: "push", title: "Push",
+            exercises: [.init(templateID: "press", title: "Press", notes: nil, supersetID: 0, restSeconds: 90, targets: [set])],
+            figures: .init(
+                player: .init(schemaVersion: 1, scoringVersion: 9, instant: instant, bodyMassKilograms: 80, energyMultiplier: 1,
+                              trainingMultiplier: nil, comebackMultiplier: 2, drinkMultiplier: nil, flexibilityMinutesEarlierToday: 40,
+                              totalsBefore: [.init(skill: "chest", earned: 1, granted: 0, decayed: 0, muscleMemory: 0)]),
+                exercises: [.init(
+                    templateID: "press", title: "Press", entryKind: .weighted, activity: .init(type: .running, countsDistance: true),
+                    shares: [.init(skill: "chest", share: 1)],
+                    rollingBest: .init(exerciseID: "press", peak: 100, referenceValue: 100, lastObservation: instant),
+                    modifiers: [.init(exerciseID: "press", skill: "chest", multiplier: 1.05)], lastSets: [set], lastDoneAt: instant, marks: .init())]),
+            lastXP: 900)
+        #expect(try APIJSONCoding.decode(TrainHomePayload.self, from: Self.withMore(home)) == home)
+        #expect(try APIJSONCoding.decode(TrainStartPayload.self, from: Self.withMore(start)) == start)
+        #expect(try APIJSONCoding.decode(TrainFiguresPayload.self, from: Self.withMore(start.figures)) == start.figures)
+    }
+
+    /// `value`'s JSON with a key nobody knows in every object of it.
+    private static func withMore(_ value: some Encodable) throws -> Data {
+        func more(_ json: Any) -> Any {
+            if let list = json as? [Any] { return list.map(more) }
+            guard let object = json as? [String: Any] else { return json }
+            return object.mapValues(more).merging(["addedLater": ["value": 1]]) { known, _ in known }
+        }
+        return try JSONSerialization.data(withJSONObject: more(JSONSerialization.jsonObject(with: APIJSONCoding.encode(value))))
+    }
+
     @Test("The credited XP splits by skill and adds up to the one total")
     func credited() throws {
         typealias Context = XPForecastScoringContextPayload
