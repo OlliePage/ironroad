@@ -121,6 +121,8 @@ final class WatchGearStore: ObservableObject {
             return false
         case .notSent(let reason):
             notes[piece] = WatchActionCopy.message(for: reason, isRetry: isRetry)
+            // An earlier try may have landed. The player need not wait to hear that this one did not.
+            Task { await reread(after: offer) }
             return false
         case .unanswered:
             unanswered[piece] = (offer, sentAt)

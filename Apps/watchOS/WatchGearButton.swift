@@ -5,6 +5,7 @@ import WatchKit
 struct WatchGearButton: View {
     @ObservedObject var gear: WatchGearStore
     let piece: WatchGearStore.Piece
+    @Environment(\.watchPage) private var page
 
     var body: some View {
         let offer = gear.offer(for: piece)
@@ -13,19 +14,23 @@ struct WatchGearButton: View {
                 Task {
                     guard let isDone = await gear.act(on: piece) else { return }
                     WKInterfaceDevice.current().play(isDone ? .success : .failure)
+                    // The button may be at the very bottom of the screen, with what came of it below.
+                    if gear.note(for: piece) != nil { withAnimation { page?.scrollTo(Self.noteID, anchor: .center) } }
                 }
             }
             .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
             .disabled(gear.sending != nil)
             .accessibilityIdentifier("watch.gear.button")
         }
-        if let note = gear.note(for: piece) { WatchGearNote(text: note) }
+        if let note = gear.note(for: piece) { WatchGearNote(text: note).id(Self.noteID) }
         if offer?.changesKit == true {
             Text(WatchGearCopy.whatCounts).ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+
+    private static let noteID = "watch.gear.note"
 }
 
 struct WatchGearNote: View {

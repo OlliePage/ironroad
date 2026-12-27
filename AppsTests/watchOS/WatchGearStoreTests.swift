@@ -158,6 +158,22 @@ struct WatchGearStoreTests {
         #expect(bench.gear.offer(for: Self.hood)?.title == "Take off")
     }
 
+    @Test("After a try that never went out the reads are asked again too, which shows that an earlier one landed")
+    func readAgainAfterNotSent() async {
+        let bench = WatchGearBench()
+        defer { bench.clean() }
+        await bench.readAll()
+        bench.answers = [.doneButLost, .fails(.notConnectedToInternet)]
+        bench.readsFail = true
+        #expect(await bench.gear.act(on: Self.hood) == false)
+        bench.readsFail = false
+        #expect(await bench.gear.act(on: Self.hood) == false)
+        #expect(bench.gear.sending == nil, "The player does not wait for the reads.")
+        for _ in 0..<100 where bench.gear.note(for: Self.hood) != nil { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(bench.gear.note(for: Self.hood) == nil)
+        #expect(bench.gear.offer(for: Self.hood)?.title == "Take off")
+    }
+
     @Test("One at a time: until what is worn has been read again, no second tap goes out")
     func oneAtATime() async {
         let bench = WatchGearBench()

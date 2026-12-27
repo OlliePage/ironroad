@@ -5,24 +5,18 @@ import SwiftUI
 
 /// `--watch-master-proof gear-<state>`: the shipping pages with a server of
 /// their own behind them, which keeps what is held and worn and answers as the
-/// real one does. A state whose name is an outcome taps the button itself.
+/// real one does. The states after `drink` say what comes of a tap.
 @MainActor
 final class WatchGearProof {
     enum State: String {
         case wear, worn, equipment, drink
-        case refused, sending, offline, unanswered, drunk
+        case refused, sending, offline, unanswered
 
         var itemID: ItemID {
             switch self {
-            case .drink, .drunk: "creatine_shake"
+            case .drink: "creatine_shake"
             case .refused: "plate_helm"
             default: "leather_hood"
-            }
-        }
-        var tapsItself: Bool {
-            switch self {
-            case .wear, .worn, .equipment, .drink: false
-            case .refused, .sending, .offline, .unanswered, .drunk: true
             }
         }
     }
@@ -83,13 +77,6 @@ final class WatchGearProof {
 
     func page(_ hub: WatchWorkoutHub) -> some View {
         WatchBagItemScreen(bag: hub.bag, itemID: state.itemID, gear: hub.gear, refresh: { await hub.refreshEquipment() })
-            .task {
-                guard self.state.tapsItself else { return }
-                while hub.gear.offer(for: .bag(self.state.itemID)) == nil, !Task.isCancelled {
-                    try? await Task.sleep(for: .milliseconds(100))
-                }
-                await hub.gear.act(on: .bag(self.state.itemID))
-            }
     }
 }
 #endif
