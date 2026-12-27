@@ -1444,15 +1444,15 @@ its default, and nothing hands one out yet. Every other key is a shared one
 (`SharedKeyCallers`), which belongs to the deployment rather than a person, so it
 always says `owner`. A route that replays a player's whole history passes
 `cost: .replay`, which has a lower limit.
-`SingleOwnerUserResolver` now speaks only for Hevy deliveries and background
-work. Section 6 of `docs/superpowers/specs/2026-12-22-sign-in-design.md` lists
+`SingleOwnerUserResolver` now speaks only for Hevy deliveries, the health
+heartbeat, and who comes first in background work (`EveryPlayer`). Section 6 of `docs/superpowers/specs/2026-12-22-sign-in-design.md` lists
 everything else that still assumes one player. Migration `v9-user-scoping`
 added `user_id` to every user-owned table.
 
 Two mechanical checks keep the seam honest, and both now pass:
 
 ```sh
-# Sixteen hits: the v9 backfill (Database.swift), a doc comment naming
+# Twenty-eight hits: the v9 backfill (Database.swift), a doc comment naming
 # SingleOwnerUserResolver's body (ironroad-qa-server/Entrypoint.swift), the
 # two in-memory fakes' default seed key (InMemoryWorkoutOutcomeStore,
 # InMemoryNotificationPreferenceStore in WorkoutOutcomes.swift) - test
@@ -1461,11 +1461,17 @@ Two mechanical checks keep the seam honest, and both now pass:
 # (ServerCommandLine.swift once, SQLiteAccountErasure.swift twice), which
 # refuse to erase the server's own account without its flag, two where the
 # server makes the owner's account as it starts (SQLiteAccountStore.swift), two
-# in account-list (AccountList.swift), one for IRONROAD_SIGN_IN=owner
-# (ServerCallers.swift), and four routes
+# in account-list (AccountList.swift), five for IRONROAD_SIGN_IN=owner
+# (ServerCallers.swift, SignInRoutes.swift three times, SQLiteSignInStore.swift),
+# two where the owner's account cannot be closed or is named
+# (SQLiteAccountCommands.swift), a test default (SkillDecayService.swift), and
+# four routes
 # that are nobody's as a player and act on the owner by design: the health
 # report, reconciliation and the operator's summary (WebhookRouter.swift), and
-# the test server's replay (QAProjectionRoutes.swift).
+# the test server's replay (QAProjectionRoutes.swift). Five more keep what is the
+# owner's from everyone else: BODY_MASS_KG (ServerConfiguration.swift,
+# QAServerConfiguration.swift and XPForecastService.swift), the Hevy routines
+# (XPForecastService.swift) and made-up exercises (SQLiteLiftRecordsStore.swift).
 grep -rn "\.owner\b" Sources/ --include="*.swift" \
     | grep -v CurrentUser.swift | grep -v UserID.swift
 
@@ -1556,12 +1562,16 @@ commands that let people in (`SQLiteAccountCommands`), Ollie's script for them,
 it](docs/operations/player-accounts.md). Step 8 is the test server:
 a stand-in for Apple (`StandInApple`) signs in made-up people there and nowhere
 else, both programs offer the account commands (`AccountCommandRunner`), and
-`TwoPlayersTests` plays two people through the whole server. It is not deployed
-yet; [how to use it](docs/operations/dev-server.md#playing-as-somebody-made-up).
+`TwoPlayersTests` plays two people through the whole server. It has been live
+there since 27 December 2026; [how to use it](docs/operations/dev-server.md#playing-as-somebody-made-up).
 Step 9 names each player's files on the phone by a tag that survives a change of
-keys (`AccountTag`). Step 10, Apple's set-up, is next. Step 12 is built too: every sign-in, and every
-end of one, switches off all of that player's devices (`SQLiteSignInStore.end`),
-and a token or a phone that changes hands stops getting the last player's notices.
+keys (`AccountTag`). Step 12 switches off all of a player's devices at every
+sign-in and at every end of one (`SQLiteSignInStore.end`), and a token or a phone
+that changes hands stops getting the last player's notices. Step 18 keeps the
+owner's weight, made-up exercises and Hevy routines from other players, and
+refuses a Health sample that another player has sent (`anotherPlayerSent`).
+Step 19 does the timed work for every open account (`EveryPlayer`). Step 10,
+Apple's set-up, is next.
 
 Friends see the grid and are ranked on total level. Authentication, per-user
 Hevy keys, webhook routing by secret, push tokens per user, deletion and a

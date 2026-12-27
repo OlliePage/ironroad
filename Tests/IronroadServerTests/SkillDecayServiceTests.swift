@@ -1,5 +1,6 @@
 import Foundation
 import IronroadCore
+import Logging
 import Testing
 
 @testable import IronroadServer
@@ -18,8 +19,8 @@ struct SkillDecayServiceTests {
         // it either way.
         let probe = DigestOrderProbe(failDigest: true, sleepsBeforeFinishing: 3)
         let service = SkillDecayService(interval: .seconds(1), evaluationHourUTC: 0,
-            evaluate: { _ in await probe.decay() },
-            evaluateDigest: { _ in try await probe.digest() },
+            evaluate: { _, _ in await probe.decay() },
+            evaluateDigest: { _, _ in try await probe.digest() },
             now: { Date(timeIntervalSince1970: 100_000) },
             sleep: { _ in try await probe.sleep() })
         await #expect(throws: DigestOrderProbe.Finished.self) { try await service.run() }
@@ -31,12 +32,12 @@ struct SkillDecayServiceTests {
         let probe = DigestOrderProbe(failDigest: false)
         let decayProbe = SkillDecayServiceProbe(mode: .failOnce)
         let service = SkillDecayService(interval: .seconds(1), evaluationHourUTC: 0,
-            evaluate: { date in
+            evaluate: { date, _ in
                 let result = try await decayProbe.evaluate(at: date)
                 _ = await probe.decay()
                 return result
             },
-            evaluateDigest: { _ in try await probe.digest() },
+            evaluateDigest: { _, _ in try await probe.digest() },
             now: { Date(timeIntervalSince1970: 100_000) },
             sleep: { _ in try await probe.sleep() })
         await #expect(throws: DigestOrderProbe.Finished.self) { try await service.run() }
@@ -60,7 +61,7 @@ struct SkillDecayServiceTests {
         let service = SkillDecayService(
             interval: .seconds(3_600),
             evaluationHourUTC: 3,
-            evaluate: { now in try await probe.evaluate(at: now) },
+            evaluate: { now, _ in try await probe.evaluate(at: now) },
             now: { instant },
             sleep: { duration in try await probe.sleep(for: duration) }
         )
@@ -78,7 +79,7 @@ struct SkillDecayServiceTests {
         let service = SkillDecayService(
             interval: .seconds(3_600),
             evaluationHourUTC: 3,
-            evaluate: { now in try await probe.evaluate(at: now) },
+            evaluate: { now, _ in try await probe.evaluate(at: now) },
             now: { instant },
             sleep: { duration in try await probe.sleep(for: duration) }
         )
@@ -104,7 +105,7 @@ struct SkillDecayServiceTests {
         let service = SkillDecayService(
             interval: .seconds(3_600),
             evaluationHourUTC: 3,
-            evaluate: { now in try await probe.evaluate(at: now) },
+            evaluate: { now, _ in try await probe.evaluate(at: now) },
             now: { clock.next() },
             sleep: { duration in try await probe.sleep(for: duration) }
         )
@@ -122,7 +123,7 @@ struct SkillDecayServiceTests {
         let service = SkillDecayService(
             interval: .seconds(3_600),
             evaluationHourUTC: 3,
-            evaluate: { now in try await probe.evaluate(at: now) },
+            evaluate: { now, _ in try await probe.evaluate(at: now) },
             now: { instant },
             sleep: { duration in try await probe.sleep(for: duration) }
         )
@@ -136,13 +137,44 @@ struct SkillDecayServiceTests {
         #expect(await probe.evaluatedInstants == [instant, instant])
     }
 
+    @Test("Every player is worked out in turn, and one who fails is tried again alone")
+    func everyPlayer() async throws {
+        let friend = try UserID("friend"), other = try UserID("other")
+        let log = PlayerLog()
+        let service = SkillDecayService(
+            interval: .seconds(3_600), evaluationHourUTC: 3, players: EveryPlayer(.owner, open: { [friend, .owner, other] }),
+            evaluate: { _, player in
+                try await log.note("decay", player, failingOnce: player == friend)
+                return SkillDecayBatch(appendedRowCount: 0, totalXPRemoved: 0)
+            },
+            evaluateDigest: { _, player in try await log.note("digest", player, failingOnce: player == .owner) },
+            now: { Date(timeIntervalSince1970: 100_000) }, sleep: { _ in try await log.sleep(twice: true) })
+        await #expect(throws: PlayerLog.Finished.self) { try await service.run() }
+        #expect(await log.calls == ["decay owner", "digest owner", "decay friend", "decay other", "digest other",
+                                    "digest owner", "decay friend", "digest friend", "digest other"])
+    }
+
+    @Test("The server's own player is served even when the accounts cannot be read, and shutting down stops the round")
+    func accountsUnreadable() async throws {
+        let log = PlayerLog(), quiet = Logger(label: "test") { _ in SwiftLogNoOpLogHandler() }
+        try await EveryPlayer(.owner, open: { throw PlayerLog.Finished() }).each("failed", quiet) { try await log.note("work", $0) }
+        #expect(await log.calls == ["work owner"])
+        await #expect(throws: CancellationError.self) {
+            try await EveryPlayer(.owner, open: { [try UserID("friend")] }).each("failed", quiet) {
+                try await log.note("last", $0)
+                throw CancellationError()
+            }
+        }
+        #expect(await log.calls == ["work owner", "last owner"])
+    }
+
     @Test("The public initialiser evaluates at the injected clock's instant")
     func publicInitialiserUsesInjectedClock() async throws {
         let instant = Date(timeIntervalSince1970: 50_000)
         let store = RecordingSkillDecayStore()
         let service = SkillDecayService(
             store: store,
-            user: .owner,
+            players: EveryPlayer(.owner),
             policy: SkillDecayPolicy(scanInterval: .seconds(3_600), evaluationHourUTC: 0),
             now: { instant }
         )
@@ -153,6 +185,23 @@ struct SkillDecayServiceTests {
         try await task.value
 
         #expect(await store.instants == [instant])
+    }
+}
+
+private actor PlayerLog {
+    struct Finished: Error {}
+    private(set) var calls: [String] = []
+    private var failed: Set<String> = []
+    private var sleeps = 0
+
+    func note(_ what: String, _ player: UserID, failingOnce: Bool = false) throws {
+        calls.append("\(what) \(player.rawValue)")
+        if failingOnce, failed.insert(calls.last!).inserted { throw Finished() }
+    }
+
+    func sleep(twice: Bool) throws {
+        sleeps += 1
+        if sleeps == 2 { throw Finished() }
     }
 }
 

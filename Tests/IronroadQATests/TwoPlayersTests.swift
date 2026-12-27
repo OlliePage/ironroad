@@ -5,6 +5,7 @@ import HummingbirdTesting
 import IronroadCore
 import IronroadServer
 import Logging
+import ServiceLifecycle
 import Testing
 
 @testable import IronroadPersistence
@@ -37,6 +38,7 @@ struct TwoPlayersTests {
         let database: IronroadDatabase
         let path: String
         let client: any TestClientProtocol
+        let services: [any Service]
 
         func ask(
             _ method: HTTPRequest.Method, _ uri: String, key: String?, body: Data? = nil
@@ -108,7 +110,7 @@ struct TwoPlayersTests {
         let stash = FixtureStash(directory: configuration.stashDirectory)
         let logger = Logger(label: "test.two-players") { _ in SwiftLogNoOpLogHandler() }
         let set = SQLiteStoreSet(database: database, user: .owner, energyXPDeadlinePolicy: .default, now: clock.now,
-            deliveryCreationEnabled: true, projectionBodyMassResolver: { _, _, _ in 80 },
+            deliveryCreationEnabled: true, projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             diariesEnabled: configuration.diariesEnabled, refreshExerciseTemplates: stash.refreshExerciseTemplates)
         let standIn = try StandInApple()
         let composition = try await ServerComposition.build(stores: set.stores,
@@ -118,9 +120,10 @@ struct TwoPlayersTests {
         QADevRoutes.mount(on: composition.router, clock: clock, stash: stash, ingestLedger: set.ingestLedger,
             energyXPTimeouts: set.workoutEnergyXP, sweepBatchLimit: 1,
             authenticator: WebhookAuthenticator(expectedHeader: Self.secret), standInApple: standIn, logger: logger)
-        let runner = composition.runner
+        let runner = composition.runner, services = composition.services
         try await Application(router: composition.router).test(.router) { client in
-            try await body(Server(clock: clock, database: database, path: configuration.databasePath, client: client))
+            try await body(Server(clock: clock, database: database, path: configuration.databasePath, client: client,
+                                  services: services))
             await runner.drain()
         }
     }
@@ -196,6 +199,94 @@ struct TwoPlayersTests {
             }
             try await readBack(players, on: server)
             try await notifications(players, on: server)
+            try await sameRun(players, on: server)
+            try await weights(players, on: server)
+        }
+    }
+
+    /// The owner's run, from the friend, as happens when one phone signs in as
+    /// both. The phone sends again after a 503, and never after a 409.
+    private func sameRun(_ players: [Player], on server: Server) async throws {
+        let (start, end) = try await server.database.writer.read { db -> (Double, Double) in
+            let row = try #require(try Row.fetchOne(db, sql: "SELECT window_start, window_end FROM activity_record WHERE user_id = 'owner'"))
+            return (row["window_start"], row["window_end"])
+        }
+        let run = HealthActivitySubmission(submissionID: "health-\(players[0].run)", workoutUUID: players[0].run, sourceRevision: 1,
+            activity: .running, startedAt: Date(timeIntervalSince1970: start),
+            endedAt: Date(timeIntervalSince1970: end), activeSeconds: 1_800, distanceMetres: players[0].metres,
+            averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+        let before = try players.map { try server.rows(of: $0.id) }
+        let answer = try await server.ask(.post, "/activities/health", key: players[1].keys.appWriteKey, body: APIJSONCoding.encode(run))
+        #expect(answer.status == .conflict, "\(String(decoding: answer.body, as: UTF8.self))")
+        #expect(try players.map { try server.rows(of: $0.id) } == before)
+    }
+
+    /// `BODY_MASS_KG` is the owner's own weight.
+    private func weights(_ players: [Player], on server: Server) async throws {
+        func weight(of player: Player) async throws -> (HTTPResponse.Status, Double?) {
+            let answer = try await server.ask(.get, "/body-mass", key: player.keys.readKey)
+            return (answer.status, try? APIJSONCoding.decode(BodyMassStatePayload.self, from: answer.body).averageKilograms)
+        }
+        #expect(try await weight(of: players[0]) == (.ok, 80))
+        #expect(try await weight(of: players[1]) == (.notFound, nil))
+        let reading = BodyMassReadingRequest(readingID: "mass-\(players[1].run)", kilograms: 64,
+            measuredAt: Date(timeIntervalSince1970: server.clock.now().timeIntervalSince1970.rounded(.down) - 60), source: .manual)
+        let answer = try await server.ask(.post, "/body-mass", key: players[1].keys.appWriteKey, body: APIJSONCoding.encode(reading))
+        #expect(answer.status == .ok, "\(String(decoding: answer.body, as: UTF8.self))")
+        #expect(try await weight(of: players[1]) == (.ok, 64))
+        #expect(try await weight(of: players[0]) == (.ok, 80))
+    }
+
+    /// Somebody let in while the server is running is on its rounds at once.
+    @Test("What the server does by the clock, it does for everyone")
+    func timedWork() async throws {
+        try await withServer { server in
+            let now = server.clock.now()
+            let weekends = SQLiteBonusWeekendStore(database: server.database)
+            try await weekends.configure(enabled: true, at: now, seed: 42)
+            _ = try await weekends.live(at: now.addingTimeInterval(366 * Self.day)) // so that next year's are settled too
+            let weekend = try #require(try await server.database.writer.read {
+                try Double.fetchOne($0, sql: "SELECT MIN(starts_at) FROM bonus_weekend_schedule WHERE starts_at > ?",
+                                    arguments: [now.timeIntervalSince1970])
+            })
+            _ = try server.clock.advance(by: weekend + 600 - now.timeIntervalSince1970)
+            _ = try await server.join(as: "test.sam") { ["account-admit", "--words", $0, "--label", "Sam"] }
+            let service = try #require(server.services.first { $0 is BonusWeekendService })
+            let running = Task { try await service.run() }
+            defer { running.cancel() }
+            var told = 0
+            for _ in 0..<100 where told < 2 {
+                try await Task.sleep(for: .milliseconds(50))
+                told = try await server.database.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM bonus_weekend_notice") } ?? 0
+            }
+            #expect(told == 2)
+        }
+    }
+
+    @Test("A phone that passes to another player takes none of the first one's notices with it")
+    func phoneChangesHands() async throws {
+        try await withServer { server in
+            let owner = try await server.join(as: "test.ollie") { ["account-link", "--words", $0, "--user", "owner"] }
+            let phone = "33333333-0000-4000-8000-000000000001"
+            func register(_ key: String) async throws -> HTTPResponse.Status {
+                try await server.ask(.put, "/devices/\(phone)/push", key: key, body: JSONSerialization.data(withJSONObject: [
+                    "schemaVersion": 1, "platform": "ios", "environment": "sandbox", "token": String(repeating: "3c", count: 32),
+                    "expectedRevision": NSNull(), "appVersion": "0.1.0"] as [String: Any])).status
+            }
+            #expect(try await register(owner.notificationWriteKey) == .ok)
+            #expect(try await server.ask(.post, "/auth/sign-out", key: owner.appWriteKey,
+                                         body: Data(#"{"schemaVersion":1,"reason":"player"}"#.utf8)).status == .noContent)
+            func registrations() throws -> [String] {
+                try server.database.writer.read { db in
+                    try Row.fetchAll(db, sql: """
+                        SELECT account.label, enabled, disabled_reason FROM device_push_registration JOIN account USING (user_id)
+                        """).map { "\($0["label"] as String? ?? "owner") \($0["enabled"] as Bool) \($0["disabled_reason"] as String? ?? "-")" }
+                }
+            }
+            #expect(try registrations() == ["owner false signed_out"])
+            let friend = try await server.join(as: "test.sam") { ["account-admit", "--words", $0, "--label", "Sam"] }
+            #expect(try await register(friend.notificationWriteKey) == .ok)
+            #expect(try registrations() == ["Sam true -"])
         }
     }
 

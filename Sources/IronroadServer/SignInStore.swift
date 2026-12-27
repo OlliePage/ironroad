@@ -72,6 +72,8 @@ public protocol SignInStore: Sendable {
     func noteUse(of signIn: OpenSignIn, at date: Date) async throws
     /// Notes on `user`'s account that a shared key worked, at most once a day.
     func noteSharedKeyUse(for user: UserID, at date: Date) async throws
+    /// Everyone whose account is open, the longest here first.
+    func players() async throws -> [UserID]
     /// Ends every sign-in that has run out, and forgets old requests to join.
     func upkeep(at date: Date) async throws -> AccountUpkeep
 }

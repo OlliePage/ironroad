@@ -201,6 +201,14 @@ struct SQLiteSignInStoreTests {
         #expect(try await server.count("SELECT COUNT(*) FROM sign_in") == 0)
     }
 
+    @Test("The players are those whose accounts are open, and joining needs no sign-in")
+    func players() async throws {
+        let server = try server()
+        #expect(try await server.store.players() == [Self.friend, .owner])
+        try await server.run("UPDATE account SET closed_at = 2 WHERE user_id = '\(Self.friend.rawValue)'")
+        #expect(try await server.store.players() == [.owner])
+    }
+
     // MARK: Ending
 
     @Test("Ending a sign-in stops its keys at once and keeps the dates and the reason", arguments: SignInEnd.allCases)

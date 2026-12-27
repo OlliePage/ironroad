@@ -90,6 +90,12 @@ public struct SQLiteSignInStore: SignInStore {
 
     // MARK: SignInStore
 
+    public func players() async throws -> [UserID] {
+        try await database.writer.read { db in
+            try String.fetchAll(db, sql: "SELECT user_id FROM account WHERE closed_at IS NULL ORDER BY joined_at, user_id").map { try UserID($0) }
+        }
+    }
+
     public func signIn(with subject: AppleSubject, onlyOwner: Bool, at date: Date) async throws -> SignInOutcome {
         try await database.writer.write { db in
             if let account = try Row.fetchOne(db, sql: """
