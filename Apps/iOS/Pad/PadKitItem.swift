@@ -13,6 +13,8 @@ struct PadKitItem: View {
     private var isTall: Bool { layout.isThreeAcross }
     private static let edge: CGFloat = 14
     private static let backHeight: CGFloat = 44
+    /// Where the words run on beneath the verbs, they fade out over this much.
+    private static let wordsFade: CGFloat = 12
     /// What is said of a thing nobody has described: that it is in the bag, which a worn one is not.
     private static let undescribed = ItemExamine.text(for: ItemID(rawValue: ""))
 
@@ -89,9 +91,15 @@ struct PadKitItem: View {
                     ScrollView {
                         words(subject).frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .contentMargins(.bottom, 0, for: .scrollContent)
+                    .contentMargins(.bottom, Self.wordsFade, for: .scrollContent)
                     .scrollBounceBehavior(.always)
                     .scrollIndicators(.hidden)
+                    .mask {
+                        VStack(spacing: 0) {
+                            Color.black
+                            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: Self.wordsFade)
+                        }
+                    }
                     .refreshable { await bag.onRefresh() }
                     verbs(subject)
                 }
@@ -157,7 +165,7 @@ struct PadKitItem: View {
     private func words(_ subject: PadKitSubject) -> some View {
         switch subject {
         case .stack(let stack, let worn):
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: factPadding) {
                 if isTall, worn == nil { line(PhoneBagItemDetail.quantity(stack)) }
                 let examined = ItemExamine.text(for: stack.itemID)
                 if worn == nil || examined != Self.undescribed { quietLine(examined) }
@@ -184,13 +192,16 @@ struct PadKitItem: View {
         }
     }
 
+    /// Closer together under the bag with a way back above them, which leaves the least height there is.
+    private var factPadding: CGFloat { !isTall && place.showsOverflow ? 7 : 12 }
+
     private func facts(_ itemID: ItemID) -> some View {
         let lines = PhoneBagItemDetail.facts(for: itemID, outfitsCount: bag.outfitsCount, mixingAvailable: bag.mixingAvailable)
             + [PhoneBagItemDetail.note(for: itemID)].compactMap { $0 }
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(lines, id: \.self) { fact in
                 line(fact)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, factPadding)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.28)).frame(height: 1) }
             }
@@ -396,7 +407,7 @@ struct PadKitStage: View {
     let itemLog: PhoneItemLogStore?
     let isActive: Bool
     /// Any wider and the skills would lie over the sides of the plate's own frame.
-    private static let ritualWidth: CGFloat = 540
+    private static let ritualWidth: CGFloat = 510
 
     var body: some View {
         let place = bag.place
@@ -414,6 +425,8 @@ struct PadKitStage: View {
                                       bagReadStartedAt: bag.bagReadStartedAt, onSpent: bag.onBagChanged,
                                       session: place.ritual, close: { place.rubbingLamp = nil })
                     .frame(maxWidth: Self.ritualWidth)
+                    // Its last points are the ground a phone's home bar stands on.
+                    .padding(.bottom, -18)
                     // The wall outside the frame fades into the pane, where a phone's runs off the screen.
                     .mask {
                         LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.026),

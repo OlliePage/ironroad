@@ -67,8 +67,11 @@ struct PadKitPage: View {
         }, reconcile: reconcile)
         .onChange(of: contents) { old, new in
             place.follow(from: old, to: new)
+            // The body's answer can come after the Barbell's, when something in the bag has already opened.
+            if old.worn.isEmpty, !new.worn.isEmpty { chooseSomethingWorn() }
             chooseSomething()
         }
+        .onChange(of: opensAtBody) { chooseSomethingWorn() }
         .onChange(of: fingerIsDown) { _, down in if !down, lift?.isGoingBack == false { lift = nil } }
         .onChange(of: isActive) { _, active in
             if active { chooseSomething() } else if !stageIsBusy { place.rubbingLamp = nil }
@@ -154,9 +157,15 @@ struct PadKitPage: View {
     /// The page's own first choice, made once, when there is something to choose.
     private func chooseSomething() {
         guard isActive, !place.hasOpened, place.choice == nil else { return }
-        let contents = contents
-        let worn = opensAtBody ? WornSlot.allCases.first { contents.worn[$0] != nil } : nil
-        if let first = worn.map(KitChoice.worn) ?? KitSelection.first(in: contents) { place.choose(first, byPlayer: false) }
+        chooseSomethingWorn()
+        if place.choice == nil, let first = KitSelection.first(in: contents) { place.choose(first, byPlayer: false) }
+    }
+
+    /// The Equipment tab opens at the body, unless the player has already chosen something.
+    private func chooseSomethingWorn() {
+        guard isActive, opensAtBody, !place.choiceIsThePlayers, !stageIsUp else { return }
+        let worn = contents.worn
+        if let first = WornSlot.allCases.first(where: { worn[$0] != nil }) { place.choose(.worn(first), byPlayer: false) }
     }
 
     private func choose(_ choice: KitChoice) {

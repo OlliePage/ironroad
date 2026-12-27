@@ -14,7 +14,7 @@ private enum KitReviewBag {
     private static let more: [(ItemID, Int)] = [
         ("plate_helm", 1), ("plate_gauntlets", 1), ("creatine_shake", 1), ("fragment_ash_icons", 1), ("leather_jerkin", 1),
         ("leather_leggings", 1), ("leather_palm_guards", 1), ("plate_greaves", 1), ("plate_sabatons", 1), ("plate_flail", 1),
-        ("iron_maul", 1)]
+        ("fellrunners_spear", 1)]
     static let worn: [WornSlot: ItemID] = CommandLine.arguments.contains("--ironroad-review-equipped") ? [:] : [
         .head: "ironbound_headguard", .neck: "road_amulet", .weapon: "braemar_hammer", .body: "strongmans_harness",
         .shield: "wayfarer_shield", .legs: "quilted_knee_wraps", .hands: "knurled_gauntlets", .feet: "wooden_heeled_boots"]
