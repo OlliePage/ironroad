@@ -199,7 +199,9 @@ run strip, a map, a view without animation, and larger heart rate and splits.
   distance ("Your best 5 km", "Your best 5,000 m"), taken from the workout and never typed in. A long name
   slides to stay on the screen.
 - **Heart zones (Ollie):** five bars, each growing with the time spent in that zone. The current one is at full
-  colour and the rest are dimmed. The five times add up to the workout's clock.
+  colour and the rest are dimmed. The five times add up to the workout's clock. In the numbers view the bars are the
+  backdrop (**Ollie**): they rise from the time strip to the level bar, and the distance and heart rate stand on them
+  with a dark edge. The zone's label, not its bar, shows which one is current there.
 - **Off screen:** a marker holds the edge with an arrow, the name and the same signed, coloured gap (**Ollie**: you should see who is gaining), above everyone's heads so no name covers a runner. The pacer also stays on
   the strip and the map.
 - **On the Watch:** the same badge, counting live for running, rowing and cycling. When the ghost is out of
@@ -271,6 +273,15 @@ times a second, and Concept2 publishes the format and invites other developers t
 page](https://www.concept2.com/support/software-development)). The app connects to the monitor directly: no Concept2
 account and no server work for the live figures. The older PM3 and PM4 monitors have no Bluetooth. Still to prove on a real
 machine: connecting mid-workout, and whether the monitor will talk to a second app at the same time.
+
+**Connecting (Ollie asked).** The app does it, not the iPhone's Bluetooth settings: choose the workout, stand by the
+machine, tap it in the list. Two pieces of work: the common standard, which covers any treadmill, bike or rower that
+speaks it, and Concept2's own format only if the standard leaves out something the river needs. Rowing apps and reviews
+say a PM5 with current software speaks the standard; Concept2's page does not say so. [ASSUMPTION]
+
+**Not through Apple.** Apple's own pairing (GymKit) gives the machine's figures to Apple's Workout and Fitness apps. No
+way was found for another app to read them live. It is the fallback: record it with Apple, and the finished
+workout comes in through Apple Health and pays, without a race.
 
 ## Timed holds and stretches
 
