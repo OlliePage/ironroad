@@ -63,7 +63,7 @@ struct HouseNumberCommaScanTests {
     /// name, or the line of sets under it: a player may have named it
     /// "Shoulders, Arms", and the line always has a comma.
     static func trainWordSites(in source: String) -> [String] {
-        let words = try! NSRegularExpression(pattern: #"\.title\b|\btitle\(|WorkoutLogCopy\.(size|plan)\("#)
+        let words = try! NSRegularExpression(pattern: #"\b(title|plan)\b|WorkoutLogCopy\.size\("#)
         let original = source.components(separatedBy: "\n"), code = SwiftLiteralMask.maskedLines(source)
         return code.enumerated().flatMap { index, line in
             textCall.matches(in: line, range: NSRange(line.startIndex..., in: line)).compactMap { match in

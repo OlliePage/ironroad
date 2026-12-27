@@ -38,6 +38,8 @@ final class LiveWorkoutStore {
     private(set) var opened: TrainStartPayload?
     /// The parts of Train the server has switched on, as last read for this account.
     private(set) var parts: TrainParts
+    /// Routines nobody has read from Hevy yet are read once without being asked for.
+    @ObservationIgnored private var hasAskedForRoutines = false
     @ObservationIgnored private var scope: String
     @ObservationIgnored private let services: Services
 
@@ -71,6 +73,7 @@ final class LiveWorkoutStore {
             homeProblem = nil
             parts = read.parts
             services.defaults.set(try? JSONEncoder().encode(read.parts), forKey: Self.partsKey(asked))
+            if read.problem == "library_unavailable", !hasAskedForRoutines { await refreshRoutines() }
         } catch {
             guard asked == scope, !Task.isCancelled else { return }
             note(error)
@@ -81,6 +84,7 @@ final class LiveWorkoutStore {
     /// and then the page.
     func refreshRoutines() async {
         guard services.isReady else { return }
+        hasAskedForRoutines = true
         if let client = services.client() {
             // Whether or not Hevy answers, the page is read again and says what is wrong.
             _ = try? await client.xpForecastRoutines(plannedAt: nil, weekStart: nil, weekEnd: nil,
@@ -122,12 +126,14 @@ final class LiveWorkoutStore {
         }
     }
 
-    /// Starts `routineID`. A workout already going is never replaced. Once this
-    /// returns there is a workout to open; otherwise it throws.
+    /// Starts `routineID`. A workout already going is never replaced, but one only
+    /// looked at makes way for another routine's. Once this returns there is a
+    /// workout to open; otherwise it throws.
     func start(routineID: String) async throws {
-        guard workout == nil else { return }
+        func isGoing() -> Bool { workout.map { canLog || $0.routineID == routineID } ?? false }
+        guard !isGoing() else { return }
         let payload = try await payload(routineID: routineID)
-        guard workout == nil else { return }
+        guard !isGoing() else { return }
         workout = LiveWorkout(payload, id: UUID(), at: services.now())
     }
 
@@ -155,6 +161,7 @@ final class LiveWorkoutStore {
         let now = services.scope()
         guard now != scope else { return }
         scope = now
+        hasAskedForRoutines = false
         workout = nil
         home = nil
         homeProblem = nil

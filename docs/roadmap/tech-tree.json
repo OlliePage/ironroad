@@ -13874,7 +13874,7 @@
       "id": "sh-train-first-look",
       "area": "shell",
       "title": "A first look at the TRAIN tab",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "The tab opens to Ollie with their real routines, and a workout can be looked at and shrunk. Logging the sets comes next.",
       "depends": [
@@ -13886,7 +13886,8 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-first-look"
+      "branch": "claude/sh-train-first-look",
+      "session": "claude/sh-train-first-look — Mending what a second reader found in the first look at TRAIN"
     },
     {
       "id": "sh-train-set-table",
@@ -13903,7 +13904,7 @@
       "status": "active",
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-set-table — Every set is kept on the iPhone or iPad as it is logged, and a second stretch in a day shows the right XP. The set table comes next"
+      "session": "claude/sh-train-set-table — Sets can be logged on iPhone and iPad in test builds: one tap logs a set and its XP rises to the total"
     },
     {
       "id": "sh-train-log-badge",
@@ -13918,6 +13919,7 @@
       "evidence": [
         "AppsTests/iOS/LogBadgeTests.swift",
         "Tests/IronroadCoreTests/LogBadgeTests.swift",
+        "Tests/IronroadPersistenceTests/LoggedWorkoutScoringTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteWorkoutHistoryStoreTests.swift",
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
       ],

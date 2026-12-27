@@ -53,7 +53,11 @@ public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
     public func templates(
         forIDs ids: [String]
     ) async throws -> [String: HevyExerciseTemplate] {
-        try await storage.templates(forIDs: ids)
+        try await storage.templates(forIDs: ids, needsEvery: true)
+    }
+
+    public func knownTemplates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
+        try await storage.templates(forIDs: ids, needsEvery: false)
     }
 }
 
@@ -91,7 +95,7 @@ private actor TemplateCacheStorage {
         self.refresh = refresh
     }
 
-    func templates(forIDs requestedIDs: [String]) async throws -> [String: HevyExerciseTemplate] {
+    func templates(forIDs requestedIDs: [String], needsEvery: Bool) async throws -> [String: HevyExerciseTemplate] {
         let ids = Array(Set(requestedIDs))
         guard !ids.isEmpty else { return [:] }
 
@@ -106,17 +110,17 @@ private actor TemplateCacheStorage {
             return cached.mapValues(\.template)
         }
 
-        let everyIDIsSaved = ids.allSatisfy { cached[$0] != nil }
+        let savedWillDo = !needsEvery || ids.allSatisfy { cached[$0] != nil }
         let problem: Logger.Message?
         do {
-            let arrived = try await refreshOnce(observedGeneration: observedGeneration, canLeaveEarly: everyIDIsSaved)
+            let arrived = try await refreshOnce(observedGeneration: observedGeneration, canLeaveEarly: savedWillDo)
             problem = arrived ? nil : "Hevy is slow to send its exercise list; using the saved one"
         } catch let cancellation as CancellationError {
             throw cancellation
         } catch {
             // An ID never saved cannot be guessed: scoring without that
             // exercise would pay too little for good, so fail and retry.
-            guard everyIDIsSaved else { throw error }
+            guard savedWillDo else { throw error }
             problem = "Hevy's exercise list could not be read; using the saved one"
         }
         guard let problem else {

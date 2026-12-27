@@ -235,6 +235,52 @@ struct TrainClientTests {
         #expect(Self.keptFiles() == [])
     }
 
+    @Test("Routines never read from Hevy are read as TRAIN is, once, without the player asking")
+    func neverRead() async throws {
+        let account = Account(), store = store(account, canLog: false), sent = Sent()
+        let never = TrainHomePayload(schemaVersion: 1, parts: .init([.lift]), problem: "library_unavailable")
+        let empty = try APIJSONCoding.encode(never), read = try home([.lift])
+        account.client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", appWriteKey: "write",
+                                         transport: { request in
+            sent.add(request)
+            // Hevy is asked by the second request, and answered from then on.
+            return (sent.count > 2 ? read : empty,
+                    HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        })
+        await store.refreshHome()
+        #expect(store.home != nil && store.home?.problem == nil && sent.count == 3)
+        // Hevy that cannot be read is not asked again each time the page is.
+        let other = Account(), stuck = self.store(other, canLog: false), asked = Sent()
+        other.client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", appWriteKey: "write",
+                                       transport: { request in
+            asked.add(request)
+            return (empty, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        })
+        await stuck.refreshHome()
+        await stuck.refreshHome()
+        #expect(asked.count == 4)
+    }
+
+    @Test("START on another routine opens that one, not the one looked at before")
+    func anotherLook() async throws {
+        let account = Account(), store = store(account, canLog: false), start = TrainFixture.start
+        account.client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", appWriteKey: nil,
+                                         transport: { request in
+            let id = request.url!.lastPathComponent
+            let asked = TrainStartPayload(schemaVersion: 1, routineID: id, title: id, exercises: start.exercises,
+                                          figures: start.figures, lastXP: nil)
+            return (try APIJSONCoding.encode(asked),
+                    HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        })
+        try await store.start(routineID: "push-a")
+        let first = store.workout
+        // The same one again goes back to it, its clock still running.
+        try await store.start(routineID: "push-a")
+        #expect(store.workout == first && first != nil)
+        try await store.start(routineID: "legs-a")
+        #expect(store.workout?.routineID == "legs-a" && store.workout?.title == "legs-a")
+    }
+
     @Test("Leave never throws away a workout whose sets can be logged")
     func leaveKeepsALoggedWorkout() async throws {
         let account = Account(), store = store(account)
