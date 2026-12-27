@@ -57,6 +57,26 @@ struct WatchOutingKeptRows: View {
     }
 }
 
+/// The panel with the store behind it, as Settings always shows it.
+struct WatchOutingStatus: View {
+    @ObservedObject var store: WatchOutingStore
+
+    var body: some View {
+        WatchOutingPanel(state: store.panel, isAsking: store.isAsking) { Task { await store.lookInHealth() } }
+    }
+}
+
+/// The top of History: the panel until it has been tapped, then what is still
+/// on this Watch.
+struct WatchHistoryOutings: View {
+    @ObservedObject var store: WatchOutingStore
+
+    var body: some View {
+        if store.showsPanelInHistory { WatchOutingStatus(store: store) }
+        WatchOutingKeptRows(rows: store.rows)
+    }
+}
+
 /// The last line of History.
 struct WatchOutingFootLine: View {
     var body: some View {
@@ -69,6 +89,7 @@ struct WatchOutingFootLine: View {
 
 enum WatchOutingTime {
     static func text(_ date: Date) -> String {
-        date.formatted(.dateTime.day().month(.abbreviated).hour().minute())
+        // The time as History's own rows write theirs.
+        "\(date.formatted(.dateTime.day().month(.abbreviated))) at \(date.formatted(date: .omitted, time: .shortened))"
     }
 }

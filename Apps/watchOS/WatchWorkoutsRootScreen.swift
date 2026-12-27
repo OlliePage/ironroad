@@ -112,11 +112,13 @@ struct WatchWorkoutsListScreen: View {
 
     var body: some View {
         WatchMasterScreen(title: "History") {
+            WatchHistoryOutings(store: hub.outings)
             WatchDatedWorkouts(settings: settings, history: hub.history, onWorkout: onWorkout)
             if let message = notifications.receiptSyncMessage { Text(message) }
             Button(hub.isRefreshing ? "Refreshing…" : "Refresh") { Task { await hub.refresh() } }
                 .buttonStyle(WatchWorkoutButtonStyle()).disabled(hub.isRefreshing)
                 .accessibilityIdentifier("watch.workouts.list.refresh")
+            WatchOutingFootLine()
         }.refreshable { await hub.refresh() }.accessibilityIdentifier("watch.workouts.list")
     }
 

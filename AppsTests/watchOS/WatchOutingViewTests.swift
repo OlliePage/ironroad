@@ -42,6 +42,7 @@ struct WatchOutingViewTests {
     func times() {
         let text = WatchOutingTime.text(Self.found)
         #expect(text.contains("6") && text.contains("15"))
+        #expect(text.hasSuffix(" at " + Self.found.formatted(date: .omitted, time: .shortened)))
     }
 
     /// Draws the page's column as wide as the Watch gives it, saves the picture

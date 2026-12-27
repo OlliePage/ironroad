@@ -16,12 +16,14 @@ enum WatchCelebrationOutcomeProof {
 
     static func coordinator() -> WatchNotificationCoordinator {
         precondition(isRequested)
-        let services = WatchCelebrationOutcomeServices()
         let result = showsABox ? boxOutcome : outcome
-        let api = WatchCelebrationOutcomeAPI(
-            unseen: try! result(nil),
-            seen: try! result(WatchMasterProof.date.addingTimeInterval(1))
-        )
+        return coordinator(unseen: try! result(nil), seen: try! result(WatchMasterProof.date.addingTimeInterval(1)))
+    }
+
+    /// One result, with no server or Apple behind it.
+    static func coordinator(unseen: WorkoutOutcomePayload, seen: WorkoutOutcomePayload) -> WatchNotificationCoordinator {
+        let services = WatchCelebrationOutcomeServices()
+        let api = WatchCelebrationOutcomeAPI(unseen: unseen, seen: seen)
         let coordinator = WatchNotificationCoordinator(
             center: services, application: services, haptics: services,
             installation: NotificationInstallation(platform: .watchos,

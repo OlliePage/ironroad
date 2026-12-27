@@ -339,6 +339,7 @@ struct WatchWorkoutRow: View {
 }
 
 struct WatchWorkoutDetailScreen: View {
+    @Environment(\.watchOutingsTaken) private var outingsTaken
     let summary: WorkoutSummaryPayload?
     @ObservedObject var settings: ConnectionSettings
     @StateObject private var viewModel: WatchWorkoutDetailViewModel
@@ -413,6 +414,11 @@ struct WatchWorkoutDetailScreen: View {
             }
         }
         .navigationTitle("Workout")
+        // An outing just taken may have joined this entry.
+        .onChange(of: outingsTaken) {
+            guard readScope == ReadRequestIdentity.current(settings).scope else { return }
+            Task { await viewModel.refresh() }
+        }
         .containerBackground(WatchMasterStyle.background.gradient, for: .navigation)
         .task(id: settings.configurationVersion) {
             guard readScope == ReadRequestIdentity.current(settings).scope else { return }

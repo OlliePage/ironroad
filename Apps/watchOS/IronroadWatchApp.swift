@@ -25,10 +25,12 @@ struct IronroadWatchApp: App {
                 notifications = WatchCelebrationOutcomeProof.coordinator()
             } else if WatchCelebrationNotificationProof.isRequested {
                 notifications = WatchCelebrationNotificationProof.coordinator
+            } else if WatchOutingProof.isRequested {
+                notifications = WatchOutingProof.coordinator()
             } else {
                 notifications = WatchNotificationCoordinator.shared
             }
-            if !WatchCelebrationOutcomeProof.isRequested && !WatchCelebrationNotificationProof.isRequested && !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested {
+            if !WatchOutingProof.isRequested && !WatchCelebrationOutcomeProof.isRequested && !WatchCelebrationNotificationProof.isRequested && !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested {
                 notifications.configure(settings: settings, retryImmediately: false)
             }
             let hub = WatchMasterProof.hub(settings: settings, notifications: notifications)
@@ -64,7 +66,7 @@ struct IronroadWatchApp: App {
             } else if EquipmentDiscoveryProof.isRequested {
                 NavigationStack { WatchEquipmentDiscoveryScreen(settings: settings) }
             } else {
-                rootScreen.overlay(alignment: .bottomTrailing) { LampRitualReviewAnswer() }
+                rootScreen.overlay(alignment: .bottomTrailing) { LampRitualReviewAnswer(); WatchOutingProofSignal() }
             }
             #else
             rootScreen
@@ -125,7 +127,7 @@ struct IronroadWatchApp: App {
                         WatchConnectionScreen(settings: settings, onSaved: didSaveConnection)
                     case .tab(.settings):
                         WatchSettingsScreen(settings: settings, notifications: notifications,
-                            source: workouts.source, refresh: { await workouts.refresh() })
+                            source: workouts.source, outings: workouts.outings, refresh: { await workouts.refresh() })
                     case .results:
                         WatchResultsScreen(settings: settings, notifications: notifications,
                             store: workouts.results, refresh: { await workouts.refresh() },
@@ -299,6 +301,13 @@ struct IronroadWatchApp: App {
                     Task { await notifications.refreshAuthorizationAndRegistration() }
                 }
             }
+            .onChange(of: workouts.outingResult) { _, item in
+                // Now or not at all: opened later, it would come out of nowhere.
+                guard let item else { return }
+                workouts.outingResult = nil
+                if WatchOutingResultPlace.isFree(outcomePath) { notifications.openArrived(item) }
+            }
+            .environment(\.watchOutingsTaken, workouts.outingsTaken)
             .onChange(of: settings.configurationVersion) { _, _ in
                 // Retire navigation from the old account before handling the
                 // latest automatically-synced iPhone configuration.
