@@ -32,6 +32,7 @@ and painted scenes. No new painted art could be made in that session. The small 
 were made in code: `rest-*` (the road relit from night to day, with the figure
 and kit as separate layers), `run-paused`, `watch-stone`, `pl-*` (bar and plates),
 `nav-train` (the TRAIN tab's dumbbell; a first version of flat, thin discs was rejected),
-`runner`, `stone`, `far` and `ground` (the run scene), `rower`, `river` and `cyclist` (the boat, water and bicycle,
+`stride` (the running animation, twelve drawings), `runner` (the ghost's small portrait only),
+`stone`, `far` and `ground` (the run scene), `rower`, `river` and `cyclist` (the boat, water and bicycle,
 with figures cut from the app's own exercise pictures), and `runmap` (the run map, cut from the
 app's painted world map and faded to ink, without its castle or road). Final painted art should replace them.
