@@ -18,130 +18,41 @@ import Testing
 // Otherwise the test checks the committed files still match, within
 // floating-point tolerance, so they never drift from the engine.
 
-private let fixtureRoot = URL(fileURLWithPath: #filePath)
+private let repositoryRoot = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    .appendingPathComponent("Apps/iOS/XPForecast/DemoFixtures")
+private let fixtureRoot = repositoryRoot.appendingPathComponent("Apps/iOS/XPForecast/DemoFixtures")
 
 private let london = "Europe/London"
 private let isoFormatter: @Sendable (String) -> Date = { ISO8601DateFormatter().date(from: $0)! }
 
-private struct Template {
-    let id: String
-    let title: String
-    let type: String
-    let primary: HevyMuscleGroup
-    let secondary: [HevyMuscleGroup]
-    var custom = false
+/// The made-up library, which the practice server serves too (`qa/practice/`).
+/// Read here with a decoder of its own, because this target does not link
+/// `IronroadQA`, where the file's own type is.
+private struct PracticeRoutines: Decodable {
+    let routines: [HevyRoutine]
+    let folders: [HevyRoutineFolder]
 
-    var hevy: HevyExerciseTemplate {
-        .init(id: id, title: title, type: type, primaryMuscleGroup: primary, secondaryMuscleGroups: secondary, isCustom: custom)
+    enum CodingKeys: String, CodingKey { case routines, folders = "routine_folders" }
+}
+
+private func practice<Value: Decodable>(_ type: Value.Type, _ file: String) -> Value {
+    let url = repositoryRoot.appendingPathComponent("qa/practice/" + file)
+    do { return try JSONDecoder().decode(type, from: Data(contentsOf: url)) } catch {
+        fatalError("qa/practice/\(file) could not be read: \(error)")
     }
 }
 
-private let templates: [Template] = [
-    .init(id: "79D0BB3A", title: "Bench Press (Barbell)", type: "weight_reps", primary: .chest, secondary: [.triceps, .shoulders]),
-    .init(id: "07B38369", title: "Incline Bench Press (Dumbbell)", type: "weight_reps", primary: .chest, secondary: [.triceps, .shoulders]),
-    .init(id: "7B8D84E8", title: "Overhead Press (Barbell)", type: "weight_reps", primary: .shoulders, secondary: [.triceps]),
-    .init(id: "422B08F1", title: "Lateral Raise (Dumbbell)", type: "weight_reps", primary: .shoulders, secondary: []),
-    .init(id: "94B7239B", title: "Triceps Pushdown", type: "weight_reps", primary: .triceps, secondary: []),
-    .init(id: "55E6546F", title: "Bent Over Row (Barbell)", type: "weight_reps", primary: .upperBack, secondary: [.biceps]),
-    .init(id: "6A6C31A5", title: "Lat Pulldown (Cable)", type: "weight_reps", primary: .lats, secondary: [.biceps]),
-    .init(id: "F1D60854", title: "Seated Cable Row", type: "weight_reps", primary: .upperBack, secondary: [.biceps]),
-    .init(id: "A5AC6449", title: "Bicep Curl (Barbell)", type: "weight_reps", primary: .biceps, secondary: [.forearms]),
-    .init(id: "7E3BC8B6", title: "Hammer Curl (Dumbbell)", type: "weight_reps", primary: .biceps, secondary: [.forearms]),
-    .init(id: "D04AC940", title: "Squat (Barbell)", type: "weight_reps", primary: .quadriceps, secondary: [.glutes, .hamstrings]),
-    .init(id: "2B4B7310", title: "Romanian Deadlift (Barbell)", type: "weight_reps", primary: .hamstrings, secondary: [.glutes, .lowerBack]),
-    .init(id: "C7973E0E", title: "Leg Press (Machine)", type: "weight_reps", primary: .quadriceps, secondary: [.glutes]),
-    .init(id: "B8127AD1", title: "Lying Leg Curl (Machine)", type: "weight_reps", primary: .hamstrings, secondary: []),
-    .init(id: "06745E58", title: "Standing Calf Raise", type: "weight_reps", primary: .calves, secondary: []),
-    .init(id: "NORDIC01", title: "Nordic Curl", type: "reps_only", primary: .hamstrings, secondary: [], custom: true),
-    .init(id: "AC1BB830", title: "Running", type: "distance_duration", primary: .cardio, secondary: []),
-    .init(id: "MOBILE01", title: "Mobility Flow", type: "duration", primary: .other, secondary: [], custom: true)
-]
-private let templateMap = Dictionary(uniqueKeysWithValues: templates.map { ($0.id, $0.hevy) })
+private let practiceRoutines = practice(PracticeRoutines.self, "routines.json")
+private let library = practiceRoutines.routines
+private let folders = practiceRoutines.folders
+private let templateMap = Dictionary(uniqueKeysWithValues:
+    practice([HevyExerciseTemplate].self, "exercise-templates.json").map { ($0.id!, $0) })
 
 private struct DemoTemplates: ExerciseTemplateProviding {
     func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
         templateMap.filter { ids.contains($0.key) }
     }
 }
-
-/// One exercise of a routine: template, working sets of weight × reps (or
-/// a rep range), and rest.
-private struct Line {
-    let template: String
-    let sets: Int
-    let weight: Double?
-    let reps: Double?
-    var range: (Double, Double)?
-    var warmup: (Double, Double)?
-    var rest: Double = 90
-    var distance: Double?
-    var duration: Double?
-    var superset: Double?
-    var notes: String?
-}
-
-private let push: [Line] = [
-    .init(template: "79D0BB3A", sets: 4, weight: 80, reps: 8, warmup: (40, 10), rest: 150, notes: "Pause on the chest."),
-    .init(template: "07B38369", sets: 3, weight: 28, reps: 10),
-    .init(template: "7B8D84E8", sets: 3, weight: 45, reps: 8),
-    .init(template: "422B08F1", sets: 3, weight: 10, reps: 15, rest: 60, superset: 1),
-    .init(template: "94B7239B", sets: 2, weight: 25, reps: 10, rest: 60, superset: 1)
-]
-private let pull: [Line] = [
-    .init(template: "55E6546F", sets: 4, weight: 80, reps: 8, rest: 150),
-    .init(template: "6A6C31A5", sets: 3, weight: 60, reps: 12),
-    .init(template: "F1D60854", sets: 3, weight: 65, reps: 10),
-    .init(template: "A5AC6449", sets: 3, weight: 35, reps: 10),
-    .init(template: "7E3BC8B6", sets: 2, weight: 16, reps: 12, rest: 60)
-]
-private let legs: [Line] = [
-    .init(template: "D04AC940", sets: 4, weight: 100, reps: 6, warmup: (60, 8), rest: 150, notes: "Pause at the bottom."),
-    .init(template: "2B4B7310", sets: 3, weight: 90, reps: nil, range: (8, 10), superset: 2),
-    .init(template: "B8127AD1", sets: 3, weight: 45, reps: 12, superset: 2),
-    .init(template: "C7973E0E", sets: 3, weight: 160, reps: 12),
-    .init(template: "NORDIC01", sets: 3, weight: nil, reps: 6),
-    .init(template: "06745E58", sets: 3, weight: 80, reps: 15, rest: 60)
-]
-/// A routine copied from Hevy with the lifts left unweighted, as the tester's was.
-private let upperBare: [Line] = [
-    .init(template: "79D0BB3A", sets: 4, weight: nil, reps: 8),
-    .init(template: "7B8D84E8", sets: 3, weight: nil, reps: 8),
-    .init(template: "F1D60854", sets: 3, weight: nil, reps: 10),
-    .init(template: "422B08F1", sets: 3, weight: 10, reps: 15)
-]
-private let easyRun: [Line] = [.init(template: "AC1BB830", sets: 1, weight: nil, reps: nil, rest: 0, distance: 5_000, duration: 1_620)]
-private let intervals: [Line] = [.init(template: "AC1BB830", sets: 8, weight: nil, reps: nil, rest: 90, distance: 250, duration: 60)]
-private let mobility: [Line] = [.init(template: "MOBILE01", sets: 4, weight: nil, reps: nil, rest: 0, duration: 60)]
-
-private func routine(_ id: String, _ title: String, folder: Int?, _ lines: [Line]) -> HevyRoutine {
-    HevyRoutine(id: id, title: title, folderID: folder, updatedAt: "2026-09-28T18:00:00Z", createdAt: "2026-08-01T18:00:00Z",
-                exercises: lines.enumerated().map { index, line in
-        var sets: [HevyRoutineSet] = []
-        if let warmup = line.warmup { sets.append(.init(index: 0, type: .warmup, weightKg: warmup.0, reps: warmup.1)) }
-        for _ in 0..<line.sets {
-            sets.append(.init(index: Double(sets.count), type: .normal, weightKg: line.weight, reps: line.reps,
-                              repRange: line.range.map { .init(start: $0.0, end: $0.1) },
-                              distanceMeters: line.distance, durationSeconds: line.duration))
-        }
-        return HevyRoutineExercise(index: Double(index), title: templateMap[line.template]?.title, notes: line.notes,
-                                   exerciseTemplateID: line.template, supersetID: line.superset, restSeconds: line.rest,
-                                   sets: sets)
-    })
-}
-
-private let library: [HevyRoutine] = [
-    routine("r-push-a", "Push A", folder: 1, push),
-    routine("r-pull-a", "Pull A", folder: 1, pull),
-    routine("r-legs-a", "Legs A", folder: 1, legs),
-    routine("r-easy-5k", "5 km easy", folder: 2, easyRun),
-    routine("r-hills", "Hill intervals", folder: 2, intervals),
-    routine("r-full-a", "Full Body A", folder: nil, Array(push.prefix(2)) + Array(legs.prefix(2))),
-    routine("r-mobility", "Mobility flow", folder: nil, mobility),
-    routine("r-upper-bare", "Day 1: Upper", folder: nil, upperBare)
-]
-private let folders: [HevyRoutineFolder] = [.init(id: 1, index: 0, title: "Push Pull Legs"), .init(id: 2, index: 1, title: "Running")]
 
 /// The routine performed as a real workout, `strength` scaling the loads
 /// for the player's progress through the eight weeks.
