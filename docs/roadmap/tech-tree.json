@@ -12351,7 +12351,7 @@
       "id": "qa-train-routines",
       "area": "quality",
       "title": "A whole workout played on the practice server",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The practice server gets made-up routines and a program that plays a complete workout on it, so each part of Train can be tried with nobody watching.",
       "depends": [
@@ -12363,8 +12363,7 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/qa-train-routines",
-      "session": "claude/qa-train-routines — reviewing the practice workout program before it is merged"
+      "branch": "claude/qa-train-routines"
     },
     {
       "id": "qa-train-replay",
@@ -12444,7 +12443,7 @@
       "id": "in-train-log",
       "area": "ingest",
       "title": "The server accepts a workout logged in Ironroad",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "The server keeps a lifting workout made in Ironroad, scores it exactly as one from Hevy, and notices when the same workout arrives twice.",
       "depends": [
@@ -12452,11 +12451,12 @@
         "qa-train-routines"
       ],
       "evidence": [
+        "Tests/IronroadServerTests/TrainRouteTests.swift",
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/in-train-log — Building the server half of logging a lift in Ironroad, switched off"
+      "branch": "claude/in-train-log"
     },
     {
       "id": "in-train-records",
