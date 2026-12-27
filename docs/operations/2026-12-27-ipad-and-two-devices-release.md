@@ -1,7 +1,7 @@
 # Ironroad on iPad, and one player on two devices — release of 27 December 2026
 
 **Server v41 has been live since 11:48:06 UTC on 27 December 2026, and TestFlight build 3610 with the testing group
-since 11:54:29.** Both are built from master `d3d4efa99`, the server as the rehearsed image
+since 11:54:29.** [v42 and build 3611](2026-12-27-watch-by-itself-release.md) replaced them the same afternoon. Both are built from master `d3d4efa99`, the server as the rehearsed image
 `registry.fly.io/ironroad:rehearsed-d3d4efa99382`. Four migrations ran. They add tables and columns, and change no XP.
 **From the start of both halves to the phone it took 19 minutes 18 seconds**, inside the 20 for the first time.
 
@@ -73,6 +73,8 @@ the runbook asks for in this release. The copy had just one device to choose fro
 
 ## Rollback
 
+- **Superseded the same day**: from v42 the way back is v41, as [its record](2026-12-27-watch-by-itself-release.md#rollback)
+  says, and one setting must change first.
 - **v40 is a way back.** With Docker quit, from a checkout at `d3d4efa99382`: `fly deploy -a ironroad --image registry.fly.io/ironroad:rehearsed-f9fbe5e0b1dc --only-machines 7811d23eb2e278 --ha=false --strategy immediate`.
 - **While v40 runs, do not open Ironroad for the first time on an iPad or a second iPhone.** It takes an Energy reading
   from any device, and a new one would start at 100. Before going forward again, ask which device keeps the Energy.
