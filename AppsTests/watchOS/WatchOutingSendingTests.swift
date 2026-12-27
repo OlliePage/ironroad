@@ -357,6 +357,29 @@ struct WatchOutingSendingTests {
         #expect(try bench.saved().visitor == .init())
     }
 
+    @Test("One account's failing server holds nothing back for another, also when the Watch moves mid-round", arguments: [false, true])
+    func holdIsOneAccounts(movesMidRound: Bool) async throws {
+        let second = WatchOutingPermission(scope: "second", readsOutings: true, changesOff: false)
+        await bench.startLooking()
+        bench.server.answers = [{ _ in .wait(.serverBusy) }]
+        if movesMidRound {
+            bench.server.duringSend = { [bench] in if bench.server.bodies.count == 2 { bench.permission = second } }
+            bench.health.hand([OutingBench.outing(.walking, metres: 4_000), OutingBench.outing()], anchor: "both")
+            try await bench.until { self.bench.server.bodies.count == 2 }
+            await bench.quiet()
+        } else {
+            try await bench.hand(OutingBench.outing())
+            bench.permission = second
+            await store.refresh()
+        }
+        let sent = bench.server.bodies.count
+        await store.lookInHealth()
+        bench.health.hand([OutingBench.outing()], anchor: "second's")
+        try await bench.until { try self.bench.saved("second").progress.anchor == Data("second's".utf8) }
+        await bench.quiet()
+        #expect(bench.server.bodies.count == sent + 1 && store.rows.isEmpty)
+    }
+
     @Test("An outing under \"Same activity?\" waits for the answer before it is the visitor's")
     func pendingOuting() async throws {
         await bench.startLooking()
@@ -430,6 +453,27 @@ struct WatchOutingSendingTests {
         }
         #expect(try bench.saved().visitor.facts.map(\.isPending) == [true])
         #expect(store.rows.isEmpty && bench.news.isEmpty && bench.server.proofs.isEmpty)
+    }
+
+    @Test("Several questions take turns, one each hour, so that they cannot use up the day; a new outing still goes")
+    func questionsTakeTurns() async throws {
+        await bench.startLooking()
+        bench.server.answers = Array(repeating: StandInServer.answer(.pending), count: 3)
+        let hour: TimeInterval = 3_600
+        try await bench.hand(OutingBench.outing(endedAt: bench.now - 2 * hour), OutingBench.outing(endedAt: bench.now - hour),
+                             OutingBench.outing(endedAt: bench.now))
+        let first = bench.server.bodies
+        #expect(first.count == 3)
+        for asked in 1...4 {
+            bench.now += hour
+            bench.server.answers = [StandInServer.answer(.pending, duplicate: true)]
+            await store.refresh()
+            await store.refresh()
+            #expect(bench.server.bodies.count == 3 + asked)
+        }
+        #expect(Array(bench.server.bodies.suffix(4)) == first + first.prefix(1))
+        try await bench.hand(OutingBench.outing(.walking, endedAt: bench.now, metres: 4_000))
+        #expect(bench.server.bodies.count == 8 && store.rows.isEmpty)
     }
 
     @Test("A question the server refuses to hear about again, or pays no endurance for, is dropped",

@@ -65,7 +65,7 @@ final class WatchOutingStore: ObservableObject {
     /// After a round the server failed in, outings wait 1, 2, 4, 8, then 15
     /// minutes: each one sent counts towards the day, whatever the answer. The
     /// saved pause is not used, because it holds up the visitor too.
-    private var hold: (since: Date, minutes: Double)?
+    private var hold: (scope: String, since: Date, minutes: Double)?
 
     init(reader: any WatchOutingReading, sender: any WatchOutingSending,
          permission: @escaping () -> WatchOutingPermission?, rootURL: URL? = nil,
@@ -286,24 +286,29 @@ final class WatchOutingStore: ObservableObject {
         }
     }
 
-    /// Oldest first, unchanged. Then, the same way, the ones that wait under
-    /// "Same activity?": the server has them and pays nothing for a repeat, but
-    /// its answer says whether they still wait. False when the visitor's answer
+    /// Oldest first, unchanged. Then, the same way, one that waits under "Same
+    /// activity?": the server has it and pays nothing for a repeat, but its
+    /// answer says whether it still waits. False when the visitor's answer
     /// should not be sent now either.
     private func sendOutings(
         _ scope: String, onNew: (WatchKeptOuting, HealthActivityReceiptPayload) -> Void
     ) async -> Bool {
-        guard !isHeld() else {
+        guard !isHeld(scope) else {
             wait(for: .serverBusy, in: account?.kept ?? [])
             return true
         }
         // The server refuses for good an outing that ends in its future, so one
         // that a put-back clock has left there waits for the clock.
         let waiting = (account?.kept ?? []).filter { $0.end <= now() }.sorted { $0.end < $1.end }
-        let questions = account?.visitor.questions(at: now()) ?? []
+        let question = account?.visitor.question(at: now()).map { [$0] } ?? []
         var failures = 0
-        defer { if failures > 0 { hold = (now(), hold.map { min($0.minutes * 2, 15) } ?? 1) } }
-        for (index, outing) in (waiting.prefix(Self.sendsInOneRound) + questions).enumerated() {
+        defer {
+            if failures > 0 {
+                let last = hold.flatMap { $0.scope == scope ? $0.minutes : nil }
+                hold = (scope, now(), last.map { min($0 * 2, 15) } ?? 1)
+            }
+        }
+        for (index, outing) in (waiting.prefix(Self.sendsInOneRound) + question).enumerated() {
             let result = await sender.send(outing.body)
             guard isAllowed(scope) else {
                 // Another account or a switch: what came back is not ours to act on.
@@ -350,9 +355,10 @@ final class WatchOutingStore: ObservableObject {
     }
 
     /// A clock put back to before the hold began ends it, or a wrong clock could
-    /// hold outings for as long as it was wrong.
-    private func isHeld() -> Bool {
-        guard let hold else { return false }
+    /// hold outings for as long as it was wrong. Another account may be on
+    /// another server, which has not failed.
+    private func isHeld(_ scope: String) -> Bool {
+        guard let hold, hold.scope == scope else { return false }
         let waited = now().timeIntervalSince(hold.since)
         if waited < 0 { self.hold = nil }
         return (0..<hold.minutes * 60).contains(waited)

@@ -43,15 +43,19 @@ struct WatchVisitorNotes: Codable, Equatable, Sendable {
         return true
     }
 
-    /// The outings to ask the server about again, as they were first sent.
-    /// "Same activity?" can be answered on the iPhone, or be filed under the
-    /// iPhone's record, and nothing tells this Watch.
-    func questions(at now: Date) -> [WatchKeptOuting] {
-        facts.compactMap { facts in
-            guard facts.isDue(at: now), let body = facts.body else { return nil }
-            return .init(id: facts.id, activity: facts.activity, start: facts.start, end: facts.end,
-                         distanceMetres: facts.distanceMetres, body: body)
-        }
+    /// The outing to ask the server about again, as it was first sent. "Same
+    /// activity?" can be answered on the iPhone, or be filed under the iPhone's
+    /// record, and nothing tells this Watch.
+    ///
+    /// One an hour however many wait, the one asked about longest ago first:
+    /// each time counts towards the few outings a Watch may send in a day.
+    func question(at now: Date) -> WatchKeptOuting? {
+        let waiting = facts.filter { $0.isPending && $0.body != nil }
+        guard !waiting.contains(where: { $0.wasAskedWithinTheHour(at: now) }),
+              let next = waiting.min(by: { $0.askedAt ?? .distantPast < $1.askedAt ?? .distantPast }), let body = next.body
+        else { return nil }
+        return .init(id: next.id, activity: next.activity, start: next.start, end: next.end,
+                     distanceMetres: next.distanceMetres, body: body)
     }
 
     /// The server has had the outing again and settled nothing. False when
@@ -107,10 +111,8 @@ private extension WatchVisitorNotes.Facts {
     /// Not while the clock says it has not ended: that is a clock put back.
     func isReady(at now: Date) -> Bool { !isPending && end <= now }
 
-    /// Once an hour, because each time counts towards the few outings a Watch
-    /// may send in a day. A clock put back must not make the hour longer.
-    func isDue(at now: Date) -> Bool {
-        guard isPending, let askedAt else { return isPending }
-        return !(0..<3_600).contains(now.timeIntervalSince(askedAt))
+    /// A clock put back must not make the hour longer.
+    func wasAskedWithinTheHour(at now: Date) -> Bool {
+        askedAt.map { (0..<3_600).contains(now.timeIntervalSince($0)) } ?? false
     }
 }
