@@ -2,6 +2,9 @@
 
 Draft [PR #114](https://github.com/OlliePage/ironroad/pull/114), roadmap node `nt-decay-warnings`, branch `Codex/weekly-decay-digest`. Digest implementation began at `62709616`; the September 21 continuation adds live skill markers. This continues the preserved September 8 plan with current projection and migration contracts. Stacked on [PR #106](https://github.com/OlliePage/ironroad/pull/106), which repairs legacy account isolation used by the forecast.
 
+> **On since 27 December 2026, 14:25 UTC (Server v43).** Ollie: "Switch them on". What was checked, and how to turn it
+> off, is in [the release record](2026-12-27-decay-warnings-on.md). Below is the history from before that.
+
 ## Result
 
 After successful nightly decay, compare the same account's current totals with its canonical projection 48 hours ahead. Recorded inputs use their stamped scoring versions; legacy inputs use the same read-only plan as nightly decay. Both respect effective pauses, including the 28-day annual allowance. Forecasting never writes XP or changes a level.

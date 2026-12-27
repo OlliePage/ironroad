@@ -93,6 +93,12 @@ kill_timeout = 300
   # Atrophy.
   IRONROAD_XP_FORECAST = "true"
   IRONROAD_XP_FORECAST_NUDGES = "true"
+  # Ollie switched decay warnings on on 27 December 2026. A skill that will drop
+  # a level within 48 hours is marked, and at most one notice a week names it.
+  # Levels are then shown with decay worked out to the minute, and a lamp pays by
+  # the level shown. "false" on the same image stops it; notices already in the
+  # inbox stay.
+  DECAY_DIGEST_ENABLED = "true"
 
 [http_service]
   internal_port = 8080
