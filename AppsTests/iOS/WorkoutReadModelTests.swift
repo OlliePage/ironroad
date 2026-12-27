@@ -37,6 +37,29 @@ struct WorkoutReadModelTests {
         #expect(model.snapshots.allSatisfy { $0.decayWarning == nil })
     }
 
+    @Test("A skill whose wait is over fades on the grid, and the headline counts what is lost")
+    func fadingSkills() async throws {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        func payload(_ skill: Skill) -> SkillPayload {
+            let faded = skill == .chest, level = faded ? 38 : 40
+            let xp = Double(LevelCurve.xp(forLevel: level))
+            return .init(skill: skill.rawValue, displayName: skill.displayName, level: level, earnedXP: xp, grantedXP: 0, totalXP: xp,
+                         xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: Int(xp)), progress: 0, decayed: 0, peakLevel: 40,
+                         decayStartsAt: at.addingTimeInterval(faded ? -86_400 : 86_400), dropsAt: at.addingTimeInterval(4 * 86_400))
+        }
+        let skills = Skill.allCases.map(payload)
+        let read = SkillsPayload(skills: skills, totalLevel: skills.reduce(0) { $0 + $1.level })
+        let model = fixture.skills(api: ControlledWorkoutRead(read), date: at)
+        #expect(model.bestFitnessLevel == nil)
+        await model.refresh()
+        #expect(model.snapshots.filter(\.isDecaying).map(\.skill) == [.chest])
+        #expect(model.snapshots.first { $0.skill == .chest }?.fading?.wear == .cracked)
+        #expect(model.levelsToWinBack == 2)
+        #expect(model.bestFitnessLevel == 40)
+    }
+
     @Test("Expired, future and mismatched forecasts never become current grid warnings")
     func invalidForecasts() async throws {
         let fixture = WorkoutReadFixture()

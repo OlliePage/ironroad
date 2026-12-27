@@ -300,9 +300,9 @@ struct PadSkillsGrid: View {
                     }
                 }
                 .padding(.bottom, SkillsPageLayout.tileGap)
-                Text("Total level: \(grid.totalLevel)")
-                    .font(IronroadStyle.gameFont(size: layout.room == .roomy ? 18 : 16))
-                    .foregroundStyle(IronroadStyle.figure)
+                FadingHeadline(now: "Total level: \(grid.totalLevel)",
+                               lost: grid.levelsToWinBack > 0 ? "\(grid.levelsToWinBack) to win back" : nil,
+                               size: layout.room == .roomy ? 18 : 16)
                     .frame(maxWidth: .infinity).frame(height: layout.totalHeight)
                     .background(Color.black.opacity(0.24))
                     .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
@@ -318,9 +318,8 @@ struct PadSkillsGrid: View {
         HStack(spacing: 6) {
             if let pet = grid.activePet { PhoneActivePetBadge(skill: pet) }
             Button(action: showPowerCard) {
-                Text("Power level \(grid.fitnessLevel)")
-                    .font(IronroadStyle.gameFont(size: layout.room == .roomy ? 24 : 22))
-                    .foregroundStyle(IronroadStyle.figure)
+                FadingHeadline(now: "Power level \(grid.fitnessLevel)", lost: grid.bestFitnessLevel.map { "best \($0)" },
+                               size: layout.room == .roomy ? 24 : 22)
                     .padding(.horizontal, isPowerCardOpen ? 12 : 0)
                     .frame(height: SkillsPageLayout.powerRowHeight)
                     // A finger's height, over the gaps above and below the words.
@@ -352,35 +351,39 @@ private struct PadSkillTile: View {
     let isChosen: Bool
 
     var body: some View {
+        let day = snapshot.dropDay(at: Date())
+        let strip: CGFloat = day == nil ? 0 : 16
         Text(snapshot.skill.displayName)
             .font(IronroadStyle.gameFont(size: layout.tileName))
             .foregroundStyle(IronroadStyle.figure)
             .lineLimit(1).minimumScaleFactor(0.8)
-            .padding(.leading, snapshot.decayWarning == nil ? 0 : 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             .padding(.horizontal, 9).padding(.top, 7)
             .overlay(alignment: .bottom) {
                 HStack(alignment: .bottom, spacing: 0) {
-                    SkillIcon(skill: snapshot.skill).frame(width: layout.tileIcon, height: layout.tileIcon)
+                    SkillIcon(skill: snapshot.skill).frame(width: layout.tileIcon - strip / 2, height: layout.tileIcon - strip / 2)
                     Spacer(minLength: 0)
-                    StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: layout.tileLevel)
+                    StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.displayedBaseLevel, size: layout.tileLevel,
+                                 currentColourOverride: snapshot.fadedLevelColour)
                         .frame(width: layout.tileLevel * 2.15, height: layout.tileLevel * 1.95)
                 }
-                .padding(.leading, 9).padding(.trailing, 5).padding(.bottom, layout.tile.height > 110 ? 16 : 8)
+                .padding(.leading, 9).padding(.trailing, 5).padding(.bottom, (layout.tile.height > 110 ? 16 : 8) + strip * (layout.tile.height > 110 ? 0.6 : 0.9))
             }
             .frame(height: layout.tile.height)
-            .modifier(PhonePanelCell())
+            .skillGround(snapshot, resting: PhonePanelCell())
             .overlay(alignment: .bottom) {
-                SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying, height: 3, showsTrack: false)
-                    .padding(.horizontal, 2).padding(.bottom, 1)
+                if let day {
+                    FadingDayStrip(day: day, size: 16).padding(1)
+                } else {
+                    SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying,
+                                     height: snapshot.isDecaying ? 4 : 3, showsTrack: snapshot.isDecaying)
+                        .padding(.horizontal, snapshot.isDecaying ? 6 : 2).padding(.bottom, snapshot.isDecaying ? 4 : 1)
+                }
             }
             .overlay(alignment: .bottomTrailing) {
                 if snapshot.hasPet {
-                    PixelIcon(rows: InterfacePixelArt.pet).frame(width: 12, height: 12).padding(6)
+                    PixelIcon(rows: InterfacePixelArt.pet).frame(width: 12, height: 12).padding(6).padding(.bottom, strip)
                 }
-            }
-            .overlay(alignment: .topLeading) {
-                if snapshot.decayWarning != nil { PhoneSkillDecayArrow().padding(6) }
             }
             .contentShape(Rectangle())
             .padChosen(isChosen, cornerRadius: 6)

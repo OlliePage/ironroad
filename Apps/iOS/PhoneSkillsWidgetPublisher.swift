@@ -85,7 +85,7 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
             try ReadPayloadValidation.skills(read.payload)
             let rows = read.payload.skills.compactMap { entry -> SkillsWidgetRow? in
                 guard let skill = entry.resolvedSkill else { return nil }
-                return .init(skill: skill, level: entry.level, progress: entry.progress)
+                return .init(skill: skill, level: entry.level, progress: entry.progress, fading: entry.fading(at: read.updatedAt))
             }
             var portrait: SkillsWidgetEquipment?
             if equipment.inventoryReady, let equipped = equipment.acceptedRead, equipped.identity == current {
