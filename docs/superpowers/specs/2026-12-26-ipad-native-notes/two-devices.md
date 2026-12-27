@@ -56,6 +56,9 @@ new one started at 100, so a tired player could be paid as if fresh.
     it had not been opened since the last real night, the morning just before that reading is not made up. The reading
     does not say whether that night was in it, and guessing could count it twice. It would need one more field, from the
     server too.
+  - **Accepted limit:** if the app is opened after the 36 hours are up but before last night's sleep has reached Health,
+    a workout can be answered with a standard night that the late sleep then takes back. The answer is up to 24 points
+    too high. In simulated histories that was about 1 workout in 5,000.
 - Once a device has taken over, the old keeper's uploads are refused (409 `energy_kept_elsewhere`) and it follows.
 - A follower's answer about a workout is met with "pending", never an error. The keeper has seven days to answer.
 - A device that used to keep the Energy answers, before it lets go, for the workouts that began before its last reading.
