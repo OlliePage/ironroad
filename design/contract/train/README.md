@@ -1,0 +1,51 @@
+# Train in Ironroad: the boards are the contract
+
+Ollie, 27 December 2026: "I want the Train and Ironroad Claude design artefact to be a sort of contract where, when a subagent has
+built whatever slice has been given, it should be compared… so we can make sure that what's been built has been aligned to what was
+agreed."
+
+The [canvas](https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9) is where the design is agreed. This folder pins it, so that builders
+and checkers work from the same thing.
+
+| Here | What it is |
+|---|---|
+| `contract.json` | Every agreed screen and moment, the slice that builds it, and what must be there |
+| `boards/` | A picture of each, at the size of the real screen |
+| `source/` | The board's own file, byte for byte as on the canvas. Take sizes, colours, words and timings from it |
+| `built/`, `verdicts/` | The accepted photo of the real app, and who compared it, when and on which commit |
+
+## Who does what
+
+**The builder** opens each board before writing its screen, and builds the app's own screen to it. A screen is photographed by
+opening the DEBUG app with `--ironroad-train-state <name>`: the real screen, fed the board's figures, never a copy made for the
+photo. The builder photographs, compares, and mends until they see no difference. They never record a verdict.
+
+**The checker** is a fresh agent who built none of it. It gets the pairs, the list and the running app, and is not told what the
+builder thinks. It answers every line `match` or `differs`, looking at the picture for what can be seen and using the app for what
+moves or is pressed. A film is judged at the moments the line names. Live data must work too: the slice's own screen test on the
+practice server is separate and still has to pass.
+
+**The lead** looks at every pair as well, then runs the gate.
+
+**Ollie** decides changes. If something cannot or should not be built as drawn, that line stays `differs` until Ollie has said so;
+then it is `agreed`, with Ollie's words beside it. Nobody else can agree a change.
+
+## The commands
+
+```
+T=tools/design/train_contract.py
+python3 $T capture --udid <simulator> --device iphone --slice 1 --out <photos>
+python3 $T pair    --photos <photos> --slice 1 --out <pairs>      # board, photo, difference
+python3 $T record  --state Main --photo <photos>/Main.png --results main.json --checked-by <agent> --built-by <agent> --commit <sha>
+python3 $T gate    --slice 1 --photos <photos>
+```
+
+`gate --slice N` covers the screens of slice N and of every slice the roadmap already calls built, on every device. A screen that has moved since it was accepted needs a new
+verdict, so a later slice cannot spoil an earlier one unnoticed. `scripts/test.sh` runs `check`, which refuses a slice the roadmap
+calls built when any of its screens has no passing verdict.
+
+## When the design changes
+
+The canvas changes first, then this folder: the new source, its picture, its pin and its list. Everything already accepted against
+the old board has to be compared again. `live` compares the pins with the canvas; a session runs it before each slice, because no
+script can read the canvas by itself. A screen that was never drawn is drawn on the canvas first and joins the contract like the rest.

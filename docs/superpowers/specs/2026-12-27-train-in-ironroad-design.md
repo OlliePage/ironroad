@@ -6,6 +6,10 @@ and actually start building plans and specs to actually implement it in the fash
 designed." Nothing in the app is built. Points marked **Ollie** are Ollie's words; the rest is Claude's
 choice, on boards Ollie has seen, and can be overruled.
 
+**Order of work and shared decisions:** [the programme](../plans/2026-12-27-train-0-programme.md), with one plan for each
+slice beside it. This page was checked against the code of 27 December 2026 and corrected; the programme wins on order,
+on what each release holds, and on the questions it lists as settled or waiting for Ollie.
+
 **Working boards (playable):** <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 **Pictures and verdicts:** [`design/concepts/train/README.md`](../../../design/concepts/train/README.md).
 
@@ -101,10 +105,9 @@ Watch keeps the crown. Each figure comes from the same scoring rules the server 
   show a pair; a machine, cable, bodyweight or unknown exercise shows a clear road; between runs,
   rows and rides the figure stands and stretches. The panel says what to add to each side.
   Exercises carry no equipment field: the kit is the word "barbell" or "dumbbell" in the title, as
-  `EquipmentExerciseTags` already reads it, and the effort type separates runs and rows. Of the 437
-  known exercises about 20 barbell lifts do not say so (Front Squat, Power Clean, Sumo Deadlift).
-  Mark those once in the existing exercise table, which the bar-loading sheet needs too; until then
-  they show a clear road.
+  `EquipmentExerciseTags` already reads it, and the effort type separates runs and rows. Of the 464 known
+  exercises, 27 barbell and 3 dumbbell lifts do not say so (Front Squat, Power Clean, Sumo Deadlift). The app's
+  own movement list, `CanonicalLiftMovements`, already marks the equipment of 451, so it is read first.
 - Heart rate falls beside the clock on both and turns green once it is back where your last set
   began. Only with a Watch or another live source; otherwise it is absent.
 - **"Did you know?" (Ollie):** one line each rest, the first of these that applies, never repeated in
@@ -161,7 +164,12 @@ the existing Sound switch, which is off by default.
 **Ollie:** during the workout XP only gathers; levels land once it is submitted, because a player
 may discard it and nobody should have a level taken back.
 
-- During a workout, every total is a preview and says so by being called XP waiting at the finish.
+- During a workout, every total is a preview and says so by being called XP waiting at the finish. A live figure never
+  ticks down: a heavier set can lower what a lift's earlier sets pay, and a run pays less as it slows, so the figure holds
+  and the finish shows the true total.
+- **A lift done for the first time** has no history to judge effort by, so each set's figure would move with the next one.
+  **Ollie** chose: each set ticks and flashes, marked as a first time, and one sum arrives when the last planned set is
+  logged or another exercise is opened.
 - **Save workout** sends it for scoring. The celebration plays the server's result, not the
   phone's preview, so the two can never disagree on screen.
 - XP pours into one skill at a time. A bar that fills triggers the parchment "Congratulations!"
@@ -181,7 +189,8 @@ run strip, a map, a view without animation, and larger heart rate and splits.
   list. Tap one and it is the ghost. Sorted by newest (under months), fastest, or nearest to the distance you
   set; the best has a rosette. A workout with no distance or no time is left out, since it cannot be raced.
   If the one picked was shorter than today's, the ghost carries on at its average pace. The badge names it by
-  its date. Rowing and cycling use the same screen.
+  its date. Rowing and cycling use the same screen. A run recorded here is raced as it was run. An older one, or one from
+  another app, holds only a distance and a time, so its ghost keeps to its average pace, and the list says so.
 - **Nobody:** no ghost, and the chart shows your own pace against your average instead of a gap.
 - **Whole-run strip:** you, the pacer, kilometre marks, levels ahead and the finish. With no
   distance set it runs to the next level, then redraws.
@@ -203,7 +212,7 @@ run strip, a map, a view without animation, and larger heart rate and splits.
   distance ("Your best 5 km", "Your best 5,000 m"), taken from the workout and never typed in. A long name
   slides to stay on the screen.
 - **Heart zones (Ollie):** five bars, each growing with the time spent in that zone. The current one is at full
-  colour and the rest are dimmed. The five times add up to the workout's clock. In the numbers view the bars are the
+  colour and the rest are dimmed. The five times add up to the workout's clock, because time below zone 1 is shown in zone 1. In the numbers view the bars are the
   backdrop (**Ollie**): they rise from the time strip to the level bar, and the distance and heart rate stand on them
   with a dark edge. The zone's label, not its bar, shows which one is current there.
   The Watch shows the same thing on a second page (**Ollie** asked for parity): turn the crown, or swipe, between the road
@@ -231,7 +240,10 @@ The running scene is a workout screen, not the game world, which stays closed.
 
 **Phone locked:** one Live Activity updates itself with distance, heart rate, pace, gap and strip.
 No push notifications. The runner does not animate there. Only an overtake may light the screen,
-and the whole panel can be turned off. Lifting gets the same panel with rest and Log set.
+and the whole panel can be turned off. Lifting gets the same panel with rest and Log set. An app that is asleep cannot change
+its panel when rest reaches 0:00, so the panel must read correctly at zero by itself. **Ollie:** yes, a locked phone
+alerts when rest ends, "preferably via the live activity that will be on". The panel gives the alert whenever the app is able to, an ordinary alert
+does otherwise, never both, and neither if the player is already back. It is the second thing allowed to light the screen.
 
 **Paused (Ollie).** Dusk falls, the runner stops and stretches, and the ghost waits too, so the gap
 freezes. "Paused 0:48" counts. Resume takes Pause's place in gold and Finish turns plain. The same
@@ -286,9 +298,10 @@ account and no server work for the live figures. The older PM3 and PM4 monitors 
 machine: connecting mid-workout, and whether the monitor will talk to a second app at the same time.
 
 **Connecting (Ollie asked).** The app does it, not the iPhone's Bluetooth settings: choose the workout, stand by the
-machine, tap it in the list. Two pieces of work: the common standard, which covers any treadmill, bike or rower that
-speaks it, and Concept2's own format only if the standard leaves out something the river needs. Rowing apps and reviews
-say a PM5 with current software speaks the standard; Concept2's page does not say so. [ASSUMPTION]
+machine, tap it in the list. On a PM5 the player first presses Menu, then Connect. Rowers use Concept2's own format first, because
+it gives distance to a tenth of a metre and strokes a minute, with the common standard behind it. Every other machine uses the
+common standard. A PM5 made since 2017 speaks both. A machine talks to one app at a time, so the iPhone or iPad holds it and
+the Watch shows heart rate and time. A stationary bike is paid from its watts, not its distance, by the rules already there.
 
 **Acceptance criterion (Ollie, 27 December 2026).** Rowing and cycling are not finished until Ironroad connects to real gym
 machines, because that is what makes the race possible. Proven on real machines, not a simulator: a Concept2 rower with
@@ -302,7 +315,9 @@ workout comes in through Apple Health and pays, without a race.
 
 ## Timed holds and stretches
 
-A ring fills round the exercise picture with the XP so far, a mark for last time, and Hold longer.
+A ring fills round the exercise picture with the XP so far, a mark for last time, and Hold longer. This is for a hold inside a
+lifting workout, such as a plank. The guided stretch list on the board pays Flexibility, which no stretch does today; **Ollie** wants it,
+as a later release of its own, and TRAIN shows no Stretch tile until then.
 
 ## Watch
 
@@ -353,9 +368,19 @@ Four things differ from that release, on purpose:
   wording, the privacy entries and the test that keeps heart rate in one file all change with the Watch
   workout.
 
-All nine launcher cells are in use, so TRAIN needs a place. Settled in that slice's own plan, with a picture.
+All nine launcher cells are in use. **Ollie:** "I never said there should be a constraint on just 9, so just add one more hexagon to the
+list, right? Put TRAIN in the centre." So the launcher has ten: TRAIN in the centre, HOME lower left as drawn, and EQUIPMENT one place
+further down, in the new cell beside ENERGY. The rest stay where they are, at the same size.
+
+A run or a lift saved on the Watch is Apple's own workout too, so it fills the rings. When a Watch and an iPhone are both in use, only the
+one that started the workout saves it; the other throws its session away. Heart rate from the Watch reaches the iPhone and never
+the iPad, because Apple passes a Watch workout only to the iPhone it is paired with.
 
 ## iPad
+
+The iPad ships in every slice together with the iPhone. While lifting, the rail and the framed page stay, and a shrunk workout sits
+along the foot of the page; rest and runs fill the window. In a narrow window it is the iPhone's layout. No heart rate or zones are
+shown, and a run has typed distance and no ghost until a machine is joined.
 
 While lifting, the exercises are on the left with Swap and Finish beneath them, and the set table is on the
 right with the current set given the most room.
@@ -422,22 +447,14 @@ pairs until you change it, and is done in order), and folders.
 
 ## Order of building
 
-1. Log lifts on iPhone: table, ladder, rest, save, discard, finish. Planned in detail, as three releases:
-   [part 1](../plans/2026-12-27-train-1-log-lifts-on-iphone.md).
-2. Records, swap, the plate bar, "Every workout counts".
-3. Your own routines, on iPhone and iPad.
-4. The Lock Screen panel.
-5. The Watch workout.
-6. Running, then the map, then rowing and cycling, then timed holds.
-7. iPad.
+Eighteen slices, in [the programme](../plans/2026-12-27-train-0-programme.md).
 
-What each part has to settle first is at the end of that plan.
-
-Version 2: the Watch counting reps. It is drawn on one board and unproven.
+Version 2: the Watch counting reps (drawn on one board and unproven), changing a workout after it is saved, carrying a workout from one
+device to another, a machine joined straight to the Watch, recording a swim, and the splits of older runs.
 
 ## Still open
 
-- Whether Ollie's gym's rowing machines and bikes share their distance.
+- Whether the machines at Ollie's gym (David Lloyd, Bristol) share their distance.
 - The XP bonus for a personal best was agreed in principle in September with no figure chosen, so
   no screen shows one.
 
