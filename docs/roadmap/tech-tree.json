@@ -12345,7 +12345,7 @@
       "id": "qa-train-routines",
       "area": "quality",
       "title": "A whole workout played on the practice server",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "The practice server gets made-up routines and a program that plays a complete workout on it, so each part of Train can be tried with nobody watching.",
       "depends": [
@@ -12355,7 +12355,8 @@
         "docs/superpowers/plans/2026-12-27-train-00-clear-the-road.md"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/qa-train-routines — The practice server gains routines, and a program plays a whole workout on it"
     },
     {
       "id": "qa-train-hands-on",
@@ -12419,8 +12420,8 @@
       "id": "in-train-log",
       "area": "ingest",
       "title": "The server accepts a workout logged in Ironroad",
-      "status": "designed",
-      "size": "M",
+      "status": "active",
+      "size": "L",
       "summary": "The server keeps a lifting workout made in Ironroad, scores it exactly as one from Hevy, and notices when the same workout arrives twice.",
       "depends": [
         "sh-train-small-faults",
@@ -12428,6 +12429,186 @@
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/in-train-log — Building the server half of logging a lift in Ironroad, switched off"
+    },
+    {
+      "id": "in-train-records",
+      "area": "ingest",
+      "title": "The server knows every kind of record",
+      "status": "designed",
+      "size": "M",
+      "summary": "Four kinds of record are found from the whole history, by one rule the app and the server share.",
+      "depends": [
+        "sh-train-finish",
+        "sh-train-rest-road",
+        "sh-train-holds"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-04-records.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-train-sources",
+      "area": "ingest",
+      "title": "Choose which workouts count",
+      "status": "designed",
+      "size": "M",
+      "summary": "Hevy or Apple Health can be switched off as a source without losing anything already earned.",
+      "depends": [
+        "sh-train-records"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-05-any-exercise.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-train-exercise-list",
+      "area": "ingest",
+      "title": "The list of every exercise",
+      "status": "designed",
+      "size": "S",
+      "summary": "The app can ask for the exercises, with the player's own first.",
+      "depends": [
+        "in-train-sources"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-05-any-exercise.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-train-track",
+      "area": "ingest",
+      "title": "A run's distance over time is kept",
+      "status": "designed",
+      "size": "M",
+      "summary": "Every ten seconds of a run is kept, so it can be raced later. No location and no heart rate.",
+      "depends": [
+        "sh-train-finish"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-06-record-a-run.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-train-run-history",
+      "area": "ingest",
+      "title": "Past runs ready to race",
+      "status": "designed",
+      "size": "M",
+      "summary": "The app can ask for any past run with its pace along the way.",
+      "depends": [
+        "sh-train-run"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-07-race-the-ghost.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-train-watch-save",
+      "area": "ingest",
+      "title": "A Watch can save a workout by itself",
+      "status": "designed",
+      "size": "S",
+      "summary": "The Watch sends its workout with its own key, with the iPhone at home.",
+      "depends": [
+        "sh-train-any-exercise",
+        "sh-watch-first"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-08-lift-from-the-watch.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-train-routines",
+      "area": "ingest",
+      "title": "The server keeps your own routines",
+      "status": "designed",
+      "size": "M",
+      "summary": "Routines made in Ironroad are kept beside Hevy's and never written to Hevy.",
+      "depends": [
+        "sh-train-any-exercise"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-09-your-own-routines.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-train-resplit",
+      "area": "ingest",
+      "title": "Scoring again never stops on a missing exercise",
+      "status": "designed",
+      "size": "S",
+      "summary": "An exercise that no longer exists keeps the XP it earned.",
+      "depends": [
+        "sh-train-routines"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-10-your-own-exercise.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-train-own-exercise",
+      "area": "ingest",
+      "title": "The server keeps your own exercises",
+      "status": "designed",
+      "size": "M",
+      "summary": "An exercise you made pays the muscles you chose for it.",
+      "depends": [
+        "in-train-resplit"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-10-your-own-exercise.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-train-machine-bytes",
+      "area": "ingest",
+      "title": "Understanding a rowing machine",
+      "status": "designed",
+      "size": "M",
+      "summary": "Reads a Concept2 rower's own messages, and never invents a distance.",
+      "depends": [
+        "sh-train-ghost"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-train-ride-history",
+      "area": "ingest",
+      "title": "Rides are paid by effort and can be raced",
+      "status": "designed",
+      "size": "M",
+      "summary": "A ride's power and distance are kept and paid.",
+      "depends": [
+        "sh-train-machines"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-15-treadmill-and-bicycle.md"
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
@@ -12960,7 +13141,7 @@
       "size": "M",
       "summary": "After Save the XP pours into each skill, levels land, and the chest waits underneath.",
       "depends": [
-        "sh-train-log-iphone"
+        "sh-train-result-claim"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-02-the-finish.md"
@@ -12976,7 +13157,8 @@
       "size": "M",
       "summary": "One panel on the locked phone shows the rest and logs the set, and tells you when rest is over.",
       "depends": [
-        "sh-train-rest-road"
+        "sh-train-rest-road",
+        "sh-train-holds"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-11-the-locked-phone.md"
@@ -13088,7 +13270,18 @@
       "summary": "Log every set, run and stretch in Ironroad and see the XP land as you do it, and let workouts from Hevy and Apple Health keep arriving in the same log, on the iPhone, the Watch and the iPad: each rep shows what it pays, a personal best says exactly what was beaten, and a run has a pacer and the next level ahead. Levels land only once the workout is saved. The XP and the loot odds are the same wherever a workout came from. A friend with no Hevy Pro could then score lifts.",
       "session": "claude/unruffled-snyder-696a7e — the design is closed and split into 18 parts, each with its own plan. Ollie has approved them all to be built. The boards are now a contract: every built screen is compared with its board by somebody who did not build it",
       "depends": [
+        "in-train-exercise-list",
         "in-train-log",
+        "in-train-machine-bytes",
+        "in-train-own-exercise",
+        "in-train-records",
+        "in-train-resplit",
+        "in-train-ride-history",
+        "in-train-routines",
+        "in-train-run-history",
+        "in-train-sources",
+        "in-train-track",
+        "in-train-watch-save",
         "nt-source-neutral-outcomes",
         "nt-train-lock-screen",
         "nt-train-lock-screen-run",
@@ -13099,24 +13292,38 @@
         "qa-train-hands-on",
         "qa-train-routines",
         "sh-train-any-exercise",
+        "sh-train-beside-link",
         "sh-train-finish",
         "sh-train-ghost",
         "sh-train-holds",
+        "sh-train-host",
         "sh-train-log-iphone",
         "sh-train-machines",
         "sh-train-map",
+        "sh-train-map-layout",
+        "sh-train-map-painter",
         "sh-train-map-proof",
         "sh-train-own-exercise",
         "sh-train-records",
+        "sh-train-rest-facts",
         "sh-train-rest-road",
+        "sh-train-result-claim",
+        "sh-train-river",
         "sh-train-routines",
         "sh-train-run",
+        "sh-train-run-recorder",
+        "sh-train-set-table",
         "sh-train-small-faults",
+        "sh-train-swap",
+        "sh-train-treadmill",
         "sh-train-treadmill-bike",
         "sh-train-watch",
         "sh-train-watch-beside",
+        "sh-train-watch-lifting",
         "sh-train-watch-reasons",
-        "sh-train-watch-run"
+        "sh-train-watch-run",
+        "sh-train-watch-run-adapters",
+        "sh-train-watch-session"
       ],
       "evidence": [
         "docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md",
@@ -13163,21 +13370,23 @@
       "id": "sh-train-watch-reasons",
       "area": "shell",
       "title": "The Watch understands why it was refused",
-      "status": "designed",
+      "status": "branch",
       "size": "S",
       "summary": "When the server says no, the Watch reads its reason instead of guessing.",
       "depends": [],
       "evidence": [
+        "AppsTests/watchOS/WatchActionsTests.swift",
         "docs/superpowers/plans/2026-12-27-train-00-clear-the-road.md"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-watch-reasons"
     },
     {
       "id": "sh-train-map-proof",
       "area": "shell",
       "title": "Proof that a run can become a drawn map",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "A trial, outside the app, that turns real-looking routes into the inked map on the boards.",
       "depends": [],
@@ -13185,17 +13394,18 @@
         "docs/superpowers/plans/2026-12-27-train-00-clear-the-road.md"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-map-proof — drawing twenty made-up routes as inked maps, to see if any road can sit in drawn country"
     },
     {
       "id": "sh-train-log-iphone",
       "area": "shell",
       "title": "Log a lifting workout on iPhone and iPad",
       "status": "designed",
-      "size": "L",
+      "size": "M",
       "summary": "A TRAIN tab: start a routine, tap the reps, see what each set pays, rest, and save. Seen only by Ollie at first.",
       "depends": [
-        "in-train-log"
+        "sh-train-set-table"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
@@ -13243,8 +13453,7 @@
       "size": "M",
       "summary": "The rosette sits over the rep that would be a best, and a personal best says what was beaten and by how much.",
       "depends": [
-        "sh-train-finish",
-        "sh-train-rest-road"
+        "in-train-records"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-04-records.md"
@@ -13260,7 +13469,7 @@
       "size": "L",
       "summary": "Swap or add an exercise, change the weight on a drawn bar, and choose which workouts count.",
       "depends": [
-        "sh-train-records"
+        "sh-train-swap"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-05-any-exercise.md"
@@ -13276,7 +13485,7 @@
       "size": "L",
       "summary": "Run or walk with Ironroad: distance, pace, splits and pausing, saved to Apple Health and paid.",
       "depends": [
-        "sh-train-finish"
+        "sh-train-run-recorder"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-06-record-a-run.md"
@@ -13292,7 +13501,7 @@
       "size": "L",
       "summary": "Run the road against last time, a best, any past run or a set pace, with the next level ahead and fireworks as it is passed.",
       "depends": [
-        "sh-train-run"
+        "in-train-run-history"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-07-race-the-ghost.md"
@@ -13308,8 +13517,7 @@
       "size": "L",
       "summary": "A whole lifting workout on the Watch with the iPhone at home. TRAIN takes the centre of ten hexagons.",
       "depends": [
-        "sh-train-any-exercise",
-        "sh-watch-first"
+        "sh-train-watch-lifting"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-08-lift-from-the-watch.md"
@@ -13325,7 +13533,7 @@
       "size": "L",
       "summary": "Make, change and delete routines on iPhone and iPad, or start from three ready-made ones.",
       "depends": [
-        "sh-train-any-exercise"
+        "in-train-routines"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-09-your-own-routines.md"
@@ -13341,7 +13549,7 @@
       "size": "M",
       "summary": "Make an exercise that is not in the list and have it pay the right muscles.",
       "depends": [
-        "sh-train-routines"
+        "in-train-own-exercise"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-10-your-own-exercise.md"
@@ -13357,8 +13565,7 @@
       "size": "M",
       "summary": "Heart rate and zones on the iPhone from the Watch, and the end of rest felt on the wrist.",
       "depends": [
-        "sh-train-run",
-        "sh-train-watch"
+        "sh-train-beside-link"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-12-watch-beside-iphone.md"
@@ -13374,8 +13581,7 @@
       "size": "L",
       "summary": "Race the ghost on the wrist.",
       "depends": [
-        "sh-train-ghost",
-        "sh-train-watch"
+        "sh-train-watch-run-adapters"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-13-run-from-the-watch.md"
@@ -13391,7 +13597,7 @@
       "size": "L",
       "summary": "Join a Concept2 rower and row the river against the ghost. Not finished until it has worked on a real machine.",
       "depends": [
-        "sh-train-ghost"
+        "sh-train-river"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md"
@@ -13407,7 +13613,7 @@
       "size": "L",
       "summary": "Join a treadmill or a bike and ride or run against the ghost. Not finished until it has worked on real machines.",
       "depends": [
-        "sh-train-machines"
+        "sh-train-treadmill"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-15-treadmill-and-bicycle.md"
@@ -13423,8 +13629,7 @@
       "size": "L",
       "summary": "The route as a drawn map, with levels waiting on it as mountains.",
       "depends": [
-        "sh-train-map-proof",
-        "sh-train-treadmill-bike"
+        "sh-train-map-painter"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-16-the-inked-map.md"
@@ -13461,6 +13666,234 @@
       ],
       "evidence": [
         "docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-result-claim",
+      "area": "outcomes",
+      "title": "A result is celebrated once",
+      "size": "S",
+      "summary": "A workout just saved here opens its own result straight away and never comes back as news on another screen.",
+      "depends": [
+        "sh-train-log-iphone"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-02-the-finish.md"
+      ],
+      "status": "designed",
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-host",
+      "area": "shell",
+      "title": "The TRAIN tab and the page a workout lives in",
+      "size": "M",
+      "summary": "The tab, and a workout that can shrink to a bar while the player looks elsewhere. Hidden until the whole of logging works.",
+      "depends": [
+        "in-train-log"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
+      ],
+      "status": "designed",
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-set-table",
+      "area": "shell",
+      "title": "Log each set with one tap",
+      "size": "L",
+      "summary": "The sets, the strip of reps, the weight, what each set pays and the rest clock. Hidden until the whole of logging works.",
+      "depends": [
+        "sh-train-host"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
+      ],
+      "status": "designed",
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-rest-facts",
+      "area": "shell",
+      "title": "Something worth reading while you rest",
+      "size": "S",
+      "summary": "Checked facts about the exercise and the road, one each rest.",
+      "depends": [
+        "sh-train-rest-road"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-03-rest-and-holds.md"
+      ],
+      "status": "designed",
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-swap",
+      "area": "shell",
+      "title": "Swap, add and load the bar",
+      "status": "designed",
+      "size": "L",
+      "summary": "Swap or add an exercise during a workout, and change the weight on a drawn bar.",
+      "depends": [
+        "in-train-exercise-list"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-05-any-exercise.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-run-recorder",
+      "area": "shell",
+      "title": "The part that records a run",
+      "status": "designed",
+      "size": "L",
+      "summary": "Measures, pauses and saves a run with no screen of its own, and loses nothing if the app closes.",
+      "depends": [
+        "in-train-track"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-06-record-a-run.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-watch-session",
+      "area": "shell",
+      "title": "A workout stays alive on the wrist",
+      "status": "designed",
+      "size": "M",
+      "summary": "The Watch keeps a workout going with the wrist down and saves it to Apple Health.",
+      "depends": [
+        "in-train-watch-save"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-08-lift-from-the-watch.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-watch-lifting",
+      "area": "shell",
+      "title": "Sets, rest and finish on the Watch",
+      "status": "designed",
+      "size": "L",
+      "summary": "Log each set, rest, and save on the Watch. Hidden until TRAIN joins the launcher.",
+      "depends": [
+        "sh-train-watch-session"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-08-lift-from-the-watch.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-beside-link",
+      "area": "shell",
+      "title": "Watch and iPhone share one workout",
+      "status": "designed",
+      "size": "M",
+      "summary": "The two talk during a workout, and either can go quiet without harm.",
+      "depends": [
+        "sh-train-run",
+        "sh-train-watch",
+        "nt-train-lock-screen-run"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-12-watch-beside-iphone.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-watch-run-adapters",
+      "area": "shell",
+      "title": "The Watch measures a run by itself",
+      "status": "designed",
+      "size": "M",
+      "summary": "Distance, pace and heart rate from the Watch, kept the same way as on the iPhone.",
+      "depends": [
+        "sh-train-ghost",
+        "sh-train-watch"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-13-run-from-the-watch.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-river",
+      "area": "shell",
+      "title": "The boat and the river",
+      "status": "designed",
+      "size": "M",
+      "summary": "Rowing on the river, with the distance typed in until a machine is joined.",
+      "depends": [
+        "in-train-machine-bytes"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-treadmill",
+      "area": "shell",
+      "title": "Join a treadmill",
+      "status": "designed",
+      "size": "M",
+      "summary": "The road follows the treadmill's own distance, on iPhone and iPad.",
+      "depends": [
+        "in-train-ride-history"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-15-treadmill-and-bicycle.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-map-layout",
+      "area": "shell",
+      "title": "Where a run goes on the map",
+      "status": "designed",
+      "size": "M",
+      "summary": "Turns a route into roads, land and levels that never jump as it grows.",
+      "depends": [
+        "sh-train-map-proof",
+        "sh-train-treadmill-bike"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-16-the-inked-map.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-map-painter",
+      "area": "shell",
+      "title": "The map is painted",
+      "status": "designed",
+      "size": "M",
+      "summary": "Draws the inked map from its pieces.",
+      "depends": [
+        "sh-train-map-layout"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-16-the-inked-map.md"
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
