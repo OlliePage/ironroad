@@ -25,7 +25,7 @@ public enum WatchOutingCopy {
     public static let asking = "Asking…"
     public static let looking = "This Watch looks for outings while Ironroad is open."
     public static let offOnPhone =
-        "Outings from Apple Health are off. Turn them on in Ironroad Settings on your iPhone."
+        "Outings are off on your iPhone, so this Watch sends none. Turn them on in Ironroad Settings there."
     public static let changesOff =
         "Changes from this Watch are off. Turn them on in Ironroad Settings on your iPhone."
     public static let notKnown = "Open Ironroad on your iPhone once to connect this Watch."

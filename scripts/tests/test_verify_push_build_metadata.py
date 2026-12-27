@@ -29,8 +29,12 @@ class HealthChecks(unittest.TestCase):
             info.update(WKRunsIndependentlyOfCompanionApp=True, WKApplication=True,
                         WKCompanionAppBundleIdentifier=PHONE, UIDeviceFamily=[4])
         else:
-            info.update({'UIApplicationSceneManifest': {}, 'UILaunchScreen': {}, 'UIDeviceFamily': [1],
-                         'UISupportedInterfaceOrientations~iphone': ['UIInterfaceOrientationPortrait']})
+            portrait, sides = 'UIInterfaceOrientationPortrait', ('UpsideDown', 'LandscapeLeft', 'LandscapeRight')
+            info.update({'UIApplicationSceneManifest': {'UIApplicationSupportsMultipleScenes': False},
+                         'UILaunchScreen': {}, 'UIDeviceFamily': [1, 2],
+                         'UISupportedInterfaceOrientations~iphone': [portrait],
+                         'UISupportedInterfaceOrientations~ipad': [portrait, portrait + sides[0]]
+                             + ['UIInterfaceOrientation' + side for side in sides[1:]]})
         entitlements = {'aps-environment': 'development', 'com.apple.developer.healthkit': True}
         info.pop(without, None)
         entitlements.pop(without, None)

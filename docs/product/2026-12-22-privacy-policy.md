@@ -24,14 +24,14 @@ and the exercises, sets, weights and repetitions. If you did the latest in the t
 one earns XP and is kept like a new one.
 
 **From Apple Health:** only what you switch on. There are four switches, all off to begin with, and your iPhone
-asks you as well. Your Watch may ask too, when you let it look for your outings. Ironroad never changes anything
+or iPad asks you as well. Your Watch may ask too, when you let it look for your outings. Ironroad never changes anything
 in Health.
 
 | Switch | What my server gets | What it never gets |
 |---|---|---|
 | Recorded workouts | What you did and when, active time, distance, climb and cycling power, and a score worked out from your heart rate | Your heart-rate readings, your maximum and resting heart rates, your date of birth and the energy you burned |
 | Sleep recovery | Whether your sleep is being counted. Your sleep also raises your Energy level, explained below | When you slept, for how long, and your sleep stages |
-| Mindfulness from Health | The XP you earned and when you finished. The XP comes from the minutes, so it shows how long you took | Which app or device recorded it |
+| Mindfulness from Health | The XP you earned, when you began and finished, how many minutes counted and the day they counted for | Which app or device recorded it |
 | Weigh-ins from Health | Your weight, and when you were weighed | Nothing is held back |
 
 Workouts, mindful sessions and weigh-ins also come with an id number from Health, so that nothing counts twice.
@@ -47,8 +47,8 @@ could give me a rough idea of how long and how well you slept.
 - **Weigh-ins:** 14 days. **Mindfulness:** not at all.
 - **On your Watch:** Recorded workouts looks for finished runs, walks, hikes, swims and rides from the day you turned
   it on there. It never reads your heart rate.
-- **On your iPhone only:** Recorded workouts reads your heart rate during the past year's workouts, to find your
-  highest. Sleep recovery reads your sleep since the day you first connected your iPhone.
+- **On your iPhone and iPad, never on your Watch:** Recorded workouts reads your heart rate during the past year's
+  workouts, to find your highest. Sleep recovery reads your sleep since the day you first connected that device.
 
 **Switching off** stops Ironroad reading that from Health and sending anything new from it. What has already
 counted stays on my server until you ask me to delete it. That can include something you have since deleted in
@@ -57,7 +57,7 @@ Apple Health or Hevy, or removed in the app.
 **From you:** the weight you type in, the sessions you plan and the choices you make in the game. What you choose
 on your Watch goes straight from it to my server, unless you turn off "Watch can make changes" on your iPhone.
 
-**From your iPhone and Watch:** what notifications need, which is the address Apple uses to reach your device,
+**From your iPhone, iPad and Watch:** what notifications need, which is the address Apple uses to reach your device,
 random numbers that stand for the app on it, and the app's version. Also your time zone, so that they stay quiet
 at night, and when you opened a result, so that it does not look new on your other device. The server's logs
 also show when you opened the app, and whether your notifications were on. For each day I keep a count of how
@@ -108,10 +108,10 @@ Nobody else gets your information, unless the law makes me hand it over.
   you stop playing.
 - **After you ask:** I delete it within one month. Fly.io's daily copies go within 15 days of that, its logs
   within about 30 and its traffic samples within 60. Any copy I made by hand goes within 30 days too.
-- **On your iPhone and Watch:** until you delete the app. Your Watch also keeps an outing it has not been able to
-  send yet, until it is sent, or you turn off Recorded workouts or "Watch can make changes". What the iPhone keeps
+- **On your iPhone, iPad and Watch:** until you delete the app. Your Watch also keeps an outing it has not been able to
+  send yet, until it is sent, or you turn off Recorded workouts or "Watch can make changes". What an iPhone or iPad keeps
   includes how long you slept on each night that counted, and when it ended, even after you switch Sleep recovery
-  off. An iPhone backup may still hold some of what the app keeps, such as recent workouts, your weight and past
+  off. A backup of the device may still hold some of what the app keeps, such as recent workouts, your weight and past
   notifications. The app's connection details, and the levels shown on your Watch face, can stay in the Keychain,
   where your devices store passwords.
 

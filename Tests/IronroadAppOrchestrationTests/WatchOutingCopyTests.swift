@@ -28,7 +28,7 @@ struct WatchOutingCopyTests {
         #expect(WatchOutingCopy.changesOff
             == "Changes from this Watch are off. Turn them on in Ironroad Settings on your iPhone.")
         #expect(WatchOutingCopy.offOnPhone
-            == "Outings from Apple Health are off. Turn them on in Ironroad Settings on your iPhone.")
+            == "Outings are off on your iPhone, so this Watch sends none. Turn them on in Ironroad Settings there.")
         #expect(WatchOutingCopy.notPossible
             == "This Watch can't send outings yet. Ironroad Settings on your iPhone says why.")
         #expect(WatchOutingCopy.footLine

@@ -792,11 +792,11 @@ evidence stays pending for the configured grace period, then becomes neutral
 `1.00x`; it is never interpreted as zero or exhausted Energy.
 
 Apple Health sleep recovery is optional and enabled explicitly in Settings.
-For this the iPhone requests read access only to `sleepAnalysis`; it requests no
-Health writes. The Watch reads finished workouts and cycling power, to send the
+For this the iPhone or iPad requests read access only to `sleepAnalysis`; it
+requests no Health writes. The Watch reads finished workouts and cycling power, to send the
 outings recorded on it, and never sleep or heart rate. Raw sleep intervals, stages,
-source identifiers, sample UUIDs and the anchored-query cursor remain on the
-iPhone and are never sent to the server or Watch. When sleep recovery is
+source identifiers, sample UUIDs and the anchored-query cursor remain on that
+device and are never sent to the server or Watch. When sleep recovery is
 enabled, missing, denied, revoked, stale or late sleep data cannot cause an XP
 reduction: the workout waits for evidence and ultimately receives neutral
 `1.00x`. When the user explicitly leaves sleep recovery off, the workout and

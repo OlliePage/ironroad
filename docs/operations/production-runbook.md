@@ -1472,7 +1472,13 @@ PROVEN is an answer about one snapshot. It does not show:
 - that items, Energy, decay, outings and diaries are as they were: only
   workouts, XP and events are compared;
 - how the old server would score later workouts, so check what the release
-  changed in scoring first;
+  changed in scoring first. **From a server that has the three-day rule (Energy
+  readings over 72 hours old no longer set XP) to one from before it, first set
+  `ENERGY_CHECKS_ENABLED = "false"` in that checkout's `fly.toml`, and turn it
+  back on with the release image.** Left on, the older server looks again at the
+  last seven days' workouts, scores the ones that had no usable reading from the
+  old one, and can take their XP down; the newer server does not put that back.
+  While it is off, the iPhone's own checks wait too;
 - anything switched off in the offline copy: Hevy, notifications and most timed
   jobs;
 - whether the old server can read what the new one has written since the deploy.
