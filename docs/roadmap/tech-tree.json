@@ -13161,7 +13161,8 @@
       ],
       "evidence": [
         "Apps/Shared/releases.json",
-        "docs/superpowers/plans/2026-12-27-train-0-programme.md"
+        "docs/superpowers/plans/2026-12-27-train-0-programme.md",
+        "scripts/tests/test_testflight_upload.py"
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
@@ -13858,7 +13859,7 @@
       "id": "sh-train-first-look",
       "area": "shell",
       "title": "A first look at the TRAIN tab",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "The tab opens to Ollie with their real routines, and a workout can be looked at and shrunk. Logging the sets comes next.",
       "depends": [
@@ -13868,7 +13869,8 @@
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-first-look — The first look is written: TRAIN opens, START shows a workout to look round, Leave closes it. Testing it on iPhone and iPad"
     },
     {
       "id": "sh-train-set-table",

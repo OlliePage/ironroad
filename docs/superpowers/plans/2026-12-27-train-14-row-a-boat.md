@@ -21,12 +21,12 @@ the last) and 02b in `design/concepts/train/`.
 **Roadmap nodes,** one for each pull request, in a chain: `in-train-machine-bytes` (14a; depends on `sh-train-ghost`; released
 `dark`, switched off by "no screen uses it until `sh-train-river`"), `sh-train-river` (14b; depends also on `sh-train-watch-beside`
 and `sh-train-watch-run`;
-released `dark`, switched off by "goes out with `sh-train-machines`"), `sh-train-machines` (14c). **Pull requests,** one release:
+the first release), `sh-train-machines` (14c, the second). **Pull requests:**
 14a bytes, total, link rules and server history (Tasks 2 to 5). 14b the river and the typed row (6, 7). 14c the link, the list,
 the race, the Watch, the release (8 to 10).
 
 **What runs beside it.** Only 14a may be built beside slice 13. 14b and 14c start once 13 has merged, because Task 6 changes the
-frame that 13's road page draws. No app release goes out between 14b and 14c.
+frame that 13's road page draws. **14b is released by itself:** a row with no machine joined is whole without the list, which is not offered until 14c.
 
 ## Constraints
 
