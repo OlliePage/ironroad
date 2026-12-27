@@ -214,7 +214,7 @@ final class WatchGrantKeeper: ObservableObject {
             return await work(for: request)
         }
         tell(next, readsOutings: readsOutings, dropsKey: !isPaired)
-        await endKeysOwed()
+        await endKeysOwed(readsOutings: readsOutings)
         if needsKey(request, heldRevision: opened.grant?.revision ?? 0) {
             await askForKey(readsOutings: readsOutings)
         }
@@ -288,7 +288,7 @@ final class WatchGrantKeeper: ObservableObject {
         }
     }
 
-    private func endKeysOwed() async {
+    private func endKeysOwed(readsOutings: Bool?) async {
         for owed in record?.endingsOwed ?? [] where !endingNotOfferedSinceActive.contains(owed.fingerprint) {
             let answer = await WatchKeyClient(connection: owed, transport: transport).end()
             switch answer {
@@ -300,6 +300,10 @@ final class WatchGrantKeeper: ObservableObject {
             case .notOffered:
                 notOfferedSinceLaunch.insert(owed.fingerprint)
                 endingNotOfferedSinceActive.insert(owed.fingerprint)
+                // It gives no keys either, and now it will not be asked for one.
+                guard owed == connection, var next = record, next.isOffered else { break }
+                next.isOffered = false
+                tell(next, readsOutings: readsOutings)
             case .refused:
                 break
             case .noAnswer:

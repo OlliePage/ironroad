@@ -324,6 +324,28 @@ struct WatchGrantKeeperTests {
         #expect(phone.keeper.obstacle == nil && phone.grant?.changes == .on)
     }
 
+    @Test("Turned off and on again while the server gives no keys, it does not go back to its old promises")
+    func noKeyCanBeHadAfterOffAndOn() async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        #expect(phone.keeper.obstacle == nil && phone.grant?.watchKey != nil)
+        // The ending is what the server hears first, and its 404 is all it says.
+        phone.server.mode = .notOffered
+        phone.keeper.setOn(false)
+        await phone.keeper.finishWork()
+        #expect(phone.keeper.obstacle == nil && phone.grant?.changes == .off, "Off is the player's own answer.")
+        phone.keeper.setOn(true)
+        await phone.keeper.finishWork()
+        #expect(phone.keeper.obstacle == .notOffered && phone.grant?.changes == .unavailable)
+        #expect(phone.grant?.watchKey == nil)
+
+        phone.server.mode = .normal
+        phone.now += 61
+        phone.launch()
+        await phone.keeper.finishWork()
+        #expect(phone.keeper.obstacle == nil && phone.grant?.changes == .on && phone.grant?.watchKey != nil)
+    }
+
     @Test("Refused, busy, no signal or a key of another kind: no key, no fuss, and it asks again later")
     func failures() async {
         for mode in [FakeKeyServer.Mode.refusesFullKey, .busy, .noSignal, .answersWithAnotherKey] {
