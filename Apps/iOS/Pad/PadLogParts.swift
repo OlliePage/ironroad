@@ -42,6 +42,8 @@ struct PadLogHero: View {
     let title: String
     let metadata: String
     let badge: PhoneXPBadge
+    /// The app the workout came from, on a workout's own page.
+    var logBadge: LogBadge?
     @Environment(\.logLook) private var look
 
     private var isJournal: Bool { if case .journal = icon { true } else { false } }
@@ -75,6 +77,7 @@ struct PadLogHero: View {
                 }
             }
             .multilineTextAlignment(.leading)
+            if let logBadge { LogBadgeMark(badge: logBadge) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -417,16 +420,17 @@ struct PadLogWorkoutCard: View {
             HStack(spacing: 9) {
                 PhoneLogIcon.journal.frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(workout.title)
-                            .font(IronroadStyle.gameFont(size: 21))
-                            .lineLimit(2)
-                            .foregroundStyle(IronroadStyle.figure)
-                            .shadow(color: .black, radius: 0, x: 1, y: 1)
-                            .padding(.trailing, showsRosette ? 34 : 0)
-                            .overlay(alignment: .trailing) { rosette }
-                        Spacer(minLength: 0)
-                        badge(.figure)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
+                            title
+                            Spacer(minLength: 8)
+                            badge(.figure)
+                        }
+                        // Beside the figure a long name has no room for a whole word.
+                        VStack(alignment: .trailing, spacing: 4) {
+                            title.frame(maxWidth: .infinity, alignment: .leading)
+                            badge(.figure)
+                        }
                     }
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(PhoneLogFormat.workoutDate(workout.endedAt))
@@ -436,11 +440,14 @@ struct PadLogWorkoutCard: View {
                         Spacer(minLength: 0)
                         badge(.caption)
                     }
-                    IronroadStyle.numberText(words.metadata, size: 16)
-                        .foregroundStyle(IronroadStyle.muted)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if !words.metadata.isEmpty {
+                        IronroadStyle.numberText(words.metadata, size: 16)
+                            .foregroundStyle(IronroadStyle.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .multilineTextAlignment(.leading)
+                if let badge = workout.logBadge { LogBadgeMark(badge: badge) }
                 PhoneLinkChevron().foregroundStyle(IronroadStyle.cream).padding(.leading, 3)
             }
             if words.isSummaryOnly {
@@ -459,6 +466,16 @@ struct PadLogWorkoutCard: View {
 }
 
 private extension PadLogWorkoutCard {
+    var title: some View {
+        Text(workout.title)
+            .font(IronroadStyle.gameFont(size: 21))
+            .fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(IronroadStyle.figure)
+            .shadow(color: .black, radius: 0, x: 1, y: 1)
+            .padding(.trailing, showsRosette ? 34 : 0)
+            .overlay(alignment: .trailing) { rosette }
+    }
+
     /// The figure stands on the title's line and its caption on the date's, so
     /// that neither narrows the lines below.
     func badge(_ part: PhoneXPBadge.Part) -> some View {
