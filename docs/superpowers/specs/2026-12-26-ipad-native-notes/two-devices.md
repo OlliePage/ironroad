@@ -12,21 +12,24 @@ new one started at 100, so a tired player could be paid as if fresh.
   about a workout's Energy count. Nothing marks it in the database: it is the newest reading's `store_instance_id`.
 - Any other device **follows**. It reads `GET /energy/reading`, shows that Energy and sends nothing.
 - A follower takes over by itself when the keeper has gone quiet, carrying on from the keeper's last reading
-  (`continuesSnapshotID`). How long it waits depends on who knows more about sleep:
+  (`continuesSnapshotID`). How long it waits depends on whether it knows of a night the keeper does not:
 
-| This device | The keeper | Waits |
-|---|---|---|
-| Holds a real night the keeper has not counted | Either | Not at all |
-| Assumes a standard night | Assumes a standard night | 8 hours |
-| Assumes, or an older build that does not say | Measures sleep | 36 hours |
+| The device asking | Waits after the keeper was last heard from |
+|---|---|
+| Holds a real night the keeper has not counted | Not at all |
+| Holds none | 8 hours, then counts a standard night |
+| Either one is an older build that does not say how it counts sleep | 36 hours |
 
 - "Holds a real night" means Health has shown it one, at least an hour after waking, not that its sleep switch is on.
   Making it wait would price the morning's workout without that night: iCloud can bring it to the keeper days late.
-- No night is ever counted twice. The price is that a few are not counted at all. In 3,000 simulated nights, with the
-  iPad's copies up to two days late, 14 were not. In the ones traced, the only device that held the night was not opened
-  for a day or more, and the rule will not guess whether the keeper had it.
-- A device whose sleep switch is on but whose Health has no nights counts standard ones until a real one comes, so Energy
-  never drains for want of data.
+- Eight hours is enough because a standard night is within about seven points of a real one, while waiting for a real one
+  that never comes costs all 24. With 36 hours, an iPad taken away for a weekend showed 45 on the Saturday, not 69.
+- No night is meant to count twice. The price is that some real nights count as standard ones, and a few are missed when
+  the only device that holds them stays shut for a day or more.
+- A device whose sleep switch is on but whose Health has shown it no night yet counts standard ones until the first real
+  one, whether it carried its Energy on or began at 100. An iPad on its own does not drain.
+- After that first real night only real ones count, as on an iPhone today. A Watch that stops recording sleep therefore
+  costs 24 points a night. Whether standard nights should come back after 36 hours without a real one is for Ollie.
 - Once a device has taken over, the old keeper's uploads are refused (409 `energy_kept_elsewhere`) and it follows.
 - A follower's answer about a workout is met with "pending", never an error. The keeper has seven days to answer.
 - A device that used to keep the Energy answers, before it lets go, for the workouts that began before its last reading.
@@ -55,6 +58,8 @@ iCloud gives both devices the same records, usually with the same ID, but not al
 - **Mindful minutes** are paid minute by minute: the server pays only for minutes no other sitting has covered, and runs
   one daily limit for the player.
 - **A weigh-in** with the same time and weight is one weigh-in. A corrected weight is a new one.
+- **Two players on one iPad** share its Health records. An outing pays the first account to send it; the other is told
+  it is already recorded and stops sending it.
 - **Deleting** an outing from the Log deletes it for both devices. A copy never brings it back.
 
 ## Visitors
