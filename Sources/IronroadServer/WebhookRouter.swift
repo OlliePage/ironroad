@@ -2627,7 +2627,8 @@ public enum WebhookRouter {
                 let data = try await collectDerivedAwardBody(request, constants: derivedAwardConstants)
                 let award = try decodeExactJSON(
                     DerivedAwardRequest.self, from: data,
-                    keys: ["awardID", "source", "skill", "xp", "occurredAt", "formulaVersion"]
+                    keys: ["awardID", "source", "skill", "xp", "occurredAt", "formulaVersion"],
+                    optionalKeys: ["startedAt", "creditedMinutes", "localDay"]
                 )
                 let source: DerivedAwardSource
                 do {
@@ -2640,10 +2641,10 @@ public enum WebhookRouter {
                         reason: derivedAwardInvalidReason(reason))
                 }
                 let user = caller.user
-                func receipt(duplicate: Bool, totals: SkillTotals) -> DerivedAwardReceiptPayload {
+                func receipt(duplicate: Bool, totals: SkillTotals, xp: Double) -> DerivedAwardReceiptPayload {
                     DerivedAwardReceiptPayload(
                         awardID: award.awardID, source: award.source, skill: award.skill,
-                        xp: award.xp, occurredAt: award.occurredAt,
+                        xp: xp, occurredAt: award.occurredAt,
                         formulaVersion: award.formulaVersion, duplicate: duplicate,
                         skillAfter: SkillPayload(totals: totals)
                     )
@@ -2652,14 +2653,14 @@ public enum WebhookRouter {
                     award, source: source, receivedAt: receivedAt,
                     scoringVersion: ScoringVersion.current.id, for: user
                 ) {
-                case .recorded(let totals):
+                case .recorded(let totals, let xp):
                     // A mindful sitting is the Prayer diary's evidence. The
                     // award is committed by now, and nothing the diaries do
                     // can fail it or hold up its answer.
                     if source.id == "healthkit.mindful-minutes" { await diaryMaterialise?(receivedAt, user) }
-                    return try apiJSONResponse(.ok, receipt(duplicate: false, totals: totals))
-                case .duplicate(let totals):
-                    return try apiJSONResponse(.ok, receipt(duplicate: true, totals: totals))
+                    return try apiJSONResponse(.ok, receipt(duplicate: false, totals: totals, xp: xp))
+                case .duplicate(let totals, let xp):
+                    return try apiJSONResponse(.ok, receipt(duplicate: true, totals: totals, xp: xp))
                 case .conflict:
                     return apiError(.conflict, code: "derived_award_conflict",
                         message: "This award id was already recorded with a different body.")
@@ -3192,6 +3193,8 @@ private func derivedAwardInvalidReason(_ error: DerivedAwardValidationError) -> 
     // The reason names the offending field, as every case above does; the
     // message tells the two `xp` ceilings apart.
     case .xpAboveSourceMaximum: "xp"
+    // The three fields that describe it stand or fall together.
+    case .invalidSitting: "sitting"
     }
 }
 
@@ -3215,6 +3218,8 @@ private func derivedAwardInvalidMessage(_ error: DerivedAwardValidationError) ->
         "formulaVersion must be a positive integer."
     case .xpAboveSourceMaximum:
         "xp exceeds this source's per-award ceiling under the stamped formula version."
+    case .invalidSitting:
+        "startedAt, creditedMinutes and localDay must together describe one mindful sitting, or be left out."
     }
 }
 

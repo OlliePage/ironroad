@@ -275,7 +275,7 @@ struct HealthActivityRouteTests {
     private actor RecordingDerivedAwardStoreForActivityFlagTest: DerivedAwardStore {
         func record(_ request: DerivedAwardRequest, source: DerivedAwardSource, receivedAt: Date,
                     for user: UserID) async throws -> DerivedAwardRecordResult {
-            .recorded(SkillTotals(skill: .endurance, earned: 1_250.5, granted: 0))
+            .recorded(SkillTotals(skill: .endurance, earned: 1_250.5, granted: 0), xp: request.xp)
         }
     }
 }

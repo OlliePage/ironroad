@@ -579,10 +579,12 @@ public protocol JourneyStore: Sendable {
 /// The outcome of one `POST /awards/derived` attempt, keyed on the client's
 /// `awardID`. `.duplicate` and `.recorded` both carry the affected skill's
 /// totals *after* the append, so the route can build `skillAfter` without a
-/// second read; `.conflict` writes nothing.
+/// second read, and the base XP the award was paid. A `.duplicate` of 0 is a
+/// sitting other awards already cover, or a day already at its limit; it, like
+/// `.conflict`, writes nothing.
 public enum DerivedAwardRecordResult: Sendable, Equatable {
-    case recorded(SkillTotals)
-    case duplicate(SkillTotals)
+    case recorded(SkillTotals, xp: Double)
+    case duplicate(SkillTotals, xp: Double)
     case conflict
 }
 

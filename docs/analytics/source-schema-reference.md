@@ -313,6 +313,9 @@ No declared foreign keys. Logical joins require the audit/data dictionary.
 | `formula_version` | INTEGER | yes | — |
 | `received_at` | DOUBLE | yes | — |
 | `scoring_version` | INTEGER | yes | — |
+| `started_at` | DOUBLE | no | — |
+| `credited_minutes` | DOUBLE | no | — |
+| `local_day` | TEXT | no | — |
 
 No declared foreign keys. Logical joins require the audit/data dictionary.
 

@@ -2692,6 +2692,16 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v91-account-usage") { db in
             try migrateAccountUsage(in: db)
         }
+        // When a mindful sitting began, the minutes of it that earned and the
+        // player's own day it counts towards, so that two devices share one
+        // daily limit and neither is paid for the other's sitting. Awards from
+        // before this, and from an app that does not send them, keep NULL.
+        // Additive columns, no CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v93-mindful-sitting") { db in
+            try db.execute(sql: "ALTER TABLE derived_award ADD COLUMN started_at DOUBLE")
+            try db.execute(sql: "ALTER TABLE derived_award ADD COLUMN credited_minutes DOUBLE")
+            try db.execute(sql: "ALTER TABLE derived_award ADD COLUMN local_day TEXT")
+        }
         return migrator
     }
 }

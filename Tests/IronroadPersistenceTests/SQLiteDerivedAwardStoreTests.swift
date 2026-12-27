@@ -78,7 +78,7 @@ struct SQLiteDerivedAwardStoreTests {
         let result = try await store.record(
             request, source: enduranceSource, receivedAt: dayZero, for: .owner
         )
-        guard case .recorded(let totals) = result else {
+        guard case .recorded(let totals, _) = result else {
             Issue.record("Expected .recorded, got \(result)")
             return
         }
@@ -143,7 +143,7 @@ struct SQLiteDerivedAwardStoreTests {
             request, source: enduranceSource,
             receivedAt: dayZero.addingTimeInterval(60), for: .owner
         )
-        guard case .duplicate(let totals) = second else {
+        guard case .duplicate(let totals, _) = second else {
             Issue.record("Expected .duplicate, got \(second)")
             return
         }
@@ -205,7 +205,7 @@ struct SQLiteDerivedAwardStoreTests {
         let result = try await store.record(
             request, source: enduranceSource, receivedAt: request.occurredAt, for: .owner
         )
-        guard case .recorded(let after) = result else {
+        guard case .recorded(let after, _) = result else {
             Issue.record("Expected .recorded, got \(result)")
             return
         }
@@ -272,7 +272,7 @@ struct SQLiteDerivedAwardStoreTests {
         let result = try await store.record(
             request, source: enduranceSource, receivedAt: freshSession, for: .owner
         )
-        guard case .recorded(let after) = result else {
+        guard case .recorded(let after, _) = result else {
             Issue.record("Expected .recorded, got \(result)")
             return
         }
@@ -319,7 +319,7 @@ struct SQLiteDerivedAwardStoreTests {
         let result = try await store.record(
             otherRequest, source: enduranceSource, receivedAt: dayZero, for: other
         )
-        guard case .recorded(let otherAfter) = result else {
+        guard case .recorded(let otherAfter, _) = result else {
             Issue.record("Expected .recorded for a distinct account, got \(result)")
             return
         }

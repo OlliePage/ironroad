@@ -139,6 +139,14 @@ public struct DerivedAwardRequest: Codable, Sendable, Equatable {
     public let xp: Double
     public let occurredAt: Date
     public let formulaVersion: Int
+    /// The mindful sitting behind the award, so that a player's devices are
+    /// paid for it once between them: when it began, the minutes of it that
+    /// earned, and the day the device counted it towards
+    /// (`PrayerCredit.dayKey`). All three or none. An app from before them
+    /// sends none, and its requests keep their exact bytes.
+    public let startedAt: Date?
+    public let creditedMinutes: Double?
+    public let localDay: String?
 
     public init(
         awardID: String,
@@ -146,7 +154,10 @@ public struct DerivedAwardRequest: Codable, Sendable, Equatable {
         skill: Skill,
         xp: Double,
         occurredAt: Date,
-        formulaVersion: Int
+        formulaVersion: Int,
+        startedAt: Date? = nil,
+        creditedMinutes: Double? = nil,
+        localDay: String? = nil
     ) {
         self.awardID = awardID
         self.source = source
@@ -154,12 +165,15 @@ public struct DerivedAwardRequest: Codable, Sendable, Equatable {
         self.xp = xp
         self.occurredAt = occurredAt
         self.formulaVersion = formulaVersion
+        self.startedAt = startedAt
+        self.creditedMinutes = creditedMinutes
+        self.localDay = localDay
     }
 }
 
-/// Why a request was refused. Each case names exactly one failing field, so
-/// the route can report it in the `reason` field of a
-/// `derived_award_invalid` response.
+/// Why a request was refused. Each case names exactly one failing field, or
+/// the three that describe a sitting together, so the route can report it in
+/// the `reason` field of a `derived_award_invalid` response.
 public enum DerivedAwardValidationError: Error, Equatable {
     case malformedAwardID
     case unknownSource
@@ -179,6 +193,10 @@ public enum DerivedAwardValidationError: Error, Equatable {
     /// 2)`. A single session cannot legitimately exceed what a whole day of
     /// decision 8's curve pays (`docs/superpowers/specs/2026-09-15-prayer-xp-design.md`).
     case xpAboveSourceMaximum
+    /// `startedAt`, `creditedMinutes` and `localDay` do not describe a mindful
+    /// sitting: one is missing, the award is for something else, or the
+    /// figures cannot be true together.
+    case invalidSitting
 }
 
 /// Pure validation and copy for a derived award. No I/O, no stored clock.
@@ -239,7 +257,27 @@ public enum DerivedAwards {
                 throw .xpAboveSourceMaximum
             }
         }
+        if request.startedAt != nil || request.creditedMinutes != nil || request.localDay != nil {
+            guard source.id == "healthkit.mindful-minutes", describesSitting(request) else {
+                throw .invalidSitting
+            }
+        }
         return source
+    }
+
+    /// The most a single sitting may last.
+    private static let longestSittingSeconds: Double = 86_400
+    /// How far the credited minutes may pass the sitting's own length, for
+    /// dates that reach the server rounded to the millisecond.
+    private static let creditedSlackSeconds: Double = 1
+
+    private static func describesSitting(_ request: DerivedAwardRequest) -> Bool {
+        guard let startedAt = request.startedAt, let minutes = request.creditedMinutes, let day = request.localDay
+        else { return false }
+        let seconds = request.occurredAt.timeIntervalSince(startedAt)
+        return seconds > 0 && seconds <= longestSittingSeconds
+            && minutes >= 0 && minutes * 60 <= seconds + creditedSlackSeconds
+            && day.range(of: #"\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z"#, options: .regularExpression) != nil
     }
 
     /// The `workout_log` title a recorded award of this source is given.
@@ -286,7 +324,9 @@ public enum HealthAwardKind: Sendable, Equatable {
 }
 
 /// The response to a successful `POST /awards/derived`, whether this call
-/// recorded the award or merely replayed an identical earlier one.
+/// recorded the award or merely replayed an identical earlier one. `xp` is what
+/// was paid, which for a mindful sitting can be less than the device asked: 0
+/// when another device's award already covers it. The rest is as it was sent.
 public struct DerivedAwardReceiptPayload: Codable, Sendable, Equatable {
     public let awardID: String
     public let source: String
