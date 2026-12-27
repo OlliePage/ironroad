@@ -22,6 +22,8 @@ struct LoggedWorkoutScoringTests {
         struct Unavailable: Error {}
         private var workouts: [String: HevyWorkout] = [:]
         private var failures = 0
+        private var isHolding = false
+        private var held: CheckedContinuation<Void, Never>?
         private(set) var asked: [String] = []
 
         func keep(_ workout: HevyWorkout) { workouts[workout.id ?? ""] = workout }
@@ -31,11 +33,24 @@ struct LoggedWorkoutScoringTests {
             guard let workout = workouts[id] else { throw Unavailable() }
             return workout
         }
-        func templates() throws -> [HevyExerciseTemplate] {
+        /// The next reads of the exercise list wait to be let go.
+        func holdTemplateReads() { isHolding = true }
+        func hasHeldOne() -> Bool { held != nil }
+        func letGo() {
+            isHolding = false
+            held?.resume()
+            held = nil
+        }
+        func templates() async throws -> [HevyExerciseTemplate] {
+            if isHolding { await withCheckedContinuation { held = $0 } }
             if failures > 0 { failures -= 1; throw Unavailable() }
             return [
                 HevyExerciseTemplate(id: "train-press", title: "Press", type: "weight_reps", primaryMuscleGroup: .chest,
                                      secondaryMuscleGroups: [.triceps], isCustom: false),
+                HevyExerciseTemplate(id: "train-hold", title: "Hold", type: "duration", primaryMuscleGroup: .abdominals,
+                                     secondaryMuscleGroups: [], isCustom: false),
+                HevyExerciseTemplate(id: "AC1BB830", title: "Running", type: "distance_duration", primaryMuscleGroup: .cardio,
+                                     secondaryMuscleGroups: [], isCustom: false),
                 HevyExerciseTemplate(id: "train-dip", title: "Dip", type: "bodyweight_weighted", primaryMuscleGroup: .triceps,
                                      secondaryMuscleGroups: [], isCustom: false),
             ]
@@ -213,6 +228,61 @@ struct LoggedWorkoutScoringTests {
         await world.reconcile([.updated(copy)], on: server)
         try await world.expectNotPaid("hevy-1")
         #expect(try await world.count("workout_revision") == 0)
+    }
+
+    @Test("Saved while Hevy's copy is on its way through, it is paid once")
+    func hevysCopyDuring() async throws {
+        let world = try World()
+        let server = try await world.start(), ingest = server.ingest, hevy = world.hevy
+        // The copy is being scored, and waits for Hevy's exercise list.
+        await hevy.keep(Self.hevys("hevy-1", 0, 60))
+        await hevy.holdTemplateReads()
+        let copy = Task { await ingest.submitDiscoveredWorkout(workoutID: "hevy-1") }
+        while await !hevy.hasHeldOne() { try await Task.sleep(for: .milliseconds(2)) }
+        try await world.keep(Self.lift())
+        await hevy.letGo()
+        _ = await copy.value
+        await server.runner.drain()
+        #expect(await ingest.submitLogged(workoutID: Self.ours) == .scored)
+        #expect(try await world.count("xp_award") == 1)
+        try await world.expectNotPaid("hevy-1")
+    }
+
+    @Test("The least and the most that is allowed can be scored, and read again", arguments: [
+        LoggedSet(kind: "normal", weightKilograms: 1e-300, repetitions: 1, durationSeconds: LoggedWorkoutLimits.shortest, distanceMetres: 1e-300),
+        LoggedSet(kind: "normal", weightKilograms: LoggedWorkoutLimits.kilograms, repetitions: LoggedWorkoutLimits.repetitions,
+                  durationSeconds: LoggedWorkoutLimits.length, distanceMetres: LoggedWorkoutLimits.metres),
+    ])
+    func limits(_ set: LoggedSet) async throws {
+        let world = try World()
+        let server = try await world.start()
+        let sets = Array(repeating: set, count: LoggedWorkoutLimits.setsPerExercise)
+        let sent = LoggedWorkoutSubmission(
+            schemaVersion: 1, id: Self.id, routineID: nil, title: "", startedAt: Self.at(60), endedAt: Self.at(60), keepBoth: false,
+            exercises: ["train-press", "train-dip", "train-hold", "AC1BB830", "nobody-knows"].map {
+                .init(templateID: $0, title: "", supersetID: nil, sets: sets)
+            })
+        try await world.keep(LoggedWorkouts.validate(sent, now: Self.now))
+        #expect(await server.ingest.submitLogged(workoutID: Self.ours) == .scored)
+        #expect(try await world.stores.ingestLedger.failures().map(\.error) == [])
+        // What the Log shows, as the route writes it.
+        _ = try JSONEncoder().encode(#require(try await world.stores.workoutHistory.workout(id: Self.ours, for: .owner)))
+    }
+
+    @Test("An export has the workout as it was sent, and an erase leaves neither it nor Hevy's copy")
+    func exportedAndErased() async throws {
+        let world = try World()
+        let server = try await world.start()
+        try await world.keep(Self.lift())
+        #expect(await server.ingest.submitLogged(workoutID: Self.ours) == .scored)
+        try await world.webhook(Self.hevys("hevy-1", 0, 60), to: server)
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("train-export-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let rows = try SQLiteAccountExport(database: world.database).write(for: .owner, to: file.path, at: Self.now).rowsByTable
+        #expect(rows["logged_workout"] == 1 && rows["logged_workout_repeat"] == 1)
+        #expect(try String(contentsOf: file, encoding: .utf8).contains(APIJSONCoding.encode(Self.lift()).base64EncodedString()))
+        _ = try SQLiteAccountErasure(database: world.database).erase(.owner, includingOwner: true)
+        for table in ["logged_workout", "logged_workout_repeat"] { #expect(try await world.count(table) == 0) }
     }
 
     @Test("A copy the feed named before the webhook did is not missed either")

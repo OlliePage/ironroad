@@ -158,6 +158,20 @@ struct TrainRouteTests {
         }
     }
 
+    @Test("One whose answer was lost is still known when the phone sends it again after a month")
+    func sentAgainMuchLater() async throws {
+        try await withServer { server in
+            let old = Self.lift(from: -31 * 24 * 60)
+            _ = try await server.stores.loggedWorkouts.record(old, body: APIJSONCoding.encode(old), receivedAt: old.endedAt, for: .owner)
+            let again = try await server.send(old)
+            #expect(again.status == .ok)
+            #expect(try APIJSONCoding.decode(LoggedWorkoutReceipt.self, from: again.body).duplicate)
+            // One nobody has seen is still too old.
+            try server.refused(.badRequest, "logged_workout_invalid",
+                               await server.send(Self.lift(id: "11111111-4f89-41d3-9a0c-0305e82c33aa", from: -31 * 24 * 60)))
+        }
+    }
+
     @Test("A lift Hevy has already sent is named and not kept, until the player wants both")
     func alreadyFromHevy() async throws {
         let stamp = ISO8601DateFormatter()

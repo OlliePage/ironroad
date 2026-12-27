@@ -9,15 +9,16 @@ struct LoggedWorkoutTests {
 
     private static func submission(
         schemaVersion: Int = 1, id: String = id, startedAt: Date = now.addingTimeInterval(-3_600),
-        endedAt: Date = now, exercises: [LoggedWorkoutSubmission.Exercise]? = nil
+        endedAt: Date = now, routineID: String? = nil, title: String = "Upper", exercises: [LoggedWorkoutSubmission.Exercise]? = nil
     ) -> LoggedWorkoutSubmission {
         LoggedWorkoutSubmission(
-            schemaVersion: schemaVersion, id: id, routineID: nil, title: "Upper", startedAt: startedAt, endedAt: endedAt,
+            schemaVersion: schemaVersion, id: id, routineID: routineID, title: title, startedAt: startedAt, endedAt: endedAt,
             keepBoth: false, exercises: exercises ?? [exercise()])
     }
 
-    private static func exercise(id: String = "BENCH", sets: [LoggedSet] = [set]) -> LoggedWorkoutSubmission.Exercise {
-        .init(templateID: id, title: "Bench", supersetID: nil, sets: sets)
+    private static func exercise(id: String = "BENCH", title: String = "Bench", sets: [LoggedSet] = [set])
+        -> LoggedWorkoutSubmission.Exercise {
+        .init(templateID: id, title: title, supersetID: nil, sets: sets)
     }
 
     private static func one(_ set: LoggedSet) -> LoggedWorkoutSubmission { submission(exercises: [exercise(sets: [set])]) }
@@ -42,6 +43,12 @@ struct LoggedWorkoutTests {
         ("1,001 repetitions", "repetitions", one(.init(kind: "normal", repetitions: 1_001))),
         ("no seconds", "durationSeconds", one(.init(kind: "normal", durationSeconds: 0))),
         ("a distance without end", "distanceMetres", one(.init(kind: "normal", distanceMetres: .infinity))),
+        ("a distance no day holds", "distanceMetres", one(.init(kind: "normal", durationSeconds: 60, distanceMetres: 1_000_001))),
+        ("a time too short to count", "durationSeconds", one(.init(kind: "normal", durationSeconds: 5e-324))),
+        ("a title SQLite would cut short", "title", submission(title: "\u{0}Upper")),
+        ("an exercise title it would", "title", submission(exercises: [exercise(title: "Bench\u{0}")])),
+        ("an exercise ID it would", "templateID", submission(exercises: [exercise(id: "BENCH\u{0}")])),
+        ("a routine ID it would", "routineID", submission(routineID: "\u{0}")),
         ("an unknown kind", "kind", one(.init(kind: "myo", repetitions: 8))),
         ("a set with nothing done", "sets", one(.init(kind: "normal", weightKilograms: 80))),
         ("an end before its start", "endedAt",

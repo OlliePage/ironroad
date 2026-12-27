@@ -88,16 +88,16 @@ extension WebhookRouter {
             let body = Data(buffer.readableBytesView), user = caller.user, receivedAt = now()
             do {
                 // The sets of one exercise share their keys.
-                let submission = try LoggedWorkouts.validate(
-                    decodeExactJSON(LoggedWorkoutSubmission.self, from: body,
-                                    keys: ["schemaVersion", "id", "title", "startedAt", "endedAt", "keepBoth", "exercises"],
-                                    optionalKeys: ["routineID"], repeatedKeys: .betweenObjects),
-                    now: receivedAt)
-                let workoutID = LoggedWorkouts.workoutID(for: submission.id)
+                let sent = try decodeExactJSON(
+                    LoggedWorkoutSubmission.self, from: body,
+                    keys: ["schemaVersion", "id", "title", "startedAt", "endedAt", "keepBoth", "exercises"],
+                    optionalKeys: ["routineID"], repeatedKeys: .betweenObjects)
+                let workoutID = LoggedWorkouts.workoutID(for: sent.id)
                 // First, or one sent again would be told of the other that the player
-                // chose to keep beside it.
-                var recording = try await service.workouts.recording(of: submission.id, body: body, for: user)
+                // chose to keep beside it, or that it is too old now.
+                var recording = try await service.workouts.recording(of: sent.id, body: body, for: user)
                 if recording == nil {
+                    let submission = try LoggedWorkouts.validate(sent, now: receivedAt)
                     if !submission.keepBoth, let there = try await service.workouts.liftInLog(
                         sharing: DateInterval(start: submission.startedAt, end: submission.endedAt), except: workoutID, for: user) {
                         return try apiJSONResponse(.conflict, AlreadyInLogPayload(
