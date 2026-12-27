@@ -12470,7 +12470,8 @@
       "depends": [
         "sh-train-finish",
         "sh-train-rest-road",
-        "sh-train-holds"
+        "sh-train-holds",
+        "in-train-quiet-hevy"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-04-records.md"
@@ -13304,6 +13305,7 @@
         "in-train-log",
         "in-train-machine-bytes",
         "in-train-own-exercise",
+        "in-train-quiet-hevy",
         "in-train-records",
         "in-train-resplit",
         "in-train-ride-history",
@@ -13953,6 +13955,21 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-16-the-inked-map.md"
       ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-train-quiet-hevy",
+      "area": "ingest",
+      "title": "A quiet Hevy no longer holds you up",
+      "status": "active",
+      "size": "S",
+      "summary": "If Hevy does not answer, the saved exercise list is used after five seconds.",
+      "session": "claude/in-train-quiet-hevy — waiting at most five seconds for Hevy when every exercise is already saved",
+      "depends": [
+        "sh-train-small-faults"
+      ],
+      "evidence": [],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     }
