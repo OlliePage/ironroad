@@ -1,15 +1,30 @@
 import Foundation
 
-extension PhoneSignIn.Services {
+extension PhoneSignIn {
     /// The real Apple and the real server, except in a launch kept apart from
     /// both for a screen test or a review.
-    static var forThisLaunch: PhoneSignIn.Services {
+    static func forThisLaunch(settings: ConnectionSettings) -> PhoneSignIn {
         #if DEBUG
-            if DeveloperLaunchMode.isIsolated { return .review() }
+            if DeveloperLaunchMode.isIsolated {
+                return PhoneSignIn(settings: settings, services: .review(), defaults: reviewDefaults)
+            }
         #endif
-        return .live
+        return PhoneSignIn(settings: settings, services: .live)
     }
 
+    #if DEBUG
+        /// Empty at each launch: words left by an earlier one would open the
+        /// welcome at the wait.
+        private static let reviewDefaults: UserDefaults = {
+            let name = "ironroad.signIn.review"
+            guard let defaults = UserDefaults(suiteName: name) else { return .standard }
+            defaults.removePersistentDomain(forName: name)
+            return defaults
+        }()
+    #endif
+}
+
+extension PhoneSignIn.Services {
     #if DEBUG
         /// Behaves as it would for a friend: the first sign-in waits and the
         /// second is let in. It sends nothing.

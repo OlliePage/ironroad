@@ -6,8 +6,8 @@ Ironroad is a game that turns your training into experience points (XP). I run i
 friends I invite. I decide how your information is used and I am responsible for it. The law calls that the
 "controller".
 
-- **Who I am:** [OWNER TO FILL IN: your full name]
-- **How to reach me about any of this:** [OWNER TO FILL IN: a contact address]
+- **Who I am:** Ollie Page
+- **How to reach me about any of this:** products15816@gmail.com
 
 ## What I collect, and why
 
@@ -147,8 +147,7 @@ I will ask you again before using your health information in any new way.
 
 ## Not part of the policy: take this section out before publishing
 
-**Do first** ([details](2026-12-22-privacy-audit.md#what-only-the-owner-can-do)): fill in the two blanks and sign
-Fly.io's agreement. Confirm or change the year for which each written yes is kept, and that you will run exports
+**Do first** ([details](2026-12-22-privacy-audit.md#what-only-the-owner-can-do)): sign Fly.io's agreement. Confirm or change the year for which each written yes is kept, and that you will run exports
 and erases yourself, because this page says no AI assistant sees a player's records (D9). Also check that the app
 no longer has the [two lines](2026-12-22-privacy-audit.md#faults-found-for-other-work) that say less leaves the
 phone than does.

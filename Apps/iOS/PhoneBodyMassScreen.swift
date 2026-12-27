@@ -111,6 +111,7 @@ struct PhoneBodyMassScreen: View {
                 Task { await store.save(kilograms: kilograms, measuredAt: measurementDate, submission: submission) }
             }
             .disabled(!store.canStartReading || PhoneBodyMassFormInput.kilograms(from: form.kilogramsText, locale: locale) == nil)
+            .settingsRowButton()
             .accessibilityIdentifier("phone.body-mass.save")
         } header: {
             Text(SettingsCopy.recordMeasurement)
@@ -153,13 +154,13 @@ struct PhoneBodyMassScreen: View {
                     // Two buttons in one list row: without a style of their
                     // own, a touch on either presses both.
                     Button(SettingsCopy.retry) { Task { await refresh() } }
-                        .buttonStyle(.borderless)
+                        .settingsRowButton()
                         .disabled(!store.isActive)
                         .accessibilityIdentifier("phone.body-mass.retry")
                 }
                 if store.canDiscardRejectedReading {
                     Button(SettingsCopy.discard) { store.discardRejectedReading() }
-                        .buttonStyle(.borderless)
+                        .settingsRowButton(.quiet)
                         .accessibilityIdentifier("phone.body-mass.discard")
                     Text(SettingsCopy.discardExplained(on: DeviceWords.plainKind))
                         .font(.caption)
@@ -185,6 +186,7 @@ struct PhoneBodyMassScreen: View {
                 if let error = store.cacheErrorMessage { Text(error) }
                 if store.readError != nil, store.pending == nil, store.storageErrorMessage == nil {
                     Button(SettingsCopy.retry) { Task { await refresh() } }
+                        .settingsRowButton(.quiet)
                         .disabled(!store.isActive)
                         .accessibilityIdentifier("phone.body-mass.retry")
                 }

@@ -3461,7 +3461,7 @@
       ],
       "updated": "2026-12-27",
       "branch": "claude/festive-babbage-29houx",
-      "pauseReason": "The way back to the other server merges with pull request 450; the clean start of step 21 follows once a real iPhone has signed in"
+      "pauseReason": "The welcome is joined to signing in on the test server (Settings, Dev, Play as a new player). Next: a TestFlight build so Ollie can go through it on a phone; then a clean start when a different person signs in on the same iPhone, and turning sign-in on for the live server."
     },
     {
       "id": "pl-hevy-per-user",
@@ -3496,9 +3496,9 @@
         "docs/product/2026-12-22-privacy-audit.md",
         "docs/product/2026-12-22-privacy-policy.md"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "The audit, the draft policy and the privacy labels are done. The rest needs Ollie: a name and contact address, a page to host it on, Fly.io's data agreement, Apple's answers and each friend's written yes."
+      "updated": "2026-12-27",
+      "branch": "claude/festive-babbage-29houx",
+      "pauseReason": "The audit, the policy with Ollie's name and contact address, and the privacy labels are done. Still to do: a page to host it on, Fly.io's data agreement, Apple's answers, each friend's written yes, and a way to correct or delete one kind of information."
     },
     {
       "id": "pl-dev-server",
@@ -12330,16 +12330,19 @@
       "id": "qa-train-design-contract",
       "area": "quality",
       "title": "Built screens checked against the agreed design",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "The Train in Ironroad boards are the contract. Every agreed screen and moment has a pinned picture and a list of what must be there. A checker who did not build the screen compares it with its board, and no part is finished until every one matches or Ollie has agreed the change. Every release checks the earlier parts again.",
-      "session": "claude/unruffled-snyder-696a7e — pinning the boards and building the comparison",
       "depends": [
         "qa-rig"
       ],
-      "evidence": [],
+      "evidence": [
+        "design/contract/train/README.md",
+        "tools/design/train_contract.py"
+      ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/unruffled-snyder-696a7e"
     },
     {
       "id": "qa-train-routines",
@@ -12359,12 +12362,12 @@
       "session": "claude/qa-train-routines — The practice server gains routines, and a program plays a whole workout on it"
     },
     {
-      "id": "qa-train-hands-on",
+      "id": "qa-train-replay",
       "area": "quality",
-      "title": "Train tried for real, mended, 1.0",
+      "title": "Every Train workout replayed together",
       "status": "designed",
-      "size": "M",
-      "summary": "Everything tried on real devices and real machines, mended, and released as version 1.0.",
+      "size": "S",
+      "summary": "All that Train built is checked again as one, before it is tried on real devices.",
       "depends": [
         "sh-train-small-faults",
         "sh-train-watch-reasons",
@@ -12390,6 +12393,22 @@
         "sh-train-machines",
         "sh-train-treadmill-bike",
         "sh-train-map"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-17-tried-and-mended.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "qa-train-hands-on",
+      "area": "quality",
+      "title": "Train tried for real, mended, 1.0",
+      "status": "designed",
+      "size": "M",
+      "summary": "Everything tried on real devices and real machines, mended, and released as version 1.0.",
+      "depends": [
+        "qa-train-replay"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-17-tried-and-mended.md"
@@ -13024,7 +13043,7 @@
       "id": "pl-train-capabilities",
       "area": "platform",
       "title": "Permissions for Train proved with Apple",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "A throwaway build that shows Apple accepts what Train will need: the Lock Screen panel, location, Bluetooth and saving workouts.",
       "depends": [],
@@ -13032,13 +13051,14 @@
         "docs/superpowers/plans/2026-12-27-train-00-clear-the-road.md"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/pl-train-capabilities — A throwaway archive that shows Apple accepts Train's permissions; never merged"
     },
     {
       "id": "pl-train-release-route",
       "area": "platform",
       "title": "Releasing from the M5 Mac mini",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "The M5 Mac mini can check, sign and send a release by itself.",
       "depends": [],
@@ -13046,7 +13066,8 @@
         "docs/superpowers/plans/2026-12-27-train-00-clear-the-road.md"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/pl-train-release-route — Docker for the release checks on the M5 Mac mini, and the release route written down"
     },
     {
       "id": "sh-energy-card-narrow",
@@ -13265,10 +13286,9 @@
       "id": "sh-train-in-ironroad",
       "area": "shell",
       "title": "Train in Ironroad",
-      "status": "active",
+      "status": "designed",
       "size": "L",
       "summary": "Log every set, run and stretch in Ironroad and see the XP land as you do it, and let workouts from Hevy and Apple Health keep arriving in the same log, on the iPhone, the Watch and the iPad: each rep shows what it pays, a personal best says exactly what was beaten, and a run has a pacer and the next level ahead. Levels land only once the workout is saved. The XP and the loot odds are the same wherever a workout came from. A friend with no Hevy Pro could then score lifts.",
-      "session": "claude/unruffled-snyder-696a7e — the design is closed and split into 18 parts, each with its own plan. Ollie has approved them all to be built. The boards are now a contract: every built screen is compared with its board by somebody who did not build it",
       "depends": [
         "in-train-exercise-list",
         "in-train-log",
@@ -13290,6 +13310,7 @@
         "pr-xp-forecast-screens",
         "qa-train-design-contract",
         "qa-train-hands-on",
+        "qa-train-replay",
         "qa-train-routines",
         "sh-train-any-exercise",
         "sh-train-beside-link",
@@ -13304,6 +13325,7 @@
         "sh-train-map-painter",
         "sh-train-map-proof",
         "sh-train-own-exercise",
+        "sh-train-pad-beside",
         "sh-train-records",
         "sh-train-rest-facts",
         "sh-train-rest-road",
@@ -13439,7 +13461,7 @@
       "size": "S",
       "summary": "A plank or any timed set is held against a ring that fills.",
       "depends": [
-        "sh-train-log-iphone"
+        "sh-train-rest-road"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-03-rest-and-holds.md"
@@ -13567,7 +13589,7 @@
       "size": "M",
       "summary": "Heart rate and zones on the iPhone from the Watch, and the end of rest felt on the wrist.",
       "depends": [
-        "sh-train-beside-link"
+        "sh-train-pad-beside"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-12-watch-beside-iphone.md"
@@ -13700,9 +13722,10 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
       ],
-      "status": "designed",
+      "status": "active",
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-host — The TRAIN tab and page, the workout as a value, and the host that shrinks it to a bar"
     },
     {
       "id": "sh-train-set-table",
@@ -13727,7 +13750,7 @@
       "size": "S",
       "summary": "Checked facts about the exercise and the road, one each rest.",
       "depends": [
-        "sh-train-rest-road"
+        "sh-train-holds"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-03-rest-and-holds.md"
@@ -13819,6 +13842,22 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-pad-beside",
+      "area": "shell",
+      "title": "Your Watch's heart rate on the iPad",
+      "status": "designed",
+      "size": "M",
+      "summary": "The iPhone nearby passes the reading on, sealed, and keeps nothing.",
+      "depends": [
+        "sh-train-beside-link"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-12-watch-beside-iphone.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-watch-run-adapters",
       "area": "shell",
       "title": "The Watch measures a run by itself",
@@ -13843,7 +13882,9 @@
       "size": "M",
       "summary": "Rowing on the river, with the distance typed in until a machine is joined.",
       "depends": [
-        "in-train-machine-bytes"
+        "in-train-machine-bytes",
+        "sh-train-watch-beside",
+        "sh-train-watch-run"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md"
