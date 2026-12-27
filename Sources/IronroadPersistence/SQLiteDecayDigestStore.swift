@@ -33,7 +33,7 @@ public struct SQLiteDecayDigestStore: DecayDigestStore {
             let forecast = try SkillDecayForecastPayload(generatedAt: now, forecastAt: forecastAt,
                 validUntil: now.addingTimeInterval(SkillDecayForecastPayload.freshnessSeconds), skills: skills).validated()
             return DecaySkillSnapshot(totals: Skill.allCases.compactMap { snapshots.current[$0] }, forecast: forecast, decayStartsAt: snapshots.decayStartsAt,
-                nextDropAt: try isPaused(at: now, in: db, for: user) ? [:] : snapshots.nextDropAt)
+                dropDates: try isPaused(at: now, in: db, for: user) ? [:] : snapshots.dropDates)
         }
     }
 
@@ -103,10 +103,10 @@ func readDecayDigestForecast(at now: Date, forecastAt: Date, in db: Database, fo
 /// current/future totals from the caller's transaction without materialization.
 private func readDecaySnapshots(at now: Date, forecastAt: Date, in db: Database, for user: UserID,
                                bodyMassResolver: ProjectionBodyMassResolver) throws
-    -> (current: [Skill: SkillTotals], future: [Skill: SkillTotals], decayStartsAt: [Skill: Date], nextDropAt: [Skill: Date]) {
+    -> (current: [Skill: SkillTotals], future: [Skill: SkillTotals], decayStartsAt: [Skill: Date], dropDates: [Skill: [Date]]) {
     let snapshots = try readDecayedStanding(at: [now, forecastAt], in: db, for: user, bodyMassResolver: bodyMassResolver)
     return (current: snapshots[0].totals, future: snapshots[1].totals, decayStartsAt: snapshots[0].decayStartsAt,
-            nextDropAt: snapshots[0].nextDropAt)
+            dropDates: snapshots[0].dropDates)
 }
 
 /// Totals with decay evaluated up to each of `dates` from the source
@@ -120,7 +120,7 @@ func readDecayedTotals(at dates: [Date], in db: Database, for user: UserID,
 
 private func readDecayedStanding(at dates: [Date], in db: Database, for user: UserID,
                                 bodyMassResolver: ProjectionBodyMassResolver) throws
-    -> [(totals: [Skill: SkillTotals], decayStartsAt: [Skill: Date], nextDropAt: [Skill: Date])] {
+    -> [(totals: [Skill: SkillTotals], decayStartsAt: [Skill: Date], dropDates: [Skill: [Date]])] {
     let rawPauses = try rawPauseIntervals(in: db, for: user)
     // Open intervals continue into the forecast only while annual allowance remains.
     let pauses = dates.map { SkillDecay.effectiveIntervals(rawPauses, rules: .default, now: $0) }
@@ -134,7 +134,7 @@ private func readDecayedStanding(at dates: [Date], in db: Database, for user: Us
         return try zip(dates, pauses).map { date, pauses in
             let state = try Projection.replay(stream: entries, versions: ScoringVersion.registry,
                                   evaluateDecayThrough: date, decayPauses: pauses, decaySpeeds: speeds)
-            return (state.totals, state.decayStartsAt, state.nextDropAt)
+            return (state.totals, state.decayStartsAt, state.dropDates)
         }
     }
     let baseline = try readLegacyDigestTotals(in: db, for: user)
@@ -156,9 +156,9 @@ private func readDecayedStanding(at dates: [Date], in db: Database, for user: Us
             let rules = SkillDecay.rules(at: date, base: SkillDecay.Rules.default.group(for: row.key), speeds: speeds)
             result[row.key] = SkillDecay.graceEndInstant(lastFedAt: row.value, graceDays: rules.graceDays, pausedIntervals: pauses)
         }
-        let drops = lastFed.reduce(into: [Skill: Date]()) { result, row in
+        let drops = lastFed.reduce(into: [Skill: [Date]]()) { result, row in
             guard let first = speeds.first, first.startsAt <= date, let held = totals[row.key] else { return }
-            result[row.key] = SkillDecay.nextDrop(currentTotal: held.total, peakXP: held.earned + held.granted, lastFedAt: row.value,
+            result[row.key] = SkillDecay.drops(currentTotal: held.total, peakXP: held.earned + held.granted, lastFedAt: row.value,
                 now: date, rules: SkillDecay.rules(at: date, base: SkillDecay.Rules.default.group(for: row.key), speeds: speeds),
                 pausedIntervals: pauses)
         }

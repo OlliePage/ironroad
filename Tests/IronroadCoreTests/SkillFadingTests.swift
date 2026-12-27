@@ -31,6 +31,16 @@ struct SkillFadingTests {
         #expect(fading(level: 56 - lost)?.wear.rawValue == wear)
     }
 
+    @Test("A day is said as today, tomorrow, its weekday inside a week, then its date",
+          arguments: [(-1, "today", "today"), (0.1, "today", "today"), (1, "tomorrow", "tomorrow"), (2, "Tuesday", "in 2 days"),
+                      (6, "Saturday", "in 6 days"), (7, "3 Jan", "in 7 days")])
+    func dayNames(ahead: Double, name: String, wait: String) throws {
+        var london = Calendar(identifier: .gregorian)
+        london.timeZone = try #require(TimeZone(identifier: "Europe/London"))
+        #expect(FadingDay.name(of: days(ahead), now: now, calendar: london) == name)
+        #expect(FadingDay.wait(until: days(ahead), now: now, calendar: london) == wait)
+    }
+
     @Test("The day is named only when the drop is two days away or less")
     func day() throws {
         var london = Calendar(identifier: .gregorian)

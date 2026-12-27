@@ -529,7 +529,7 @@ public struct ProjectionState: Sendable, Equatable {
     public let decayStartsAt: [Skill: Date]
     /// When each skill next loses a level if it goes untrained. Absent for one
     /// that cannot fall, and before the player's first fading speed.
-    public let nextDropAt: [Skill: Date]
+    public let dropDates: [Skill: [Date]]
 
     public init(
         xpEvents: [ProjectedXPEvent],
@@ -543,7 +543,7 @@ public struct ProjectionState: Sendable, Equatable {
         setStates: [ProjectedSetState] = [],
         workoutCalculation: WorkoutCalculationTrace? = nil,
         decayStartsAt: [Skill: Date] = [:],
-        nextDropAt: [Skill: Date] = [:]
+        dropDates: [Skill: [Date]] = [:]
     ) {
         self.xpEvents = xpEvents
         self.muscleMemoryEvents = muscleMemoryEvents
@@ -556,7 +556,7 @@ public struct ProjectionState: Sendable, Equatable {
         self.setStates = setStates
         self.workoutCalculation = workoutCalculation
         self.decayStartsAt = decayStartsAt
-        self.nextDropAt = nextDropAt
+        self.dropDates = dropDates
     }
 }
 
@@ -904,10 +904,10 @@ private struct Fold {
                 dates[row.key] = SkillDecay.graceEndInstant(lastFedAt: row.value,
                     graceDays: rules.graceDays, pausedIntervals: decayPauses)
             },
-            nextDropAt: lastFedAt.reduce(into: [:]) { dates, row in
+            dropDates: lastFedAt.reduce(into: [:]) { dates, row in
                 guard let first = decaySpeeds.first, first.startsAt <= date,
                       let rules = rulesInForce(for: row.key, at: date), let held = totals[row.key] else { return }
-                dates[row.key] = SkillDecay.nextDrop(currentTotal: held.total,
+                dates[row.key] = SkillDecay.drops(currentTotal: held.total,
                     peakXP: held.earned + held.granted, lastFedAt: row.value, now: date, rules: rules, pausedIntervals: decayPauses)
             }
         )

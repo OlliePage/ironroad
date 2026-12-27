@@ -937,6 +937,29 @@ struct XPForecastPastSessionTests {
         }
     }
 
+    @Test("A player's workouts are read with every skill they pay, a routine once however often it was done")
+    func holdingWorkouts() async throws {
+        let database = try await seededDatabase()
+        try await recordHealthSwim(database, uuid: "61111111-2222-4333-8444-555555555555", endingAt: days(-40))
+        try await score(database, titled("done-push", "Push A", template: "BENCH", weight: 80, at: days(-3)), at: days(-3))
+        // Named for the upper body, and it squats: the name decides nothing.
+        let source = LibrarySource(routines: [routine("push", title: "push a ", template: "BENCH", weight: 60),
+                                              routine("squat", title: "Upper body", template: "SQUAT", weight: 80),
+                                              routine("mine", title: "My flow", template: "CUSTOM", weight: 20)])
+        let forecast = service(database, source: source)
+        #expect(!(try await forecast.holdingWorkouts(for: .owner)).contains { $0.id.hasPrefix("routine:") })
+        _ = try await forecast.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil, for: .owner)
+        let workouts = try await forecast.holdingWorkouts(for: .owner)
+        #expect(workouts.first { $0.id == "routine:push" }?.skills == [.chest, .shoulders, .triceps])
+        #expect(workouts.first { $0.id == "routine:push" }?.lastDoneAt == days(-3))
+        #expect(workouts.filter { $0.title.lowercased().hasPrefix("push a") }.count == 1)
+        #expect(workouts.last?.id == "routine:squat" && workouts.last?.skills == [.quads, .glutes] && workouts.last?.lastDoneAt == nil)
+        #expect(!workouts.contains { $0.title == "My flow" })
+        #expect(workouts.first { $0.title == "Swimming" }?.skills.contains(.endurance) == true)
+        // 30 minutes of swimming pays Endurance, so it does not hold Conditioning.
+        #expect(workouts.first { $0.title == "Swimming" }?.skills.contains(.conditioning) == false)
+    }
+
     @Test("Listing and planning a past session change nothing but plans")
     func noLedgerMutation() async throws {
         let database = try await seededDatabase()
