@@ -13157,7 +13157,7 @@
       "id": "pl-train-playable-releases",
       "area": "platform",
       "title": "Train arrives in playable parts",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Each part of Train goes to TestFlight as soon as it can be used, is tried there, and what is found is mended while the next part is built.",
       "depends": [
@@ -13170,8 +13170,7 @@
         "scripts/tests/test_testflight_upload.py"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/unruffled-snyder-696a7e"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-energy-card-narrow",
