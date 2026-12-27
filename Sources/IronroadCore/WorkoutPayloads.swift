@@ -156,6 +156,25 @@ public struct WorkoutExercisePayload: Codable, Sendable, Equatable, Identifiable
     }
 }
 
+/// The app a workout was logged in or recorded by, shown as one small badge.
+/// The server says which; an app only looks up what it was sent.
+public enum LogBadge: String, Codable, Sendable {
+    case ironroad, hevy, health
+
+    /// The server's rule for an entry in the Log. An Ironroad lift is stored
+    /// with Hevy's source, the lifting path, so its id is what tells them apart.
+    /// So is a run inside one, which has a row of its own once the lift is removed.
+    public init(entryID: String) {
+        let runInside = ActivityAwards.idPrefix + "hevy-"
+        let workoutID = entryID.hasPrefix(runInside) ? String(entryID.dropFirst(runInside.count)) : entryID
+        if LoggedWorkouts.isLoggedHere(workoutID: workoutID) {
+            self = .ironroad
+        } else {
+            self = ActivityReceipts.recordingApp(entryID: entryID) == .health ? .health : .hevy
+        }
+    }
+}
+
 /// The reverse-chronological row shown in the Adventure Log.
 public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable {
     private var newBest: Bool?
@@ -183,9 +202,13 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
     public let drinks: [WorkoutDrinkPayload]?
     public let bonusAttributions: [WorkoutXPAttributionPayload]?
     public let historyAdjustments: [WorkoutHistoryAdjustmentPayload]?
+    /// A `LogBadge`, kept as the word that was sent so that one from a later
+    /// server is passed over. Missing from an older server and older kept pages.
+    public let badge: String?
+    public var logBadge: LogBadge? { badge.flatMap(LogBadge.init(rawValue:)) }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusWeekend, comeback, drinks, bonusAttributions, historyAdjustments
+        case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusWeekend, comeback, drinks, bonusAttributions, historyAdjustments, badge
         case newBest = "hasNewBest"
     }
 
@@ -203,7 +226,8 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         comeback: Comeback? = nil,
         drinks: [WorkoutDrinkPayload]? = nil,
         bonusAttributions: [WorkoutXPAttributionPayload]? = nil,
-        historyAdjustments: [WorkoutHistoryAdjustmentPayload]? = nil
+        historyAdjustments: [WorkoutHistoryAdjustmentPayload]? = nil,
+        badge: String? = nil
     ) {
         self.newBest = nil
         self.id = id
@@ -221,6 +245,7 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         self.drinks = drinks
         self.bonusAttributions = bonusAttributions
         self.historyAdjustments = historyAdjustments
+        self.badge = badge
     }
 }
 
@@ -273,6 +298,10 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
     public let activities: [ActivityReceiptPayload]?
     public let frozenOriginal: Bool?
     public let sourceRemoved: Bool?
+    /// A `LogBadge`, kept as the word that was sent so that one from a later
+    /// server is passed over. Missing from an older server and older kept pages.
+    public let badge: String?
+    public var logBadge: LogBadge? { badge.flatMap(LogBadge.init(rawValue:)) }
 
     public init(
         id: String,
@@ -293,7 +322,8 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
         bonusAttributions: [WorkoutXPAttributionPayload]? = nil,
         historyAdjustments: [WorkoutHistoryAdjustmentPayload]? = nil,
         frozenOriginal: Bool? = nil,
-        sourceRemoved: Bool? = nil
+        sourceRemoved: Bool? = nil,
+        badge: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -315,5 +345,6 @@ public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
         self.activities = activities
         self.frozenOriginal = frozenOriginal
         self.sourceRemoved = sourceRemoved
+        self.badge = badge
     }
 }

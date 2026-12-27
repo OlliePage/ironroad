@@ -19,6 +19,7 @@ enum TrainFixture {
     enum Board: String, CaseIterable {
         case home = "TrainHome", noSignal = "TrainNoSignal", padHome = "PadTrainHome", padPick = "PadTrainPick"
         case padPlan = "PadPlan", shrunkOnHome = "Home", shrunkOnLog = "PadTrainShrunk"
+        case logRow = "LogRowIronroad", logDetail = "LogDetailIronroad"
         case workout = "Main", workoutUpright = "PadTrainPortrait", workoutNarrow = "PadTrainNarrow", padSet = "PadSet"
         case hit = "Hit", kind = "Kind", load = "Load", loadAdded = "LoadAdded", loadAssist = "LoadAssist"
         case loadDumbbell = "LoadDumbbell", loadMachine = "LoadMachine", dumbbell = "SetsDumbbell", padDumbbell = "PadSetsDumbbell"
@@ -53,7 +54,7 @@ enum TrainFixture {
         switch board {
         case nil: nil
         case .shrunkOnHome: .home
-        case .shrunkOnLog: .adventureLog
+        case .shrunkOnLog, .logRow, .logDetail: .adventureLog
         default: .train
         }
     }

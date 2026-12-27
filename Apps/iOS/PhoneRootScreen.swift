@@ -826,11 +826,11 @@ struct PhoneRootScreen: View {
             center: CGPoint(x: origin.midX + resourceDrag.width, y: origin.midY + resourceDrag.height),
             in: well, size: size).frame(in: well, size: size)
         #if DEBUG
-        let board = TrainFixture.board != nil
+        let boardEnergy = TrainFixture.board?.energy
         #else
-        let board = false
+        let boardEnergy: Int? = nil
         #endif
-        return PhoneResourceIsland(settings: settings, skills: viewModel, showsBoard: board,
+        return PhoneResourceIsland(settings: settings, skills: viewModel, boardEnergy: boardEnergy,
             character: workoutCoordinator.character, chrome: chrome,
             // The card hangs over the page, where a workout would lie on top of it.
             showFitnessGuide: { shrinkWorkout(); fitnessGuideSource = "island" },
@@ -2164,8 +2164,8 @@ private struct PhoneClosedWorldView: View {
 private struct PhoneResourceIsland: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var skills: SkillGridViewModel
-    /// The figures every Train board has, for its photograph (DEBUG only).
-    let showsBoard: Bool
+    /// The Energy a Train board is drawn with, for its photograph (DEBUG only).
+    let boardEnergy: Int?
     let character: WatchCharacterPayload?
     let chrome: ShellChrome
     let showFitnessGuide: () -> Void
@@ -2173,10 +2173,10 @@ private struct PhoneResourceIsland: View {
     let openInventory: () -> Void
     let openConnection: () -> Void
     var body: some View {
-        PhoneResourceCapsule(chrome: chrome, hitPoints: showsBoard ? 62 : character?.currentHitPoints,
+        PhoneResourceCapsule(chrome: chrome, hitPoints: boardEnergy == nil ? character?.currentHitPoints : 62,
             powerLevel: skills.fitnessLevel,
-            energyBalance: showsBoard ? 100 : settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised"
-                ? nil : settings.recoveryEnergySnapshot.balance,
+            energyBalance: boardEnergy ?? (settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised"
+                ? nil : settings.recoveryEnergySnapshot.balance),
             kinetics: skills.kinetics?.balance,
             energyColour: RecoveryEnergyBalanceDisplay.colour(settings.recoveryEnergySnapshot.balance,
                                                               otherwise: IronroadStyle.figure),

@@ -226,7 +226,7 @@ enum TrainBoards {
             if board == .sprintRunning { workout.startClock(at: TrainFixture.instant.addingTimeInterval(-74)) }
             return Scene(workout: workout)
         case .shrunkOnHome, .shrunkOnLog: return Scene(workout: make(push, [started + [Done(8)]]))
-        case .home, .noSignal, .padHome, .padPick, .padPlan: return nil
+        case .home, .noSignal, .padHome, .padPick, .padPlan, .logRow, .logDetail: return nil
         }
     }
 }
