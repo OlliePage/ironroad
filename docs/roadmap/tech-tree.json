@@ -12822,7 +12822,7 @@
       "id": "nt-decay-warnings-on",
       "area": "outcomes",
       "title": "Decay warnings switched on",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "The live server marks a skill that will drop a level within 48 hours, and sends at most one notice a week naming it. Ollie, 27 December 2026: \"Switch them on\".",
       "depends": [
@@ -12833,8 +12833,7 @@
         "docs/operations/2026-12-27-decay-warnings-on.md"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "A switch on work already finished; the gates follow the two cards it depends on.",
-      "branch": "claude/decay-warnings-on"
+      "releaseExemption": "A switch on work already finished; the gates follow the two cards it depends on."
     },
     {
       "id": "sh-small-faults-releases",
