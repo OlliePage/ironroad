@@ -16,16 +16,21 @@ public struct SkillFading: Codable, Equatable, Sendable {
     public let levelsLost: Int
     /// When it next loses a level. Nil at its floor, and while fading is paused.
     public let dropsAt: Date?
+    /// The levels after that one, in order, down to its floor. Nil from an older server.
+    public var laterDropsAt: [Date]?
+    /// Every level still to go, soonest first.
+    public var drops: [Date] { (dropsAt.map { [$0] } ?? []) + (laterDropsAt ?? []) }
 
     public var wear: Wear { Wear(levelsLost: levelsLost) }
 
     /// A skill fades once its wait is over, as long as it can still fall or has
     /// fallen already. One that has reached its floor stays rusty, because
     /// training is still what brings it back.
-    public init?(level: Int, peakLevel: Int?, decayStartsAt: Date?, dropsAt: Date?, now: Date) {
+    public init?(level: Int, peakLevel: Int?, decayStartsAt: Date?, dropsAt: Date?, laterDropsAt: [Date]? = nil, now: Date) {
         guard let decayStartsAt, decayStartsAt <= now else { return nil }
         levelsLost = max(0, (peakLevel ?? level) - level)
         self.dropsAt = dropsAt
+        self.laterDropsAt = laterDropsAt
         guard levelsLost > 0 || dropsAt != nil else { return nil }
     }
 
@@ -40,7 +45,7 @@ public struct SkillFading: Codable, Equatable, Sendable {
 extension SkillPayload {
     public func fading(at now: Date) -> SkillFading? {
         SkillFading(level: level, peakLevel: peakLevelIsKnown ? peakLevel : nil, decayStartsAt: decayStartsAt,
-                    dropsAt: dropsAt, now: now)
+                    dropsAt: dropsAt, laterDropsAt: laterDropsAt, now: now)
     }
 }
 
