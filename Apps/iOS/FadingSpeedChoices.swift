@@ -48,6 +48,7 @@ struct FadingSpeedChoices: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(SettingsCopy.fadingName(speed).uppercased()).font(IronroadStyle.gameFont(size: 24))
                         .foregroundStyle(IronroadStyle.figure)
+                        .lineLimit(1)
                     IronroadStyle.numberText(SettingsCopy.fadingRule(speed), size: 18)
                         .foregroundStyle(IronroadStyle.cream)
                         .lineLimit(1).minimumScaleFactor(0.8)
@@ -181,7 +182,7 @@ struct PhoneFadingSpeedScreen: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("phone.panel.back")
-                IronroadStyle.numberText(SettingsPage.fadingSpeed.title.uppercased(), size: 21)
+                IronroadStyle.numberText(SettingsCopy.fadingHeading, size: 21).lineLimit(1)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(IronroadStyle.figure)
