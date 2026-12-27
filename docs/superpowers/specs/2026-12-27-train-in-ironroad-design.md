@@ -169,13 +169,16 @@ run strip, a map, a view without animation, and larger heart rate and splits.
 - **Three views** by one switch: the road (animated), the map, and numbers only. The choice is
   remembered.
 - **Gap chart:** metres in front of or behind the pacer. It climbs when you are faster, falls when
-  you slow, and crossing the dotted line is the overtake. It replaces an XP line because XP
+  you slow, and crossing the dotted line is the overtake. It rescales when the gap is large, so the line never
+  leaves the chart. It replaces an XP line because XP
   follows distance, so that line barely bends.
 - **Name badge (Ollie):** the ghost wears its name and the live gap overhead, "Last time +14 m", green
   in front and amber behind, on iPhone, Watch and iPad. It steps aside for the overtake message. The
-  gap is not repeated on the chart (**Ollie**).
+  gap is not repeated on the chart (**Ollie**). It uses the same name as the picker, so a best carries its
+  distance ("Your best 5 km", "Your best 5,000 m"), taken from the workout and never typed in. A long name
+  slides to stay on the screen.
 - **Heart zones (Ollie):** five bars, each growing with the time spent in that zone, the current one lit.
-- **Off screen:** a marker holds the edge with an arrow, the name and the metres. The pacer also stays on
+- **Off screen:** a marker holds the edge with an arrow, the name and the metres, above everyone's heads so no name covers a runner. The pacer also stays on
   the strip and the map.
 - **Map:** the road belongs to the drawing (**Ollie**): the route is laid first and the mountains, water,
   bridges and trees are arranged round it, and the part you have run soaks in as red ink. Levels are
@@ -203,7 +206,7 @@ a kilometre, 1 second per 500 m, or half a km/h at a time), and beneath it Last 
   the gap was. Leave the ghost alone and the gap stays as it was. The start gaps drawn are 9 m running,
   20 m rowing and 40 m cycling, to be tuned when built.
 - Just ahead has no pace of its own: it speeds up and slows down with you and stays a few metres in front.
-- The name badge says who it is now: "5:30 /km −9 m", "Your best", "Just ahead".
+- The name badge says who it is now: "5:30 /km −9 m", "Your best 5 km", "Just ahead".
 - The finish screen always compares with last time, whoever you raced.
 - On the Watch the crown sets the ghost's pace while paused. The four named ghosts stay on the iPhone and iPad.
 
