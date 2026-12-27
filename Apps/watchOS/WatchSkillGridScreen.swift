@@ -183,6 +183,7 @@ private struct WatchSkillValueRow: View {
 struct WatchSkillTile: View {
     let snapshot: SkillSnapshot
     var body: some View {
+        let day = snapshot.dropDay(at: Date())
         VStack(spacing: 3) {
             HStack(alignment: .bottom, spacing: 1) {
                 SkillIcon(skill: snapshot.skill)
@@ -191,22 +192,24 @@ struct WatchSkillTile: View {
                 Spacer(minLength: 0)
                 Text(String(snapshot.displayedCurrentLevel)).font(IronroadStyle.gameFont(size: 21))
                     .lineLimit(1).minimumScaleFactor(0.6).layoutPriority(1)
-                    .foregroundStyle(WatchMasterStyle.gold).shadow(color: .black, radius: 0, x: 1, y: 1)
+                    .foregroundStyle(snapshot.fadedLevelColour ?? WatchMasterStyle.gold).shadow(color: .black, radius: 0, x: 1, y: 1)
             }
         }
-        .padding(5).frame(maxWidth: .infinity, minHeight: 50)
-        .background(RoundedRectangle(cornerRadius: 5).fill(LinearGradient(
-            colors: [WatchMasterStyle.raised, WatchMasterStyle.panel], startPoint: .topLeading, endPoint: .bottomTrailing)))
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(WatchMasterStyle.bronze, lineWidth: 1))
-        .overlay(alignment: .topTrailing) {
-            if snapshot.decayWarning != nil {
-                Image(systemName: "arrow.down")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(IronroadStyle.decayText)
-                    .padding(3)
-            }
+        .padding(5).padding(.bottom, day == nil ? 0 : 12).frame(maxWidth: .infinity, minHeight: 50)
+        .skillGround(snapshot, resting: WatchSkillStone())
+        .overlay(alignment: .bottom) {
+            if let day { FadingDayStrip(day: day, size: 13, arrow: 8).padding(1) }
         }
         .modifier(WatchPixelSnap())
+    }
+}
+
+private struct WatchSkillStone: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background(RoundedRectangle(cornerRadius: 5).fill(LinearGradient(
+                colors: [WatchMasterStyle.raised, WatchMasterStyle.panel], startPoint: .topLeading, endPoint: .bottomTrailing)))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(WatchMasterStyle.bronze, lineWidth: 1))
     }
 }
 

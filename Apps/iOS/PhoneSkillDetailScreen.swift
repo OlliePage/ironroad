@@ -167,11 +167,7 @@ struct PhoneSkillDetailScreen: View {
                 .frame(width: 44, height: 44)
                 .padding(6)
                 .frame(width: 56, height: 56)
-                .skillTileSurface(
-                    colour: IronroadStyle.skillStone,
-                    seed: snapshot.skill.designSeed &+ 2_100,
-                    cornerCut: 8
-                )
+                .skillGround(snapshot, resting: SkillStoneSquare(skill: snapshot.skill, cornerCut: 8))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(snapshot.skill.displayName.uppercased())
@@ -186,7 +182,7 @@ struct PhoneSkillDetailScreen: View {
                     .tracking(1)
                     .foregroundStyle(IronroadStyle.header)
 
-                StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: 28,
+                StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.displayedBaseLevel, size: 28,
                     currentColourOverride: snapshot.belowPeakColour)
                     .frame(width: 76, height: 56, alignment: .leading)
 
@@ -257,7 +253,17 @@ extension SkillSnapshot {
 
     /// Red while training has yet to win back what decay took.
     var belowPeakColour: Color? {
-        displayedCurrentLevel == level && (peakLevel.map { level < $0 } ?? false) ? IronroadStyle.decayText : nil
+        displayedCurrentLevel == level && levelsLost > 0 ? IronroadStyle.fadedLevel : nil
+    }
+}
+
+/// The plain stone behind a skill's picture on its own page.
+struct SkillStoneSquare: ViewModifier {
+    let skill: Skill
+    let cornerCut: CGFloat
+
+    func body(content: Content) -> some View {
+        content.skillTileSurface(colour: IronroadStyle.skillStone, seed: skill.designSeed &+ 2_100, cornerCut: cornerCut)
     }
 }
 

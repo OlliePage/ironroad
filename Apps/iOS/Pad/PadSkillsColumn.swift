@@ -321,7 +321,7 @@ private struct PadSkillHero: View {
         SkillIcon(skill: snapshot.skill)
             .frame(width: icon, height: icon)
             .frame(width: stone, height: stone)
-            .skillTileSurface(colour: IronroadStyle.skillStone, seed: snapshot.skill.designSeed &+ 2_100, cornerCut: 6)
+            .skillGround(snapshot, resting: SkillStoneSquare(skill: snapshot.skill, cornerCut: 6))
     }
 
     private var name: some View {
@@ -338,7 +338,7 @@ private struct PadSkillHero: View {
 
     private var level: some View {
         let size: CGFloat = layout.stacksHero ? 26 : layout.room == .roomy ? 28 : layout.room == .middle ? 24 : 22
-        return StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: size,
+        return StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.displayedBaseLevel, size: size,
                             currentColourOverride: snapshot.belowPeakColour)
             .frame(width: size * 2.2, height: size * 1.7)
     }

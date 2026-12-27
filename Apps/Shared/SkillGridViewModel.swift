@@ -14,6 +14,13 @@ final class SkillGridViewModel: ObservableObject {
     @Published private(set) var kinetics: KineticsWallet?
     @Published private(set) var totalLevel: Int
     @Published private(set) var fitnessLevel: Int
+    /// What the best levels would come to, while some of them are lost.
+    var bestFitnessLevel: Int? {
+        levelsToWinBack == 0 ? nil
+            : HeadlineNumbers.powerLevel(levelsBySkill: Dictionary(snapshots.map { ($0.skill, max($0.level, $0.peakLevel ?? $0.level)) },
+                                                                   uniquingKeysWith: { first, _ in first }))
+    }
+    var levelsToWinBack: Int { snapshots.reduce(0) { $0 + $1.levelsLost } }
     /// What every Home surface leads with; see `HomeHeadline`.
     var bonusWeekend: BonusWeekend? { acceptedRead?.payload.bonusWeekend }
     var headline: HomeHeadline { HomeHeadline(power: fitnessLevel, total: totalLevel) }
@@ -260,6 +267,7 @@ final class SkillGridViewModel: ObservableObject {
             entries[skill] = entry
         }
         let bestLiftingLevel = Skill.lifting.compactMap { entriesBySkill[$0] }.filter(\.peakLevelIsKnown).map(\.peakLevel).max()
+        let readAt = now()
         // The grid does not mark a skill that is earning the neglect bonus.
         snapshots = states.map {
             let entry = entriesBySkill[$0.skill]
@@ -283,7 +291,8 @@ final class SkillGridViewModel: ObservableObject {
                 bestLiftingLevel: bestLiftingLevel,
                 decayedXP: entry?.decayedIsKnown == true ? entry?.decayed : nil,
                 decayStartsAt: entry?.decayStartsAt,
-                decayClockIsKnown: entry?.decayClockIsKnown ?? false
+                decayClockIsKnown: entry?.decayClockIsKnown ?? false,
+                fading: entry?.fading(at: readAt)
             )
         }
         if let forecast, !warnedSkills.isEmpty { scheduleWarningExpiry(forecast) }
