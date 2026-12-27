@@ -183,19 +183,47 @@ and the whole panel can be turned off. Lifting gets the same panel with rest and
 freezes. "Paused 0:48" counts. Resume takes Pause's place in gold and Finish turns plain. The same
 in all three views.
 
+**Changing the ghost while paused (Ollie).** For a long workout where you feel stronger or weaker than you
+expected. The chart gives way to one control: Slower and Faster either side of the ghost's pace (5 seconds
+a kilometre, 1 second per 500 m, or half a km/h at a time), and beneath it Last time, Usual, Best and Just ahead.
+
+- Anyone you change to starts a few metres in front of you, so there is a race again at once however wide
+  the gap was. Leave the ghost alone and the gap stays as it was. The start gaps drawn are 9 m running,
+  20 m rowing and 40 m cycling, to be tuned when built.
+- Just ahead has no pace of its own: it speeds up and slows down with you and stays a few metres in front.
+- The name badge says who it is now: "5:30 /km −9 m", "Your best", "Just ahead".
+- The finish screen always compares with last time, whoever you raced.
+- On the Watch the crown sets the ghost's pace while paused. The four named ghosts stay on the iPhone and iPad.
+
 **Finished (Ollie).** Finish opens a screen, not an ending. Save workout fills the bars and lands the
 levels, then the chest. Keep going undoes a mistaken press. Discard asks once.
 
 It is one screen for every timed workout: a run, a walk, a row, a ride, a swim (**Ollie**: no hard-coded
 values). No activity has its own screen or its own wording. Four slots are filled from the workout:
 
-- Picture: the route on the map when there is one, otherwise the exercise's own picture on the road.
+- Picture: the route on the map when there is one, otherwise the place you were moving through (next section).
 - Name: the exercise's name.
 - Figures, four at most: distance, time, pace, and the difference from last time. The unit of pace
   comes from the kind of workout (/km, /500 m, /100 m). A figure that was not measured is left out.
 - Skills: whichever skills this workout pays, from the server.
 
 The buttons are the ones a lifting workout has. The ghost is "Last time" on every screen, not "Last run".
+
+## Rowing, cycling and other machines
+
+**Ollie:** a treadmill run is drawn as a run through the hills, so a rowing machine is a boat on a river and
+a stationary bike is a bicycle on the road, racing the ghost in the same way. The machine is never drawn.
+
+- **One screen, four parts that change:** the figure (runner, boat, bicycle), the ground (road or river), the
+  units (km and /km, m and /500 m, km and km/h) and the third figure (last kilometre, strokes a minute, rpm).
+  Everything else is the run screen: three views, the strip, the ghost, pausing, changing the ghost, finishing.
+- A kind of cardio that has no figure of its own uses the runner on the road. Walking and stairs do.
+- The rower sits with their back to the way they are going, as in a real boat, so a ghost you are beating is in view.
+- On the map, indoor running and cycling follow the painted road and rowing follows a course round the lake.
+- **Where the distance comes from:** a live race needs the machine to send its distance. Many gym machines
+  share it over Bluetooth using a common standard (Fitness Machine Service). [ASSUMPTION] Which machines
+  Ollie uses do so is not checked. Where one does not, there is no ghost: the scene keeps moving, time and
+  heart rate still show, and the distance is typed in on the finish screen. A made-up distance is never shown.
 
 ## Timed holds and stretches
 
@@ -253,13 +281,14 @@ progress elsewhere could not be read; check these boards against it before build
 1. Log lifts on iPhone: table, ladder, rest, save, discard, finish.
 2. Records, swap, the plate bar, the Lock Screen panel.
 3. The Watch workout.
-4. Running, then timed holds.
+4. Running, then rowing and cycling, then timed holds.
 5. iPad.
 
 Version 2: the Watch counting reps. It is drawn on one board and unproven.
 
 ## Still open
 
+- Whether Ollie's gym's rowing machines and bikes share their distance.
 - Whether to build it. Ollie has not yet approved the design.
 - The XP bonus for a personal best was agreed in principle in September with no figure chosen, so
   no screen shows one.
@@ -272,5 +301,5 @@ Lifting XP was worked out with the scoring rules for an 82 kg player at Chest 55
 Shoulders 54; a run pays 6,071 XP a
 kilometre in all in the same example, split by the app's own rule: Endurance in full, and a third each
 to Conditioning, Calves, Quads and Hamstrings. XP for the swim, the Hevy workout and
-the other exercises, "Last time 11,571",
+the other exercises, rowing and cycling, "Last time 11,571",
 paces, heart rates, dates and Kinetics are illustrative.

@@ -9,7 +9,8 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 | `01-lifting` | Set table, rep ladder, record pop-up, rest, plate bar, set type, rep counting (later) | Table: "a good base" (Ollie). Set blocks and sheet follow Ollie's reference. Ladder and pop-up proposed |
 | `01b-rest` | Rest on iPhone, night to daylight, with each kind of exercise | "Looks good" (Ollie). The fact box has since become a strip, as on the iPad; proposed |
 | `02-run-and-timed-hold` | Pacer, road, map, numbers, overtake, off screen, locked phone, stretch | Ghost runner liked (Ollie). Redesign proposed |
-| `02b-run-paused-and-finished` | A paused run, then one finish screen filled in for a run, a row and a walk, before and after saving | Asked for by Ollie, who wanted one template with nothing hard-coded; look proposed |
+| `02b-run-paused-and-finished` | A paused run, changing the ghost, then one finish screen filled in for a run, a row and a walk, before and after saving | Asked for by Ollie, who wanted one template with nothing hard-coded; look proposed |
+| `07-row-and-ride` | A rowing machine drawn as a boat on a river and a stationary bike as a bicycle on the road, with a ghost, on iPhone, Watch and iPad | Asked for by Ollie, who did not want the machines drawn; look proposed |
 | `03-before-and-after` | One log for every app, Home, Train tab, swap, Lock Screen | Proposed |
 | `03b-finish-and-level-up` | Save, XP pouring in, level landing, everything collected | Asked for by Ollie; look proposed |
 | `04-watch-workout`, `04b-watch-finish-and-run` | The whole Watch workout | Built from Ollie's screens. Redrawn after Ollie found the first version basic; look proposed. The refresh button on the routine list was asked for by Ollie |
@@ -22,7 +23,7 @@ a set, the red head splat, the full-screen medal, level-ups during a workout, "B
 pop-up that does not say which record, a record card crammed with five things, a bare XP number as
 the Watch's confirm button, a blank parchment run map, a "2 warm-ups" summary row, a level icon on a rep, a run route laid over
 the map without following it, the ghost's gap hidden or moved to the chart,
-a choice between logging here or in another app, Watch screens on plain black, and a barbell shown
+a choice between logging here or in another app, Watch screens on plain black, a gym machine drawn in place of the journey it stands for, and a barbell shown
 for every kind of exercise.
 
 These are not screenshots of a working app. They use the app's own font, icons, exercise pictures
@@ -30,5 +31,6 @@ and painted scenes. No new painted art could be made in that session. The small 
 were made in code: `rest-*` (the road relit from night to day, with the figure
 and kit as separate layers), `run-paused`, `watch-stone`, `pl-*` (bar and plates),
 `nav-train` (the TRAIN tab's dumbbell; a first version of flat, thin discs was rejected),
-`runner`, `stone`, `far` and `ground` (the run scene), and `runmap` (the run map, cut from the
+`runner`, `stone`, `far` and `ground` (the run scene), `rower`, `river` and `cyclist` (the boat, water and bicycle,
+with figures cut from the app's own exercise pictures), and `runmap` (the run map, cut from the
 app's painted world map and faded to ink, without its castle or road). Final painted art should replace them.
