@@ -141,7 +141,7 @@ struct SkillsAPIClient: Sendable {
     private let baseURL: URL
     private let readKey: String
     private let appWriteKey: String?
-    private let transport: Transport
+    let transport: Transport
 
     init(
         baseURL: URL,
@@ -646,7 +646,7 @@ struct SkillsAPIClient: Sendable {
         return formatter.string(from: date)
     }
 
-    private func readRequest(path: [String]) -> URLRequest {
+    func readRequest(path: [String]) -> URLRequest {
         var request = URLRequest(url: path.reduce(baseURL) { $0.appendingPathComponent($1) })
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue(readKey, forHTTPHeaderField: "Authorization")
@@ -655,7 +655,7 @@ struct SkillsAPIClient: Sendable {
         return request
     }
 
-    private func writeRequest<Body: Encodable>(path: [String], method: String, body: Body?) throws -> URLRequest {
+    func writeRequest<Body: Encodable>(path: [String], method: String, body: Body?) throws -> URLRequest {
         guard let appWriteKey,
               !appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { throw SkillsAPIError.writeNotConfigured }
@@ -674,7 +674,7 @@ struct SkillsAPIClient: Sendable {
     /// Like `send`, but decodes with `APIJSONCoding`: the fight routes encode
     /// dates as RFC 3339 strings, which a bare `JSONDecoder` rejects, and
     /// they answer 410 and 422, which `send` does not name.
-    private func sendAPI<Value: Decodable & Sendable>(
+    func sendAPI<Value: Decodable & Sendable>(
         _ request: URLRequest, as type: Value.Type, identifiesLampRefusal: Bool = false,
         identifiesWearRefusal: Bool = false, identifiesMixRefusal: Bool = false
     ) async throws -> Value {

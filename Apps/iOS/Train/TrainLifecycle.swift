@@ -1,0 +1,41 @@
+import SwiftUI
+
+/// What the shell does for Train as things change round it: reads it again,
+/// holds results back while a workout is on screen, and keeps the workout in
+/// front through a change of window.
+struct TrainLifecycle: ViewModifier {
+    let store: LiveWorkoutStore
+    let place: TrainPlace
+    @ObservedObject var inbox: PhoneOutcomeInbox
+    let isInFront: Bool
+    let isPad: Bool
+    let isOnTrain: Bool
+    let configurationVersion: Int
+    let readEnergy: () async -> Void
+    let openTrain: () -> Void
+
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: "\(configurationVersion)-\(scenePhase == .active)") {
+                guard scenePhase == .active else { return }
+                await store.refreshHome()
+            }
+            .onChange(of: isOnTrain) { _, isOn in
+                guard isOn else { return }
+                Task { await store.refreshHome() }
+                Task { await readEnergy() }
+            }
+            .onChange(of: isInFront, initial: true) { _, isInFront in inbox.isHeldByWorkout = isInFront }
+            // While it is held, only the player's own tap opens a result or the bell.
+            .onChange(of: inbox.presentedDetail?.id) { _, id in if id != nil { place.isWorkoutOpen = false } }
+            .onChange(of: inbox.isShowingInbox) { _, isShowing in if isShowing { place.isWorkoutOpen = false } }
+            // On iPad a workout is TRAIN's page, however it was opened, and a
+            // window made wide must not lose the workout that filled it.
+            .onChange(of: place.isWorkoutOpen && isPad, initial: true) { _, isPage in if isPage { openTrain() } }
+            #if DEBUG
+            .environment(\.workoutInstant, TrainFixture.board == nil ? nil : TrainFixture.instant)
+            #endif
+    }
+}

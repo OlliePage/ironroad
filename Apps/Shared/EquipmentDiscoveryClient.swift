@@ -44,9 +44,11 @@ struct EquipmentDiscoveryOperationPersistence {
 final class EquipmentDiscoveryNotificationSelection: ObservableObject {
     static let shared = EquipmentDiscoveryNotificationSelection()
     @Published private(set) var findID: String?
+    /// The player opened it from its notification. Otherwise it came by itself.
+    private(set) var isTapped = false
 
     @discardableResult
-    func receive(_ userInfo: [AnyHashable: Any], categoryIdentifier: String) -> Bool {
+    func receive(_ userInfo: [AnyHashable: Any], categoryIdentifier: String, isTapped: Bool = false) -> Bool {
         let aps = userInfo["aps"] as? [String: Any]
         guard categoryIdentifier == WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue,
               let id = EquipmentDiscoveryNotificationRoute.parse(
@@ -55,11 +57,15 @@ final class EquipmentDiscoveryNotificationSelection: ObservableObject {
                 category: aps?["category"] as? String,
                 eventID: userInfo["event_id"] as? String
               ) else { return false }
+        self.isTapped = isTapped
         findID = id
         return true
     }
 
-    func clear() { findID = nil }
+    func clear() {
+        findID = nil
+        isTapped = false
+    }
 }
 
 struct EquipmentDiscoveryAppliedAction: Equatable {

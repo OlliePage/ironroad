@@ -1,0 +1,199 @@
+import Foundation
+import IronroadCore
+import Testing
+
+@testable import Ironroad
+
+/// The Train routes as the phone reads them, and what the tab is decided by.
+@Suite("Train client and store")
+@MainActor
+struct TrainClientTests {
+    private final class Sent: @unchecked Sendable {
+        private let lock = NSLock()
+        private var requests: [URLRequest] = []
+        func add(_ request: URLRequest) { lock.withLock { requests.append(request) } }
+        var last: URLRequest? { lock.withLock { requests.last } }
+        var count: Int { lock.withLock { requests.count } }
+        func query(_ name: String) -> [String?] {
+            last?.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }?
+                .queryItems?.filter { $0.name == name }.map(\.value) ?? []
+        }
+    }
+
+    private func client(_ status: Int, _ body: Data = Data(), sent: Sent = Sent()) -> SkillsAPIClient {
+        SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", appWriteKey: "write",
+                        transport: { request in
+            sent.add(request)
+            return (body, HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        })
+    }
+
+    // MARK: - Save
+
+    private static func failure(_ code: String) -> Data {
+        Data(#"{"error":{"code":"\#(code)","message":"No."}}"#.utf8)
+    }
+
+    @Test("Each refusal of a saved workout has its own name", arguments: [
+        (400, LoggedWorkoutRefusal.invalid), (403, .notOpenToThisPlayer), (409, .conflict), (413, .tooLarge),
+    ])
+    func refusals(status: Int, refusal: LoggedWorkoutRefusal) async {
+        await #expect(throws: refusal) {
+            _ = try await client(status, Self.failure("logged_workout_conflict")).saveLoggedWorkout(body: Data("{}".utf8))
+        }
+    }
+
+    @Test("A refused key and a server that is off are the errors every route has", arguments: [
+        (401, SkillsAPIError.unauthorised), (503, .server(status: 503)),
+    ])
+    func usualErrors(status: Int, error: SkillsAPIError) async {
+        await #expect(throws: error) { _ = try await client(status).saveLoggedWorkout(body: Data()) }
+    }
+
+    @Test("A workout already in the Log comes back with its name and start")
+    func alreadyInLog() async {
+        let there = AlreadyInLogPayload(error: .init(code: "already_in_log", message: "There."), workoutID: "w1",
+                                        title: "Push A", startedAt: Date(timeIntervalSince1970: 1_798_394_400))
+        await #expect(throws: LoggedWorkoutRefusal.alreadyInLog(there)) {
+            _ = try await client(409, try APIJSONCoding.encode(there)).saveLoggedWorkout(body: Data())
+        }
+    }
+
+    @Test("The bytes sent are the bytes kept")
+    func bytes() async throws {
+        let sent = Sent(), body = Data(#"{ "id" : "kept as written" }"#.utf8)
+        let receipt = LoggedWorkoutReceipt(schemaVersion: 1, workoutID: "ironroad-1", state: .scored, duplicate: false, resultID: "r1")
+        let answer = try await client(200, try APIJSONCoding.encode(receipt), sent: sent).saveLoggedWorkout(body: body)
+        #expect(answer == receipt)
+        #expect(sent.last?.httpBody == body)
+        #expect(sent.last?.httpMethod == "POST")
+        #expect(sent.last?.url?.path == "/train/workouts")
+    }
+
+    // MARK: - Reads
+
+    @Test("Figures are asked for by the instant, to the millisecond, with one list of names")
+    func figures() async throws {
+        let sent = Sent(), start = Date(timeIntervalSince1970: 1_798_394_400)
+        let answer = TrainFixture.start.figures
+        _ = try await client(200, try APIJSONCoding.encode(answer), sent: sent).trainFigures(
+            ids: ["A", "B"], startedAt: start, at: start.addingTimeInterval(1_927.25), energy: nil)
+        #expect(sent.query("ids") == ["A,B"])
+        #expect(sent.query("startedAt") == ["2026-12-27T18:00:00.000Z"])
+        #expect(sent.query("at") == ["2026-12-27T18:32:07.250Z"])
+        #expect(sent.query("energy") == [])
+    }
+
+    @Test("A routine that has been deleted says so")
+    func routineGone() async {
+        await #expect(throws: XPForecastRoutineIsGone.self) {
+            _ = try await client(404, Self.failure("routine_not_found")).trainStart(routineID: "r", energy: nil)
+        }
+    }
+
+    // MARK: - The store
+
+    @MainActor private final class Account {
+        var scope = "one", client: SkillsAPIClient?
+        let defaults = UserDefaults(suiteName: "train-\(UUID().uuidString)")!
+    }
+
+    private func store(_ account: Account, isReady: Bool = true) -> LiveWorkoutStore {
+        LiveWorkoutStore(.init(client: { account.client }, scope: { account.scope }, energy: { nil },
+                               now: { Date(timeIntervalSince1970: 1_798_394_400) }, isReady: isReady,
+                               defaults: account.defaults))
+    }
+
+    private func home(_ parts: Set<TrainPart>) throws -> Data {
+        try APIJSONCoding.encode(TrainHomePayload(schemaVersion: 1, parts: .init(parts), suggested: nil, routines: [],
+                                                  problem: nil, fetchedAt: nil))
+    }
+
+    @Test("Any one part switched on shows the tab", arguments: TrainPart.allCases)
+    func onePart(part: TrainPart) async throws {
+        let account = Account(), store = store(account)
+        #expect(!store.showsTrain)
+        account.client = client(200, try home([part]))
+        await store.refreshHome()
+        #expect(store.showsTrain)
+    }
+
+    @Test("The tab goes when every part is off, and not because a read failed")
+    func tabStays() async throws {
+        let account = Account(), store = store(account)
+        account.client = client(200, try home([.lift]))
+        await store.refreshHome()
+        account.client = client(500)
+        await store.refreshHome()
+        #expect(store.showsTrain)
+        #expect(store.homeProblem == .server)
+        #expect(store.home != nil)
+        // Closed and opened with no signal.
+        #expect(self.store(account).showsTrain)
+        account.client = client(200, try home([]))
+        await store.refreshHome()
+        #expect(!store.showsTrain)
+        #expect(store.homeProblem == nil)
+    }
+
+    @Test("Another account sees nothing of the first, which has its tab again on coming back")
+    func accounts() async throws {
+        let account = Account(), store = store(account)
+        account.client = client(200, try home([.lift]))
+        await store.refreshHome()
+        account.scope = "two"
+        store.accountChanged()
+        #expect(!store.showsTrain)
+        #expect(store.home == nil)
+        account.scope = "one"
+        store.accountChanged()
+        #expect(store.showsTrain)
+    }
+
+    @Test("An answer for the last account is dropped")
+    func lateAnswer() async throws {
+        let account = Account(), store = store(account), answer = try home([.lift])
+        account.client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", transport: { request in
+            await MainActor.run {
+                account.scope = "two"
+                store.accountChanged()
+            }
+            return (answer, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        })
+        await store.refreshHome()
+        #expect(store.home == nil)
+        #expect(!store.showsTrain)
+    }
+
+    @Test("A build that is not ready asks nothing and shows nothing")
+    func notReady() async throws {
+        let account = Account(), sent = Sent()
+        account.client = client(200, try home([.lift]), sent: sent)
+        let store = store(account, isReady: false)
+        await store.refreshHome()
+        #expect(sent.count == 0)
+        #expect(!store.showsTrain)
+    }
+
+    @Test("What went wrong is told apart")
+    func problems() async {
+        let account = Account(), store = store(account)
+        await store.refreshHome()
+        #expect(store.homeProblem == .notConnected)
+        account.client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read",
+                                         transport: { _ in throw URLError(.notConnectedToInternet) })
+        await store.refreshHome()
+        #expect(store.homeProblem == .noSignal)
+    }
+
+    @Test("START starts one workout, and never replaces it")
+    func starts() async throws {
+        let account = Account(), store = store(account)
+        account.client = client(200, try APIJSONCoding.encode(TrainFixture.start))
+        try await store.start(routineID: "push-a")
+        let going = try #require(store.workout)
+        #expect(going.title == TrainFixture.start.title)
+        try await store.start(routineID: "push-a")
+        #expect(store.workout == going)
+    }
+}

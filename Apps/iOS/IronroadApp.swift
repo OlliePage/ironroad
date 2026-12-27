@@ -15,6 +15,8 @@ struct IronroadApp: App {
     @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var notifications: PhoneNotificationCoordinator
     @StateObject private var lampSpends: PhoneLampSpendBook
+    /// The workout in progress, which no screen owns.
+    @State private var liveWorkout: LiveWorkoutStore
     @StateObject private var watchGrantKeeper: WatchGrantKeeper
     @State private var keyboard = ShellKeyboard()
     private let runsLiveRefreshes: Bool
@@ -122,6 +124,8 @@ struct IronroadApp: App {
         #if DEBUG
         if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-lamp-ritual-review") {
             _viewModel = StateObject(wrappedValue: SkillGridViewModel.lampRitualReview())
+        } else if isUISmokeTest, TrainFixture.isRequested {
+            _viewModel = StateObject(wrappedValue: SkillGridViewModel.trainReview(TrainFixture.skills))
         } else if isUISmokeTest, ProcessInfo.processInfo.arguments.contains("--ironroad-inventory-review") {
             let balance = Int64(ProcessInfo.processInfo.environment["IRONROAD_REVIEW_BALANCE"] ?? "8") ?? 8
             _viewModel = StateObject(wrappedValue: SkillGridViewModel.preview(kineticsBalance: balance))
@@ -131,7 +135,8 @@ struct IronroadApp: App {
         #else
         _viewModel = StateObject(wrappedValue: SkillGridViewModel(settings: settings))
         #endif
-        _energyStore = StateObject(wrappedValue: RecoveryEnergyStore(settings: settings, permitsRefresh: { !isUISmokeTest }))
+        let energyStore = RecoveryEnergyStore(settings: settings, permitsRefresh: { !isUISmokeTest })
+        _energyStore = StateObject(wrappedValue: energyStore)
         // Created at launch, like the Energy store, so a HealthKit background
         // delivery that wakes the app finds a store already listening.
         let cardioStore = CardioAwardStore(settings: settings, permitsRefresh: { !isUISmokeTest })
@@ -196,6 +201,20 @@ struct IronroadApp: App {
         #endif
         settings.lampRelayHandler = { request in await lampSpends.relay(request) }
         _lampSpends = StateObject(wrappedValue: lampSpends)
+        let trainServices = LiveWorkoutStore.Services(
+            client: {
+                settings.configuration.map {
+                    SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey)
+                }
+            },
+            scope: { settings.accountScope },
+            energy: { energyStore.isKnown ? RecoveryEnergyXPCalculator.tier(for: energyStore.balance) : nil },
+            isReady: TrainBuild.isReady && !isUISmokeTest)
+        #if DEBUG
+        _liveWorkout = State(initialValue: TrainFixture.makeStore() ?? LiveWorkoutStore(trainServices))
+        #else
+        _liveWorkout = State(initialValue: LiveWorkoutStore(trainServices))
+        #endif
 
         // The same for the Watch asking for its own key.
         let watchGrantKeeper = WatchGrantKeeper(settings: settings, permitsWork: { !isUISmokeTest })
@@ -226,7 +245,7 @@ struct IronroadApp: App {
                 } else if PadNoticesProof.isRequested {
                     PadNoticesProof { notifications, equipment in
                         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
-                            notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: runsLiveRefreshes,
+                            notifications: notifications, lampSpends: lampSpends, liveWorkout: liveWorkout, runsLiveRefreshes: runsLiveRefreshes,
                             cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
                             equipment: equipment)
                             .environment(keyboard)
@@ -284,7 +303,7 @@ struct IronroadApp: App {
                     let fixture = activityReceiptFixture
                     PhoneRootScreen(
                         viewModel: viewModel, settings: settings, energyStore: energyStore,
-                        notifications: notifications, lampSpends: lampSpends,
+                        notifications: notifications, lampSpends: lampSpends, liveWorkout: liveWorkout,
                         // `--ironroad-ui-smoke`'s own `runsLiveRefreshes`
                         // would leave `workoutCoordinator` never `setActive`,
                         // so the Adventure Log would never read even this
@@ -337,7 +356,7 @@ struct IronroadApp: App {
                         let overlap = ProcessInfo.processInfo.environment["IRONROAD_VISITOR_QUALIFICATION"] == "diary-overlap"
                         let clearedNotices = overlap ? Array(book.notices.dropFirst()) : book.notices
                         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
-                            notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: true, initialDestination: .quests,
+                            notifications: notifications, lampSpends: lampSpends, liveWorkout: liveWorkout, runsLiveRefreshes: true, initialDestination: .quests,
                             cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
                             diaries: PhoneDiaryStore(settings: settings,
                                 initialBook: book.removingNotices(Set(clearedNotices.map(\.taskID)))),
@@ -356,7 +375,7 @@ struct IronroadApp: App {
                     // isolated screen `--ironroad-diaries-review` shows.
                     PhoneRootScreen(
                         viewModel: viewModel, settings: settings, energyStore: energyStore,
-                        notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: runsLiveRefreshes,
+                        notifications: notifications, lampSpends: lampSpends, liveWorkout: liveWorkout, runsLiveRefreshes: runsLiveRefreshes,
                         initialDestination: .quests, cardioStore: cardioStore, prayerStore: prayerStore,
                         bodyMassHealthSync: bodyMassHealthSync,
                         diaries: PhoneDiaryStore(settings: settings, initialBook: DiarySamples.review(now: Date()))
@@ -375,7 +394,7 @@ struct IronroadApp: App {
 
     private var rootScreen: some View {
         PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
-            notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: runsLiveRefreshes,
+            notifications: notifications, lampSpends: lampSpends, liveWorkout: liveWorkout, runsLiveRefreshes: runsLiveRefreshes,
             cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
             pauseStore: pauseReviewStore)
             .environment(keyboard)

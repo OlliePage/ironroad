@@ -23,6 +23,8 @@ struct PhoneRootScreen: View {
     @StateObject private var itemLogStore: PhoneItemLogStore
     /// Owned by the app, which installs the Watch relay on it at launch.
     @ObservedObject private var lampSpends: PhoneLampSpendBook
+    /// The app's too: a workout outlives any one screen.
+    @State private var liveWorkout: LiveWorkoutStore
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
     /// Stage 5, Task 3: lets a `--ironroad-demo-activity-receipts` fixture
@@ -135,7 +137,21 @@ struct PhoneRootScreen: View {
         false
         #endif
     }
-    private var showsTrain: Bool { false }
+    private var showsTrain: Bool { liveWorkout.showsTrain }
+    /// The workout has the screen: all of an iPhone, or an iPad's TRAIN page.
+    private var workoutIsInFront: Bool {
+        place.train.isWorkoutOpen && liveWorkout.workout != nil && !fight.isInFight
+            && (shellLayout.style == .phone || shell.openDestination == .train)
+    }
+    private func allows(_ what: WorkoutInterruption) -> Bool {
+        WorkoutCoverPolicy.allows(what, workoutInFront: workoutIsInFront, railShows: shellLayout.rail != nil)
+    }
+    /// What the shrunk workout's bar asks the shell for. A fight has the whole well.
+    private func liveBarHeight(on style: ShellLayout.Style) -> CGFloat {
+        guard liveWorkout.workout != nil, !workoutIsInFront, !fight.isInFight else { return 0 }
+        return style == .pad ? max(ShellLayout.padLiveBarHeight, place.train.barHeight + ShellLayout.padLiveBarGap)
+            : max(ShellLayout.phoneLiveBarHeight, place.train.barHeight)
+    }
     private var newestWorkoutEndDate: Date? { workoutHistory.workouts.map(\.endedAt).max() }
 
     init(
@@ -144,6 +160,7 @@ struct PhoneRootScreen: View {
         energyStore: RecoveryEnergyStore,
         notifications: PhoneNotificationCoordinator,
         lampSpends: PhoneLampSpendBook,
+        liveWorkout: LiveWorkoutStore? = nil,
         runsLiveRefreshes: Bool = true,
         workoutCoordinator: PhoneWorkoutRefreshCoordinator? = nil,
         initialDestination: ShellDestination? = nil,
@@ -162,6 +179,8 @@ struct PhoneRootScreen: View {
         self.energyStore = energyStore
         self.notifications = notifications
         self.runsLiveRefreshes = runsLiveRefreshes
+        _liveWorkout = State(initialValue: liveWorkout
+            ?? LiveWorkoutStore(.init(client: { nil }, scope: { "" }, energy: { nil }, isReady: false)))
         self.activityDetailRequest = activityDetailRequest
         self.activityAnswerRequest = activityAnswerRequest
         // An injected pause store may run independently of other live services.
@@ -317,7 +336,8 @@ struct PhoneRootScreen: View {
 
             GeometryReader { proxy in
                 let layout = ShellLayout.make(size: proxy.size, inFight: fight.isInFight, previous: shellLayout.style,
-                                              showsTrain: showsTrain)
+                                              showsTrain: showsTrain,
+                                              liveBarHeight: liveBarHeight(on: ShellLayout.style(shellWidth: proxy.size.width, previous: shellLayout.style)))
                 let well = layout.well
                 let pillarWidth = layout.style == .pad ? 0 : PhoneShellOverlayLayout.sideRailWidth
                 ZStack(alignment: .topLeading) {
@@ -387,6 +407,9 @@ struct PhoneRootScreen: View {
                         destination: shell.openDestination,
                         tabFrames: tabFrames,
                         layout: layout,
+                        title: { title(for: $0, in: layout) },
+                        // Both have a foot of their own, where nothing runs on under it.
+                        footFades: !(layout.style == .pad && (plansWeek || workoutIsInFront)),
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
                             shellOverlayVisible = false
@@ -396,7 +419,8 @@ struct PhoneRootScreen: View {
                                 place.settings.wasFoldedAway()
                             }
                         },
-                        accessory: { titleAccessory(for: $0) }
+                        accessory: { titleAccessory(for: $0) },
+                        trailing: { if $0 == .train, !workoutIsInFront { TrainProblemNotice(store: liveWorkout) } }
                     ) { displayed in
                         ZStack {
                             ForEach(retainedPages(in: layout)) { destination in
@@ -412,7 +436,8 @@ struct PhoneRootScreen: View {
                         .position(x: well.midX, y: well.midY)
                         .allowsHitTesting(false)
                         .accessibilityIdentifier("phone.shell.resource-boundary")
-                    if chrome.capsule != .hidden {
+                    // On iPhone the shrunk workout stands where the figures do.
+                    if chrome.capsule != .hidden, layout.style == .pad || layout.liveBar == nil {
                         floatingResources(in: layout)
                     }
 
@@ -493,7 +518,8 @@ struct PhoneRootScreen: View {
                 }
                 .overlay(alignment: .top) {
                     PhoneEquipmentToastOverlay(equipment: equipmentModel, bag: bagStore, settings: settings,
-                        mayPresent: outcomeInbox.banner == nil && !diaryCelebration.isPresenting && !fight.isInFight)
+                        mayPresent: outcomeInbox.banner == nil && !diaryCelebration.isPresenting && !fight.isInFight
+                            && allows(.equipmentToast))
                         .shellNoticePlace(layout, isToast: true)
                         .shellNotice(layout, sides: 25)
                         .padding(.top, toastTop(in: layout, well: well))
@@ -544,9 +570,11 @@ struct PhoneRootScreen: View {
             }
         }
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
+        .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront))
         .task { widgetPublisher.synchronize() }
         .onOpenURL { url in
             PhoneSkillsWidgetRoute.open(url, shell: &shell) {
+                shrinkWorkout()
                 fitnessGuideSource = nil
                 outcomeInbox.presentedDetail = nil
                 outcomeInbox.isShowingInbox = false
@@ -581,8 +609,9 @@ struct PhoneRootScreen: View {
             }
         }
         .onChange(of: fight.isInFight) { _, inFight in
+            if inFight { shrinkWorkout() }
             if let destination = shell.openDestination,
-               (inFight && (destination.opensFromTop || destination == .map))
+               (inFight && (destination.opensFromTop || destination == .map || destination == .train))
                 || (!inFight && destination == .bag) {
                 shell.dismiss()
             }
@@ -609,6 +638,7 @@ struct PhoneRootScreen: View {
             .onAppear { lastWorkoutName = Self.workoutName(for: detail) }
         }
         .modifier(PhoneDiscoveryNoticeModifier(settings: settings, dismissRevision: widgetPresentationRevision, layout: shellLayout,
+                                               mayPresent: allows(.foundItem), leaveWorkout: shrinkWorkout,
                                                presents: $presentsFind))
         .modifier(PhoneKitCatchUp(page: shell.openDestination.map { page(for: $0, in: shellLayout) },
                                   coordinator: workoutCoordinator, bag: bagStore, equipment: equipmentModel,
@@ -785,7 +815,12 @@ struct PhoneRootScreen: View {
         let moved = layout.resources ?? FloatingResourcePosition(
             center: CGPoint(x: origin.midX + resourceDrag.width, y: origin.midY + resourceDrag.height),
             in: well, size: size).frame(in: well, size: size)
-        return PhoneResourceIsland(settings: settings, skills: viewModel,
+        #if DEBUG
+        let board = TrainFixture.board != nil
+        #else
+        let board = false
+        #endif
+        return PhoneResourceIsland(settings: settings, skills: viewModel, showsBoard: board,
             character: workoutCoordinator.character, chrome: chrome,
             showFitnessGuide: { fitnessGuideSource = "island" },
             openHome: { openDestination(.home) },
@@ -822,13 +857,21 @@ struct PhoneRootScreen: View {
         .environment(place)
         .environment(\.openConnection, { openConnection() })
         .environment(\.signInHasEnded, settings.signInHasEnded)
-        .onChange(of: settings.configurationVersion) { place.clear() }
+        .onChange(of: settings.configurationVersion) {
+            place.clear()
+            liveWorkout.accountChanged()
+        }
+        .modifier(workoutLifecycle)
         .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame))
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
+        .onChange(of: showsTrain, initial: true) { _, shows in keyboard?.showsTrain = shows }
         .onChange(of: keyboard?.request) { _, request in
             switch request?.action {
             // A sheet would go on covering the page the key had changed.
-            case .open(let tab): if !UIApplication.shared.eventHasSystemPresentation { openDestination(tab) }
+            case .open(let tab):
+                guard !UIApplication.shared.eventHasSystemPresentation else { break }
+                // The rail's TRAIN goes back to a workout that is going, and so does its key.
+                if tab == .train, liveWorkout.workout != nil { place.train.isWorkoutOpen = true } else { openDestination(tab) }
             case .refresh: refreshNow()
             case nil: break
             }
@@ -1003,6 +1046,16 @@ struct PhoneRootScreen: View {
         .containerIdentifier("phone.root")
     }
 
+    private var workoutLifecycle: TrainLifecycle {
+        TrainLifecycle(store: liveWorkout, place: place.train, inbox: outcomeInbox, isInFront: workoutIsInFront,
+                       isPad: shellLayout.style == .pad, isOnTrain: shell.openDestination == .train,
+                       configurationVersion: settings.configurationVersion,
+                       // A workout is paid from the newest Energy reading taken before
+                       // it started, so it is read as the page opens.
+                       readEnergy: { [runsLiveRefreshes, energyStore] in if runsLiveRefreshes { await energyStore.refresh() } },
+                       openTrain: { if shell.openDestination != .train { shell.select(.train) } })
+    }
+
     private var randomEventNotice: RandomEventNotice? {
         guard let event = randomEvents.currentEvent else { return nil }
         return RandomEventNotice(event: event, bestMetres: randomEvents.bestMetres,
@@ -1011,7 +1064,7 @@ struct PhoneRootScreen: View {
     }
 
     private var canPresentRandomEvent: Bool {
-        guard runsLiveRefreshes, randomEvents.currentEvent != nil, !presentsRandomEvent,
+        guard runsLiveRefreshes, allows(.visitor), randomEvents.currentEvent != nil, !presentsRandomEvent,
               !widgetDefersRandomEvent else { return false }
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
@@ -1065,7 +1118,9 @@ struct PhoneRootScreen: View {
         return "\(settings.configurationVersion):\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent):\(encounterDismissalRevision):\(answered)"
     }
 
-    private var canPresentDiaryCelebration: Bool { canPresentDiaryCelebration(on: shell.openDestination) }
+    private var canPresentDiaryCelebration: Bool {
+        allows(.diary) && canPresentDiaryCelebration(on: shell.openDestination)
+    }
 
     /// Only the page open now keeps a tapped diary notification waiting.
     private var mayLeaveForDiary: Bool { canPresentDiaryCelebration(on: .quests) && !lampIsAlight }
@@ -1177,6 +1232,7 @@ struct PhoneRootScreen: View {
     /// Command-R: as if the player had pulled every page down.
     private func refreshNow() {
         refreshScene()
+        Task { await liveWorkout.refreshHome() }
         place.refreshRequests += 1
         guard runsLiveRefreshes else { return }
         Task {
@@ -1189,7 +1245,7 @@ struct PhoneRootScreen: View {
     /// The tabs a keyboard may open now.
     private var keyboardTabs: Set<ShellDestination> {
         guard !firstRunHidesGame, !fight.isInFight, outcomeInbox.presentedDetail == nil,
-              !presentsRandomEvent, !diaryCelebration.isPresenting, !lampIsAlight else { return [] }
+              !presentsRandomEvent, !diaryCelebration.isPresenting, !lampIsAlight, allows(.tabKeys) else { return [] }
         let tabs = Set(ShellDestination.railGroups(inFight: false, showsTrain: showsTrain).joined())
         return Self.previewsWorld ? tabs : tabs.subtracting([.map])
     }
@@ -1210,6 +1266,16 @@ struct PhoneRootScreen: View {
         if destination == .map, !Self.previewsWorld {
             return
         } else {
+            // On iPad TRAIN's own tab leaves the workout for the page, a routine for
+            // the list, and otherwise goes back to a workout that is going.
+            if destination == .train, shellLayout.style == .pad, liveWorkout.workout != nil || place.train.isRoutineOpen {
+                if workoutIsInFront { shrinkWorkout() }
+                else if place.train.isRoutineOpen, shell.openDestination == .train { place.train.isRoutineOpen = false }
+                else if liveWorkout.workout != nil { place.train.isWorkoutOpen = true }
+                if shell.openDestination != .train { shell.select(.train) }
+                return
+            }
+            shrinkWorkout()
             // On iPad all fifteen are always in view, so the one being read stays open.
             if destination == .skills, shell.openDestination != .skills, shellLayout.style == .phone {
                 skillsPresentationID = UUID()
@@ -1223,6 +1289,7 @@ struct PhoneRootScreen: View {
     /// Connection, where the setup code goes at the top.
     private func openConnection() {
         fitnessGuideSource = nil
+        shrinkWorkout()
         settingsOpensConnection = true
         settingsPresentationID = UUID()
         if shell.openDestination != .settings { shell.select(.settings) }
@@ -1230,7 +1297,13 @@ struct PhoneRootScreen: View {
 
     private func openDestination(_ destination: ShellDestination) {
         fitnessGuideSource = nil
+        shrinkWorkout()
         if shell.openDestination != destination { shell.select(destination) }
+    }
+
+    /// Every way to another page leaves the workout first. It goes on in its bar.
+    private func shrinkWorkout() {
+        if place.train.isWorkoutOpen { place.train.isWorkoutOpen = false }
     }
 
     /// Home, with nothing left open over what a tapped notification is about.
@@ -1307,7 +1380,7 @@ struct PhoneRootScreen: View {
     private var pageTakesKeys: Bool {
         !firstRunHidesGame && fitnessGuideSource == nil && !outcomeInbox.isShowingInbox
             && outcomeInbox.presentedDetail == nil && !presentsRandomEvent && !diaryCelebration.isPresenting
-            && !presentsFind
+            && !presentsFind && allows(.pageKeys)
     }
 
     /// How far down the page a toast hangs. On iPad it shares its place with
@@ -1320,8 +1393,28 @@ struct PhoneRootScreen: View {
     /// How many results the banner says are waiting. On iPad the bell's panel
     /// and the cards of the title strip open where it hangs, so it makes way.
     private var resultsWaiting: Int? {
-        guard case .waiting(let count) = outcomeInbox.launchRule else { return nil }
+        guard case .waiting(let count) = outcomeInbox.launchRule, allows(.waitingBanner) else { return nil }
         return shellLayout.style == .phone || (fitnessGuideSource == nil && !outcomeInbox.isShowingInbox) ? count : nil
+    }
+
+    /// On iPad planning the week is a page of its own over Home, with its own name.
+    private var plansWeek: Bool { shell.openDestination == .home && place.plan.isOpen }
+
+    private func title(for destination: ShellDestination, in layout: ShellLayout) -> PhoneShellTitle? {
+        guard layout.style == .pad else { return nil }
+        switch destination {
+        case .home where place.plan.isOpen: return PhoneShellTitle(text: "PLAN YOUR WEEK")
+        case .train:
+            if workoutIsInFront, let workout = liveWorkout.workout {
+                return PhoneShellTitle(text: workout.title, clockFrom: workout.startedAt, size: 34, colour: IronroadStyle.cream)
+            }
+            let size: CGFloat? = layout.panel.width < 760 ? nil : 36
+            if place.train.isRoutineOpen, let home = liveWorkout.home, let card = TrainPage.chosen(in: home, place: place.train) {
+                return PhoneShellTitle(text: card.title, size: size)
+            }
+            return PhoneShellTitle(text: destination.title.uppercased(), size: size)
+        default: return nil
+        }
     }
 
     @ViewBuilder
@@ -1361,7 +1454,12 @@ struct PhoneRootScreen: View {
         for destination: ShellDestination, in shellLayout: ShellLayout
     ) -> some View {
         switch destination {
-        case .train: EmptyView()
+        case .train:
+            TrainPage(store: liveWorkout, place: place.train, skills: viewModel,
+                      openWorkout: { place.train.isWorkoutOpen = true })
+                // On iPad the workout is this page's own, drawn over it by its host.
+                .opacity(workoutIsInFront ? 0 : 1)
+                .allowsHitTesting(!workoutIsInFront)
         case .map:
             if Self.previewsWorld {
                 PhoneParchmentMapScreen(
@@ -2036,6 +2134,8 @@ private struct PhoneClosedWorldView: View {
 private struct PhoneResourceIsland: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var skills: SkillGridViewModel
+    /// The figures every Train board has, for its photograph (DEBUG only).
+    let showsBoard: Bool
     let character: WatchCharacterPayload?
     let chrome: ShellChrome
     let showFitnessGuide: () -> Void
@@ -2043,9 +2143,9 @@ private struct PhoneResourceIsland: View {
     let openInventory: () -> Void
     let openConnection: () -> Void
     var body: some View {
-        PhoneResourceCapsule(chrome: chrome, hitPoints: character?.currentHitPoints,
+        PhoneResourceCapsule(chrome: chrome, hitPoints: showsBoard ? 62 : character?.currentHitPoints,
             powerLevel: skills.fitnessLevel,
-            energyBalance: settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised"
+            energyBalance: showsBoard ? 100 : settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised"
                 ? nil : settings.recoveryEnergySnapshot.balance,
             kinetics: skills.kinetics?.balance,
             energyColour: RecoveryEnergyBalanceDisplay.colour(settings.recoveryEnergySnapshot.balance,
