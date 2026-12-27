@@ -12714,7 +12714,7 @@
       "id": "sh-ipad-native",
       "area": "shell",
       "title": "Ironroad made for iPad",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "The same game laid out for an iPad: one stone rail of tabs down the left, lists that stay in view beside what they open, and the four figures at the top of every page. It follows the size of the window, so turning the iPad or sharing the screen never loses your place. It is a complete Ironroad on its own, with no iPhone needed, and works alongside one just as well.",
       "depends": [
@@ -12723,11 +12723,13 @@
       ],
       "evidence": [
         "design/concepts/ipad/README.md",
-        "docs/superpowers/specs/2026-12-26-ipad-native-design.md"
+        "design/concepts/ipad/main-pages.jpg",
+        "docs/superpowers/specs/2026-12-26-ipad-native-design.md",
+        "docs/superpowers/specs/2026-12-26-ipad-native-notes/two-devices.md"
       ],
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 26 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-ipad-native — Building Ironroad for iPad: complete on its own, and in step with the iPhone"
+      "branch": "claude/sh-ipad-native"
     },
     {
       "id": "sh-watch-first",
