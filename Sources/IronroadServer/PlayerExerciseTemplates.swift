@@ -23,11 +23,22 @@ public struct PlayerExerciseTemplates: Sendable {
 
     /// An ID nobody knows is absent.
     public func templates(forIDs ids: [String], for user: UserID) async throws -> [String: HevyExerciseTemplate] {
+        try await templates(forIDs: ids, for: user, from: library.templates)
+    }
+
+    /// The same for a page that is only read (`knownTemplates(forIDs:)`).
+    public func knownTemplates(forIDs ids: [String], for user: UserID) async throws -> [String: HevyExerciseTemplate] {
+        try await templates(forIDs: ids, for: user, from: library.knownTemplates)
+    }
+
+    private func templates(forIDs ids: [String], for user: UserID,
+                           from library: ([String]) async throws -> [String: HevyExerciseTemplate]) async throws
+        -> [String: HevyExerciseTemplate] {
         // The shared list reads every exercise from Hevy again when it is asked
         // for one it lacks, and Hevy never has these.
         let ownIDs = ids.filter { $0.hasPrefix(Self.ownPrefix) }
         let sharedIDs = ids.filter { !$0.hasPrefix(Self.ownPrefix) }
-        let shared = sharedIDs.isEmpty ? [:] : try await library.templates(forIDs: sharedIDs)
+        let shared = sharedIDs.isEmpty ? [:] : try await library(sharedIDs)
         return ownIDs.isEmpty ? shared : try await own(ownIDs, user).merging(shared) { _, shared in shared }
     }
 

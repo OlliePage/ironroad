@@ -9,6 +9,7 @@ struct PadTrainPage: View {
     let opened: TrainStartPayload?
     let plan: LiveWorkoutPresentation?
     let isRoutineOpen: Bool
+    let canLog: Bool
     let snapshots: [SkillSnapshot]
     let layout: TrainPageLayout
     let start: (String) -> Void
@@ -21,7 +22,7 @@ struct PadTrainPage: View {
         HStack(alignment: .top, spacing: layout.work.minX - (layout.exercises?.maxX ?? 0)) {
             Group {
                 if isRoutineOpen, let chosen {
-                    PadRoutineExercises(routine: opened?.routineID == chosen.routineID ? opened : nil, plan: plan,
+                    PadRoutineExercises(routine: opened?.routineID == chosen.routineID ? opened : nil, plan: plan, canLog: canLog,
                                         start: { start(chosen.routineID) })
                 } else {
                     ScrollView {
@@ -56,12 +57,13 @@ struct PadTrainPage: View {
 private struct PadRoutineExercises: View {
     let routine: TrainStartPayload?
     let plan: LiveWorkoutPresentation?
+    let canLog: Bool
     let start: () -> Void
 
     var body: some View {
         VStack(spacing: 12) {
             ScrollView {
-                VStack(spacing: 8) {
+                VStack(spacing: canLog ? 8 : 0) {
                     if let routine {
                         ForEach(Array(routine.exercises.enumerated()), id: \.offset) { index, exercise in
                             row(exercise, of: routine, at: index)
@@ -78,12 +80,16 @@ private struct PadRoutineExercises: View {
         .containerIdentifier("train.routine-page")
     }
 
+    @ViewBuilder
     private func row(_ exercise: TrainStartPayload.Exercise, of routine: TrainStartPayload, at index: Int) -> some View {
         let kind = routine.figures.exercises.first { $0.templateID == exercise.templateID }?.entryKind
         let facts = WorkoutLogCopy.plan(exercise.targets, kind: kind), block = plan?.workout.blocks[index]
-        return PadExerciseRow(templateID: exercise.templateID, name: block.flatMap { plan?.name($0) } ?? exercise.title,
-                              facts: plan == nil ? Text(facts) : IronroadStyle.wordsText(facts, size: 17),
-                              xp: block.flatMap { plan?.toCome($0) }, isInFront: index == 0)
+        if canLog {
+            PadExerciseRow(templateID: exercise.templateID, name: block.flatMap { plan?.name($0) } ?? exercise.title,
+                           facts: IronroadStyle.wordsText(facts, size: 17), xp: block.flatMap { plan?.toCome($0) }, isInFront: index == 0)
+        } else {
+            TrainPlainExercise(templateID: exercise.templateID, title: exercise.title, plan: facts, isFirst: index == 0)
+        }
     }
 }
 

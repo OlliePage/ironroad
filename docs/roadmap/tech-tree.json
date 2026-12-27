@@ -13874,7 +13874,7 @@
       "id": "sh-train-first-look",
       "area": "shell",
       "title": "A first look at the TRAIN tab",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The tab opens to Ollie with their real routines, and a workout can be looked at and shrunk. Logging the sets comes next.",
       "depends": [
@@ -13886,8 +13886,7 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-first-look",
-      "session": "claude/sh-train-first-look — Mending what a second reader found in the first look at TRAIN"
+      "branch": "claude/sh-train-first-look"
     },
     {
       "id": "sh-train-set-table",

@@ -58,6 +58,23 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertFalse(app.buttons["train.bar"].waitForExistence(timeout: 2), "A touch went through the workout to the tab under it")
     }
 
+    /// A routine far down the list is chosen into the card at the top, so the
+    /// page has to go there, or the tap seems to do nothing.
+    func testAChosenRoutineIsBroughtIntoView() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The iPad has the card beside its list")
+        launch("--ironroad-train-first-look")
+        tap("phone.navigation.train")
+        XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
+        app.swipeUp()
+        tap("train.routine.shoulders")
+        let title = app.staticTexts["train.card.title"]
+        XCTAssertEqual(title.label, "Shoulders, Arms and a Bit of Core")
+        // The page's own top edge: what has scrolled past it is cut off there.
+        let top = element("train.page").frame.minY
+        let isInView = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in title.frame.minY >= top }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [isInView], timeout: 5), .completed, "\(title.frame.minY) is above \(top)")
+    }
+
     func testLiftingStaysInsideThePage() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -292,10 +309,10 @@ final class IronroadTrainTests: XCTestCase {
     }
 
     /// Everything the look holds, that it asks nothing, and that Leave is its end.
-    private func lookRound() {
+    private func lookRound(planned: String? = "4 sets, 80 kg × 8") {
         XCTAssertEqual(app.staticTexts["train.first-look"].label, "You can log your sets here in the next update. Nothing is saved yet.")
         XCTAssertEqual(app.staticTexts.matching(identifier: "train.first-look").count, 1)
-        XCTAssertTrue(app.staticTexts["4 sets, 80 kg × 8"].exists, "The planned sets are missing")
+        if let planned { XCTAssertTrue(app.staticTexts[planned].exists, "The planned sets are missing") }
         XCTAssertFalse(app.alerts.firstMatch.exists)
         XCTAssertFalse(XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch.exists, "The look asked for a permission")
     }
@@ -355,9 +372,47 @@ final class IronroadTrainTests: XCTestCase {
         // And from a routine's own page.
         app.staticTexts["train.card.title"].tap()
         XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10))
+        // Its exercises cannot be tapped yet, so they stand as they do in the workout, without a frame.
+        XCTAssertTrue(element("train.exercise").waitForExistence(timeout: 10), "The exercises look like buttons")
         tap("train.start")
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
         leaveFor("train.routine-page")
+    }
+
+    /// The whole look with real routines, on iPhone and iPad:
+    /// `tools/qa/check_train.py phone --test IronroadTrainTests/testALookOnThePracticeServer`.
+    func testALookOnThePracticeServer() async throws {
+        let server = try PracticeServer()
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-home-first"]
+        app.launch()
+        try server.connect(app, in: self)
+        // This server has never read the routines, and nobody asks it to.
+        tap("phone.navigation.train")
+        tap("train.routine.r-pull-a")
+        XCTAssertEqual(app.staticTexts["train.card.title"].label, "Pull A")
+        tap("train.start")
+        XCTAssertTrue(app.staticTexts["Bent Over Row (Barbell)"].waitForExistence(timeout: 10))
+        lookRound(planned: nil)
+        photograph("practice-look")
+        tap(isPad ? "phone.navigation.train" : "train.shrink")
+        // Another routine opens as itself, not as the one still in the bar.
+        tap("train.routine.r-legs-a")
+        tap("train.start")
+        XCTAssertTrue(app.staticTexts["Squat (Barbell)"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Bent Over Row (Barbell)"].exists)
+        leaveFor()
+        try await server.stop()
+        tap("train.start")
+        XCTAssertTrue(app.staticTexts["No signal"].waitForExistence(timeout: 20), "START said nothing with the server stopped")
+        photograph("practice-no-signal")
+        try await server.start()
+        tap("train.try-again")
+        XCTAssertTrue(app.staticTexts["No signal"].waitForNonExistence(timeout: 20))
+        tap("train.start")
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
+        leaveFor()
     }
 
     func testThePowerCardIsNotOpenedUnderTheWorkout() throws {

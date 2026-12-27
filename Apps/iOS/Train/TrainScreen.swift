@@ -252,18 +252,27 @@ struct TrainScreen: View {
     let start: (String) -> Void
     let choose: (String) -> Void
 
+    private static let card = "card"
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if let chosen {
-                    TrainRoutineBigCard(card: chosen, sizes: sizes, start: { start(chosen.routineID) })
-                    TrainInReach(levels: chosen.inReach, snapshots: snapshots, sizes: sizes)
-                }
-                let others = home.routines.filter { $0.routineID != chosen?.routineID }
-                TrainRoutineList(routines: others, chosenID: nil, isEmpty: home.routines.isEmpty, sizes: sizes, choose: choose)
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let chosen {
+                        TrainRoutineBigCard(card: chosen, sizes: sizes, start: { start(chosen.routineID) })
+                            .id(Self.card)
+                        TrainInReach(levels: chosen.inReach, snapshots: snapshots, sizes: sizes)
+                    }
+                    let others = home.routines.filter { $0.routineID != chosen?.routineID }
+                    TrainRoutineList(routines: others, chosenID: nil, isEmpty: home.routines.isEmpty, sizes: sizes) { id in
+                        choose(id)
+                        // The card is above: from far down the list a tap would seem to do nothing.
+                        withAnimation(.easeInOut(duration: 0.28)) { scroll.scrollTo(Self.card, anchor: .top) }
+                    }
                     .padding(.top, chosen == nil ? 0 : 9)
+                }
             }
+            .scrollIndicators(.hidden)
         }
-        .scrollIndicators(.hidden)
     }
 }

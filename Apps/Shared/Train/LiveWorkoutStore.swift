@@ -99,6 +99,8 @@ final class LiveWorkoutStore {
     private(set) var plan: LiveWorkoutPresentation?
     /// The parts of Train the server has switched on, as last read for this account.
     private(set) var parts: TrainParts
+    /// Routines nobody has read from Hevy yet are read once without being asked for.
+    @ObservationIgnored private var hasAskedForRoutines = false
     @ObservationIgnored private var scope: String
     /// How many times this workout has been written.
     @ObservationIgnored private var revision = 0
@@ -356,6 +358,7 @@ final class LiveWorkoutStore {
             if canLog { services.files.keep(home: read, scope: asked) }
             parts = read.parts
             services.defaults.set(try? JSONEncoder().encode(read.parts), forKey: Self.partsKey(asked))
+            if read.problem == "library_unavailable", !hasAskedForRoutines { await refreshRoutines() }
         } catch {
             guard asked == scope, !Task.isCancelled else { return }
             note(error)
@@ -366,6 +369,7 @@ final class LiveWorkoutStore {
     /// and then the page.
     func refreshRoutines() async {
         guard services.isReady else { return }
+        hasAskedForRoutines = true
         if let client = services.client() {
             // Whether or not Hevy answers, the page is read again and says what is wrong.
             _ = try? await client.xpForecastRoutines(plannedAt: nil, weekStart: nil, weekEnd: nil,
@@ -416,12 +420,12 @@ final class LiveWorkoutStore {
     }
 
     /// Starts `routineID`. A workout already going is never replaced, on screen
-    /// or on disk. Once this returns there is a workout to open; otherwise it
-    /// throws.
+    /// or on disk, but one only looked at makes way for another routine's. Once
+    /// this returns there is a workout to open; otherwise it throws.
     func start(routineID: String) async throws {
-        guard try isFree() else { return }
+        guard try isFree(for: routineID) else { return }
         let payload = try await payload(routineID: routineID)
-        guard try isFree() else { return }
+        guard try isFree(for: routineID) else { return }
         let started = LiveWorkout(payload, id: UUID(), at: now)
         if canLog {
             write(started)
@@ -432,10 +436,10 @@ final class LiveWorkoutStore {
 
     /// Whether another workout may begin. Throws when there is one on the disk
     /// that this app cannot open.
-    private func isFree() throws -> Bool {
+    private func isFree(for routineID: String) throws -> Bool {
         load()
         if let problem, problem == .fromANewerApp || problem == .couldNotOpen { throw problem }
-        return workout == nil
+        return workout.map { !canLog && $0.routineID != routineID } ?? true
     }
 
     /// Closes a workout that was only looked at. One whose sets can be logged is
@@ -468,6 +472,7 @@ final class LiveWorkoutStore {
         guard next != scope else { return }
         if problem == .couldNotWrite, let workout { write(workout) }
         scope = next
+        hasAskedForRoutines = false
         forgetWorkout()
         unsent = []
         home = nil

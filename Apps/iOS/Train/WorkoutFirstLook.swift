@@ -88,24 +88,34 @@ struct WorkoutFirstLook: View {
         ScrollView {
             VStack(spacing: 0) {
                 ForEach(workout.blocks) { block in
-                    if block.id != workout.blocks.first?.id { TrainPalette.edge.frame(height: 1) }
-                    row(block)
+                    let kind = workout.figures.exercises.first { $0.templateID == block.templateID }?.entryKind
+                    TrainPlainExercise(templateID: block.templateID, title: block.title,
+                                       plan: WorkoutLogCopy.plan(block.rows.compactMap(\.target), kind: kind),
+                                       isFirst: block.id == workout.blocks.first?.id)
                 }
             }
         }
         .scrollIndicators(.hidden)
     }
+}
 
-    /// Facts and no frame: a framed row in Train is one that can be tapped.
-    private func row(_ block: LiveWorkout.Block) -> some View {
-        let kind = workout.figures.exercises.first { $0.templateID == block.templateID }?.entryKind
-        return HStack(spacing: 12) {
-            TrainExerciseArt(templateID: block.templateID).frame(width: 56, height: 56)
+/// An exercise as facts, with no frame: a framed row in Train is one that can
+/// be tapped, and until a set can be logged none of these can.
+struct TrainPlainExercise: View {
+    let templateID: String
+    let title: String
+    let plan: String
+    let isFirst: Bool
+
+    var body: some View {
+        if !isFirst { TrainPalette.edge.frame(height: 1) }
+        HStack(spacing: 12) {
+            TrainExerciseArt(templateID: templateID).frame(width: 56, height: 56)
             VStack(alignment: .leading, spacing: 2) {
-                Text(block.title)
+                Text(title)
                     .font(IronroadStyle.gameFont(size: 22))
                     .foregroundStyle(IronroadStyle.cream)
-                Text(WorkoutLogCopy.plan(block.rows.compactMap(\.target), kind: kind))
+                Text(plan)
                     .font(IronroadStyle.gameFont(size: 17))
                     .foregroundStyle(IronroadStyle.muted)
             }
