@@ -21,10 +21,14 @@ change Ollie asks for is made when it comes. Widening access, spending money and
 2. **iPhone and iPad together, every time.** They are one app. An iPad window decides its layout by width, so a tab hidden
    "on iPad" appears when the window is narrowed, and the iPad's settled rule is that nothing is hidden because the device is
    an iPad.
-3. **Hands-on testing waits until the building is finished** (Ollie, 27 December 2026). So every part that needs a locked
-   phone, a wrist, a road or a machine sits behind a small protocol with a working fallback, keeps a record of what happened,
-   and has a line on the hands-on list. A fault found on the day then replaces one adapter, not a screen.
-4. **A slice is one release, and may be several pull requests** merged in order. No pull request holds a whole programme.
+3. **Ollie tries each part as it arrives** (27 December 2026, replacing that morning's ruling that testing waits until everything is
+   built). "Let's try and deliver a slice at a time so that the user can benefit from incremental test flight upgrades, so they can
+   sort of see it and play test it and give feedback, rather than it being waterfall… while there is continued work on delivering
+   the other slices." How that works is under "Releases" below. A part that needs a locked phone, a wrist, a road or a machine
+   still sits behind a small protocol with a working fallback and keeps a record of what happened, so a fault found on the day
+   replaces one adapter, not a screen.
+4. **A release is the smallest part a player can use,** often less than a slice. A slice may be several pull requests and several
+   releases, in order. No pull request holds a whole programme, and nothing finished waits for something else to be finished.
 5. **What cannot be recovered later is kept from the first day:** a run's distance over time, and its route.
 6. **Each slice's missing pictures are its first step.** They pass the art checklist and are sent to Ollie before that slice is released,
    without stopping the work. A look Ollie has rejected is never brought back.
@@ -35,6 +39,56 @@ change Ollie asks for is made when it comes. Widening access, spending money and
    [`design/contract/train/`](../../../design/contract/train/README.md). Every screen is built from its board and compared with it by
    somebody who did not build it. Where a plan and a board differ, the board wins, unless Ollie has said otherwise since or this
    page records the difference. A difference stays a fault until it is mended or Ollie agrees it.
+
+## Releases
+
+Each row goes to TestFlight as soon as it is ready. The order may change with what Ollie says; the size may not grow.
+
+| Release | From | What Ollie can try |
+|---|---|---|
+| 1. Today's repairs | 0 | Energy when Apple Health has no sleep; saving a plan after changing several sets |
+| 2. A first look at TRAIN | 1b | Open the tab on iPhone and iPad, look through the real routines, press START and shrink the workout. It says that logging comes next |
+| 3. Lift | 1c, 1d | A whole workout: log each set, rest, save, get paid, find it in the Log |
+| 4. The finish | 2 | The XP pouring in and the levels landing after Save |
+| 5. Rest on the road | 3a | The road before dawn, with what the bar needs next |
+| 6. Holds and facts | 3b, 3c | A plank timed by the ring; a fact while resting |
+| 7. Rest on the Lock Screen | 11a | See rest and log a set without opening the app |
+| 8. Lifts in Apple Health | 6, Task 12 | A lift closes the rings |
+| 9. A run | 6 | Run outdoors with distance, pace, splits and pausing |
+| 10. Records | 4, Tasks 1 to 9 | The rosette, the record pop-up, records at the finish |
+| 11. A lift's own page | 4, Task 10 | Its history and records in one place |
+| 12. The ghost | 7 | Race last time, a best, any past run or a pace |
+| 13. Swap, add and the drawn bar | 5, Tasks 5 to 10 | Change the workout while it runs |
+| 14. Every workout counts | 5, Tasks 2 to 4 and 11 | Choose which apps' workouts pay |
+| 15. Lift from the Watch | 8 | A whole workout with the iPhone at home |
+| 16. Your own routines | 9 | Make, change and delete them |
+| 17. A run on the Lock Screen | 11b | Distance, pace and the gap, locked |
+| 18. Your own exercise | 10 | Make one that pays the right muscles |
+| 19. Watch beside iPhone | 12 | Heart rate on the iPhone, a tap when rest ends |
+| 20. Run from the Watch | 13 | The ghost on the wrist |
+| 21. The river | 14a, 14b | Row it on any machine, typing the distance at the end |
+| 22. Join a rower | 14c | One tap, and the boat follows the machine |
+| 23. Join a treadmill | 15a, 15b | The same on a treadmill, and the iPad's race |
+| 24. The bicycle | 15c | A gym bike, and a ride outdoors |
+| 25. The inked map | 16 | The route drawn as you go |
+| 26. Version 1.0 | 17 | What is still untried, then all of it |
+
+**How each one goes.**
+
+1. **Master can always be released.** What is merged is either usable or cannot be reached: its server part is off, or START, the tile
+   or the button that leads to it is not there yet. An unfinished part says plainly what comes next, and never takes a workout it cannot keep.
+2. **It opens to Ollie first.** Every part is switched on for the owner in the release that carries it (`parts`), and to others later as
+   "Laid in slice 1", 9, says. A part with a bad fault is switched off on the server the same hour, without a new app.
+3. **Ollie gets a short note with it:** what is new, two or three things to try, which of them need a gym, a road or a locked phone, and what is
+   known to be missing. The lines come from that slice's hands-on list. TestFlight's own "Send Beta Feedback" with a screenshot, or a
+   message here, are both read.
+4. **Nothing waits for the answer.** The next part is already being built.
+5. **What Ollie finds comes before anything new.** A lost workout, a wrong payment or a crash is mended and released the same day. A smaller
+   fault goes with the next release, and a mend never waits longer for one than a day. A change of taste alters the board and the contract first,
+   then the screen, so the two never part.
+6. **A release is made from its own clean checkout of master** and builders carry on meanwhile. On a busy Mac use `IRONROAD_SLOW_MAC`.
+7. **Every release keeps all the gates:** the contract verdicts for its screens, the tests, the rehearsal on a copy of the live data, the way
+   back and the live checks. Smaller releases are quicker to check. They are not less checked.
 
 ## The slices
 
@@ -59,7 +113,7 @@ change Ollie asks for is made when it comes. Widening access, spending money and
 | 16 | [The inked map](2026-12-27-train-16-the-inked-map.md) | See the route as a drawn map, for runs, rows and rides | 7, 15 |
 | 17 | [Tried, mended, 1.0](2026-12-27-train-17-tried-and-mended.md) | Trust all of it | all |
 
-**Three lanes, never more than two builders of the app at once,** plus one of the server, and none building during a release.
+**Three lanes, never more than two builders of the app at once,** plus one of the server. They carry on while a release goes out.
 Lifting: 1, 2, 3, 4, 5, 9, 10. Moving: 6, 7, 14, 15, 16. Watch and Lock Screen: 11a, 8, 11b, 12, 13. **11a comes straight after 3**, because Ollie wants the end of rest to
 come through that panel.
 
@@ -70,8 +124,9 @@ merged. 11a runs alone but for 4's record rules in Core. 16 with nothing. 2 runs
 4 and 5 never overlap: both change the set row and what an exercise's figures carry.
 
 **Ollie's acceptance rule for machines** ("just remember to include this in the plans when we start building it as an acceptance
-criterion: that we can connect with these workout machines"): slices 14 and 15 may be released so they can be tried, but their
-roadmap entries say "waiting for the machines" and are not called done until slice 17 passes on real ones. Four checks each:
+criterion: that we can connect with these workout machines"): slices 14 and 15 are released so they can be tried, but their
+roadmap entries say "waiting for the machines" and are not called done until the four checks pass on real ones, at whichever visit
+comes first:
 joined with one tap; the figure follows the machine's own distance to the finish; a dropped link comes back without losing the
 workout; the saved distance matches the machine's screen.
 
@@ -101,7 +156,7 @@ one cell left and two rows down; the canvas already reaches that far, and the sh
 
 | Question | Decision, and why |
 |---|---|
-| Version number | 0.2.0 in the release that shows TRAIN; 1.0 when slice 17 is done |
+| Version number | 0.2.0 in the release that first shows TRAIN (release 2); 1.0 when slice 17 is done |
 | How a lift reaches scoring | Stored as an Ironroad workout and scored by the path Hevy lifts use. Never written to Hevy |
 | How a run reaches scoring | Saved to Apple Health, then sent through today's `POST /activities/health` with that workout's own ID, so the copy any device finds later answers `duplicate`. Never through the lifting path; no third source. If Health is refused it is sent under an ID the app makes |
 | The same lift in two places | Lifts that share half the shorter one's time are one workout, whichever app or device recorded them. The second Save is asked "KEEP ONE" or "Keep both". Hevy's later copy of a lift logged here is kept but not paid. It is a copy only when what was logged here in that time holds at least half as many sets, so a set tried in Ironroad never costs a whole workout logged in Hevy (the lead's decision, 27 December 2026) |
@@ -252,4 +307,6 @@ merged by hand. A migration takes its number when it merges; v95 is free today.
    `--ironroad-train-state <name>`, which slice 1 lays and every later slice extends.
 6. One review of the whole branch, real faults mended, the full screen tests run once on the branch.
 7. Merged, released, checked on the live server, roadmap moved, workspace cleared. A part no real device has tried says so on the roadmap.
-8. What only a real device can show is written on the hands-on list in slice 17's plan.
+8. The note to Ollie sent, with what only a real device can show. Whatever is still untried stays on the list in slice 17's plan.
+
+Items 4 to 8 hold for each release, not only for the last one of a slice.
