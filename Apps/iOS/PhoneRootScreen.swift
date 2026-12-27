@@ -1242,14 +1242,14 @@ struct PhoneRootScreen: View {
         place.home.close()
     }
 
-    /// The result's sealed drop opens through the log's own idempotent route;
-    /// afterwards the retained bag, the log row and the bag's clue casket
-    /// reflect it, as they do after an open from the row.
     private func readSaved(_ eventID: String) async throws -> WorkoutSavedPayload {
         guard let configuration = settings.configuration else { throw SkillsAPIError.notConfigured }
         return try await WorkoutOutcomeClient(baseURL: configuration.url, readKey: configuration.key).saved(eventID: eventID)
     }
 
+    /// The result's sealed drop opens through the log's own idempotent route;
+    /// afterwards the retained bag, the log row and the bag's clue casket
+    /// reflect it, as they do after an open from the row.
     private func openSealedReward(_ dropID: String) async throws -> OpenDropsResponse {
         guard let configuration = settings.configuration else { throw SkillsAPIError.notConfigured }
         let response = try await SkillsAPIClient(

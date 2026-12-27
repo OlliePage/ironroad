@@ -109,7 +109,8 @@ struct SkillsWidgetView: View {
         return HStack(spacing: 6) {
             Text("\(rows.count) FADING").font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.fadedLevel)
             Spacer(minLength: 4)
-            if let first = rows.first, let dropsAt = first.fading?.dropsAt {
+            // The reading may be days old: a drop already behind it is not news.
+            if let first = rows.first(where: { ($0.fading?.dropsAt ?? .distantPast) > date }), let dropsAt = first.fading?.dropsAt {
                 FadingArrow(size: 11)
                 Text("\(first.skill.displayName), \(FadingDay.name(of: dropsAt, now: date))")
                     .font(IronroadStyle.gameFont(size: 17)).minimumScaleFactor(0.7)
