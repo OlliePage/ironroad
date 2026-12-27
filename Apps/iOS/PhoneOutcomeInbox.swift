@@ -246,6 +246,25 @@ final class PhoneOutcomeInbox: ObservableObject {
         }
     }
 
+    /// A workout is on screen, and is left alone. What would come up by itself
+    /// is kept, and comes up when the player leaves the workout.
+    var isHeldByWorkout = false {
+        didSet {
+            guard isHeldByWorkout != oldValue, !isResetting else { return }
+            if isHeldByWorkout { suspendBanner() } else { advanceBanner() }
+        }
+    }
+
+    /// The result another screen is showing already: no banner or opening here,
+    /// and that screen may mark it seen.
+    var shownElsewhere: String? {
+        didSet {
+            guard let shownElsewhere else { return }
+            queuedBanners.removeAll { $0.id == shownElsewhere }
+            dismissBanner(eventID: shownElsewhere)
+        }
+    }
+
     var presentationIdentity: PhoneOutcomePresentationIdentity {
         .init(readScope: activeIdentity.readScope,
               configurationVersion: activeIdentity.configurationVersion,
@@ -274,6 +293,8 @@ final class PhoneOutcomeInbox: ObservableObject {
     private struct Fetch {
         let token: Int
         var opensDetail: Bool
+        /// Read for `openResult`, which tells its caller when it fails instead of the player.
+        var isQuiet = false
         let task: Task<Void, Never>
         let cancellation: PhoneOutcomeRequestCancellation
     }
@@ -586,8 +607,10 @@ final class PhoneOutcomeInbox: ObservableObject {
     }
 
     private func evaluateLaunch() {
-        guard banner == nil, presentedDetail == nil, !isShowingInbox else { return }
+        guard banner == nil, presentedDetail == nil, !isShowingInbox, !isHeldByWorkout else { return }
         launchEvaluationRequested = false
+        let items = items.filter { $0.id != shownElsewhere }
+        let unseenCount = unseenCount - (self.items.count - items.count)
         // Old results belong behind the waiting banner when a code changes
         // connection. Only a genuine launch may open its existing backlog.
         launchRule = discoveryFollowsConnectionChange && unseenCount > 0
@@ -903,6 +926,7 @@ final class PhoneOutcomeInbox: ObservableObject {
             if origin == .foreground { return }
             if existing.cancellation.join(to: existing.task) {
                 existing.opensDetail = true
+                existing.isQuiet = false
                 fetches[eventID] = existing
                 return
             }
@@ -929,6 +953,40 @@ final class PhoneOutcomeInbox: ObservableObject {
         }
     }
 
+    /// Opens one result by its name, for a screen that is waiting for it. True
+    /// once it is open; false, with nothing shown, if it could not be read.
+    func openResult(id: String) async -> Bool {
+        guard !Task.isCancelled else { return false }
+        let identity = operationIdentity()
+        if canonicalByID[id] == nil { await fetchQuietly(id, identity: identity) }
+        guard isCurrent(identity), let item = canonicalByID[id] else { return false }
+        open(item)
+        return true
+    }
+
+    private func fetchQuietly(_ eventID: String, identity: PhoneOutcomePresentationIdentity) async {
+        if var existing = fetches[eventID], !existing.task.isCancelled, existing.cancellation.join(to: existing.task) {
+            // A read the player asked for by a tap still answers them.
+            existing.isQuiet = !existing.opensDetail
+            fetches[eventID] = existing
+            await existing.task.value
+            return
+        }
+        guard let client = clientProvider() else { return }
+        let request = requestID()
+        let cancellation = PhoneOutcomeRequestCancellation()
+        let operation = Task<Void, Never> { @MainActor [weak self] in
+            await self?.performFetch(eventID: eventID, client: client, identity: identity, request: request,
+                                     smallXPContext: nil)
+        }
+        fetches[eventID] = .init(token: request, opensDetail: false, isQuiet: true, task: operation, cancellation: cancellation)
+        await withTaskCancellationHandler {
+            await operation.value
+        } onCancel: {
+            cancellation.cancelUnlessJoined(operation)
+        }
+    }
+
     private func performFetch(
         eventID: String, client: any PhoneWorkoutOutcomeAPI,
         identity: PhoneOutcomePresentationIdentity, request: Int, smallXPContext: SmallXPContext?
@@ -940,11 +998,12 @@ final class PhoneOutcomeInbox: ObservableObject {
             let outcome = try await client.inboxItem(eventID: eventID)
             guard isCurrent(identity), fetches[eventID]?.token == request else { return }
             let opensDetail = fetches[eventID]?.opensDetail == true
-            accept(outcome, automaticallyPresent: !opensDetail,
-                   smallXPContext: opensDetail ? nil : smallXPContext)
+            let isAskedFor = opensDetail || fetches[eventID]?.isQuiet == true
+            accept(outcome, automaticallyPresent: !isAskedFor,
+                   smallXPContext: isAskedFor ? nil : smallXPContext)
             if opensDetail, let canonical = canonicalByID[eventID] { open(canonical) }
         } catch {
-            guard isCurrent(identity), fetches[eventID]?.token == request else { return }
+            guard isCurrent(identity), let fetch = fetches[eventID], fetch.token == request, !fetch.isQuiet else { return }
             presentFailure(eventID: eventID,
                            origin: fetches[eventID]?.opensDetail == true ? .response : .foreground,
                            notFound: (error as? WorkoutOutcomeClientError) == .notFound)
@@ -955,7 +1014,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         let outcome = rendered.item
         guard isOnScreen(), isCurrent(rendered.identity), outcome.seenAt == nil,
               canonicalByID[outcome.id] == outcome,
-              (banner?.item == outcome || presentedDetail?.item == outcome),
+              (banner?.item == outcome || presentedDetail?.item == outcome || shownElsewhere == outcome.id),
               !renderedEventIDs.contains(outcome.id) else { return }
         // Ordinary factual rendering wins even when persistence needs a retry.
         // A begun decoration stays consumed independently of that retry owner.
@@ -1103,7 +1162,7 @@ final class PhoneOutcomeInbox: ObservableObject {
     }
 
     private func enqueue(_ content: PhoneOutcomeBannerContent) {
-        guard !renderedEventIDs.contains(content.id) else { return }
+        guard !renderedEventIDs.contains(content.id), content.id != shownElsewhere else { return }
         if banner?.id == content.id { banner = content; return }
         if presentedDetail?.id == content.id { return }
         queuedBanners.removeAll { $0.id == content.id }
@@ -1130,7 +1189,7 @@ final class PhoneOutcomeInbox: ObservableObject {
     }
 
     private func advanceBanner() {
-        guard !isResetting, banner == nil, presentedDetail == nil, !isShowingInbox else { return }
+        guard !isResetting, banner == nil, presentedDetail == nil, !isShowingInbox, !isHeldByWorkout else { return }
         queuedBanners.removeAll { renderedEventIDs.contains($0.id) }
         guard !queuedBanners.isEmpty else {
             if launchEvaluationRequested, lastPage != nil { evaluateLaunch() }
