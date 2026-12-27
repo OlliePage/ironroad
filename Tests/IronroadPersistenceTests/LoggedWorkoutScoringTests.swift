@@ -340,6 +340,21 @@ struct LoggedWorkoutScoringTests {
         try await world.expectNotPaid("hevy-1")
     }
 
+    @Test("A set or two tried here do not cost the workout logged in Hevy", arguments: [(1, true), (2, false)])
+    func aSetTriedHere(sets: Int, isPaid: Bool) async throws {
+        let world = try World()
+        let server = try await world.start()
+        let whole = Self.lift(20, 25)
+        // Hevy's has four sets.
+        try await world.keep(LoggedWorkoutSubmission(
+            schemaVersion: 1, id: whole.id, routineID: nil, title: "Tried", startedAt: whole.startedAt, endedAt: whole.endedAt,
+            keepBoth: false, exercises: [.init(templateID: "train-press", title: "Press", supersetID: nil, sets: Array(Self.sets.prefix(sets)))]))
+        #expect(await server.ingest.submitLogged(workoutID: Self.ours) == .scored)
+        try await world.webhook(Self.hevys("hevy-1", 0, 60), to: server)
+        #expect(try await world.count("xp_award", "hevy-1") == (isPaid ? 1 : 0))
+        #expect(try await world.count("logged_workout_repeat") == (isPaid ? 0 : 1))
+    }
+
     @Test("A different lift the same evening is paid")
     func sameEveningElsewhere() async throws {
         let world = try World()

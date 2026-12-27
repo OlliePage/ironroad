@@ -365,8 +365,9 @@ public struct ServerComposition {
                 }
                 return reading.kilograms
             },
-            isRepeat: { workoutID, interval in
-                try await stores.loggedWorkouts?.markRepeat(workoutID: workoutID, sharing: interval, at: now(), for: player) ?? false
+            isRepeat: { workoutID, interval, sets in
+                try await stores.loggedWorkouts?.markRepeat(
+                    workoutID: workoutID, sharing: interval, sets: sets, at: now(), for: player) ?? false
             },
             clueScrollRules: settings.clueScrollRules,
             mixingEnabled: mixingEnabled,

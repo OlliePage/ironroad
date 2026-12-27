@@ -9,7 +9,8 @@ owner alone until `sh-train-friends`. Rules a later change must keep:
 - **One way in.** A lift from here goes through the claim, the scorer and the commit that
   Hevy's use (`WebhookIngestService.submitLogged`). Never add a second route to XP.
 - **One workout pays once.** Two lifts that share half the shorter one's time are the same
-  one (`LoggedWorkouts.sameWorkout`). Hevy's copy of ours is marked and pays nothing. Ours,
+  one (`LoggedWorkouts.sameWorkout`). Hevy's copy of ours is marked and pays nothing, and
+  it is a copy only when ours holds at least half as many sets (`isCopy`). Ours,
   sent when Hevy's or another device's is there already, is refused with the name of the one
   in the Log, and the player may keep both.
 - **Nothing is written to Hevy**, and Hevy is never asked for a workout whose ID begins `ironroad-`.

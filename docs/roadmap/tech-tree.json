@@ -12453,6 +12453,7 @@
         "qa-train-routines"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/LoggedWorkoutScoringTests.swift",
         "Tests/IronroadServerTests/TrainRouteTests.swift",
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
       ],

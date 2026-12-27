@@ -168,8 +168,8 @@ struct SQLiteLoggedWorkoutStoreTests {
                 })
             }
         }
-        func mark(_ id: String, _ start: Double, _ end: Double, for user: UserID = .owner) async throws -> Bool {
-            try await world.store.markRepeat(workoutID: id, sharing: Self.between(start, end), at: Self.at(end), for: user)
+        func mark(_ id: String, _ start: Double, _ end: Double, sets: Int = 1, for user: UserID = .owner) async throws -> Bool {
+            try await world.store.markRepeat(workoutID: id, sharing: Self.between(start, end), sets: sets, at: Self.at(end), for: user)
         }
         // A lift Hevy recorded is not one logged here.
         try await world.score("hevy", 0, 60)
@@ -185,6 +185,21 @@ struct SQLiteLoggedWorkoutStoreTests {
         try await world.delete(ours)
         #expect(try await mark("later", 0, 60) == true)
         #expect(try await repeats() == ["copy": ours, "later": ours])
+    }
+
+    @Test("Half of Hevy's sets must have been logged here, in one workout or in two")
+    func aCopyHoldsHalfTheSets() async throws {
+        let world = try world()
+        func isRepeat(_ id: String, sets: Int) async throws -> Bool {
+            try await world.store.markRepeat(workoutID: id, sharing: Self.between(0, 60), sets: sets, at: Self.at(60), for: .owner)
+        }
+        // Each of these has one set.
+        try await world.log("1", 0, 25)
+        #expect(try await isRepeat("three", sets: 3) == false)
+        #expect(try await isRepeat("two", sets: 2) == true)
+        try await world.log("2", 30, 60)
+        #expect(try await isRepeat("four", sets: 4) == true)
+        #expect(try await isRepeat("five", sets: 5) == false)
     }
 
     @Test("A workout nobody has started scoring is listed until somebody does")

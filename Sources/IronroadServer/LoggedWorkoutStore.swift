@@ -68,10 +68,11 @@ public protocol LoggedWorkoutStore: Sendable {
     /// A lift that shares enough time to be the same workout, from any app or
     /// device: scored and not deleted, or logged here and still to be scored.
     func liftInLog(sharing interval: DateInterval, except workoutID: String, for user: UserID) async throws -> LiftInLog?
-    /// Whether Hevy's `workoutID` is its own copy of a lift logged here, one
-    /// since deleted included, because deleted means deleted. Remembers that it
+    /// Whether Hevy's `workoutID`, of so many `sets`, is its own copy of a lift
+    /// logged here (`LoggedWorkouts.sameWorkout` and `isCopy`), one since
+    /// deleted included, because deleted means deleted. Remembers that it
     /// is, so that nothing later reads the copy as missing or edited.
-    func markRepeat(workoutID: String, sharing interval: DateInterval, at date: Date, for user: UserID) async throws -> Bool
+    func markRepeat(workoutID: String, sharing interval: DateInterval, sets: Int, at date: Date, for user: UserID) async throws -> Bool
     /// Kept but never handed to scoring: the server stopped between the two.
     func unclaimed(for user: UserID) async throws -> [String]
     func lastSets(templateIDs: [String], for user: UserID) async throws -> [String: TrainLastSets]

@@ -149,6 +149,11 @@ public enum LoggedWorkouts {
         let shared = min(a.end, b.end).timeIntervalSince(max(a.start, b.start))
         return shared >= 0 && shared * 2 >= min(a.duration, b.duration)
     }
+
+    /// Whether what was logged here in the same time holds enough of a workout
+    /// from Hevy to be the same one: half its sets. The player is not asked, so
+    /// a set or two tried here must not cost them an hour logged in Hevy.
+    public static func isCopy(sets theirs: Int, ofSetsLoggedHere ours: Int) -> Bool { ours * 2 >= theirs }
 }
 
 /// What the server answers when it has a logged workout. `pending` means it is
