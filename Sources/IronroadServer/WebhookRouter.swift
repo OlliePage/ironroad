@@ -856,7 +856,13 @@ public enum WebhookRouter {
                     }
                 }
                 let user = caller.user
-                return try apiJSONResponse(.ok, try await diaries.recordOutings(submission, at: now(), for: user))
+                let receivedAt = now()
+                if caller.isWatch, let reason = submission.outings.lazy.compactMap({
+                    WatchBounds.refusal(ofOutingFrom: $0.startedAt, to: $0.endedAt, at: receivedAt)
+                }).first {
+                    throw DiaryStoreError.invalid(reason)
+                }
+                return try apiJSONResponse(.ok, try await diaries.recordOutings(submission, at: receivedAt, for: user))
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
                     message: "The request body exceeds \(WebhookRouter.maximumDiaryOutingsBodyBytes) bytes.")
@@ -2528,6 +2534,10 @@ public enum WebhookRouter {
                 let reading = try decodeExactJSON(BodyMassReadingRequest.self, from: data,
                                                  keys: ["readingID", "kilograms", "measuredAt", "source"])
                 try BodyMassReadings.validate(reading, now: receivedAt)
+                if caller.isWatch, let reason = WatchBounds.refusal(ofWeightAt: reading.measuredAt, at: receivedAt) {
+                    return apiError(.badRequest, code: "body_mass_invalid",
+                                    message: "A Watch may not send this reading.", reason: reason)
+                }
                 let user = caller.user
                 switch try await bodyMass.record(reading, receivedAt: receivedAt, for: user) {
                 case .recorded(let receipt), .duplicate(let receipt):
@@ -2709,6 +2719,10 @@ public enum WebhookRouter {
                     return apiError(.badRequest, code: "health_activity_invalid",
                         message: healthActivityInvalidMessage(reason),
                         reason: healthActivityInvalidReason(reason))
+                }
+                if caller.isWatch, let reason = WatchBounds.refusal(of: submission, at: receivedAt) {
+                    return apiError(.badRequest, code: "health_activity_invalid",
+                        message: "A Watch may not send this outing.", reason: reason)
                 }
                 let user = caller.user
                 switch try await healthActivities.record(submission, record: record, receivedAt: receivedAt, for: user) {

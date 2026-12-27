@@ -388,6 +388,107 @@ struct WatchKeyRouteTests {
         func identify(scope: AppAuthenticator.Scope, cost: RequestCost, watch: WatchCost?, header: String?) async -> CallerCheck { .caller(caller) }
     }
 
+    // MARK: What a Watch may send
+
+    private struct Outing: Sendable, CustomStringConvertible {
+        let description: String
+        var ended: TimeInterval = 10 * minute
+        var lasted: TimeInterval = 20 * minute
+        var method = ActivityScoreMethod.performanceDistance
+        /// Why a Watch may not send it, or nil if it may.
+        let refusal: String?
+
+        func submission(_ now: Date) -> HealthActivitySubmission {
+            let uuid = UUID().uuidString.lowercased(), end = now.addingTimeInterval(-ended)
+            return HealthActivitySubmission(submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1, activity: .running,
+                startedAt: end.addingTimeInterval(-lasted), endedAt: end, activeSeconds: 20 * minute, distanceMetres: 4_000,
+                averageWatts: nil, method: method, heartRateBaseXP: method == .heartRateFallback ? 200 : nil, formulaVersion: 6)
+        }
+    }
+
+    private static func reason(_ answer: Answer) -> String? {
+        struct Envelope: Decodable {
+            struct Detail: Decodable { let code: String, reason: String? }
+            let error: Detail
+        }
+        return (try? JSONDecoder().decode(Envelope.self, from: Data(answer.body.utf8))).map { "\($0.error.code) \($0.error.reason ?? "")" }
+    }
+
+    /// An outing pays XP and boxes, so a copied key could invent years of them.
+    @Test("A Watch may send a recent outing of a believable length that was measured by its distance. An iPhone is held to none of that", arguments: [
+        Outing(description: "today's", refusal: nil),
+        Outing(description: "30 days old", ended: 30 * day, refusal: nil),
+        Outing(description: "over 30 days old", ended: 30 * day + 1, refusal: "ended_too_long_ago"),
+        Outing(description: "48 hours long", lasted: 48 * hour, refusal: nil),
+        Outing(description: "over 48 hours long", lasted: 48 * hour + 1, refusal: "lasted_too_long"),
+        Outing(description: "by heart rate", method: .heartRateFallback, refusal: "method_not_allowed"),
+        Outing(description: "by power", method: .performancePower, refusal: "method_not_allowed"),
+        Outing(description: "by its length", method: .durationEstimate, refusal: "method_not_allowed"),
+        Outing(description: "by minutes of flexibility", method: .flexibilityMinutes, refusal: "method_not_allowed")
+    ])
+    private func outings(outing: Outing) async throws {
+        let home = try await Home()
+        try await withServer(home) { server in
+            let watch = try await server.watchKey(Self.appWriteKey)
+            let body = ByteBuffer(data: try APIJSONCoding.encode(outing.submission(home.clock.now)))
+            let answer = try await server.send(.post, "/activities/health", watch, body)
+            #expect(answer.status == (outing.refusal == nil ? .ok : .badRequest))
+            #expect(Self.reason(answer) == outing.refusal.map { "health_activity_invalid \($0)" })
+            let iPhone = try await server.send(.post, "/activities/health", Self.appWriteKey, body)
+            #expect(iPhone.status == .ok)
+            #expect(iPhone.body.contains(#""duplicate":true"#) == (outing.refusal == nil), "a refused outing was not kept")
+        }
+    }
+
+    /// One over 48 hours is refused to an iPhone too, by the diary's own rules.
+    @Test("An achievement's outing is held to the same age and length from a Watch, and one bad one refuses the lot")
+    func diaryOutings() async throws {
+        let home = try await Home()
+        try await withServer(home) { server in
+            let watch = try await server.watchKey(Self.appWriteKey)
+            func body(_ outings: (ended: TimeInterval, lasted: TimeInterval)...) throws -> ByteBuffer {
+                ByteBuffer(data: try APIJSONCoding.encode(DiaryOutingSubmission(outings: outings.map { outing in
+                    let end = home.clock.now.addingTimeInterval(-outing.ended)
+                    return DiaryOutingPayload(id: UUID().uuidString.lowercased(), kind: .hiking, startedAt: end.addingTimeInterval(-outing.lasted),
+                        endedAt: end, durationSeconds: 20 * Self.minute, distanceMetres: 4_000, ascentMetres: 300)
+                })))
+            }
+            for good in [try body((Self.hour, Self.hour), (30 * Self.day, Self.hour)), try body((Self.hour, 48 * Self.hour))] {
+                #expect(try await server.send(.post, "/diaries/outings", watch, good).status == .ok)
+            }
+            let old = try body((Self.hour, Self.hour), (30 * Self.day + 1, Self.hour))
+            let refused = try await server.send(.post, "/diaries/outings", watch, old)
+            #expect(refused.status == .badRequest)
+            #expect(Self.reason(refused) == "diary_outing_invalid ended_too_long_ago")
+            let taken = try await server.send(.post, "/diaries/outings", Self.appWriteKey, old)
+            #expect(taken.status == .ok)
+            #expect(taken.body.contains(#""recorded":2"#), "the Watch's was not kept, not even the good one")
+
+            let long = try body((Self.hour, 48 * Self.hour + 1))
+            #expect(Self.reason(try await server.send(.post, "/diaries/outings", watch, long)) == "diary_outing_invalid lasted_too_long")
+            #expect(Self.reason(try await server.send(.post, "/diaries/outings", Self.appWriteKey, long)) == "diary_outing_invalid invalid_dates")
+        }
+    }
+
+    /// A weight cannot be deleted, and every lift with the body in it follows it.
+    @Test("A Watch may send a weight from the last 24 hours, and an iPhone an older one",
+          arguments: [(0.0, true), (86_400.0, true), (86_401.0, false)])
+    func weights(secondsAgo: TimeInterval, isTaken: Bool) async throws {
+        let home = try await Home()
+        try await withServer(home) { server in
+            let watch = try await server.watchKey(Self.appWriteKey)
+            let body = ByteBuffer(data: try APIJSONCoding.encode(BodyMassReadingRequest(
+                readingID: "mass-\(UUID().uuidString.lowercased())", kilograms: 80,
+                measuredAt: home.clock.now.addingTimeInterval(-secondsAgo), source: .manual)))
+            let answer = try await server.send(.post, "/body-mass", watch, body)
+            #expect(answer.status == (isTaken ? .ok : .badRequest))
+            #expect(Self.reason(answer) == (isTaken ? nil : "body_mass_invalid measured_too_long_ago"))
+            let iPhone = try await server.send(.post, "/body-mass", Self.appWriteKey, body)
+            #expect(iPhone.status == .ok)
+            #expect(iPhone.body.contains(#""duplicate":true"#) == isTaken)
+        }
+    }
+
     // MARK: Limits
 
     @Test("A Watch over its limit is told when to come back, and the iPhone beside it is not held up")
