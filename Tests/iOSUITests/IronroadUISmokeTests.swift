@@ -518,6 +518,7 @@ final class IronroadUISmokeTests: XCTestCase {
         // Their own keys are nobody's to read or change.
         button("phone.settings.developer-disclosure").tap()
         reveal("phone.settings.save")
+        capture("Developer settings, signed in")
         XCTAssertFalse(element("phone.settings.server-url").exists)
         XCTAssertFalse(element("phone.settings.keys-disclosure").exists)
 

@@ -65,7 +65,7 @@ struct PadSettingsConnection: View {
                     }
                     finish(form.apply(pasted))
                 }
-                .buttonStyle(PadSettingsButtonStyle())
+                .buttonStyle(SettingsButtonStyle())
                 .frame(width: isNarrow ? nil : 120)
                 .accessibilityIdentifier("phone.settings.setup-code.paste")
             }
@@ -75,7 +75,7 @@ struct PadSettingsConnection: View {
             }
             if !form.setupCode.isEmpty {
                 Button(ConnectionCopy.setupCodeConnect) { finish(form.apply(form.setupCode)) }
-                    .buttonStyle(PadSettingsButtonStyle(weight: .quiet))
+                    .buttonStyle(SettingsButtonStyle(weight: .quiet))
                     .accessibilityIdentifier("phone.settings.setup-code.apply")
             }
             PadSettingsWords(ConnectionCopy.setupCodeHint, size: PadPanes.Size.small, colour: IronroadStyle.muted)
@@ -97,10 +97,10 @@ struct PadSettingsConnection: View {
                 Button(ConnectionCopy.replaceAction) {
                     finish(form.apply(pending.code, replacingConfigurationVersion: pending.configurationVersion))
                 }
-                .buttonStyle(PadSettingsButtonStyle())
+                .buttonStyle(SettingsButtonStyle())
                 .accessibilityIdentifier("phone.settings.setup-code.confirm-replacement")
                 Button(SettingsCopy.cancel) { form.pendingReplacement = nil }
-                    .buttonStyle(PadSettingsButtonStyle(weight: .quiet))
+                    .buttonStyle(SettingsButtonStyle(weight: .quiet))
                     .accessibilityIdentifier("phone.settings.setup-code.cancel-replacement")
             }
         }
@@ -128,7 +128,7 @@ struct PadSettingsConnection: View {
             Button(world == .production ? ConnectionCopy.connectProduction : ConnectionCopy.connectTest) {
                 finish(form.applyBundled(world))
             }
-            .buttonStyle(PadSettingsButtonStyle(weight: .quiet))
+            .buttonStyle(SettingsButtonStyle(weight: .quiet))
             .accessibilityIdentifier("phone.settings.bundled-connect")
         }
         .padSettingsCard(padding: 20)
@@ -162,7 +162,7 @@ struct PadSettingsConnection: View {
                     form.chosen = .connection
                     _ = form.save()
                 }
-                .buttonStyle(PadSettingsButtonStyle())
+                .buttonStyle(SettingsButtonStyle())
                 .accessibilityIdentifier("phone.settings.save")
             }
         }

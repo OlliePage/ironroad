@@ -278,7 +278,7 @@ struct SettingsScreen: View {
                             }
                             finish(form.apply(pasted))
                         }
-                        .buttonStyle(.borderless)
+                        .settingsRowButton(width: 96)
                         .accessibilityIdentifier("phone.settings.setup-code.paste")
                     }
 
@@ -298,6 +298,7 @@ struct SettingsScreen: View {
                         Button(ConnectionCopy.setupCodeConnect) {
                             finish(form.apply(form.setupCode))
                         }
+                        .settingsRowButton(.quiet)
                         .accessibilityIdentifier("phone.settings.setup-code.apply")
                     }
                 } header: {
@@ -315,8 +316,10 @@ struct SettingsScreen: View {
                             finish(form.apply(pending.code,
                                 replacingConfigurationVersion: pending.configurationVersion))
                         }
+                        .settingsRowButton()
                         .accessibilityIdentifier("phone.settings.setup-code.confirm-replacement")
                         Button(SettingsCopy.cancel) { form.pendingReplacement = nil }
+                            .settingsRowButton(.quiet)
                             .accessibilityIdentifier("phone.settings.setup-code.cancel-replacement")
                     }
                     .listRowBackground(IronroadStyle.inset)
@@ -335,6 +338,7 @@ struct SettingsScreen: View {
                         Button(world == .production ? ConnectionCopy.connectProduction : ConnectionCopy.connectTest) {
                             finish(form.applyBundled(world))
                         }
+                        .settingsRowButton(.quiet)
                         .accessibilityIdentifier("phone.settings.bundled-connect")
                     }
                     .listRowBackground(IronroadStyle.inset)
@@ -349,6 +353,7 @@ struct SettingsScreen: View {
                             PhoneLinkChevron().rotationEffect(.degrees(form.showsDeveloperSettings ? -90 : 90))
                         }
                     }
+                    .settingsRowButton(.quiet)
                     .accessibilityIdentifier("phone.settings.developer-disclosure")
                     if form.showsDeveloperSettings {
                         Picker("World", selection: worldChoice) {
@@ -409,6 +414,7 @@ struct SettingsScreen: View {
                                     .foregroundStyle(IronroadStyle.muted)
                                 }
                         }
+                        .settingsRowButton(.quiet)
                         .accessibilityIdentifier("phone.settings.keys-disclosure")
 
                         if showsIndividualKeys {
@@ -435,8 +441,7 @@ struct SettingsScreen: View {
                             .accessibilityIdentifier("phone.settings.error")
                     }
                     Button(SettingsCopy.saveConnection) { if form.save() { closeScreen() } }
-                        .font(IronroadStyle.gameFont(size: 20))
-                        .frame(maxWidth: .infinity, minHeight: 32)
+                        .settingsRowButton()
                         .accessibilityIdentifier("phone.settings.save")
                 }.listRowBackground(IronroadStyle.inset)
             }
@@ -506,6 +511,7 @@ struct SettingsScreen: View {
                                     await notifications.requestPermissionFromUser()
                                 }
                             }
+                            .settingsRowButton()
                             .accessibilityIdentifier("phone.settings.notifications.enable")
                         }
                     }
@@ -517,6 +523,7 @@ struct SettingsScreen: View {
                             ) else { return }
                             openURL(url)
                         }
+                        .settingsRowButton(.quiet)
                         .accessibilityIdentifier("phone.settings.notifications.system")
                     }
 
@@ -524,6 +531,7 @@ struct SettingsScreen: View {
                         Button(SettingsCopy.retryRegistration) {
                             Task { await notifications.retryRegistration() }
                         }
+                        .settingsRowButton(.quiet)
                         .accessibilityIdentifier("phone.settings.notifications.retry")
                     }
 
@@ -545,6 +553,7 @@ struct SettingsScreen: View {
                         notifications.preferenceRevision == nil
                             || notifications.isLoadingPreferences
                     )
+                    .settingsRowButton()
                     .accessibilityIdentifier("phone.settings.notifications.save")
                 } header: {
                     Text(SettingsCopy.workoutAlerts).font(IronroadStyle.gameFont(size: 17))
@@ -818,7 +827,7 @@ struct SettingsCardioSection: View {
                     Button(SettingsCopy.use) {
                         Task { await store.setMaximumHeartRateOverride(Double(entry.maximum)) }
                     }
-                    .buttonStyle(.borderless)
+                    .settingsRowButton(width: 80)
                     .disabled(Double(entry.maximum) == nil)
                     .accessibilityIdentifier("phone.settings.cardio.maximum-use")
                 }
@@ -828,6 +837,7 @@ struct SettingsCardioSection: View {
                         entry.maximum = ""
                         Task { await store.setMaximumHeartRateOverride(nil) }
                     }
+                    .settingsRowButton(.quiet)
                     .accessibilityIdentifier("phone.settings.cardio.maximum-reset")
                 }
                 LabeledContent(SettingsCopy.restingHeartRate) {
@@ -844,7 +854,7 @@ struct SettingsCardioSection: View {
                     Button(SettingsCopy.use) {
                         Task { await store.setRestingHeartRateOverride(Double(entry.resting)) }
                     }
-                    .buttonStyle(.borderless)
+                    .settingsRowButton(width: 80)
                     .disabled(Double(entry.resting) == nil)
                     .accessibilityIdentifier("phone.settings.cardio.resting-use")
                 }
@@ -854,6 +864,7 @@ struct SettingsCardioSection: View {
                         entry.resting = ""
                         Task { await store.setRestingHeartRateOverride(nil) }
                     }
+                    .settingsRowButton(.quiet)
                     .accessibilityIdentifier("phone.settings.cardio.resting-reset")
                 }
                 if let last = store.lastRecordedAward {
@@ -878,6 +889,7 @@ struct SettingsCardioSection: View {
                     guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
                     openURL(url)
                 }
+                .settingsRowButton(.quiet)
             }
         } header: {
             Text(SettingsCopy.cardio).font(IronroadStyle.gameFont(size: 17))
@@ -960,6 +972,40 @@ struct PhoneWorkoutDiagnostics: View {
                 cacheErrorMessage: skills.cacheErrorMessage)
             PhoneWorkoutSyncStatusView(viewModel: syncStatus)
         }
+    }
+}
+
+/// A button in Settings, on iPhone and iPad: the page's main one in bronze, or a
+/// quieter one in stone. Plain words in a list never looked like something to press.
+struct SettingsButtonStyle: ButtonStyle {
+    enum Weight { case main, quiet }
+    var weight = Weight.main
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(IronroadStyle.houseFont(size: PadPanes.Size.button))
+            .foregroundStyle(weight == .main ? IronroadStyle.figure : IronroadStyle.cream)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .stoneSurface(weight == .main ? IronroadStyle.phoneSelectedTile : IronroadStyle.frame,
+                          border: weight == .main ? Color(hex: 0xA67C45) : IronroadStyle.skillBevel,
+                          cornerRadius: 5, seed: 4_121)
+            .contentShape(Rectangle())
+            .brightness(configuration.isPressed ? 0.08 : 0)
+            .opacity(isEnabled ? 1 : 0.55)
+            .padHover(cornerRadius: 5)
+    }
+}
+
+extension View {
+    /// The same button as a row of an iPhone page. A `width` is for one that
+    /// stands beside a field.
+    func settingsRowButton(_ weight: SettingsButtonStyle.Weight = .main, width: CGFloat? = nil) -> some View {
+        buttonStyle(SettingsButtonStyle(weight: weight))
+            .frame(width: width)
+            .listRowSeparator(.hidden)
     }
 }
 
