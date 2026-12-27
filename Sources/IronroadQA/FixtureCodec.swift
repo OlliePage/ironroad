@@ -17,6 +17,7 @@ public enum FixtureCodecError: Error, Equatable, CustomStringConvertible {
     /// replay as an empty, scoreable workout.
     case notAWorkout(keysSeen: [String])
     case emptyExerciseTemplateLibrary
+    case emptyRoutineLibrary
     /// `fixtureURL(named:in:)` was given a name that, once reduced to the
     /// path component actually used (see that function's own
     /// documentation), is empty, blank once whitespace is trimmed, or built
@@ -63,6 +64,8 @@ public enum FixtureCodecError: Error, Equatable, CustomStringConvertible {
                 + "then match no template, score zero XP, and still commit - and "
                 + "because XP is append-only that run is terminal and cannot be "
                 + "retried. Capture a real library before stashing."
+        case .emptyRoutineLibrary:
+            return "The routine library holds no routines, so the planner would look as though nothing had been stashed."
         case .notAWorkout(let keys):
             return "Fixture JSON decoded with no id and no exercises, so it is not a usable "
                 + "workout. Top-level keys: \(keys.joined(separator: ", "))."
@@ -75,6 +78,23 @@ public enum FixtureCodecError: Error, Equatable, CustomStringConvertible {
                 + "(\(FixtureCodec.exerciseTemplatesFileName)) and cannot be used as a "
                 + "fixture name."
         }
+    }
+}
+
+/// Hevy's routines and their folders in one document, with the keys its own
+/// list pages use for each.
+public struct RoutineFixture: Codable, Sendable, Equatable {
+    public let routines: [HevyRoutine]
+    public let folders: [HevyRoutineFolder]
+
+    enum CodingKeys: String, CodingKey {
+        case routines
+        case folders = "routine_folders"
+    }
+
+    public init(routines: [HevyRoutine], folders: [HevyRoutineFolder]) {
+        self.routines = routines
+        self.folders = folders
     }
 }
 
@@ -100,6 +120,10 @@ public enum FixtureCodec {
     /// within a fixtures directory, distinct from the per-workout fixtures
     /// it shares that directory with.
     public static let exerciseTemplatesFileName = "exercise-templates.json"
+
+    /// The file name for the stashed routines. They are made up, never
+    /// captured, so they live in the stash and not among `qa/fixtures`.
+    public static let routinesFileName = "hevy-routines.json"
 
     /// A fresh `JSONEncoder` per call rather than a shared instance, so this
     /// enum carries no mutable state to reason about under Swift's strict
@@ -180,6 +204,18 @@ public enum FixtureCodec {
         return templates
     }
 
+    public static func encode(_ routines: RoutineFixture) throws -> Data {
+        try makeEncoder().encode(routines)
+    }
+
+    /// Throws `FixtureCodecError.emptyRoutineLibrary` when there are no
+    /// routines: a planner with none looks the same as one never filled.
+    public static func decodeRoutines(_ data: Data) throws -> RoutineFixture {
+        let library = try makeDecoder().decode(RoutineFixture.self, from: data)
+        guard !library.routines.isEmpty else { throw FixtureCodecError.emptyRoutineLibrary }
+        return library
+    }
+
     /// `<directory>/<name>.<fileExtension>` — a fixture's path is always
     /// derived from the name it was captured under, never guessed from a
     /// directory listing, so `send` reads back exactly the file `capture`
@@ -237,5 +273,9 @@ public enum FixtureCodec {
     /// fixtures directory.
     public static func exerciseTemplatesURL(in directory: URL) -> URL {
         directory.appendingPathComponent(exerciseTemplatesFileName)
+    }
+
+    public static func routinesURL(in directory: URL) -> URL {
+        directory.appendingPathComponent(routinesFileName)
     }
 }

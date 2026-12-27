@@ -87,7 +87,7 @@ struct QADevRouteAuthParityTests {
         let routes = router.routes
         // A canary, not the source of truth: `docs/operations/dev-server.md` names the count
         // in prose, so a change here is the signal to update it there too.
-        #expect(routes.count == 11, "docs/operations/dev-server.md's route count must move with this")
+        #expect(routes.count == 12, "docs/operations/dev-server.md's route count must move with this")
 
         // `Router<Context>.RouteDescription` is not `Sendable` across module
         // boundaries, so it cannot be captured inside the `@Sendable` closure
