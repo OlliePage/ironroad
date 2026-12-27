@@ -771,19 +771,17 @@ private struct SettingsEnergySection: View {
                     set: { enabled in energyStore.setSleepRecoveryEnabled(enabled) }
                 )
             ) {
-                SettingsPreferenceLabel(title: "Sleep recovery", detail: energyStore.sleepSwitchIsOn
-                        ? "Apple Health & Energy"
-                        : "When off, Iron Road counts a standard 8-hour night each morning.", icon: "moon")
+                SettingsPreferenceLabel(title: "Sleep recovery", detail: energyStore.sleepSwitchDetail, icon: "moon")
             }
             .tint(IronroadStyle.phoneBronze)
             .disabled(!energyStore.sleepSettingIsLoaded || energyStore.sleepChangeIsPending)
             .accessibilityIdentifier("phone.settings.sleep.toggle")
 
             VStack(alignment: .leading, spacing: 6) {
-                IronroadStyle.numberText(energyStore.sleepState.title, size: 14)
+                IronroadStyle.numberText(energyStore.sleepTitle, size: 14)
                 DisclosureGroup("About sleep recovery") {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(energyStore.sleepState.detail)
+                        Text(energyStore.sleepDetail)
                         Text("Sleep restores Energy. It does not award skill XP.")
                     }
                     .padding(.top, 4)

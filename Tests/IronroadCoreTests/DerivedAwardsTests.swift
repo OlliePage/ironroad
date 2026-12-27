@@ -263,6 +263,67 @@ struct DerivedAwardsTests {
         #expect(source.id == "healthkit.workout.endurance")
     }
 
+    // MARK: - The sitting behind a mindful award
+
+    private func sitting(
+        source: String = "healthkit.mindful-minutes", skill: Skill = .prayer,
+        startedAt: Date? = now.addingTimeInterval(-1_260), creditedMinutes: Double? = 20, localDay: String? = "2027-01-15"
+    ) -> DerivedAwardRequest {
+        DerivedAwardRequest(
+            awardID: "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", source: source, skill: skill, xp: 1_360,
+            occurredAt: now.addingTimeInterval(-60), formulaVersion: 5, startedAt: startedAt,
+            creditedMinutes: creditedMinutes, localDay: localDay)
+    }
+
+    @Test("A sitting with its start, credited minutes and day passes, asleep for all of it or none")
+    func acceptsASitting() throws {
+        for request in [sitting(), sitting(creditedMinutes: 0), sitting(creditedMinutes: 20 + 0.9 / 60),
+                        sitting(startedAt: now.addingTimeInterval(-60 - 86_400), creditedMinutes: 1_440)] {
+            #expect(try DerivedAwards.validate(request, now: now).id == "healthkit.mindful-minutes")
+        }
+    }
+
+    @Test("The three sitting fields come together or not at all, and only for mindful minutes")
+    func refusesHalfASitting() {
+        let refused: [(String, DerivedAwardRequest)] = [
+            ("only a start", sitting(creditedMinutes: nil, localDay: nil)),
+            ("only minutes", sitting(startedAt: nil, localDay: nil)),
+            ("only a day", sitting(startedAt: nil, creditedMinutes: nil)),
+            ("no start", sitting(startedAt: nil)),
+            ("no minutes", sitting(creditedMinutes: nil)),
+            ("no day", sitting(localDay: nil)),
+            ("a run", sitting(source: "healthkit.workout.endurance", skill: .endurance)),
+            ("starts as it ends", sitting(startedAt: now.addingTimeInterval(-60), creditedMinutes: 0)),
+            ("starts after it ends", sitting(startedAt: now, creditedMinutes: 0)),
+            ("longer than a day", sitting(startedAt: now.addingTimeInterval(-61 - 86_400))),
+            ("no real start", sitting(startedAt: Date(timeIntervalSince1970: -.infinity))),
+            ("more minutes than it lasted", sitting(creditedMinutes: 20.1)),
+            ("fewer than none", sitting(creditedMinutes: -1)),
+            ("no real minutes", sitting(creditedMinutes: .nan)),
+            ("a day in words", sitting(localDay: "15 January")),
+            ("a day and more", sitting(localDay: "2027-01-15\n")),
+            ("another script's digits", sitting(localDay: "\u{0662}\u{0660}\u{0662}\u{0667}-01-15"))
+        ]
+        for (name, request) in refused {
+            #expect(throws: DerivedAwardValidationError.invalidSitting, "\(name)") {
+                try DerivedAwards.validate(request, now: now)
+            }
+        }
+    }
+
+    @Test("A request without the sitting fields keeps the exact bytes an installed app sends")
+    func requestWithoutASittingKeepsItsBytes() throws {
+        let request = makeRequest(source: "healthkit.mindful-minutes", skill: .prayer, xp: 1_360, formulaVersion: 5)
+        let object = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(request)) as? [String: Any])
+        #expect(Set(object.keys) == ["awardID", "source", "skill", "xp", "occurredAt", "formulaVersion"])
+
+        let whole = sitting()
+        let sent = try APIJSONCoding.encode(whole)
+        #expect(try APIJSONCoding.decode(DerivedAwardRequest.self, from: sent) == whole)
+        let keys = try #require(JSONSerialization.jsonObject(with: sent) as? [String: Any]).keys
+        #expect(Set(keys).subtracting(object.keys) == ["startedAt", "creditedMinutes", "localDay"])
+    }
+
     @Test("isDerivedAwardID recognises the prefix, and only the prefix")
     func isDerivedAwardIDRecognisesThePrefix() {
         #expect(DerivedAwards.isDerivedAwardID("derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"))

@@ -61,6 +61,9 @@ replaces a two-handed weapon deliberately and visibly. Unrelated slots remain.
 The Watch relays explicit actions through its paired phone's existing trusted
 channel; it never receives the broad app-write credential. An unavailable
 phone produces a retryable message, never optimistic success.
+**[26 December 2026: the Watch asks the server itself, with a narrow
+[key of its own](2026-12-26-watch-key-design.md). It still never receives the broad
+one, and never shows success early.]**
 
 ## Presentation and notification
 

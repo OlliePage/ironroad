@@ -31,7 +31,8 @@ a fixed control that returns to its centre.
 - **Actual functionality:** existing direct Skills/ledger/workout/set/result
   reads remain. Inventory and Worn Equipment display the same server-owned and
   equipped item/effects as iPhone; equipment mutation remains with the phone's
-  existing app-write contract. Quests has the same availability as iPhone; do not
+  existing app-write contract **[26 December 2026: no longer. The Watch changes gear
+  with a narrow [key of its own](../specs/2026-12-26-watch-key-design.md)]**. Quests has the same availability as iPhone; do not
   fabricate daily/weekly tasks. Results and the current Energy projection remain
   reachable. No battle, Move Point spending or new scoring system.
 - **Geometry:** keep equal regular hexagons, full shared seams, generous hit

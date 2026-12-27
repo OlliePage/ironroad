@@ -93,7 +93,8 @@ struct PhoneHomeScreen: View {
         .accessibilityIdentifier("phone.home.screen")
         .onAppear { syncForecast() }
         .onChange(of: settings.configurationVersion) { syncForecast() }
-        .onChange(of: energyStore.balance) { forecast?.energy = RecoveryEnergyXPCalculator.tier(for: energyStore.balance) }
+        .onChange(of: energyStore.balance) { forecast?.energy = energyTier }
+        .onChange(of: energyStore.isKnown) { forecast?.energy = energyTier }
     }
 
     /// Points the forecast at this connection (clearing anything read under
@@ -111,7 +112,11 @@ struct PhoneHomeScreen: View {
         } else {
             forecast.configure(nil)
         }
-        forecast.energy = RecoveryEnergyXPCalculator.tier(for: energyStore.balance)
+        forecast.energy = energyTier
+    }
+
+    private var energyTier: RecoveryEnergyXPTier? {
+        energyStore.isKnown ? RecoveryEnergyXPCalculator.tier(for: energyStore.balance) : nil
     }
 
     private var headlinePanel: some View {

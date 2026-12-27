@@ -131,7 +131,7 @@ struct SQLiteEnergyReestimateTests {
         let challenge = try #require(try await store.pendingChallenges(limit: 10, for: .owner).challenges.first { $0.workoutID == "confirmed-next" })
         let phone = RecoveryEnergyXPAttestationPayload(formulaVersion: 1, evidenceVersion: 1,
             workoutID: "confirmed-next", challenge: challenge.challenge, preWorkoutBalance: 7,
-            energyRulesVersion: 1, storeInstanceID: "authoritative-phone", ledgerRevision: 3,
+            energyRulesVersion: 1, storeInstanceID: "phone", ledgerRevision: 3,
             workoutCursor: 2, computedAt: now, evidenceStatus: .complete)
         _ = try await store.apply(phone, for: .owner)
         let before = try await SQLiteEnergyCheckTests().snapshot(database)

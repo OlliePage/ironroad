@@ -641,6 +641,9 @@ discovery (`ConnectionSettings.swift:1901`), moving items in the bag (`:1009`)
 and the lamp rub (`Apps/Shared/Orchestration/LampRelay.swift:8`). An older Watch
 app is refused by all three, so update it before step 15. A separate Watch key
 was left out on purpose: one sign-in ends both devices.
+**[26 December 2026: the Watch has a narrow
+[key of its own](2026-12-26-watch-key-design.md), which the iPhone asks for and
+passes on. It ends with the sign-in it came from, so one sign-in still ends both.]**
 
 **The Watch mark** is `INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp`
 (`project.yml:302`). It touches the request recorded in the

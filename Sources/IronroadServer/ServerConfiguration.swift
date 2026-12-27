@@ -184,6 +184,12 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// `IRONROAD_SIGN_IN`: whose own keys work.
     public let signIn: SignInMode
 
+    /// `WATCH_KEYS_ENABLED`: whether a Watch may have a key of its own
+    /// (`WatchKey`). Unset means **on**. Off is the way back for every Watch at
+    /// once: no new keys, and "try later" for the ones there are, so nobody is
+    /// told they are signed out.
+    public let watchKeysEnabled: Bool
+
     /// `IRONROAD_PUBLIC_URL`: this server's address, letter for letter as the
     /// app has it (`ServerWorld`). Never nil when sign-in is on.
     public let publicURL: String?
@@ -325,6 +331,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         notificationWriteAPIKey: String?,
         ownersReadKey: String?,
         signIn: SignInMode,
+        watchKeysEnabled: Bool = true,
         publicURL: String?,
         contentPublishAPIKey: String? = nil,
         operatorAPIKey: String? = nil,
@@ -377,6 +384,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.notificationWriteAPIKey = notificationWriteAPIKey
         self.ownersReadKey = ownersReadKey
         self.signIn = signIn
+        self.watchKeysEnabled = watchKeysEnabled
         self.publicURL = publicURL
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
@@ -606,11 +614,23 @@ public struct ServerConfiguration: Sendable, Equatable {
                 )
             }
         }
-        for (variable, key) in scopedCredentials + [("HEVY_WEBHOOK_SECRET", secret)] where PersonalKey.isOne(key) {
-            throw ConfigurationError.invalid(
-                variable: variable,
-                reason: "must not begin with \(PersonalKey.prefix), which marks a player's own key"
-            )
+        for (variable, key) in scopedCredentials + [("HEVY_WEBHOOK_SECRET", secret)] {
+            for (isMarked, prefix, whose) in [
+                (PersonalKey.isOne(key), PersonalKey.prefix, "a player's own key"),
+                (WatchKey.isOne(key), WatchKey.prefix, "a Watch's key")
+            ] where isMarked {
+                throw ConfigurationError.invalid(
+                    variable: variable,
+                    reason: "must not begin with \(prefix), which marks \(whose)"
+                )
+            }
+        }
+
+        let watchKeysEnabled: Bool
+        switch environment["WATCH_KEYS_ENABLED"]?.lowercased() ?? "true" {
+        case "true", "1": watchKeysEnabled = true
+        case "false", "0": watchKeysEnabled = false
+        default: throw ConfigurationError.invalid(variable: "WATCH_KEYS_ENABLED", reason: "Use true, false, 1 or 0.")
         }
 
         let decayDigestEnabled: Bool
@@ -986,6 +1006,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             notificationWriteAPIKey: notificationWriteKey,
             ownersReadKey: ownersReadKey,
             signIn: signIn,
+            watchKeysEnabled: watchKeysEnabled,
             publicURL: publicURL,
             contentPublishAPIKey: contentPublishKey,
             operatorAPIKey: operatorKey,

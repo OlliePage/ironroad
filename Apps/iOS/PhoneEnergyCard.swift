@@ -20,7 +20,7 @@ struct PhoneEnergyCard: View {
                     Circle()
                         .stroke(IronroadStyle.inset, lineWidth: 6)
                     Circle()
-                        .trim(from: 0, to: RecoveryEnergyBalanceDisplay.ringFraction(store.balance))
+                        .trim(from: 0, to: store.isKnown ? RecoveryEnergyBalanceDisplay.ringFraction(store.balance) : 0)
                         .stroke(
                             store.band.colour,
                             style: StrokeStyle(lineWidth: 6, lineCap: .square)
@@ -36,7 +36,7 @@ struct PhoneEnergyCard: View {
                     SectionLabel("Energy")
 
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text(verbatim: RecoveryEnergyBalanceDisplay.text(store.balance))
+                        Text(verbatim: store.isKnown ? RecoveryEnergyBalanceDisplay.text(store.balance) : "—")
                             .font(IronroadStyle.gameFont(size: 31))
                             .foregroundStyle(RecoveryEnergyBalanceDisplay.colour(store.balance, otherwise: store.band.colour))
                             .contentTransition(.numericText())
@@ -47,9 +47,15 @@ struct PhoneEnergyCard: View {
                     // A zoomed display offers this column less than a full 100 takes.
                     .fixedSize()
 
-                    SectionLabel(store.band.displayName, colour: store.band.colour)
+                    if store.isKnown { SectionLabel(store.band.displayName, colour: store.band.colour) }
 
-                    if let headline = EnergyExplainer.forecastHeadline(balance: store.balance, published: publishedPolicy,
+                    if store.followedNightIsMissing, let asOf = store.followedAsOf {
+                        Text(EnergyFollowingCopy.asOf(asOf))
+                            .ironroadText(.label, size: 11)
+                            .foregroundStyle(IronroadStyle.muted)
+                    }
+
+                    if store.isKnown, let headline = EnergyExplainer.forecastHeadline(balance: store.balance, published: publishedPolicy,
                         fallback: latestPolicy, canWrite: canWrite) {
                         Text(headline)
                             .ironroadText(.label, size: 12)

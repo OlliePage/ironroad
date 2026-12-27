@@ -84,9 +84,8 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         case .outcome:
             // `.foreground`'s origin never forces navigation to a detail
             // screen (that is `.response`, reserved for an actual user tap);
-            // it only readies the banner/inbox state, which is exactly right
-            // whether the app is genuinely foreground right now or merely
-            // backgrounded and prefetching for the next time it opens.
+            // it only readies the banner/inbox state, and only while the app
+            // is on screen.
             await PhoneNotificationCoordinator.shared.receive(userInfo: userInfo, origin: .foreground)
             return .newData
         }

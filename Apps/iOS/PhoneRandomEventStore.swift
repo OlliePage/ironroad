@@ -12,6 +12,9 @@ final class PhoneRandomEventStore: ObservableObject {
     typealias FetchEvents = @Sendable (URL, String) async throws -> RandomEventsPayload
     typealias SubmitCompletion = @Sendable (URL, String, Int64, Data) async throws -> RandomEventCompletionReceipt
     typealias RegisterCapability = @Sendable (URL, String, Bool) async throws -> RandomEventsPayload
+    typealias MarkSeen = @Sendable (URL, String, Int64, Bool) async throws -> RandomEventSeenReceipt
+    /// A brand-new device shows a reward this fresh even if nothing has shown it yet.
+    private static let freshRewardWindow: TimeInterval = 3 * 86_400
 
     @Published private(set) var payload: RandomEventsPayload?
     @Published private(set) var bestMetres = 0
@@ -22,6 +25,11 @@ final class PhoneRandomEventStore: ObservableObject {
     @Published private(set) var completionRevision = 0
     @Published private(set) var errorMessage: String?
     @Published private(set) var capabilityUnavailable = true
+    /// When the server last said who is here and who has gone.
+    private(set) var answeredAt = Date.distantPast
+    /// The visitor whose page is open here. Once it is saying his farewell it
+    /// is left to finish, whatever another device does meanwhile.
+    @Published private var openPage: (id: Int64, saysFarewell: Bool)?
 
     var currentEvent: RandomEventPayload? {
         guard activeScope == currentScope, let payload else { return nil }
@@ -35,13 +43,50 @@ final class PhoneRandomEventStore: ObservableObject {
            event.departsAt.map({ instant < $0 }) ?? true { return event }
         let departed = payload.departed + [payload.active].compactMap { $0 }
         return departed.sorted { ($0.departsAt ?? .distantPast) > ($1.departsAt ?? .distantPast) }
-            .first { visible($0, in: payload) && RandomEventFarewellPolicy.shouldPresent(
-                $0, at: instant, seen: document.seenFarewells ?? [:]) }
+            .first { ($0.seenAt == nil || $0.id == openPage?.id) && visible($0, in: payload)
+                && RandomEventFarewellPolicy.shouldPresent($0, at: instant, seen: document.seenFarewells ?? [:]) }
     }
 
     var isDepartureFarewell: Bool {
         guard let event = currentEvent, let instant = presentationNow else { return false }
+        if let openPage, openPage.id == event.id, !openPage.saysFarewell { return false }
         return event.hasDeparted(at: instant)
+    }
+
+    /// Asked at a safe moment, when no page is open: may the visitor come on
+    /// by himself? His arrival may. His farewell is said once, on whichever
+    /// device is first, so it needs an answer given after he left, and only
+    /// moments ago. Without one the server is asked. Its answer brings the
+    /// root screen back here; if none comes, the farewell waits.
+    func mayComeOn() -> Bool {
+        if openPage != nil { openPage = nil; publish() }
+        guard let event = currentEvent else { return false }
+        guard isDepartureFarewell else { return presentationStage == "arrival" }
+        // With no server there is no other device to have said it.
+        guard settings.configuration != nil else { return true }
+        if event.hasDeparted(at: payload?.serverNow ?? answeredAt),
+           now().timeIntervalSince(answeredAt) < PhoneDiaryStore.moments { return true }
+        if !awaitingAnswer { Task { [weak self] in await self?.refresh() } }
+        return false
+    }
+
+    /// Asked before a finished visit is opened again from its board: another
+    /// device may have opened the reward since the server last answered. A slow
+    /// answer is not waited for, and with none the visit held here opens.
+    func askBeforeReopening(for limit: Duration = .seconds(2)) async {
+        guard settings.configuration != nil, now().timeIntervalSince(answeredAt) >= PhoneDiaryStore.moments else { return }
+        let read = Task {
+            if !awaitingAnswer { await refresh() }
+            while awaitingAnswer, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(20)) }
+        }
+        let wait = Task { try? await Task.sleep(for: limit) }
+        Task { await read.value; wait.cancel() }
+        await wait.value
+        // Opening the visit has to wait for a read that is still on its way,
+        // whoever began it, so the player is not kept standing by one.
+        read.cancel()
+        reading?.cancel()
+        reading = nil
     }
 
     private func visible(_ event: RandomEventPayload, in payload: RandomEventsPayload) -> Bool {
@@ -55,13 +100,20 @@ final class PhoneRandomEventStore: ObservableObject {
     private let fetchEvents: FetchEvents
     private let submitCompletion: SubmitCompletion
     private let registerCapability: RegisterCapability
+    private let markSeen: MarkSeen
     private let now: @Sendable () -> Date
     private var document = PhoneRandomEventDocument()
     private var activeScope: String?
     private var active = true
     private var refreshing = false
     private var refreshQueued = false
-    private var capabilityRegistered: Bool?
+    /// A read is on its way that will say who has gone.
+    private var awaitingAnswer = false
+    private var reading: Task<RandomEventsPayload, any Error>?
+    /// Asked once a launch, so a server with the feature off is not asked for ever.
+    private var askedForRoadwarden = false
+    /// The rewards and farewells the server has been told of since launch.
+    private var seenSent: Set<String> = []
     private var operationLocked = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
     private var serverClockAnchor: (date: Date, uptime: TimeInterval)?
@@ -71,7 +123,7 @@ final class PhoneRandomEventStore: ObservableObject {
         settings: ConnectionSettings, cardioAwards: CardioAwardStore,
         persistence: PhoneRandomEventPersistence = .init(),
         fetchEvents: FetchEvents? = nil, submitCompletion: SubmitCompletion? = nil,
-        registerCapability: RegisterCapability? = nil,
+        registerCapability: RegisterCapability? = nil, markSeen: MarkSeen? = nil,
         now: @escaping @Sendable () -> Date = Date.init
     ) {
         self.settings = settings
@@ -87,11 +139,17 @@ final class PhoneRandomEventStore: ObservableObject {
             try await Self.request(url: url.appendingPathComponent("events/capability"), key: key,
                 body: APIJSONCoding.encode(RandomEventCapabilityRequest(roadwardenHealth: enabled)))
         }
+        self.markSeen = markSeen ?? { url, key, id, rewarded in
+            try await Self.request(url: url.appendingPathComponent("events/\(id)/seen"), key: key,
+                body: APIJSONCoding.encode(RandomEventSeenRequest(rewarded: rewarded)))
+        }
         self.now = now
     }
 
     func setActive(_ value: Bool) {
         active = value
+        // The server may have been updated since it was last told.
+        if value { seenSent = [] }
         if !value { expiryTask?.cancel() } else { scheduleExpiry() }
     }
 
@@ -115,12 +173,13 @@ final class PhoneRandomEventStore: ObservableObject {
         repeat {
             refreshQueued = false
             await performRefresh()
-        } while active && refreshQueued && !Task.isCancelled
+            // What waits for the lock is the player's; a queued read can follow it.
+        } while active && refreshQueued && waiters.isEmpty && !Task.isCancelled
     }
 
     @discardableResult
     func setPresentationStage(_ stage: String, eventID: Int64? = nil) async -> Bool {
-        await acquireOperation()
+        await acquireForPlayer()
         defer { releaseOperation() }
         guard let event = currentEvent, eventID.map({ $0 == event.id }) ?? true,
               let scope = activeScope, permits(scope) else { return false }
@@ -133,7 +192,12 @@ final class PhoneRandomEventStore: ObservableObject {
             var seen = candidate.seenFarewells ?? [:]
             seen[String(event.id)] = departedAt
             candidate.seenFarewells = RandomEventFarewellPolicy.retained(seen, at: instant)
-            do { try await commit(candidate, scope: scope); publish(); return true }
+            do {
+                try await commit(candidate, scope: scope)
+                publish()
+                tellServerWhatWasSeen(scope: scope)
+                return true
+            }
             catch { errorMessage = "The visitor's farewell couldn't be saved. Try again."; return false }
         }
         // Reward pages are reachable only after authoritative completion.
@@ -144,7 +208,12 @@ final class PhoneRandomEventStore: ObservableObject {
         var presentation = candidate.presentations[String(event.id)] ?? .init()
         presentation.stage = stage
         candidate.presentations[String(event.id)] = presentation
-        do { try await commit(candidate, scope: scope); publish(); return true }
+        do {
+            try await commit(candidate, scope: scope)
+            publish()
+            if stage == "finished" { tellServerWhatWasSeen(scope: scope) }
+            return true
+        }
         catch { errorMessage = "The visitor's place couldn't be saved. Try again."; return false }
     }
 
@@ -152,32 +221,39 @@ final class PhoneRandomEventStore: ObservableObject {
     /// captured prevents a relaunch from overwriting the original destination.
     @discardableResult
     func setReturnDestination(_ destination: String?, eventID: Int64? = nil) async -> Bool {
-        await acquireOperation()
+        await acquireForPlayer()
         defer { releaseOperation() }
         guard let event = currentEvent, eventID.map({ $0 == event.id }) ?? true,
               let scope = activeScope, permits(scope),
               destination.map({ ShellDestination(rawValue: $0) != nil }) ?? true else { return false }
         var candidate = document
         var presentation = candidate.presentations[String(event.id)] ?? .init()
-        if presentation.returnDestinationRecorded == true { return true }
+        // The page opens next.
+        let page = (id: event.id, saysFarewell: isDepartureFarewell)
+        if presentation.returnDestinationRecorded == true { openPage = page; return true }
         presentation.returnDestination = destination
         presentation.returnDestinationRecorded = true
         candidate.presentations[String(event.id)] = presentation
-        do { try await commit(candidate, scope: scope); publish(); return true }
+        do { try await commit(candidate, scope: scope); publish(); openPage = page; return true }
         catch { errorMessage = "The return destination couldn't be saved. Try again."; return false }
     }
 
     private func performRefresh() async {
         let scope = currentScope
         var proofRetryPending = false
+        awaitingAnswer = true
+        defer { awaitingAnswer = false }
         do {
             if activeScope != scope {
                 payload = nil
                 bestMetres = 0
                 checking = false
                 presentationStage = "arrival"
-                capabilityRegistered = nil
+                askedForRoadwarden = false
+                seenSent = []
                 serverClockAnchor = nil
+                answeredAt = .distantPast
+                openPage = nil
                 let loaded = try await persistence.load(scope: scope)
                 guard permits(scope) else { return }
                 document = loaded
@@ -191,14 +267,9 @@ final class PhoneRandomEventStore: ObservableObject {
                 scheduleExpiry()
             }
             guard let read = settings.configuration else { return }
-            if let write = settings.writeConfiguration, write.url == read.url,
-               capabilityRegistered != cardioAwards.enabled {
-                let enabled = cardioAwards.enabled
-                _ = try await registerCapability(write.url, write.key, enabled)
-                guard permits(scope) else { return }
-                capabilityRegistered = enabled
-            }
-            let fetched = try await fetchEvents(read.url, read.key)
+            var fetched = try await fetch(read.url, read.key)
+            guard permits(scope) else { return }
+            fetched = try await settleRoadwarden(fetched, readURL: read.url, scope: scope)
             guard permits(scope) else { return }
             try await reconcile(fetched, scope: scope)
             // Expiry removes a visit from GET active, but cannot erase a
@@ -254,30 +325,117 @@ final class PhoneRandomEventStore: ObservableObject {
         }
     }
 
+    private func fetch(_ url: URL, _ key: String) async throws -> RandomEventsPayload {
+        let read = Task { try await fetchEvents(url, key) }
+        reading = read
+        defer { reading = nil }
+        return try await withTaskCancellationHandler { try await read.value } onCancel: { read.cancel() }
+    }
+
+    /// The Roadwarden is one switch for the whole account, but each device
+    /// knows only its own cardio setting. A device asks for him when its
+    /// cardio is on and the server says he is off, and sends him away once,
+    /// when the player turns cardio off here. The reply is the visit list, so
+    /// it is shown as it is.
+    private func settleRoadwarden(_ fetched: RandomEventsPayload, readURL: URL,
+                                  scope: String) async throws -> RandomEventsPayload {
+        if fetched.enabled { askedForRoadwarden = false }
+        guard let choice = cardioAwards.settledChoice,
+              let write = settings.writeConfiguration, write.url == readURL else { return fetched }
+        var answer = fetched
+        do {
+            if choice, !fetched.enabled, !askedForRoadwarden {
+                answer = try await registerCapability(write.url, write.key, true)
+                // Asked again if another device sends him away after this.
+                askedForRoadwarden = !answer.enabled
+            } else if !choice, document.hasRoadwarden == true {
+                answer = try await registerCapability(write.url, write.key, false)
+            }
+        } catch {
+            return fetched // The visits still show; the next refresh asks again.
+        }
+        guard permits(scope) else { return answer }
+        let has: Bool? = choice ? true : nil
+        if document.hasRoadwarden != has {
+            var candidate = document
+            candidate.hasRoadwarden = has
+            try await commit(candidate, scope: scope)
+        }
+        return answer
+    }
+
+    /// Tells the server which rewards and farewells this device has shown, so
+    /// no other device shows them again. Repeating it is harmless. It runs
+    /// outside the operation lock: a slow server must never hold the next page up.
+    private func tellServerWhatWasSeen(scope: String) {
+        guard permits(scope), let payload, let read = settings.configuration,
+              let write = settings.writeConfiguration, write.url == read.url else { return }
+        var shown: [(id: Int64, rewarded: Bool)] = []
+        for event in payload.completed where event.seenAt == nil {
+            let presentation = document.presentations[String(event.id)]
+            if presentation?.stage == "finished", presentation?.skipped != true { shown.append((event.id, true)) }
+        }
+        // A visit that ran out here is still the active one until the next read.
+        for event in payload.departed + [payload.active].compactMap({ $0 }) where event.seenAt == nil
+            && document.seenFarewells?[String(event.id)] != nil { shown.append((event.id, false)) }
+        for mark in shown.filter({ !seenSent.contains("\($0.id):\($0.rewarded)") }).prefix(20) {
+            let key = "\(mark.id):\(mark.rewarded)"
+            seenSent.insert(key)
+            Task { [weak self, markSeen] in
+                do { _ = try await markSeen(write.url, write.key, mark.id, mark.rewarded) }
+                catch PhoneRandomEventRequestError.httpStatus(404) {} // A server without this yet.
+                catch { self?.forgetSeen(key, scope: scope) } // The next refresh tries again.
+            }
+        }
+    }
+
+    private func forgetSeen(_ key: String, scope: String) {
+        if activeScope == scope { seenSent.remove(key) }
+    }
+
     private func reconcile(_ fetched: RandomEventsPayload, scope: String) async throws {
+        let isFirstRead = document.cachedAt == nil && document.cachedPayload == nil && document.presentations.isEmpty
+        let instant = fetched.serverNow ?? now()
         var candidate = document
-        var newlyCompleted = false
-        candidate.seenFarewells = RandomEventFarewellPolicy.retained(candidate.seenFarewells ?? [:], at: fetched.serverNow ?? now())
+        var bagChanged = false
+        candidate.seenFarewells = RandomEventFarewellPolicy.retained(candidate.seenFarewells ?? [:], at: instant)
         candidate.cachedPayload = fetched
         candidate.cachedAt = now()
         for event in fetched.completed where Self.hasGrantedReward(event) {
             let id = String(event.id)
             var presentation = candidate.presentations[id] ?? .init()
-            if ["arrival", "challenge", "board"].contains(presentation.stage) {
+            // A casket already opened here is never taken away half way.
+            let notBegun = ["arrival", "challenge", "board", "stamp"].contains(presentation.stage)
+            if event.seenAt != nil, notBegun {
+                presentation.stage = "finished"
+                if !isFirstRead { bagChanged = true }
+            } else if isFirstRead, let completedAt = event.completedAt,
+                      instant.timeIntervalSince(completedAt) > Self.freshRewardWindow {
+                presentation.stage = "finished"
+                presentation.skipped = true
+            } else if ["arrival", "challenge", "board"].contains(presentation.stage) {
                 presentation.stage = "stamp"
-                newlyCompleted = true
+                bagChanged = true
             }
             candidate.presentations[id] = presentation
             candidate.proofs.removeValue(forKey: id)
         }
         try await commit(candidate, scope: scope)
         guard permits(scope) else { return }
+        // He left while this device was put away with his page open. It turns
+        // to his farewell, or closes if another device has said it.
+        if let page = openPage, !page.saysFarewell, let visit = fetched.departed.first(where: { $0.id == page.id }) {
+            openPage = visit.seenAt == nil ? (id: page.id, saysFarewell: true) : nil
+        }
         payload = fetched
+        answeredAt = now()
+        awaitingAnswer = false
         serverClockAnchor = (fetched.serverNow ?? now(), ProcessInfo.processInfo.systemUptime)
         scheduleExpiry()
         capabilityUnavailable = !fetched.enabled
-        if newlyCompleted { completionRevision &+= 1 }
+        if bagChanged { completionRevision &+= 1 }
         publish()
+        tellServerWhatWasSeen(scope: scope)
     }
 
     /// Each proof is independent. Permanent HTTP rejection moves its exact
@@ -345,6 +503,8 @@ final class PhoneRandomEventStore: ObservableObject {
             do { try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
             catch { return }
             guard let self, self.active else { return }
+            // He leaves in front of the player, so no other device has said it yet.
+            if delay > 0 { self.openPage?.saysFarewell = true }
             self.objectWillChange.send()
             self.publish()
         }
@@ -378,6 +538,16 @@ final class PhoneRandomEventStore: ObservableObject {
     }
     private func permits(_ scope: String) -> Bool { active && !Task.isCancelled && currentScope == scope }
 
+    /// The player's next step does not wait for a read of the server that is
+    /// on its way. That one is let go, and asked for again behind the step.
+    private func acquireForPlayer() async {
+        if let reading {
+            refreshQueued = true
+            reading.cancel()
+            self.reading = nil
+        }
+        await acquireOperation()
+    }
     private func acquireOperation() async {
         if !operationLocked { operationLocked = true; return }
         await withCheckedContinuation { waiters.append($0) }

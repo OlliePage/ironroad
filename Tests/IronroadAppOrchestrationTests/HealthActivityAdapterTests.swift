@@ -26,11 +26,12 @@ struct HealthActivityAdapterTests {
 
     private func outcome(
         _ workout: RecordedCardioWorkout, maximum: Double? = 190, resting: Double? = 50,
-        version: ScoringVersion = .current, secondsAfterEnd: Double = 60
+        version: ScoringVersion = .current, secondsAfterEnd: Double = 60, firstSeenAfterEnd: Double? = nil
     ) throws -> HealthActivityOutcome {
         try HealthActivityAdapter.outcome(
             for: workout, maximumHeartRate: maximum, restingHeartRate: resting, version: version,
-            now: end.addingTimeInterval(secondsAfterEnd))
+            now: end.addingTimeInterval(secondsAfterEnd),
+            firstSeenOverSyncAt: firstSeenAfterEnd.map { end.addingTimeInterval($0) })
     }
 
     private func submission(_ outcome: HealthActivityOutcome) -> HealthActivitySubmission? {
@@ -120,6 +121,22 @@ struct HealthActivityAdapterTests {
                 let sent = submission(try outcome(workout, maximum: maximum, secondsAfterEnd: 3_600))
                 #expect(sent?.method == .durationEstimate)
             }
+        }
+    }
+
+    @Test("An iPad waits twelve hours from first seeing a workout, however old it is and whatever recorded it")
+    func anIPadWaitsFromFirstSight() throws {
+        let firstSeen: [Double] = [-600, 0, 9 * 86_400]
+        for workout in [workout(.tennis, isFromWatch: true), workout(.tennis)] {
+            for seen in firstSeen {
+                let opens = max(seen, 0) + 43_200
+                #expect(try outcome(workout, secondsAfterEnd: opens - 1, firstSeenAfterEnd: seen) == .waitForHeartRate)
+                #expect(submission(try outcome(workout, secondsAfterEnd: opens, firstSeenAfterEnd: seen))?.method == .durationEstimate)
+            }
+        }
+        for workout in [workout(.walking, metres: 2_500), workout(.cycling, watts: 160), workout(.yoga),
+                        workout(.tennis, beatsPerMinute: 150)] {
+            #expect(submission(try outcome(workout, secondsAfterEnd: 60, firstSeenAfterEnd: 0)) != nil)
         }
     }
 

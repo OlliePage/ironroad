@@ -99,7 +99,7 @@ struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
         // Keep the shipped document key; intensityBasis identifies its scale.
         case medianIntensityPercent = "medianPercentOfMaximum"
         case maximumHeartRate, bandMinutes, intensityBasis, restingHeartRate
-        case hadSecondTry
+        case hadSecondTry, firstSeenAt
     }
 
     var state: CardioAwardWorkoutState
@@ -130,6 +130,9 @@ struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
     /// Set once a refused activity has been looked at again
     /// (`HealthActivitySecondTry`), so that a second refusal stands.
     var hadSecondTry: Bool? = nil
+    /// When this device first read the workout, which can be days after it
+    /// ended. Absent from records saved before 27 December 2026.
+    var firstSeenAt: Date? = nil
 }
 
 /// A queued `POST /awards/derived`, with the exact bytes that will be sent.
@@ -140,6 +143,8 @@ struct CardioAwardOutboxRequest: Codable, Sendable, Equatable {
     static let requiredKeys: Set<String> = [
         "awardID", "source", "skill", "xp", "occurredAt", "formulaVersion"
     ]
+    /// Sent together with a mindful sitting, or not at all.
+    static let sittingKeys: Set<String> = ["startedAt", "creditedMinutes", "localDay"]
 
     let body: Data
     let request: DerivedAwardRequest
@@ -157,7 +162,7 @@ struct CardioAwardOutboxRequest: Codable, Sendable, Equatable {
     func validated() throws -> Self {
         guard body.count <= DerivedAwardConstants.default.maximumBodyBytes,
               let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
-              Set(object.keys) == Self.requiredKeys,
+              Set(object.keys) == Self.requiredKeys || Set(object.keys) == Self.requiredKeys.union(Self.sittingKeys),
               let decoded = try? APIJSONCoding.decode(DerivedAwardRequest.self, from: body),
               decoded == request,
               DerivedAwards.isDerivedAwardID(request.awardID)

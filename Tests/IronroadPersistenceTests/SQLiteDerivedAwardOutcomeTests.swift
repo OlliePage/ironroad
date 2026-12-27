@@ -76,7 +76,7 @@ struct SQLiteDerivedAwardOutcomeTests {
         let result = try await store(database, delivery: true).record(
             req, source: HealthSessionTestSupport.mindful, receivedAt: occurredAt, for: .owner
         )
-        guard case .recorded(let totals) = result else { Issue.record("Expected .recorded, got \(result)"); return }
+        guard case .recorded(let totals, _) = result else { Issue.record("Expected .recorded, got \(result)"); return }
         let outcome = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: req.awardID))
         let expected = try LevelUpNotificationContent.notices(for: outcome)
         let storedNoticeIDs = try await database.writer.read { db in

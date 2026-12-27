@@ -20,7 +20,7 @@ extension SleepRecoveryConnectionState {
         case .unavailable:
             "Apple Health is not available on this device. Passive recovery still works."
         case .enabledNoData:
-            "No sleep contribution is available yet. This never reduces Energy or XP."
+            "Standard nights count until Apple Health shows your first real one."
         case .active:
             "Sleep duration is reconciled on this iPhone and raw samples stay on-device."
         case .needsAttention:

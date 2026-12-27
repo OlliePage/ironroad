@@ -260,8 +260,11 @@ public struct RecoveryEnergyRefreshOrchestration: Sendable {
 
     /// Schedule-aware completeness: every passive tick due before the workout
     /// start, under whichever rules were in force, is already in the ledger.
+    /// `passiveAnchor` is where ticks count from on a ledger that carried on
+    /// another device's Energy; it is the activation on any other.
     public static func hasCompletePassiveEvidence(
         activationAt: Date,
+        passiveAnchor: Date? = nil,
         schedule: RecoveryEnergyRulesSchedule,
         events: [RecoveryEnergyEvent],
         workoutStartedAt: Date,
@@ -275,7 +278,7 @@ public struct RecoveryEnergyRefreshOrchestration: Sendable {
             return false
         }
         return schedule.passiveEvents(
-            anchor: activationAt,
+            anchor: passiveAnchor ?? activationAt,
             after: passiveWatermark(events: events, activationAt: activationAt),
             through: workoutStartedAt
         ).isEmpty
@@ -320,21 +323,6 @@ public struct RecoveryEnergyRefreshOrchestration: Sendable {
             .filter { $0.id.hasPrefix(SleepRecoveryReconciler.measuredNightIDPrefix) && !$0.isDeepSleepBonus }
             .map(\.effectiveAt).max()
         return max(disabledAt, newestMeasured?.addingTimeInterval(sameNightWindow) ?? disabledAt)
-    }
-
-    /// Every standard night due by `instant` is already in the ledger. Always
-    /// true while Sleep recovery is on, when none are owed.
-    public static func hasCompleteAssumedNights(
-        schedule: RecoveryEnergyRulesSchedule, events: [RecoveryEnergyEvent], activationAt: Date,
-        standardNightsFrom: Date?, sleepRecoveryEnabled: Bool, timeZone: TimeZone, through instant: Date
-    ) -> Bool {
-        schedule.assumedNightEvents(
-            timeZone: timeZone,
-            after: assumedNightWatermark(events: events, activationAt: activationAt,
-                                         standardNightsFrom: standardNightsFrom),
-            through: instant, sleepRecoveryEnabled: sleepRecoveryEnabled,
-            existingIDs: Set(events.map(\.id))
-        ).isEmpty
     }
 
     private static func canonicalSleepEvidence(

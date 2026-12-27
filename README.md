@@ -836,6 +836,17 @@ and zero or greater, up to `100,000` per award; `occurredAt` may be
 arbitrarily old (HealthKit catch-up after weeks away is the normal case) but
 no more than five minutes in the future.
 
+A mindful award may also say which sitting it is for, so that a player's
+devices are paid for it once between them: `startedAt`, `creditedMinutes` (the
+minutes of it that earned) and `localDay` (`"2026-09-05"`, the device's own day
+at the end of the sitting), all three or none. The server then pays only for
+minutes no other award covers, and runs the day's curve once for the player,
+never above the `xp` asked. The receipt's `xp` is what was paid. A sitting
+already paid for, or one past the day's limit, answers `200` with
+`"duplicate": true` and `0`, and is not stored. The same id for the same
+sitting keeps its first figure and answers with that. A request without the
+three is treated as above.
+
 A derived award is recorded exactly like a scored Hevy workout — an XP award
 marker, a workout-history row titled from the source, and one earned XP
 event — so it already moves `/skills` totals, appears in the Adventure Log

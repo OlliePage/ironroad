@@ -166,6 +166,7 @@ enum AccountTableManifest {
             SQLite's own count of the last row number used in each table. An erase leaves it, so a number is never used \
             twice: a phone may still hold the old one as its place in a list.
             """, columns: ["name", "seq"]),
+        .account("watch_key"),
         .account("workout_base_award"),
         .account("workout_calculation_receipt"),
         .account("workout_calculation_set"),
@@ -203,6 +204,10 @@ enum AccountTableManifest {
                   reason: "The one-time code a phone returns with its Energy reading."),
         Redaction(table: "recovery_energy_xp_outcome", column: "challenge",
                   reason: "The one-time code a phone returns with its Energy reading."),
+        Redaction(table: "watch_key", column: "key_hash",
+                  reason: "A fingerprint of the key this player's Watch makes changes with. The server keeps no key itself."),
+        Redaction(table: "watch_key", column: "made_by",
+                  reason: "A fingerprint of the key their iPhone asked for it with."),
         Redaction(table: "xp_forecast_library", column: "connection",
                   reason: "A fingerprint of the Hevy API key.")
     ]

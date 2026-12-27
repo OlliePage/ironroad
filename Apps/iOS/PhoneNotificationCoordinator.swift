@@ -268,6 +268,7 @@ final class PhoneNotificationCoordinator: ObservableObject {
         self.environmentProvider = environmentProvider
         self.appVersion = appVersion
         self.inbox = inbox ?? PhoneOutcomeInbox()
+        self.inbox.isOnScreen = { !application.isInBackground }
     }
 
     func configure(settings: ConnectionSettings) {
@@ -394,6 +395,9 @@ final class PhoneNotificationCoordinator: ObservableObject {
         origin: PhoneOutcomeDeliveryOrigin,
         receivedAt: Date = Date()
     ) async {
+        // Nothing is made ready to celebrate while nobody can see it: another
+        // device may open the result first. The next opening reads what is new.
+        if origin == .foreground, application.isInBackground { return }
         guard isConfigured else {
             if pendingDeliveries.count == CachedNotificationEnvelopeStore.capacity {
                 pendingDeliveries.removeFirst()

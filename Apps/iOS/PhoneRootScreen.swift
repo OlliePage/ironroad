@@ -648,8 +648,8 @@ struct PhoneRootScreen: View {
             keyboardVisible = false
         }
         .task(id: randomEventPresentationKey) {
-            guard canPresentRandomEvent, let eventID = randomEvents.currentEvent?.id,
-                  randomEvents.presentationStage == "arrival" || randomEvents.isDepartureFarewell else { return }
+            guard canPresentRandomEvent, randomEvents.mayComeOn(),
+                  let eventID = randomEvents.currentEvent?.id else { return }
             let token = UUID()
             let configurationVersion = settings.configurationVersion
             randomEventReservation = (token, eventID, configurationVersion)
@@ -815,6 +815,7 @@ struct PhoneRootScreen: View {
         }
         .onChange(of: scenePhase) { old, phase in
             outcomeInbox.setSmallXPActive(phase == .active)
+            if phase == .active { Task { await outcomeInbox.acknowledgeShown() } }
             workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
             randomEvents.setActive(runsLiveRefreshes && phase == .active)
             bagStore.setActive((runsLiveRefreshes || runsMixingReview) && phase == .active)
@@ -937,7 +938,8 @@ struct PhoneRootScreen: View {
     private var randomEventNotice: RandomEventNotice? {
         guard let event = randomEvents.currentEvent else { return nil }
         return RandomEventNotice(event: event, bestMetres: randomEvents.bestMetres,
-            checking: randomEvents.checking, isDeparture: randomEvents.isDepartureFarewell)
+            checking: randomEvents.checking, isDeparture: randomEvents.isDepartureFarewell,
+            measuredHere: cardioStore.enabled)
     }
 
     private var canPresentRandomEvent: Bool {
@@ -949,6 +951,14 @@ struct PhoneRootScreen: View {
                 || outcomeInbox.banner != nil || diaryCelebration.isPresenting
                 || UIApplication.shared.eventHasSystemPresentation,
             destination: shell.openDestination)
+    }
+
+    /// The server is asked before a reward is opened again. Meanwhile the player
+    /// may have gone to another page, or something else may have come up.
+    private func stillAwaitsVisit(on destination: ShellDestination?) -> Bool {
+        shell.openDestination == destination && scenePhase == .active && !fight.isInFight
+            && outcomeInbox.presentedDetail == nil && !outcomeInbox.isShowingInbox
+            && !diaryCelebration.isPresenting && !UIApplication.shared.eventHasSystemPresentation
     }
 
     // Redraw the well once now and once at expiry. An unpaused world has
@@ -982,7 +992,9 @@ struct PhoneRootScreen: View {
     }
 
     private var randomEventPresentationKey: String {
-        "\(settings.configurationVersion):\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent):\(encounterDismissalRevision)"
+        // A farewell waits on the server, so each answer is another chance.
+        let answered = randomEvents.isDepartureFarewell ? randomEvents.answeredAt.timeIntervalSinceReferenceDate : 0
+        return "\(settings.configurationVersion):\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent):\(encounterDismissalRevision):\(answered)"
     }
 
     private var canPresentDiaryCelebration: Bool {
@@ -996,7 +1008,9 @@ struct PhoneRootScreen: View {
     }
 
     private var diaryCelebrationPresentationKey: String {
-        "\(diaries.book?.notices.map(\.taskID).joined(separator: ",") ?? ""):\(canPresentDiaryCelebration)"
+        // Moves when it becomes safe to present, and with each answer while it is.
+        let answered = canPresentDiaryCelebration ? diaries.answeredAt.timeIntervalSinceReferenceDate : 0
+        return "\(diaries.book?.notices.map(\.taskID).joined(separator: ",") ?? ""):\(answered)"
     }
 
     /// "Today" for anything without a real workout title (a correction, a
@@ -1263,6 +1277,8 @@ struct PhoneRootScreen: View {
                             guard notice.verified else { return }
                             let destination = shell.openDestination
                             Task {
+                                await randomEvents.askBeforeReopening()
+                                guard stillAwaitsVisit(on: destination) else { return }
                                 guard await randomEvents.setReturnDestination(destination?.rawValue,
                                     eventID: eventID), randomEvents.currentEvent?.id == eventID else { return }
                                 eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))

@@ -432,9 +432,16 @@ private func readLibraryTemplates(in db: Database) throws -> [DiaryLibraryTempla
 /// to stored evidence too, so one odd row cannot hide every other tick. The
 /// judge groups duplicate outings itself (`DiaryOutings.groups`). The phone
 /// sends each Health workout for its XP too, so one whose Log entry was deleted
-/// counts for nothing here either.
+/// counts for nothing here either, and nor does another device's copy of it.
 private func readStoredOutings(in db: Database, for user: UserID) throws -> [DiaryOutingEvidence] {
-    try Row.fetchAll(db, sql: """
+    // The copy carries an ID of its own, so it is known by its times. A
+    // recording of the same run that still stands in the Log keeps the tick.
+    let deleted = try healthActivityTimes(deleted: true, in: db, for: user)
+    let standing = deleted.isEmpty ? [] : try healthActivityTimes(deleted: false, in: db, for: user)
+    func holds(_ times: [(start: Double, end: Double)], _ start: Double, _ end: Double) -> Bool {
+        times.contains { abs($0.start - start) <= sameOutingSeconds && abs($0.end - end) <= sameOutingSeconds }
+    }
+    return try Row.fetchAll(db, sql: """
         SELECT outing_id, kind, started_at, ended_at, duration_seconds, distance_metres, ascent_metres
         FROM diary_outing outing WHERE user_id = ?
           AND NOT EXISTS (SELECT 1 FROM activity_record record
@@ -448,12 +455,22 @@ private func readStoredOutings(in db: Database, for user: UserID) throws -> [Dia
         guard let kind = DiaryOutingKind(rawValue: row["kind"]) else { return nil }
         let startedAt: Double = row["started_at"]
         let endedAt: Double = row["ended_at"]
+        guard !holds(deleted, startedAt, endedAt) || holds(standing, startedAt, endedAt) else { return nil }
         return DiaryOutingEvidence(
             id: row["outing_id"], source: .health, kind: kind,
             startedAt: Date(timeIntervalSince1970: startedAt), endedAt: Date(timeIntervalSince1970: endedAt),
             durationSeconds: row["duration_seconds"], distanceMetres: row["distance_metres"],
             ascentMetres: row["ascent_metres"])
     }
+}
+
+/// When each recorded Health activity began and ended, for those deleted from
+/// the Log or for those still in it.
+private func healthActivityTimes(deleted: Bool, in db: Database, for user: UserID) throws -> [(start: Double, end: Double)] {
+    try Row.fetchAll(db, sql: """
+        SELECT record.window_start, record.window_end FROM activity_record record
+        WHERE record.user_id = ? AND record.source = 'health' AND \(deleted ? "" : "NOT ")\(activityIsDeletedSQL("record"))
+        """, arguments: [user.rawValue]).map { ($0["window_start"], $0["window_end"]) }
 }
 
 /// Every mindful sitting the phone has been paid Prayer for. The server

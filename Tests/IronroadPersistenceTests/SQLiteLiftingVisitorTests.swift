@@ -459,6 +459,22 @@ struct SQLiteLiftingVisitorTests {
         #expect(rows.dropFirst().allSatisfy { $0.optional("completed_at") as Double? == nil })
     }
 
+    @Test("A farewell already said never hides a lifting visitor's reward that lands late")
+    func aLateWorkoutClearsTheFarewell() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await Self.commit(database, Self.workout("w0", Self.lifts(.chest, count: 30), endingAt: Self.day(0)))
+        let store = SQLiteRandomEventStore(database: database, liftingVisitorsEnabled: true)
+        let visitor = try #require(try await store.events(at: Self.day(15), for: .owner).departed.first)
+        #expect(try await store.markSeen(eventID: visitor.id, rewarded: false, at: Self.day(15), for: .owner).seenAt == Self.day(15))
+
+        try await Self.commit(database, Self.workout("late", Self.lifts(.chest, count: 30), endingAt: Self.day(13)),
+                              deliveredAt: Self.day(16))
+
+        let completed = try #require(try await store.events(at: Self.day(16), for: .owner).completed.first { $0.id == visitor.id })
+        #expect(completed.rewardWorkoutID == "late")
+        #expect(completed.seenAt == nil)
+    }
+
     @Test("A cosmetic owned by the time of completion is never paid twice, and the read reports it")
     func cosmeticOnce() async throws {
         let database = try IronroadDatabase.inMemory()

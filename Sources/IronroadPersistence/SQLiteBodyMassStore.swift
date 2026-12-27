@@ -109,12 +109,21 @@ public struct SQLiteBodyMassStore: BodyMassStore {
                 SELECT kilograms, measured_at, source, projection_run_id
                 FROM body_mass_reading WHERE user_id = ? AND reading_id = ?
                 """, arguments: [user.rawValue, request.readingID]) {
-                guard (existing["kilograms"] as Double) == request.kilograms,
-                      (existing["measured_at"] as Double) == request.measuredAt.timeIntervalSince1970,
-                      (existing["source"] as String) == request.source.rawValue else { return .conflict }
+                let measuredAt = existing["measured_at"] as Double, asked = request.measuredAt.timeIntervalSince1970
+                let sameFigures = (existing["kilograms"] as Double) == request.kilograms && measuredAt == asked
+                // One Health entry read by two devices: the first figure stands.
+                let sameHealthEntry = request.source == .healthKit && abs(measuredAt - asked) <= sameOutingSeconds
+                guard (existing["source"] as String) == request.source.rawValue,
+                      sameFigures || sameHealthEntry else { return .conflict }
                 guard let runID: Int64 = existing["projection_run_id"],
                       try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM projection_run WHERE user_id = ? AND id = ?)",
                                         arguments: [user.rawValue, runID]) == true else { throw SQLiteBodyMassError.invalidStoredReading }
+                let result = try receipt(for: request, runID: runID, duplicate: true, replayed: false,
+                                         at: receivedAt, in: db, user: user)
+                try Task.checkCancellation()
+                return .duplicate(result)
+            }
+            if let runID = try sameWeighIn(as: request, in: db, for: user) {
                 let result = try receipt(for: request, runID: runID, duplicate: true, replayed: false,
                                          at: receivedAt, in: db, user: user)
                 try Task.checkCancellation()
@@ -140,6 +149,21 @@ public struct SQLiteBodyMassStore: BodyMassStore {
             try Task.checkCancellation()
             return .recorded(result)
         }
+    }
+
+    /// The original replay of a Health weigh-in that another device has already
+    /// sent under an ID of its own. The weight must match too: one corrected in
+    /// Health is a new entry, often for the same minute, and still counts.
+    private func sameWeighIn(as request: BodyMassReadingRequest, in db: Database, for user: UserID) throws -> Int64? {
+        guard request.source == .healthKit else { return nil }
+        let measuredAt = request.measuredAt.timeIntervalSince1970
+        return try Int64.fetchOne(db, sql: """
+            SELECT projection_run_id FROM body_mass_reading
+            WHERE user_id = ? AND source = 'healthkit' AND projection_run_id IS NOT NULL
+              AND measured_at BETWEEN ? AND ? AND ABS(kilograms - ?) <= 0.05
+            ORDER BY received_at, id LIMIT 1
+            """, arguments: [user.rawValue, measuredAt - sameOutingSeconds, measuredAt + sameOutingSeconds,
+                             request.kilograms])
     }
 
     private func receipt(for request: BodyMassReadingRequest, runID: Int64, duplicate: Bool, replayed: Bool,

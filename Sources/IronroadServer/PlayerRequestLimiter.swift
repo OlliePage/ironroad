@@ -9,6 +9,15 @@ public enum RequestCost: Sendable {
     case replay
 }
 
+/// What a request with a Watch's own key counts as. A route without one is shut
+/// to it (`PlayerRoutes`).
+public enum WatchCost: Sendable {
+    case ordinary
+    case replay
+    /// Reads every page of the player's plans from Hevy.
+    case hevy
+}
+
 /// Keeps one player's faulty app, or a copied key, from holding up everybody
 /// (`docs/superpowers/specs/2026-12-22-sign-in-design.md`, section 10).
 ///
@@ -22,6 +31,14 @@ actor PlayerRequestLimiter {
         var all = Count(limit: 300, seconds: 60)
         var replays = Count(limit: 30, seconds: 60)
         var replaysInADay = Count(limit: 300, seconds: 24 * 60 * 60)
+
+        // What their Watch's own key may do of that. A copied one can then not
+        // use up the iPhone's day.
+        var watch = Count(limit: 60, seconds: 60)
+        var watchReplays = Count(limit: 10, seconds: 60)
+        var watchReplaysInADay = Count(limit: 60, seconds: 24 * 60 * 60)
+        var watchHevyReads = Count(limit: 2, seconds: 60)
+        var watchHevyReadsInADay = Count(limit: 30, seconds: 24 * 60 * 60)
     }
 
     private struct Count {
@@ -54,13 +71,28 @@ actor PlayerRequestLimiter {
         self.now = now
     }
 
-    func allows(_ cost: RequestCost, for user: UserID) -> Bool {
-        let now = now()
-        var counts = players[user] ?? Counts()
-        let counted: [WritableKeyPath<Counts, Count>] = switch cost {
+    func allows(_ cost: RequestCost, for user: UserID) -> Bool { take(Self.counted(cost), for: user) }
+
+    /// The same for the player's Watch with its own key, which has to be within
+    /// its own limits and the player's.
+    func allowsWatch(_ cost: WatchCost, for user: UserID) -> Bool {
+        switch cost {
+        case .ordinary: take([\.watch] + Self.counted(.ordinary), for: user)
+        case .replay: take([\.watch, \.watchReplays, \.watchReplaysInADay] + Self.counted(.replay), for: user)
+        case .hevy: take([\.watch, \.watchHevyReads, \.watchHevyReadsInADay] + Self.counted(.ordinary), for: user)
+        }
+    }
+
+    private static func counted(_ cost: RequestCost) -> [WritableKeyPath<Counts, Count>] {
+        switch cost {
         case .ordinary: [\.all]
         case .replay: [\.all, \.replays, \.replaysInADay]
         }
+    }
+
+    private func take(_ counted: [WritableKeyPath<Counts, Count>], for user: UserID) -> Bool {
+        let now = now()
+        var counts = players[user] ?? Counts()
         guard counted.allSatisfy({ counts[keyPath: $0].hasRoom(at: now) }) else { return false }
         for count in counted { counts[keyPath: count].add(at: now) }
         players[user] = counts
