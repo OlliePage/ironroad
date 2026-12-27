@@ -290,17 +290,25 @@ signal: say so and leave it open.
 ## Server: the same outing
 
 One helper answers "is this the same outing?": this player's Health record of the same activity whose start
-and end each differ by at most 2 s. It is used in three places.
+and end each differ by at most 2 s, and whose distance is within 5% (`ActivityMatching.Rules.v1
+.figureTolerance`) or missing on either side. The distance is there for corrections: a run typed into
+Health as 50 km, deleted and typed again as 5 km with the same times, is a new one. A copy that Health
+syncs carries the workout's own saved distance, so it always matches. The 2 s is one named constant,
+`sameOutingSeconds`. The helper is used in three places.
 
 - **Recording** (`SQLiteHealthActivityStore.record`). The same ID, or no row with this ID and the helper
-  finds one → `duplicate`; store nothing. Figures are not compared: the first ones stand, and two devices
-  can work out slightly different ones. The same ID with another activity or other times is still 409.
+  finds one → `duplicate`; store nothing. The first figures stand: two devices can work out slightly
+  different ones. The same ID never goes through the distance test. The same ID with another activity or
+  other times is still 409.
   - The reply echoes the ID the caller sent. The installed iPhone app rejects any other and would resend for
     ever. It carries the first record's activity and link state, and no XP while that is pending.
   - Deleted outings match too, and nothing comes back. The cost: one deleted from the Log and saved to Health
     again with the same times stays gone. If several match, prefer one still in the Log, then the earliest.
 - **The visitor** (`SQLiteRandomEventStore.complete`). When the claimed ID is unknown, use the helper with
-  the claim's times; allow the same 2 s on the end. The stored record's own times still decide.
+  the claim's times; allow the same 2 s on the end. The stored record's own times still decide. A visit
+  already claimed is compared exactly today, so the second device gets a 409. When both times are within
+  2 s of the saved claim's, answer `duplicate` with the caller's own award ID (the iPhone refuses a receipt
+  that names another), and give nothing again. Any other claim on it is still 409.
 - **Achievements** (`SQLiteDiaryStore.readStoredOutings`), so a deleted run still unticks. That file belongs
   to the iPad work just now; agreed with that session who adds it.
 

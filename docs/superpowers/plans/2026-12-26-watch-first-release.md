@@ -122,13 +122,20 @@ DELETE /watch/key -> 204 | 404 | 503
 `SQLiteRandomEventStore.swift` (`complete` only). Tests in `SQLiteHealthActivityStoreTests`,
 `SQLiteRandomEventStoreTests`, `HealthActivityRouteTests`.
 
-**Produces:** `func sameOuting(activity: ActivityType, start: Date, end: Date, for user: UserID, in db: Database)
-throws -> String?` returning the stored record ID: start and end each within 2 s, deleted ones included, one
-still in the Log preferred, then the earliest recorded.
+**Produces**, in `SameOuting.swift`, readable across `IronroadPersistence` (the iPad work compiles against
+both names): `let sameOutingSeconds: Double = 2`, and `func sameOuting(activity: ActivityType, start: Date,
+end: Date, distanceMetres: Double?, for user: UserID, in db: Database) throws -> String?` returning the stored
+record ID: start and end each within `sameOutingSeconds`; distances within `ActivityMatching.Rules.v1
+.figureTolerance`, or missing on either side; deleted ones included; one still in the Log preferred, then the
+earliest recorded.
 
 - [ ] Tests: every server line of R "Proof" about a second copy, in both orders of arrival; the reply's
   `submissionID` equals the one sent; another player's identical outing is not matched; 2.0 s matches and
   2.1 s does not; the visitor completes from the second device's ID, and with ends 1 s apart.
+- [ ] Tests: same times with 50 km and then 5 km are two outings, also when the first was deleted; 4% apart is
+  one; a missing distance on either side is one; the same ID with a distance far off is still `duplicate`.
+- [ ] Tests: a visit claimed by one device and claimed again by another for the same outing answers
+  `duplicate` with the second caller's award ID and gives nothing twice; a claim for another outing is 409.
 - [ ] The pinned 409 test changes to a different activity or different times; add one that different figures
   answer `duplicate` with the first figures.
 - [ ] One log line per repeat, naming which kind; a test that it holds no ID, name or figure of the player's
