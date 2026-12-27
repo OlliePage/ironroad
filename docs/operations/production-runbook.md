@@ -405,8 +405,8 @@ live and the build on the phone.
 fails, release from the Mac with the 1 TB drive instead, and start afresh there: a run
 can only be resumed on the Mac that started it. First read "Resume a failed or
 interrupted run" in [testflight.md](testflight.md), because Apple may have taken an
-upload that seemed to fail. Nothing has been uploaded from the M5 Mac mini yet
-(27 December 2026). The receipt of each release says which Mac sent it.
+upload that seemed to fail. The M5 Mac mini sent its first build, 3614, on
+27 December 2026. The receipt of each release says which Mac sent it.
 
 **Before starting,** make sure that the Mac is running at full speed and that Docker
 is on, which the boot check needs.
@@ -432,6 +432,11 @@ docker info --format '{{.NCPU}}'
 
 The second folder holds the copy of the live data that the boot check starts the server on. Without
 it the boot check stops with "bind source path does not exist" (27 December 2026).
+
+Leave Docker on until the app's half has ended. The notice to the iPhone needs it when the helper that
+sends it has changed. If that notice failed, turn Docker on and resume the finished upload
+(`python3 scripts/prepare_testflight.py upload --resume <the run's folder>`): it uploads nothing again and sends
+only the notice.
 
 The rehearsal warns that Docker's disk is on the internal drive, because it looks at
 the socket. Docker's data is on the 2 TB drive, in
