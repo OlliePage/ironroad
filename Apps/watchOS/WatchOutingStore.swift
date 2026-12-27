@@ -311,7 +311,7 @@ final class WatchOutingStore: ObservableObject {
             }
         }
         for (index, outing) in (waiting.prefix(Self.sendsInOneRound) + question).enumerated() {
-            let result = await sender.send(outing.body)
+            let result = await sender.sendOuting(outing.body)
             guard isAllowed(scope) else {
                 // Another account or a switch: what came back is not ours to act on.
                 _ = settle()

@@ -8,7 +8,7 @@ private let key = "irw1_fixture-watch-key"
 
 /// Stands in for the server, and for the signal on the way there.
 @MainActor
-private final class FakeWire {
+final class FakeWire {
     enum Answer { case reply(Int, Data), fails(URLError.Code), cancelled }
 
     var answer = Answer.reply(200, Data())
@@ -30,7 +30,7 @@ private final class FakeWire {
 
 /// A connected Watch with a stand-in server, Keychain and iPhone.
 @MainActor
-private final class ActionFixture {
+final class ActionFixture {
     let suite = "watch-actions-\(UUID().uuidString)"
     let settings: ConnectionSettings
     let wire = FakeWire()

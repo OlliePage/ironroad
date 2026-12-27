@@ -58,7 +58,7 @@ final class StandInServer: WatchOutingSending {
     /// Runs while an outing is on its way.
     var duringSend: (() -> Void)?
 
-    func send(_ body: Data) async -> WatchOutingSendResult {
+    func sendOuting(_ body: Data) async -> WatchOutingSendResult {
         bodies.append(body)
         await Task.yield()
         duringSend?()

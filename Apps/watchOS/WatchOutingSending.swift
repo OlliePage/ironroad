@@ -40,7 +40,7 @@ enum WatchVisitResult: Sendable {
 /// iPhone for a new key; the store only stops.
 @MainActor
 protocol WatchOutingSending: AnyObject {
-    func send(_ body: Data) async -> WatchOutingSendResult
+    func sendOuting(_ body: Data) async -> WatchOutingSendResult
     /// Nil when the server did not say.
     func visits() async -> RandomEventsPayload?
     func completeVisit(_ eventID: Int64, body: Data) async -> WatchVisitResult

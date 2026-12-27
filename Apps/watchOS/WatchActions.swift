@@ -31,8 +31,8 @@ struct QuestionSettled: Sendable, Equatable {}
 final class WatchActions {
     typealias Transport = SkillsAPIClient.Transport
 
-    private let settings: ConnectionSettings
-    private let transport: Transport
+    let settings: ConnectionSettings
+    let transport: Transport
 
     init(settings: ConnectionSettings, transport: @escaping Transport = { try await URLSession.shared.data(for: $0) }) {
         self.settings = settings
@@ -102,7 +102,7 @@ final class WatchActions {
     // MARK: - Sending
 
     /// Where it goes and with what. There is no read key: nothing here reads.
-    private struct Way {
+    struct Way {
         let url: URL
         let key: String
         let transport: Transport
@@ -111,7 +111,7 @@ final class WatchActions {
         var finds: EquipmentDiscoveryClient { .init(baseURL: url, readKey: "", appWriteKey: key, transport: transport) }
     }
 
-    private func send<Value: Sendable, Refusal: Sendable>(
+    func send<Value: Sendable, Refusal: Sendable>(
         _ request: @MainActor (Way) async throws -> Value,
         refused: (_ error: any Error, _ status: Int?) -> Refusal?
     ) async -> WatchActionResult<Value, Refusal> {
