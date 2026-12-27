@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v43, TestFlight build 3611",
-      "commit": "7714396f8 / aaac3c57e",
+      "label": "Server v44, TestFlight build 3614",
+      "commit": "faa0b37a7 / 6c7530092",
       "date": "2026-12-27"
     }
   },
@@ -11543,7 +11543,7 @@
       "id": "en-standard-nights-return",
       "area": "energy",
       "title": "Standard nights come back when none is recorded",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "With Sleep recovery on, a player whose Watch stops recording gets a standard 8-hour night for each one missed, from about 36 hours after the last real night until the next. Ollie, 27 December 2026: \"bring them back\".",
       "depends": [
@@ -12829,24 +12829,25 @@
       "id": "sh-fading-look",
       "area": "shell",
       "title": "Fading skills turn to rust",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A fading skill rusts and cracks on iPhone, iPad, Watch and widgets.",
       "depends": [
         "pr-fading-speed"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/SkillFadingTests.swift",
         "docs/superpowers/specs/2026-12-27-fading-redesign-design.md"
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/fading-look — Rust on fading skills, on iPhone, iPad, Watch and the widgets"
+      "branch": "claude/fading-look"
     },
     {
       "id": "sh-fading-home",
       "area": "shell",
       "title": "Home shows what is fading",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Home names the fading skills and the workout that holds each one.",
       "depends": [
@@ -12856,7 +12857,8 @@
         "docs/superpowers/specs/2026-12-27-fading-redesign-design.md"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/fading-home — The Home panel that shows what is fading and which workout holds it"
     },
     {
       "id": "nt-fading-notices",
@@ -13156,7 +13158,7 @@
       "id": "pl-train-playable-releases",
       "area": "platform",
       "title": "Train arrives in playable parts",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Each part of Train goes to TestFlight as soon as it can be used, is tried there, and what is found is mended while the next part is built.",
       "depends": [
@@ -13164,12 +13166,12 @@
       ],
       "evidence": [
         "Apps/Shared/releases.json",
+        "docs/operations/2026-12-27-todays-repairs-release.md",
         "docs/superpowers/plans/2026-12-27-train-0-programme.md",
         "scripts/tests/test_testflight_upload.py"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/unruffled-snyder-696a7e"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-energy-card-narrow",
@@ -13485,7 +13487,7 @@
       "id": "sh-train-small-faults",
       "area": "shell",
       "title": "Plans and exercise lists that keep working",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A plan with more than one changed set saves, and workouts are still scored and forecast on a day when Hevy cannot be reached.",
       "depends": [],
@@ -13502,7 +13504,7 @@
       "id": "sh-train-watch-reasons",
       "area": "shell",
       "title": "The Watch understands why it was refused",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "When the server says no, the Watch reads its reason instead of guessing.",
       "depends": [],
@@ -13890,7 +13892,7 @@
       "status": "active",
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-set-table — Logging a set with one tap and seeing what it pays. Each set's XP is worked out on the phone and agrees with the server, and has joined the TRAIN tab; the screens are next."
+      "session": "claude/sh-train-set-table — Each set's XP is worked out on the phone and agrees with what the server paid for 13,000 made-up workouts; the screens come next"
     },
     {
       "id": "sh-train-log-badge",
@@ -14126,7 +14128,7 @@
       "id": "in-train-quiet-hevy",
       "area": "ingest",
       "title": "A quiet Hevy no longer holds you up",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "If Hevy does not answer, the saved exercise list is used after five seconds.",
       "depends": [
