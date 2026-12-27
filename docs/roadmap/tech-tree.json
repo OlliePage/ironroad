@@ -3389,7 +3389,7 @@
       "id": "pl-auth",
       "area": "platform",
       "title": "Authentication and registration",
-      "status": "paused",
+      "status": "active",
       "size": "L",
       "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and 17 are built, the first 14 and three more of the server's: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, a script lets them in, and the app keeps each player's files under a name that survives a change of keys. Two made-up people have each sent a run, an Energy reading, an item and a phone through the whole test server, and nothing of one reached the other; that has worked on the real test server since 27 December. Notifications follow whoever is signed in on a phone, the owner's weight, made-up exercises and Hevy routines stay the owner's, and the server's timed work, its health report and its repair commands reach everyone. Sign-in is still switched off on the live server. The iPhone and the iPad have Apple's button in Developer settings, signing out, and what they and the Watch do when the server ends a sign-in; that passed its app, screen and Watch tests on the Mac on 27 December and still waits for a real Apple Account on a real iPhone. Next: a different person on the same iPhone (step 21). Nothing changes for the installed apps until step 15. Decision 26.",
       "depends": [
@@ -3415,7 +3415,7 @@
       ],
       "updated": "2026-12-27",
       "branch": "claude/festive-babbage-29houx",
-      "pauseReason": "Step 20 merges with pull request 449; step 21, a different person on the same iPhone, follows"
+      "session": "claude/festive-babbage-29houx — keep the connection a sign-in elsewhere replaces, then a different person on the same iPhone (step 21)"
     },
     {
       "id": "pl-hevy-per-user",

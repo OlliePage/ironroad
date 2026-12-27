@@ -2378,6 +2378,12 @@ extension ConnectionSettings {
         // The server ends a player's old sign-in itself, but not somebody else's.
         let replaced = isSignedIn && ServerWorld.world(matching: persistedServerURLString) == world && !isSamePlayer(keys, in: world)
             ? OwedSignOut(address: world.defaultURLString, appWriteKey: persistedAppWriteKey, reason: .player) : nil
+        // Trying another server must leave the way back to this one.
+        if let left = ServerWorld.world(matching: persistedServerURLString), left != world, !isUnconnected, remembered(world: left) == nil {
+            remember(ServerWorldCredentials(urlString: persistedServerURLString, readKey: persistedReadKey,
+                appWriteKey: persistedAppWriteKey, notificationWriteKey: persistedNotificationWriteKey,
+                accountTag: accountTag, appleUserID: self.appleUserID), for: left)
+        }
         guard save(serverURLString: world.defaultURLString, readKey: keys.readKey, appWriteKey: keys.appWriteKey,
                    notificationWriteKey: keys.notificationWriteKey, accountTag: keys.accountTag, appleUserID: appleUserID)
         else { return false }
