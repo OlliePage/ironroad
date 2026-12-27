@@ -94,8 +94,10 @@ page. XP Forecast stays on Home, and finished workouts land in Log.
   Facts live in the existing `content/ironroad-content.sqlite`, are checked by the existing
   `ironroad-content check`, and match on the main muscle group. No text per exercise, no AI, no new
   database. The facts still have to be sourced and checked; the ones drawn are examples.
-- On the iPhone it is a see-through box under the clock (**Ollie**). On the iPad it is a see-through
-  strip across the bottom, like a news ticker (**Ollie**); it slides in and then stays still to be read.
+- On iPhone and iPad it is a see-through strip across the foot of the scene, like a news ticker
+  (**Ollie** for the iPad; the iPhone follows it). It slides in, then stays still to be read. On the
+  iPhone it sits just above the next set and takes one or two lines. The Watch does not show it: the
+  clock, heart rate and next set fill that screen.
 
 ### Names
 
@@ -198,6 +200,13 @@ and the XP arrives afterwards; a rosette sits beside the rep that would be a rec
 bronze-edged cards. Weight and reps are drums with the sets done as pips above; a record lights the
 screen edge; rest is the same road, heart rate and clock, with the time left drawn round the edge.
 A run keeps the road on top and, below it, distance, heart rate, pace, the next level and the strip. A tap on the wrist marks the end of rest, a record and an overtake.
+
+The routine list reads the latest from the server each time it opens, so a routine just made on the
+iPhone or iPad is already there. A round refresh button sits at the bottom right (**Ollie**) for the
+times it is not, such as a routine only just saved in Hevy: pressing it reads the workout app again,
+its arrows turn until the answer comes, and a new routine slides in marked New. If the read fails the
+last list stays, so you can still train. Today the server reads Hevy's routines only when asked, from
+the refresh button in the iPhone's planner, and the Watch has no routine list; both are part of this.
 
 This revises decision 25, under which live cardio on the Watch has no haptics.
 

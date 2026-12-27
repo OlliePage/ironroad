@@ -7,12 +7,12 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 | Sheet | Shows | Verdict |
 |---|---|---|
 | `01-lifting` | Set table, rep ladder, record pop-up, rest, plate bar, set type, rep counting (later) | Table: "a good base" (Ollie). Set blocks and sheet follow Ollie's reference. Ladder and pop-up proposed |
-| `01b-rest` | Rest on iPhone, night to daylight, with each kind of exercise | "Looks good" (Ollie), once the fact box was made see-through |
+| `01b-rest` | Rest on iPhone, night to daylight, with each kind of exercise | "Looks good" (Ollie). The fact box has since become a strip, as on the iPad; proposed |
 | `02-run-and-timed-hold` | Pacer, road, map, numbers, overtake, off screen, locked phone, stretch | Ghost runner liked (Ollie). Redesign proposed |
 | `02b-run-paused-and-finished` | A paused run, the finish screen, and the same screen saved | Asked for by Ollie; look proposed |
 | `03-before-and-after` | One log for every app, Home, Train tab, swap, Lock Screen | Proposed |
 | `03b-finish-and-level-up` | Save, XP pouring in, level landing, everything collected | Asked for by Ollie; look proposed |
-| `04-watch-workout`, `04b-watch-finish-and-run` | The whole Watch workout | Built from Ollie's screens. Redrawn after Ollie found the first version basic; look proposed |
+| `04-watch-workout`, `04b-watch-finish-and-run` | The whole Watch workout | Built from Ollie's screens. Redrawn after Ollie found the first version basic; look proposed. The refresh button on the routine list was asked for by Ollie |
 | `05-ipad` | Mid-exercise, a run in three views, a finished run, building a session | Proposed |
 | `05b-ipad-rest-is-the-sunrise` | Rest on iPad, start to end | Proposed. Replaces a plain black version Ollie rejected. The strip along the bottom is Ollie's idea |
 | `06-where-it-fits` | Where the new tab and screens sit | Proposed |
