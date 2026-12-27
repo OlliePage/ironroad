@@ -41,6 +41,17 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "START did not open the workout")
     }
 
+    /// Leaves an iPad on its side for the boards' photographs, which `simctl`
+    /// cannot do. Only `TEST_RUNNER_IRONROAD_TURN=1 xcodebuild test` asks for it.
+    func testTurnAnIPadOnItsSide() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["IRONROAD_TURN"] != nil, "Only before photographing the boards")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        launch()
+        XCTAssertTrue(element("phone.navigation.rail").waitForExistence(timeout: 20))
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        app = nil
+    }
+
     func testAWorkoutShrinksAndComesBack() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The iPad has its own test")
         launch()
