@@ -34,15 +34,17 @@ new one started at 100, so a tired player could be paid as if fresh.
   - A morning is owed a standard night when no real night ended within 12 hours of its 07:00, and the real nights either
     side of it are at least 36 hours apart (`nightIsMissing`). Until a later one comes, the far side is now. So it makes
     no difference when the app happened to be open.
-  - Each sleep stands for its own day, even when Health's rules put two in one night's row (`realNightEnds`). A night
-    still going on settles nothing until it has stopped moving (`newestSettledNight`).
+  - Each sleep stands for its own day. A night's row ends at 12:00 UTC, so it can hold two sleeps, and outside the UK it
+    can cut one in half (`realNightEnds`). A night still going on settles nothing until it has stopped moving
+    (`newestSettledNight`), and for a workout not until twelve hours after it seemed to end.
   - Only a read of Health that worked can say a night is missing. After that, each morning's counts at 07:00, as with
     sleep off, and the reading says `assumed`, so the server adds the same nights to its own estimate.
   - A real night that turns up later takes the place of the standard one, so no night counts twice, and takes nothing
     from the mornings after it. Standard nights from while sleep was off, or from before the first real night, are never
     replaced.
   - A workout waits until every night that could change its answer is settled (`nightsAreSettled`). In a stretch without
-    real nights that is 19:00 the same day, because last night's sleep may still be on its way from the Watch.
+    real nights that is 19:00 the same day, because last night's sleep may still be on its way from the Watch. If the
+    last real sleep was over 20 hours before it and no standard night followed, it is never answered, as before.
   - A device that has let go of the Energy keeps such a workout's question, and answers it, before it starts to follow.
   - Switching Sleep recovery off settles a missing morning at once, with a standard night.
   - Nights missing from before an update stay missing, apart from the run that is still going on.

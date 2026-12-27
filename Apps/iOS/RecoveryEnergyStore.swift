@@ -1282,7 +1282,7 @@ final class RecoveryEnergyStore: ObservableObject {
                         passiveRecoveryThrough: passiveRecoveryThrough
                     ) else {
                         if startedBefore != nil, let startedAt = challenge.startedAt,
-                           document.awaitsNights(before: startedAt) { awaitsNights = true }
+                           document.awaitsNights(before: startedAt, now: now()) { awaitsNights = true }
                         continue
                     }
                     let queuedRequest = try RecoveryEnergyXPOutboxRequest(
@@ -1590,7 +1590,7 @@ final class RecoveryEnergyStore: ObservableObject {
             refreshedAt: snapshotDate
         )
         deviceSnapshot = replica
-        nightsAreMissing = document.nightsAreMissing
+        nightsAreMissing = document.nightsAreMissing(at: instant)
         followedAsOf = document.isFollowing ? document.carriedStart?.confirmedAt : nil
         followedNightIsMissing = document.followedNightIsMissing(at: instant, timeZone: timeZone())
         sleepCountsElsewhere = document.isFollowing && document.carriedStart?.sleepSource == .measured
