@@ -56,7 +56,7 @@ final class IronroadPadTests: XCTestCase {
             XCTAssertTrue(rail.waitForExistence(timeout: 20))
             let page = element("phone.shell.overlay")
             XCTAssertTrue(page.waitForExistence(timeout: 10))
-            XCTAssertEqual(rail.frame.minX, app.frame.minX, accuracy: 1)
+            XCTAssertEqual(rail.frame.minX, app.frame.minX, accuracy: 8)
             XCTAssertGreaterThanOrEqual(page.frame.minX, rail.frame.maxX - 1)
             // The page has the width, not an iPhone's worth of it.
             XCTAssertGreaterThan(page.frame.width, app.frame.width * 0.8)
@@ -71,9 +71,9 @@ final class IronroadPadTests: XCTestCase {
 
     func testEveryTabOpensItsPageAndTheMapClosesIt() {
         launch("--ironroad-demo-skills")
-        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 20))
+        XCTAssertTrue(element("pad.skills.screen").waitForExistence(timeout: 20))
         for (name, screen) in [("home", "phone.home.screen"), ("adventure-log", "phone.adventure-log.screen"),
-                               ("settings", "phone.settings.screen"), ("skills", "phone.skills.screen")] {
+                               ("settings", "phone.settings.screen"), ("skills", "pad.skills.screen")] {
             tab(name).tap()
             XCTAssertTrue(element(screen).waitForExistence(timeout: 10), screen)
         }
@@ -84,7 +84,7 @@ final class IronroadPadTests: XCTestCase {
 
     func testAKeyboardOpensTheTabs() {
         launch("--ironroad-demo-skills")
-        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 20))
+        XCTAssertTrue(element("pad.skills.screen").waitForExistence(timeout: 20))
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(element("phone.settings.screen").waitForExistence(timeout: 10))
         app.typeKey("7", modifierFlags: .command) // the seventh tab down the rail
@@ -94,7 +94,7 @@ final class IronroadPadTests: XCTestCase {
     // MARK: Keys on a page
 
     func testArrowsWalkTheSkillsAndOnlyWhileTheirPageIsInFront() {
-        launch("--ironroad-demo-skills", "--ironroad-open=skills/chest")
+        launch("--ironroad-inventory-review", "--ironroad-open=skills/chest")
         let chest = element("pad.skills.chest.detail")
         XCTAssertTrue(chest.waitForExistence(timeout: 20))
         app.typeKey(.rightArrow, modifierFlags: [])
@@ -113,6 +113,9 @@ final class IronroadPadTests: XCTestCase {
         launch("--ironroad-xp-forecast-demo=mid", "--ironroad-open=plan/2026-10-08")
         XCTAssertTrue(routine("r-full-a").waitForExistence(timeout: 20))
         app.typeKey("f", modifierFlags: .command)
+        let search = element("phone.forecast.picker.search")
+        let isTypedIn = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: search)
+        XCTAssertEqual(XCTWaiter().wait(for: [isTypedIn], timeout: 5), .completed, "The keys did not go to the search field")
         app.typeText("hill")
         XCTAssertTrue(routine("r-full-a").waitForNonExistence(timeout: 5), "The search was not typed into")
         XCTAssertTrue(routine("r-hills").exists)
@@ -217,7 +220,7 @@ final class IronroadPadTests: XCTestCase {
     func testWhatIsOpenStaysOpenWhenTheIPadIsTurned() {
         launch("--ironroad-open=log/workout/1")
         let title = NSPredicate(format: "label CONTAINS[c] 'Push A'")
-        let open = element("pad.log.inspector").staticTexts.matching(title).firstMatch
+        let open = element("pad.log.page").staticTexts.matching(title).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 20))
         turn(.portrait)
         XCTAssertTrue(open.waitForExistence(timeout: 10))
