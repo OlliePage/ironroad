@@ -90,6 +90,17 @@ public struct WorkoutLogDrops: Sendable, Equatable {
         )
     }
 
+    /// The items of an answer that the player had never held before. Only the server's
+    /// transaction can prove a first find: an older server names none, and a repeat,
+    /// another workout's answer or one that does not add up never makes one up.
+    public static func firstFinds(in response: OpenDropsResponse, requestedWorkoutID: String) -> Set<String> {
+        guard let opened = try? opened(response, requestedWorkoutID: requestedWorkoutID),
+              !opened.alreadyOpened, let newItemIDs = response.newItemIDs else { return [] }
+        let fresh = Set(newItemIDs)
+        guard fresh.count == newItemIDs.count, fresh.isSubset(of: opened.items.map(\.itemID.rawValue)) else { return [] }
+        return fresh
+    }
+
     private static func stacks(_ items: [SessionDropItemPayload]) -> [ItemStack] {
         items.map { ItemStack(itemID: ItemID(rawValue: $0.itemID), quantity: $0.quantity) }
     }

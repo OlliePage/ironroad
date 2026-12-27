@@ -126,4 +126,20 @@ struct WorkoutLogDropsTests {
             }
         }
     }
+
+    @Test func onlyTheServersOwnAnswerNamesAFirstFind() {
+        func finds(_ newItemIDs: [String]?, duplicate: Bool = false, asking dropID: String = "w1") -> Set<String> {
+            WorkoutLogDrops.firstFinds(in: OpenDropsResponse(workoutID: "w1", items: [
+                .init(itemID: "lamp_lesser", quantity: 2), .init(itemID: "leather_hood", quantity: 1)
+            ], opened: true, duplicate: duplicate, newItemIDs: newItemIDs), requestedWorkoutID: dropID)
+        }
+        #expect(finds(["leather_hood"]) == ["leather_hood"])
+        // An older server names none, and a repeat found nothing.
+        #expect(finds(nil).isEmpty)
+        #expect(finds(["leather_hood"], duplicate: true).isEmpty)
+        // An answer that is not this drop's, or does not add up.
+        #expect(finds(["leather_hood"], asking: "w2").isEmpty)
+        #expect(finds(["crown"]).isEmpty)
+        #expect(finds(["leather_hood", "leather_hood"]).isEmpty)
+    }
 }
