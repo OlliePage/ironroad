@@ -1984,6 +1984,10 @@ player turns off "Watch can make changes" in the iPhone's Settings, or an operat
 a new one. To stop them all, set `WATCH_KEYS_ENABLED` to `"false"` in `fly.toml` and
 deploy: Watches still read, and keep what they have not sent.
 
+**Not in use yet (27 December 2026):** the server gives these keys out, but no released app asks for one. The iPhone's
+and Watch's half is on `claude/sh-watch-first`. Until it is released, what the other documents say of the Watch acting by
+itself describes that branch. Remove this note when it goes out.
+
 General rules:
 
 1. Use a no-workout maintenance window and take a snapshot.
