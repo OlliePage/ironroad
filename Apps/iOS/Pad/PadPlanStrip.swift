@@ -144,10 +144,9 @@ struct PadPlanCargo: Equatable {
     init?(on tile: XPForecastWeekModel.Tile, plan: PlanPlace, store: XPForecastPhoneStore) {
         if plan.isTarget(tile), let dragging = plan.dragging {
             self.init(dragging, in: store)
-        } else if let landing = plan.landings.last(where: { $0.day == tile.day.start }) {
+        } else if let drag = plan.landings.reversed().lazy.compactMap({ $0.waiting(for: tile) }).first {
             // Once the week has it, the day shows the real thing.
-            if case .moving(let planID, _) = landing.drag, tile.sessions.contains(where: { $0.planID == planID }) { return nil }
-            self.init(landing.drag, in: store)
+            self.init(drag, in: store)
         } else {
             return nil
         }

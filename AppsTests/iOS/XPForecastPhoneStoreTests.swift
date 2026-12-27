@@ -1115,6 +1115,27 @@ struct XPForecastPadPlanTests {
         #expect(plan.canSave(in: subject))
     }
 
+    @Test("A day shows a routine it is given once: dimmed until the week has it, and then the real thing")
+    func shownOnce() async throws {
+        let server = DrivenServer(), subject = store(server), plan = PlanPlace()
+        let today = subject.calendar.day(containing: fixedNow).start
+        func dimmed() throws -> PadPlanCargo? {
+            PadPlanCargo(on: try #require(subject.weekModel.tiles.first { $0.day.start == today }), plan: plan, store: subject)
+        }
+        await server.hold(.save)
+        await server.hold(.plans)
+        let adding = Task { await plan.save(.adding(routineIDs: ["push"], pastSessionIDs: []), to: today, in: subject) }
+        try await server.waitUntilHeld(.save)
+        #expect(try dimmed() != nil)
+        await server.letGo(.save)
+        // The week is in, and the list of plans that is read after it is not.
+        try await server.waitUntilHeld(.plans)
+        #expect(subject.week != nil && !plan.landings.isEmpty)
+        #expect(try dimmed() == nil)
+        await server.letGo(.plans)
+        #expect(await adding.value)
+    }
+
     @Test("The first forecast is for an account that has never planned, until its first Save here")
     func revealOnASecondDevice() async throws {
         let server = DrivenServer(), defaults = freshDefaults()

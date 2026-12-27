@@ -90,6 +90,19 @@ struct PlanDragTests {
         #expect(days.map(slipped.canLand) == [false, false, true, true, true, true, true])
     }
 
+    @Test("A day is given only what it does not have yet, which the same routine planned there before does not count for")
+    func arrival() {
+        let old = PlanWeekWordsTests.session("old", routineID: "push"), new = PlanWeekWordsTests.session("new", routineID: "push")
+        let swim = PlanWeekWordsTests.session("swim", routineID: "past-swim")
+        let adding = PlanDrag.adding(routineIDs: ["push"], pastSessionIDs: ["past-swim"])
+        #expect(adding.waiting(for: week([old])[2], before: ["old"]) == adding)
+        #expect(adding.waiting(for: week([old, new])[2], before: ["old"]) == .adding(routineIDs: [], pastSessionIDs: ["past-swim"]))
+        #expect(adding.waiting(for: week([old, new, swim])[2], before: ["old"]) == nil)
+        let moving = PlanDrag.moving(planID: "old", from: days[3].day.start)
+        #expect(moving.waiting(for: week([new])[2], before: ["old"]) == moving)
+        #expect(moving.waiting(for: week([old])[2], before: ["old"]) == nil)
+    }
+
     @Test("It is the same once it has been carried")
     func survivesTheTrip() throws {
         for drag in [PlanDrag.moving(planID: "plan", from: today), .adding(routineIDs: ["push"], pastSessionIDs: ["swim"])] {
@@ -119,9 +132,10 @@ struct PlanFoldersTests {
 
 @Suite("Plan week words")
 struct PlanWeekWordsTests {
-    private static func session(_ title: String, levels: Int = 0, complete: Bool = true) -> XPForecastSessionPayload {
+    fileprivate static func session(_ title: String, routineID: String? = nil, levels: Int = 0,
+                                    complete: Bool = true) -> XPForecastSessionPayload {
         XPForecastSessionPayload(
-            planID: title, routineID: nil, title: title, plannedAt: today, day: "2026-10-07",
+            planID: title, routineID: routineID, title: title, plannedAt: today, day: "2026-10-07",
             xp: 0, skills: [], muscleMemoryXP: 0, powerBefore: 1, powerAfter: 1, totalLevelBefore: 1, totalLevelAfter: 1 + levels,
             levelUps: levels == 0 ? [] : [.init(skill: "back", from: 1, to: 1 + levels)], nextLevels: [], kineticsForged: 0, topSkill: nil,
             coverage: .init(exerciseCount: 2, estimatedExerciseCount: complete ? 2 : 1, isComplete: complete, notEstimated: complete ? [] : [

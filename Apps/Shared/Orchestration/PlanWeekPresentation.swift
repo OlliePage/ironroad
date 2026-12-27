@@ -91,6 +91,19 @@ enum PlanDrag: Codable, Hashable, Sendable {
         return true
     }
 
+    /// What of it the day does not have yet, once it was let go of there while
+    /// the week had the plans `before`; nil when the day has it all.
+    func waiting(for tile: XPForecastWeekModel.Tile, before: Set<String>) -> PlanDrag? {
+        switch self {
+        case .moving(let planID, _):
+            return tile.sessions.contains { $0.planID == planID } ? nil : self
+        case .adding(let routines, let past):
+            let arrived = Set(tile.sessions.filter { !before.contains($0.planID) }.compactMap(\.routineID))
+            let left = (routines.subtracting(arrived), past.subtracting(arrived))
+            return left.0.isEmpty && left.1.isEmpty ? nil : .adding(routineIDs: left.0, pastSessionIDs: left.1)
+        }
+    }
+
     func carries(routineID: String) -> Bool {
         if case .adding(let routines, _) = self { return routines.contains(routineID) }
         return false

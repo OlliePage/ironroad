@@ -31,6 +31,13 @@ final class PlanPlace {
         let id = UUID()
         let day: Date
         let drag: PlanDrag
+        /// The plans the week had then.
+        let before: Set<String>
+
+        /// What the day still has to be shown it is being given.
+        func waiting(for tile: XPForecastWeekModel.Tile) -> PlanDrag? {
+            day == tile.day.start ? drag.waiting(for: tile, before: before) : nil
+        }
     }
 
     /// Set while the plan is open: the day it opens on.
@@ -222,7 +229,7 @@ final class PlanPlace {
     /// True once it is in the plan. Otherwise the player has been told why not.
     @discardableResult
     func save(_ drag: PlanDrag, to day: Date, in store: XPForecastPhoneStore) async -> Bool {
-        let landing = Landing(day: day, drag: drag)
+        let landing = Landing(day: day, drag: drag, before: Set(store.week?.sessions.map(\.planID) ?? []))
         landings.append(landing)
         defer { landings.removeAll { $0.id == landing.id } }
         switch drag {
