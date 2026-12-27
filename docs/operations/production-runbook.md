@@ -1662,7 +1662,7 @@ selected snapshot.
 
    Run it while sign-in is off too. It then finds nobody to sign out, but it ends
    every Watch key, and the snapshot may have brought back the key of a lost Watch.
-   Each iPhone asks for a new one by itself. Do not
+   Each iPhone asks for a new one by itself, once its Watch has been refused. Do not
    promote the Machine if it fails. A server older than the sign-in commands does
    not have it, and has no routes to sign in with either.
 
@@ -1955,8 +1955,14 @@ makes it when the iPhone asks and keeps only its fingerprint, in `watch_key`
 ([the design](../superpowers/specs/2026-12-26-watch-key-design.md)). To end one: the
 player turns off "Watch can make changes" in the iPhone's Settings, or an operator runs
 `account-sign-out`. If the iPhone is still connected and that switch is on, it asks for
-a new one. To stop them all, set `WATCH_KEYS_ENABLED` to `"false"` in `fly.toml` and
-deploy: Watches still read, and keep what they have not sent.
+a new one once the Watch tells it that the old one was refused.
+
+To stop them all, set `WATCH_KEYS_ENABLED` to `"false"` in `fly.toml` and deploy. It
+defaults to true and accepts `true`, `false`, `1` or `0`; blank and unknown values fail
+boot. No new keys are made (404) and the ones there are get "try later" (503), so Watches
+still read, keep the outings they have not sent and can change nothing. No key is ended:
+the same ones work again once it is back on. To end them as well, run
+`account-sign-out --all`, which also signs out every player who is signed in.
 
 General rules:
 
