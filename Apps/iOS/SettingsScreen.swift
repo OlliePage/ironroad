@@ -429,8 +429,9 @@ struct SettingsScreen: View {
             if form.showsDeveloperSettings {
                 Section {
                     // Next to what it saves. Below the ways to sign in, it lay
-                    // under the keyboard. The reason stands where Save was pressed. By the address, it went in out of
-                    // sight while a key was being typed.
+                    // under the keyboard. The reason stands where Save was pressed:
+                    // by the address, it went in out of sight while a key was
+                    // being typed.
                     if let error = settings.persistenceErrorMessage {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.red)
