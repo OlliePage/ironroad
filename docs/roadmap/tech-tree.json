@@ -12846,7 +12846,7 @@
       "id": "sh-fading-home",
       "area": "shell",
       "title": "Home shows what is fading",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Home names the fading skills and the workout that holds each one.",
       "depends": [
@@ -12856,7 +12856,8 @@
         "docs/superpowers/specs/2026-12-27-fading-redesign-design.md"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/fading-home — The Home panel that shows what is fading and which workout holds it"
     },
     {
       "id": "nt-fading-notices",
