@@ -1,0 +1,115 @@
+import IronroadCore
+import SwiftUI
+
+/// TRAIN: a routine to start and the ones to choose from. How many columns it
+/// has is its own width's business, so a window made narrow keeps its place.
+struct TrainPage: View {
+    let store: LiveWorkoutStore
+    let place: TrainPlace
+    /// Where the levels in reach get how far off they are.
+    @ObservedObject var skills: SkillGridViewModel
+    let openWorkout: () -> Void
+
+    @Environment(\.shellLayout) private var shellLayout
+    @Environment(\.pageIsInFront) private var isInFront
+    @State private var isStarting = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            if let home = store.home, home.parts[.lift] {
+                page(home, in: proxy.size)
+            } else if store.homeProblem == .notConnected {
+                ScrollView { PhoneConnectPrompt() }
+            }
+        }
+        .refreshable { await store.refreshRoutines() }
+        .task(id: waitsForSignal) {
+            // The signal comes back by itself, so the page does too.
+            while waitsForSignal {
+                do { try await Task.sleep(for: .seconds(15)) } catch { return }
+                await store.refreshHome()
+            }
+        }
+        .containerIdentifier("train.page")
+    }
+
+    private var waitsForSignal: Bool { isInFront && store.homeProblem == .noSignal }
+
+    /// The chosen routine, or the suggested one until a row is tapped.
+    static func chosen(in home: TrainHomePayload, place: TrainPlace) -> TrainRoutineCard? {
+        if let id = place.chosenRoutineID, id != home.suggested?.routineID,
+           let card = home.routines.first(where: { $0.routineID == id }) { return card }
+        return home.suggested ?? home.routines.first
+    }
+
+    @ViewBuilder
+    private func page(_ home: TrainHomePayload, in size: CGSize) -> some View {
+        let layout = TrainPageLayout.make(size: size, widestList: 340)
+        let chosen = Self.chosen(in: home, place: place)
+        let isRoutineOpen = place.isRoutineOpen && shellLayout.style == .pad
+        if layout.columns == 2 || isRoutineOpen {
+            PadTrainPage(home: home, chosen: chosen, opened: store.opened, isRoutineOpen: isRoutineOpen,
+                         snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open)
+        } else {
+            TrainScreen(home: home, chosen: chosen, snapshots: skills.snapshots,
+                        sizes: size.width < 500 ? .phone : .pad, start: start, choose: choose)
+        }
+    }
+
+    private func choose(_ routineID: String) { place.chosenRoutineID = routineID }
+
+    private func open(_ routineID: String) {
+        guard shellLayout.style == .pad else { return }
+        place.chosenRoutineID = routineID
+        place.isRoutineOpen = true
+        Task { await store.read(routineID: routineID) }
+    }
+
+    /// START, or back to the workout that is already going.
+    private func start(_ routineID: String) {
+        guard !isStarting else { return }
+        isStarting = true
+        Task {
+            defer { isStarting = false }
+            // The store says why beside the title when it cannot.
+            guard (try? await store.start(routineID: routineID)) != nil else { return }
+            openWorkout()
+        }
+    }
+}
+
+/// Beside TRAIN's title while its last read has failed. What was read before
+/// stays on the page.
+struct TrainProblemNotice: View {
+    let store: LiveWorkoutStore
+
+    var body: some View {
+        if let words {
+            HStack(spacing: 12) {
+                Text(words)
+                    .font(IronroadStyle.gameFont(size: 20))
+                    .foregroundStyle(IronroadStyle.muted)
+                Button(WorkoutLogCopy.tryAgain) { Task { await store.refreshHome() } }
+                    .buttonStyle(.plain)
+                    .font(IronroadStyle.gameFont(size: 20))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .padding(.horizontal, 12)
+                    .frame(height: 36)
+                    .background {
+                        RoundedRectangle(cornerRadius: 8).fill(TrainPalette.quiet)
+                            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.quietEdge) }
+                    }
+                    .accessibilityIdentifier("train.try-again")
+            }
+            .fixedSize()
+        }
+    }
+
+    private var words: String? {
+        switch store.homeProblem {
+        case .noSignal: WorkoutLogCopy.noSignal
+        case .server: WorkoutLogCopy.serverBusy
+        case .notConnected, nil: nil
+        }
+    }
+}
