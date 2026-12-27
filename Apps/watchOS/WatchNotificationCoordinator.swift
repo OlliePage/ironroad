@@ -68,6 +68,19 @@ enum WatchOutcomeHaptic: Sendable, Equatable {
     /// Core Haptics-adjacent run built from two stock Watch haptics, since
     /// there is no fireworks-scale pattern on the wrist in this first version.
     case diaryComplete
+    /// Everyday items from a loot box.
+    case smallReward
+    /// The player asked for something, and it did not happen.
+    case refused
+
+    /// The Watch's three taps for the three sizes of the celebrations design (3 October 2026).
+    init(_ size: CelebrationSize) {
+        self = switch size {
+        case .small: .smallReward
+        case .medium: .success
+        case .large: .diaryComplete
+        }
+    }
 }
 
 struct WatchNotificationEnvelope: Sendable, Equatable {
@@ -148,6 +161,8 @@ struct WatchCanonicalPresentation: Identifiable, Sendable, Equatable {
 enum WatchOutcomeDestination: Hashable {
     case tab(ShellDestination), connection, results, energy, resources, recovery, journey, workout(String)
     case discovery(workoutID: String?, findID: String?)
+    /// A loot box or clue casket, from the entry of History it waits on.
+    case box(dropID: String, entryID: String)
     case whatsNew
     /// `pr-xp-forecast-nudges`: the Today card a planner nudge opens.
     case forecastToday
@@ -373,6 +388,8 @@ final class SystemWatchHaptics: WatchHapticPlaying {
         case .none: return
         case .success, .diaryTier: WKInterfaceDevice.current().play(.success)
         case .levelUp: WKInterfaceDevice.current().play(.notification)
+        case .smallReward: WKInterfaceDevice.current().play(.click)
+        case .refused: WKInterfaceDevice.current().play(.failure)
         case .diaryComplete:
             WKInterfaceDevice.current().play(.notification)
             Task { @MainActor in
@@ -474,7 +491,7 @@ final class WatchNotificationCoordinator: ObservableObject {
 
     private struct PendingDelivery {
         let userInfo: [AnyHashable: Any]
-        let isForeground: Bool
+        let isTapped: Bool
     }
 
     init(
@@ -541,7 +558,7 @@ final class WatchNotificationCoordinator: ObservableObject {
                 guard self.generation == expectedGeneration else { return }
                 await self.receive(
                     userInfo: delivery.userInfo,
-                    isForeground: delivery.isForeground
+                    isTapped: delivery.isTapped
                 )
             }
         }
@@ -643,14 +660,14 @@ final class WatchNotificationCoordinator: ObservableObject {
 
     func receive(
         userInfo: [AnyHashable: Any],
-        isForeground: Bool
+        isTapped: Bool
     ) async {
         guard !Task.isCancelled else { return }
         guard isConfigured else {
             if pendingDeliveries.count == 20 { pendingDeliveries.removeFirst() }
             pendingDeliveries.append(.init(
                 userInfo: userInfo,
-                isForeground: isForeground
+                isTapped: isTapped
             ))
             return
         }
@@ -677,7 +694,7 @@ final class WatchNotificationCoordinator: ObservableObject {
             return
         }
         await loadResult(eventID: eventID, envelope: WatchNotificationEnvelope.from(userInfo),
-                         isForeground: isForeground)
+                         isTapped: isTapped)
     }
 
     /// Native Results and explicit post-setup recovery share the push fetch path.
@@ -686,7 +703,26 @@ final class WatchNotificationCoordinator: ObservableObject {
                     expectedConnection: WatchOutcomeConnectionIdentity? = nil) async {
         guard !Task.isCancelled, WorkoutOutcomeIdentifiers.isValidEventID(eventID),
               expectedConnection == nil || expectedConnection == connection else { return }
-        await loadResult(eventID: eventID, envelope: envelope, isForeground: false)
+        await loadResult(eventID: eventID, envelope: envelope, isTapped: true)
+    }
+
+    /// Opens a result that the Watch already holds and that nobody asked for:
+    /// once, whether this or its notice comes first, and never in place of
+    /// another. What is on the page behind it is for the caller to judge.
+    func openArrived(_ item: ProgressionInboxItem) {
+        guard presentedOutcome == nil, fetch == nil, item.seenAt == nil, !foregroundEventIDs.contains(item.id),
+              !pendingReceiptIDs.contains(item.id), !receiptEventIDs.contains(item.id),
+              (try? Self.validate(item, eventID: item.id)) != nil else { return }
+        present(item)
+    }
+
+    /// From now on a notice for it that nobody taps leaves it alone, however it was opened: a new
+    /// presentation would close its page, and an open box above it, and open it again.
+    private func present(_ item: ProgressionInboxItem) {
+        foregroundEventIDs.insert(item.id)
+        presentedOutcome = .canonical(.init(item: item, generation: generation, id: UUID()))
+        acceptedResult = .init(item: item, readScope: connection.readScope)
+        haptics.play(WatchOutcomeFeedback.haptic(for: item))
     }
 
     func recoveryIdentity(for presentation: WatchOutcomePresentation) -> WatchRecoveryIdentity? {
@@ -703,15 +739,15 @@ final class WatchNotificationCoordinator: ObservableObject {
         guard !Task.isCancelled, isCurrentRecovery(captured) else { return }
         switch captured.presentation {
         case .connectionRequired(let id, let envelope), .unavailable(let id, let envelope):
-            await loadResult(eventID: id, envelope: envelope, isForeground: false)
+            await loadResult(eventID: id, envelope: envelope, isTapped: true)
         case .canonical, .routeFallback: return
         }
     }
 
     private func loadResult(eventID: String, envelope: WatchNotificationEnvelope?,
-                            isForeground: Bool) async {
-        if isForeground, foregroundEventIDs.contains(eventID) { return }
-        if isForeground, let existing = fetch, existing.eventID == eventID,
+                            isTapped: Bool) async {
+        if !isTapped, foregroundEventIDs.contains(eventID) { return }
+        if !isTapped, let existing = fetch, existing.eventID == eventID,
            existing.cancellation.join(to: existing.task) {
             await existing.task.value
             return
@@ -722,11 +758,7 @@ final class WatchNotificationCoordinator: ObservableObject {
 
         fallbackFailure = nil
         guard let client = clientProvider() else {
-            fallbackFailure = .connectionRequired
-            presentedOutcome = .connectionRequired(
-                eventID: eventID,
-                envelope: envelope
-            )
+            showFallback(.connectionRequired(eventID: eventID, envelope: envelope), .connectionRequired, isTapped: isTapped)
             return
         }
         let requestID = UUID()
@@ -736,7 +768,7 @@ final class WatchNotificationCoordinator: ObservableObject {
             guard let self else { return }
             await self.fetchItem(eventID: eventID, envelope: envelope, client: client,
                                  requestID: requestID, requestGeneration: requestGeneration,
-                                 isForeground: isForeground)
+                                 isTapped: isTapped)
         }
         fetch = (requestID, eventID, task, cancellation)
         await withTaskCancellationHandler {
@@ -748,7 +780,7 @@ final class WatchNotificationCoordinator: ObservableObject {
 
     private func fetchItem(
         eventID: String, envelope: WatchNotificationEnvelope?, client: any WatchWorkoutOutcomeAPI,
-        requestID: UUID, requestGeneration: Int, isForeground: Bool
+        requestID: UUID, requestGeneration: Int, isTapped: Bool
     ) async {
         defer { if fetch?.id == requestID { fetch = nil } }
         guard acceptsFetch(requestID, generation: requestGeneration) else { return }
@@ -756,21 +788,21 @@ final class WatchNotificationCoordinator: ObservableObject {
             let item = try await client.inboxItem(eventID: eventID)
             guard acceptsFetch(requestID, generation: requestGeneration) else { return }
             try Self.validate(item, eventID: eventID)
-            if isForeground { foregroundEventIDs.insert(eventID) }
-            presentedOutcome = .canonical(.init(item: item, generation: generation, id: UUID()))
-            acceptedResult = .init(item: item, readScope: connection.readScope)
-            haptics.play(WatchOutcomeFeedback.haptic(for: item))
+            present(item)
         } catch let error as WorkoutOutcomeClientError where error == .notFound {
             guard acceptsFetch(requestID, generation: requestGeneration) else { return }
-            presentedOutcome = .unavailable(eventID: eventID, envelope: envelope)
+            showFallback(.unavailable(eventID: eventID, envelope: envelope), nil, isTapped: isTapped)
         } catch {
             guard acceptsFetch(requestID, generation: requestGeneration) else { return }
-            fallbackFailure = WatchReadFailure(error)
-            presentedOutcome = .connectionRequired(
-                eventID: eventID,
-                envelope: envelope
-            )
+            showFallback(.connectionRequired(eventID: eventID, envelope: envelope), WatchReadFailure(error), isTapped: isTapped)
         }
+    }
+
+    /// A notice that nobody tapped takes no result off the page only to say that its own cannot be read.
+    private func showFallback(_ fallback: WatchOutcomePresentation, _ failure: WatchReadFailure?, isTapped: Bool) {
+        guard isTapped || presentedOutcome?.canonical == nil else { return }
+        fallbackFailure = failure
+        presentedOutcome = fallback
     }
 
     private func acceptsFetch(_ id: UUID, generation expected: Int) -> Bool {

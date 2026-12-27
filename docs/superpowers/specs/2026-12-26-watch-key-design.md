@@ -283,9 +283,25 @@ WatchGrant: Codable { schemaVersion = 1, scope: String, revision: Int64, watchKe
 - Turning the switch off saves Off first, sends a grant with no key and `changes: "off"`, then sends
   DELETE, repeated at each launch until a 204. POST and DELETE go through one queue. If the switch moved
   while a POST was out, its answer is thrown away and DELETE follows. While off, nothing causes a POST.
+  *Added 27 December 2026 after review:* the iPhone keeps the whole connection that made the living key, saved
+  before the POST leaves. So the key can still be ended when the full key has gone from this iPhone, or when it
+  has connected to another server, whose predecessor is then told at once. An ending is asked for again each
+  time the app becomes active, also after a 404. One gap is left: a wrong full key at the same address, whose
+  first POST gets no answer at all, takes the saved connection's place.
+  *Added 27 December 2026, after the review with the sign-in work:* the same address no longer means the same
+  player. Another player's key at this address is ended before one is made for the player now connected. If the
+  server answers but will not end it, as while signing in or Watch keys are switched off, the new key is asked for
+  all the same and the ending stays owed. If that ending comes later, the present key may have been the same
+  player's and have ended too, so it is dropped and another asked for at once. The names cannot tell the two cases
+  apart. An ending put off for an earlier connection does not keep "Turning off…" on the screen.
 - The switch shows when a Watch is paired or a key exists. A Watch that is no longer paired ends the key
   the same way. Turning it on always makes a new key.
 - No app-write key, or a server that answers 404: `changes: "unavailable"`.
+  *Added 27 December 2026 after review:* the switch then says why instead of what it lets the Watch do: "To let
+  your Watch make changes, reconnect with a full setup code in Settings → Connection.", for a player who signed
+  out or whose sign-in the server ended "To let your Watch make changes, sign in again.", or for the 404
+  "Ironroad's server doesn't offer this yet. This iPhone will ask again." The Watch does not ask for a key while
+  it is told `unavailable`; the iPhone tells it as soon as there is one.
 
 **When the Watch asks**
 - A new one-entry message, `requestWatchGrant`, holding a small record: `"none"` or `"refused"`, and the

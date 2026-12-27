@@ -37,6 +37,11 @@ struct WatchMasterPanel<Content: View>: View {
     }
 }
 
+extension EnvironmentValues {
+    /// Scrolls the page this view is on, to something that appears where nobody is looking.
+    @Entry var watchPage: ScrollViewProxy?
+}
+
 struct WatchMasterScreen<Content: View>: View {
     let title: String
     var bottomInset: CGFloat = 0
@@ -48,6 +53,7 @@ struct WatchMasterScreen<Content: View>: View {
                     content
                     Color.clear.frame(height: 1).id("watch.master.bottom")
                 }
+                .environment(\.watchPage, proxy)
                 .padding(.horizontal, 4).padding(.bottom, 12 + bottomInset)
                 .frame(maxWidth: .infinity)
             }

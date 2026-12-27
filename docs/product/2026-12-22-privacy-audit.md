@@ -3,10 +3,6 @@
 **Read:** 22 December 2026, at commit `0450dcdc` · **Roadmap node:** `pl-privacy-policy` ·
 **Replaces:** [the September audit](2026-09-02-privacy-manifest-audit.md)
 
-> **Not true of the released app yet (27 December 2026):** what is marked "26 December 2026" below, about the Watch reading
-> Apple Health, holding a key of its own and sending its choices straight to the server, describes `claude/sh-watch-first`.
-> The Watch app that players have does none of it. Remove this note when that branch is released.
-
 What Ironroad reads, keeps, sends and logs about a person, found by reading the source. The
 [privacy policy](2026-12-22-privacy-policy.md) tells players the same in plain words. After the audit
 come the [privacy manifests](#privacy-manifests), the
@@ -24,6 +20,8 @@ legal advice.
 ## In short
 
 - Ironroad reads Apple Health through four switches that start off. It never writes to it.
+- **The iPad runs the iPhone's app** (added 27 December 2026). What this page says of the iPhone is true of an iPad
+  as well, except that a Watch belongs to an iPhone.
 - **Raw sleep samples do stay on the iPhone:** [how that was checked](#sleep-checked). So do heart-rate
   readings and date of birth. Scores worked out from them do not.
 - A summary of each recorded workout, weigh-ins, mindful XP and game choices go to the server. So does an
@@ -162,8 +160,10 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   (`HealthKitMindfulClient.swift:118-168`, `PrayerAwardPersistence.swift:30-32`). If "Sleep recovery" is on
   too, it checks sleep at the same time, so that time asleep does not count (`PrayerAwardStore.swift:81-84,244`).
 - **Leaves the phone:** the XP, when the session ended, and an id made from its Health id
-  (`PrayerAwardStore.swift:261-265`, `WebhookRouter.swift:2731`). The app and device that recorded it do not.
-- **What the XP gives away:** the length, almost exactly, and so the start. The XP is 136 a minute for the first
+  (`PrayerAwardStore.swift:261-265`, `WebhookRouter.swift:2731`). Since 27 December 2026 also when it began, the
+  minutes that counted and the day they counted for (`SQLiteDerivedAwardStore.swift`), so that the same session
+  sent by a second device counts once. The app and device that recorded it do not.
+- **What the XP gave away before that:** the length, almost exactly, and so the start. The XP is 136 a minute for the first
   60 minutes of a day and 68 for the next 30, and it is sent unrounded (`CardioXP.swift:100,455-465`,
   `ScoringVersion.swift:173-174`). Only time past those 90 minutes, or shared with sleep or another session,
   hides anything. For the Prayer diary, added after this audit was read, the server works the length out

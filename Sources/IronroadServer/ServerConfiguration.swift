@@ -169,8 +169,9 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// is off.
     public let readAPIKey: String?
 
-    /// iPhone-only credential for narrow idempotent app writes. It must never
-    /// be copied to the Watch or reused for reads/webhooks.
+    /// The iPhone's credential for every app write. It must never be copied to
+    /// the Watch, which makes the few changes it may with a key of its own
+    /// (`WatchKey`), or reused for reads/webhooks.
     public let appWriteAPIKey: String?
 
     /// Least-privilege credential shared with iPhone and Watch for outcome

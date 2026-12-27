@@ -193,19 +193,22 @@ struct MonitoringRouteTests {
 
     @Test("Energy warning and critical signals survive the HTTP report with the correct status")
     func energySignalsReachMonitor() async throws {
-        for count in [1, 5] {
+        // Five provisional scores a few days from the iPhone warn; the same
+        // five with no reading for a fortnight are critical.
+        for (days, count): (Double, Int) in [(3, 1), (5, 5), (14, 5)] {
             var measurements = Self.allOK
             measurements.energyRecentScoredWorkouts = 1
-            measurements.energySnapshotAsOf = Self.instant.addingTimeInterval(-72 * 3_600)
+            measurements.energySnapshotAsOf = Self.instant.addingTimeInterval(-days * 86_400)
             measurements.energyProvisionalScores = count
             let store = RecordingMonitoringStore(measurements: measurements)
             try await makeApplication(monitoring: store).test(.router) { client in
                 let response = try await client.execute(uri: "/health/report", method: .get,
                     headers: [.authorization: Self.readKey])
-                #expect(response.status == (count == 5 ? .serviceUnavailable : .ok))
+                #expect(response.status == (days == 14 ? .serviceUnavailable : .ok))
                 let payload = try APIJSONCoding.decode(MonitoringReportPayload.self, from: Data(buffer: response.body))
-                #expect(payload.status == (count == 5 ? .critical : .warn))
-                #expect(payload.signals.first { $0.id == .energySnapshotStale }?.status == .warn)
+                #expect(payload.status == (days == 14 ? .critical : .warn))
+                #expect(payload.signals.first { $0.id == .energySnapshotStale }?.status == (days == 14 ? .critical : .warn))
+                #expect(payload.signals.first { $0.id == .energyProvisionalScores }?.status == (days == 14 ? .critical : .warn))
                 #expect(payload.signals.first { $0.id == .energyProvisionalScores }?.value == Double(count))
                 #expect(response.headers[.cacheControl] == "no-store")
             }

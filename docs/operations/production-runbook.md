@@ -1270,15 +1270,16 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    a new client.
 6. On a normally signed physical iPhone, save the canonical server URL and
    existing read, app-write and notification-write keys in normal Settings.
-   Only URL/read/notification-write transfer automatically to Watch; app-write
-   and HealthKit sleep data remain on iPhone.
+   URL/read/notification-write transfer automatically to Watch, with the Watch's
+   own narrow key; app-write and HealthKit sleep data remain on iPhone.
 7. Open the app and verify serialized refresh without a request loop or
    `409`/`412` error. New `immediateNeutral` workouts already have their terminal
    1.00x outcome without a phone request. Existing `energyEvidence` rows retain
    their evidence/deadline behavior; never manually force an Energy tier.
 8. Install/open the paired Watch build and verify automatic connection adoption,
    the revisioned Energy snapshot, Skills and Adventure Log. Verify fresh direct
-   reads with the phone away after initial transfer.
+   reads with the phone away after initial transfer, and one change: put a piece
+   of gear on from the Watch and take it off again.
 9. Complete one small real Hevy workout. Verify one debit, one terminal outcome
    under the stored policy and one append-only award. New immediate-neutral
    workouts do not require a pending-to-terminal phone submission. Equipment
@@ -1477,7 +1478,14 @@ PROVEN is an answer about one snapshot. It does not show:
 - that items, Energy, decay, outings and diaries are as they were: only
   workouts, XP and events are compared;
 - how the old server would score later workouts, so check what the release
-  changed in scoring first;
+  changed in scoring first. **From a server that has the three-day rule (Energy
+  readings over 72 hours old no longer set XP) to Server v41 or older, which
+  does not, first set
+  `ENERGY_CHECKS_ENABLED = "false"` in that checkout's `fly.toml`, and turn it
+  back on with the release image.** Left on, the older server looks again at the
+  last seven days' workouts, scores the ones that had no usable reading from the
+  old one, and can take their XP down; the newer server does not put that back.
+  While it is off, the iPhone's own checks wait too;
 - anything switched off in the offline copy: Hevy, notifications and most timed
   jobs;
 - whether the old server can read what the new one has written since the deploy.
@@ -1712,9 +1720,10 @@ selected snapshot.
 
    Run it while sign-in is off too. It then finds nobody to sign out, but it ends
    every Watch key, and the snapshot may have brought back the key of a lost Watch.
-   Each iPhone asks for a new one by itself. It also switches off notifications on
-   every device until Ironroad is next opened there, so open it once on each after
-   the restore. Do not promote the Machine if the command fails. A server older than the sign-in commands does
+   Each iPhone asks for a new one by itself, once its Watch has been refused. It also
+   switches off notifications on every device until Ironroad is next opened there, so
+   open it once on each after the restore. Do not promote the Machine if the command
+   fails. A server older than the sign-in commands does
    not have it, and has no routes to sign in with either.
 
    Then validate Machine status, logs and local health through Fly's private
@@ -1907,19 +1916,26 @@ shared keys are turned off.
   `Cannot open the database`, and restart loops.
 - `energySnapshotStale`: when this account scored a workout within 72 hours,
   warns at a snapshot evidence age of 72 hours and becomes critical at
-  seven days. A missing snapshot is immediately critical with a missing
-  reading note; no recent scored workouts reports `ok`/null. Age comes from
-  the newest `asOf`, never its upload/`receivedAt` time. Check the phone's
-  write-key configuration, refresh/upload path, clock and fixed snapshot
-  rejection reasons. Uploading an old reading cannot clear the warning.
+  14 days, so a week away from the iPhone sends no email. An iPhone whose
+  uploads have broken shows only as `warn` until then. A missing snapshot is
+  immediately critical with a missing reading note; no recent scored workouts
+  reports `ok`/null. Age comes from the newest `asOf`, never its
+  upload/`receivedAt` time. Check the phone's write-key configuration,
+  refresh/upload path, clock and fixed snapshot rejection reasons. Uploading
+  an old reading cannot clear the warning.
 - `energyProvisionalScores`: counts this account's **originally provisional
-  cached-era** scores within seven days of initial scoring, warning at one
-  and critical at five. Later successful checks do not erase that count;
+  cached-era** scores within seven days of initial scoring, warning at one.
+  Five are critical only when the account has no reading at all, or none from
+  the last 14 days; otherwise it stops at `warn` with the note `Energy
+  readings have not stopped.` Later successful checks do not erase that count;
   historical neutral/timeout outcomes do not count. Inspect `Workout scored
-  provisionally`'s fixed `no snapshot`/`no start time` reason, then restore
-  the reading or investigate the missing start time. Both signal windows
-  include their exact boundary. The report takes the worst signal and
-  responds `503` for critical, `200` for warn/ok.
+  provisionally`'s fixed reason: `no snapshot`, `no start time` or `reading
+  too old`. Restore the reading or investigate the missing start time.
+  `reading too old` is normal when the iPhone was left at home or unopened for
+  three days: the workout is paid ×1.00, and the iPhone can still correct it
+  within seven days. Both signal windows include their exact boundary. The
+  report takes the worst signal and responds `503` for critical, `200` for
+  warn/ok.
 - `webhookSilence`: days since a workout last came in and was processed,
   warning at five. At ten it is critical, unless Hevy itself shows the weeks
   were only quiet: reconciliation has completed a pass, `reconciliationStale`
@@ -1972,6 +1988,12 @@ would-be `tier` (or `none`) and `snapshot_age_seconds`. Divide that age by
 failed; the neutral score still commits. In evidence mode, `Workout scored
 from cached Energy` reports actual tier, `snapshot_age_minutes`, rolled
 `ticks` and `debits`; `Workout scored provisionally` reports a fixed reason.
+For `reading too old` it adds two ages at the workout's start:
+`reading_seconds_before_start`, the reading the estimate would have used, and
+`newest_reading_seconds_before_start`, the iPhone's newest by then. They differ
+only when newer readings were passed over for holding a re-priced workout's old
+cost. If the newest is under 259,200 (72 hours), the iPhone is sending readings
+and has not yet applied the new costs.
 `Energy snapshot stored` reports disposition, evidence `age_seconds` and
 `cursor_gap`; `Energy snapshot rejected` reports a fixed reason.
 `Energy changed keeper` means another of a player's devices took over their
@@ -1998,12 +2020,14 @@ makes it when the iPhone asks and keeps only its fingerprint, in `watch_key`
 player turns off "Watch can make changes" in the iPhone's Settings, or an operator runs
 `account-sign-out`, which also switches off notifications on every device of that player
 until Ironroad is next opened there. If the iPhone is still connected and that switch is
-on, it asks for a new one. To stop them all, set `WATCH_KEYS_ENABLED` to `"false"` in `fly.toml` and
-deploy: Watches still read, and keep what they have not sent.
+on, it asks for a new key once the Watch tells it that the old one was refused.
 
-**Not in use yet (27 December 2026):** `WATCH_KEYS_ENABLED` is `"false"` on the live server, and no released app asks for a
-key. The iPhone's and Watch's half is on `claude/sh-watch-first`. Until it is released, what the other documents say of
-the Watch acting by itself describes that branch. Its release turns the setting on and removes this note.
+To stop them all, set `WATCH_KEYS_ENABLED` to `"false"` in `fly.toml` and deploy. It
+defaults to true and accepts `true`, `false`, `1` or `0`; blank and unknown values fail
+boot. No new keys are made (404) and the ones there are get "try later" (503), so Watches
+still read, keep the outings they have not sent and can change nothing. No key is ended:
+the same ones work again once it is back on. To end them as well, run
+`account-sign-out --all`, which also signs out every player who is signed in.
 
 General rules:
 

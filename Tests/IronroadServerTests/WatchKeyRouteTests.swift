@@ -396,14 +396,17 @@ struct WatchKeyRouteTests {
         var ended: TimeInterval = 10 * minute
         var lasted: TimeInterval = 20 * minute
         var method = ActivityScoreMethod.performanceDistance
+        var activity = ActivityType.running
+        var metres: Double? = 4_000
+        var watts: Double?
         /// Why a Watch may not send it, or nil if it may.
         let refusal: String?
 
         func submission(_ now: Date) -> HealthActivitySubmission {
             let uuid = UUID().uuidString.lowercased(), end = now.addingTimeInterval(-ended)
-            return HealthActivitySubmission(submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1, activity: .running,
-                startedAt: end.addingTimeInterval(-lasted), endedAt: end, activeSeconds: 20 * minute, distanceMetres: 4_000,
-                averageWatts: nil, method: method, heartRateBaseXP: method == .heartRateFallback ? 200 : nil, formulaVersion: 6)
+            return HealthActivitySubmission(submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1, activity: activity,
+                startedAt: end.addingTimeInterval(-lasted), endedAt: end, activeSeconds: 20 * minute, distanceMetres: metres,
+                averageWatts: watts, method: method, heartRateBaseXP: method == .heartRateFallback ? 200 : nil, formulaVersion: 6)
         }
     }
 
@@ -416,6 +419,8 @@ struct WatchKeyRouteTests {
     }
 
     /// An outing pays XP and boxes, so a copied key could invent years of them.
+    /// The method is only a label, so one that the server itself would not
+    /// score by its distance is refused whatever the label says.
     @Test("A Watch may send a recent outing of a believable length that was measured by its distance. An iPhone is held to none of that", arguments: [
         Outing(description: "today's", refusal: nil),
         Outing(description: "30 days old", ended: 30 * day, refusal: nil),
@@ -425,7 +430,16 @@ struct WatchKeyRouteTests {
         Outing(description: "by heart rate", method: .heartRateFallback, refusal: "method_not_allowed"),
         Outing(description: "by power", method: .performancePower, refusal: "method_not_allowed"),
         Outing(description: "by its length", method: .durationEstimate, refusal: "method_not_allowed"),
-        Outing(description: "by minutes of flexibility", method: .flexibilityMinutes, refusal: "method_not_allowed")
+        Outing(description: "by minutes of flexibility", method: .flexibilityMinutes, refusal: "method_not_allowed"),
+        Outing(description: "a ride with its distance and its watts", activity: .cycling, metres: 8_000, watts: 150, refusal: nil),
+        Outing(description: "a ride labelled by distance, with only its watts", activity: .cycling, metres: nil, watts: 150, refusal: "method_not_allowed"),
+        Outing(description: "yoga labelled by distance, with none", activity: .yoga, metres: nil, refusal: "method_not_allowed"),
+        Outing(description: "yoga with a distance", activity: .yoga, refusal: "method_not_allowed"),
+        Outing(description: "a run labelled by distance, with none", metres: nil, refusal: "method_not_allowed"),
+        Outing(description: "a run labelled by distance, of no metres", metres: 0, refusal: "method_not_allowed"),
+        Outing(description: "tennis, which has only a time", activity: .tennis, metres: nil, refusal: "method_not_allowed"),
+        Outing(description: "golf with a distance", activity: .golf, refusal: "method_not_allowed"),
+        Outing(description: "a run at an impossible pace", metres: 400_000, refusal: "method_not_allowed")
     ])
     private func outings(outing: Outing) async throws {
         let home = try await Home()
@@ -468,6 +482,34 @@ struct WatchKeyRouteTests {
             let long = try body((Self.hour, 48 * Self.hour + 1))
             #expect(Self.reason(try await server.send(.post, "/diaries/outings", watch, long)) == "diary_outing_invalid lasted_too_long")
             #expect(Self.reason(try await server.send(.post, "/diaries/outings", Self.appWriteKey, long)) == "diary_outing_invalid invalid_dates")
+        }
+    }
+
+    /// Every stored one is judged again on each that follows, and none can be
+    /// taken back, so a copied key may add only a few at a time.
+    @Test("A Watch may send five achievement outings at once, and an iPhone fifty")
+    func diaryOutingsAtOnce() async throws {
+        let home = try await Home()
+        try await withServer(home) { server in
+            let watch = try await server.watchKey(Self.appWriteKey)
+            func body(_ count: Int) throws -> ByteBuffer {
+                ByteBuffer(data: try APIJSONCoding.encode(DiaryOutingSubmission(outings: (0..<count).map { index in
+                    let end = home.clock.now.addingTimeInterval(-Double(index + 1) * Self.hour)
+                    return DiaryOutingPayload(id: UUID().uuidString.lowercased(), kind: .hiking, startedAt: end.addingTimeInterval(-20 * Self.minute),
+                        endedAt: end, durationSeconds: 20 * Self.minute, distanceMetres: 1_000, ascentMetres: 30)
+                })))
+            }
+            #expect(try await server.send(.post, "/diaries/outings", watch, try body(5)).status == .ok)
+            let six = try body(6)
+            let refused = try await server.send(.post, "/diaries/outings", watch, six)
+            #expect(refused.status == .badRequest)
+            #expect(Self.reason(refused) == "diary_outing_invalid too_many_outings")
+            let taken = try await server.send(.post, "/diaries/outings", Self.appWriteKey, six)
+            #expect(taken.status == .ok)
+            #expect(taken.body.contains(#""recorded":6"#), "none of the Watch's six was kept")
+            #expect(try await server.send(.post, "/diaries/outings", Self.appWriteKey, try body(50)).status == .ok)
+            #expect(Self.reason(try await server.send(.post, "/diaries/outings", Self.appWriteKey, try body(51)))
+                == "diary_outing_invalid too_many_outings")
         }
     }
 

@@ -15,6 +15,7 @@ struct IronroadApp: App {
     @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var notifications: PhoneNotificationCoordinator
     @StateObject private var lampSpends: PhoneLampSpendBook
+    @StateObject private var watchGrantKeeper: WatchGrantKeeper
     @State private var keyboard = ShellKeyboard()
     private let runsLiveRefreshes: Bool
     #if DEBUG
@@ -133,7 +134,8 @@ struct IronroadApp: App {
         _energyStore = StateObject(wrappedValue: RecoveryEnergyStore(settings: settings, permitsRefresh: { !isUISmokeTest }))
         // Created at launch, like the Energy store, so a HealthKit background
         // delivery that wakes the app finds a store already listening.
-        _cardioStore = StateObject(wrappedValue: CardioAwardStore(settings: settings, permitsRefresh: { !isUISmokeTest }))
+        let cardioStore = CardioAwardStore(settings: settings, permitsRefresh: { !isUISmokeTest })
+        _cardioStore = StateObject(wrappedValue: cardioStore)
         // Mindful minutes for Prayer share cardio's reasoning: a Health
         // background delivery must find a listening store at launch.
         _prayerStore = StateObject(wrappedValue: PrayerAwardStore(settings: settings, permitsRefresh: { !isUISmokeTest }))
@@ -194,6 +196,12 @@ struct IronroadApp: App {
         #endif
         settings.lampRelayHandler = { request in await lampSpends.relay(request) }
         _lampSpends = StateObject(wrappedValue: lampSpends)
+
+        // The same for the Watch asking for its own key.
+        let watchGrantKeeper = WatchGrantKeeper(settings: settings, permitsWork: { !isUISmokeTest })
+        watchGrantKeeper.follow(cardioStore)
+        settings.watchGrantHandler = { request in await watchGrantKeeper.answer(request) }
+        _watchGrantKeeper = StateObject(wrappedValue: watchGrantKeeper)
     }
 
     var body: some Scene {
@@ -372,6 +380,7 @@ struct IronroadApp: App {
             pauseStore: pauseReviewStore)
             .environment(keyboard)
             .environmentObject(settings)
+            .environment(\.watchGrantKeeper, watchGrantKeeper)
             .modifier(PhoneSignInUpkeep(settings: settings, isOn: runsLiveRefreshes))
             .preferredColorScheme(.dark)
             #if DEBUG

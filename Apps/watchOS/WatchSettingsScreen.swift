@@ -5,6 +5,7 @@ struct WatchSettingsScreen: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var notifications: WatchNotificationCoordinator
     @ObservedObject var source: WatchScopedRead<WorkoutSyncPayload>
+    let outings: WatchOutingStore
     let refresh: () async -> Void
 
     var body: some View {
@@ -59,6 +60,7 @@ struct WatchSettingsScreen: View {
                 if let message = notifications.statusMessage { Text(message) }
             }
             .id("watch.settings.notifications")
+            WatchOutingStatus(store: outings)
             WatchMasterPanel {
                 Text("Sound").foregroundStyle(WatchMasterStyle.gold)
                 Text(settings.soundsEnabled ? "On" : "Off")

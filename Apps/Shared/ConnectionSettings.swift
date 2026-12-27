@@ -534,7 +534,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
 
 
     private let defaults: UserDefaults
-    private var connectivitySession: WCSession?
+    private(set) var connectivitySession: WCSession?
     /// The values known to have reached durable storage. Keeping this separate
     /// from the editable published values means an unchanged credential never
     /// has to be written to Keychain again just to close Settings.
@@ -948,6 +948,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
         hasPersistedConnectionProfile = hasStoredConnectionProfile
         persistedConnectivityGeneration = storedConnectivityGeneration
         remembersWorldsDurably = loadsStoredValues
+        #if os(watchOS)
+            watchGrantHolder = loadsStoredValues ? WatchGrantHolder() : .inMemory()
+        #endif
         self.bundledCredentials = bundledCredentials
         recoveryEnergySnapshot = storedEnergySnapshot ?? .initial()
         persistenceErrorMessage = initialPersistenceErrorMessage
@@ -1239,6 +1242,21 @@ final class ConnectionSettings: NSObject, ObservableObject {
         /// Installed by the phone shell. The handler lives with the spend book,
         /// not with this session delegate, so a Watch rub uses the same journal.
         var lampRelayHandler: (@MainActor (LampRelayRequest) async -> LampRelayReply)?
+
+        /// The Watch's own key (`WatchGrantKeeper`): what travels beside the
+        /// connection, who answers the Watch, and who hears of a paired Watch.
+        var watchGrantToSend: WatchGrant?
+        var watchGrantHandler: (@MainActor (WatchGrantRequest) async -> WatchGrant?)?
+        var watchPresenceDidChange: (@MainActor () -> Void)?
+    #endif
+
+    #if os(watchOS)
+        /// Where the grant is kept. `watchGrant` is what may be used of it.
+        var watchGrantHolder: WatchGrantHolder
+
+        /// Not another account and not "never connected": the Watch has not
+        /// been unlocked since it restarted.
+        var isStoredWatchConnectionLocked: Bool { watchConnectionOwnership?.needsStoredProfileRecovery == true }
     #endif
 
     /// A valid cache scope can exist even when the key has been removed, so a
@@ -1516,6 +1534,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
             if let latest = WatchConnectionTransfer.parse(session.receivedApplicationContext) {
                 _ = applyTransferredContext(latest)
             }
+            takeWatchGrant(WatchGrant.parse(session.receivedApplicationContext))
             guard session.activationState == .activated else {
                 watchConnectionSyncMessage = "Waiting for iPhone settings. Sync will retry automatically."
                 if session.activationState == .notActivated { session.activate() }
@@ -1538,7 +1557,12 @@ final class ConnectionSettings: NSObject, ObservableObject {
                                                           requestID: UUID) -> @Sendable ([String: Any]) -> Void {
             { [weak settings] context in
                 let transfer = WatchConnectionTransfer.parse(context)
-                Task { @MainActor in settings?.finishPhoneSync(requestID, transfer: transfer) }
+                let grant = WatchGrant.parse(context)
+                Task { @MainActor in
+                    settings?.finishPhoneSync(requestID, transfer: transfer)
+                    settings?.takeWatchGrant(grant)
+                    await settings?.requestWatchGrant(.none)
+                }
             }
         }
 
@@ -1706,7 +1730,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         }
     #endif
 
-    private func sendConfigurationToWatch() {
+    func sendConfigurationToWatch() {
         #if os(iOS)
             guard let session = connectivitySession, let context = savedWatchApplicationContext else { return }
             do {
@@ -1740,11 +1764,18 @@ final class ConnectionSettings: NSObject, ObservableObject {
         if let sound = soundPreferences.transfer, let data = try? JSONEncoder().encode(sound) {
             context["appSoundPreference"] = data
         }
+        #if os(iOS)
+            if let grant = watchGrantToSend, grant.scope == savedAccountScope {
+                context.merge(grant.message) { _, new in new }
+            }
+        #endif
         return context
     }
 
-    /// A pure test seam for the complete latest-state transfer. The argument
-    /// list intentionally makes app-write keys and APNs tokens unrepresentable.
+    /// A pure test seam for the connection's part of the latest-state transfer.
+    /// The argument list intentionally makes app-write keys and APNs tokens
+    /// unrepresentable. The Watch's own key is neither: it travels beside this,
+    /// as `WatchGrant`, which holds no other kind of key.
     nonisolated static func watchApplicationContext(
         serverURL: String,
         readKey: String,
@@ -1923,7 +1954,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         }
     #endif
 
-    private static func loadDataResult(
+    static func loadDataResult(
         account: String
     ) -> KeychainDataLoadResult {
         let query: [String: Any] = [
@@ -1960,7 +1991,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         return String(data: data, encoding: .utf8)
     }
 
-    private static func storeData(_ data: Data, account: String) -> OSStatus {
+    static func storeData(_ data: Data, account: String) -> OSStatus {
         let base: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Keys.keychainService,
@@ -2024,6 +2055,7 @@ extension ConnectionSettings: WCSessionDelegate {
         #if os(iOS)
             Task { @MainActor [weak self] in
                 self?.sendConfigurationToWatch()
+                self?.watchPresenceDidChange?()
             }
         #else
             let reachable = session.isReachable
@@ -2056,6 +2088,12 @@ extension ConnectionSettings: WCSessionDelegate {
                         return
                     }
                     reply.send(await handler(lampRequest).message)
+                }
+                return
+            }
+            if let grantRequest = WatchGrantRequest.decode(message: message) {
+                Task { @MainActor [weak self] in
+                    reply.send(await self?.watchGrantHandler?(grantRequest)?.message ?? [:])
                 }
                 return
             }
@@ -2127,10 +2165,14 @@ extension ConnectionSettings: WCSessionDelegate {
                   transfer.isValid else { return }
             Task { @MainActor [weak self] in self?.applyInventoryTransferFromWatch(transfer) }
         #elseif os(watchOS)
-            guard let transfer = WatchConnectionTransfer.parse(applicationContext) else { return }
+            let transfer = WatchConnectionTransfer.parse(applicationContext)
+            // Read by itself: a message without a usable connection may carry it.
+            let grant = WatchGrant.parse(applicationContext)
+            guard transfer != nil || grant != nil else { return }
 
             Task { @MainActor [weak self] in
-                self?.applyTransferredContext(transfer, freshDelivery: true)
+                if let transfer { self?.applyTransferredContext(transfer, freshDelivery: true) }
+                self?.takeWatchGrant(grant)
             }
         #endif
     }
@@ -2141,72 +2183,13 @@ extension ConnectionSettings: WCSessionDelegate {
         nonisolated func sessionDidDeactivate(_ session: WCSession) {
             session.activate()
         }
+
+        /// Paired, unpaired, or Ironroad put on the Watch or taken off it.
+        nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
+            Task { @MainActor [weak self] in self?.watchPresenceDidChange?() }
+        }
     #endif
 }
-
-#if os(watchOS)
-extension ConnectionSettings {
-    func relayEquipmentDiscoveryAction(id: String,
-                                       request: EquipmentDiscoveryActionRequest) async throws -> EquipmentDiscoveryPayload {
-        let session = WCSession.default
-        guard session.activationState == .activated, session.isReachable,
-              configuration != nil else { throw EquipmentDiscoveryClientError.phoneUnavailable }
-        let identity = ReadRequestIdentity.current(self)
-        let envelope = EquipmentDiscoveryRelayRequest(findID: id, readScope: identity.scope, action: request)
-        let encoded = try JSONEncoder().encode(envelope)
-        let result: EquipmentDiscoveryRelayResponse = try await withCheckedThrowingContinuation { continuation in
-            session.sendMessage(["equipmentDiscoveryAction": encoded], replyHandler: { reply in
-                if let data = reply["equipmentDiscoveryResult"] as? Data {
-                    continuation.resume(returning: .payload(data))
-                } else if let error = reply["error"] as? String {
-                    continuation.resume(returning: .error(error))
-                } else {
-                    continuation.resume(returning: .error("malformedResponse"))
-                }
-            }, errorHandler: { _ in
-                continuation.resume(throwing: EquipmentDiscoveryClientError.phoneUnavailable)
-            })
-        }
-        guard identity == ReadRequestIdentity.current(self) else { throw EquipmentDiscoveryClientError.connectionChanged }
-        switch result {
-        case .error(let code): throw EquipmentDiscoveryClientError(relayCode: code)
-        case .payload(let data):
-            guard let find = try? APIJSONCoding.decode(EquipmentDiscoveryPayload.self, from: data),
-                  find.id == id, EquipmentDiscoveryClient.valid(find) else {
-                throw EquipmentDiscoveryClientError.malformedResponse
-            }
-            return find
-        }
-    }
-}
-
-enum LampRelayTransportError: Error, Equatable {
-    /// The iPhone was unreachable before anything was sent.
-    case phoneUnavailable
-}
-
-extension ConnectionSettings {
-    /// Sends one rub to the iPhone. Throws only when nothing left the Watch;
-    /// once sent, an error handler or an unreadable reply is `.pending`,
-    /// because the iPhone may already have spent the lamp.
-    func relayLampSpend(_ request: LampRelayRequest) async throws -> LampRelayReply {
-        let session = WCSession.default
-        guard session.activationState == .activated, session.isReachable, configuration != nil else {
-            throw LampRelayTransportError.phoneUnavailable
-        }
-        let message = request.message
-        guard !message.isEmpty else { throw LampRelayTransportError.phoneUnavailable }
-        return await withCheckedContinuation { continuation in
-            session.sendMessage(message, replyHandler: { reply in
-                continuation.resume(returning: LampRelayReply.decode(reply: reply))
-            }, errorHandler: { _ in
-                // Deliberately pending, not an error: the message may have been delivered before this failed.
-                continuation.resume(returning: .pending)
-            })
-        }
-    }
-}
-#endif
 
 // MARK: - Remembered worlds
 

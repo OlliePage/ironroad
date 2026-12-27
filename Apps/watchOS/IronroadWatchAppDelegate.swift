@@ -83,8 +83,8 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         case .bonusWeekend, .planNudge:
             return .noData
         case .outcome:
-            let isForeground = WKApplication.shared().applicationState == .active
-            await Self.notificationCoordinator.receive(userInfo: userInfo, isForeground: isForeground)
+            // Nobody taps a silent push, whether the app is active or the wrist is down.
+            await Self.notificationCoordinator.receive(userInfo: userInfo, isTapped: false)
             return .newData
         }
     }
@@ -117,7 +117,7 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         Task { @MainActor in
             await Self.notificationCoordinator.receive(
                 userInfo: userInfo,
-                isForeground: true
+                isTapped: false
             )
         }
     }
@@ -157,7 +157,7 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         Task { @MainActor in
             await Self.notificationCoordinator.receive(
                 userInfo: userInfo,
-                isForeground: false
+                isTapped: true
             )
         }
     }

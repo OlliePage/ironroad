@@ -429,6 +429,24 @@ actor CardioAwardPersistence {
         }
     }
 
+    /// Only the switch, for whoever must know it before a screen has started
+    /// the store. Unlike `load` it moves nothing aside. False without a
+    /// document: it was never turned on here. Nil when it cannot be read.
+    func savedSwitch(scope: String) -> Bool? {
+        struct Saved: Decodable {
+            let schemaVersion: Int
+            let enabled: Bool
+        }
+        do {
+            let saved = try JSONDecoder().decode(Saved.self, from: Data(contentsOf: fileURL(scope: scope)))
+            return saved.schemaVersion == CardioAwardLocalDocument.currentSchemaVersion ? saved.enabled : nil
+        } catch CocoaError.fileReadNoSuchFile {
+            return false
+        } catch {
+            return nil
+        }
+    }
+
     func save(_ document: CardioAwardLocalDocument, scope: String) throws {
         let document = try document.validated()
         let url = try fileURL(scope: scope)

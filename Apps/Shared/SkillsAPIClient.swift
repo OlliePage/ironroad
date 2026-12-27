@@ -879,6 +879,20 @@ struct SkillsAPIClient: Sendable {
         return try await sendAPI(request, as: HealthActivityReceiptPayload.self)
     }
 
+    /// `GET /events`: who is visiting now, and who has been.
+    func randomEvents() async throws -> RandomEventsPayload {
+        try await sendAPI(readRequest(path: ["events"]), as: RandomEventsPayload.self)
+    }
+
+    /// `POST /events/{id}/complete`, with exactly the bytes kept for it, so that
+    /// one sent again is the same request.
+    func completeRandomEvent(id: Int64, body: Data) async throws -> RandomEventCompletionReceipt {
+        var request = try writeRequest(path: ["events", String(id), "complete"], method: "POST", body: nil as Data?)
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = body
+        return try await sendAPI(request, as: RandomEventCompletionReceipt.self)
+    }
+
     /// `POST /activities/questions/{recordID}/answer` (stage 4 Task 7):
     /// answers a pending "Same activity?" question. Same headers and timeout
     /// as `submitDerivedAward`/`submitHealthActivity`; idempotent on the

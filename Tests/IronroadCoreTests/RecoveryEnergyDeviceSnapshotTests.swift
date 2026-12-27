@@ -178,6 +178,20 @@ struct RecoveryEnergyDeviceSnapshotTests {
         }
     }
 
+    @Test("The Watch hears when real nights are counted on another device, and only then is this iPhone's own switch no answer",
+          arguments: [(.notEnabled, true, true), (.enabledNoData, true, true), (.active, true, false),
+                      (.notEnabled, false, false), (.notEnabled, nil, false)] as [(SleepRecoveryConnectionState, Bool?, Bool)])
+    func sleepCountedElsewhere(state: SleepRecoveryConnectionState, elsewhere: Bool?, isInReading: Bool) throws {
+        let payload = RecoveryEnergyDeviceSnapshot(
+            storeInstanceID: "phone-a", revision: 6, balance: 80, band: .energized,
+            entries: [], sleepState: state, refreshedAt: now, sleepCountsElsewhere: elsewhere
+        )
+        let wire = try JSONEncoder().encode(payload)
+        #expect(String(decoding: wire, as: UTF8.self).contains("sleepCountsElsewhere") == (elsewhere != nil))
+        let decoded = try JSONDecoder().decode(RecoveryEnergyDeviceSnapshot.self, from: wire).validated()
+        #expect(decoded == payload && decoded.sleepIsInLatestReading == isInReading)
+    }
+
     @Test("Initial snapshot is a valid neutral full balance")
     func initialSnapshot() throws {
         let initial = RecoveryEnergyDeviceSnapshot.initial(now: now)

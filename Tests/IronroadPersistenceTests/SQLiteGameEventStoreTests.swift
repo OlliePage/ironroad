@@ -87,6 +87,26 @@ struct SQLiteGameEventStoreTests {
         }
     }
 
+    @Test("A workout names its own result once that is settled, read or not, and to nobody else")
+    func resultOfAWorkout() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let results = ["first": "evt_10101010101010101010101010101010", "second": "evt_20202020202020202020202020202020",
+                       "pending": "evt_30303030303030303030303030303030"]
+        for (workoutID, eventID) in results {
+            try await NotificationPersistenceTestSupport.score(database: database, workoutID: workoutID, eventID: eventID)
+            guard workoutID != "pending" else { continue }
+            _ = try await NotificationPersistenceTestSupport.finalize(
+                database: database, workoutID: workoutID, finalizedAt: Date(timeIntervalSince1970: 40_000))
+        }
+        let store = SQLiteGameEventStore(database: database)
+        #expect(try await store.resultID(ofWorkout: "first", for: .owner) == results["first"])
+        _ = try await store.markSeen(eventID: try #require(results["second"]), at: Date(timeIntervalSince1970: 40_010), for: .owner)
+        #expect(try await store.resultID(ofWorkout: "second", for: .owner) == results["second"])
+        #expect(try await store.resultID(ofWorkout: "pending", for: .owner) == nil)
+        #expect(try await store.resultID(ofWorkout: "never", for: .owner) == nil)
+        #expect(try await store.resultID(ofWorkout: "first", for: UserID("another")) == nil)
+    }
+
     @Test("Seen acknowledgement stores the first timestamp and survives reopen")
     func seenIsMonotonicAndPersistent() async throws {
         let path = NSTemporaryDirectory() + "event-seen-\(UUID().uuidString).sqlite"

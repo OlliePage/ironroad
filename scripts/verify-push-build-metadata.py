@@ -42,6 +42,10 @@ def check_bundle(bundle, identifier, expected_environment, baseline=None):
         "versionPresent": isinstance(info.get("CFBundleShortVersionString"), str)
             and bool(info["CFBundleShortVersionString"])
             and isinstance(info.get("CFBundleVersion"), str) and bool(info["CFBundleVersion"]),
+        "healthEntitlement": entitlements.get("com.apple.developer.healthkit") is True,
+        "healthUsageDescriptions": all(
+            isinstance(info.get(key), str) and bool(info[key].strip())
+            for key in ("NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription")),
     }
     if baseline is not None:
         checks["allExistingInfoValuesPreserved"] = all(
@@ -58,9 +62,6 @@ def check_bundle(bundle, identifier, expected_environment, baseline=None):
         })
     else:
         checks.update({
-            "healthEntitlement": entitlements.get("com.apple.developer.healthkit") is True,
-            "healthUsageDescription": isinstance(info.get("NSHealthShareUsageDescription"), str)
-                and bool(info["NSHealthShareUsageDescription"]),
             "sceneManifest": isinstance(info.get("UIApplicationSceneManifest"), dict),
             "oneWindow": (info.get("UIApplicationSceneManifest") or {}).get("UIApplicationSupportsMultipleScenes") is False,
             "launchScreen": isinstance(info.get("UILaunchScreen"), dict),

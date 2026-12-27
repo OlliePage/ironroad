@@ -100,23 +100,15 @@ struct LampRitualCopyTests {
         }
     }
 
-    @Test("The Watch names why the iPhone sent nothing")
-    func notAcceptedReasons() {
-        #expect(LampRitualCopy.watchNotAccepted(.busy)
-            == "Your iPhone has an earlier lamp to finish. Check it on your iPhone.")
-        #expect(LampRitualCopy.watchNotAccepted(.recoveryBlocked)
-            == "Your iPhone needs to check an earlier lamp. Open Iron Road on your iPhone.")
-        #expect(LampRitualCopy.watchNotAccepted(.writeNotConfigured) == "To rub lamps, reconnect your iPhone with a full setup code in Settings → Connection.")
-        #expect(LampRitualCopy.watchNotAccepted(.phoneNotReady) == "Open Iron Road on your iPhone, then try again.")
-        #expect(LampRitualCopy.watchNotAccepted(.connectionChanged) == "Your iPhone's account changed. Try again.")
-        #expect(LampRelayNotAccepted(reason: "busy") == .busy)
-        #expect(LampRelayNotAccepted(reason: "somethingNew") == .connectionChanged)
-        for reason in LampRelayNotAccepted.allCases {
-            #expect(LampRitualCopy.staticCopy.contains(LampRitualCopy.watchNotAccepted(reason)))
+    @Test("The Watch rubs lamps itself: no line sends the player to the iPhone to have it done")
+    func watchRubsItself() {
+        #expect(LampRitualCopy.watchUnspent == "Your lamp is safe and hasn't been rubbed.")
+        for line in [LampRitualCopy.watchUnspent, LampRitualCopy.watchUnconfirmed, LampRitualCopy.checking] {
+            #expect(LampRitualCopy.staticCopy.contains(line))
         }
-        #expect(LampRitualCopy.staticCopy.contains(LampRitualCopy.checking))
-        #expect(LampRitualCopy.staticCopy.contains(LampRitualCopy.watchCheckNeedsPhone))
-        #expect(LampRitualCopy.watchCheckNeedsPhone == "Bring your iPhone closer to check.")
+        for line in LampRitualCopy.staticCopy {
+            #expect(!line.contains("closer") && !line.contains("Your iPhone"), "\(line)")
+        }
     }
 
     @Test("Every fixed line passes the display copy policy")

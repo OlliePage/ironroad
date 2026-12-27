@@ -1566,6 +1566,7 @@ final class RecoveryEnergyStore: ObservableObject {
             && deviceSnapshot.revision == document.revision
             ? deviceSnapshot.refreshedAt
             : instant
+        sleepCountsElsewhere = document.isFollowing && document.carriedStart?.sleepSource == .measured
         let replica = RecoveryEnergyDeviceSnapshot(
             storeInstanceID: document.storeInstanceID,
             revision: document.revision,
@@ -1573,12 +1574,12 @@ final class RecoveryEnergyStore: ObservableObject {
             band: snapshot.band,
             entries: snapshot.entries,
             sleepState: sleepState,
-            refreshedAt: snapshotDate
+            refreshedAt: snapshotDate,
+            sleepCountsElsewhere: sleepCountsElsewhere
         )
         deviceSnapshot = replica
         followedAsOf = document.isFollowing ? document.carriedStart?.confirmedAt : nil
         followedNightIsMissing = document.followedNightIsMissing(at: instant, timeZone: timeZone())
-        sleepCountsElsewhere = document.isFollowing && document.carriedStart?.sleepSource == .measured
         settings.publishRecoveryEnergySnapshot(replica)
     }
 

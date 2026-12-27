@@ -79,14 +79,17 @@ struct WatchRecoveryScreen: View {
             }.frame(maxWidth: .infinity).padding(.vertical, 5)
             WatchMasterPanel {
                 Text(latest?.title ?? "Sleep recovery").foregroundStyle(WatchMasterStyle.gold)
-                Text(snapshot.sleepState.title).accessibilityIdentifier("watch.energy.sleep")
+                Text(snapshot.sleepIsInLatestReading ? "In your latest reading" : snapshot.sleepState.title)
+                    .accessibilityIdentifier("watch.energy.sleep")
                 if let entry = latest {
                     Text("\(entry.balanceBefore) → \(entry.balanceAfter) Energy")
                     Text(entry.effectiveAt.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(WatchMasterStyle.muted)
-                } else {
+                } else if !snapshot.sleepIsInLatestReading {
                     Text("No sleep restoration in the latest synced history.").foregroundStyle(WatchMasterStyle.muted)
                 }
-                Text("Manage sleep recovery on iPhone.").foregroundStyle(WatchMasterStyle.muted)
+                if !snapshot.sleepIsInLatestReading {
+                    Text("Manage sleep recovery on iPhone.").foregroundStyle(WatchMasterStyle.muted)
+                }
             }
         }.accessibilityIdentifier("watch.recovery")
     }
