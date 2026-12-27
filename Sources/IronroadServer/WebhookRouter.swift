@@ -837,7 +837,7 @@ public enum WebhookRouter {
         // outing object, or a repeated top-level `outings` key — the same
         // fight choice-list precedent leaves those alone, since only an
         // authenticated app-write caller can send one.
-        players.post("/diaries/outings", .appWrite, watch: .ordinary) { request, _, caller -> Response in
+        players.post("/diaries/outings", .appWrite, watch: .replay) { request, _, caller -> Response in
             guard let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
             do {
                 let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiaryOutingsBodyBytes)
@@ -857,9 +857,7 @@ public enum WebhookRouter {
                 }
                 let user = caller.user
                 let receivedAt = now()
-                if caller.isWatch, let reason = submission.outings.lazy.compactMap({
-                    WatchBounds.refusal(ofOutingFrom: $0.startedAt, to: $0.endedAt, at: receivedAt)
-                }).first {
+                if caller.isWatch, let reason = WatchBounds.refusal(of: submission, at: receivedAt) {
                     throw DiaryStoreError.invalid(reason)
                 }
                 return try apiJSONResponse(.ok, try await diaries.recordOutings(submission, at: receivedAt, for: user))
@@ -2720,7 +2718,7 @@ public enum WebhookRouter {
                         message: healthActivityInvalidMessage(reason),
                         reason: healthActivityInvalidReason(reason))
                 }
-                if caller.isWatch, let reason = WatchBounds.refusal(of: submission, at: receivedAt) {
+                if caller.isWatch, let reason = WatchBounds.refusal(of: submission, record: record, at: receivedAt) {
                     return apiError(.badRequest, code: "health_activity_invalid",
                         message: "A Watch may not send this outing.", reason: reason)
                 }
