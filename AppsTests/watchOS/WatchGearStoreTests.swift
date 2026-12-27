@@ -267,6 +267,32 @@ struct WatchGearStoreTests {
         #expect(bench.held["creatine_shake"] == 0)
     }
 
+    @Test("A last drink with no answer asks for no tap once the bag has neither the drink nor its boost")
+    func nothingLeftToTap() async {
+        let bench = WatchGearBench()
+        defer { bench.clean() }
+        await bench.readAll()
+        bench.answers = [.doneButLost]
+        bench.readsFail = true
+        #expect(await bench.gear.act(on: Self.shake) == false)
+        #expect(bench.gear.note(for: Self.shake) == "No answer yet. Tap to check.")
+        #expect(bench.gear.offer(for: Self.shake)?.title == "Drink", "The bag before it still holds one, so there is a button.")
+
+        // Lifting has used the boost before the bag could be read.
+        bench.waiting = []
+        bench.readsFail = false
+        await bench.bag.refresh()
+        #expect(bench.gear.offer(for: Self.shake) == nil)
+        for _ in 0..<50 where bench.gear.note(for: Self.shake) != nil { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(bench.gear.note(for: Self.shake) == nil)
+
+        // Another found later is a drink of its own.
+        bench.held["creatine_shake"] = 1
+        await bench.bag.refresh()
+        #expect(await bench.gear.act(on: Self.shake) == true)
+        #expect(bench.drinkIDs.count == 2 && Set(bench.drinkIDs).count == 2)
+    }
+
     @Test("A drink the server refuses stays in the bag, and says why")
     func drinkRefused() async {
         let bench = WatchGearBench()
