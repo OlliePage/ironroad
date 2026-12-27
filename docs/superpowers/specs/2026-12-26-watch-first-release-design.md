@@ -1,12 +1,12 @@
 # Ironroad on the Watch with the iPhone at home: the first release
 
 Date: 26 December 2026 · Roadmap node: `sh-watch-first`
-Status: going straight to building, as Ollie asked on 26 December ("When design is done move straight
-onto implementing"). What Ollie said is quoted. Everything marked *mine* is Claude's choice and can be
+Status: **live since 27 December 2026** ([the release](../../operations/2026-12-27-watch-by-itself-release.md)). Ollie
+had asked on the 26th: "When design is done move straight onto implementing". What Ollie said is quoted. Everything marked *mine* is Claude's choice and can be
 overruled.
 Read with: [the Watch's own key](2026-12-26-watch-key-design.md),
 [the phone-off test evening](../plans/2026-12-26-watch-phone-off-test-evening.md), and the
-[page of screens](https://claude.ai/artifact/4EWDuojfLZpa1BfmpfkLwq) this is the first step of.
+[whole design](../../../design/concepts/watch-first/README.md) this is the first step of, which also says who builds the rest.
 
 ## In plain words
 
