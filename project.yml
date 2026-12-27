@@ -92,6 +92,8 @@ targets:
         # several.
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
+        # A trackpad's secondary click and drag arrive as themselves, not as a finger.
+        UIApplicationSupportsIndirectInputEvents: true
         # The stone's own dark, so that opening never flashes white.
         UILaunchScreen:
           UIColorName: LaunchBackground
