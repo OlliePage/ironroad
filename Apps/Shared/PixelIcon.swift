@@ -403,9 +403,9 @@ struct SkillProgressBar: View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 if showsTrack {
-                    Rectangle().fill(IronroadStyle.inset)
+                    Rectangle().fill(isDecaying ? IronroadStyle.rustTrack : IronroadStyle.inset)
                 }
-                Rectangle().fill(isDecaying ? IronroadStyle.decay : IronroadStyle.phoneProgress)
+                Rectangle().fill(isDecaying ? IronroadStyle.rustBar : IronroadStyle.phoneProgress)
                     .frame(width: proxy.size.width * min(max(progress, 0), 1))
             }
         }

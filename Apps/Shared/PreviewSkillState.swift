@@ -39,9 +39,18 @@ struct SkillSnapshot: Identifiable, Sendable {
     var decayedXP: Double? = nil
     var decayStartsAt: Date? = nil
     var decayClockIsKnown: Bool = false
+    /// Set when its wait is over: the skill is drawn in rust until it is trained.
+    var fading: SkillFading? = nil
 
     var id: Skill { skill }
-    var isDecaying: Bool { decayDaysRemaining != nil }
+    var isDecaying: Bool { fading != nil }
+    /// The number the panel shows on the right of the slash: the best the skill
+    /// has been, or in a fight the level that a drain or a boost started from.
+    var displayedBaseLevel: Int { currentLevel == nil ? max(level, peakLevel ?? level) : level }
+    var levelsLost: Int { max(0, (peakLevel ?? level) - level) }
+    /// The day to name on the tile while a drop is close. A server that does not
+    /// send `dropsAt` still warns of one that is due.
+    func dropDay(at date: Date) -> Date? { fading?.dropDay(at: date) ?? decayWarning?.forecastAt }
     var isAtMaximumLevel: Bool { level >= LevelCurve.maximumLevel }
     /// The number the panel shows on the left of the slash.
     var displayedCurrentLevel: Int { currentLevel ?? level }
@@ -144,7 +153,11 @@ enum PreviewSkillState {
                 hasPet: sample.hasPet,
                 isLagging: Double(sample.level) < liftingAverage - Double(laggingThreshold),
                 peakLevel: sample.level,
-                decayedXP: 0
+                decayedXP: 0,
+                fading: sample.decayDaysRemaining.flatMap {
+                    SkillFading(level: sample.level, peakLevel: sample.level, decayStartsAt: .distantPast,
+                                dropsAt: Date().addingTimeInterval(Double($0) * 86_400), now: Date())
+                }
             )
         }
     }

@@ -95,3 +95,17 @@ extension LevelUpSubject {
         }
     }
 }
+
+/// The rusted stone behind a fading skill. Three drawings of each, so tiles
+/// beside each other do not match.
+struct FadingStone: View {
+    let skill: Skill
+    let wear: SkillFading.Wear
+
+    var body: some View {
+        Image("FadingStone\(wear.rawValue)\((Skill.allCases.firstIndex(of: skill) ?? 0) % 3)")
+            .resizable()
+            .interpolation(.none)
+            .antialiased(false)
+    }
+}
