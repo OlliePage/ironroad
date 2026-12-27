@@ -26,6 +26,7 @@ final class PadSettingsSamples {
     private let cardio: CardioAwardStore
     private let prayer: PrayerAwardStore
     private let decay: PhoneDecayPauseStore
+    private let fading: PhoneFadingSpeedStore
     private let sleep: RecoveryEnergyStore
     private let sync: PhoneWorkoutSyncStatusViewModel
     private var hasStarted = false
@@ -45,6 +46,7 @@ final class PadSettingsSamples {
                                   readSleepIntervals: { _ in [] },
                                   submitAward: { _, _, _, _ in throw SampleServer.Closed() })
         decay = PhoneDecayPauseStore(settings: settings, cache: .decayPause(rootURL: folder), clientProvider: { server })
+        fading = PhoneFadingSpeedStore(settings: settings, cache: .fadingSpeed(rootURL: folder), clientProvider: { server })
         sleep = .preview(snapshot: RecoveryEnergyPreviewFixtures.moonRestoration)
         sync = PhoneWorkoutSyncStatusViewModel(settings: settings, cache: .syncStatus(rootURL: folder), request: { _, _ in
             WorkoutSyncPayload(configured: true, connectedAt: moment.addingTimeInterval(-90 * 86_400),
@@ -62,7 +64,7 @@ final class PadSettingsSamples {
                            await sync.refresh()
                        },
                        onClose: {}, onConnected: screen.onConnected, form: form, cardioStore: cardio, prayerStore: prayer,
-                       decayPauseStore: decay)
+                       decayPauseStore: decay, fadingSpeedStore: fading)
     }
 
     func start() async {
@@ -76,6 +78,7 @@ final class PadSettingsSamples {
         await bodyMass.refresh()
         await sync.refresh()
         await decay.refresh()
+        await fading.refresh()
         await weighIns.start()
         await cardio.start()
         await prayer.start()
@@ -143,10 +146,11 @@ private final class SampleHealth: CardioHealthReading, MindfulHealthReading, Bod
     }
 }
 
-private actor SampleServer: BodyMassAPI, DecayPauseAPI {
+private actor SampleServer: BodyMassAPI, DecayPauseAPI, FadingSpeedAPI {
     struct Closed: Error {}
     let moment: Date
     private var pausedAt: Date?
+    private var fadingSpeed = SkillDecay.Speed.initial
 
     init(moment: Date) {
         self.moment = moment
@@ -159,6 +163,12 @@ private actor SampleServer: BodyMassAPI, DecayPauseAPI {
               source: .measured)
     }
     func record(_ reading: PreparedBodyMassReading) async throws -> BodyMassReceiptPayload { throw Closed() }
+
+    func speed() async throws -> DecaySpeedPayload { .init(speed: fadingSpeed, startsAt: moment) }
+    func choose(_ speed: SkillDecay.Speed) async throws -> DecaySpeedPayload {
+        fadingSpeed = speed
+        return .init(speed: speed, startsAt: Date())
+    }
 
     func state() async throws -> DecayPauseStatePayload { pause }
     func start() async throws -> DecayPauseStatePayload { pausedAt = Date(); return pause }

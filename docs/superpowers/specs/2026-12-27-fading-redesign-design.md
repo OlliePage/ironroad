@@ -47,7 +47,8 @@ which is what every test and replay from before this relies on.
 
 - **Rust.** A fading skill's stone turns to rust: plain while it is at best, one crack from one level lost, heavy
   cracks from four. The level is pale red beside the best, and the bar is red. Within two days of a drop a strip shows
-  the arrow and the day. "Fading" always means the wait is over and the skill is above its floor.
+  the arrow and the day. "Fading" always means the wait is over and the skill can still lose a level or is
+  below its best, so one that has reached its floor stays rusty.
 - **Home.** A FADING panel shows every fading skill. Picking a workout lights the skills it holds. When nothing fades
   it says ALL HOLDING, and which skills fade first.
 - **After a workout** the rust breaks off what it saved. The page says what still fades and what to do next.

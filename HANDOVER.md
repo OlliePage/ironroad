@@ -1,5 +1,17 @@
 # Ironroad — handover
 
+**HOW FAST SKILLS FADE IS A CHOICE, 2026-12-27 (`pr-fading-speed`).** Ollie wanted fading he could
+see and choose the speed of. Settings has Easy (two weeks), Normal (one week, where everyone starts)
+and Hard (one week, twice as fast, three levels deeper). Rules a later change must keep
+([design](docs/superpowers/specs/2026-12-27-fading-redesign-design.md)):
+- **A speed is dated** (`decay_speed`). Days before it keep the rules they had, so no change of speed
+  works out an old day again or gives XP back.
+- **From the first speed on, a skill fades from the XP it holds**, muscle memory included. The older
+  sum was drawn from the best level and left a skill already below it standing still.
+- **`dropsAt` is a fact, not a forecast**: when the skill next loses a level if nothing changes. A skill
+  is fading when `decayStartsAt` is past and it has a `dropsAt` or is below its best.
+- An account with no `decay_speed` row keeps the old rules. Only tests and old histories have none.
+
 **A LIFT LOGGED IN IRONROAD, 2026-12-27 (`in-train-log`).** The server can take a lifting
 workout made in the app. **All of it is off** until `IRONROAD_TRAIN_PARTS` names `lift`
 (`fly.toml` carries it empty; the practice server has `lift` on), and then it is for the
