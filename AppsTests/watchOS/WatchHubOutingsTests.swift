@@ -138,8 +138,10 @@ struct WatchHubOutingsTests {
         #expect(current(revision: 1, changes: .on, reads: true) == .init(scope: scope, readsOutings: true, changesOff: false))
         #expect(current(revision: 2, changes: .on, reads: false) == .init(scope: scope, readsOutings: false, changesOff: false))
         #expect(current(revision: 3, changes: .off, reads: true) == .init(scope: scope, readsOutings: true, changesOff: true))
-        // The server gives no keys. That is not the player's "off".
-        #expect(current(revision: 4, changes: .unavailable, reads: true) == .init(scope: scope, readsOutings: true, changesOff: false))
+        // The iPhone can get no key. That is not the player's "off".
+        #expect(current(revision: 4, changes: .unavailable, reads: true)
+            == .init(scope: scope, readsOutings: true, changesOff: false, isPossible: false))
+        #expect(WatchOutingPermission.current(watch.settings)?.isOff == false, "What is kept stays.")
         // Another account knows nothing of this one's grant.
         watch.connect("b")
         #expect(WatchOutingPermission.current(watch.settings)?.readsOutings == nil)

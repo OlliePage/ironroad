@@ -291,6 +291,10 @@ WatchGrant: Codable { schemaVersion = 1, scope: String, revision: Int64, watchKe
 - The switch shows when a Watch is paired or a key exists. A Watch that is no longer paired ends the key
   the same way. Turning it on always makes a new key.
 - No app-write key, or a server that answers 404: `changes: "unavailable"`.
+  *Added 27 December 2026 after review:* the switch then says why instead of what it lets the Watch do: "To let
+  your Watch make changes, reconnect with a full setup code in Settings → Connection.", or for the 404
+  "Ironroad's server doesn't offer this yet. This iPhone will ask again." The Watch does not ask for a key while
+  it is told `unavailable`; the iPhone tells it as soon as there is one.
 
 **When the Watch asks**
 - A new one-entry message, `requestWatchGrant`, holding a small record: `"none"` or `"refused"`, and the

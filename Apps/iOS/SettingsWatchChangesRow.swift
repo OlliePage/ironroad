@@ -18,7 +18,7 @@ struct SettingsWatchChangesRow: View {
     }
 
     private var detail: String {
-        if keeper.isOn { return WatchChangesCopy.on }
+        if keeper.isOn { return keeper.obstacle.map(WatchChangesCopy.message) ?? WatchChangesCopy.on }
         return keeper.isTurningOff ? WatchChangesCopy.turningOff : WatchChangesCopy.off
     }
 }

@@ -71,6 +71,7 @@ One that has not gone yet sits at the top of History with its name, its time and
 | No connection | Kept on this Watch until there is signal. |
 | The server is down or busy | Kept on this Watch. Ironroad isn't answering; it will try again. |
 | No key, or it was refused | Kept on this Watch. Open Ironroad on your iPhone once to send it. |
+| No key can be had (added 27 December 2026 after review) | Kept on this Watch. Ironroad Settings on your iPhone says why it can't go yet. |
 
 - What counts: exactly what the iPhone would score by distance. Runs, walks, hikes, swims and outdoor
   rides, from any app that saves them to Health. *Mine: the page said Apple's own app; the iPhone takes
@@ -94,6 +95,7 @@ settled then, not when the iPhone next wakes. Otherwise he can leave first.
 | What happened | What it says |
 |---|---|
 | No key on this Watch yet | Open Ironroad on your iPhone once, then try again. |
+| The iPhone can get no key for it (added 27 December 2026 after review) | This Watch can't do that. Use Ironroad on your iPhone. |
 | You turned Watch changes off | Changes from this Watch are off. Turn them on in Ironroad Settings on your iPhone. |
 | No connection; nothing was sent | No signal. Try again when this Watch is online. |
 | Connected, but the server could not be reached; nothing was sent | Can't reach Ironroad. Nothing was sent; try again. |
@@ -288,6 +290,8 @@ signal: say so and leave it open.
   *Added 27 December 2026 after review:* after a round the server failed in, outings wait 1, 2, 4, 8, then 15
   minutes, until one is answered for good. Each send counts towards the Watch's 60 a day, whatever the answer.
   The visitor's answer is still sent meanwhile.
+  *Added 27 December 2026 after review:* while the grant says `unavailable`, what is kept stays and waits as it
+  does for a missing key, but the panel offers no button and says that the iPhone's Settings has the reason.
 - A workout purged from the Watch's Health does not remove its kept summary. Only these do: `readsOutings`
   false or `changes: "off"` for the current account, or a different configured account. Never a missing
   answer, an unreadable Keychain or a Watch not yet unlocked.

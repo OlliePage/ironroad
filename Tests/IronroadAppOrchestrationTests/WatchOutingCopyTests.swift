@@ -5,7 +5,7 @@ import Testing
 
 @Suite("Watch outing words")
 struct WatchOutingCopyTests {
-    @Test("A kept outing gives one of three reasons, word for word")
+    @Test("A kept outing gives one of four reasons, word for word")
     func reasons() {
         #expect(WatchOutingCopy.reason(for: .noSignal) == "Kept on this Watch until there is signal.")
         #expect(WatchOutingCopy.reason(for: .serverBusy)
@@ -14,6 +14,9 @@ struct WatchOutingCopyTests {
             #expect(WatchOutingCopy.reason(for: wait)
                 == "Kept on this Watch. Open Ironroad on your iPhone once to send it.")
         }
+        // Opening the iPhone app would not send it, so it must not say so.
+        #expect(WatchOutingCopy.reason(for: .notPossible)
+            == "Kept on this Watch. Ironroad Settings on your iPhone says why it can't go yet.")
         #expect(WatchOutingCopy.reason(for: nil) == "Waiting to be sent.")
     }
 
@@ -26,6 +29,8 @@ struct WatchOutingCopyTests {
             == "Changes from this Watch are off. Turn them on in Ironroad Settings on your iPhone.")
         #expect(WatchOutingCopy.offOnPhone
             == "Outings from Apple Health are off. Turn them on in Ironroad Settings on your iPhone.")
+        #expect(WatchOutingCopy.notPossible
+            == "This Watch can't send outings yet. Ironroad Settings on your iPhone says why.")
         #expect(WatchOutingCopy.footLine
             == "Lifts from Hevy, and outings with no distance, arrive through your iPhone.")
     }
@@ -34,7 +39,7 @@ struct WatchOutingCopyTests {
     func registered() {
         WatchOutingCopy.registerDisplayStrings()
         let lines = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "watchOutings" }.map(\.text)
-        #expect(lines.count == 14)
+        #expect(lines.count == 16)
         for line in lines {
             #expect(DisplayCopyPolicy.violations(in: line, context: "watchOutings").isEmpty, "\(line)")
             #expect(DeveloperWords.found(in: line).isEmpty, "\(line)")

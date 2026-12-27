@@ -157,10 +157,25 @@ public struct WatchGrantRequest: Codable, Sendable, Equatable {
     }
 }
 
+/// Why the Watch can have no key although the player lets it make changes.
+public enum WatchChangesObstacle: Sendable, Equatable, CaseIterable {
+    /// This iPhone has a read-only setup code, or is not connected.
+    case needsFullCode
+    /// The server gives no Watch keys: an older one, or switched off for now.
+    case notOffered
+}
+
 /// What iPhone Settings says about letting the Watch make changes.
 public enum WatchChangesCopy {
     public static let title = "Watch can make changes"
     public static let on = "Open loot, rub lamps and change gear without this iPhone."
+    /// In the place of `on` while the Watch can have no key, so that it never promises what cannot happen.
+    public static func message(for obstacle: WatchChangesObstacle) -> String {
+        switch obstacle {
+        case .needsFullCode: ConnectionCopy.needsFullAccess(to: "let your Watch make changes")
+        case .notOffered: "Ironroad's server doesn't offer this yet. This iPhone will ask again."
+        }
+    }
     public static let turningOff = "Turning off…"
     /// Said once it is off, so nobody takes a lost Watch to be shut out.
     public static let off = "This Watch can still show your progress and get notices."
@@ -168,6 +183,8 @@ public enum WatchChangesCopy {
     /// Registers this table under `watchChanges`, the same way
     /// `FightCopy.registerDisplayStrings()` registers the fight's lines.
     public static func registerDisplayStrings() {
-        DisplayCopyRegistry.register(context: "watchChanges") { [title, on, turningOff, off] }
+        DisplayCopyRegistry.register(context: "watchChanges") {
+            [title, on, turningOff, off] + WatchChangesObstacle.allCases.map(message)
+        }
     }
 }

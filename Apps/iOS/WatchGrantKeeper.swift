@@ -48,6 +48,9 @@ final class WatchGrantKeeper: ObservableObject {
     @Published private(set) var isOn = true
     /// Off here, but no server has said so yet.
     @Published private(set) var isTurningOff = false
+    /// Why the switch does nothing though it is on. Nil when it does, or when
+    /// no server has been asked yet.
+    @Published private(set) var obstacle: WatchChangesObstacle?
 
     private let settings: ConnectionSettings
     private let load: () -> ConnectionSettings.KeychainDataLoadResult
@@ -338,6 +341,13 @@ final class WatchGrantKeeper: ObservableObject {
         record.grant?.watchKey != nil && record.askedWith != nil && record.askedWith == connection?.fingerprint
     }
 
+    /// Why no key can be had for the present connection. What the Watch is told
+    /// and what Settings says both come from here, so they never disagree.
+    private func obstacle(to record: Record) -> WatchChangesObstacle? {
+        guard let connection else { return .needsFullCode }
+        return record.isOffered || record.askedWith != connection.fingerprint ? nil : .notOffered
+    }
+
     /// Saves `next` and, if the Watch has something new to hear, a new grant
     /// with it, then sends that. False if it could not be saved: nothing is
     /// sent then, and nothing here has changed.
@@ -346,13 +356,7 @@ final class WatchGrantKeeper: ObservableObject {
                       watchHolds: Int64? = nil) -> Bool {
         guard scope != RecoveryEnergyScopeIdentity.unconfigured else { return store(next) }
         let last = next.grant
-        let changes: WatchGrant.Changes = if !next.isOn {
-            .off
-        } else if let connection, next.isOffered || next.askedWith != connection.fingerprint {
-            .on
-        } else {
-            .unavailable
-        }
+        let changes: WatchGrant.Changes = if !next.isOn { .off } else { obstacle(to: next) == nil ? .on : .unavailable }
         let key = newKey ?? (holdsKey(next) && !dropsKey ? last?.watchKey : nil)
         let grant = WatchGrant(scope: scope,
             revision: WatchGrant.nextRevision(after: last?.revision ?? 0, now: now(), watchHolds: watchHolds ?? 0),
@@ -405,5 +409,7 @@ final class WatchGrantKeeper: ObservableObject {
         if isShown != shown { isShown = shown }
         if isOn != record.isOn { isOn = record.isOn }
         if isTurningOff != turningOff { isTurningOff = turningOff }
+        let obstacle = record.isOn ? obstacle(to: record) : nil
+        if self.obstacle != obstacle { self.obstacle = obstacle }
     }
 }

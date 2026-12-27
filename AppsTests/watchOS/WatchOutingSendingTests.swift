@@ -28,7 +28,7 @@ struct WatchOutingSendingTests {
     }
 
     @Test("No signal, or no key: it stops there, keeps every outing and tries at the next round",
-          arguments: [WatchOutingWait.noSignal, .needsKey])
+          arguments: [WatchOutingWait.noSignal, .needsKey, .notPossible])
     func stopsAndTriesAgain(_ wait: WatchOutingWait) async throws {
         await bench.startLooking()
         bench.server.answers = [{ _ in .wait(wait) }]

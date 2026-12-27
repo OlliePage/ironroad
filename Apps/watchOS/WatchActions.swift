@@ -147,7 +147,12 @@ final class WatchActions {
     private func whyNoKey() -> WatchNotSent {
         // Not unlocked since it restarted. That is "try again", not "no key".
         guard settings.watchGrantCanBeRead else { return .unreachable }
-        if settings.watchGrant?.changes == .off { return .changesOff }
+        switch settings.watchGrant?.changes {
+        case .off: return .changesOff
+        // The iPhone says so by itself as soon as it can have one.
+        case .unavailable: return .notPossible
+        case .on, nil: break
+        }
         Task { [settings] in await settings.requestWatchGrant(.none) }
         return .noKey
     }

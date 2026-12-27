@@ -207,6 +207,14 @@ struct WatchGrantTests {
 
     // MARK: - Words
 
+    @Test("When no key can be had, the switch says why, and what to do where there is something to do")
+    func obstacles() {
+        #expect(WatchChangesCopy.message(for: .needsFullCode)
+            == "To let your Watch make changes, reconnect with a full setup code in Settings → Connection.")
+        #expect(WatchChangesCopy.message(for: .notOffered)
+            == "Ironroad's server doesn't offer this yet. This iPhone will ask again.")
+    }
+
     @Test("The switch's words are registered and pass the speech rule")
     func words() {
         WatchChangesCopy.registerDisplayStrings()
@@ -214,6 +222,7 @@ struct WatchGrantTests {
         #expect(entries.contains("Watch can make changes"))
         #expect(entries.contains("This Watch can still show your progress and get notices."))
         #expect(entries.contains("Turning off…"))
+        for obstacle in WatchChangesObstacle.allCases { #expect(entries.contains(WatchChangesCopy.message(for: obstacle))) }
         for text in entries {
             #expect(DisplayCopyPolicy.violations(in: text).isEmpty, "\(text)")
             #expect(!text.lowercased().contains("key"), "\(text)")

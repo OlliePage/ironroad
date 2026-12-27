@@ -17,6 +17,8 @@ enum WatchOutingPanelState: Equatable, Sendable {
     case looking(lastFound: Date?)
     case offOnPhone
     case changesOff
+    /// The iPhone can get no key for this Watch, so nothing may promise to send.
+    case notPossible
     /// The iPhone has not said, or the account is not known just now.
     case notKnown
 }
@@ -476,6 +478,7 @@ final class WatchOutingStore: ObservableObject {
         if permission.changesOff { return .changesOff }
         if permission.readsOutings == false { return .offOnPhone }
         if account.progress.startLine != nil { return .looking(lastFound: account.progress.lastFound) }
+        if !permission.isPossible { return .notPossible }
         return permission.readsOutings == nil ? .notKnown : .ask
     }
 }

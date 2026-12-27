@@ -584,7 +584,7 @@ private extension WatchNotSent {
     /// What to do about it is done on the iPhone, so the page shows one.
     var isSettledOnTheIPhone: Bool {
         switch self {
-        case .noKey, .keyRefused, .changesOff, .notAllowed: true
+        case .noKey, .keyRefused, .changesOff, .notPossible, .notAllowed: true
         case .noSignal, .unreachable: false
         }
     }

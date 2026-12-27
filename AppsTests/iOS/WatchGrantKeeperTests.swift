@@ -293,6 +293,37 @@ struct WatchGrantKeeperTests {
         #expect(phone.grant?.readsOutings == true)
     }
 
+    @Test("Switched on with no key to be had, it says which reason, exactly as long as the Watch is told that it is not possible")
+    func saysWhyNoKeyCanBeHad() async {
+        let phone = PhoneFixture(starts: false)
+        phone.connect(full: "")
+        phone.launch()
+        await phone.keeper.finishWork()
+        #expect(phone.keeper.obstacle == .needsFullCode && phone.grant?.changes == .unavailable)
+        phone.keeper.setOn(false)
+        #expect(phone.keeper.obstacle == nil && phone.grant?.changes == .off, "Off is the player's own answer.")
+        phone.keeper.setOn(true)
+        #expect(phone.keeper.obstacle == .needsFullCode && phone.grant?.changes == .unavailable)
+
+        // The full code, on a server without Watch keys.
+        phone.server.mode = .notOffered
+        phone.connect()
+        await phone.keeper.finishWork()
+        #expect(phone.keeper.obstacle == .notOffered && phone.grant?.changes == .unavailable)
+        phone.launch()
+        #expect(phone.keeper.obstacle == .notOffered, "It does not promise anything while the server is asked again.")
+        phone.server.mode = .normal
+        phone.now += 61
+        await phone.refresh()
+        #expect(phone.keeper.obstacle == nil && phone.grant?.changes == .on)
+
+        // An answer that did not come says nothing about whether a key can be had.
+        phone.server.mode = .noSignal
+        phone.connect(host: "two", full: "full-2")
+        await phone.keeper.finishWork()
+        #expect(phone.keeper.obstacle == nil && phone.grant?.changes == .on)
+    }
+
     @Test("Refused, busy, no signal or a key of another kind: no key, no fuss, and it asks again later")
     func failures() async {
         for mode in [FakeKeyServer.Mode.refusesFullKey, .busy, .noSignal, .answersWithAnotherKey] {
@@ -1044,6 +1075,22 @@ final class WatchChangesSettingsPresentationTests: XCTestCase {
         phone.server.mode = .normal
         await phone.refresh()
         try await expect(phone, "off", "watch can make changes", "get notices")
+        // On again, with no key to be had: it says why, and promises nothing.
+        phone.keeper.setOn(true)
+        phone.connect(full: "")
+        await phone.keeper.finishWork()
+        var said = try await expect(phone, "needs-full-code", "watch can make changes", "full setup code")
+        XCTAssertFalse(said.contains("without this iphone"), said)
+        phone.server.mode = .notOffered
+        phone.connect(full: "full-2")
+        await phone.keeper.finishWork()
+        said = try await expect(phone, "not-offered", "watch can make changes", "will ask again")
+        XCTAssertFalse(said.contains("without this iphone"), said)
+        phone.keeper.setOn(false)
+        await phone.keeper.finishWork()
+        phone.server.mode = .normal
+        phone.keeper.appBecameActive()
+        await phone.keeper.finishWork()
         phone.presence = nil
         phone.launch()
         await phone.keeper.finishWork()

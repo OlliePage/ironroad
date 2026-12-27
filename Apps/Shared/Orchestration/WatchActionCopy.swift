@@ -10,6 +10,9 @@ public enum WatchNotSent: Sendable, Equatable, CaseIterable {
     case noKey
     /// The player turned "Watch can make changes" off.
     case changesOff
+    /// The iPhone can get no key for this Watch: it has no full key itself, or
+    /// the server gives none. Nothing done on the Watch would bring one.
+    case notPossible
     /// The server does not know this Watch's key any more (401). The iPhone brings another.
     case keyRefused
     /// The key is good, but not for this (403). Another key would not help.
@@ -42,7 +45,7 @@ public enum WatchActionCopy {
         switch reason {
         case .noKey, .keyRefused: "Open Ironroad on your iPhone once, then try again."
         case .changesOff: "Changes from this Watch are off. Turn them on in Ironroad Settings on your iPhone."
-        case .notAllowed: "This Watch can't do that. Use Ironroad on your iPhone."
+        case .notPossible, .notAllowed: "This Watch can't do that. Use Ironroad on your iPhone."
         case .noSignal: "No signal. Try again when this Watch is online."
         case .unreachable: isRetry ? "Can't reach Ironroad. Try again." : "Can't reach Ironroad. Nothing was sent; try again."
         }
