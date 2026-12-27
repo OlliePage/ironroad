@@ -77,6 +77,7 @@ enum AccountTableManifest {
         .account("decay_digest_event"),
         .account("decay_digest_push_delivery"),
         .account("decay_pause"),
+        .account("decay_speed"),
         .account("derived_award"),
         .account("device_push_registration"),
         .account("diary_notice"),

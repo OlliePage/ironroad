@@ -343,6 +343,113 @@ public enum SkillDecay {
         return cursor.addingTimeInterval(target - elapsed)
     }
 
+    // MARK: - Fading speed
+
+    /// How fast a player has chosen for skills to fade
+    /// (`docs/superpowers/specs/2026-12-27-fading-redesign-design.md`). One
+    /// wait for every skill. How fast and how far a skill then falls stays its
+    /// own, except on Hard.
+    public enum Speed: String, Codable, Sendable, CaseIterable, Equatable {
+        case easy, normal, hard
+
+        /// What every player starts on.
+        public static let initial = Speed.normal
+
+        public var graceDays: Double { self == .easy ? 14 : 7 }
+
+        public func rules(from base: GroupRules) -> GroupRules {
+            GroupRules(graceDays: graceDays,
+                       halfLifeDays: self == .hard ? base.halfLifeDays / 2 : base.halfLifeDays,
+                       floorLevelsBelowPeak: self == .hard ? base.floorLevelsBelowPeak + 3 : base.floorLevelsBelowPeak)
+        }
+    }
+
+    /// The speed in force from `startsAt` until the next change.
+    public struct SpeedChange: Sendable, Equatable {
+        public let startsAt: Date
+        public let speed: Speed
+
+        public init(startsAt: Date, speed: Speed) {
+            self.startsAt = startsAt
+            self.speed = speed
+        }
+    }
+
+    /// The rules in force at `date`: the chosen speed's, or `base` before the
+    /// first change.
+    public static func rules(at date: Date, base: GroupRules, speeds: [SpeedChange]) -> GroupRules {
+        speeds.last { $0.startsAt <= date }?.speed.rules(from: base) ?? base
+    }
+
+    /// How much XP a skill loses between `start` and `end`, having lost
+    /// `decayedXP` before.
+    ///
+    /// Up to the first speed change this is the older sum, drawn from the peak
+    /// and blind to muscle memory, so nothing already decided moves. From then on the skill fades from the
+    /// XP it holds, towards the floor below its peak, whenever its wait is over
+    /// under the speed in force. A gentler speed can stop the fading and never
+    /// gives XP back. `speeds` is in date order; `pausedIntervals` is effective.
+    public static func amountToRemove(
+        peakXP: Double, decayedXP: Double, muscleMemoryXP: Double, lastFedAt: Date, from start: Date, to end: Date,
+        base: GroupRules, speeds: [SpeedChange], pausedIntervals: [PauseInterval]
+    ) -> Double {
+        func older(at date: Date) -> Double {
+            amountToRemove(currentTotal: max(0, peakXP - decayedXP), peakXP: peakXP, lastFedAt: lastFedAt, evaluatedAt: date, rules: base,
+                           pausedSeconds: pausedSeconds(in: pausedIntervals, from: lastFedAt, to: date))
+        }
+        guard let first = speeds.first, first.startsAt < end else { return older(at: end) }
+        let held = peakXP + muscleMemoryXP - decayedXP
+        var total = held
+        if start < first.startsAt, lastFedAt < first.startsAt { total -= older(at: first.startsAt) }
+        for (index, change) in speeds.enumerated() {
+            let rules = change.speed.rules(from: base)
+            let changesAt = index + 1 < speeds.count ? min(speeds[index + 1].startsAt, end) : end
+            let fadesFrom = max(change.startsAt, start,
+                                graceEndInstant(lastFedAt: lastFedAt, graceDays: rules.graceDays, pausedIntervals: pausedIntervals))
+            guard fadesFrom < changesAt else { continue }
+            let floorXP = Double(LevelCurve.xp(forLevel: floorLevel(peakXP: peakXP, rules: rules)))
+            guard total > floorXP else { continue }
+            let seconds = changesAt.timeIntervalSince(fadesFrom) - pausedSeconds(in: pausedIntervals, from: fadesFrom, to: changesAt)
+            total = floorXP + (total - floorXP) * pow(0.5, max(0, seconds) / secondsPerDay / rules.halfLifeDays)
+        }
+        return max(0, held - total)
+    }
+
+    /// The first instant a skill last trained at `lastFedAt` can lose XP.
+    public static func fadingStartsAt(
+        lastFedAt: Date, base: GroupRules, speeds: [SpeedChange], pausedIntervals: [PauseInterval]
+    ) -> Date {
+        func waitEnds(_ rules: GroupRules) -> Date {
+            graceEndInstant(lastFedAt: lastFedAt, graceDays: rules.graceDays, pausedIntervals: pausedIntervals)
+        }
+        let older = waitEnds(base)
+        guard let first = speeds.first, older >= first.startsAt else { return older }
+        for (index, change) in speeds.enumerated() {
+            let starts = max(change.startsAt, waitEnds(change.speed.rules(from: base)))
+            if index + 1 == speeds.count || starts < speeds[index + 1].startsAt { return starts }
+        }
+        return older
+    }
+
+    /// When the skill next loses a level if it goes untrained and `rules` stay
+    /// in force. Nil when it is as low as it can fall.
+    public static func nextDrop(
+        currentTotal: Double, peakXP: Double, lastFedAt: Date, now: Date, rules: GroupRules, pausedIntervals: [PauseInterval]
+    ) -> Date? {
+        guard currentTotal.isFinite, peakXP.isFinite, currentTotal > 0 else { return nil }
+        let level = level(forXP: currentTotal)
+        let floor = floorLevel(peakXP: peakXP, rules: rules)
+        guard level > floor else { return nil }
+        let floorXP = Double(LevelCurve.xp(forLevel: floor))
+        let days = rules.halfLifeDays * log2((currentTotal - floorXP) / (Double(LevelCurve.xp(forLevel: level)) - floorXP))
+        let starts = max(now, graceEndInstant(lastFedAt: lastFedAt, graceDays: rules.graceDays, pausedIntervals: pausedIntervals))
+        return days.isFinite ? starts.addingTimeInterval(max(0, days) * secondsPerDay) : nil
+    }
+
+    private static func floorLevel(peakXP: Double, rules: GroupRules) -> Int {
+        max(LevelCurve.minimumLevel, level(forXP: peakXP) - rules.floorLevelsBelowPeak)
+    }
+
     /// Allowance still unused in the UTC calendar year containing `date`,
     /// given the effective intervals, never negative.
     public static func remainingAllowanceSeconds(

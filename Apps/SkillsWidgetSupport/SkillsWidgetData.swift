@@ -20,6 +20,8 @@ struct SkillsWidgetRow: Codable, Equatable, Sendable {
     let skill: Skill
     let level: Int
     let progress: Double
+    /// Absent from a snapshot that an older build saved.
+    var fading: SkillFading?
 }
 
 enum SkillsWidgetPortrait: String, Codable, Sendable {

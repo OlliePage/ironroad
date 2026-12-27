@@ -72,6 +72,8 @@ public enum WebhookRouter {
         // router built without it -- every composition before this
         // workstream -- serves all three routes as 503.
         decayPause: (any DecayPauseStore)? = nil,
+        // `GET /decay/speed` and `PUT /decay/speed`, optional like the pause.
+        decaySpeed: (any DecaySpeedStore)? = nil,
         derivedAwards: (any DerivedAwardStore)? = nil,
         derivedAwardConstants: DerivedAwardConstants = .default,
         // `POST /activities/health` (stage 3). Optional for the same reason
@@ -271,7 +273,8 @@ public enum WebhookRouter {
                 if let snapshot { totals = snapshot.totals }
                 else { totals = try await xpStore.totals(for: user) }
                 let wallet = try await kinetics?.wallet(for: user)
-                let payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()), decayStartsAt: snapshot?.decayStartsAt)
+                let payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()), decayStartsAt: snapshot?.decayStartsAt,
+                                            nextDropAt: snapshot?.nextDropAt)
                 try payload.validateDecayForecast()
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)
@@ -1098,7 +1101,7 @@ public enum WebhookRouter {
         // 503, so one a release forgot to wire shows here before a player
         // meets it. `OperatorSummaryTests` holds this list to the routes.
         let writeStores: [Any?] = [
-            workoutHistory, equipment, equipmentDiscoveries, bodyMass, decayPause, derivedAwards,
+            workoutHistory, equipment, equipmentDiscoveries, bodyMass, decayPause, decaySpeed, derivedAwards,
             healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
             workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
             drinking, lamps, journey, shop, randomEvents, diaries, content, train
@@ -2640,6 +2643,34 @@ public enum WebhookRouter {
             } catch {
                 logger.error("Could not end a decay pause")
                 return decayPauseUnavailable()
+            }
+        }
+
+        @Sendable func decaySpeedUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                     message: "Fading speed is temporarily unavailable.")
+        }
+
+        players.get("/decay/speed", .read) { _, _, caller -> Response in
+            guard let decaySpeed else { return decaySpeedUnavailable() }
+            do {
+                return try await apiJSONResponse(.ok, decaySpeed.current(at: now(), for: caller.user))
+            } catch {
+                logger.error("Could not read the fading speed")
+                return decaySpeedUnavailable()
+            }
+        }
+
+        players.put("/decay/speed", .appWrite) { request, _, caller -> Response in
+            guard let decaySpeed else { return decaySpeedUnavailable() }
+            do {
+                let body = try decodeExactJSON(DecaySpeedRequest.self, from: try await collectBodyMassBody(request), keys: ["speed"])
+                return try await apiJSONResponse(.ok, decaySpeed.choose(body.speed, at: now(), for: caller.user))
+            } catch is DecodingError, StrictJSONError.invalid, StrictJSONError.tooLarge {
+                return apiError(.badRequest, code: "decay_speed_invalid", message: "The speed is easy, normal or hard.")
+            } catch {
+                logger.error("Could not change the fading speed")
+                return decaySpeedUnavailable()
             }
         }
 
