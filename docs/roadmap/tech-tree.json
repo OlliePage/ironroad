@@ -11543,7 +11543,7 @@
       "id": "en-standard-nights-return",
       "area": "energy",
       "title": "Standard nights come back when none is recorded",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "With Sleep recovery on, a player whose Watch stops recording gets a standard 8-hour night for each one missed, from about 36 hours after the last real night until the next. Ollie, 27 December 2026: \"bring them back\".",
       "depends": [
@@ -11553,10 +11553,11 @@
       "evidence": [
         "AppsTests/iOS/PhoneEnergyOnTwoDevicesTests.swift",
         "Tests/IronroadAppOrchestrationTests/RecoveryEnergyRefreshOrchestrationTests.swift",
-        "docs/superpowers/specs/2026-12-26-ipad-native-notes/two-devices.md"
+        "docs/superpowers/specs/2026-12-26-ipad-native-notes/two-devices.md",
+        "https://github.com/OlliePage/ironroad/pull/454",
+        "teardown 2026-12-27: kept resources — the iPad and Energy screen tests run from this build next, then it is torn down"
       ],
-      "updated": "2026-12-27",
-      "branch": "claude/en-standard-nights-return"
+      "updated": "2026-12-27"
     },
     {
       "id": "qa-inventory-slots-reachable",
