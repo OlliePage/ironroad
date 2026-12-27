@@ -2713,6 +2713,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v94-random-event-seen") { db in
             try db.execute(sql: "ALTER TABLE random_event ADD COLUMN seen_at DOUBLE")
         }
+        // `in-train-log`: lifting workouts made in Ironroad, as sent, and which
+        // of Hevy's are copies of them (`SQLiteLoggedWorkoutStore`).
+        migrator.registerMigration("v95-logged-workout") { db in
+            try migrateLoggedWorkouts(in: db)
+        }
         return migrator
     }
 }

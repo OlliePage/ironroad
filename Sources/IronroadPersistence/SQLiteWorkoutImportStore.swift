@@ -251,7 +251,8 @@ public struct SQLiteWorkoutImportStore: WorkoutImportStore {
                     SELECT COUNT(CASE WHEN state = 'inFlight' THEN 1 END) AS processing,
                            COUNT(CASE WHEN state = 'failed' THEN 1 END) AS failed,
                            COUNT(CASE WHEN state NOT IN ('inFlight', 'failed', 'completed') THEN 1 END) AS invalid,
-                           MAX(CASE WHEN state = 'completed' THEN since END) AS last_completed
+                           MAX(CASE WHEN state = 'completed' AND workout_id NOT LIKE '\(LoggedWorkouts.idPrefix)%'
+                               THEN since END) AS last_completed
                     FROM ingest WHERE user_id = ?
                     """,
                 arguments: [user.rawValue]

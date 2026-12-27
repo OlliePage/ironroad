@@ -60,6 +60,16 @@ public enum HevyActivityAdapter {
         )
     }
 
+    /// The run, row or ride a template stands for, and whether its distance is
+    /// part of what it is paid for. Nil for a lift and for anything a player made.
+    public static func activity(of template: HevyExerciseTemplate) -> (type: ActivityType, countsDistance: Bool)? {
+        guard template.isCustom == false, let id = template.id, let type = activityByTemplateID[id] else { return nil }
+        return (type, measuresDistance(template) && !indoorBikeTemplateIDs.contains(id))
+    }
+
+    /// Steps and floors templates record no distance in metres.
+    private static func measuresDistance(_ template: HevyExerciseTemplate) -> Bool { template.type == "distance_duration" }
+
     public static func rows(
         workout: HevyWorkout, workoutID: String, occurredAt: Date,
         templates: [String: HevyExerciseTemplate]
@@ -76,15 +86,13 @@ public enum HevyActivityAdapter {
                 }
             }
             guard !counted.isEmpty else { return nil }
-            // Steps and floors templates record no distance in metres.
-            let measuresDistance = template.type == "distance_duration"
             return HevyActivityRow(sourceExerciseIndex: index, record: ActivityRecord(
                 recordID: ActivityAwards.hevyRecordID(workoutID: workoutID, exerciseIndex: index),
                 source: .hevy, sourceWorkoutID: workoutID, activity: activity,
                 windowStart: windowStart, windowEnd: occurredAt, windowIsExact: false, occurredAt: occurredAt,
                 activeSeconds: total(counted.map(\.durationSeconds)),
                 elapsedSeconds: nil,
-                distanceMetres: measuresDistance
+                distanceMetres: measuresDistance(template)
                     ? scoredDistance(total(counted.map(\.distanceMeters)), templateID: templateID) : nil,
                 averageWatts: nil
             ))

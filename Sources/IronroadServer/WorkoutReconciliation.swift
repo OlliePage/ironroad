@@ -110,6 +110,9 @@ public enum ScoringFact: Sendable, Equatable {
     /// Ironroad has claimed this workout (`ingest` row present, `failed` or
     /// `inFlight`) but has not scored it yet — the retry service's business.
     case inFlight
+    /// Hevy's own copy of a workout logged in Ironroad. It is finished with and
+    /// was paid under the other ID, so an edit or a deletion of it changes nothing.
+    case repeatOfLogged
     /// Ironroad has never heard of this workout at all.
     case unknown
 }
@@ -242,6 +245,8 @@ public enum ReconciliationPass {
         /// `.updated` or `.deleted` for a workout the ingest ledger has
         /// claimed but not yet scored — the retry service's business.
         public static let inFlight = "skipped_in_flight"
+        /// `.updated` or `.deleted` for Hevy's copy of a workout logged here.
+        public static let repeatOfLogged = "skipped_repeat_of_logged"
         /// `.deleted` for an id Ironroad has never scored.
         public static let unknownDeletion = "skipped_unknown_deletion"
         /// `.updated` whose workout carried no id at all.
@@ -286,6 +291,8 @@ public enum ReconciliationPass {
                     ))
                 case .inFlight:
                     skip(SkipReason.inFlight)
+                case .repeatOfLogged:
+                    skip(SkipReason.repeatOfLogged)
                 case .unknown:
                     revisions.append(WorkoutRevision(
                         workoutID: workoutID,
@@ -306,6 +313,8 @@ public enum ReconciliationPass {
                     ))
                 case .inFlight:
                     skip(SkipReason.inFlight)
+                case .repeatOfLogged:
+                    skip(SkipReason.repeatOfLogged)
                 case .unknown:
                     skip(SkipReason.unknownDeletion)
                 }

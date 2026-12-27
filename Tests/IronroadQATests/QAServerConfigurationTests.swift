@@ -174,6 +174,14 @@ struct QAServerConfigurationTests {
         #expect(try await stash.routineLibrary(fetchedAt: .now).isEmpty)
     }
 
+    @Test("QA can log a lift by default, unlike production, and still honours an explicit override")
+    func trainParts() throws {
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).trainParts == [.lift])
+        #expect(try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["IRONROAD_TRAIN_PARTS": ""]), fileExists: alwaysExists).trainParts == [])
+        expectSameErrorAsProduction(["IRONROAD_TRAIN_PARTS": "lifts"])
+    }
+
     /// The QA server once built its `ServerSettings` without
     /// `activityScoringEnabled`, so `ServerComposition.build` refused to boot
     /// it as soon as `ScoringVersion.current` carried activity rules. This

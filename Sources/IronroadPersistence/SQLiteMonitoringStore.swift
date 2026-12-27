@@ -95,10 +95,14 @@ public struct SQLiteMonitoringStore: MonitoringStore {
             // `claimFailedWorkoutIDs`' own reclaim every retry pass, so a
             // permanently failing workout would otherwise keep pinning this
             // at "seconds ago" forever, hiding a Hevy feed that has actually
-            // gone silent behind a workout that never once succeeded.
+            // gone silent behind a workout that never once succeeded. A lift
+            // logged here says nothing about Hevy, so it does not count.
             let lastIngestClaimAt = try Double.fetchOne(
                 db,
-                sql: "SELECT MAX(since) FROM ingest WHERE user_id = ? AND state = 'completed'",
+                sql: """
+                    SELECT MAX(since) FROM ingest
+                    WHERE user_id = ? AND state = 'completed' AND workout_id NOT LIKE '\(LoggedWorkouts.idPrefix)%'
+                    """,
                 arguments: [user.rawValue]
             )
             let failedIngests = try Int.fetchOne(
@@ -165,7 +169,8 @@ public struct SQLiteMonitoringStore: MonitoringStore {
             // 3), so the rest are not missing. One the import has queued is
             // wanted, whatever its dates: it was given a later one in Hevy.
             // With no connection recorded, every comparison is null and
-            // nothing is left out.
+            // nothing is left out. Hevy's copy of a lift logged here is not
+            // missing either: it was paid under the other ID.
             let unscoredIsBeforeConnection = try Bool.fetchAll(
                 db,
                 sql: """
@@ -185,6 +190,10 @@ public struct SQLiteMonitoringStore: MonitoringStore {
                         AND NOT EXISTS (
                             SELECT 1 FROM xp_award a
                             WHERE a.user_id = r.user_id AND a.workout_id = r.workout_id
+                        )
+                        AND NOT EXISTS (
+                            SELECT 1 FROM logged_workout_repeat l
+                            WHERE l.user_id = r.user_id AND l.workout_id = r.workout_id
                         )
                     GROUP BY r.workout_id
                     """,
