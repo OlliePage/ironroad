@@ -243,4 +243,19 @@ struct TrainClientTests {
         store.leave()
         #expect(store.workout != nil)
     }
+
+    @Test("START answered after the account has changed starts nothing, and says so to the page")
+    func startForTheLastAccount() async throws {
+        let account = Account(), store = store(account), answer = try APIJSONCoding.encode(TrainFixture.start)
+        account.client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", transport: { request in
+            await MainActor.run {
+                account.scope = "two"
+                store.accountChanged()
+            }
+            return (answer, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        })
+        // The page opens the workout unless this throws, and there is none to open.
+        await #expect(throws: (any Error).self) { try await store.start(routineID: "push-a") }
+        #expect(store.workout == nil && store.opened == nil)
+    }
 }

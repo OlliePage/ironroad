@@ -7,7 +7,7 @@ struct TrainLifecycle: ViewModifier {
     let store: LiveWorkoutStore
     let place: TrainPlace
     @ObservedObject var inbox: PhoneOutcomeInbox
-    let isInFront: Bool
+    let holdsResults: Bool
     let isPad: Bool
     let isOnTrain: Bool
     let configurationVersion: Int
@@ -23,11 +23,13 @@ struct TrainLifecycle: ViewModifier {
                 await store.refreshHome()
             }
             .onChange(of: isOnTrain) { _, isOn in
+                // On iPad the workout is on this page, so leaving the page leaves it.
+                if !isOn, isPad { place.isWorkoutOpen = false }
                 guard isOn else { return }
                 Task { await store.refreshHome() }
                 Task { await readEnergy() }
             }
-            .onChange(of: isInFront, initial: true) { _, isInFront in inbox.isHeldByWorkout = isInFront }
+            .onChange(of: holdsResults, initial: true) { _, holds in inbox.isHeldByWorkout = holds }
             // While it is held, only the player's own tap opens a result or the bell.
             .onChange(of: inbox.presentedDetail?.id) { _, id in if id != nil { place.isWorkoutOpen = false } }
             .onChange(of: inbox.isShowingInbox) { _, isShowing in if isShowing { place.isWorkoutOpen = false } }

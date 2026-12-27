@@ -918,7 +918,8 @@ final class PhoneOutcomeInbox: ObservableObject {
             envelopeStore.capture(envelope)
         }
         guard metadata.hasValidWorkoutOutcomeRoute, let eventID = metadata.eventID else {
-            openInbox()
+            // One that came by itself, such as an achievement, never leaves a workout.
+            if origin == .response || !isHeldByWorkout { openInbox() }
             return
         }
         if origin == .response { smallXPAdmissions.removeValue(forKey: eventID) }

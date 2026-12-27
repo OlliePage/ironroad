@@ -108,9 +108,11 @@ enum TrainFixture {
             routines: routines, problem: nil, fetchedAt: instant)
     }()
 
-    /// How far off each level is on the boards, for the tiles in reach.
+    /// How far off each level is on the boards, for the tiles in reach and
+    /// Home's strongest skills.
     static let skills: [(skill: Skill, level: Int, xpLeft: Int)] =
-        [(.chest, 55, 2_429), (.triceps, 50, 4_900), (.biceps, 49, 2_691), (.forearms, 47, 1_104)]
+        [(.chest, 55, 2_429), (.triceps, 50, 4_900), (.biceps, 49, 2_691), (.forearms, 47, 1_104),
+         (.endurance, 61, 30_300), (.back, 58, 16_200)]
 
     private struct Planned {
         let id: String, title: String, kind: LiftEntryKind, superset: Int?, rest: Int
