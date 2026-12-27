@@ -1,5 +1,22 @@
 # Ironroad — handover
 
+**WHAT THE WATCH MAY DO, 2026-12-26 (`sh-watch-first`).** Ollie asked for a Watch that
+works with the iPhone left at home. It now has a narrow key of its own, opens boxes, rubs
+lamps, changes gear, answers "Same activity?" and sends the outings it finds in Apple
+Health. Rules a later change must keep
+([the key](docs/superpowers/specs/2026-12-26-watch-key-design.md),
+[the first release](docs/superpowers/specs/2026-12-26-watch-first-release-design.md)):
+- The full app-write key never reaches the Watch. A route is shut to the Watch's key
+  unless its own line in `PlayerRoutes` opens it, and a test holds the whole list.
+- One outing pays once, whichever device sends it: `sameOuting` matches by activity,
+  times and distance. Do not match on the Health ID alone.
+- On the Watch, only a request's **first** send can be proved unsent. Anything sent
+  before stays saved under its own ID until the server settles it.
+- "Not known" from the iPhone is never "off". A Watch told that "Recorded workouts" is
+  off forgets the outings it has kept.
+- It is not live until [the evening with the iPhone switched
+  off](docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md) has passed.
+
 **BUILD PLANS FOR WHAT COMES NEXT, 2026-12-25.** Eighteen plans, none built yet, are in
 `docs/superpowers/plans/2026-12-22-next-features/`: sign-in, friends, each player's
 own Hevy key, the shop, won pets, the Whetstone, later regions, wild creatures,
@@ -1666,7 +1683,8 @@ to Watch. `sh-watch-phone-parity` replaces the previous local-versus-optional-
 companion choice. The Watch retains a securely saved connection for independent
 direct reads, but iPhone saves, changes and clears become authoritative when
 delivered. Only endpoint/read/notification-write credentials belong on Watch;
-app-write, Hevy and provider secrets remain excluded. No Watch setup code, URL
+app-write, Hevy and provider secrets remain excluded. (Since 26 December 2026 the
+Watch also has a narrow key of its own; see the top of this page.) No Watch setup code, URL
 field, key entry or opt-in transfer button remains. Settings reports automatic
 sync and offers a supplemental retry. Read the
 [parity work order](docs/superpowers/plans/2026-09-09-watch-phone-parity.md)

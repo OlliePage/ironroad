@@ -1660,7 +1660,9 @@ selected snapshot.
      --command 'setpriv --reuid=10001 --regid=10001 --clear-groups /app/ironroad-server account-sign-out --all --unlink'
    ```
 
-   This is safe to run while sign-in is off, when it finds nothing to do. Do not
+   Run it while sign-in is off too. It then finds nobody to sign out, but it ends
+   every Watch key, and the snapshot may have brought back the key of a lost Watch.
+   Each iPhone asks for a new one by itself. Do not
    promote the Machine if it fails. A server older than the sign-in commands does
    not have it, and has no routes to sign in with either.
 
@@ -1930,9 +1932,18 @@ snapshot staleness on the next monitor poll.
 
 ## 10. Credential rotation
 
-All three auth values must remain distinct. The Watch receives only the read
-credential; the iPhone holds read and write credentials in its device-only
-Keychain; the Hevy API key and webhook secret remain server-side.
+All three auth values must remain distinct. The Watch receives the read and
+notification-write credentials, and a narrow key of its own; the iPhone holds all
+three credentials in its device-only Keychain; the Hevy API key and webhook secret
+remain server-side.
+
+A Watch's own key (`irw1_…`) is not a secret on Fly and is never typed. The server
+makes it when the iPhone asks and keeps only its fingerprint, in `watch_key`
+([the design](../superpowers/specs/2026-12-26-watch-key-design.md)). To end one: the
+player turns off "Watch can make changes" in the iPhone's Settings, or an operator runs
+`account-sign-out`. If the iPhone is still connected and that switch is on, it asks for
+a new one. To stop them all, set `WATCH_KEYS_ENABLED` to `"false"` in `fly.toml` and
+deploy: Watches still read, and keep what they have not sent.
 
 General rules:
 
@@ -1954,7 +1965,8 @@ client cutover window:
 2. Stage the new Fly secret and deploy.
 3. Immediately save the new profile in iPhone Settings and verify automatic
    Watch adoption. URL/read/notification-write transfer; app-write stays on
-   iPhone. Do not enter credentials on Watch.
+   iPhone. Do not enter credentials on Watch. A new `APP_WRITE_API_KEY` also ends
+   the Watch's own key; the iPhone asks for another as soon as it has the new value.
 4. Prove authenticated reads and the malformed-body `400` write check.
 5. If the client cannot be updated, stage the old value again and redeploy.
 

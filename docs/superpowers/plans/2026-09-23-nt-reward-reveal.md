@@ -89,7 +89,9 @@ This is the dispatchable Phase 2 plan the outcomes design asks for
    verbatim and never re-rendered.
 5. **Watch hands opening to the phone.** It shows the sealed casket with
    "Open it on your iPhone." Giving the Watch the app-write key would break
-   binding decision 7.
+   binding decision 7. **[26 December 2026: the Watch opens it, with a narrow
+   [key of its own](../specs/2026-12-26-watch-key-design.md). It still never has
+   the app-write key.]**
 6. **Bag and lamps.** Opening credits `bag_item` stacks exactly as the log's
    open does. Lamps stack per item id and never merge across tiers (PR #139).
    No item instance is created.
