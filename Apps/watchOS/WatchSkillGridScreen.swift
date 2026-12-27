@@ -339,12 +339,16 @@ struct WatchWorkoutRow: View {
 }
 
 struct WatchWorkoutDetailScreen: View {
+    @Environment(\.watchOutingsTaken) private var outingsTaken
     let summary: WorkoutSummaryPayload?
     @ObservedObject var settings: ConnectionSettings
     @StateObject private var viewModel: WatchWorkoutDetailViewModel
     private let readScope: String
     var resultID: String? = nil
     var onResult: (String) -> Void = { _ in }
+    /// Opens the boxes that wait on this entry and takes the answer to its question.
+    private var hub: WatchWorkoutHub? = nil
+    @Environment(\.scenePhase) private var scenePhase
 
     init(summary: WorkoutSummaryPayload, settings: ConnectionSettings) {
         self.summary = summary
@@ -359,8 +363,10 @@ struct WatchWorkoutDetailScreen: View {
     }
 
     init(workoutID: String, settings: ConnectionSettings, resultID: String? = nil,
-         onResult: @escaping (String) -> Void = { _ in }, readModel: WatchWorkoutDetailViewModel? = nil) {
+         onResult: @escaping (String) -> Void = { _ in }, readModel: WatchWorkoutDetailViewModel? = nil,
+         hub: WatchWorkoutHub? = nil) {
         summary = nil
+        self.hub = hub
         self.settings = settings
         self.resultID = resultID
         self.onResult = onResult
@@ -383,9 +389,13 @@ struct WatchWorkoutDetailScreen: View {
                     )
                     }
                     WatchSessionBonusLines(bonuses: viewModel.detail?.bonuses ?? [])
+                    if let hub, let entryID = viewModel.detail?.id, let dropID = hub.boxes.next(on: entryID) {
+                        WatchBoxOffer(box: hub.box(dropID), entryID: entryID)
+                    }
 
                     detailContent
-                    if let resultID {
+                    // The server names it when the page of unread results does not hold it.
+                    if let resultID = resultID ?? viewModel.detail?.resultID {
                         Button("View result") {
                             guard readScope == ReadRequestIdentity.current(settings).scope else { return }
                             onResult(resultID)
@@ -413,6 +423,11 @@ struct WatchWorkoutDetailScreen: View {
             }
         }
         .navigationTitle("Workout")
+        // An outing just taken may have joined this entry.
+        .onChange(of: outingsTaken) {
+            guard readScope == ReadRequestIdentity.current(settings).scope else { return }
+            Task { await viewModel.refresh() }
+        }
         .containerBackground(WatchMasterStyle.background.gradient, for: .navigation)
         .task(id: settings.configurationVersion) {
             guard readScope == ReadRequestIdentity.current(settings).scope else { return }
@@ -421,6 +436,11 @@ struct WatchWorkoutDetailScreen: View {
         .refreshable {
             guard readScope == ReadRequestIdentity.current(settings).scope else { return }
             await viewModel.refresh()
+            await hub?.boxes.refresh()
+        }
+        // Each raise of the wrist asks again: a box may have been opened on the iPhone.
+        .task(id: scenePhase) {
+            if scenePhase == .active { await hub?.boxes.refresh() }
         }
         .onDisappear { viewModel.cancelRefresh() }
     }
@@ -458,7 +478,7 @@ struct WatchWorkoutDetailScreen: View {
             // every other branch below — the same place the phone's
             // `PhoneWorkoutDetailScreen` puts it.
             if let activity = detail.activity {
-                WatchActivityReceiptView(receipt: activity, bonus: detail.bonusAttributions)
+                WatchActivityReceiptView(receipt: activity, bonus: detail.bonusAttributions, answers: answers)
             } else if detail.detailsAvailable, !detail.exercises.isEmpty {
                 let activitiesByExercise = ActivityReceiptLookup.byExerciseIndex(in: detail)
                 ForEach(detail.exercises) { exercise in
@@ -482,7 +502,7 @@ struct WatchWorkoutDetailScreen: View {
                 // record came from this workout.
                 if let activities = detail.activities, !activities.isEmpty {
                     ForEach(activities, id: \.activityID) { receipt in
-                        WatchActivityReceiptView(receipt: receipt)
+                        WatchActivityReceiptView(receipt: receipt, answers: answers)
                     }
                 }
             } else {
@@ -507,6 +527,10 @@ struct WatchWorkoutDetailScreen: View {
                 seed: 1_903
             )
         }
+    }
+
+    private var answers: WatchQuestionAnswers? {
+        hub.map { .init(store: $0.questions, reloadEntry: { await viewModel.refresh() }) }
     }
 
     private var workoutMetadata: String {
@@ -1289,9 +1313,11 @@ enum WatchOSRSStyle {
 
     #Preview("Inventory") {
         NavigationStack {
-            WatchInventoryScreen(model: .init(settings: .preview()), skills: .preview(), settings: .preview(),
-                bag: .init(settings: .preview()),
-                lampRitual: WatchLampRitualStore(settings: .preview(), defaults: UserDefaults(suiteName: "preview")!) { _ in .pending },
+            let settings = ConnectionSettings.preview()
+            let equipment = WatchEquipmentReadModel(settings: settings), bag = WatchBagReadModel(settings: settings)
+            WatchInventoryScreen(model: equipment, skills: .preview(), settings: settings, bag: bag,
+                gear: .init(settings: settings, actions: .init(settings: settings), equipment: equipment, bag: bag),
+                lampRitual: WatchLampRitualStore(settings: .preview(), defaults: UserDefaults(suiteName: "preview")!) { _ in .unanswered },
                 refresh: {})
         }
         .previewDevice(PreviewDevice(rawValue: "Apple Watch Series 10 (46mm)"))

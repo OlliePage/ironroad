@@ -131,10 +131,18 @@ public struct WorkoutOutcomePresentationPayload: Codable, Sendable, Equatable {
     /// They are stored with the result while it is sealed, and say that it
     /// waits. A result that leads with something else keeps its own.
     public var withRewardOpened: Self {
-        guard category == .rewardReady, let body = SealedRewardWords.opened(body) else { return self }
+        with(SealedRewardWords.opened(body), actionTitle: SealedRewardWords.openedAction)
+    }
+
+    /// The words for a result while there is no telling whether its loot box or
+    /// clue casket still waits.
+    public var withRewardUnknown: Self { with(SealedRewardWords.unknown(body), actionTitle: actionTitle) }
+
+    private func with(_ body: String?, actionTitle: String) -> Self {
+        guard category == .rewardReady, let body else { return self }
         return Self(contentVersion: contentVersion, category: category, categoryIdentifier: categoryIdentifier,
                     title: title, body: body, iconToken: iconToken, actionIdentifier: actionIdentifier,
-                    actionTitle: SealedRewardWords.openedAction, route: route)
+                    actionTitle: actionTitle, route: route)
     }
 
     @discardableResult

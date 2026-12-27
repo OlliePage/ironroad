@@ -51,6 +51,7 @@ final class WatchResultStore: ObservableObject {
     private let settings: ConnectionSettings
     private let cache: ReadSnapshotCache<WatchResultSnapshot>
     private let request: @Sendable (URL, String) async throws -> WorkoutOutcomeListPayload
+    private let requestOne: @Sendable (URL, String, _ workoutID: String) async throws -> ProgressionInboxItem?
     private var identity: ReadRequestIdentity?
     private var generation = 0
     private var localRevision = 0
@@ -59,9 +60,13 @@ final class WatchResultStore: ObservableObject {
     init(settings: ConnectionSettings, rootURL: URL? = nil,
          request: @escaping @Sendable (URL, String) async throws -> WorkoutOutcomeListPayload = {
              try await WorkoutOutcomeClient(baseURL: $0, readKey: $1).unseenOutcomes(limit: 20)
+         },
+         requestOne: @escaping @Sendable (URL, String, _ workoutID: String) async throws -> ProgressionInboxItem? = {
+             try await WatchWorkoutResult.read($0, $1, $2)
          }) {
         self.settings = settings
         self.request = request
+        self.requestOne = requestOne
         cache = .init(kind: "watch-results", rootURL: rootURL, validate: Self.validate)
         configurationDidChange()
         observation = settings.$configurationVersion.dropFirst().sink { [weak self] version in
@@ -126,6 +131,18 @@ final class WatchResultStore: ObservableObject {
 
     func result(for workoutID: String) -> ProgressionInboxItem? {
         items.first { $0.workoutOutcome?.workoutID == workoutID }
+    }
+
+    /// The same, and asks the server for that one alone if the page of unread
+    /// results left it out. Nil when it has none, or cannot be had just now.
+    func find(_ workoutID: String) async -> ProgressionInboxItem? {
+        if let known = result(for: workoutID) { return known }
+        guard let configuration = settings.configuration else { return nil }
+        let scope = ReadRequestIdentity.current(settings).scope
+        guard let item = try? await requestOne(configuration.url, configuration.key, workoutID),
+              item.workoutOutcome?.workoutID == workoutID else { return nil }
+        recordCanonical(item, scope: scope)
+        return result(for: workoutID)
     }
 
     func cancelRefresh() { generation &+= 1; isLoading = false }
@@ -203,9 +220,20 @@ final class WatchWorkoutHub: ObservableObject {
     let equipment: WatchEquipmentReadModel
     let bag: WatchBagReadModel
     let lampRitual: WatchLampRitualStore
+    let gear: WatchGearStore
     let character: WatchScopedRead<WatchCharacterPayload>
     let journey: WatchScopedRead<JourneyStatePayload>
     let quests: WatchScopedRead<QuestsPayload>
+    /// What the player can change from this Watch, with its own key.
+    let actions: WatchActions
+    private(set) lazy var boxes = WatchResultBoxStore(requests: boxRequests(account: account))
+    private(set) lazy var questions = WatchQuestionStore(requests: questionRequests(account: account))
+    /// The outings found on this Watch, each kept until the server has it.
+    let outings: WatchOutingStore
+    /// The result of an outing just taken, for the app to open once or let go.
+    @Published var outingResult: ProgressionInboxItem?
+    /// Goes up when an outing was taken or a "Same activity?" settled, so that an open entry reads itself again.
+    @Published var outingsTaken = 0
     @Published private(set) var isActive = false
     @Published private(set) var isRefreshing = false
     private let settings: ConnectionSettings
@@ -229,6 +257,8 @@ final class WatchWorkoutHub: ObservableObject {
          character: WatchScopedRead<WatchCharacterPayload>? = nil,
          journey: WatchScopedRead<JourneyStatePayload>? = nil,
          quests: WatchScopedRead<QuestsPayload>? = nil,
+         actions: WatchActions? = nil,
+         outings: WatchOutingStore? = nil,
          drops: @escaping @Sendable (URL, String) async throws -> SessionDropsPayload = {
              try await SkillsAPIClient(baseURL: $0, readKey: $1).drops()
          },
@@ -245,16 +275,19 @@ final class WatchWorkoutHub: ObservableObject {
         self.results = results ?? WatchResultStore(settings: settings)
         self.equipment = equipment ?? WatchEquipmentReadModel(settings: settings)
         self.bag = bag ?? WatchBagReadModel(settings: settings)
+        let actions = actions ?? WatchActions(settings: settings)
+        self.actions = actions
+        gear = WatchGearStore(settings: settings, actions: actions, equipment: self.equipment, bag: self.bag)
         #if DEBUG
         if let lampRitual {
             self.lampRitual = lampRitual
         } else if CommandLine.arguments.contains("--watch-lamp-ritual-review") {
             self.lampRitual = Self.lampRitualReviewStore(settings: settings, skills: skills)
         } else {
-            self.lampRitual = WatchLampRitualStore(settings: settings)
+            self.lampRitual = WatchLampRitualStore(settings: settings) { await actions.rubLamp($0) }
         }
         #else
-        self.lampRitual = lampRitual ?? WatchLampRitualStore(settings: settings)
+        self.lampRitual = lampRitual ?? WatchLampRitualStore(settings: settings) { await actions.rubLamp($0) }
         #endif
         self.character = character ?? WatchScopedRead(settings: settings,
             cache: ReadSnapshotCache<WatchCharacterPayload>.character(),
@@ -270,47 +303,64 @@ final class WatchWorkoutHub: ObservableObject {
             request: { try await SkillsAPIClient(baseURL: $0, readKey: $1).watchQuests() })
         readDrops = drops
         self.sleep = sleep
+        self.outings = outings ?? WatchOutingStore(reader: HealthKitOutingReader(), sender: self.actions,
+                                                   permission: { .current(settings) })
         settings.$configurationVersion.dropFirst().sink { [weak self] version in
             self?.configurationDidChange(version)
         }.store(in: &observations)
         notifications.$acceptedResult.compactMap { $0 }.sink { [weak self] accepted in
             self?.canonicalDidChange(accepted)
         }.store(in: &observations)
+        followOutings(settings).store(in: &observations)
         if publishesComplications {
             complicationPublisher = WatchComplicationPublisher(settings: settings, skills: self.skills, character: self.character)
         }
     }
 
     #if DEBUG
-    /// The lamp review's iPhone. Each launch starts with no rub outstanding.
-    /// - `--watch-lamp-ritual-review-away`: it is out of reach (W4).
+    /// The lamp review's server. Each launch starts with no rub outstanding, unless `IRONROAD_LAMP_REVIEW_KEEPS_RUBS`.
+    /// - `IRONROAD_LAMP_REVIEW_HELD`: how many of each lamp the bag holds, instead of three.
+    /// - `IRONROAD_LAMP_REVIEW_NOT_SENT`: every rub stops at this reason (W4), a case of
+    ///   `WatchNotSent` such as `noSignal`; `refused` has the server turn it down.
     /// - `IRONROAD_LAMP_REVIEW_ANSWERS_ON_TAP`: it answers when a test taps `lamp.review.answer`, not after half a second.
     /// - `IRONROAD_LAMP_REVIEW_READ_SECONDS`: how long the skills and the bag take to read after a rub.
-    /// - `IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY`: the first rub gets lost on its way to the server.
+    /// - `IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY`: the first rub gets lost on its way to the server; `answer`
+    ///   has it land, and loses the server's answer on the way back.
     /// - `IRONROAD_LAMP_REVIEW_NEW_XP`: while the first rub is sent a workout lands, which puts
     ///   Hamstrings one Lesser Lamp short of its next level too.
     private static func lampRitualReviewStore(settings: ConnectionSettings, skills: SkillGridViewModel) -> WatchLampRitualStore {
         let environment = ProcessInfo.processInfo.environment
-        let away = CommandLine.arguments.contains("--watch-lamp-ritual-review-away")
+        let stops = environment["IRONROAD_LAMP_REVIEW_NOT_SENT"]
         var losesReply = environment["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY"] == "1"
+        var losesAnswer = environment["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY"] == "answer"
+        var landed: LampSpendResponse?
         var workoutLands = environment["IRONROAD_LAMP_REVIEW_NEW_XP"] == "1"
         let suite = "lamp-ritual-review", server = LampRitualReviewServer.shared
         let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
+        if environment["IRONROAD_LAMP_REVIEW_KEEPS_RUBS"] != "1" { defaults.removePersistentDomain(forName: suite) }
         return WatchLampRitualStore(settings: settings, defaults: defaults) { request in
-            if WatchMasterProof.lampReviewAnswersOnTap { await server.waitForTheTap() } else { try await Task.sleep(for: .milliseconds(500)) }
+            if WatchMasterProof.lampReviewAnswersOnTap { await server.waitForTheTap() } else { try? await Task.sleep(for: .milliseconds(500)) }
             if workoutLands {
                 workoutLands = false
                 server.award(WatchMasterProof.hamstringsWorkoutXP, to: .hamstrings)
             }
-            if away { throw LampRelayTransportError.phoneUnavailable }
             if losesReply {
                 losesReply = false
-                return .pending
+                return .unanswered
             }
+            if stops == "refused" { return .refused(.insufficientHeld) }
+            if let reason = WatchNotSent.allCases.first(where: { "\($0)" == stops }) { return .notSent(reason) }
+            if let landed, landed.requestID == request.requestID { return .done(landed) }
             let reply = lampRitualReviewReply(request, totalXP: skills.snapshots.first { $0.skill == request.skill }?.totalXP)
-            if case .confirmed(let response) = reply {
+            if case .done(let response) = reply {
                 server.spend(1, of: ItemID(rawValue: request.itemID), awarding: response.xp, to: request.skill)
+                if losesAnswer {
+                    losesAnswer = false
+                    landed = .init(requestID: response.requestID, itemID: response.itemID, skill: response.skill,
+                        quantity: response.quantity, xpByLamp: response.xpByLamp, levelBefore: response.levelBefore,
+                        levelAfter: response.levelAfter, bag: response.bag, duplicate: true)
+                    return .unanswered
+                }
             }
             return reply
         }
@@ -318,11 +368,12 @@ final class WatchWorkoutHub: ObservableObject {
 
     /// The review fake's answer: the same Core rule the card previews, on the
     /// demo totals the review shows, so the reward never contradicts the card.
-    static func lampRitualReviewReply(_ request: LampRelayRequest, totalXP: Double?) -> LampRelayReply {
+    static func lampRitualReviewReply(_ request: LampSpendRequest, totalXP: Double?)
+        -> WatchActionResult<LampSpendResponse, LampSpendRefusal> {
         guard let totalXP, let grade = LampGrade(itemID: ItemID(rawValue: request.itemID)),
               case .success(let outcome) = LampSpend.spend(grade: grade, quantity: 1, atTotalXP: totalXP, rules: .default)
-        else { return .refused }
-        return .confirmed(LampSpendResponse(requestID: request.serverRequestID, itemID: request.itemID, skill: request.skill,
+        else { return .refused(.skillAtMaximumLevel) }
+        return .done(LampSpendResponse(requestID: request.requestID, itemID: request.itemID, skill: request.skill,
             quantity: 1, xpByLamp: outcome.lamps.map(\.xp), levelBefore: outcome.levelBefore, levelAfter: outcome.levelAfter,
             bag: .init(stacks: [], worn: [], coins: 0), duplicate: false))
     }
@@ -332,6 +383,7 @@ final class WatchWorkoutHub: ObservableObject {
         guard isActive != active else { return }
         isActive = active
         if active { _ = beginRefresh() } else { cancelOwnedWork() }
+        outingsFollowActivity()
     }
 
     func refresh() async {
@@ -345,8 +397,12 @@ final class WatchWorkoutHub: ObservableObject {
         await refresh()
     }
 
-    /// Which loot boxes and clue caskets are open. Asked while a result with one is on show, and not
-    /// kept: the iPhone opens them, so an answer from before may be out of date.
+    private var account: @MainActor () -> String {
+        { [settings] in ReadRequestIdentity.current(settings).scope }
+    }
+
+    /// Which loot boxes and clue caskets are open. Asked while a page with one is on show, and never saved:
+    /// the iPhone opens them too, so an answer from before may be out of date.
     func drops() async throws -> WorkoutLogDrops {
         guard let configuration = settings.configuration else { return .none }
         return try await WorkoutLogDrops(readDrops(configuration.url, configuration.key))
@@ -391,6 +447,7 @@ final class WatchWorkoutHub: ObservableObject {
         } while needsFollowUp
         cycle = nil
         isRefreshing = false
+        outingsMayGo()
         let delay: Duration = skills.errorMessage == nil && history.errorMessage == nil
             && source.failure == nil && results.failure == nil ? .seconds(30) : .seconds(60)
         scheduled = Task { @MainActor [weak self, sleep] in
@@ -420,7 +477,10 @@ final class WatchWorkoutHub: ObservableObject {
         character.configurationDidChange(version: version)
         journey.configurationDidChange(version: version)
         quests.configurationDidChange(version: version)
+        boxes.accountMayHaveChanged()
+        questions.accountMayHaveChanged()
         equipmentRequested = false
+        outingResult = nil
         if isActive { _ = beginRefresh() }
     }
 
@@ -437,5 +497,32 @@ final class WatchWorkoutHub: ObservableObject {
 
     private func current(_ owner: Int) -> Bool {
         isActive && !Task.isCancelled && generation == owner
+    }
+}
+
+extension WatchWorkoutHub {
+    /// What a change made on this Watch can leave out of date. The list of boxes
+    /// is not among them, because `drops()` keeps no copy.
+    enum Reread: CaseIterable { case bag, equipment, skills, history, results, quests }
+
+    /// Reads these again after a change, also after one that got no answer: the
+    /// server may have made it. Each is asked directly and never through
+    /// `refresh()`, which can hand back a pass that began before the change. An
+    /// older answer still on its way is then dropped by the model itself.
+    func reread(_ what: Set<Reread>) async {
+        await withTaskGroup(of: Void.self) { group in
+            for model in what { group.addTask { await self.read(model) } }
+        }
+    }
+
+    private func read(_ model: Reread) async {
+        switch model {
+        case .bag: await bag.refresh()
+        case .equipment: await equipment.refresh()
+        case .skills: await skills.refresh()
+        case .history: await history.refresh()
+        case .results: await results.refresh()
+        case .quests: await quests.refresh()
+        }
     }
 }

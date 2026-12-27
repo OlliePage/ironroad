@@ -173,8 +173,8 @@ signed with a free one.
 
 2. Open `Ironroad.xcodeproj`, choose your iPhone and press Run. Xcode registers the
    identifiers under your account. If it complains about a capability, check that the
-   main app and the Watch app both have Push Notifications, and the main app has
-   HealthKit and App Groups.
+   main app and the Watch app both have Push Notifications and HealthKit, and the
+   main app has Sign in with Apple and App Groups.
 
 3. Connect the app with the setup code from stage 3. The Watch gets its connection
    from the phone.

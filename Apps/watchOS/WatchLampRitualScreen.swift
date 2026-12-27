@@ -4,8 +4,7 @@ import UIKit
 import WatchKit
 
 /// The Watch lamp ritual: choose a skill with the Digital Crown, hold to rub
-/// one lamp, then the ring reward; or the iPhone-away, busy, refused and
-/// pending states. Laid out on the approved frames' 205 × 251 pt canvas
+/// one lamp, then the ring reward; or the not-sent, refused and pending states. Laid out on the approved frames' 205 × 251 pt canvas
 /// (`design/concepts/items/2026-10-03-lamp-ritual/source/render.cjs`) and
 /// scaled to the watch, so every case keeps the drawn composition.
 struct WatchLampRitualScreen: View {
@@ -26,6 +25,7 @@ struct WatchLampRitualScreen: View {
     @State private var ring = 0.0
     /// The reward's lamp starts exactly where the chooser's was and eases up to its smaller size.
     @State private var lampSettled = false
+    @Environment(\.scenePhase) private var scenePhase
 
     private var totals: [Skill: Double] {
         Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
@@ -72,21 +72,19 @@ struct WatchLampRitualScreen: View {
             case .sending where store.isChecking: checking
             case .idle, .sending: chooser
             case .confirmed(let response): reward(response)
-            case .phoneAway:
-                message(LampRitualCopy.watchPhoneAway, detail: LampRitualCopy.watchPhoneAwayDetail, phone: true,
-                        button: tryAgainText, id: "watch.lamp.phone-away", action: tryAgain)
+            case .notSent(let reason):
+                message(WatchActionCopy.message(for: reason, isRetry: false), detail: LampRitualCopy.watchUnspent,
+                        phone: reason.isSettledOnTheIPhone, button: tryAgainText, id: "watch.lamp.not-sent", action: tryAgain)
             case .pending:
-                message(LampRitualCopy.unconfirmed, detail: store.checkNeedsPhone ? LampRitualCopy.watchCheckNeedsPhone : nil,
-                        phone: false, button: LampRitualCopy.checkResult,
+                message(store.checkStopped == nil ? LampRitualCopy.unconfirmed : LampRitualCopy.watchUnconfirmed,
+                        detail: store.checkStopped.map { WatchActionCopy.message(for: $0, isRetry: true) },
+                        phone: store.checkStopped?.isSettledOnTheIPhone ?? false, button: LampRitualCopy.checkResult,
                         id: "watch.lamp.check-result") {
                     Task {
                         await store.checkResult()
                         await readAgain()
                     }
                 }
-            case .notAccepted(let reason):
-                message(LampRitualCopy.watchNotAccepted(reason), detail: nil, phone: true, button: tryAgainText,
-                        id: "watch.lamp.try-again", action: tryAgain)
             case .refused:
                 message(LampSpendPresentation.failureNotApplied, detail: nil, phone: false, button: tryAgainText,
                         id: "watch.lamp.try-again", action: tryAgain)
@@ -115,15 +113,17 @@ struct WatchLampRitualScreen: View {
         }
         #endif
         .task {
-            // The store outlives this screen: a reward or a known failure from an
-            // earlier visit is finished, so the ritual reopens on choosing. A
-            // pending rub stays until Check result settles it.
-            store.refresh()
-            if case .confirmed = store.status { store.acknowledge() }
-            store.acknowledgeAway()
+            store.pageOpened()
             await skills.refresh()
         }
-        .onChange(of: store.status) { _, status in
+        .task(id: LampLook(status: store.status, isOnScreen: scenePhase == .active)) {
+            // An outcome that comes as the page is being left, or with the wrist
+            // down, has not been read. So it has to stay in view for a moment.
+            guard scenePhase == .active, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            store.outcomeWasRead()
+        }
+        // Also for a reward that was there before the page was.
+        .onChange(of: store.status, initial: true) { _, status in
             if status != .sending { endHold() }
             if case .confirmed = status {
                 ring = 0
@@ -287,7 +287,7 @@ struct WatchLampRitualScreen: View {
             heldSkill = nil
             switch store.status {
             case .confirmed: WKInterfaceDevice.current().play(.success)
-            case .phoneAway, .notAccepted, .refused, .pending: WKInterfaceDevice.current().play(.failure)
+            case .notSent, .refused, .pending: WKInterfaceDevice.current().play(.failure)
             default: break
             }
             await readAgain()
@@ -381,7 +381,7 @@ struct WatchLampRitualScreen: View {
         }
     }
 
-    // MARK: W4 phone away, and the not-accepted, refused and pending states
+    // MARK: W4 the not-sent, refused and pending states
 
     /// Back to the choice. A page opened during the rub has turned to no skill of
     /// its own, so it goes on with the one the player rubbed.
@@ -390,7 +390,7 @@ struct WatchLampRitualScreen: View {
             chosen = rub.skill
             crown = Double(LampRitualOrdering.place(of: chosen, in: ordered))
         }
-        store.acknowledgeAway()
+        store.acknowledgeFailure()
     }
 
     @ViewBuilder private func message(_ text: String, detail: String?, phone: Bool, button: String, id: String,
@@ -402,25 +402,32 @@ struct WatchLampRitualScreen: View {
             lampImage.scaleEffect(0.6).position(x: 103.4, y: 82)
         }
         let long = text.count > 40
-        Text(text)
-            .font(.system(size: long ? 13 : 16, weight: .bold)).foregroundStyle(LampStyle.cream)
-            .lineSpacing(long ? 1 : 0.5)
-            .multilineTextAlignment(.center).minimumScaleFactor(0.7)
-            .frame(width: 174, height: detail == nil ? 92 : 50)
-            .position(x: 102.5, y: detail == nil ? 162 : 149)
-        if let detail {
-            Text(detail)
-                .font(.system(size: 11.5, weight: .heavy)).foregroundStyle(LampStyle.muted)
-                .lineSpacing(2.2)
+        // Between the picture and the button. The longer of the two gets the room.
+        VStack(spacing: 5) {
+            Text(text)
+                .font(.system(size: long ? 13 : 16, weight: .bold)).foregroundStyle(LampStyle.cream)
+                .lineSpacing(long ? 1 : 0.5)
                 .multilineTextAlignment(.center).minimumScaleFactor(0.7)
-                .frame(width: 168, height: 36)
-                .position(x: 102.5, y: 191)
+            if let detail {
+                Text(detail)
+                    .font(.system(size: 11.5, weight: .heavy)).foregroundStyle(LampStyle.muted)
+                    .lineSpacing(1)
+                    .multilineTextAlignment(.center).minimumScaleFactor(0.7)
+            }
         }
+        .frame(width: 174, height: 94)
+        .position(x: 102.5, y: 165)
         LampButton(text: button, width: 165, height: 30)
             .onTapGesture(perform: action)
             .position(x: 102.5, y: 231)
             .accessibilityIdentifier(id)
     }
+}
+
+/// What the player has in front of them, and whether they can be looking at it.
+private struct LampLook: Equatable {
+    let status: WatchLampRitualStore.Status
+    let isOnScreen: Bool
 }
 
 // MARK: - Drawing, after the render's helpers
@@ -461,7 +468,7 @@ private struct LampTitle: View {
         // The frames draw it at 17 pt across the top; the watch keeps its clock
         // and back button in that row, so the title fits the gap between them.
         Text(text).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(LampStyle.cream)
-            .lineLimit(1).minimumScaleFactor(0.7).frame(width: 86).position(x: 99, y: 27.5)
+            .lineLimit(1).minimumScaleFactor(0.7).frame(width: 80).position(x: 97, y: 27.5)
     }
 }
 
@@ -570,6 +577,16 @@ private struct LampButton: View {
         }
         .frame(width: width, height: height)
         .contentShape(shape)
+    }
+}
+
+private extension WatchNotSent {
+    /// What to do about it is done on the iPhone, so the page shows one.
+    var isSettledOnTheIPhone: Bool {
+        switch self {
+        case .noKey, .keyRefused, .changesOff, .notPossible, .notAllowed: true
+        case .noSignal, .unreachable: false
+        }
     }
 }
 

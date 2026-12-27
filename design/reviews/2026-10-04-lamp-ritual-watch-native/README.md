@@ -9,6 +9,12 @@ scheme, after merging `claude/lamp-ritual-watch` into `claude/lamp-ritual-design
 (`design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-watch-W1..W4-*.png`) beside its native capture, labelled
 Approved and Built.
 
+## Since 27 December 2026
+
+The Watch sends a rub itself, so the iPhone relay and `--watch-lamp-ritual-review-away` are gone. The fake now stands
+in for the server. To see W4 today, set `IRONROAD_LAMP_REVIEW_NOT_SENT` to a case of `WatchNotSent`, such as
+`noSignal`: with `simctl launch`, put `SIMCTL_CHILD_` in front of the name.
+
 ## Review data
 
 `--watch-master-proof inventory` seeds a bag with three of each lamp grade (`WatchMasterProof.swift`).
@@ -54,6 +60,6 @@ xcrun simctl launch $U uk.co.ollie.ironroad.watch --watch-master-proof inventory
 Tap the Lesser Lamp (top-left slot) and capture W1 with `xcrun simctl io $U screenshot <file>`. Wait for the screen to
 settle, press and hold Hold to rub for 1.5 s while taking screenshots every 0.35 s from another shell; the second shot
 is W2 and a shot after the press is W3. For W4, terminate the app and launch it again with
-`--watch-lamp-ritual-review-away` added, open the lamp and hold. `simctl io` could not write directly to the external
+`--watch-lamp-ritual-review-away` added, open the lamp and hold (since 27 December 2026, see below). `simctl io` could not write directly to the external
 SSD from this session, so shots were taken to a temporary folder and copied here. `comparison.png` is built with Python
 and Pillow: each approved frame and capture scaled to 800 px high, side by side, four pairs on one sheet.

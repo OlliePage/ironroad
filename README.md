@@ -132,7 +132,7 @@ at least 32 characters; the app write key must be equally strong and different
 from both. The notification write key must be equally strong and different from
 every other credential. Set `ALLOW_WEAK_WEBHOOK_SECRET=1` to override only the
 webhook-secret check locally. No configured key may begin with `irk1_`, which
-marks a player's own key.
+marks a player's own key, or `irw1_`, which marks a Watch's.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -146,6 +146,7 @@ marks a player's own key.
 | `OPERATOR_API_KEY` | *unset* | Optional. Opens `GET /operator/summary`, `GET /health/report` and `GET /reconciliation`, and nothing else. At least 32 random characters, different from every other key. Unset means the summary answers `503 operator_unavailable`; the other two still open to `READ_API_KEY` until the shared keys are turned off. Setting it: section 4 of the [production runbook](docs/operations/production-runbook.md). |
 | `IRONROAD_SIGN_IN` | `off` | Whose own keys work, beside the shared ones: `off` nobody's, `owner` only the owner's, `friends` everyone's who has been let in, `closed` everyone's who already has one while nobody can sign in. Nothing hands out a key yet. Anything but `off` needs `IRONROAD_PUBLIC_URL`, and `friends` is refused while the shared keys are on. See section 4 of the [sign-in design](docs/superpowers/specs/2026-12-22-sign-in-design.md). |
 | `IRONROAD_SHARED_KEYS` | `true` | `false` turns off `READ_API_KEY`, `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY`: they are no longer required and open nothing. Refused while `IRONROAD_SIGN_IN` is `off`, because nobody could get in. `READ_API_KEY` is then only used to make the owner's account in a database that has none, and must still be strong and different from every other credential if it is set. |
+| `WATCH_KEYS_ENABLED` | `true` | Whether a Watch may have a narrow key of its own, so that it can open loot, use a lamp, change gear, answer a question and send an outing without the iPhone. `true`, `1`, `false` or `0`; anything else refuses to boot. `false` stops every Watch key at once without ending any: no new ones are made, and the ones there are get "try later". See section 10 of the [production runbook](docs/operations/production-runbook.md) and [the design](docs/superpowers/specs/2026-12-26-watch-key-design.md). |
 | `IRONROAD_PUBLIC_URL` | *unset* | This server's own address, exactly as the app has it, such as `https://ironroad.fly.dev`. Not a secret. Needed once sign-in is on. |
 | `HEALTH_HEARTBEAT_URL` | *unset* | Optional, and a secret. An `https` address at an outside heartbeat service. The server calls it every five minutes unless its health report is critical, and the service emails when the calls stop. Unset or blank means no calls. A malformed value is logged without being repeated, and the server starts without it. Setting it up: section 9 of the [production runbook](docs/operations/production-runbook.md). |
 | `DATABASE_PATH` | `./ironroad.sqlite` | SQLite database; set to `/data/ironroad.sqlite` on Fly |
@@ -791,10 +792,11 @@ evidence stays pending for the configured grace period, then becomes neutral
 `1.00x`; it is never interpreted as zero or exhausted Energy.
 
 Apple Health sleep recovery is optional and enabled explicitly in Settings.
-The iPhone requests read access only to `sleepAnalysis`; it requests no Health
-writes and the Watch target has no HealthKit capability. Raw intervals, stages,
-source identifiers, sample UUIDs and the anchored-query cursor remain on the
-iPhone and are never sent to the server or Watch. When sleep recovery is
+For this the iPhone or iPad requests read access only to `sleepAnalysis`; it
+requests no Health writes. The Watch reads finished workouts and cycling power, to send the
+outings recorded on it, and never sleep or heart rate. Raw sleep intervals, stages,
+source identifiers, sample UUIDs and the anchored-query cursor remain on that
+device and are never sent to the server or Watch. When sleep recovery is
 enabled, missing, denied, revoked, stale or late sleep data is never read as
 tiredness: the workout waits for evidence and ultimately receives neutral
 `1.00x`. When no real night has ended for about 36 hours, a standard one counts
@@ -912,7 +914,7 @@ outcome, badge, banner, receipt or push.
 `/devices/{installationID}/push` and `PUT /devices/{installationID}/timezone`
 use only `NOTIFICATION_WRITE_API_KEY`.
 `GET /notification-preferences` uses the read key; its revision-checked `PUT`
-uses the iPhone-only app-write key. Six independent preferences keep content
+uses the iPhone's app-write key or a Watch's own. Six independent preferences keep content
 replaceable without moving authority into either client.
 
 APNs delivery is an independent durable outbox. Network/provider failure never

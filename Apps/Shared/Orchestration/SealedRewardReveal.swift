@@ -24,10 +24,14 @@ public struct SealedRewardReveal: Sendable, Equatable {
     public let casket: Casket
     public private(set) var state: State = .sealed
 
+    public init(sealed dropID: String, casket: Casket = .loot) {
+        self.dropID = dropID
+        self.casket = casket
+    }
+
     public init?(reward: WorkoutOutcomeReward?) {
         guard case .sealed(let dropID, let clueCasket)? = reward else { return nil }
-        self.dropID = dropID
-        casket = clueCasket ? .clue : .loot
+        self.init(sealed: dropID, casket: clueCasket ? .clue : .loot)
     }
 
     /// Reuses a validated, already credited result from the Adventure Log or
@@ -122,18 +126,37 @@ public enum SealedRewardRevealCopy {
     public static let addedToBag = "Added to your inventory."
     public static let itemsFound = "ITEMS FOUND"
     public static let commonAdded = "Loot added to your inventory."
-    public static let alreadyOpened = "Already opened. These items are in your inventory."
+    public static let alreadyOpened = "Already opened. These went to your inventory."
     public static let empty = "Nothing inside."
     public static let unreadable = "Couldn't show what was inside. Check your inventory."
-    /// The Watch never holds the app write key, so it cannot open a drop.
-    public static let openOnPhone = "Sealed. Open it on your iPhone."
-    /// Its result's button while the drop is sealed, which shows the workout.
-    public static let viewLog = "View the log"
+    /// Beside a chest that may have been opened since: the list of them could not be read.
+    public static let tapToOpen = "Tap to open."
+    /// On an item the player had never held before.
+    public static let newFind = "NEW"
+    /// Leads to another chest that waits on the same entry.
+    public static let openNext = "Open the next one"
+    public static let viewInventory = "View inventory"
 
     public static func heading(_ casket: SealedRewardReveal.Casket) -> String {
         switch casket {
         case .loot: "LOOT BOX"
         case .clue: "CLUE CASKET"
+        }
+    }
+
+    /// The chest as a page's title.
+    public static func name(_ casket: SealedRewardReveal.Casket) -> String {
+        switch casket {
+        case .loot: "Loot box"
+        case .clue: "Clue casket"
+        }
+    }
+
+    /// The button that leads to the sealed drop, in the words of its notification.
+    public static func openTitle(_ casket: SealedRewardReveal.Casket) -> String {
+        switch casket {
+        case .loot: "Open loot"
+        case .clue: "Open casket"
         }
     }
 
@@ -145,11 +168,9 @@ public enum SealedRewardRevealCopy {
 
     static var all: [String] {
         let fixed = [sealed, sealedElsewhere, opening, opened, stillSealed, openAction, addedToBag, itemsFound, commonAdded, alreadyOpened,
-                     empty, unreadable, openOnPhone, viewLog, continueToReward, done, takeAll]
+                     empty, unreadable, tapToOpen, newFind, openNext, viewInventory, continueToReward, done, takeAll]
         let pieces = OutfitLadder.live.itemIDs.compactMap(EquipmentBoostSummary.chestLine)
-        return fixed + pieces + [false, true].compactMap { clueCasket -> String? in
-            SealedRewardReveal(reward: .sealed(dropID: "sample", clueCasket: clueCasket)).map { heading($0.casket) }
-        }
+        return fixed + pieces + [SealedRewardReveal.Casket.loot, .clue].flatMap { [heading($0), name($0), openTitle($0)] }
     }
 
     /// Registers this table under `sealedRewardReveal`, the same way

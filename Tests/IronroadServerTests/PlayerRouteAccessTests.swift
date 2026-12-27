@@ -231,8 +231,8 @@ struct PlayerRouteAccessTests {
         }
     }
 
-    /// A Watch has less of everything. Two of these are ordinary from an iPhone
-    /// and replay the history all the same.
+    /// A Watch has less of everything. Three of these are ordinary from an
+    /// iPhone and replay the history all the same.
     @Test("What a Watch may do counts as this, and every other route is shut to it")
     func watchCosts() async throws {
         let costs = Costs()
@@ -248,7 +248,7 @@ struct PlayerRouteAccessTests {
                 "POST /drops/{workoutID}/open": .ordinary, "POST /bag/lamps/spend": .ordinary,
                 "PUT /bag/worn/{slot}": .ordinary, "PUT /equipment/slots/{slot}": .ordinary,
                 "POST /equipment-discoveries/{id}/action": .ordinary, "POST /bag/drink": .ordinary,
-                "POST /events/{eventID}/complete": .ordinary, "POST /diaries/outings": .ordinary,
+                "POST /events/{eventID}/complete": .ordinary, "POST /diaries/outings": .replay,
                 "POST /diaries/seen": .ordinary, "POST /diaries/{diary}/{tier}/claim": .ordinary,
                 "PUT /notification-preferences": .ordinary,
                 "POST /activities/health": .replay, "POST /activities/questions/{recordID}/answer": .replay,

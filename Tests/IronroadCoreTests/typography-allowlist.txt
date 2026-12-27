@@ -212,7 +212,6 @@ Apps/iOS/WorldMap/WorldMapNodeMarker.swift: .font(
 Apps/watchOS/WatchActivityReceiptView.swift: .font(.system(size: 7, weight: .heavy))
 Apps/watchOS/WatchActivityReceiptView.swift: .font(.system(size: 8, weight: .semibold))
 Apps/watchOS/WatchActivityReceiptView.swift: .font(.system(size: 8, weight: .semibold))
-Apps/watchOS/WatchActivityReceiptView.swift: .font(.system(size: 8, weight: .semibold))
 Apps/watchOS/WatchActivityReceiptView.swift: .font(.system(size: 9, weight: .medium))
 Apps/watchOS/WatchCharacterHomeScreen.swift: .font(.footnote).foregroundStyle(WatchMasterStyle.cream)
 Apps/watchOS/WatchEnergyDetailScreen.swift: .font(.caption2).foregroundStyle(WatchMasterStyle.muted)
@@ -226,7 +225,6 @@ Apps/watchOS/WatchEquipmentDiscovery.swift: Text(fact).font(.caption2).frame(max
 Apps/watchOS/WatchEquipmentDiscovery.swift: Text(find.item.name).font(.caption.bold())
 Apps/watchOS/WatchEquipmentDiscovery.swift: Text(find.item.name).font(.headline).multilineTextAlignment(.center)
 Apps/watchOS/WatchEquipmentDiscovery.swift: Text(warning).font(.caption2).foregroundStyle(WatchMasterStyle.gold)
-Apps/watchOS/WatchEquipmentDiscovery.swift: if store.items.isEmpty && !store.isLoading { Text("No saved finds here yet.").font(.caption) }
 Apps/watchOS/WatchEquipmentScreens.swift: .font(.caption2).foregroundStyle(WatchMasterStyle.muted)
 Apps/watchOS/WatchEquipmentScreens.swift: .font(.footnote)
 Apps/watchOS/WatchEquipmentScreens.swift: .font(.footnote)

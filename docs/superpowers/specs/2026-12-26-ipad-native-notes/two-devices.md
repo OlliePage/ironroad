@@ -9,7 +9,8 @@ Each install has its own record of rest and training, and used to send its own E
 new one started at 100, so a tired player could be paid as if fresh.
 
 - The **keeper** is the device whose reading the server stored last. Only its readings are stored, and only its answers
-  about a workout's Energy count. Nothing marks it in the database: it is the newest reading's `store_instance_id`.
+  about a workout's Energy count, but for the devices that knew what a workout started with
+  ([who else may answer](../2026-12-26-watch-first-release-design.md)). Nothing marks it in the database: it is the newest reading's `store_instance_id`.
 - Any other device **follows**. It reads `GET /energy/reading`, shows that Energy and sends nothing.
 - A follower takes over by itself when the keeper has gone quiet, carrying on from the keeper's last reading
   (`continuesSnapshotID`). How long it waits depends on whether it knows of a night the keeper does not:

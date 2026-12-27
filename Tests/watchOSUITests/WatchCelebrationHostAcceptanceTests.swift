@@ -310,28 +310,3 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
         add(attachment)
     }
 }
-
-/// A loot box is opened on the iPhone, so the Watch learns of it from the server's list.
-@MainActor
-final class WatchResultBoxUITests: XCTestCase {
-    override func setUp() { continueAfterFailure = false }
-
-    func testAResultShowsWhatWasInItsOpenedBoxAndLeadsToTheInventory() {
-        let app = XCUIApplication(bundleIdentifier: "uk.co.ollie.ironroad.watch")
-        app.launchArguments = ["--watch-master-proof", "box-outcome"]
-        app.launch()
-        XCTAssertTrue(app.descendants(matching: .any)["watch.outcome.detail"].waitForExistence(timeout: 30))
-        XCTAssertTrue(app.staticTexts["Lesser Lamp ×2"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Leather Hood"].exists)
-        XCTAssertFalse(app.staticTexts["Sealed. Open it on your iPhone."].exists)
-        let action = app.buttons["watch.outcome.action"]
-        for _ in 0..<12 where !action.isHittable { app.swipeUp() }
-        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        picture.name = "watch-box-open"
-        picture.lifetime = .keepAlways
-        add(picture)
-        XCTAssertEqual(action.label, "View inventory")
-        action.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["watch.inventory"].waitForExistence(timeout: 10))
-    }
-}

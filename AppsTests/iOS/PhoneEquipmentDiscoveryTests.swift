@@ -95,6 +95,24 @@ struct PhoneEquipmentDiscoveryTests {
         #expect(requests[0].expectedEquipmentStateToken == saved.equipmentStateToken)
     }
 
+    @Test("A choice that got no answer does not stand in the way of the other one")
+    func theOtherChoice() async throws {
+        let saved = find(quantity: 0)
+        let recorder = DiscoveryActionRecorder(saved: saved)
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://find-a.invalid"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let store = EquipmentDiscoveryStore(settings: settings, detail: { _, _, _ in saved },
+            action: { _, _, _, _, request in try await recorder.run(request) }, operationPersistence: .ephemeral)
+        await store.open(id: saved.id)
+        #expect(await store.choose(.equip) == false)
+        #expect(await store.choose(.keep) == true)
+        #expect(store.errorMessage == nil && store.selected?.seenAt != nil)
+        #expect(await recorder.requests.map(\.choice) == [.equip, .keep])
+        #expect(await Set(recorder.requests.map(\.operationID)).count == 2)
+    }
+
     @Test("Changing server while a write is in flight discards its completion")
     func changedConnectionRejectsLateResult() async throws {
         let saved = find()

@@ -18,7 +18,7 @@ These come from the review of PR #318 on 5 October 2026 (`/Volumes/2TB_SSD_Stora
 
 - The iPhone sends its Energy reading only when Ironroad is opened or brought back to the front, on pull-to-refresh in Energy detail, or when a new Apple Health sleep sample wakes it (if sleep recovery is on). Nothing sends it in the background, and the 15-second workout poll doesn't trigger it (`RecoveryEnergyStore.swift:691`, `:886`; `RecoveryEnergyRefreshOrchestration.swift:198-204`; `PhoneWorkoutRefreshCoordinator.swift:115-140`).
 - So a workout that arrives while the app is already open stays pending until the app is left and reopened.
-- If the app isn't opened, or if sleep recovery is on and no sleep ended in the 20 hours before the workout, the workout waits the full 24 hours and is then paid at 1.00×. A player can dodge the 0.75× and 0.25× penalties by not opening the app for a day.
+- If the app isn't opened, or if sleep recovery is on and no sleep ended in the 20 hours before the workout, the workout waits the full 24 hours and is then paid at 1.00×. A player can dodge the 0.75× and 0.25× penalties by not opening the app for a day. **[27 December 2026: partly true again, on purpose. With Sleep recovery on, a workout more than three days after the last reading is paid 1.00×; see [Rolling a snapshot forward](#rolling-a-snapshot-forward).]**
 - Ollie's iPhone has no push registration on the server, so there is no lock-screen alert either way.
 - On the day of the switch, the Home Energy card follows the policy saved on the newest workout, and every workout so far was saved under the old policy. So a player on 8 Energy sees "FULL XP" and "Energy bonuses are switched off", then gets 0.25× (finding I-3; on master since #318 the card reads `EnergyExplainer.newestSavedPolicy`, `Apps/Shared/RecoveryEnergyPresentation.swift:318-320`, called from `Apps/iOS/PhoneHomeScreen.swift:324-326`). A rollback shows the reverse.
 
@@ -34,7 +34,7 @@ These were settled in the first version of this brief and are kept as they were.
 
 1. Score immediately from a cached pre-workout Energy reading, rolled forward from known workout costs and passive recovery.
 2. Reconcile in the background, as appended "Energy check" corrections. The original is never rewritten.
-3. No 24-hour deadline and no 1.00× fallback for waiting; a workout is never held back.
+3. No 24-hour deadline and no 1.00× fallback for waiting; a workout is never held back. **[27 December 2026: still never held back, but one whose newest reading is over 72 hours old is now paid 1.00×.]**
 4. [ASSUMPTION, ruled in this brief, overrule if wrong] Corrections apply in both directions, but a correction never takes a skill below a level the player has already been shown. If it would, the loss is capped at the level boundary.
 5. [ASSUMPTION, ruled in this brief, overrule if wrong] Reconciliation stops once the workout is seven days old.
 6. With no reading at all (a brand-new player, say), score at 1.00× and mark the tier "provisional".
@@ -172,7 +172,7 @@ CREATE INDEX idx_recovery_energy_check_workout ON recovery_energy_check (user_id
 
 A row with `changed = 0` records confirmation without XP adjustments. Insert the complete check once, after the final floor calculation. The scoped floor reference also authenticates `GrantedXPEntry.isEnergyFloor`; it is never inferred from an ID prefix. See the amendment for operation association, exact evidence fingerprinting, final per-skill metadata and append-only adjustments.
 
-**Retention.** Snapshots are a cache, not history. On every insert the server deletes, for that player, snapshots older than 14 days, except the newest one and any row named by an outcome or check row. A player who stays away for a month still has one snapshot to roll forward from.
+**Retention.** Snapshots are a cache, not history. On every insert the server deletes, for that player, snapshots older than 14 days, except the newest one and any row named by an outcome or check row. A player who stays away for a month still has one snapshot to roll forward from. **[27 December 2026: replaced by [the Watch without the iPhone](2026-12-26-watch-first-release-design.md). The snapshot is still kept, but one taken more than 72 hours before the workout began counts as none, and the workout is scored provisionally at 1.00×. Snapshots from a phone with Sleep recovery off still count at any age, because the server adds a standard night for each morning.]**
 
 ### The upload contract
 
@@ -230,7 +230,7 @@ Given workout W with start `S` (the debit's `started_at`), the server estimates 
 
 The only thing missing is sleep, and sleep only ever adds Energy. Because each replay step (add, then clamp) never lowers a later balance when an earlier one is higher, leaving sleep out can only make the estimate lower than the truth, never higher. The estimate is therefore a **lower bound** on the phone's own answer, as long as the snapshot itself was right and every debit was already known. It is too high only when the phone later revises a night downwards (HealthKit corrections), the phone's ledger restarts, or a workout's debit reaches the server after a later workout was scored. [ASSUMPTION: the lower-bound property is argued here, not proven; Task 4 pins it with a property test over random ledgers.]
 
-This also closes the dodge in finding I-1: staying out of the app means no new sleep is counted, which makes the estimate lower, not higher.
+This also closes the dodge in finding I-1: staying out of the app means no new sleep is counted, which makes the estimate lower, not higher. **[27 December 2026: true only for the first 72 hours. The same rule cut honest players to 0.25× when their iPhone stayed at home, so after that the workout is paid 1.00×. A tired player who stays out of the app for three days is paid 1.00× too, and keeps it unless the iPhone checks in within seven days of the workout.]**
 
 **Worked examples.** Passive ticks fall at 00:10, 03:10, 06:10, 09:10 … (anchor 20 September 06:10, three-hourly). Times are London local.
 
@@ -363,15 +363,15 @@ Logs (Swift `Logger`, no balances beyond tiers, never `storeInstanceID`):
 | Snapshot stored / duplicate | info | disposition, age of `asOf` in seconds, cursor gap to high-water |
 | Snapshot rejected | warning | fixed reason (clock skew, cursor ahead, version, size) |
 | Workout scored from cached Energy | info | tier, snapshot age in minutes, ticks and debits rolled |
-| Workout scored provisionally | warning | reason: no snapshot, no start time |
+| Workout scored provisionally | warning | reason: no snapshot, no start time; since 27 December 2026 also reading too old, with its age |
 | Shadow estimate (under `immediateNeutral`) | info | would-be tier or "none", snapshot age |
 | Energy check applied | info | source, from → to tier, skills floored, total floor credit |
 | Energy check sweep failed | error | error type |
 
 Add "Could not run Energy checks" to the runbook's immediate log alerts (`production-runbook.md:1060-1062`). Add two signals to `GET /health/report` (`Sources/IronroadServer/Monitoring.swift:8-18`), which the external monitor already polls every five minutes:
 
-- `energySnapshotStale`: warn when a workout was scored in the last 72 hours and the newest snapshot is older than 72 hours; critical at 7 days. [ASSUMPTION: thresholds.]
-- `energyProvisionalScores`: workouts scored provisionally in the last 7 days; warn at 1, critical at 5.
+- `energySnapshotStale`: warn when a workout was scored in the last 72 hours and the newest snapshot is older than 72 hours; critical at 7 days. [ASSUMPTION: thresholds.] **[27 December 2026: critical at 14 days. A critical report sends an email, and a week away from the iPhone is not a fault.]**
+- `energyProvisionalScores`: workouts scored provisionally in the last 7 days; warn at 1, critical at 5. **[27 December 2026: five are critical only with no snapshot at all, or none in 14 days.]**
 
 ### Test plan
 
@@ -443,7 +443,7 @@ The Energy screens' wording beyond the card's policy line (that is #333, `sh-ene
 
 The brief's rules settle the mechanism. These four are product calls they do not settle; each has a default the plan builds to unless Ollie says otherwise.
 
-1. **Morning workouts before opening the app.** They will usually be scored without last night's sleep, so they read lower (example 3: Low Energy, then "+113 XP" later). Default: accept that, since it can't be dodged and corrects itself. Alternative: never score below Normal when the reading is from before the player's last night, at the cost of letting a tired player's first morning session pay full XP until checked.
+1. **Morning workouts before opening the app.** They will usually be scored without last night's sleep, so they read lower (example 3: Low Energy, then "+113 XP" later). Default: accept that, since it can't be dodged and corrects itself. Alternative: never score below Normal when the reading is from before the player's last night, at the cost of letting a tired player's first morning session pay full XP until checked. **[27 December 2026: the default stands for a reading up to 72 hours old. An older one now counts as none.]**
 2. **Lowering a provisional workout.** With no reading, a workout pays 1.00×; a later reading of 7 would take it to 0.25× (capped at the level shown). The 2 September product design said a late reading can never reduce a neutral award. Default: the brief's both-ways rule wins, and the product doc is amended.
 3. **Privacy of the snapshot timeline.** Balances taken before and after a night let the server work out roughly how much sleep restored. Default: accept, since it is Ollie's own server and the timeline keeps 14 days. Alternative: keep only the newest snapshot, which narrows but does not remove the inference.
 4. **A level gained by an upward check.** Default: no notice, only the new level and the history line, because a new notice type would stop the notifications list loading on older app builds. Alternative: a "Stats updated" notice once every tester is on the new build.

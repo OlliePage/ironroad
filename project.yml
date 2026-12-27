@@ -284,6 +284,8 @@ targets:
     dependencies:
       - package: IronroadPackage
         product: IronroadCore
+      # Outings recorded on the Watch (`WatchOutingReader`).
+      - sdk: HealthKit.framework
       - sdk: Security.framework
       - sdk: WatchConnectivity.framework
       - sdk: WidgetKit.framework
@@ -316,6 +318,8 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Ironroad
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: uk.co.ollie.ironroad
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: true
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Ironroad reads the outings you record on your Watch to work out XP. Your server gets a summary of each one, never your heart rate.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Ironroad only reads the Health data you choose to share; it never changes your records.
         TARGETED_DEVICE_FAMILY: 4
         SDKROOT: watchos
         SKIP_INSTALL: true
@@ -373,6 +377,8 @@ targets:
     platform: watchOS
     sources:
       - path: AppsTests/watchOS
+      # Both apps must turn one recorded outing into the same bytes.
+      - path: AppsTests/Shared/HealthWorkoutMappingTests.swift
     dependencies:
       - target: IronroadWatch
       - package: IronroadPackage

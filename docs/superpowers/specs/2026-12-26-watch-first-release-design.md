@@ -71,6 +71,7 @@ One that has not gone yet sits at the top of History with its name, its time and
 | No connection | Kept on this Watch until there is signal. |
 | The server is down or busy | Kept on this Watch. Ironroad isn't answering; it will try again. |
 | No key, or it was refused | Kept on this Watch. Open Ironroad on your iPhone once to send it. |
+| No key can be had (added 27 December 2026 after review) | Kept on this Watch. Ironroad Settings on your iPhone says why it can't go yet. |
 
 - What counts: exactly what the iPhone would score by distance. Runs, walks, hikes, swims and outdoor
   rides, from any app that saves them to Health. *Mine: the page said Apple's own app; the iPhone takes
@@ -94,6 +95,7 @@ settled then, not when the iPhone next wakes. Otherwise he can leave first.
 | What happened | What it says |
 |---|---|
 | No key on this Watch yet | Open Ironroad on your iPhone once, then try again. |
+| The iPhone can get no key for it (added 27 December 2026 after review) | This Watch can't do that. Use Ironroad on your iPhone. |
 | You turned Watch changes off | Changes from this Watch are off. Turn them on in Ironroad Settings on your iPhone. |
 | No connection; nothing was sent | No signal. Try again when this Watch is online. |
 | Connected, but the server could not be reached; nothing was sent | Can't reach Ironroad. Nothing was sent; try again. |
@@ -232,6 +234,12 @@ Clear it and say so. **On Check result, or for any rub loaded from disk,** the s
 about the first send: keep it under the same ID, show the reason, ask for a key after a 401. New rubs are
 never queued.
 
+*Added 27 December 2026 after review:* Inventory shows a row, "Check result", for as long as the player has not
+heard the end of a rub: on its way, waiting for Check result, or over with nobody looking. It does not depend on
+the bag, because the last lamp takes its space with it. An outcome counts as read once the page has had it in
+view for a second; until then the next visit shows it. A rub whose reward has come stays saved until it has been
+read, so after a restart Check result asks again under the same ID and the server repeats what it gave.
+
 ## Gear, finds, shakes
 
 - Barbell copies: `updateEquipment(slot:itemID:copyID:)`. Everything else: `wear(itemID:slot:)`, nil takes
@@ -242,7 +250,12 @@ never queued.
   action and `stale_slot` handling stay. On the Watch a 401 or 403 keeps the saved action, which today it
   would drop. When the list could not be read, say so instead of "No saved
   finds here yet."
+  *Added 27 December 2026 after review:* the saved action is for trying the same choice again. The other choice
+  is a new action that takes its place, on both devices; the server judges each by itself.
 - Shakes: `drink(_:)`, the iPhone's request and answer handling, button disabled while sending.
+- **Added 27 December 2026, from the first real run with the iPhone off:** Inventory gives anything held the
+  next free space at once, in the iPhone's own order. Until then a lamp or a piece of gear had a space only
+  after the iPhone's Inventory had been opened, and what the Watch had just won sat under 28 empty squares.
 
 ## Same activity?
 
@@ -275,17 +288,30 @@ signal: say so and leave it open.
 - **Sending** on activation, when one is found, and after each hub cycle while something waits:
   200 or 409 → remove; 400 → remove and log; no connection, 404, 5xx → keep; 429 → keep, wait 60 s;
   401 → keep, stop, ask for a key; 403 → keep, stop, do not ask, try again next day.
+  *Added 27 December 2026 after review:* after a round the server failed in, outings wait 1, 2, 4, 8, then 15
+  minutes, until one is answered for good. Each send counts towards the Watch's 60 a day, whatever the answer.
+  The visitor's answer is still sent meanwhile.
+  *Added 27 December 2026 after review:* while the grant says `unavailable`, what is kept stays and waits as it
+  does for a missing key, but the panel offers no button and says that the iPhone's Settings has the reason.
 - A workout purged from the Watch's Health does not remove its kept summary. Only these do: `readsOutings`
   false or `changes: "off"` for the current account, or a different configured account. Never a missing
   answer, an unreadable Keychain or a Watch not yet unlocked.
 - **Showing it.** After a new 200 that is not `pending` or a repeat, refresh results and open the newest new
   one once, through the coordinator's foreground path so that a notice for the same event does not open it
   twice. Never over another open page.
+  *Added 27 December 2026 after review:* the server lists unread results oldest first and the Watch reads
+  twenty, so a player who leaves results unopened would never see today's. `GET /workouts/<id>` therefore names
+  the entry's own result (`resultID`, an optional field that older apps ignore). The Watch asks for that one
+  alone when its page has left it out, and the entry in History leads to it for good. The result also opens
+  before the visitor is answered, who can take a minute.
 - No background promise. Background delivery is hourly at best on watchOS and reported unreliable.
 - **Visitor.** Before removing an accepted outing, save its facts by account (ID, activity, start, end,
   distance, award ID). Judge them with `RandomEventHealthProof` against the visit he is on and any he has
   left unfinished. Resend the proof on each pass until 200, 400, 404 or 409. For a `pending` outing, keep
   the facts until its question is answered. Failure here never affects the outing.
+  *Added 27 December 2026 after review:* nothing tells the Watch when the question is answered on the iPhone, so
+  it keeps that outing's bytes and sends them again, one waiting outing an hour in all. The answer says whether
+  it still waits.
 
 ## Server: the same outing
 
@@ -329,6 +355,14 @@ more than 72 h. Not in the SQL: an older sleep-off reading must not step forward
 rest. The age tested is that of the reading the estimate would start from. After a re-price that can be
 older than the iPhone's latest, because readings that still hold the old cost are skipped. Log "reading too
 old" with both ages.
+*Added 27 December 2026, after the review with the iPad work:* a workout scored from no reading names no device,
+and only the device that keeps Energy now, or the one a workout was scored from, may put its score right. So the
+devices that sent the last reading before the workout began and the first one after may as well: when Energy
+changes hands around a workout, they are the ones that know what it started with. The first one after may only
+if it carried on from the reading before, which its passive anchor shows, or if that reading has been cleared
+away. An app from before devices shared one Energy counts on its own, and is refused once another device keeps
+the Energy again. Known gaps, all needing a second device on such an app: while it keeps the Energy it may
+always answer, and two counts that both began before 14 October 2026 look alike.
 
 Monitoring: a critical report sends an email, and a week away from the iPhone must not. The cause cannot be
 told apart later, so change the levels: `energySnapshotStale` turns critical at 14 days instead of 7, and

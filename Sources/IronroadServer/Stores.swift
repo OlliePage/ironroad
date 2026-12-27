@@ -15,8 +15,9 @@ public enum EquipmentDiscardResult: Sendable, Equatable {
     case notFound
 }
 
-/// Server-authoritative inventory and loadout. The iPhone may request a slot
-/// change, but it never invents ownership or calculates progression effects.
+/// Server-authoritative inventory and loadout. The iPhone or the Watch may
+/// request a slot change, but neither invents ownership or calculates
+/// progression effects.
 public protocol EquipmentStore: Sendable {
     func state(for user: UserID) async throws -> EquipmentStatePayload
     /// `copyID` names which owned copy to equip; `nil` equips the oldest held

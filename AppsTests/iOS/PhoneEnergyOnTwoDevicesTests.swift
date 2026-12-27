@@ -93,6 +93,8 @@ struct PhoneEnergyOnTwoDevicesTests {
         #expect(pair.iPad.store.followedAsOf == pair.time(6))
         #expect(pair.iPad.store.followedNightIsMissing)
         #expect(pair.iPad.store.sleepTitle == "In your latest reading")
+        // An iPhone in this position tells its Watch the same.
+        #expect(pair.iPad.store.deviceSnapshot.sleepIsInLatestReading && !pair.iPhone.store.deviceSnapshot.sleepIsInLatestReading)
         #expect(pair.iPad.store.balance == 44) // rest only: it invents no night
         await pair.at(14.1, pair.iPad)
         #expect(pair.iPad.store.followedAsOf == nil && !pair.iPad.store.followedNightIsMissing)

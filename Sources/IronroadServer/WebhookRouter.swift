@@ -454,6 +454,7 @@ public enum WebhookRouter {
                     let bests = try await liftRecords.newBests(workoutIDs: [workoutID], historyEnabled: liftHistoryEnabled, for: user)
                     workout.newBests = bests[workoutID]
                 }
+                workout.resultID = try await workoutOutcomes?.resultID(ofWorkout: workoutID, for: user)
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(workout)
                 return Response(
@@ -852,9 +853,9 @@ public enum WebhookRouter {
         // does). Each outing's exact key set is then checked by hand with
         // `JSONSerialization`. Not detected: a key repeated inside one
         // outing object, or a repeated top-level `outings` key — the same
-        // fight choice-list precedent leaves those alone, since only an
-        // authenticated app-write caller can send one.
-        players.post("/diaries/outings", .appWrite, watch: .ordinary) { request, _, caller -> Response in
+        // fight choice-list precedent leaves those alone, since only the
+        // player's own iPhone or Watch, with a key that may write, can send one.
+        players.post("/diaries/outings", .appWrite, watch: .replay) { request, _, caller -> Response in
             guard let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
             do {
                 let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiaryOutingsBodyBytes)
@@ -874,9 +875,7 @@ public enum WebhookRouter {
                 }
                 let user = caller.user
                 let receivedAt = now()
-                if caller.isWatch, let reason = submission.outings.lazy.compactMap({
-                    WatchBounds.refusal(ofOutingFrom: $0.startedAt, to: $0.endedAt, at: receivedAt)
-                }).first {
+                if caller.isWatch, let reason = WatchBounds.refusal(of: submission, at: receivedAt) {
                     throw DiaryStoreError.invalid(reason)
                 }
                 return try apiJSONResponse(.ok, try await diaries.recordOutings(submission, at: receivedAt, for: user))
@@ -2730,7 +2729,8 @@ public enum WebhookRouter {
                 message: "Health activities are temporarily unavailable.")
         }
 
-        // Stage 3 (D6): the phone's Health workout summary. Off unless both
+        // Stage 3 (D6): the Health workout summary the phone sends, or the Watch
+        // for an outing it scores by distance (`WatchBounds`). Off unless both
         // `ACTIVITY_SCORING_ENABLED` and the store are present, entirely
         // independent of the phone's own `ScoringVersion.current.activity`
         // gate. Since scoring version 6 the phone sends its workouts here.
@@ -2754,7 +2754,7 @@ public enum WebhookRouter {
                         message: healthActivityInvalidMessage(reason),
                         reason: healthActivityInvalidReason(reason))
                 }
-                if caller.isWatch, let reason = WatchBounds.refusal(of: submission, at: receivedAt) {
+                if caller.isWatch, let reason = WatchBounds.refusal(of: submission, record: record, at: receivedAt) {
                     return apiError(.badRequest, code: "health_activity_invalid",
                         message: "A Watch may not send this outing.", reason: reason)
                 }

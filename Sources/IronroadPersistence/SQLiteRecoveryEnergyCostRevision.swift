@@ -31,8 +31,51 @@ struct EffectiveDebitCostSQL {
     }
 }
 
+/// How long before a workout began a reading can have been taken and still say
+/// what the player started with. Energy comes from the iPhone, and with it left
+/// at home or unopened the server sees every cost but none of the sleep since,
+/// so the older the reading, the further its estimate falls below the truth.
+let longestUsableEnergyReading: TimeInterval = 72 * 60 * 60
+
+/// The reading a workout is scored from: the newest usable one before
+/// `startedAt`, or nil if there is none or it is too old. First scoring, the
+/// sweep and the re-price all ask here, so none of them undoes another.
+///
+/// The age is tested after the newest is found, never in the query, so an older
+/// reading cannot step forward in its place. It runs to the workout's start,
+/// which stays put however late the workout arrives or the sweep looks again.
+func cachedEnergySnapshotRow(before startedAt: Date, for user: UserID, in db: Database) throws -> Row? {
+    guard let row = try newestCleanEnergySnapshotRow(before: startedAt, for: user, in: db),
+          !isTooOld(row, for: startedAt) else { return nil }
+    return row
+}
+
+/// For the log, when a workout found no reading because it was too old: how
+/// long before the start that reading was taken, and the iPhone's newest by
+/// then. They differ only when newer readings were passed over for holding an
+/// old price. Nil when age was not the reason.
+func tooOldEnergyReading(before startedAt: Date, for user: UserID,
+                         in db: Database) throws -> (age: TimeInterval, newestAge: TimeInterval)? {
+    guard let row = try newestCleanEnergySnapshotRow(before: startedAt, for: user, in: db),
+          isTooOld(row, for: startedAt),
+          let newest = try Double.fetchOne(db, sql: """
+              SELECT MAX(as_of) FROM recovery_energy_snapshot WHERE user_id = ? AND as_of < ?
+              """, arguments: [user.rawValue, startedAt.timeIntervalSince1970]) else { return nil }
+    let start = startedAt.timeIntervalSince1970
+    return (age: start - (row["as_of"] as Double), newestAge: start - newest)
+}
+
+/// With Sleep recovery off the server adds a standard night for each morning,
+/// so those readings keep up however old they are. Without a time zone it knows
+/// it cannot, and they go old like the rest.
+private func isTooOld(_ row: Row, for startedAt: Date) -> Bool {
+    let reading = rollForwardSnapshot(from: row)
+    return reading.assumedNightTimeZone == nil
+        && startedAt.timeIntervalSince(reading.asOf) > longestUsableEnergyReading
+}
+
 /// The newest phone reading strictly before `startedAt` that is a valid
-/// starting balance for a server replay.
+/// starting balance for a server replay, whatever its age.
 ///
 /// A reading taken after a debit was synced holds that debit's cost baked in,
 /// already clamped at the floor. If the debit is later re-priced and the phone
@@ -40,7 +83,7 @@ struct EffectiveDebitCostSQL {
 /// recover the true balance (13 Oct: 78 - 107 clamped at -25 lost 4 points, so
 /// adding back 87 overstates it). Such a reading is skipped, and the replay
 /// starts from the last reading before the re-priced debit instead.
-func cachedEnergySnapshotRow(before startedAt: Date, for user: UserID, in db: Database) throws -> Row? {
+private func newestCleanEnergySnapshotRow(before startedAt: Date, for user: UserID, in db: Database) throws -> Row? {
     let clean = try db.tableExists("recovery_energy_debit_revision") ? """
         AND NOT EXISTS (
             SELECT 1 FROM recovery_energy_debit_revision revision

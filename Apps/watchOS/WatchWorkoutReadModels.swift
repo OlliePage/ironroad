@@ -183,7 +183,7 @@ enum WatchWorkoutDetailCopy {
         }
         if DerivedAwards.isDerivedAwardID(workoutID) {
             return ("RECORDED IN APPLE HEALTH",
-                    detailMessage ?? "Recorded in Apple Health and scored on your iPhone. There is no set list for this session.")
+                    detailMessage ?? "Scored from what Apple Health recorded. There is no set list for this session.")
         }
         return ("SUMMARY SAVED",
                 detailMessage ?? "This workout predates detailed set history. Its awarded XP is still included.")

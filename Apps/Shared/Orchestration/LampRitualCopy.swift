@@ -18,37 +18,21 @@ public enum LampRitualCopy {
     public static let recoveryBlocked = "Lamp recovery could not be saved or read. No new lamps will be rubbed. Try loading recovery again."
     public static let checkNeedsWriteKey = "The earlier rub is not confirmed. " + ConnectionCopy.needsFullAccess(to: "check its result")
     public static let earlierRubConfirmed = "Your earlier rub had landed."
-    public static let watchPhoneAway = "Bring your iPhone closer."
-    public static let watchPhoneAwayDetail = "Your lamp is safe and hasn't been rubbed."
-    public static let watchPhoneBusy = "Your iPhone has an earlier lamp to finish. Check it on your iPhone."
-    public static let watchPhoneRecoveryBlocked = "Your iPhone needs to check an earlier lamp. Open Iron Road on your iPhone."
-    public static let watchPhoneNeedsWriteKey = "To rub lamps, reconnect your iPhone with a full setup code in Settings → Connection."
-    public static let watchPhoneNotReady = "Open Iron Road on your iPhone, then try again."
-    public static let watchPhoneAccountChanged = "Your iPhone's account changed. Try again."
-    /// Shown on the waiting rub's card while Check result asks the iPhone.
+    /// Under the reason a first send from the Watch changed nothing. Never on a
+    /// Check result: the first send may have landed.
+    public static let watchUnspent = "Your lamp is safe and hasn't been rubbed."
+    /// Over the reason a Check result from the Watch got no further: still unknown, never "safe".
+    public static let watchUnconfirmed = "The earlier rub is not confirmed."
+    /// Shown on the waiting rub's card while Check result asks.
     public static let checking = "Checking…"
-    /// A Check result that could not reach the iPhone: the rub is still unknown, never "safe".
-    public static let watchCheckNeedsPhone = "Bring your iPhone closer to check."
     /// The Watch's reward button: the count stays in the title, as the approved W3 frame draws it.
     public static let watchRubAnother = "Use another lamp"
     public static let staticCopy = [prompt, holdToRub, rubbing, levelUpBadge, more, backToInventory, checkResult,
                                     tryAgain, reloadRecovery, pending, notSent, unconfirmed, recoveryBlocked, checkNeedsWriteKey, earlierRubConfirmed,
-                                    watchPhoneAway, watchPhoneAwayDetail, watchPhoneBusy, watchPhoneRecoveryBlocked,
-                                    watchPhoneNeedsWriteKey, watchPhoneNotReady, watchPhoneAccountChanged, checking,
-                                    watchCheckNeedsPhone, watchRubAnother, levelCaption(7)]
+                                    watchUnspent, watchUnconfirmed, checking, watchRubAnother, levelCaption(7)]
 
     /// The same button on the page of another lamp than the one just rubbed: it leads to that page's own.
     public static func watchUse(_ grade: LampGrade) -> String { "Use a \(LampSpendPresentation.lampName(grade))" }
-
-    public static func watchNotAccepted(_ reason: LampRelayNotAccepted) -> String {
-        switch reason {
-        case .busy: watchPhoneBusy
-        case .recoveryBlocked: watchPhoneRecoveryBlocked
-        case .writeNotConfigured: watchPhoneNeedsWriteKey
-        case .phoneNotReady: watchPhoneNotReady
-        case .connectionChanged: watchPhoneAccountChanged
-        }
-    }
 
     public static func levelCaption(_ level: Int) -> String { "Level \(level)" }
 

@@ -173,7 +173,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                       stored.issuedEnergyRulesVersion == attestation.energyRulesVersion,
                       stored.evidenceVersion == attestation.evidenceVersion else { return .invalid }
                 // Before the cursor check: a follower told "stale" would refresh and ask again for ever.
-                guard try mayAnswerForEnergy(attestation.storeInstanceID, scoredFrom: stored.storeInstanceID, for: user, in: db)
+                guard try mayAnswerForEnergy(attestation.storeInstanceID, workoutID: attestation.workoutID,
+                                             scoredFrom: stored.storeInstanceID, for: user, in: db)
                 else { return .pending(outcome.waitingForTheKeeper()) }
                 if attestation.evidenceStatus == .recoveryUnavailable { return .pending(outcome) }
                 let highWater = try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(sequence), 0) FROM recovery_energy_workout_debit WHERE user_id = ?",
@@ -279,8 +280,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
             // An unavailable phone report is informative only. It must not
             // close the grace window before a later complete replay can win.
             // Nor may a device that does not keep this player's Energy.
-            let mayAnswer = try mayAnswerForEnergy(attestation.storeInstanceID, scoredFrom: stored.storeInstanceID,
-                                                   for: user, in: db)
+            let mayAnswer = try mayAnswerForEnergy(attestation.storeInstanceID, workoutID: attestation.workoutID,
+                                                   scoredFrom: stored.storeInstanceID, for: user, in: db)
             if attestation.evidenceStatus == .recoveryUnavailable || !mayAnswer {
                 guard let outcome = try readRecoveryEnergyXPOutcome(
                     workoutID: attestation.workoutID,
@@ -828,7 +829,8 @@ struct CachedEnergyEstimate: Equatable {
 /// Read-only, including on the production neutral path. The strict snapshot
 /// boundary excludes a passive tick exactly at the workout's start. Debits are
 /// priced as the server prices them now, and a reading that still holds a
-/// re-priced debit's old cost is passed over (`cachedEnergySnapshotRow`).
+/// re-priced debit's old cost is passed over, as is one taken too long before
+/// the workout (`cachedEnergySnapshotRow`).
 func shadowEstimate(workoutID: String, startedAt: Date?, at: Date,
                     for user: UserID, in db: Database) throws -> CachedEnergyEstimate {
     let highWater = try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(sequence), 0) FROM recovery_energy_workout_debit WHERE user_id = ?",
@@ -905,8 +907,33 @@ private func deadlineNeutralReason(_ row: Row, policy: WorkoutXPFinalizationPoli
 
 /// The keeper answers, and so may the ledger the workout was scored from: an
 /// iPhone that measured the night before can still say so after an iPad took
-/// over. A player with no reading yet has no keeper, so anyone may.
-private func mayAnswerForEnergy(_ storeInstanceID: String, scoredFrom: String?, for user: UserID, in db: Database) throws -> Bool {
-    guard storeInstanceID != scoredFrom, let keeper = try energyKeeper(for: user, in: db) else { return true }
-    return keeper.storeInstanceID == storeInstanceID
+/// over. So may those on either side of its start that share one count. A player
+/// with no reading yet has no keeper, so anyone may.
+private func mayAnswerForEnergy(_ storeInstanceID: String, workoutID: String, scoredFrom: String?,
+                                for user: UserID, in db: Database) throws -> Bool {
+    guard let keeper = try energyKeeper(for: user, in: db), keeper.storeInstanceID != storeInstanceID else { return true }
+    return try storeInstanceID == scoredFrom || ledgersAroundTheStart(of: workoutID, for: user, in: db).contains(storeInstanceID)
+}
+
+/// The ledgers of the last reading before a workout, however old, and of the
+/// first from its start on, if that one carried on from the other: then its
+/// figures reach back over the start as well. An app from before devices shared
+/// one Energy counts on its own from 100, and its passive anchor tells: not of
+/// two that both began before the rules in force, nor once the reading before
+/// the start has been cleared away, when the iPhone's own later one must do. A
+/// device that got Energy later says so itself, by not answering.
+private func ledgersAroundTheStart(of workoutID: String, for user: UserID, in db: Database) throws -> [String] {
+    guard let startedAt = try Double.fetchOne(db, sql: """
+        SELECT started_at FROM recovery_energy_workout_debit WHERE user_id = ? AND workout_id = ? AND started_at IS NOT NULL
+        """, arguments: [user.rawValue, workoutID]) else { return [] }
+    func nearest(_ side: String, _ order: String) throws -> (ledger: String, anchor: Double)? {
+        try Row.fetchOne(db, sql: """
+            SELECT store_instance_id, passive_anchor FROM recovery_energy_snapshot WHERE user_id = ? AND as_of \(side) ?
+            ORDER BY as_of \(order), id \(order) LIMIT 1
+            """, arguments: [user.rawValue, startedAt]).map { ($0["store_instance_id"], $0["passive_anchor"]) }
+    }
+    let before = try nearest("<", "DESC"), after = try nearest(">=", "ASC")
+    guard let before else { return after.map { [$0.ledger] } ?? [] }
+    guard let after, abs(after.anchor - before.anchor) < 1 else { return [before.ledger] }
+    return [before.ledger, after.ledger]
 }
