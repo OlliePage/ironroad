@@ -17,11 +17,15 @@ struct PhoneWorkoutOutcomeScreen: View {
     /// where the screen has no connection to open with (previews, tests).
     typealias SealedRewardOpener = @MainActor (String) async throws -> OpenDropsResponse
 
+    typealias SavedReader = @MainActor (String) async throws -> WorkoutSavedPayload
+
     let detail: PhoneOutcomeDetail
     @ObservedObject var inbox: PhoneOutcomeInbox
     let performStoredAction: (ProgressionInboxItem) -> Void
     let openAdventureLog: () -> Void
     let openSealedReward: SealedRewardOpener?
+    /// Reads what a workout did about fading; nil where there is no server to ask.
+    let readSaved: SavedReader?
     /// What became of each workout's box. The result itself only ever says "sealed".
     private let drops: WorkoutLogDrops
     /// Feeds the sealed reward's new-item banner (`it-collection-log`). Nil
@@ -47,6 +51,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     @State private var sealedReward: (eventID: String, opening: SealedRewardOpening)?
     @State private var rewardScreenEventID: String?
     @State private var isScreenVisible = false
+    @State private var saved: (eventID: String, payload: WorkoutSavedPayload)?
     /// Two columns, with the drop beside the result, or the iPhone's one. A
     /// cover is laid over the shell and takes no measurements from it, so it
     /// goes by its own width and the shell's rule. A window turned or resized
@@ -61,6 +66,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         performStoredAction: @escaping (ProgressionInboxItem) -> Void,
         openAdventureLog: @escaping () -> Void,
         openSealedReward: SealedRewardOpener? = nil,
+        readSaved: SavedReader? = nil,
         drops: WorkoutLogDrops = .none,
         itemLog: PhoneItemLogStore? = nil,
         historyActionLabel: String = "Adventure Log",
@@ -74,6 +80,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         self.performStoredAction = performStoredAction
         self.openAdventureLog = openAdventureLog
         self.openSealedReward = openSealedReward
+        self.readSaved = readSaved
         self.drops = drops
         self.itemLog = itemLog
         self.historyActionLabel = historyActionLabel
@@ -152,6 +159,9 @@ struct PhoneWorkoutOutcomeScreen: View {
                     content
                 }
             }
+            // Without it the forge's title leaves the bar tall enough to cover
+            // the result's first heading.
+            .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar(isWide ? .hidden : .automatic, for: .navigationBar)
@@ -195,6 +205,11 @@ struct PhoneWorkoutOutcomeScreen: View {
             await Task.yield()
             guard !Task.isCancelled else { return }
             await inbox.didRenderCanonical(.init(item: item, identity: renderIdentity))
+        }
+        .task(id: revealTaskIdentity) {
+            // The result stands without it, so one that cannot be read is left out.
+            guard case .canonical(let outcome) = detail, let payload = try? await readSaved?(outcome.id), !Task.isCancelled else { return }
+            withAnimation(.snappy(duration: 0.35)) { saved = (outcome.id, payload) }
         }
         .task(id: revealTaskIdentity) {
             revealIdentity = revealTaskIdentity
@@ -328,6 +343,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                 if displayedPhase >= 1 {
                     levelRewards(outcome)
                         .transition(.opacity)
+                    savedPanel(outcome)
                 }
 
                 // A workout of one row has no skills of its own to list.
@@ -349,6 +365,19 @@ struct PhoneWorkoutOutcomeScreen: View {
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
+    }
+
+    func saved(by outcome: WorkoutOutcomePayload) -> WorkoutSavedPayload? {
+        saved?.eventID == outcome.id ? saved?.payload : nil
+    }
+
+    @ViewBuilder
+    func savedPanel(_ outcome: WorkoutOutcomePayload) -> some View {
+        if let payload = saved(by: outcome), !payload.saved.isEmpty || (!isWide && !payload.stillFading.isEmpty) {
+            PhoneWorkoutSavedPanel(payload: payload, isFinished: revealImmediately, showsStillFading: !isWide)
+                .id(outcome.id)
+                .transition(.opacity)
+        }
     }
 
     private func correctionContent(_ correction: CorrectionOutcomePayload) -> some View {

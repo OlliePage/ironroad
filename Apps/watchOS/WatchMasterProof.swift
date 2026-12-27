@@ -51,9 +51,13 @@ enum WatchMasterProof {
               let value = Int64(args[index + 1]) else { return 2_547 }
         return value
     }
+    static var showsFading: Bool { ProcessInfo.processInfo.arguments.contains("--watch-proof-fading") }
+    static let holding = [
+        HoldingWorkout(id: "routine:b", title: "Pull B", skills: [.back, .biceps, .forearms], lastDoneAt: nil),
+        HoldingWorkout(id: "routine:l", title: "Legs", skills: [.quads, .hamstrings], lastDoneAt: nil)]
     /// `--watch-proof-fading`: eight weeks in, then two weeks off.
     private static func fadingSample(_ skill: Skill) -> (lost: Int, dropsAt: Date?) {
-        guard ProcessInfo.processInfo.arguments.contains("--watch-proof-fading"), skill != .flexibility else { return (0, nil) }
+        guard showsFading, skill != .flexibility else { return (0, nil) }
         let place = Skill.allCases.firstIndex(of: skill) ?? 0
         return ([0, 1, 5][place % 3], Date().addingTimeInterval(Double([1, 9, 12, 5][place % 4]) * 86_400))
     }

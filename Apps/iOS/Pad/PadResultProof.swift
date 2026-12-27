@@ -9,6 +9,7 @@ import SwiftUI
 ///     --ironroad-open=result/3/loot/tap        the same, tapped after a second
 ///     --ironroad-open=result/0/everyday/tap    no raised level, everyday items
 ///     --ironroad-open=result/9/clue/bonus/next
+///     --ironroad-open=result/3/loot/saved      skills whose rust breaks off (`timed` plays it)
 ///     --ironroad-open=result/correction|fading|offline|gone
 ///     --ironroad-open=forge/9/6.95             nine skills, held at one moment
 ///     --ironroad-open=chest/clue/tap/727x905   the drop in a page's pane
@@ -88,7 +89,8 @@ struct PadResultProof: View {
         } else {
             PhoneWorkoutOutcomeScreen(
                 detail: fixture.detail, inbox: fixture.inbox, performStoredAction: { _ in }, openAdventureLog: {},
-                openSealedReward: { try await fixture.open($0) }, itemLog: fixture.itemLog,
+                openSealedReward: { try await fixture.open($0) },
+                readSaved: Self.words.contains("saved") ? { _ in fixture.saved } : nil, itemLog: fixture.itemLog,
                 revealImmediately: !Self.words.contains("timed"), settings: fixture.settings)
         }
     }
@@ -222,6 +224,17 @@ private final class PadResultFixture: ObservableObject {
             progression: .init(asOf: date, skills: skills),
             kinetics: Kinetics.forge(xp: words.contains("spark") ? 600 : total, bankedUnits: 10_053_879_000),
             bonusWeekend: words.contains("bonus") ? BonusWeekend(startsAt: date.addingTimeInterval(-86_400)) : nil).validated()
+    }
+
+    /// As many as the result raised, the first of them back to its best.
+    var saved: WorkoutSavedPayload {
+        let skills = outcome.skillAwards.map(\.skill)
+        return WorkoutSavedPayload(
+            saved: outcome.skillAwards.enumerated().map { index, award in
+                .init(skill: award.skill, levelBefore: award.levelBefore, levelAfter: award.levelAfter, bestLevel: award.levelAfter + (index == 0 ? 0 : 2))
+            },
+            stillFading: Skill.allCases.filter { !skills.contains($0) }.enumerated().map { .init(skill: $1, levelsLost: [0, 1, 5][$0 % 3]) },
+            next: .init(id: "routine:legs", title: "Legs", skills: [.quads, .hamstrings, .glutes, .calves, .core], lastDoneAt: nil))
     }
 
     func open(_ workoutID: String) async throws -> OpenDropsResponse {

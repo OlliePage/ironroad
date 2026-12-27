@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v45, TestFlight build 3615",
-      "commit": "dd3f5f017 / e4f72091d",
+      "label": "Server v46, TestFlight build 3617",
+      "commit": "1ebe76be5 / 13dcb2124",
       "date": "2026-12-27"
     }
   },
@@ -12849,7 +12849,7 @@
       "id": "sh-fading-home",
       "area": "shell",
       "title": "Home shows what is fading",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Home names the fading skills and the workout that holds each one.",
       "depends": [
@@ -12866,7 +12866,7 @@
       "id": "nt-fading-notices",
       "area": "outcomes",
       "title": "Notices that say what to do",
-      "status": "designed",
+      "status": "branch",
       "size": "M",
       "summary": "The weekly warning names a workout, and a workout says what it saved.",
       "depends": [
@@ -12876,7 +12876,8 @@
         "docs/superpowers/specs/2026-12-27-fading-redesign-design.md"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/fading-notices"
     },
     {
       "id": "sh-body-weight-retry",
@@ -13895,7 +13896,7 @@
       "status": "active",
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-set-table — Every set is kept on the iPhone or iPad as it is logged, so closing the app loses nothing. The set table comes next"
+      "session": "claude/sh-train-set-table — Every set is kept on the iPhone or iPad as it is logged, and a second stretch in a day shows the right XP. The set table comes next"
     },
     {
       "id": "sh-train-log-badge",

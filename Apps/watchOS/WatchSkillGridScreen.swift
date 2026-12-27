@@ -83,7 +83,10 @@ struct WatchSkillGridScreen: View {
 
             ScrollView {
                 VStack(spacing: 6) {
-                    header
+                    VStack(spacing: 0) {
+                        header
+                        WatchFadingRow(snapshots: viewModel.snapshots, settings: settings)
+                    }
 
                     Grid(horizontalSpacing: 5, verticalSpacing: 5) {
                         ForEach(rows, id: \.first?.id) { row in

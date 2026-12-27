@@ -266,6 +266,12 @@ struct WorkoutOutcomeClient: Sendable {
         return outcome
     }
 
+    /// `GET /outcomes/:eventID/saved`: what a workout did about fading.
+    func saved(eventID: String) async throws -> WorkoutSavedPayload {
+        guard WorkoutOutcomeIdentifiers.isValidEventID(eventID) else { throw WorkoutOutcomeClientError.invalidRequest }
+        return try await decoded(try readRequest(path: "outcomes/\(eventID)/saved"), status: 200, as: WorkoutSavedPayload.self)
+    }
+
     func inboxItem(eventID: String) async throws -> ProgressionInboxItem {
         guard WorkoutOutcomeIdentifiers.isValidEventID(eventID) else {
             throw WorkoutOutcomeClientError.invalidRequest
