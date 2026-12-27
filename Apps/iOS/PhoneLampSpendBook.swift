@@ -294,10 +294,13 @@ final class PhoneLampSpendBook: ObservableObject {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("lamp-review-\(UUID().uuidString)")
         let losesFirstReply = ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY"] == "1"
             || ProcessInfo.processInfo.arguments.contains("--ironroad-lamp-review-loses-reply")
+        // Long enough to see the light go out before the answer comes.
+        let replyTakes: Duration = ProcessInfo.processInfo.arguments.contains("--ironroad-lamp-review-slow-reply")
+            ? .seconds(30) : .milliseconds(250)
         let replies = ReviewReplies()
         return PhoneLampSpendBook(settings: settings, storage: .init(directory: directory)) { _, _, _, request in
             // About a real server's round trip, so the review shows the rub as players will see it.
-            try await Task.sleep(for: .milliseconds(250))
+            try await Task.sleep(for: replyTakes)
             // The real server answers a repeated request ID with the stored reply flagged duplicate.
             if let stored = replies.stored[request.requestID] {
                 return LampSpendResponse(requestID: stored.requestID, itemID: stored.itemID, skill: stored.skill,

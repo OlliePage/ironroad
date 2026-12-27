@@ -270,7 +270,7 @@ struct PadKitItem: View {
 }
 
 /// The grey stone the chosen thing lies on, larger than anywhere on iPhone.
-private struct PadKitWell: View {
+struct PadKitWell: View {
     enum Art {
         case item(ItemID), named(String), clue(ClueScrollBag.Entry)
     }
@@ -404,44 +404,23 @@ struct PadKitDropCard: View {
     }
 }
 
-/// Where a chest is opened and a lamp is rubbed: over the figure and the item,
-/// with the bag they fill or come from still in view, or over the whole page
-/// where that would be too narrow. The two screens are the iPhone's own.
+/// Where a chest is opened: over the figure and the item, with the bag it fills
+/// still in view, or over the whole page where that would be too narrow. The
+/// screen is the iPhone's own.
 struct PadKitStage: View {
     let bag: InventoryBag
     let layout: KitPageLayout
     let itemLog: PhoneItemLogStore?
     let isActive: Bool
-    /// Any wider and the skills would lie over the sides of the plate's own frame.
-    private static let ritualWidth: CGFloat = 510
 
     var body: some View {
         let place = bag.place
-        ZStack {
-            Color.clear
-                .sealedRewardDetail(Binding(get: { place.casket }, set: { place.casket = $0 }),
-                                    identifier: "phone.inventory.casket", isActive: isActive,
-                                    settings: bag.settings, itemLog: itemLog)
-                .padding(layout.isThreeAcross ? 8 : 0)
-                .allowsHitTesting(place.casket != nil)
-            if let selection = place.rubbingLamp, let grade = LampGrade(itemID: selection.stack.itemID) {
-                PhoneLampRitualScreen(grade: grade,
-                                      held: bag.bagItems.first { $0.itemID == grade.itemID }?.quantity ?? 0,
-                                      skills: bag.skills, settings: bag.settings, book: bag.lampSpends,
-                                      bagReadStartedAt: bag.bagReadStartedAt, onSpent: bag.onBagChanged,
-                                      session: place.ritual, close: { place.rubbingLamp = nil })
-                    .frame(maxWidth: Self.ritualWidth)
-                    // Its last points are the ground a phone's home bar stands on.
-                    .padding(.bottom, -18)
-                    // The wall outside the frame fades into the pane, where a phone's runs off the screen.
-                    .mask {
-                        LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.026),
-                                               .init(color: .black, location: 0.974), .init(color: .clear, location: 1)],
-                                       startPoint: .leading, endPoint: .trailing)
-                    }
-                    .padding(.vertical, 2)
-            }
-        }
-        .placed(layout.stage)
+        Color.clear
+            .sealedRewardDetail(Binding(get: { place.casket }, set: { place.casket = $0 }),
+                                identifier: "phone.inventory.casket", isActive: isActive,
+                                settings: bag.settings, itemLog: itemLog)
+            .padding(layout.isThreeAcross ? 8 : 0)
+            .allowsHitTesting(place.casket != nil)
+            .placed(layout.stage)
     }
 }

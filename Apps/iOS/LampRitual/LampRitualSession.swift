@@ -16,4 +16,15 @@ final class LampRitualSession {
     /// unanswered by an earlier visit is looked for. After that the only
     /// pending rub is this one.
     var hasBegun = false
+    /// This rub's light and result. Another rub starts another.
+    @ObservationIgnored var clock = LampRitualClock()
+
+    #if DEBUG
+    /// What a picture asks of the ritual once its levels are in (`PadLampReview`).
+    @ObservationIgnored var reviewWords: [String] = []
+    /// Keeps the light burning for a picture of it.
+    @ObservationIgnored var reviewHoldsLight = false
+    /// Stands in for levels still being read, or that could not be.
+    var reviewLevels: PadLampReview.Levels?
+    #endif
 }

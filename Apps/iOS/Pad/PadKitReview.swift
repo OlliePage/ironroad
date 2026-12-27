@@ -8,9 +8,10 @@ import SwiftUI
 /// `item/<id>`, `worn/<slot>`, `wear/<id>`, `pending/<id>`, `take-off/<slot>`,
 /// `drag/<id>`, `drop`, `menu/<id>`, `mix/<id>`, `mixed/<id>/<id>`,
 /// `drink/<id>`, `more` or `more/<id>`, `lamp-check`, `clue`, `casket`,
-/// `casket-open`, `lamp/<id>` and `refresh`. A last word of `to-phone`
-/// goes on to draw the iPhone's page, as if the window had been narrowed, and
-/// `and-back` comes back from it.
+/// `casket-open`, `lamp/<id>`, which takes the words in `PadLampReview` after it,
+/// and `refresh`. A last word of `to-phone` goes on to draw the iPhone's page, as
+/// if the window had been narrowed, `and-back` comes back from it, and `turned`
+/// stands the page the other way up.
 @MainActor
 enum PadKitReview {
     /// `--ironroad-kit-size=971x596` draws the page at another iPad's size, made smaller where it would not fit.
@@ -70,12 +71,20 @@ enum PadKitReview {
             try? await Task.sleep(for: .milliseconds(500))
             shown.chest.open(settings: bag.settings, itemLog: nil, feedback: EnvironmentValues().celebrationFeedback,
                              isOnScreen: { place.casket?.chest === shown.chest }, request: shown.request, opened: shown.opened)
-        case "lamp": if let stack = bag.stack(id) { page.choose(.held(id ?? "")); place.rub(stack) }
+        case "lamp": if let stack = bag.stack(id) {
+            page.choose(.held(id ?? ""))
+            place.rub(stack)
+            place.ritual.reviewWords = Array(words.dropFirst(2))
+        }
         case "refresh": await bag.onRefresh()
         default: break
         }
-        guard let last = words.last, last == "to-phone" || last == "and-back" else { return }
+        guard let last = words.last, ["to-phone", "and-back", "turned"].contains(last) else { return }
         try? await Task.sleep(for: .seconds(1))
+        if last == "turned" {
+            place.reviewSize = CGSize(width: 679, height: 1_048)
+            return
+        }
         place.reviewPage = .phone
         guard last == "and-back" else { return }
         try? await Task.sleep(for: .seconds(1.5))

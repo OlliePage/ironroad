@@ -78,6 +78,16 @@ final class KitPlace {
         if next != choice { self.choice = next }
     }
 
+    /// From the moment the hold is full until the light has gone. The rail and
+    /// its shortcuts rest until then, so nothing takes the player from the answer.
+    var isRubbing: Bool {
+        guard rubbingLamp != nil else { return false }
+        return switch ritual.phase {
+        case .applying, .revealing: true
+        case .choosing, .selected, .result, .failed: false
+        }
+    }
+
     func rub(_ stack: ItemStack) {
         ritual = LampRitualSession()
         rubbingLamp = .init(stack: stack)
@@ -127,6 +137,8 @@ final class KitPlace {
     @ObservationIgnored private(set) var reviewWords: [String] = []
     /// Stands in for the window crossing the iPad's width, which no launch argument can do.
     var reviewPage: Page?
+    /// And for the iPad being turned, or its window resized.
+    var reviewSize: CGSize?
 
     func open(_ words: [String]) { reviewWords = words }
     func takeReviewWords() -> [String] {

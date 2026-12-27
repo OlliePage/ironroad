@@ -51,7 +51,7 @@ struct PadKitPage: View {
         GeometryReader { proxy in
             let room = CGSize(width: proxy.size.width, height: max(0, proxy.size.height - Self.fade))
             #if DEBUG
-            let size = PadKitReview.pageSize ?? room
+            let size = place.reviewSize ?? PadKitReview.pageSize ?? room
             page(size).scaleEffect(min(1, room.width / size.width, room.height / size.height), anchor: .topLeading)
             #else
             page(room)
@@ -101,8 +101,8 @@ struct PadKitPage: View {
     private func page(_ size: CGSize) -> some View {
         let links = links
         let (layout, sharesCount) = Self.layout(size, links: links, strip: place.mixingFrom != nil || bag.footerNotice != nil)
-        // With the item beneath, a chest or a lamp has the whole page.
-        let bagIsCovered = stageIsUp && !layout.isThreeAcross
+        // A lamp has the whole page, and so has a chest where the item lies beneath.
+        let bagIsCovered = place.rubbingLamp != nil || stageIsUp && !layout.isThreeAcross
         return ZStack(alignment: .topLeading) {
             PadKitPanes(layout: layout)
                 .opacity(bagIsCovered ? 0 : 1)
@@ -122,6 +122,7 @@ struct PadKitPage: View {
             .opacity(bagIsCovered ? 0 : 1)
             .allowsHitTesting(!bagIsCovered)
             PadKitStage(bag: bag, layout: layout, itemLog: itemLog, isActive: isActive)
+            PadLampRitual(bag: bag)
             PadKitMenu(bag: bag, layout: layout, arrangement: arrangement, examine: { choose(.held($0)) })
             PadKitDropCard(bag: bag, layout: layout)
             if let lift { PadKitLifted(bag: bag, lift: lift, side: layout.cell) }
@@ -129,7 +130,7 @@ struct PadKitPage: View {
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .coordinateSpace(.named(Self.space))
         .onPreferenceChange(PadKitSocketFrames.self) { sockets = $0 }
-        .padPageKeys(isActive) { PadKitKeys(stageIsUp: stageIsUp, press: press) }
+        .padPageKeys(isActive) { PadKitKeys(chestIsUp: place.casket != nil, lampIsUp: place.rubbingLamp != nil, press: press) }
         #if DEBUG
         .task(id: reviewIsReady) { await review(layout) }
         #endif
@@ -306,6 +307,7 @@ struct PadKitPage: View {
         case .escape:
             if place.menuIndex != nil { place.menuIndex = nil }
             else if place.pendingDrop != nil { place.pendingDrop = nil }
+            else if place.rubbingLamp != nil { if !stageIsBusy { place.rubbingLamp = nil } }
             else { place.mixingFrom = nil }
         case .firstVerb:
             guard place.menuIndex == nil, place.pendingDrop == nil, place.mixingFrom == nil,
@@ -440,13 +442,14 @@ extension View {
 /// The page's keys.
 private struct PadKitKeys: View {
     enum Key { case escape, firstVerb, step(KitSelection.Step) }
-    /// A chest or a lamp has keys of its own, and an arrow would put it away.
-    let stageIsUp: Bool
+    /// A chest has keys of its own. Escape puts a lamp away; an arrow must not.
+    let chestIsUp: Bool
+    let lampIsUp: Bool
     let press: (Key) -> Void
 
     var body: some View {
-        if !stageIsUp {
-            key(.escape, .escape)
+        if !chestIsUp { key(.escape, .escape) }
+        if !chestIsUp, !lampIsUp {
             key(.firstVerb, .return)
             key(.step(.left), .leftArrow)
             key(.step(.right), .rightArrow)

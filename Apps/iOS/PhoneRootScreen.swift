@@ -595,7 +595,7 @@ struct PhoneRootScreen: View {
             )
             .onAppear { lastWorkoutName = Self.workoutName(for: detail) }
         }
-        .modifier(PhoneDiscoveryNoticeModifier(settings: settings, dismissRevision: widgetPresentationRevision))
+        .modifier(PhoneDiscoveryNoticeModifier(settings: settings, dismissRevision: widgetPresentationRevision, layout: shellLayout))
         .onReceive(EquipmentDiscoveryChangeSignal.shared.$latest.compactMap { $0 }) { action in
             guard runsLiveRefreshes, action.matches(settings) else { return }
             Task {
@@ -1137,7 +1137,7 @@ struct PhoneRootScreen: View {
     /// The tabs a keyboard may open now.
     private var keyboardTabs: Set<ShellDestination> {
         guard !firstRunHidesGame, !fight.isInFight, outcomeInbox.presentedDetail == nil,
-              !presentsRandomEvent, !diaryCelebration.isPresenting else { return [] }
+              !presentsRandomEvent, !diaryCelebration.isPresenting, !lampIsAlight else { return [] }
         let tabs = Set(ShellDestination.railGroups(inFight: false).joined())
         return Self.previewsWorld ? tabs : tabs.subtracting([.map])
     }
@@ -1146,7 +1146,13 @@ struct PhoneRootScreen: View {
         outcomeInbox.receiptSyncMessage ?? outcomeInbox.errorMessage
     }
 
+    /// On iPad the rail is still in view while a lamp's light plays, and rests until its result shows.
+    private var lampIsAlight: Bool {
+        place.kit.isRubbing && (shell.openDestination == .inventory || shell.openDestination == .wornEquipment)
+    }
+
     private func selectTab(_ destination: ShellDestination) {
+        guard !lampIsAlight else { return }
         fitnessGuideSource = nil
         if destination == .map, !Self.previewsWorld {
             return
