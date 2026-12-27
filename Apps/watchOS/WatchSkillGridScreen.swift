@@ -345,6 +345,9 @@ struct WatchWorkoutDetailScreen: View {
     private let readScope: String
     var resultID: String? = nil
     var onResult: (String) -> Void = { _ in }
+    /// Opens the boxes that wait on this entry.
+    private var hub: WatchWorkoutHub? = nil
+    @Environment(\.scenePhase) private var scenePhase
 
     init(summary: WorkoutSummaryPayload, settings: ConnectionSettings) {
         self.summary = summary
@@ -359,8 +362,10 @@ struct WatchWorkoutDetailScreen: View {
     }
 
     init(workoutID: String, settings: ConnectionSettings, resultID: String? = nil,
-         onResult: @escaping (String) -> Void = { _ in }, readModel: WatchWorkoutDetailViewModel? = nil) {
+         onResult: @escaping (String) -> Void = { _ in }, readModel: WatchWorkoutDetailViewModel? = nil,
+         hub: WatchWorkoutHub? = nil) {
         summary = nil
+        self.hub = hub
         self.settings = settings
         self.resultID = resultID
         self.onResult = onResult
@@ -383,6 +388,9 @@ struct WatchWorkoutDetailScreen: View {
                     )
                     }
                     WatchSessionBonusLines(bonuses: viewModel.detail?.bonuses ?? [])
+                    if let hub, let entryID = viewModel.detail?.id, let dropID = hub.boxes.next(on: entryID) {
+                        WatchBoxOffer(box: hub.box(dropID), entryID: entryID)
+                    }
 
                     detailContent
                     if let resultID {
@@ -421,6 +429,11 @@ struct WatchWorkoutDetailScreen: View {
         .refreshable {
             guard readScope == ReadRequestIdentity.current(settings).scope else { return }
             await viewModel.refresh()
+            await hub?.boxes.refresh()
+        }
+        // Each raise of the wrist asks again: a box may have been opened on the iPhone.
+        .task(id: scenePhase) {
+            if scenePhase == .active { await hub?.boxes.refresh() }
         }
         .onDisappear { viewModel.cancelRefresh() }
     }

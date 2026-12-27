@@ -162,8 +162,12 @@ struct IronroadWatchApp: App {
                             .navigationTitle("Ironroad")
                     case .workout(let id):
                         WatchWorkoutDetailScreen(workoutID: id, settings: settings,
-                            resultID: workouts.results.result(for: id)?.id, onResult: openResult)
+                            resultID: workouts.results.result(for: id)?.id, onResult: openResult, hub: workouts)
                             .id(ReadRequestIdentity.current(settings).scope + ":" + id)
+                    case .box(let dropID, let entryID):
+                        WatchBoxScreen(hub: workouts, box: workouts.box(dropID), entryID: entryID,
+                            onInventory: { outcomePath.append(.tab(.inventory)) })
+                            .id(ReadRequestIdentity.current(settings).scope + ":" + dropID)
                     case .discovery(let workoutID, let findID):
                         WatchEquipmentDiscoveryScreen(settings: settings, workoutID: workoutID, initialID: findID)
                             .id(ReadRequestIdentity.current(settings).scope + ":" + (findID ?? workoutID ?? "all"))
@@ -219,7 +223,7 @@ struct IronroadWatchApp: App {
                             notifications.presentedOutcome = nil
                             outcomePath = []
                         },
-                        readDrops: { try await workouts.drops() }
+                        hub: workouts
                     )
                 }
             }
