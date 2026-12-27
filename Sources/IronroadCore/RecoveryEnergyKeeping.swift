@@ -3,7 +3,8 @@ import Foundation
 /// Which ledger keeps a player's Energy when they have more than one device.
 /// The server decides; a device uses the same rule to know when to ask.
 public enum RecoveryEnergyKeeping {
-    /// A device that knows as much about sleep as the keeper waits this long.
+    /// Between two devices that both assume their nights, the other waits this
+    /// long: neither has anything the keeper lacks.
     public static let equalSilence: TimeInterval = 8 * 3_600
     /// A device that knows less, or does not say, waits this long.
     public static let longSilence: TimeInterval = 36 * 3_600
@@ -13,8 +14,11 @@ public enum RecoveryEnergyKeeping {
         keeper: RecoveryEnergySnapshotUploadPayload.SleepSource?
     ) -> TimeInterval {
         switch (claimant, keeper) {
-        case (.measured, .assumed): 0
-        case (.measured, .measured), (.assumed, .assumed): equalSilence
+        // A device says it measured only when Health has shown it a night the
+        // keeper has not counted. Waiting would price the morning's workout
+        // without it: iCloud can bring it to the keeper days late.
+        case (.measured, .assumed), (.measured, .measured): 0
+        case (.assumed, .assumed): equalSilence
         case (.assumed, .measured), (nil, _), (_, nil): longSilence
         }
     }
