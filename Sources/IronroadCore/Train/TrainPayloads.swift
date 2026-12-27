@@ -1,0 +1,237 @@
+import Foundation
+
+// What the server tells the app about training: what is switched on, the
+// player's routines, and the figures a set is priced from while it is being
+// logged. The figures are the forecast's own (`XPForecastScoringContextPayload`),
+// so the phone's number is the scorer's number.
+
+/// A part of Train that the server switches on (`IRONROAD_TRAIN_PARTS`).
+public enum TrainPart: String, Codable, CaseIterable, CodingKey, Sendable {
+    case lift, run, watch, lockScreen, watchRun, machines
+}
+
+/// Sent as one true or false for each part. One that is missing is off, so an
+/// older server and a newer app agree, and one the app does not know is ignored.
+public struct TrainParts: Codable, Sendable, Equatable {
+    private let on: Set<TrainPart>
+
+    public init(_ on: Set<TrainPart>) { self.on = on }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: TrainPart.self)
+        on = Set(try TrainPart.allCases.filter { try container.decodeIfPresent(Bool.self, forKey: $0) ?? false })
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: TrainPart.self)
+        for part in TrainPart.allCases { try container.encode(on.contains(part), forKey: part) }
+    }
+
+    public subscript(part: TrainPart) -> Bool { on.contains(part) }
+}
+
+/// What every exercise of a workout is scored against, at one instant.
+public struct TrainPlayerFigures: Codable, Sendable, Equatable {
+    public let schemaVersion: Int
+    public let scoringVersion: Int
+    /// When these figures are true: the workout's end, or now while it runs.
+    public let instant: Date
+    /// Nil for a player who has given no weight, whose lifts cannot be scored.
+    public let bodyMassKilograms: Double?
+    public let energyMultiplier: Double
+    /// Nil means there is no such bonus.
+    public let trainingMultiplier: Double?
+    public let comebackMultiplier: Double?
+    public let drinkMultiplier: Double?
+    public let totalsBefore: [XPForecastScoringContextPayload.Totals]
+
+    public init(schemaVersion: Int, scoringVersion: Int, instant: Date, bodyMassKilograms: Double?, energyMultiplier: Double,
+                trainingMultiplier: Double?, comebackMultiplier: Double?, drinkMultiplier: Double?,
+                totalsBefore: [XPForecastScoringContextPayload.Totals]) {
+        self.schemaVersion = schemaVersion
+        self.scoringVersion = scoringVersion
+        self.instant = instant
+        self.bodyMassKilograms = bodyMassKilograms
+        self.energyMultiplier = energyMultiplier
+        self.trainingMultiplier = trainingMultiplier
+        self.comebackMultiplier = comebackMultiplier
+        self.drinkMultiplier = drinkMultiplier
+        self.totalsBefore = totalsBefore
+    }
+}
+
+/// The records a set could beat (`in-train-records`). Empty until then.
+public struct TrainRecordMarks: Codable, Sendable, Equatable {
+    public init() {}
+}
+
+public struct TrainExerciseFigures: Codable, Sendable, Equatable {
+    /// How a run, row or ride inside a lift is paid, which is not as a lift.
+    public struct Activity: Codable, Sendable, Equatable {
+        public let type: ActivityType
+        /// False when only its time counts, as on an indoor bike.
+        public let countsDistance: Bool
+
+        public init(type: ActivityType, countsDistance: Bool) {
+            self.type = type
+            self.countsDistance = countsDistance
+        }
+    }
+
+    public let templateID: String
+    public let title: String
+    /// The movement and its two-letter mark ("DB"), when the title says both.
+    public let shortName: String?
+    public let mark: String?
+    public let entryKind: LiftEntryKind
+    /// Nil for a lift.
+    public let activity: Activity?
+    /// Its sets score only with a weight typed on them.
+    public let needsWeight: Bool
+    /// Nothing the server reads names it yet. `mark` is what tells versions apart.
+    public let equipment: String?
+    /// Empty when its sets pay no lifting XP, or none that can be known here.
+    public let shares: [XPForecastScoringContextPayload.Share]
+    public let rollingBest: XPForecastScoringContextPayload.Best?
+    public let modifiers: [XPForecastScoringContextPayload.Modifier]
+    /// Every set of it in the newest workout that had it.
+    public let lastSets: [LoggedSet]
+    public let lastDoneAt: Date?
+    /// The rest the player's routines give it.
+    public let restSeconds: Int?
+    public let marks: TrainRecordMarks?
+
+    public init(templateID: String, title: String, shortName: String? = nil, mark: String? = nil, entryKind: LiftEntryKind,
+                activity: Activity? = nil, needsWeight: Bool = false, equipment: String? = nil,
+                shares: [XPForecastScoringContextPayload.Share], rollingBest: XPForecastScoringContextPayload.Best? = nil,
+                modifiers: [XPForecastScoringContextPayload.Modifier] = [], lastSets: [LoggedSet] = [], lastDoneAt: Date? = nil,
+                restSeconds: Int? = nil, marks: TrainRecordMarks? = nil) {
+        self.templateID = templateID
+        self.title = title
+        self.shortName = shortName
+        self.mark = mark
+        self.entryKind = entryKind
+        self.activity = activity
+        self.needsWeight = needsWeight
+        self.equipment = equipment
+        self.shares = shares
+        self.rollingBest = rollingBest
+        self.modifiers = modifiers
+        self.lastSets = lastSets
+        self.lastDoneAt = lastDoneAt
+        self.restSeconds = restSeconds
+        self.marks = marks
+    }
+}
+
+/// `GET /train/figures`.
+public struct TrainFiguresPayload: Codable, Sendable, Equatable {
+    public let player: TrainPlayerFigures
+    public let exercises: [TrainExerciseFigures]
+
+    public init(player: TrainPlayerFigures, exercises: [TrainExerciseFigures]) {
+        self.player = player
+        self.exercises = exercises
+    }
+}
+
+/// `GET /train/routines/:routineID`: everything a workout needs to begin, so
+/// that it can be done with no signal.
+public struct TrainStartPayload: Codable, Sendable, Equatable {
+    public struct Exercise: Codable, Sendable, Equatable {
+        public let templateID: String
+        public let title: String
+        public let notes: String?
+        public let supersetID: Int?
+        public let restSeconds: Int?
+        /// What to aim for, with the weights already offered (`LastTime`).
+        public let targets: [LoggedSet]
+
+        public init(templateID: String, title: String, notes: String?, supersetID: Int?, restSeconds: Int?, targets: [LoggedSet]) {
+            self.templateID = templateID
+            self.title = title
+            self.notes = notes
+            self.supersetID = supersetID
+            self.restSeconds = restSeconds
+            self.targets = targets
+        }
+    }
+
+    public let schemaVersion: Int
+    public let routineID: String
+    public let title: String
+    public let exercises: [Exercise]
+    /// One entry for each different exercise, in the order they come.
+    public let figures: TrainFiguresPayload
+    public let lastXP: Double?
+
+    public init(schemaVersion: Int, routineID: String, title: String, exercises: [Exercise], figures: TrainFiguresPayload,
+                lastXP: Double?) {
+        self.schemaVersion = schemaVersion
+        self.routineID = routineID
+        self.title = title
+        self.exercises = exercises
+        self.figures = figures
+        self.lastXP = lastXP
+    }
+}
+
+public struct TrainRoutineCard: Codable, Sendable, Equatable {
+    public let routineID: String
+    public let title: String
+    public let folderTitle: String?
+    /// Where the routine is kept: "hevy".
+    public let source: String
+    public let exerciseCount: Int
+    public let setCount: Int
+    /// About how long it takes: the middle one of the last three times.
+    public let minutes: Int?
+    /// What it paid last time, runs and rides inside it included.
+    public let lastXP: Double?
+    public let lastDoneAt: Date?
+    /// The skills it trains, most first.
+    public let skills: [String]
+    public let templateIDs: [String]
+    /// Levels it would bring today, two at most. For the suggested card only.
+    public let inReach: [XPForecastLevelUpPayload]
+
+    public init(routineID: String, title: String, folderTitle: String?, source: String, exerciseCount: Int, setCount: Int,
+                minutes: Int?, lastXP: Double?, lastDoneAt: Date?, skills: [String], templateIDs: [String],
+                inReach: [XPForecastLevelUpPayload]) {
+        self.routineID = routineID
+        self.title = title
+        self.folderTitle = folderTitle
+        self.source = source
+        self.exerciseCount = exerciseCount
+        self.setCount = setCount
+        self.minutes = minutes
+        self.lastXP = lastXP
+        self.lastDoneAt = lastDoneAt
+        self.skills = skills
+        self.templateIDs = templateIDs
+        self.inReach = inReach
+    }
+}
+
+/// `GET /train`. Always answered: with every part off there is nothing in it.
+public struct TrainHomePayload: Codable, Sendable, Equatable {
+    public let schemaVersion: Int
+    public let parts: TrainParts
+    /// Also in `routines`, without its `inReach`.
+    public let suggested: TrainRoutineCard?
+    /// Most recently done first.
+    public let routines: [TrainRoutineCard]
+    /// "library_unavailable" until the routines have been read once.
+    public let problem: String?
+    public let fetchedAt: Date?
+
+    public init(schemaVersion: Int, parts: TrainParts, suggested: TrainRoutineCard? = nil, routines: [TrainRoutineCard] = [],
+                problem: String? = nil, fetchedAt: Date? = nil) {
+        self.schemaVersion = schemaVersion
+        self.parts = parts
+        self.suggested = suggested
+        self.routines = routines
+        self.problem = problem
+        self.fetchedAt = fetchedAt
+    }
+}

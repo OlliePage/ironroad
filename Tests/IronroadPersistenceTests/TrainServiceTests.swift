@@ -1,0 +1,320 @@
+import Foundation
+import GRDB
+import HevyKit
+import IronroadCore
+@testable import IronroadServer
+import Testing
+
+@testable import IronroadPersistence
+
+struct TrainServiceTests {
+    private static func instant(_ text: String) -> Date { ISO8601DateFormatter().date(from: text)! }
+    private static let now = instant("2026-10-07T08:00:00Z") // Wednesday, 09:00 London
+    private static func days(_ count: Double) -> Date { now.addingTimeInterval(count * 86_400) }
+
+    private static let templates = [
+        HevyExerciseTemplate(id: "BENCH", title: "Bench Press (Barbell)", type: "weight_reps", primaryMuscleGroup: .chest,
+                             secondaryMuscleGroups: [.triceps], isCustom: false),
+        HevyExerciseTemplate(id: "DIP", title: "Dip (Weighted)", type: "bodyweight_weighted", primaryMuscleGroup: .triceps,
+                             secondaryMuscleGroups: [], isCustom: false),
+        HevyExerciseTemplate(id: "AC1BB830", title: "Running", type: "distance_duration", primaryMuscleGroup: .cardio,
+                             secondaryMuscleGroups: [], isCustom: false),
+        HevyExerciseTemplate(id: "213AB238", title: "Spinning", type: "duration", primaryMuscleGroup: .cardio,
+                             secondaryMuscleGroups: [], isCustom: false),
+        HevyExerciseTemplate(id: "OWN-PRESS", title: "My press", type: "weight_reps", primaryMuscleGroup: .chest,
+                             secondaryMuscleGroups: [], isCustom: true),
+        HevyExerciseTemplate(id: "OWN-FLOW", title: "My flow", type: "duration", primaryMuscleGroup: .chest,
+                             secondaryMuscleGroups: [], isCustom: true),
+    ]
+
+    private struct Weekend: BonusWeekendStore {
+        let weekend: BonusWeekend
+        func live(at date: Date) async throws -> BonusWeekend? { weekend.contains(date) ? weekend : nil }
+        func recordStart(at date: Date, for user: UserID) async throws {}
+    }
+
+    /// One player's server, as both entrypoints put it together.
+    private struct World {
+        let database: IronroadDatabase
+        let stores: SQLiteStoreSet
+        let forecasts: XPForecastService
+        let train: TrainService
+
+        init(_ routines: [HevyRoutine]? = [], parts: Set<TrainPart> = [.lift], weekend: BonusWeekend? = nil,
+             outfits: OutfitLadder? = nil, now: Date = TrainServiceTests.now) async throws {
+            database = try IronroadDatabase.inMemory()
+            stores = SQLiteStoreSet(
+                database: database, user: .owner, energyXPDeadlinePolicy: .default, workoutXPFinalizationPolicy: .immediateNeutral,
+                now: { now }, projectionBodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true,
+                refreshExerciseTemplates: { TrainServiceTests.templates })
+            forecasts = XPForecastService(
+                store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true),
+                templates: stores.exerciseTemplates,
+                fetchLibrary: { HevyRoutineLibrary(routines: routines ?? [], folders: [.init(id: 1, index: 0, title: "Split")], fetchedAt: $0) },
+                connection: "test", configuredBodyMassKilograms: 80, outfits: outfits, now: { now },
+                bonusWeekends: weekend.map { Weekend(weekend: $0) }, playerTemplates: stores.stores.playerTemplates)
+            train = TrainService(forecasts: forecasts, workouts: stores.loggedWorkouts, history: stores.workoutHistory,
+                                 templates: stores.stores.playerTemplates, parts: parts, now: { now })
+            if routines != nil {
+                _ = try await forecasts.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: "UTC", energy: nil, for: .owner)
+            }
+        }
+
+        /// Scores a workout an hour long, as if Hevy had sent it when it ended.
+        func done(_ title: String, _ exercises: [HevyRoutineExercise], at end: Date, minutes: Double = 60) async throws {
+            let stamp = ISO8601DateFormatter()
+            let workout = HevyWorkout(
+                id: "\(title)-\(end.timeIntervalSince1970)", title: title, startTime: stamp.string(from: end.addingTimeInterval(-minutes * 60)),
+                endTime: stamp.string(from: end), exercises: exercises.map { exercise in
+                    HevyExercise(title: exercise.title, exerciseTemplateID: exercise.exerciseTemplateID, sets: (exercise.sets ?? []).map {
+                        HevySet(type: $0.type, weightKg: $0.weightKg, reps: $0.reps, distanceMeters: $0.distanceMeters,
+                                durationSeconds: $0.durationSeconds)
+                    })
+                })
+            try await ScoringWorkoutProcessor(
+                fetchWorkout: { _ in workout }, templates: stores.exerciseTemplates,
+                scoreStore: SQLiteWorkoutScoreStore(
+                    database: database, bodyMassResolver: { _, _, _ in 80 }, workoutXPFinalizationPolicy: .immediateNeutral,
+                    now: { end }, user: .owner, mixingEnabled: true, pilotDropRoll: { 0.999 }),
+                configuration: BodyweightConfiguration(bodyMassKilograms: 80), dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }
+            ).process(workoutID: workout.id!)
+        }
+
+        func start(_ id: String) async throws -> TrainStartPayload { try await train.start(routineID: id, energy: nil, for: .owner) }
+        func home() async throws -> TrainHomePayload { try await train.home(energy: nil, timeZone: "Europe/London", for: .owner) }
+        func figures(_ ids: [String] = [], startedAt: Date? = nil, at: Date? = nil) async throws -> TrainFiguresPayload {
+            try await train.figures(ids: ids, startedAt: startedAt, at: at, energy: nil, for: .owner)
+        }
+    }
+
+    private static func set(_ kilograms: Double? = nil, _ reps: Double? = nil, range: ClosedRange<Double>? = nil,
+                            seconds: Double? = nil, metres: Double? = nil, _ type: HevySetType = .normal) -> HevyRoutineSet {
+        HevyRoutineSet(type: type, weightKg: kilograms, reps: reps,
+                       repRange: range.map { .init(start: $0.lowerBound, end: $0.upperBound) },
+                       distanceMeters: metres, durationSeconds: seconds)
+    }
+
+    private static func exercise(_ id: String, _ sets: [HevyRoutineSet], superset: Double? = nil, rest: Double? = nil) -> HevyRoutineExercise {
+        HevyRoutineExercise(title: templates.first { $0.id == id }?.title ?? id, exerciseTemplateID: id, supersetID: superset,
+                            restSeconds: rest, sets: sets)
+    }
+
+    private static func routine(_ id: String, _ exercises: [HevyRoutineExercise]) -> HevyRoutine {
+        HevyRoutine(id: id, title: id, folderID: 1, exercises: exercises)
+    }
+
+    private static func bench(_ kilograms: Double?, reps: Double = 8) -> HevyRoutineExercise {
+        exercise("BENCH", Array(repeating: set(kilograms, reps), count: 4))
+    }
+
+    // MARK: START
+
+    @Test("START offers last time's weight, and the card's levels are worked out from it")
+    func offeredWeight() async throws {
+        let last = Self.exercise("BENCH", [Self.set(40, 10, .warmup)] + Array(repeating: Self.set(82.5, 8), count: 4))
+        func world(_ kilograms: Double) async throws -> World {
+            let world = try await World([Self.routine("push", [Self.exercise(
+                "BENCH", [Self.set(60, 10, .warmup)] + Array(repeating: Self.set(kilograms, 8), count: 4))])])
+            try await world.done("Elsewhere", [last], at: Self.days(-2))
+            return world
+        }
+        let world = try await world(80)
+        let start = try await world.start("push")
+        #expect(start.exercises[0].targets.map(\.weightKilograms) == [40, 82.5, 82.5, 82.5, 82.5])
+        let levels = try #require(try await world.home().suggested?.inReach)
+        #expect(!levels.isEmpty && levels.count <= 2)
+        // The same routine with those weights typed in Hevy.
+        let templates = Dictionary(uniqueKeysWithValues: Self.templates.map { ($0.id!, $0) })
+        let typed = try await world.forecasts.levelsInReach(
+            Self.routine("push", [last]), templates: templates, overrides: [], at: Self.now, energy: nil, for: .owner)
+        let written = try await world.forecasts.levelsInReach(
+            Self.routine("push", [Self.exercise("BENCH", [Self.set(60, 10, .warmup), Self.set(20, 8)])]),
+            templates: templates, overrides: [], at: Self.now, energy: nil, for: .owner)
+        #expect(levels == Array(typed.prefix(2)) && levels != Array(written.prefix(2)))
+    }
+
+    @Test("Repetitions are the routine's, or the bottom of its range, or last time's, or eight")
+    func repetitions() async throws {
+        let open = Self.exercise("BENCH", [Self.set(80, 5), Self.set(80, range: 6...10), Self.set(80), Self.set(80)])
+        let world = try await World([Self.routine("push", [open])])
+        #expect(try await world.start("push").exercises[0].targets.map(\.repetitions) == [5, 6, 8, 8])
+        #expect(try await !world.start("push").figures.exercises[0].shares.isEmpty)
+        try await world.done("push", [Self.exercise("BENCH", [Self.set(80, 5), Self.set(80, 6), Self.set(80, 11)])], at: Self.days(-2))
+        #expect(try await world.start("push").exercises[0].targets.map(\.repetitions) == [5, 6, 11, 8])
+    }
+
+    @Test("Body weight with a weight hung on it says so, and gives back what was typed")
+    func addedWeight() async throws {
+        let world = try await World([Self.routine("dips", [Self.exercise("DIP", [Self.set(nil, 8)])])])
+        try await world.done("dips", [Self.exercise("DIP", [Self.set(10, 8)])], at: Self.days(-2))
+        let start = try await world.start("dips"), dip = start.figures.exercises[0]
+        #expect(dip.entryKind == .weightedBodyweight && dip.lastSets[0].weightKilograms == 10 && dip.lastDoneAt == Self.days(-2))
+        #expect(start.exercises[0].targets[0].weightKilograms == 10)
+        #expect(start.figures.player.bodyMassKilograms == 80)
+    }
+
+    @Test("Runs and rides keep their place, say how they are paid, and have no lifting shares")
+    func activities() async throws {
+        let sprints = Self.exercise("AC1BB830", [Self.set(seconds: 20, metres: 100)], superset: 0)
+        let world = try await World([
+            Self.routine("mixed", [Self.exercise("BENCH", [Self.set(80, 8)], superset: 0, rest: 90), sprints]),
+            Self.routine("cardio", [sprints, Self.exercise("213AB238", [Self.set(seconds: 600)])]),
+        ])
+        let mixed = try await world.start("mixed")
+        #expect(mixed.exercises.map(\.supersetID) == [0, 0] && mixed.exercises.map(\.restSeconds) == [90, nil])
+        #expect(mixed.exercises[1].targets == [LoggedSet(kind: "normal", durationSeconds: 20, distanceMetres: 100)])
+        #expect(mixed.figures.exercises.map(\.activity) == [nil, .init(type: .running, countsDistance: true)])
+        #expect(mixed.figures.exercises.map(\.entryKind) == [.weighted, .distance])
+        #expect(mixed.figures.exercises[1].shares.isEmpty && mixed.figures.exercises[0].restSeconds == 90)
+        let cardio = try await world.start("cardio")
+        #expect(cardio.figures.exercises.map(\.activity) == [.init(type: .running, countsDistance: true), .init(type: .cycling, countsDistance: false)])
+        #expect(cardio.exercises.count == 2 && !cardio.figures.player.totalsBefore.isEmpty)
+        #expect(try await !world.home().routines.contains { $0.skills.isEmpty })
+    }
+
+    @Test("A routine that has gone is not found")
+    func gone() async throws {
+        await #expect(throws: XPForecastServiceError.routineNotFound) { try await World().start("push") }
+    }
+
+    // MARK: Figures
+
+    @Test("The figures price a lift as the server then pays it")
+    func pricesALift() async throws {
+        let world = try await World()
+        try await world.done("Before", [Self.bench(80)], at: Self.days(-3))
+        try await world.done("Dips", [Self.exercise("DIP", [Self.set(10, 8)])], at: Self.days(-2))
+        let figures = try await world.figures(["BENCH", "DIP"], startedAt: Self.now.addingTimeInterval(-3_600)), player = figures.player
+        let sets = [("BENCH", 82.5), ("DIP", 95.0)]
+        let priced = try XPForecastScoringContextPayload(
+            scoringVersion: player.scoringVersion, occurredAt: player.instant, bodyMassKilograms: 80, energyMultiplier: player.energyMultiplier,
+            trainingMultiplier: player.trainingMultiplier, comebackMultiplier: player.comebackMultiplier,
+            drinkMultiplier: player.drinkMultiplier, totalsBefore: player.totalsBefore,
+            rollingBests: figures.exercises.compactMap(\.rollingBest), modifiers: figures.exercises.flatMap(\.modifiers),
+            exercises: zip(figures.exercises, sets).map { figure, set in
+                .init(id: figure.templateID, attribution: figure.shares,
+                      sets: [.init(weightKilograms: set.1, repetitions: 8, kind: "normal")])
+            }).credited().total
+        try await world.done("Now", [Self.exercise("BENCH", [Self.set(82.5, 8)]), Self.exercise("DIP", [Self.set(15, 8)])], at: Self.now)
+        let paid = try #require(try await world.stores.workoutHistory.workout(id: "Now-\(Self.now.timeIntervalSince1970)", for: .owner))
+        let total = paid.totalXP + WorkoutSkillTileFigure.bonusXP(attributions: paid.attributions, bonus: paid.bonusAttributions)
+        #expect(total > 0 && abs(priced - total) < 1e-6)
+    }
+
+    @Test("Exercises of the player's own: one reviewed only as loaded work, one refused, one nobody knows")
+    func ownExercises() async throws {
+        let figures = try await World(outfits: .live).figures(["OWN-PRESS", "OWN-FLOW", "nobody", "OWN-PRESS"]).exercises
+        #expect(figures.map(\.templateID) == ["OWN-PRESS", "OWN-FLOW", "nobody"])
+        #expect(figures.map(\.needsWeight) == [true, false, false])
+        #expect(figures.map(\.shares.isEmpty) == [false, true, true])
+        #expect(figures.map(\.activity) == [nil, nil, nil])
+    }
+
+    @Test("Figures with no exercises are the player's own, and more than forty are refused")
+    func bounds() async throws {
+        let world = try await World()
+        let empty = try await world.figures()
+        #expect(empty.exercises.isEmpty && empty.player.totalsBefore.count == Skill.allCases.count)
+        await #expect(throws: XPForecastServiceError.invalidRequest("ids")) { try await world.figures((0...40).map { "e\($0)" }) }
+    }
+
+    @Test("They are true for the moment asked, if that is within a day")
+    func moments() async throws {
+        let world = try await World()
+        for (asked, answered) in [(-1_200.0, -1_200.0), (100, 100), (121, 0), (-86_401, 0)] {
+            #expect(try await world.figures(["BENCH"], at: Self.now.addingTimeInterval(asked)).player.instant
+                == Self.now.addingTimeInterval(answered), "\(asked)")
+        }
+        #expect(try await world.figures().player.instant == Self.now)
+    }
+
+    @Test("Outfits score under version nine")
+    func outfits() async throws {
+        #expect(try await World(outfits: .live).figures().player.scoringVersion == 9)
+    }
+
+    @Test("A waiting drink and a comeback are in the figures")
+    func bonuses() async throws {
+        let world = try await World()
+        #expect(try await world.figures().player.drinkMultiplier == nil)
+        try await SQLiteComebackStore(database: world.database).configure(enabled: true, at: Self.days(-100))
+        try await world.done("Before", [Self.bench(80)], at: Self.days(-8))
+        try await world.database.writer.write { try bagAdjust($0, item: "creatine_shake", by: 1, at: Self.now, for: .owner) }
+        _ = try await SQLiteItemDrinkStore(database: world.database)
+            .drink(ItemDrinkRequest(requestID: UUID().uuidString, itemID: "creatine_shake"), at: Self.now, for: .owner)
+        let player = try await world.figures().player
+        #expect(player.comebackMultiplier == 2 && player.drinkMultiplier == 1.1 && player.trainingMultiplier == nil)
+    }
+
+    @Test("A gap that was ten minutes short when the workout started stays short")
+    func shortGap() async throws {
+        let world = try await World()
+        try await SQLiteComebackStore(database: world.database).configure(enabled: true, at: Self.days(-100))
+        try await world.done("Before", [Self.bench(80)], at: Self.days(-7).addingTimeInterval(-1_800))
+        #expect(try await world.figures(startedAt: Self.now.addingTimeInterval(-2_400), at: Self.now).player.comebackMultiplier == nil)
+        #expect(try await world.figures(startedAt: Self.now.addingTimeInterval(-600), at: Self.now).player.comebackMultiplier == 2)
+    }
+
+    @Test("A workout that starts or ends in a bonus weekend has it", arguments: [
+        ("2026-10-09T23:50:00Z", "2026-10-10T00:10:00Z", 1.5), ("2026-10-11T23:30:00Z", "2026-10-12T00:10:00Z", 1.5),
+        ("2026-10-09T22:50:00Z", "2026-10-09T23:50:00Z", nil),
+    ])
+    func weekend(started: String, ended: String, multiplier: Double?) async throws {
+        let end = Self.instant(ended)
+        let world = try await World(weekend: BonusWeekend(startsAt: Self.instant("2026-10-10T00:00:00Z")), now: end)
+        #expect(try await world.figures(startedAt: Self.instant(started), at: end).player.trainingMultiplier == multiplier)
+    }
+
+    // MARK: The tab
+
+    @Test("The card says how long the routine takes and all that it brought, its run included")
+    func lastTime() async throws {
+        let session = [Self.bench(80), Self.exercise("AC1BB830", [Self.set(seconds: 1_200, metres: 4_000)])]
+        let world = try await World([Self.routine("push", session)])
+        for (index, minutes) in [90.0, 40, 61, 50].enumerated() {
+            try await world.done("push", index == 3 ? session : [Self.bench(80)], at: Self.days(Double(index) * 2 - 8), minutes: minutes)
+        }
+        let card = try #require(try await world.home().routines.first)
+        #expect(card.minutes == 50 && card.lastDoneAt == Self.days(-2) && card.exerciseCount == 2 && card.setCount == 5)
+        let brought = try await world.database.writer.read { db in
+            try Double.fetchOne(db, sql: """
+                SELECT (SELECT SUM(xp) FROM xp_event WHERE occurred_at = :end) +
+                    COALESCE((SELECT SUM(xp_bonus) FROM muscle_memory_event WHERE occurred_at = :end), 0)
+                """, arguments: ["end": Self.days(-2).timeIntervalSince1970])!
+        }
+        #expect(abs(try #require(card.lastXP) - brought) < 1e-6)
+        let detail = try #require(try await world.stores.workoutHistory.workout(
+            id: "push-\(Self.days(-2).timeIntervalSince1970)", for: .owner))
+        #expect(card.lastXP! > detail.totalXP + 1)
+        #expect(try await world.start("push").lastXP == card.lastXP)
+    }
+
+    @Test("It suggests today's plan, else what was done longest ago, else the first")
+    func suggested() async throws {
+        let world = try await World(["a", "b", "c"].map { Self.routine($0, [Self.bench(80)]) })
+        #expect(try await world.home().suggested?.routineID == "a")
+        try await world.done("b", [Self.bench(80)], at: Self.days(-3))
+        try await world.done("c", [Self.bench(80)], at: Self.days(-2))
+        let home = try await world.home()
+        #expect(home.suggested?.routineID == "b" && home.routines.map(\.routineID) == ["c", "b", "a"])
+        #expect(home.routines.allSatisfy { $0.inReach.isEmpty && $0.source == "hevy" && $0.folderTitle == "Split" })
+        _ = try await world.forecasts.store.insertPlan(XPForecastPlanRecord(
+            id: "p", routineID: "a", folderTitle: nil, snapshot: Self.routine("a", [Self.bench(80)]), plannedAt: Self.now.addingTimeInterval(3_600),
+            timeZone: "Europe/London", overrides: [], createdAt: Self.now, updatedAt: Self.now), for: .owner)
+        #expect(try await world.home().suggested?.routineID == "a")
+    }
+
+    @Test("Before the routines have been read there is a problem and no list")
+    func notReadYet() async throws {
+        let home = try await World(nil).home()
+        #expect(home.problem == "library_unavailable" && home.routines.isEmpty && home.suggested == nil && home.parts[.lift])
+    }
+
+    @Test("Another player has every part off, and so has the owner until the server says")
+    func parts() async throws {
+        let world = try await World([Self.routine("push", [Self.bench(80)])], parts: Set(TrainPart.allCases))
+        let theirs = try await world.train.home(energy: nil, timeZone: "UTC", for: UserID("friend"))
+        #expect(theirs == TrainHomePayload(schemaVersion: 1, parts: TrainParts([])))
+        #expect(try await World([Self.routine("push", [Self.bench(80)])], parts: []).home() == theirs)
+    }
+}
