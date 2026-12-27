@@ -550,6 +550,8 @@ struct PhoneRootScreen: View {
             .onAppear { lastWorkoutName = Self.workoutName(for: detail) }
         }
         .modifier(PhoneDiscoveryNoticeModifier(settings: settings, dismissRevision: widgetPresentationRevision))
+        .modifier(PhoneKitCatchUp(page: shell.openDestination, coordinator: workoutCoordinator, bag: bagStore,
+                                  equipment: equipmentModel, clueScrolls: clueScrolls))
         .onReceive(EquipmentDiscoveryChangeSignal.shared.$latest.compactMap { $0 }) { action in
             guard runsLiveRefreshes, action.matches(settings) else { return }
             Task {
