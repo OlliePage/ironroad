@@ -26,7 +26,7 @@ extension XPForecastService {
         } + others.map { session in
             let paid = switch session.content {
             case .workout(let done): skills(of: done, templates: templates)
-            case .activity(let done): Skill.allCases.filter { (skillShares(of: done.activity)[$0] ?? 0) > 0 }
+            case .activity(let done): Skill.allCases.filter { (skillShares(of: done.evidence())[$0] ?? 0) > 0 }
             }
             return HoldingWorkout(id: session.id, title: session.title, skills: paid, lastDoneAt: session.occurredAt)
         }
@@ -36,23 +36,26 @@ extension XPForecastService {
     }
 
     private func skills(of routine: HevyRoutine, templates: [String: HevyExerciseTemplate]) -> [Skill] {
-        let paid = (routine.exercises ?? []).compactMap { $0.exerciseTemplateID.flatMap { templates[$0] } }
-            .reduce(into: Set<Skill>()) { found, template in
-                for (skill, share) in skillShares(of: template) where share > 0 { found.insert(skill) }
-            }
+        let paid = (routine.exercises ?? []).reduce(into: Set<Skill>()) { found, exercise in
+            guard let template = exercise.exerciseTemplateID.flatMap({ templates[$0] }) else { return }
+            // A long run pays Endurance and a short one Conditioning, so its own length decides.
+            let seconds = (exercise.sets ?? []).compactMap(\.durationSeconds).reduce(0) { $0 + Double($1) }
+            for (skill, share) in skillShares(of: template, activeSeconds: seconds > 0 ? seconds : 600) where share > 0 { found.insert(skill) }
+        }
         return Skill.allCases.filter(paid.contains)
     }
 
     /// How an exercise's XP is split between skills, adding up to 1. Empty when it pays nothing.
-    func skillShares(of template: HevyExerciseTemplate) -> [Skill: Double] {
-        if let activity = HevyActivityAdapter.activity(of: template) { return skillShares(of: activity.type) }
+    func skillShares(of template: HevyExerciseTemplate, activeSeconds: Double = 600) -> [Skill: Double] {
+        if let activity = HevyActivityAdapter.activity(of: template) {
+            return skillShares(of: ActivityEvidence(activity: activity.type, source: .hevy, activeSeconds: activeSeconds))
+        }
         if case .nothing = template.scoring(under: scoringVersion.lifting) { return [:] }
         return Dictionary(uniqueKeysWithValues: MuscleGroupAttribution.attribution(for: template).shares.map { ($0.skill, $0.share) })
     }
 
-    private func skillShares(of activity: ActivityType) -> [Skill: Double] {
-        let shares = (try? ActivityScoring.score(ActivityEvidence(activity: activity, source: .hevy, activeSeconds: 600),
-                                                 version: scoringVersion).skillShares) ?? [:]
+    private func skillShares(of evidence: ActivityEvidence) -> [Skill: Double] {
+        let shares = (try? ActivityScoring.score(evidence, version: scoringVersion).skillShares) ?? [:]
         let whole = shares.values.reduce(0, +)
         return whole > 0 ? shares.mapValues { $0 / whole } : [:]
     }
