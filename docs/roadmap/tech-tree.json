@@ -11555,7 +11555,9 @@
         "Tests/IronroadAppOrchestrationTests/RecoveryEnergyRefreshOrchestrationTests.swift",
         "docs/superpowers/specs/2026-12-26-ipad-native-notes/two-devices.md",
         "https://github.com/OlliePage/ironroad/pull/454",
-        "teardown 2026-12-27: kept resources — the iPad and Energy screen tests run from this build next, then it is torn down"
+        "teardown 2026-12-27: kept resources — the iPad and Energy screen tests run from this build next, then it is torn down",
+        "teardown 2026-12-27: freed 0.0 GB; worktree kept (worktree has uncommitted or untracked changes)",
+        "teardown 2026-12-27: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-12-27"
     },
