@@ -1,0 +1,80 @@
+# One player, two devices
+
+How an iPhone and an iPad, or two iPhones, share one account without one harming the other. The rules are the server's
+wherever they can be, because installed builds cannot be changed. Nobody is ever asked which device is the main one.
+
+## Energy: one device keeps it, the others show it
+
+Each install has its own record of rest and training, and used to send its own Energy. Two devices then disagreed, and a
+new one started at 100, so a tired player could be paid as if fresh.
+
+- The **keeper** is the device whose reading the server stored last. Only its readings are stored, and only its answers
+  about a workout's Energy count. Nothing marks it in the database: it is the newest reading's `store_instance_id`.
+- Any other device **follows**. It reads `GET /energy/reading`, shows that Energy and sends nothing.
+- A follower takes over by itself when the keeper has gone quiet, carrying on from the keeper's last reading
+  (`continuesSnapshotID`). How long it waits depends on who knows more about sleep:
+
+| This device | The keeper | Waits |
+|---|---|---|
+| Holds a real night the keeper has not counted | Either | Not at all |
+| Assumes a standard night | Assumes a standard night | 8 hours |
+| Assumes, or an older build that does not say | Measures sleep | 36 hours |
+
+- "Holds a real night" means Health has shown it one, at least an hour after waking, not that its sleep switch is on.
+  Making it wait would price the morning's workout without that night: iCloud can bring it to the keeper days late.
+- No night is ever counted twice. The price is that a few are not counted at all. In 3,000 simulated nights, with the
+  iPad's copies up to two days late, 14 were not. In the ones traced, the only device that held the night was not opened
+  for a day or more, and the rule will not guess whether the keeper had it.
+- A device whose sleep switch is on but whose Health has no nights counts standard ones until a real one comes, so Energy
+  never drains for want of data.
+- Once a device has taken over, the old keeper's uploads are refused (409 `energy_kept_elsewhere`) and it follows.
+- A follower's answer about a workout is met with "pending", never an error. The keeper has seven days to answer.
+- A player with one device notices nothing. A new iPhone, or the app deleted and put back, carries on from the last
+  reading instead of starting at 100.
+
+The rule is `RecoveryEnergyKeeping` in `Sources/IronroadCore`. The server decides with it, and the app uses the same code
+to know when to ask.
+
+**Before each release that carries this:** on the rehearsal copy, check that every player's newest reading comes from the
+iPhone they use. The query is in the production runbook.
+
+## Apple Health: one outing, one sitting, one weigh-in
+
+iCloud gives both devices the same records, usually with the same ID, but not always and not at the same moment.
+
+- **An outing** of the same kind with the same start and end, to two seconds, is one outing. It is paid once and stored
+  once. Two seconds and no more: recordings ten seconds apart are two on purpose.
+- **The fuller copy pays.** On an iPad a tennis match can arrive hours before its heart rate, and time alone earns half.
+  If the better copy comes later, from either device, the outing is priced again. This only ever raises the pay. XP a
+  player has seen never goes down.
+- **An iPad waits** twelve hours, from when it first saw a workout, for a heart rate that may still be on its way.
+- **Mindful minutes** are paid minute by minute: the server pays only for minutes no other sitting has covered, and runs
+  one daily limit for the player.
+- **A weigh-in** with the same time and weight is one weigh-in. A corrected weight is a new one.
+- **Deleting** an outing from the Log deletes it for both devices. A copy never brings it back.
+
+## Visitors
+
+- Only a tap on the switch says "visits are off". A device that has never been asked, or where cardio was never on, says
+  nothing, so it cannot send the Roadwarden away from the other one.
+- A visit's reward or farewell belongs to the player. The first device to show it tells the server
+  (`POST /events/:id/seen`), and the others leave it out. Anything a device meets for the first time more than three days
+  late is kept in the visitors' list but not played.
+
+## Results, level-ups and diaries
+
+- A result is new until one device has opened it. Another device then drops its forge, its banner and its unread mark.
+- A device works out what was opened elsewhere only from a complete list of new results, and asks about each one once.
+- A banner raised while the app is in the background does not count as seen.
+- A diary page saved on the device never celebrates. The celebration waits for the server's answer.
+- "Same activity?" can be answered on either device. If it was answered on the other one, this one shows the answer.
+
+## Signing in
+
+One sign-in for each kind of device is a separate card. As sign-in was first designed, signing in on an iPad would sign
+the iPhone out. That must change before sign-in opens to players.
+
+## What stays on one device, on purpose
+
+Sleep and heart-rate readings, the two heart-rate limits set by hand, notification permission, the map's place, the lift
+on Home and which switches are on. The words beside those switches name the device in the player's hands.
