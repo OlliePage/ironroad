@@ -10,7 +10,10 @@
         "A visitor's reward or farewell seen on one device no longer shows again on your other one.",
         "Turning cardio off on one device no longer sends the Roadwarden away on your other one.",
         "A result you opened on one device no longer counts as new on your other one.",
-        "With Sleep recovery on, standard nights count until Apple Health shows your first real one."
+        "With Sleep recovery on, standard nights count until Apple Health shows your first real one.",
+        "Changing your plan on one device no longer undoes a change you made on another.",
+        "Home shows a dash for Energy until it has been read, rather than a guess.",
+        "Home now shows the stone panel behind its cards, like your other pages."
       ]
     },
     {
