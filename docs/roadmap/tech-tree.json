@@ -12891,7 +12891,7 @@
       "status": "active",
       "size": "L",
       "summary": "Log every set, run and stretch in Ironroad and see the XP land as you do it, and let workouts from Hevy and Apple Health keep arriving in the same log, on the iPhone, the Watch and the iPad: each rep shows what it pays, a personal best says exactly what was beaten, and a run has a pacer and the next level ahead. Levels land only once the workout is saved. The XP and the loot odds are the same wherever a workout came from. A friend with no Hevy Pro could then score lifts. This is the design; nothing is built.",
-      "session": "claude/unruffled-snyder-696a7e — the design session is finished and the first part is planned: log lifts on the iPhone, in three releases (log a lift, the road at rest, the finish). The plan reuses the scoring, retry and loot that Hevy lifts already go through, and the Watch's own key and keep-and-send-again from the Watch release of 27 December. Making your own routine in Ironroad is not drawn yet. Nothing is built",
+      "session": "claude/unruffled-snyder-696a7e — the design session is finished and the first part is planned: log lifts on the iPhone, in three releases (log a lift, the road at rest, the finish). Since then, from Ollie's comments: the heart zones are the backdrop of the numbers view, the cyclist's legs match, and gym machines connect over Bluetooth with Apple Health as the fallback. Making your own routine in Ironroad is not drawn yet. Nothing is built",
       "depends": [
         "nt-source-neutral-outcomes",
         "pr-xp-forecast-screens"
