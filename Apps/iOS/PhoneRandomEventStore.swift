@@ -86,6 +86,7 @@ final class PhoneRandomEventStore: ObservableObject {
         // whoever began it, so the player is not kept standing by one.
         read.cancel()
         reading?.cancel()
+        reading = nil
     }
 
     private func visible(_ event: RandomEventPayload, in payload: RandomEventsPayload) -> Bool {
@@ -178,7 +179,7 @@ final class PhoneRandomEventStore: ObservableObject {
 
     @discardableResult
     func setPresentationStage(_ stage: String, eventID: Int64? = nil) async -> Bool {
-        await acquireOperation()
+        await acquireForPlayer()
         defer { releaseOperation() }
         guard let event = currentEvent, eventID.map({ $0 == event.id }) ?? true,
               let scope = activeScope, permits(scope) else { return false }
@@ -220,7 +221,7 @@ final class PhoneRandomEventStore: ObservableObject {
     /// captured prevents a relaunch from overwriting the original destination.
     @discardableResult
     func setReturnDestination(_ destination: String?, eventID: Int64? = nil) async -> Bool {
-        await acquireOperation()
+        await acquireForPlayer()
         defer { releaseOperation() }
         guard let event = currentEvent, eventID.map({ $0 == event.id }) ?? true,
               let scope = activeScope, permits(scope),
@@ -537,6 +538,16 @@ final class PhoneRandomEventStore: ObservableObject {
     }
     private func permits(_ scope: String) -> Bool { active && !Task.isCancelled && currentScope == scope }
 
+    /// The player's next step does not wait for a read of the server that is
+    /// on its way. That one is let go, and asked for again behind the step.
+    private func acquireForPlayer() async {
+        if let reading {
+            refreshQueued = true
+            reading.cancel()
+            self.reading = nil
+        }
+        await acquireOperation()
+    }
     private func acquireOperation() async {
         if !operationLocked { operationLocked = true; return }
         await withCheckedContinuation { waiters.append($0) }
