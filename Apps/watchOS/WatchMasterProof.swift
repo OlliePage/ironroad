@@ -3,7 +3,7 @@ import Foundation
 import IronroadCore
 import SwiftUI
 
-/// In a corner while the lamp review's iPhone is asked, so that a test says when
+/// In a corner while the lamp review's server is asked, so that a test says when
 /// it answers and no busy Mac can run out of time first.
 struct LampRitualReviewAnswer: View {
     var body: some View {
@@ -78,7 +78,8 @@ enum WatchMasterProof {
     static func hub(settings: ConnectionSettings, notifications: WatchNotificationCoordinator) -> WatchWorkoutHub {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("watch-master-" + UUID().uuidString)
         let review = lampRitualReview
-        let readDate: @Sendable () -> Date = { review ? Date() : date }
+        let isLive = review || WatchGearProof.shared != nil
+        let readDate: @Sendable () -> Date = { isLive ? Date() : date }
         let readSeconds = ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_READ_SECONDS"].flatMap(Double.init) ?? 0
         let read: @Sendable () async throws -> Void = {
             if await !LampRitualReviewServer.shared.awarded.isEmpty { try await Task.sleep(for: .seconds(readSeconds)) }
@@ -97,7 +98,7 @@ enum WatchMasterProof {
                 .init(configured: true, connectedAt: date.addingTimeInterval(-86_400), bootstrapCompletedAt: date,
                     lastSourceContactAt: date, lastCompletedSourceCheckAt: date, lastSuccessfulImportAt: date)
             })
-        let equipped = screen != "unarmed" && screen != "inventory"
+        let equipped = screen != "unarmed" && screen != "inventory" && WatchGearProof.shared == nil
         let equipment = WatchEquipmentReadModel(settings: settings, rootURL: root, now: { date }, request: { _, _ in
             .init(items: [.init(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "proof-push",
                 acquiredAt: date, isEquipped: equipped)])
@@ -138,13 +139,14 @@ enum WatchMasterProof {
         })
         return WatchWorkoutHub(settings: settings, notifications: notifications, skills: skills, history: history,
             source: source, results: results, equipment: equipment, bag: bag, character: character, journey: journey, quests: quests,
-            actions: WatchBoxProof.actions(settings: settings), outings: WatchOutingProof.store(settings),
-            drops: { _, _ in await WatchBoxProof.drops },
+            actions: WatchGearProof.shared?.actions(settings) ?? WatchBoxProof.actions(settings: settings),
+            outings: WatchOutingProof.store(settings), drops: { _, _ in await WatchBoxProof.drops },
             // The hub reads everything again every half minute, which would hide a lamp page that forgets to.
             sleep: { try await Task.sleep(for: review ? .seconds(3_600) : $0) })
     }
     /// Three of each lamp, less those the lamp review has rubbed.
     private static var bagPayload: BagPayload {
+        if let gear = WatchGearProof.shared { return gear.bag }
         let lamps: [ItemID] = ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant"]
         return .init(stacks: lamps.compactMap { LampRitualReviewServer.shared.remaining(ItemStack(itemID: $0, quantity: 3)) }
                          + WatchBoxProof.gearFound,
@@ -195,7 +197,7 @@ enum WatchMasterProof {
         case "home": [.tab(.home)]
         case "skills": [.tab(.skills)]
         case "inventory": [.tab(.inventory)]
-        case "equipment", "unarmed": [.tab(.wornEquipment)]
+        case "equipment", "unarmed", "gear-equipment": [.tab(.wornEquipment)]
         case "settings", "celebration-notification": [.tab(.settings)]
         case "quest": [.tab(.quests)]
         case "energy": [.energy]
@@ -204,6 +206,7 @@ enum WatchMasterProof {
         case "move", "kinetics": [.journey]
         case "history": [.tab(.adventureLog)]
         case "skill", "levelup", "item", "receipt", "notification", "forge", "entry-boxes", "question", "question-offline": [.proof(screen!)]
+        case _ where WatchGearProof.shared != nil: [.proof(screen!)]
         default: []
         }
     }

@@ -15,6 +15,7 @@ struct WatchInventoryScreen: View {
     @ObservedObject var skills: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var bag: WatchBagReadModel
+    let gear: WatchGearStore
     @ObservedObject var lampRitual: WatchLampRitualStore
     let refresh: () async -> Void
     @Environment(\.scenePhase) private var scenePhase
@@ -160,9 +161,9 @@ struct WatchInventoryScreen: View {
         .onDisappear { cancelMove() }
         .navigationDestination(item: $opened) { opening in
             switch opening {
-            case .equipment(let id): WatchEquipmentItemScreen(model: model, itemID: id, refresh: refresh)
+            case .equipment(let id): WatchEquipmentItemScreen(model: model, itemID: id, gear: gear, refresh: refresh)
             case .lamp(let grade): WatchLampRitualScreen(grade: grade, skills: skills, bag: bag, store: lampRitual, refresh: refresh)
-            case .stack(let itemID): WatchBagItemScreen(bag: bag, itemID: itemID, refresh: refresh)
+            case .stack(let itemID): WatchBagItemScreen(bag: bag, itemID: itemID, gear: gear, refresh: refresh)
             case .kinetics: WatchJourneyScreen(skills: skills)
             }
         }
@@ -461,6 +462,7 @@ struct WatchInventoryCell: View {
 struct WatchEquipmentScreen: View {
     @ObservedObject var model: WatchEquipmentReadModel
     @ObservedObject var bag: WatchBagReadModel
+    let gear: WatchGearStore
     let refresh: () async -> Void
     @State private var selected: WornSlot = .weapon
 
@@ -470,7 +472,7 @@ struct WatchEquipmentScreen: View {
 
     var body: some View {
         WatchMasterScreen(title: "Equipment") {
-            WatchWornPieces(model: model, bag: bag, selected: $selected, refresh: refresh)
+            WatchWornPieces(model: model, bag: bag, gear: gear, selected: $selected, refresh: refresh)
             NavigationLink(value: WatchOutcomeDestination.tab(.inventory)) {
                 WatchMasterRow(icon: "NavInventory", title: "Inventory",
                                value: "")
@@ -491,8 +493,11 @@ struct WatchEquipmentScreen: View {
 struct WatchWornPieces: View {
     @ObservedObject var model: WatchEquipmentReadModel
     @ObservedObject var bag: WatchBagReadModel
+    let gear: WatchGearStore
     @Binding var selected: WornSlot
     let refresh: () async -> Void
+    /// Kept here and not by the row, which goes when its piece is taken off.
+    @State private var opened: WatchGearStore.Piece?
 
     private static let leftRail: [WornSlot] = [.head, .body, .legs, .feet]
     private static let rightRail: [WornSlot] = [.cape, .hands, .weapon, .shield]
@@ -519,6 +524,12 @@ struct WatchWornPieces: View {
             WatchCharacterPortrait(artwork: portrait)
             rail(Self.rightRail, worn: worn)
         }
+        .navigationDestination(item: $opened) { piece in
+            switch piece {
+            case .barbell(let copyID): WatchEquipmentItemScreen(model: model, itemID: copyID, gear: gear, refresh: refresh)
+            case .bag(let itemID): WatchBagItemScreen(bag: bag, itemID: itemID, gear: gear, refresh: refresh)
+            }
+        }
         if let occupant = worn[selected] {
             row(occupant, in: selected)
         } else {
@@ -538,12 +549,7 @@ struct WatchWornPieces: View {
     }
 
     private func row(_ occupant: WornLoadout.Occupant, in slot: WornSlot) -> some View {
-        NavigationLink {
-            switch occupant {
-            case .barbell(let item): WatchEquipmentItemScreen(model: model, itemID: item.id, refresh: refresh)
-            case .bagItem(let itemID): WatchBagItemScreen(bag: bag, itemID: itemID, refresh: refresh)
-            }
-        } label: {
+        Button { opened = occupant.piece } label: {
             WatchMasterPanel {
                 HStack(spacing: 6) {
                     art(occupant, size: 29)
@@ -601,6 +607,12 @@ private extension WornLoadout.Occupant {
         case .bagItem(let itemID): ItemCatalog.name(of: itemID)
         }
     }
+    var piece: WatchGearStore.Piece {
+        switch self {
+        case .barbell(let owned): .barbell(copyID: owned.id)
+        case .bagItem(let itemID): .bag(itemID)
+        }
+    }
 }
 
 struct WatchEquipmentReadStatus: View {
@@ -635,13 +647,14 @@ struct WatchEquipmentReadStatus: View {
 struct WatchEquipmentItemScreen: View {
     @ObservedObject var model: WatchEquipmentReadModel
     let itemID: String
+    let gear: WatchGearStore
     let refresh: () async -> Void
 
     var body: some View {
         WatchMasterScreen(title: "Item") {
                 WatchEquipmentReadStatus(model: model)
                 if let item = model.item(copyID: itemID) {
-                    WatchEquipmentItemFacts(item: item)
+                    WatchEquipmentItemFacts(item: item, gear: gear)
                 } else if model.hasLoadedOnce {
                     WatchWorkoutPanel(title: "ITEM UNAVAILABLE", seed: 3_817) {
                         Text("This item is not in your current inventory.")
@@ -657,12 +670,14 @@ struct WatchEquipmentItemScreen: View {
                 guard !Task.isCancelled else { return }
                 await refresh()
             }
+            .onDisappear { gear.forget(.barbell(copyID: itemID)) }
             .accessibilityIdentifier("watch.equipment.detail")
     }
 }
 
 struct WatchEquipmentItemFacts: View {
     let item: OwnedEquipmentItemPayload
+    var gear: WatchGearStore?
 
     var body: some View {
         VStack(spacing: 7) {
@@ -676,6 +691,7 @@ struct WatchEquipmentItemFacts: View {
                 Text(item.item.rarity.rawValue.capitalized).ironroadText(.body, size: 13)
                 Text(item.item.lore).ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.muted)
             }
+            if let gear { WatchGearButton(gear: gear, piece: .barbell(copyID: item.id)) }
             WatchWorkoutPanel(title: item.isEquipped ? "ACTIVE EFFECTS" : "EFFECTS WHEN WORN", seed: 3_819) {
                 ForEach(EquipmentBoostSummary.rows(equippedItems: [item.item]), id: \.text) { boost in
                     IronroadStyle.numberText(boost.text, size: 13)
@@ -687,26 +703,15 @@ struct WatchEquipmentItemFacts: View {
                 Text("Recorded with a completed workout.").ironroadText(.body, size: 13)
                     .foregroundStyle(WatchWorkoutStyle.muted)
             }
-            WatchChangeOnPhoneNote()
         }
     }
 }
 
-private struct WatchChangeOnPhoneNote: View {
-    var text = "Change equipment in Ironroad on iPhone."
-
-    var body: some View {
-        Text(text)
-            .ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.muted)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// Something from the iPhone's bag, spare or worn. Reading only: the iPhone
-/// is where the bag is used and changed.
+/// Something from the bag, spare or worn.
 struct WatchBagItemScreen: View {
     @ObservedObject var bag: WatchBagReadModel
     let itemID: ItemID
+    @ObservedObject var gear: WatchGearStore
     let refresh: () async -> Void
     @State private var openedAt = Date()
 
@@ -718,7 +723,9 @@ struct WatchBagItemScreen: View {
         WatchMasterScreen(title: "Item") {
             if isHeld {
                 WatchBagItemFacts(itemID: itemID, spare: spare, isWorn: isWorn,
-                                  outfitsCount: bag.outfitsCount, mixingAvailable: bag.mixingAvailable)
+                                  outfitsCount: bag.outfitsCount, mixingAvailable: bag.mixingAvailable, gear: gear)
+            } else if let note = gear.note(for: .bag(itemID)) {
+                WatchGearLastOne(itemID: itemID, note: note)
             } else if isAnswered {
                 WatchWorkoutPanel(title: "ITEM UNAVAILABLE", seed: 3_817) {
                     Text("This item is not in your current inventory.").ironroadText(.body, size: 13)
@@ -733,6 +740,7 @@ struct WatchBagItemScreen: View {
                 .buttonStyle(WatchWorkoutButtonStyle())
         }
         .task(id: bag.requestIdentity) { await refresh() }
+        .onDisappear { gear.forget(.bag(itemID)) }
         .accessibilityIdentifier("watch.bag-item")
     }
 }
@@ -744,6 +752,7 @@ struct WatchBagItemFacts: View {
     let isWorn: Bool
     var outfitsCount = false
     var mixingAvailable = false
+    var gear: WatchGearStore?
 
     var holdingText: String {
         guard isWorn else { return "\(spare.formatted()) in inventory" }
@@ -762,8 +771,6 @@ struct WatchBagItemFacts: View {
     }
     /// What drinking it does.
     var drink: String? { mixingAvailable ? ItemDrinking.fact(for: itemID) : nil }
-    /// Said of a drink that does something: this page has no button for it.
-    var drinkNote: String? { drink == nil ? nil : "Drink it in Ironroad on iPhone." }
 
     var body: some View {
         VStack(spacing: 7) {
@@ -774,16 +781,15 @@ struct WatchBagItemFacts: View {
                     .accessibilityIdentifier("watch.bag-item.state")
                 if let examine { Text(examine).ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.muted) }
             }
+            if let gear { WatchGearButton(gear: gear, piece: .bag(itemID)) }
             if !facts.isEmpty {
                 WatchWorkoutPanel(title: "WHEN WORN", seed: 3_822) {
                     ForEach(facts, id: \.self) { Text($0).ironroadText(.body, size: 13) }
                 }
-                WatchChangeOnPhoneNote()
             }
             if let drink {
                 WatchWorkoutPanel(title: "WHEN DRUNK", seed: 3_823) { Text(drink).ironroadText(.body, size: 13) }
             }
-            if let drinkNote { WatchChangeOnPhoneNote(text: drinkNote) }
         }
     }
 }
