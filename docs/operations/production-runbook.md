@@ -418,7 +418,7 @@ first in case it is on with more:
 
 ```sh
 colima stop ironroad
-colima start ironroad --activate=false --cpus 1 --memory 8 --disk 20 --mount /Volumes/2TB_SSD_Storage/MacOffload:w
+colima start ironroad --activate=false --cpus 1 --memory 8 --disk 20 --mount /Volumes/2TB_SSD_Storage/MacOffload:w --mount "$HOME/Developer/ironroad/.git/ironroad-rehearsals:w"
 ```
 
 Then run this in both terminals. It must print 1. Leave out the older
@@ -429,6 +429,9 @@ which belong to the other Mac:
 export DOCKER_HOST="unix://$HOME/.colima/ironroad/docker.sock"
 docker info --format '{{.NCPU}}'
 ```
+
+The second folder holds the copy of the live data that the boot check starts the server on. Without
+it the boot check stops with "bind source path does not exist" (27 December 2026).
 
 The rehearsal warns that Docker's disk is on the internal drive, because it looks at
 the socket. Docker's data is on the 2 TB drive, in
@@ -838,7 +841,7 @@ runs only recompile what changed). If that profile is on with one processor, sto
 first. Name the drive that this Mac has:
 
 ```sh
-colima start ironroad --activate=false --cpus 4 --memory 8 --disk 20 --mount /Volumes/2TB_SSD_Storage/MacOffload:w
+colima start ironroad --activate=false --cpus 4 --memory 8 --disk 20 --mount /Volumes/2TB_SSD_Storage/MacOffload:w --mount "$HOME/Developer/ironroad/.git/ironroad-rehearsals:w"
 export DOCKER_HOST="unix://$HOME/.colima/ironroad/docker.sock"
 ./scripts/linux-migration-gate.sh \
     --work-dir /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/<node-id>/linux-gate

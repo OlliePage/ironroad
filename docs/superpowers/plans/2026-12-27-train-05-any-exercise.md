@@ -21,13 +21,14 @@ one point every Hevy workout passes before it is scored.
 `08-making-a-routine.png` (Add exercises, iPhone and iPad), `01-lifting.png` (the bar), `05-ipad.png` (Swap and Finish).
 
 **Roadmap nodes,** one for each pull request, in a chain, each claimed when its work starts (`releaseExemption` worded as on
-`sh-watch-first`). The first three are released `dark`, each switched off by "nothing uses it until <the node that does>":
+`sh-watch-first`). **Two releases, and the chain runs 2, 3, 1, 4:** swap, add and the drawn bar go out as soon as 2 and 3 are in; Hevy's
+switch follows. Swapping needs nothing from the switch. 2 and 1 are released `dark`, each switched off by "nothing uses it until <the node that does>":
 
-1. `in-train-sources` (depends on `sh-train-records`): **Hevy's switch on the server** (Tasks 1 to 4). Nothing changes until somebody
+1. `in-train-sources` (depends on `sh-train-swap`): **Hevy's switch on the server** (Tasks 1 to 4). Nothing changes until somebody
    turns it off.
-2. `in-train-exercise-list`: **the exercise list on the server** (Task 5).
-3. `sh-train-swap`: **swap, add and the drawn bar** (Tasks 6 to 10). Goes to players with the fourth, in one release.
-4. `sh-train-any-exercise`: **Every workout counts** (Task 11). Carries the release note.
+2. `in-train-exercise-list` (depends on `sh-train-records`): **the exercise list on the server** (Task 5).
+3. `sh-train-swap`: **swap, add and the drawn bar** (Tasks 6 to 10). The first release, with its own line in What's new.
+4. `sh-train-any-exercise`: **Every workout counts** (Task 11; depends on `in-train-sources`). The second release.
 
 **Names.** Those of [slice 1](2026-12-27-train-01-log-a-lift.md) and [slice 4](2026-12-27-train-04-records.md) are used as their
 plans give them; `LiftKit`, `PlateRule`, `HoldClock` and `TrainAssets.xcassets` are [slice
@@ -453,12 +454,12 @@ struct LoadedBarLayout: Equatable {
   after slice 6 as planned, so 97). `PUT /workout-sources` joins the list in `UnconfiguredWriteRouteTests` and `writeStores`. None
   opens to a Watch's write key; its read key may use both GETs, which slice 8 needs.
 - **Switches:** `lift` in `IRONROAD_TRAIN_PARTS` governs `/train/exercises` only.
-- **Order:** pull requests 1 and 2 are released to the server first, and must be live before the app. An older app never calls
+- **Order:** the exercise list is live on the server before the app that swaps, and the switch before the app that shows it. An older app never calls
   them. This app against an older server hides the Hevy row and keeps the routine's own exercises.
 - **Rehearsal on a copy of the live data:** switch Hevy off, run one reconciliation pass and the health report, and see the same
   XP totals and no new alarm.
 - **HANDOVER.md:** replace "Workouts from Health" with the new page, and add what switching Hevy off means.
-- **Release note:** "Swap or add any exercise, see the bar loaded for you, and choose which workouts count." (86 characters)
+- **Release note:** "Swap or add any exercise during a workout, and see the bar loaded for you." Then, with the switch: "Choose which apps' workouts count."
 
 ## Hands-on list
 
