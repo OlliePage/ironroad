@@ -1,0 +1,342 @@
+import Combine
+import Foundation
+import IronroadCore
+import Testing
+
+@testable import Ironroad
+
+@Suite("Signing in and out on the iPhone")
+@MainActor
+struct PhoneSignInTests {
+    private static let address = ServerWorld.production.defaultURLString
+    private static let tag = String(repeating: "ab", count: 32)
+    private static let otherTag = String(repeating: "cd", count: 32)
+
+    /// One phone: its Keychain and saved settings outlive any one launch.
+    private final class Phone {
+        final class Keychain: @unchecked Sendable {
+            var profile: Data?
+            var items: [String: Data] = [:]
+            var refuses = false
+        }
+
+        let keychain = Keychain()
+        let suite = "PhoneSignInTests." + UUID().uuidString
+        var defaults: UserDefaults { UserDefaults(suiteName: suite)! }
+
+        deinit { UserDefaults.standard.removePersistentDomain(forName: suite) }
+
+        @MainActor func launch(bundled: ServerWorldCredentials? = nil) -> ConnectionSettings {
+            let keychain = keychain
+            return ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: true,
+                bundledCredentials: { $0 == .production ? bundled : nil },
+                phoneProfileLoader: { keychain.profile.map { .found($0) } ?? .missing },
+                phoneProfileWriter: { if keychain.refuses { return errSecDecode }; keychain.profile = $0; return errSecSuccess },
+                keychainItems: .init(load: { keychain.items[$0] }, store: { keychain.items[$1] = $0; return errSecSuccess }))
+        }
+    }
+
+    /// The server's side: who the next note is for, and whether it answers.
+    private actor Server {
+        enum Next { case waiting, tag(String) }
+        private var next: [Next]
+        private var isReachable = true
+        private var made = 0
+        private(set) var signedOut: [String] = []
+
+        init(_ next: [Next]) { self.next = next }
+        func reach(_ reachable: Bool) { isReachable = reachable }
+
+        func answer(_ path: String, key: String?) throws -> (status: Int, body: Data) {
+            guard isReachable else { throw URLError(.notConnectedToInternet) }
+            switch path {
+            case "/auth/apple/challenge":
+                return (200, Data(#"{"schemaVersion":1,"nonce":"n","ticket":"t"}"#.utf8))
+            case "/auth/apple/sign-in":
+                guard case .tag(let tag) = next.removeFirst() else {
+                    return (202, Data(#"{"schemaVersion":1,"status":"waiting","words":["amber","otter"]}"#.utf8))
+                }
+                made += 1
+                return (200, Data((#"{"schemaVersion":1,"status":"signedIn","accountTag":"\#(tag)","#
+                    + #""readKey":"irk1_read\#(made)","appWriteKey":"irk1_app\#(made)","notificationWriteKey":"irk1_notice\#(made)"}"#).utf8))
+            default:
+                signedOut.append(key ?? "")
+                return (204, Data())
+            }
+        }
+    }
+
+    private func signIn(_ settings: ConnectionSettings, _ server: Server, on phone: Phone, hasLeftApple: Bool = false,
+                        askApple: @escaping @MainActor (String) async throws -> AppleNote = { _ in
+                            AppleNote(identityToken: "note", user: "apple-user")
+                        }) -> PhoneSignIn {
+        PhoneSignIn(settings: settings, services: .init(askApple: askApple, hasLeftApple: { _ in hasLeftApple },
+            post: { _ in { path, _, key in try await server.answer(path, key: key) } }), defaults: phone.defaults)
+    }
+
+    private let shared = ServerWorldCredentials(urlString: address, readKey: "shared-read", appWriteKey: "shared-app",
+                                                notificationWriteKey: "shared-notice")
+
+    private func save(_ credentials: ServerWorldCredentials, in settings: ConnectionSettings) {
+        #expect(settings.save(serverURLString: credentials.urlString, readKey: credentials.readKey,
+            appWriteKey: credentials.appWriteKey, notificationWriteKey: credentials.notificationWriteKey,
+            accountTag: nil, appleUserID: nil))
+        settings.remember(credentials, for: .production)
+    }
+
+    @Test("A waiting phone keeps its words through a relaunch, and is let in on the next tap")
+    func waitsThenPlays() async {
+        let phone = Phone()
+        let server = Server([.waiting, .tag(Self.tag)])
+        let first = phone.launch()
+        #expect(await signIn(first, server, on: phone).signIn(to: .production) == .waiting(["amber", "otter"]))
+        #expect(first.configuration == nil)
+
+        let relaunched = phone.launch()
+        let again = signIn(relaunched, server, on: phone)
+        #expect(again.waitingWords(for: .production) == ["amber", "otter"])
+        #expect(again.waitingWords(for: .dev) == nil)
+        #expect(await again.signIn(to: .production) == .signedIn)
+        #expect(again.waitingWords(for: .production) == nil)
+        #expect(relaunched.isSignedIn)
+        #expect(relaunched.configuration?.key == "irk1_read1")
+
+        let later = phone.launch()
+        #expect(later.isSignedIn)
+        #expect(later.accountTag == Self.tag)
+        #expect(later.appleUserID == "apple-user")
+    }
+
+    @Test("Closing Apple's sheet says nothing, and any other trouble there says something")
+    func appleSheet() async {
+        let phone = Phone()
+        let settings = phone.launch()
+        let closed = signIn(settings, Server([]), on: phone) { _ in throw CancellationError() }
+        #expect(await closed.signIn(to: .production) == .cancelled)
+        let failed = signIn(settings, Server([]), on: phone) { _ in throw URLError(.unknown) }
+        #expect(await failed.signIn(to: .production) == .failed(SignInProblem.appleFailed.message))
+        #expect(closed.problem == nil && failed.problem == SignInProblem.appleFailed.message)
+        #expect(settings.configuration == nil)
+    }
+
+    @Test("Signing in forgets every shared key for that server, those inside the build too")
+    func forgetsSharedKeys() async throws {
+        let phone = Phone()
+        let settings = phone.launch(bundled: shared)
+        #expect(settings.connectToDefaultWorldIfUnconfigured())
+        // An older build remembered them under the world's old names.
+        let names = ServerWorld.production.legacyStorageIDs + [ServerWorld.production.id]
+        #expect(names.count > 1)
+        phone.keychain.items["ironroad.serverWorlds.v1"] = try JSONEncoder()
+            .encode(Dictionary(uniqueKeysWithValues: names.map { ($0, shared) }))
+        #expect(settings.rememberedWorlds().count == names.count)
+        let signIn = signIn(settings, Server([.tag(Self.tag)]), on: phone)
+        // The shared keys are the owner's, whose tag this is not.
+        #expect(await signIn.signIn(to: .production) == .replacesSomebody)
+        #expect(settings.configuration?.key == "shared-read")
+        #expect(signIn.replace() == .signedIn)
+
+        #expect(Array(settings.rememberedWorlds().keys) == [ServerWorld.production.id])
+        #expect(settings.fields(for: .production).readKey == "irk1_read1")
+        #expect(settings.availableBundledWorlds.isEmpty)
+    }
+
+    @Test("Signing in to the test server, and out of it, keeps the way back to the real one", arguments: [true, false])
+    func anotherServer(remembered: Bool) async throws {
+        let phone = Phone()
+        let settings = phone.launch()
+        save(shared, in: settings)
+        // As a connection that was made before servers were remembered.
+        if !remembered { phone.keychain.items["ironroad.serverWorlds.v1"] = nil }
+        let signIn = signIn(settings, Server([.tag(Self.tag)]), on: phone)
+        #expect(await signIn.signIn(to: .dev) == .replacesSomebody)
+        #expect(signIn.replace() == .signedIn)
+        #expect(settings.configuration?.url.absoluteString == ServerWorld.dev.defaultURLString)
+        #expect(settings.fields(for: .production) == shared)
+
+        #expect(await signIn.signOut())
+        #expect(phone.launch().fields(for: .production) == shared)
+        #expect(settings.fields(for: .dev).readKey.isEmpty)
+    }
+
+    @Test("The owner's own sign-in replaces the shared keys without asking")
+    func ownerIsKnown() async {
+        let phone = Phone()
+        let settings = phone.launch()
+        save(shared, in: settings)
+        let scope = settings.accountScope
+        let owner = SHA256.hexDigest(Array("shared-read".utf8))
+        #expect(await signIn(settings, Server([.tag(owner)]), on: phone).signIn(to: .production) == .signedIn)
+        #expect(settings.accountScope == scope)
+        #expect(settings.isSignedIn)
+    }
+
+    @Test("Somebody else's sign-in waits to be confirmed, and handing it back changes nothing")
+    func somebodyElse() async {
+        let phone = Phone()
+        let server = Server([.tag(Self.tag), .tag(Self.otherTag), .tag(Self.otherTag)])
+        let settings = phone.launch()
+        let signIn = signIn(settings, server, on: phone)
+        #expect(await signIn.signIn(to: .production) == .signedIn)
+
+        #expect(await signIn.signIn(to: .production) == .replacesSomebody)
+        await signIn.keepCurrentConnection()
+        #expect(!signIn.isWaitingToReplace)
+        #expect(settings.accountTag == Self.tag)
+        #expect(await server.signedOut == ["irk1_app2"])
+
+        #expect(await signIn.signIn(to: .production) == .replacesSomebody)
+        #expect(signIn.replace() == .signedIn)
+        #expect(settings.accountTag == Self.otherTag)
+        // The first player's keys are not left open on the server.
+        await signIn.keepUp()
+        #expect(await server.signedOut == ["irk1_app2", "irk1_app1"])
+        #expect(settings.owedSignOuts.isEmpty)
+    }
+
+    @Test("A confirmation is no good once the connection has changed under it")
+    func staleConfirmation() async {
+        let phone = Phone()
+        let settings = phone.launch()
+        save(shared, in: settings)
+        let signIn = signIn(settings, Server([.tag(Self.tag)]), on: phone)
+        #expect(await signIn.signIn(to: .production) == .replacesSomebody)
+        var other = shared
+        other.readKey = "another-read"
+        save(other, in: settings)
+        #expect(signIn.replace() == .failed(SignInProblem.tookTooLong.message))
+        #expect(settings.configuration?.key == "another-read")
+    }
+
+    @Test("Signing out leaves the phone, and its Watch, connected to nothing for good")
+    func signOut() async throws {
+        let phone = Phone()
+        let server = Server([.tag(Self.tag)])
+        let settings = phone.launch(bundled: shared)
+        let signIn = signIn(settings, server, on: phone)
+        #expect(await signIn.signIn(to: .production) == .signedIn)
+        let before = try #require(WatchConnectionTransfer.parse(settings.savedWatchApplicationContext ?? [:]))
+        let version = settings.configurationVersion
+
+        #expect(await signIn.signOut())
+        #expect(await server.signedOut == ["irk1_app1"])
+        #expect(settings.owedSignOuts.isEmpty)
+        #expect(settings.isSignedOut && !settings.isSignedIn)
+        #expect(settings.configurationVersion > version)
+        #expect(settings.appleUserID == nil && settings.accountTag == nil)
+        #expect(settings.fields(for: .production).readKey.isEmpty)
+        #expect(settings.lastSignedInTag(.production) == Self.tag)
+
+        let after = try #require(WatchConnectionTransfer.parse(settings.savedWatchApplicationContext ?? [:]))
+        #expect(after.configuration.isEmpty)
+        #expect(after.configuration.connectivityGeneration > before.configuration.connectivityGeneration)
+
+        let relaunched = phone.launch(bundled: shared)
+        #expect(relaunched.isSignedOut)
+        #expect(relaunched.persistenceErrorMessage == nil)
+        #expect(!relaunched.connectToDefaultWorldIfUnconfigured())
+        #expect(relaunched.configuration == nil)
+    }
+
+    @Test("The Watch takes the empty connection and lets go of the player")
+    func watchLetsGo() async throws {
+        let phone = Phone()
+        let settings = phone.launch()
+        let signIn = signIn(settings, Server([.tag(Self.tag)]), on: phone)
+        let watch = WatchConnectionOwnershipModel(profile: .init(serverURL: "", readKey: "", notificationWriteKey: "",
+            connectivityGeneration: 0), snapshot: .initial(), hasPersistedProfile: false, persist: { _ in errSecSuccess })
+        #expect(await signIn.signIn(to: .production) == .signedIn)
+        #expect(watch.receive(try #require(WatchConnectionTransfer.parse(settings.savedWatchApplicationContext ?? [:]))))
+        #expect(watch.profile.accountTag == Self.tag)
+        #expect(await signIn.signOut())
+        #expect(watch.receive(try #require(WatchConnectionTransfer.parse(settings.savedWatchApplicationContext ?? [:]))))
+        #expect(watch.profile.readKey.isEmpty && watch.profile.accountTag == nil)
+        #expect(!watch.canUsePhoneConnection)
+    }
+
+    @Test("A sign-out with no signal is owed, and paid at a later launch even with somebody else signed in")
+    func owedSignOut() async {
+        let phone = Phone()
+        let server = Server([.tag(Self.tag), .tag(Self.otherTag)])
+        let settings = phone.launch()
+        let first = signIn(settings, server, on: phone)
+        #expect(await first.signIn(to: .production) == .signedIn)
+        await server.reach(false)
+        #expect(await first.signOut())
+        #expect(settings.isSignedOut)
+        #expect(settings.owedSignOuts.map(\.appWriteKey) == ["irk1_app1"])
+        await first.keepUp()
+        #expect(settings.owedSignOuts.count == 1)
+
+        await server.reach(true)
+        let relaunched = phone.launch()
+        let second = signIn(relaunched, server, on: phone)
+        // Nobody is on this phone, so there is nothing to confirm.
+        #expect(await second.signIn(to: .production) == .signedIn)
+        await second.keepUp()
+        #expect(await server.signedOut == ["irk1_app1"])
+        #expect(relaunched.owedSignOuts.isEmpty)
+        #expect(relaunched.accountTag == Self.otherTag)
+    }
+
+    @Test("A sign-out that cannot be saved leaves the player signed in, and tells the server nothing")
+    func unsavedSignOut() async {
+        let phone = Phone()
+        let server = Server([.tag(Self.tag)])
+        let settings = phone.launch()
+        let signIn = signIn(settings, server, on: phone)
+        #expect(await signIn.signIn(to: .production) == .signedIn)
+        phone.keychain.refuses = true
+        #expect(await signIn.signOut() == false)
+        #expect(signIn.problem != nil)
+        #expect(settings.isSignedIn && settings.configuration != nil)
+        #expect(settings.owedSignOuts.isEmpty)
+        #expect(await server.signedOut.isEmpty)
+    }
+
+    @Test("Removing Ironroad from an Apple Account signs the phone out, and anything else does not")
+    func leftApple() async {
+        let phone = Phone()
+        let server = Server([.tag(Self.tag)])
+        let settings = phone.launch()
+        #expect(await signIn(settings, server, on: phone).signIn(to: .production) == .signedIn)
+        await signIn(settings, server, on: phone).keepUp()
+        #expect(settings.isSignedIn)
+        await signIn(settings, server, on: phone, hasLeftApple: true).keepUp()
+        #expect(settings.isSignedOut)
+        #expect(await server.signedOut == ["irk1_app1"])
+    }
+
+    @Test("A refused key stops everything and deletes nothing, until the same player signs in again")
+    func refusedKey() async throws {
+        let phone = Phone()
+        let settings = phone.launch()
+        let signIn = signIn(settings, Server([.tag(Self.tag), .tag(Self.tag)]), on: phone)
+        #expect(await signIn.signIn(to: .production) == .signedIn)
+        let scope = settings.accountScope
+        let version = settings.configurationVersion
+
+        NotificationCenter.default.post(name: .serverRefusedKey, object: "irk1_somebody-elses")
+        await onMainQueue()
+        #expect(!settings.signInHasEnded)
+        NotificationCenter.default.post(name: .serverRefusedKey, object: "irk1_notice1")
+        await onMainQueue()
+        #expect(settings.signInHasEnded)
+        #expect(settings.configurationVersion == version + 1)
+        #expect(settings.configuration == nil && settings.writeConfiguration == nil
+            && settings.notificationWriteConfiguration == nil)
+        #expect(settings.isSignedIn && settings.accountScope == scope)
+        // If the server was at fault, the next launch carries on.
+        #expect(phone.launch().configuration?.key == "irk1_read1")
+
+        #expect(await signIn.signIn(to: .production) == .signedIn)
+        #expect(!settings.signInHasEnded)
+        #expect(settings.configuration?.key == "irk1_read2")
+        #expect(settings.accountScope == scope)
+    }
+
+    /// Lets a notification delivered on the main queue arrive.
+    private func onMainQueue() async {
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+    }
+}

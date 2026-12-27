@@ -563,7 +563,7 @@ final class PhoneRandomEventStore: ObservableObject {
         request.setValue(key, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.timeoutInterval = 20
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await URLSession.shared.serverData(for: request)
         guard let http = response as? HTTPURLResponse else { throw SkillsAPIError.malformedResponse }
         guard (200..<300).contains(http.statusCode) else {
             throw PhoneRandomEventRequestError.httpStatus(http.statusCode)

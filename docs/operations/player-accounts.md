@@ -63,6 +63,18 @@ sign in again, and link them to the old one.
 Your own account cannot be closed. Signing yourself out does not switch off the
 three shared keys that your phone uses today; those go when you have moved over.
 
+## Putting a player's record right
+
+The four repair commands in the [runbook](production-runbook.md) work on your
+record. Add `--user` and the id from the list to work on somebody else's:
+`rescore`, `reattribute` and `activity-correction`. `energy-reprice` goes the other
+way: it re-prices everybody, and `--user` keeps it to one. An id nobody has is
+refused, and nothing is changed.
+
+The server's health report covers everybody. When a friend's figure is the worst
+one, the note beside it gives their id. An iPhone of theirs that has gone quiet is
+only a warning, so a friend on holiday never makes the server look broken.
+
 ## What each player costs
 
 Choose `costs`. It gives, for a month, how much each player made the server work,

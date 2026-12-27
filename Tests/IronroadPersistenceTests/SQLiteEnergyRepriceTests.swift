@@ -223,6 +223,18 @@ struct SQLiteEnergyRepriceTests {
         #expect(summary.first { $0.id == "day-1-upper" }?.recoveryEnergyDebit?.cost == 20)
     }
 
+    @Test func namingAPlayerLeavesEverybodyElseAlone() async throws {
+        let database = try await production()
+        let before = try await SQLiteEnergyCheckTests().snapshot(database)
+        func reprice(_ player: UserID) async throws -> Int {
+            try await store(database).repriceWithdrawnRulesV2(
+                operationID: "rules-v2-withdrawn", now: repricedAt, dryRun: false, only: player).revisionsWritten
+        }
+        #expect(try await reprice(UserID("friend-1")) == 0)
+        #expect(try await SQLiteEnergyCheckTests().snapshot(database) == before)
+        #expect(try await reprice(.owner) == 2)
+    }
+
     @Test func aSecondApplyChangesNothing() async throws {
         let database = try await production()
         _ = try await store(database).repriceWithdrawnRulesV2(operationID: "rules-v2-withdrawn", now: repricedAt, dryRun: false)

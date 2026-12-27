@@ -48,6 +48,7 @@ struct WatchConnectionScreen: View {
     }
 
     private var status: String {
+        if settings.isSignedOut || settings.signInHasEnded { return ConnectionCopy.signInEndedOnWatch }
         if settings.configuration == nil {
             return "Open Ironroad on your iPhone and save your connection in Settings."
         }

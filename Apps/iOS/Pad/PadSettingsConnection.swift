@@ -11,11 +11,14 @@ struct PadSettingsConnection: View {
     let onConnected: (() -> Void)?
 
     var body: some View {
-        PadSettingsWords(ConnectionPageLayout.statusLine(connectedURLString: settings.configuration?.url.absoluteString),
-                         size: PadPanes.Size.button)
+        PadSettingsWords(form.status, size: PadPanes.Size.button)
             .accessibilityIdentifier("phone.settings.connection.status")
             .padding(.vertical, 8)
             .padSettingsCard()
+        if let world = form.endedWorld { signInCard(world).padSettingsCard(padding: 20) }
+        if settings.isSignedIn {
+            PadSignedIn(hasEnded: form.endedWorld != nil, signIn: form.signIn).padSettingsCard(padding: 20)
+        }
         setupCodeCard
         if let pending = form.pendingReplacement { replacementCard(pending) }
         if let world = form.selectedBundledWorld { worldCard(world) }
@@ -31,6 +34,10 @@ struct PadSettingsConnection: View {
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         case .connected, .refused: break
         }
+    }
+
+    private func signInCard(_ world: ServerWorld) -> some View {
+        PadSignIn(world: world, signIn: form.signIn) { finish(.connected(canWrite: true)) }
     }
 
     // MARK: The setup code
@@ -143,22 +150,13 @@ struct PadSettingsConnection: View {
                     PadSettingsWords(SettingsCopy.accessIncluded, colour: IronroadStyle.progress)
                         .accessibilityIdentifier("phone.settings.stored-keys")
                 }
-                ServerAddressField(address: $form.serverURLString)
-                    .padSettingsField()
-                    .phoneKeyboardField("phone.settings.server-url")
-                fold(SettingsCopy.accessDetails(isOpen: form.showsIndividualKeys), isOpen: form.showsIndividualKeys) {
-                    form.showsIndividualKeys.toggle()
-                }
-                .accessibilityIdentifier("phone.settings.keys-disclosure")
-                if form.showsIndividualKeys {
-                    AccessKeyFields(readKey: $form.readKey, appWriteKey: $form.appWriteKey,
-                                    notificationWriteKey: $form.notificationWriteKey, boxed: true)
-                }
+                if !form.hidesFields { fields }
                 PadSettingsWords(SettingsCopy.developerHint, size: PadPanes.Size.small, colour: IronroadStyle.muted)
                 if let error = settings.persistenceErrorMessage {
                     PadSettingsWords(error, colour: IronroadStyle.decayText)
                         .accessibilityIdentifier("phone.settings.error")
                 }
+                if let world = form.worldToSignInTo { signInCard(world) }
                 // The page stays open: its first line now says what it is connected to.
                 Button(SettingsCopy.saveConnection) {
                     form.chosen = .connection
@@ -170,6 +168,20 @@ struct PadSettingsConnection: View {
         }
         .padding(.vertical, -4)
         .padSettingsCard()
+    }
+
+    @ViewBuilder private var fields: some View {
+        ServerAddressField(address: $form.serverURLString)
+            .padSettingsField()
+            .phoneKeyboardField("phone.settings.server-url")
+        fold(SettingsCopy.accessDetails(isOpen: form.showsIndividualKeys), isOpen: form.showsIndividualKeys) {
+            form.showsIndividualKeys.toggle()
+        }
+        .accessibilityIdentifier("phone.settings.keys-disclosure")
+        if form.showsIndividualKeys {
+            AccessKeyFields(readKey: $form.readKey, appWriteKey: $form.appWriteKey,
+                            notificationWriteKey: $form.notificationWriteKey, boxed: true)
+        }
     }
 
     private func fold(_ title: String, isOpen: Bool, action: @escaping () -> Void) -> some View {
