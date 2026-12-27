@@ -38,10 +38,20 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.only(watch[1]), ['IronroadWatchTests'])
 
     def test_the_full_run_leaves_nothing_out(self):
-        full = app_check.commands('P', 'W', Path('/out'), full=True)
+        full = app_check.commands('P', 'W', Path('/out'), pad='T', full=True)
         tested = [name for _, command in full for name in self.only(command)]
         bundles = re.findall(r'^  (Ironroad\w*Tests):', (ROOT / 'project.yml').read_text(), re.M)
-        self.assertEqual(sorted(tested), sorted(set(bundles)))
+        self.assertEqual(sorted(tested), sorted({*bundles, app_check.PAD_SCREENS}))
+
+    def test_the_ipad_opens_the_same_build_and_keeps_its_own_result(self):
+        commands = dict(app_check.commands('P', 'W', Path('/out'), pad='T', full=True))
+        phone, pad = commands['iPhone'], commands['iPad']
+        def value(command, option): return command[command.index(option) + 1]
+        self.assertEqual(value(pad, '-derivedDataPath'), value(phone, '-derivedDataPath'))
+        self.assertEqual(value(pad, '-resultBundlePath'), '/out/IronroadPad.xcresult')
+        self.assertIn('id=T', value(pad, '-destination'))
+        bundle, name = app_check.PAD_SCREENS.split('/')
+        self.assertIn(f'final class {name}: XCTestCase', (ROOT / f'Tests/iOSUITests/{name}.swift').read_text())
 
     def test_every_screen_test_a_release_waits_for_exists(self):
         # In the class it is named under: xcodebuild says nothing about a name it
@@ -82,13 +92,13 @@ class SimulatorTests(unittest.TestCase):
         self.disk = self.enterContext(patch.object(app_check.shutil, 'disk_usage',
                                                    return_value=SimpleNamespace(free=15 * 1024**3)))
 
-    def choose(self, text, environment=None):
+    def choose(self, text, environment=None, full=False):
         calls = []
 
         def simctl(*arguments):
             calls.append(arguments)
             return text if arguments[0] == 'list' else 'MADE-1\n'
-        return app_check.simulators(simctl, environment or {}), calls
+        return app_check.simulators(simctl, environment or {}, full=full), calls
 
     def test_both_are_kept_for_this_and_made_the_first_time(self):
         # Not whatever Xcode brought along: the Mac of build 3608 had no Series 11 to find.
@@ -97,6 +107,11 @@ class SimulatorTests(unittest.TestCase):
         self.assertEqual(chosen, ('MADE-1', 'MADE-1'))
         self.assertEqual(calls[1:], [('create', app_check.PHONE_NAME, app_check.PHONE_MODEL),
                                      ('create', app_check.WATCH_NAME, app_check.WATCH_MODEL)])
+
+    def test_only_the_full_run_needs_an_ipad(self):
+        chosen, calls = self.choose(listing((app_check.PHONE_NAME, 'KEPT-1', True), WATCH), full=True)
+        self.assertEqual(chosen, ('KEPT-1', 'WATCH-1', 'MADE-1'))
+        self.assertEqual(calls[1:], [('create', app_check.PAD_NAME, app_check.PAD_MODEL)])
 
     def test_they_are_found_again_the_next_time(self):
         chosen, calls = self.choose(listing((app_check.PHONE_NAME, 'KEPT-1', True), WATCH))
@@ -176,7 +191,8 @@ class RunTests(unittest.TestCase):
     def run_check(self, codes, *arguments):
         codes, ran = list(codes), []
         with tempfile.TemporaryDirectory() as folder, \
-                patch.object(app_check, 'simulators', return_value=('P', 'W')), \
+                patch.object(app_check, 'simulators',
+                             side_effect=lambda full: ('P', 'W', 'T') if full else ('P', 'W')), \
                 patch.object(app_check.subprocess, 'run',
                              side_effect=lambda command, **_: ran.append(command) or SimpleNamespace(returncode=codes.pop(0))):
             return app_check.main(['--output', folder, *arguments]), len(ran)
@@ -188,7 +204,9 @@ class RunTests(unittest.TestCase):
 
     def test_a_release_stops_at_the_first_failure_and_the_full_run_carries_on(self):
         self.assertEqual(self.run_check([65]), (1, 1))
-        self.assertEqual(self.run_check([65, 0, 0], '--full'), (1, 3))
+        self.started.clear()
+        self.assertEqual(self.run_check([65, 0, 0, 0], '--full'), (1, 4))
+        self.assertEqual(self.started, ['P', 'T', 'W', 'W'])
 
     def test_the_folder_for_the_apps_comes_from_the_environment(self):
         used = []

@@ -89,7 +89,8 @@ The exact clean source runs all script tests, the real Swift suite
 Watch unit test and four screen tests, on simulators) beside a generic iOS
 Release archive. The app check makes two simulators the first time, "Ironroad
 release check" and "Ironroad release check Watch"; `IRONROAD_PHONE_SIMULATOR` and
-`IRONROAD_WATCH_SIMULATOR` name others. On a Mac whose simulators hang when an app
+`IRONROAD_WATCH_SIMULATOR` name others. `make app-check-full` also makes "Ironroad
+release check iPad" (`IRONROAD_PAD_SIMULATOR`) and runs `IronroadPadTests` on it. On a Mac whose simulators hang when an app
 opens a file on an external drive, as the 1 TB one's do, set
 `IRONROAD_APP_CHECK_BUILD` to a folder on the internal one, with 10 GiB free (15 the
 first time, for the two simulators, which always go on the Mac's own disk). If the
