@@ -17,6 +17,35 @@ enum WatchActionResult<Value: Sendable, Refusal: Sendable>: Sendable {
 
 extension WatchActionResult: Equatable where Value: Equatable, Refusal: Equatable {}
 
+/// What the server said when it refused, as it said it.
+struct ServerRefusal: Sendable, Equatable {
+    let status: Int
+    /// All nil when the body is not the server's own error, such as a page a
+    /// Wi-Fi network put in the way.
+    let code: String?
+    let message: String?
+    let reason: String?
+    /// Kept whole, for a refusal that carries more than its words.
+    let body: Data
+
+    init(status: Int, body: Data) {
+        struct Envelope: Decodable {
+            struct Words: Decodable {
+                let code: String
+                let message: String?
+                let reason: String?
+            }
+            let error: Words
+        }
+        let words = (try? JSONDecoder().decode(Envelope.self, from: body))?.error
+        self.status = status
+        code = words?.code
+        message = words?.message
+        reason = words?.reason
+        self.body = body
+    }
+}
+
 /// The question has been answered elsewhere, or has gone. Read its entry again.
 struct QuestionSettled: Sendable, Equatable {}
 
@@ -26,7 +55,8 @@ struct QuestionSettled: Sendable, Equatable {}
 ///
 /// The shared clients fold every network error into one case, and a key the
 /// server does not know (401) into one that is not meant for this (403). So what
-/// really happened is noted underneath them, and the result is chosen from that.
+/// really happened, and what the server said, is noted underneath them, and the
+/// result is chosen from that.
 @MainActor
 final class WatchActions {
     typealias Transport = SkillsAPIClient.Transport
@@ -41,8 +71,8 @@ final class WatchActions {
 
     /// Safe to repeat: an open box answers with the same items and `duplicate`.
     func openBox(_ workoutID: String) async -> WatchActionResult<OpenDropsResponse, BoxRefusal> {
-        await send { try await $0.client.openDrop(workoutID: workoutID) } refused: { _, status in
-            switch status {
+        await send { try await $0.client.openDrop(workoutID: workoutID) } refused: { _, answer in
+            switch answer?.status {
             case 409: .notReady
             case 404: .gone
             default: nil
@@ -70,8 +100,8 @@ final class WatchActions {
     /// The Barbell has a route of its own, which refuses without a word.
     func wearBarbell(slot: EquipmentSlot, itemID: EquipmentItemID?, copyID: String?) async
         -> WatchActionResult<EquipmentStatePayload, String> {
-        await send { try await $0.client.updateEquipment(slot: slot, itemID: itemID, copyID: copyID) } refused: { _, status in
-            switch status {
+        await send { try await $0.client.updateEquipment(slot: slot, itemID: itemID, copyID: copyID) } refused: { _, answer in
+            switch answer?.status {
             case 404: WatchActionCopy.barbellGone
             case 400: WatchActionCopy.wrongSlot
             default: nil
@@ -94,8 +124,8 @@ final class WatchActions {
 
     func answer(recordID: String, answer: ActivityAnswer) async
         -> WatchActionResult<ActivityAnswerReceiptPayload, QuestionSettled> {
-        await send { try await $0.client.answerActivityQuestion(recordID: recordID, answer: answer) } refused: { _, status in
-            status == 409 || status == 404 ? QuestionSettled() : nil
+        await send { try await $0.client.answerActivityQuestion(recordID: recordID, answer: answer) } refused: { _, server in
+            server?.status == 409 || server?.status == 404 ? QuestionSettled() : nil
         }
     }
 
@@ -113,7 +143,7 @@ final class WatchActions {
 
     func send<Value: Sendable, Refusal: Sendable>(
         _ request: @MainActor (Way) async throws -> Value,
-        refused: (_ error: any Error, _ status: Int?) -> Refusal?
+        refused: (_ error: any Error, _ answer: ServerRefusal?) -> Refusal?
     ) async -> WatchActionResult<Value, Refusal> {
         guard let write = settings.watchWriteConfiguration else { return .notSent(whyNoKey()) }
         let scope = ReadRequestIdentity.current(settings).scope
@@ -129,13 +159,15 @@ final class WatchActions {
         switch (answer, wire.ending) {
         case (.success(let value), _):
             return .done(value)
-        case (.failure, .answered(401)):
+        case (.failure, .answered(let server)) where server.status == 401:
             askForKey(inPlaceOf: write.key)
             return .notSent(.keyRefused)
-        case (.failure, .answered(403)):
-            return .notSent(.notAllowed)
-        case (.failure(let error), .answered(let status)):
-            return refused(error, status).map { .refused($0) } ?? .unanswered
+        case (.failure(let error), .answered(let server)) where server.status == 403:
+            // The route is shut to this key. No action has anything to add.
+            guard server.code != "key_not_allowed" else { return .notSent(.notAllowed) }
+            return refused(error, server).map { .refused($0) } ?? .notSent(.notAllowed)
+        case (.failure(let error), .answered(let server)):
+            return refused(error, server).map { .refused($0) } ?? .unanswered
         case (.failure, .failed(let code)):
             return WatchNotSent(provedBy: code).map { .notSent($0) } ?? .unanswered
         case (.failure(let error), nil):
@@ -171,7 +203,7 @@ final class WatchActions {
 @MainActor
 private final class Wire {
     enum Ending {
-        case answered(Int)
+        case answered(ServerRefusal)
         case failed(URLError.Code)
     }
 
@@ -182,7 +214,8 @@ private final class Wire {
         { request in
             do {
                 let (data, response) = try await transport(request)
-                await self.note((response as? HTTPURLResponse).map { .answered($0.statusCode) } ?? .failed(.badServerResponse))
+                await self.note((response as? HTTPURLResponse).map { .answered(.init(status: $0.statusCode, body: data)) }
+                    ?? .failed(.badServerResponse))
                 return (data, response)
             } catch {
                 await self.note(.failed((error as? URLError)?.code ?? .unknown))
