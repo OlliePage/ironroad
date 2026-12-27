@@ -481,7 +481,7 @@ final class WatchNotificationCoordinator: ObservableObject {
 
     private struct PendingDelivery {
         let userInfo: [AnyHashable: Any]
-        let isForeground: Bool
+        let isTapped: Bool
     }
 
     init(
@@ -546,7 +546,7 @@ final class WatchNotificationCoordinator: ObservableObject {
                 guard self.generation == expectedGeneration else { return }
                 await self.receive(
                     userInfo: delivery.userInfo,
-                    isForeground: delivery.isForeground
+                    isTapped: delivery.isTapped
                 )
             }
         }
@@ -637,14 +637,14 @@ final class WatchNotificationCoordinator: ObservableObject {
 
     func receive(
         userInfo: [AnyHashable: Any],
-        isForeground: Bool
+        isTapped: Bool
     ) async {
         guard !Task.isCancelled else { return }
         guard isConfigured else {
             if pendingDeliveries.count == 20 { pendingDeliveries.removeFirst() }
             pendingDeliveries.append(.init(
                 userInfo: userInfo,
-                isForeground: isForeground
+                isTapped: isTapped
             ))
             return
         }
@@ -671,7 +671,7 @@ final class WatchNotificationCoordinator: ObservableObject {
             return
         }
         await loadResult(eventID: eventID, envelope: WatchNotificationEnvelope.from(userInfo),
-                         isForeground: isForeground)
+                         isTapped: isTapped)
     }
 
     /// Native Results and explicit post-setup recovery share the push fetch path.
@@ -680,7 +680,7 @@ final class WatchNotificationCoordinator: ObservableObject {
                     expectedConnection: WatchOutcomeConnectionIdentity? = nil) async {
         guard !Task.isCancelled, WorkoutOutcomeIdentifiers.isValidEventID(eventID),
               expectedConnection == nil || expectedConnection == connection else { return }
-        await loadResult(eventID: eventID, envelope: envelope, isForeground: false)
+        await loadResult(eventID: eventID, envelope: envelope, isTapped: true)
     }
 
     /// Opens a result that the Watch already holds and that nobody asked for:
@@ -716,15 +716,15 @@ final class WatchNotificationCoordinator: ObservableObject {
         guard !Task.isCancelled, isCurrentRecovery(captured) else { return }
         switch captured.presentation {
         case .connectionRequired(let id, let envelope), .unavailable(let id, let envelope):
-            await loadResult(eventID: id, envelope: envelope, isForeground: false)
+            await loadResult(eventID: id, envelope: envelope, isTapped: true)
         case .canonical, .routeFallback: return
         }
     }
 
     private func loadResult(eventID: String, envelope: WatchNotificationEnvelope?,
-                            isForeground: Bool) async {
-        if isForeground, foregroundEventIDs.contains(eventID) { return }
-        if isForeground, let existing = fetch, existing.eventID == eventID,
+                            isTapped: Bool) async {
+        if !isTapped, foregroundEventIDs.contains(eventID) { return }
+        if !isTapped, let existing = fetch, existing.eventID == eventID,
            existing.cancellation.join(to: existing.task) {
             await existing.task.value
             return
@@ -735,7 +735,7 @@ final class WatchNotificationCoordinator: ObservableObject {
 
         fallbackFailure = nil
         guard let client = clientProvider() else {
-            showFallback(.connectionRequired(eventID: eventID, envelope: envelope), .connectionRequired, isForeground: isForeground)
+            showFallback(.connectionRequired(eventID: eventID, envelope: envelope), .connectionRequired, isTapped: isTapped)
             return
         }
         let requestID = UUID()
@@ -745,7 +745,7 @@ final class WatchNotificationCoordinator: ObservableObject {
             guard let self else { return }
             await self.fetchItem(eventID: eventID, envelope: envelope, client: client,
                                  requestID: requestID, requestGeneration: requestGeneration,
-                                 isForeground: isForeground)
+                                 isTapped: isTapped)
         }
         fetch = (requestID, eventID, task, cancellation)
         await withTaskCancellationHandler {
@@ -757,7 +757,7 @@ final class WatchNotificationCoordinator: ObservableObject {
 
     private func fetchItem(
         eventID: String, envelope: WatchNotificationEnvelope?, client: any WatchWorkoutOutcomeAPI,
-        requestID: UUID, requestGeneration: Int, isForeground: Bool
+        requestID: UUID, requestGeneration: Int, isTapped: Bool
     ) async {
         defer { if fetch?.id == requestID { fetch = nil } }
         guard acceptsFetch(requestID, generation: requestGeneration) else { return }
@@ -768,16 +768,16 @@ final class WatchNotificationCoordinator: ObservableObject {
             present(item)
         } catch let error as WorkoutOutcomeClientError where error == .notFound {
             guard acceptsFetch(requestID, generation: requestGeneration) else { return }
-            showFallback(.unavailable(eventID: eventID, envelope: envelope), nil, isForeground: isForeground)
+            showFallback(.unavailable(eventID: eventID, envelope: envelope), nil, isTapped: isTapped)
         } catch {
             guard acceptsFetch(requestID, generation: requestGeneration) else { return }
-            showFallback(.connectionRequired(eventID: eventID, envelope: envelope), WatchReadFailure(error), isForeground: isForeground)
+            showFallback(.connectionRequired(eventID: eventID, envelope: envelope), WatchReadFailure(error), isTapped: isTapped)
         }
     }
 
     /// A notice that nobody tapped takes no result off the page only to say that its own cannot be read.
-    private func showFallback(_ fallback: WatchOutcomePresentation, _ failure: WatchReadFailure?, isForeground: Bool) {
-        guard !isForeground || presentedOutcome?.canonical == nil else { return }
+    private func showFallback(_ fallback: WatchOutcomePresentation, _ failure: WatchReadFailure?, isTapped: Bool) {
+        guard isTapped || presentedOutcome?.canonical == nil else { return }
         fallbackFailure = failure
         presentedOutcome = fallback
     }
