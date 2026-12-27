@@ -1,0 +1,181 @@
+# Train in Ironroad: design
+
+**Date:** 27 December 2026. **Owner:** Ollie. **Roadmap:** `sh-train-in-ironroad`.
+**Status:** proposed. Nothing in the app is built. Points marked **Ollie** were said by Ollie on
+27 December 2026; everything else is Claude's proposal until Ollie approves it.
+
+**Working boards (playable):** <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
+**Pictures and verdicts:** [`design/concepts/train/README.md`](../../../design/concepts/train/README.md).
+
+## What it is for
+
+**Ollie:** Ironroad should become the main workout app. Today a workout is recorded in Hevy, or
+reaches Ironroad through Apple Health, and Ironroad pays afterwards. Both stay. A player may
+instead log in Ironroad, on iPhone, Watch or iPad, and feel each set pay as it is done: small
+rewards, often, collected up at the end, without getting in the way of the workout.
+
+Goals: one tap logs a set; each set answers with its XP; a run has something ahead of it; the end
+is the big moment. A friend without Hevy Pro could score lifts, which the approved first run
+cannot offer today.
+
+Not goals: paying more for logging here; nagging, streaks or pressure to add weight; the open
+world; accessibility work (separate app); rep counting in the first version.
+
+## Two ways to log
+
+First run and Settings ask **Where do you log?**
+
+| | In Ironroad | In my own app |
+|---|---|---|
+| Tabs | Adds TRAIN in the middle of the bottom rail | Unchanged |
+| XP and loot odds | The same | The same |
+| When XP appears | As each set is logged | After the workout arrives |
+
+The same reward whatever recorded the workout is an existing ruling
+([source-neutral outcomes](2026-09-22-source-neutral-outcomes-design.md)). Logging in Ironroad is
+one more source under `nt-source-plugins`, not a second scoring path. Duplicate matching
+(`in-activity-identity`) handles a workout that also arrives from Hevy or Apple Health.
+
+A workout fills the screen, so the tabs step aside. Shrunk, it rides above the tabs on every
+page. XP Forecast stays on Home, and finished workouts land in Log.
+
+## Approaches considered
+
+1. **A forge scene with each set struck as a coin.** Rejected by **Ollie**: ugly, too busy, and it
+   squeezed out the sets and reps.
+2. **A plain set table like Hevy's.** **Ollie:** a good base, but only a copy.
+3. **The set table with a rep ladder and a session road.** Chosen for the boards. The table does
+   the work; the two additions are what Hevy cannot do, because they need Ironroad's XP.
+
+## Lifting
+
+- **Set table.** Finished rows are green with a tick. "Last" turns into "+1 rep" or "+2.5 kg" in
+  green when beaten. The current set sits in its own framed panel.
+- **Rep ladder.** Six cells (eight on iPad), each a rep count with the XP it pays. Tapping the rep
+  you stopped on logs the set. The first rep that would reach a level or a record carries that
+  icon. Tapping the last finished row undoes it. A logged set never needs a second screen.
+- **Session road.** One thin XP line across the workout, with the levels it reaches and a tick for
+  last time. A reached level is ringed, not awarded.
+- **Weight.** Tapping it opens a drawn bar that loads the plates for that weight.
+- **Rest** starts by itself, with −15 and +15.
+- **Swap** opens "Swap exercise": exercises for the same muscles, one tap to change.
+
+### Names
+
+**Ollie:** wording must work with every length of name. No sentence, question or button contains an
+exercise name. A name stands alone, in the app's existing short form, wraps to two lines at a
+smaller size, and is never cut off.
+
+## What each set gives back
+
+| Moment | Response | Length |
+|---|---|---|
+| Set logged | The row flashes and "+1,747" floats up to the total | About 1 s |
+| Record beaten | A rosette in the row and a card at the top | About 2.6 s |
+| Level reached | The marker on the road is ringed. Nothing else | Still |
+| Workout saved | XP pours out, bars fill, levels land one at a time | About 8 s |
+
+**Record card (Ollie: it must say what the record is).** Exercise picture and name, which record,
+the new figure, and by how much: Bench Press, best estimated one-rep max, 104.0 kg, +2.7 kg. One
+card per set: the most meaningful record wins, in the order estimated one-rep max, heaviest
+weight, most reps at a weight, set volume. The rest are listed at the finish. Easter eggs, such as
+a lift passing your body weight, use the same card and stay rare.
+
+**Quiet rules.** One thing at a time. Nothing covers the current set. No response to a warm-up
+beyond its XP. After a set that falls short, only its XP. Never urge a heavy single. Sound follows
+the existing Sound switch, which is off by default.
+
+## Levels wait until the workout is saved
+
+**Ollie:** during the workout XP only gathers; levels land once it is submitted, because a player
+may discard it and nobody should have a level taken back.
+
+- During a workout, every total is a preview and says so by being called XP waiting at the finish.
+- **Save workout** sends it for scoring. The celebration plays the server's result, not the
+  phone's preview, so the two can never disagree on screen.
+- XP pours into one skill at a time. A bar that fills triggers the parchment "Congratulations!"
+  banner and carries on into the next level. Then records, Kinetics and the chest.
+- **Discard** asks once, saying what goes. Nothing was awarded, so nothing is reversed.
+- With no signal, the workout is kept on the phone and saved when it returns; levels wait for it.
+
+This holds for lifts, runs, timed holds, iPhone, Watch, iPad and the Lock Screen.
+
+## Running
+
+**Ollie** asked for a pacer, an overtake, a clear answer when a runner leaves the screen, a whole
+run strip, a map, a view without animation, and larger heart rate and splits.
+
+- **Before:** how far, and who with: last run, your usual, your best, a pace you set, or nobody.
+- **Whole-run strip:** you, the pacer, kilometre marks, levels ahead and the finish. With no
+  distance set it runs to the next level, then redraws.
+- **Three views** by one switch: the road (animated), the map, and numbers only. The choice is
+  remembered.
+- **Gap chart:** metres in front of or behind the pacer. It climbs when you are faster, falls when
+  you slow, and crossing the dotted line is the overtake. It replaces an XP line because XP
+  follows distance, so that line barely bends.
+- **Off screen:** a marker holds the edge with an arrow and the metres. The pacer also stays on
+  the strip and the map.
+- **Map:** the line you have run, on parchment. Levels stand on the road ahead only when following
+  a route you have run before. On a new route only the strip shows them, because we cannot know
+  where you will turn.
+
+The running scene is a workout screen, not the game world, which stays closed.
+
+**Phone locked:** one Live Activity updates itself with distance, heart rate, pace, gap and strip.
+No push notifications. The runner does not animate there. Only an overtake may light the screen,
+and the whole panel can be turned off. Lifting gets the same panel with rest and Log set.
+
+## Timed holds and stretches
+
+A ring fills round the exercise picture with the XP so far, a mark for last time, and Hold longer.
+
+## Watch
+
+Built from the workout screens **Ollie** supplied: routines, exercise list, a set, actions, finish,
+discard. Weight and reps are two crown wheels; the tick carries the XP; a rosette sits beside the
+rep that would be a record. Rest is one ring. Long names take two lines. A run shows distance,
+heart rate, gap and strip. A tap on the wrist marks the end of rest, a record and an overtake.
+
+This revises decision 25, under which live cardio on the Watch has no haptics.
+
+## iPad
+
+Exercise list on the left, the same table and an eight-cell ladder on the right. Rest is a sunrise:
+the road starts dark and full daylight means lift, so it reads across a gym without the number.
+The next set's bar waits on the road, and a milestone stone carries the next level.
+
+The iPad and Watch branches in progress elsewhere were not available to read; these boards follow
+their roadmap entries and must be checked against them before building.
+
+## What has to change in existing rules
+
+- **Speech rule.** `DisplayCopyPolicyTests` stops any screen naming a training action. Workout
+  screens need an exemption limited to exercise names and set figures. Prices and facts only;
+  never an instruction to lift more.
+- **Lifting Live Activities** are recorded as intentionally unimplemented because Hevy gives no
+  start event. Logging in Ironroad gives one.
+- **Decision 25** gains the three wrist taps above.
+
+## Order of building
+
+1. Log lifts on iPhone: table, ladder, rest, save, discard, finish.
+2. Records, swap, the plate bar, the Lock Screen panel.
+3. The Watch workout.
+4. Running, then timed holds.
+5. iPad.
+
+Version 2: the Watch counting reps. It is drawn on one board and unproven.
+
+## Still open
+
+- Whether to build it. Ollie has not yet approved the design.
+- The XP bonus for a personal best was agreed in principle in September with no figure chosen, so
+  no screen shows one.
+- Whether past Hevy workouts fill "Last" on the first day. Proposed: yes, from history already
+  held.
+
+## Figures on the boards
+
+Lifting XP was worked out with the scoring rules for an 82 kg player at Chest 55, Triceps 50 and
+Shoulders 54; running pays 6,071 Endurance XP a kilometre in the same example. "Last time 11,571",
+paces, heart rates, dates and Kinetics are illustrative.
