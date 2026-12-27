@@ -12351,7 +12351,7 @@
       "id": "qa-train-routines",
       "area": "quality",
       "title": "A whole workout played on the practice server",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "The practice server gets made-up routines and a program that plays a complete workout on it, so each part of Train can be tried with nobody watching.",
       "depends": [
@@ -12363,7 +12363,8 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/qa-train-routines"
+      "branch": "claude/qa-train-routines",
+      "session": "claude/qa-train-routines — reviewing the practice workout program before it is merged"
     },
     {
       "id": "qa-train-replay",
