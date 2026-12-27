@@ -322,9 +322,9 @@ final class WatchGrantKeeper: ObservableObject {
                 break
             case .putOff:
                 endingPutOffSinceLaunch.insert(owed.fingerprint)
-                // One from an earlier connection may be put off for good, so it
-                // is asked again only when the app next has a reason to look.
-                if owed == connection { tryAgainLater() }
+                // Once another has taken its place, it may be put off for good,
+                // and is asked again only when the app has a reason to look.
+                if !isReplaced(owed) { tryAgainLater() }
             case .noAnswer:
                 tryAgainLater()
             }
@@ -338,7 +338,7 @@ final class WatchGrantKeeper: ObservableObject {
         // Turned on again while this waited for a signal: the key it asked for
         // then never came, or has just been ended, so it asks now.
         if next.isOn, owed.url == connection?.url { next.askedAt = nil }
-        guard endedNow, next.isOn, next.madeWith?.url == owed.url else {
+        guard endedNow, next.isOn, next.grant?.watchKey != nil, next.madeWith?.url == owed.url else {
             store(next)
             return
         }
@@ -366,6 +366,11 @@ final class WatchGrantKeeper: ObservableObject {
 
     private var connection: WatchKeyConnection? {
         settings.writeConfiguration.map { .init(url: $0.url, appWriteKey: $0.key, player: scope) }
+    }
+
+    /// Whether this iPhone has a full key again, and another one.
+    private func isReplaced(_ owed: WatchKeyConnection) -> Bool {
+        connection.map { $0 != owed } ?? false
     }
 
     private func holdsKey(_ record: Record) -> Bool {
@@ -435,9 +440,9 @@ final class WatchGrantKeeper: ObservableObject {
 
     private func publish() {
         guard let record else { return }
-        // Not one from an earlier connection that the server puts off: the
-        // player can do nothing about it, and it may never be settled.
-        let owed = record.endingsOwed.filter { $0 == connection || !endingPutOffSinceLaunch.contains($0.fingerprint) }
+        // Not one that another connection has replaced and the server puts off:
+        // the player can do nothing about it, and it may never be settled.
+        let owed = record.endingsOwed.filter { !isReplaced($0) || !endingPutOffSinceLaunch.contains($0.fingerprint) }
         let shown = presence()?.isPaired == true || record.madeWith != nil || !owed.isEmpty
         let turningOff = !record.isOn && owed.contains { !notOfferedSinceLaunch.contains($0.fingerprint) }
         if isShown != shown { isShown = shown }

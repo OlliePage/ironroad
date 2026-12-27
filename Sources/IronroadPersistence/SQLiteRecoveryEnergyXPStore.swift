@@ -916,17 +916,22 @@ private func mayAnswerForEnergy(_ storeInstanceID: String, workoutID: String, sc
 }
 
 /// The ledgers of the last reading before a workout, however old, and of the
-/// first from its start on. The second carried on from the first or is the same
-/// one, so its figures reach back over the start as well. A device that did not
-/// have Energy by then says so itself, by not answering.
+/// first from its start on, if that one carried on from the other: then its
+/// figures reach back over the start as well. An app from before devices shared
+/// one Energy counts on its own from 100, and only its passive anchor tells. A
+/// device that got Energy later says so itself, by not answering.
 private func ledgersAroundTheStart(of workoutID: String, for user: UserID, in db: Database) throws -> [String] {
     guard let startedAt = try Double.fetchOne(db, sql: """
         SELECT started_at FROM recovery_energy_workout_debit WHERE user_id = ? AND workout_id = ? AND started_at IS NOT NULL
         """, arguments: [user.rawValue, workoutID]) else { return [] }
-    return try [("<", "DESC"), (">=", "ASC")].compactMap { side, order in
-        try String.fetchOne(db, sql: """
-            SELECT store_instance_id FROM recovery_energy_snapshot WHERE user_id = ? AND as_of \(side) ?
+    func nearest(_ side: String, _ order: String) throws -> (ledger: String, anchor: Double)? {
+        try Row.fetchOne(db, sql: """
+            SELECT store_instance_id, passive_anchor FROM recovery_energy_snapshot WHERE user_id = ? AND as_of \(side) ?
             ORDER BY as_of \(order), id \(order) LIMIT 1
-            """, arguments: [user.rawValue, startedAt])
+            """, arguments: [user.rawValue, startedAt]).map { ($0["store_instance_id"], $0["passive_anchor"]) }
     }
+    let before = try nearest("<", "DESC"), after = try nearest(">=", "ASC")
+    guard let before else { return after.map { [$0.ledger] } ?? [] }
+    guard let after, abs(after.anchor - before.anchor) < 1 else { return [before.ledger] }
+    return [before.ledger, after.ledger]
 }

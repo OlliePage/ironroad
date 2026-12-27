@@ -621,14 +621,14 @@ struct WatchGrantKeeperTests {
     }
 
     @Test("Ended while the iPhone may only read: the key goes all the same, and nothing says so before a server has",
-          arguments: Ending.allCases)
-    func endedWhileReadOnly(ending: Ending) async {
+          arguments: Ending.allCases, [true, false])
+    func endedWhileReadOnly(ending: Ending, hasSignal: Bool) async {
         let phone = PhoneFixture()
         await phone.keeper.finishWork()
         phone.connect(full: "")
         await phone.keeper.finishWork()
         #expect(phone.server.living.count == 1, "Losing the full key here ends nothing there.")
-        phone.server.mode = .noSignal
+        phone.server.mode = hasSignal ? .busy : .noSignal
         phone.presence = nil
         await end(phone, by: ending)
         #expect(phone.keeper.isShown)
@@ -879,6 +879,31 @@ struct WatchGrantKeeperTests {
         phone.server.putsOff = []
         await phone.refresh()
         #expect(phone.server.living.isEmpty && phone.record.endingsOwed.isEmpty)
+    }
+
+    @Test("A late ending brings back no promise while the server gives no keys")
+    func lateEndingWithNoKeyToDrop() async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        phone.server.putsOff = ["full-1"]
+        phone.connect(read: "read-2", full: "full-2")
+        await phone.keeper.finishWork()
+        phone.server.mode = .notOffered
+        await phone.turnOff()
+        phone.keeper.setOn(true)
+        await phone.keeper.finishWork()
+        #expect(phone.grant?.changes == .unavailable && phone.keeper.obstacle == .notOffered)
+        phone.server.putsOff = []
+        phone.server.mode = .normal
+        phone.keeper.appBecameActive()
+        await phone.keeper.finishWork()
+        #expect(phone.server.living.isEmpty && phone.record.endingsOwed.isEmpty)
+        #expect(phone.grant?.changes == .unavailable && phone.keeper.obstacle == .notOffered)
+        phone.now += 61
+        phone.launch()
+        await phone.keeper.finishWork()
+        #expect(phone.grant?.changes == .on && phone.grant?.watchKey == phone.server.living["full-2"])
+        #expect(phone.keeper.obstacle == nil)
     }
 
     @Test("Another player where Watch keys have been switched off: both devices say so, as for the first")

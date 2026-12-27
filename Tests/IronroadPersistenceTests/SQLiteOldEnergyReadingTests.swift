@@ -214,7 +214,7 @@ struct SQLiteOldEnergyReadingTests {
     /// The iPad was opened half an hour in, so it carried on from the iPhone's
     /// old reading over the start. By morning the iPhone keeps Energy again,
     /// and began from the iPad's reading, after the start.
-    @Test("An iPad that took over during the workout still puts it right after the iPhone took back", arguments: [5, 1])
+    @Test("An iPad that took over during the workout still puts it right after the iPhone took back", arguments: [5.0, 1.0])
     func theKeeperInBetweenMayAnswer(daysOld: Double) async throws {
         let database = try await database()
         let old = try await upload(database, balance: 0, at: start.addingTimeInterval(-daysOld * day), sleep: .measured)
@@ -228,6 +228,23 @@ struct SQLiteOldEnergyReadingTests {
             Issue.record("The iPad knows what the workout started with"); return
         }
         #expect(abs(try await chest(database) - 440) < 1e-9)
+    }
+
+    /// An app from before devices shared one Energy carries nothing on. Once
+    /// the keeper has been silent for long enough its own count is taken, but
+    /// what it says of earlier workouts is not.
+    @Test("An older app that kept Energy for a while with a count of its own may not answer for a workout before that")
+    func anUnrelatedCountMayNotAnswer() async throws {
+        let database = try await database()
+        try await upload(database, balance: 0, at: start.addingTimeInterval(-5 * day), sleep: .measured)
+        let own = try await upload(database, from: "older-app", balance: 100, at: start.addingTimeInterval(1_800), sleep: nil,
+                                   anchor: anchor.addingTimeInterval(3_600))
+        try await upload(database, balance: 90, at: start.addingTimeInterval(38 * 3_600), sleep: .measured, continues: own)
+        try await commit(database)
+        guard case .pending = try await check(database, by: "older-app", balance: 7, at: start.addingTimeInterval(39 * 3_600)) else {
+            Issue.record("It never saw this player's Energy"); return
+        }
+        try await expectNoReading(database)
     }
 
     @Test("A device that never kept this player's Energy may not answer, and the keeper may")
@@ -306,10 +323,10 @@ struct SQLiteOldEnergyReadingTests {
     @discardableResult
     private func upload(_ database: IronroadDatabase, from store: String = "phone", balance: Int, at asOf: Date,
                         sleep: SleepSource?, zone: String? = nil, cursor: Int64 = 0,
-                        continues: String? = nil) async throws -> String {
+                        continues: String? = nil, anchor: Date? = nil) async throws -> String {
         let payload = RecoveryEnergySnapshotUploadPayload(snapshotID: UUID().uuidString.lowercased(),
             storeInstanceID: store, ledgerRevision: 1, energyRulesVersion: 3, balance: balance, asOf: asOf,
-            workoutCursor: cursor, passiveAnchor: anchor, sleepSource: sleep, timeZoneIdentifier: zone,
+            workoutCursor: cursor, passiveAnchor: anchor ?? self.anchor, sleepSource: sleep, timeZoneIdentifier: zone,
             continuesSnapshotID: continues)
         let result = try await SQLiteRecoveryEnergySnapshotStore(database: database)
             .store(payload, body: APIJSONCoding.encode(payload), receivedAt: asOf, for: .owner)
