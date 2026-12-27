@@ -1630,6 +1630,16 @@ struct XPForecastRouteTests {
                     #expect(response.status == .badRequest, "body: \(body)")
                 }
             }
+            // The first body again in UTF-16, which Foundation would read and the
+            // reader's scan, a byte at a time, cannot.
+            for encoding in [String.Encoding.utf16LittleEndian, .utf16BigEndian] {
+                let body = try #require(bodies[0].data(using: encoding))
+                try await client.execute(uri: "/forecast/plans/\(planID)", method: .put,
+                                         headers: [.authorization: "write", .contentType: "application/json"],
+                                         body: ByteBuffer(bytes: body)) { response in
+                    #expect(response.status == .badRequest, "encoding: \(encoding)")
+                }
+            }
         }
     }
 

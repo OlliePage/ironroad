@@ -3328,6 +3328,9 @@ func validateJSONShape(
     _ data: Data, maximumDepth: Int = 8, repeatedKeys: RepeatedKeys = .refused
 ) throws {
     let bytes = Array(data)
+    // Foundation also reads UTF-16 and UTF-32, whose keys this byte scan would
+    // not see. Their JSON always holds a zero byte; UTF-8 JSON never does.
+    guard !bytes.contains(0) else { throw StrictJSONError.invalid }
     var index = 0
     var depth = 0
     // The keys seen so far: one set for the document, plus, under
