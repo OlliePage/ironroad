@@ -12351,7 +12351,7 @@
       "id": "qa-train-routines",
       "area": "quality",
       "title": "A whole workout played on the practice server",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "The practice server gets made-up routines and a program that plays a complete workout on it, so each part of Train can be tried with nobody watching.",
       "depends": [
@@ -12359,11 +12359,13 @@
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-00-clear-the-road.md",
+        "qa/practice/README.md",
+        "teardown 2026-12-27: freed 0.0 GB; worktree kept (worktree holds ignored files that are not build output: qa/certs/)",
+        "teardown 2026-12-27: freed 8.0 GB; worktree removed",
         "tools/qa/check_train.py"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/qa-train-routines"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "qa-train-replay",
@@ -12443,7 +12445,7 @@
       "id": "in-train-log",
       "area": "ingest",
       "title": "The server accepts a workout logged in Ironroad",
-      "status": "branch",
+      "status": "dark",
       "size": "L",
       "summary": "The server keeps a lifting workout made in Ironroad, scores it exactly as one from Hevy, and notices when the same workout arrives twice.",
       "depends": [
@@ -12451,12 +12453,14 @@
         "qa-train-routines"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/LoggedWorkoutScoringTests.swift",
         "Tests/IronroadServerTests/TrainRouteTests.swift",
-        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
+        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md",
+        "teardown 2026-12-27: freed 9.1 GB; worktree removed"
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/in-train-log"
+      "switchedOffBy": "IRONROAD_TRAIN_PARTS is empty"
     },
     {
       "id": "in-train-records",
@@ -12468,7 +12472,8 @@
       "depends": [
         "sh-train-finish",
         "sh-train-rest-road",
-        "sh-train-holds"
+        "sh-train-holds",
+        "in-train-quiet-hevy"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-04-records.md"
@@ -13064,18 +13069,18 @@
       "id": "pl-train-release-route",
       "area": "platform",
       "title": "Releasing from the M5 Mac mini",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "The M5 Mac mini can check, sign and send a release by itself.",
       "depends": [],
       "evidence": [
         "docs/operations/production-runbook.md",
         "docs/operations/testflight.md",
-        "docs/superpowers/plans/2026-12-27-train-00-clear-the-road.md"
+        "docs/superpowers/plans/2026-12-27-train-00-clear-the-road.md",
+        "teardown 2026-12-27: freed 4.6 GB; worktree removed"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/pl-train-release-route"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-energy-card-narrow",
@@ -13302,6 +13307,7 @@
         "in-train-log",
         "in-train-machine-bytes",
         "in-train-own-exercise",
+        "in-train-quiet-hevy",
         "in-train-records",
         "in-train-resplit",
         "in-train-ride-history",
@@ -13419,17 +13425,20 @@
       "id": "sh-train-map-proof",
       "area": "shell",
       "title": "Proof that a run can become a drawn map",
-      "status": "branch",
+      "status": "blocked",
       "size": "S",
       "summary": "A trial, outside the app, that turns real-looking routes into the inked map on the boards.",
       "depends": [],
       "evidence": [
         "design/concepts/train/map-proof/sheet.png",
-        "docs/superpowers/plans/2026-12-27-train-00-clear-the-road.md"
+        "docs/superpowers/plans/2026-12-27-train-00-clear-the-road.md",
+        "tools/art/run_map_layout.py",
+        "teardown 2026-12-27: freed 0.0 GB; worktree kept (worktree holds ignored files that are not build output: .pytest_cache/, .venv/, assets/character/previews/dev_body.png, tools/art/.pytest_cache/, tools/character/.pytest_cache/ …)",
+        "teardown 2026-12-27: freed 4.6 GB; worktree removed"
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-map-proof"
+      "blocker": "Ollie: do the run maps look like maps somebody drew?"
     },
     {
       "id": "sh-train-log-iphone",
@@ -13749,9 +13758,10 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
       ],
-      "status": "designed",
+      "status": "active",
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-set-table — What each set pays, worked out on the phone with the server's own rule"
     },
     {
       "id": "sh-train-rest-facts",
@@ -13948,6 +13958,21 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-16-the-inked-map.md"
       ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-train-quiet-hevy",
+      "area": "ingest",
+      "title": "A quiet Hevy no longer holds you up",
+      "status": "active",
+      "size": "S",
+      "summary": "If Hevy does not answer, the saved exercise list is used after five seconds.",
+      "session": "claude/in-train-quiet-hevy — waiting at most five seconds for Hevy when every exercise is already saved",
+      "depends": [
+        "sh-train-small-faults"
+      ],
+      "evidence": [],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     }

@@ -117,6 +117,11 @@ struct TwoPlayersTests {
         let composition = try await ServerComposition.build(stores: set.stores,
             settings: configuration.serverSettings(for: .owner, energyXPDeadlinePolicy: .default),
             fetchWorkout: stash.fetchWorkout, currentUser: SingleOwnerUserResolver(), now: clock.now,
+            xpForecast: XPForecastService(
+                store: SQLiteXPForecastStore(database: database, bodyMassResolver: set.bodyMassProvider.resolver),
+                templates: set.exerciseTemplates, fetchLibrary: stash.routineLibrary, connection: "qa",
+                configuredBodyMassKilograms: configuration.bodyMassKilograms, now: clock.now, playerTemplates: set.stores.playerTemplates),
+            trainParts: configuration.trainParts,
             fetchAppleKeys: standIn.transport(beside: { _ in throw NoAnswer() }, logger: logger), logger: logger)
         QADevRoutes.mount(on: composition.router, clock: clock, stash: stash, ingestLedger: set.ingestLedger,
             energyXPTimeouts: set.workoutEnergyXP, sweepBatchLimit: 1,
@@ -231,6 +236,7 @@ struct TwoPlayersTests {
             try await notifications(players, on: server)
             try await sameRun(players, on: server)
             try await weights(players, on: server)
+            try await lifting(players, on: server)
         }
     }
 
@@ -249,6 +255,35 @@ struct TwoPlayersTests {
         let answer = try await server.ask(.post, "/activities/health", key: players[1].keys.appWriteKey, body: APIJSONCoding.encode(run))
         #expect(answer.status == .conflict, "\(String(decoding: answer.body, as: UTF8.self))")
         #expect(try players.map { try server.rows(of: $0.id) } == before)
+    }
+
+    /// Only the owner may log a lift until friends can (`sh-train-friends`).
+    private func lifting(_ players: [Player], on server: Server) async throws {
+        let end = Date(timeIntervalSince1970: server.clock.now().timeIntervalSince1970.rounded(.down))
+        func lift(_ player: Player) throws -> Data {
+            try APIJSONCoding.encode(LoggedWorkoutSubmission(
+                schemaVersion: 1, id: player.run, routineID: nil, title: "Push", startedAt: end.addingTimeInterval(-3_600), endedAt: end,
+                keepBoth: false, exercises: [.init(templateID: "press", title: "Press", supersetID: nil,
+                                                   sets: [LoggedSet(kind: "normal", weightKilograms: 60, repetitions: 8)])]))
+        }
+        func parts(_ player: Player) async throws -> TrainParts {
+            try APIJSONCoding.decode(TrainHomePayload.self, from: await server.ask(.get, "/train", key: player.keys.readKey).body).parts
+        }
+        let (owner, friend) = (players[0], players[1])
+        #expect(try await parts(owner) == TrainParts([.lift]))
+        #expect(try await parts(friend) == TrainParts([]))
+        let before = try players.map { try server.rows(of: $0.id) }
+        for answer in [
+            try await server.ask(.post, "/train/workouts", key: friend.keys.appWriteKey, body: lift(friend)),
+            try await server.ask(.get, "/train/routines/push", key: friend.keys.readKey),
+            try await server.ask(.get, "/train/figures", key: friend.keys.readKey)
+        ] {
+            #expect(answer.status == .forbidden && String(decoding: answer.body, as: UTF8.self).contains("logging_unavailable"))
+        }
+        #expect(try players.map { try server.rows(of: $0.id) } == before)
+        #expect(try await server.ask(.post, "/train/workouts", key: owner.keys.appWriteKey, body: lift(owner)).status == .ok)
+        #expect(try server.rows(of: friend.id) == before[1])
+        #expect(try server.rows(of: owner.id)["logged_workout"]?.count == 1)
     }
 
     /// `BODY_MASS_KG` is the owner's own weight.

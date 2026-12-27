@@ -87,6 +87,20 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("The parts of Train are off until they are named, and a name nobody knows stops the server")
+    func trainParts() throws {
+        for (value, expected) in [(nil, []), ("", []), ("lift", [.lift]), ("lift, run,lockScreen", [.lift, .run, .lockScreen])]
+            as [(String?, Set<TrainPart>)] {
+            let extra = value.map { ["IRONROAD_TRAIN_PARTS": $0] } ?? [:]
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: extra)).trainParts == expected)
+        }
+        for value in ["lifts", "lift,", "Lift"] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_TRAIN_PARTS": value]))
+            }
+        }
+    }
+
     @Test func mixingDefaultsOffAndParsesOnlyAnExplicitBoolean() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).mixingEnabled == false)
         #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_ITEM_MIXING": "true"])).mixingEnabled)

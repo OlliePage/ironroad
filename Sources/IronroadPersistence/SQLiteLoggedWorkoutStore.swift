@@ -74,13 +74,18 @@ public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
         }
     }
 
-    public func markRepeat(workoutID: String, sharing interval: DateInterval, at date: Date, for user: UserID) async throws -> Bool {
+    public func markRepeat(workoutID: String, sharing interval: DateInterval, sets: Int, at date: Date, for user: UserID) async throws -> Bool {
         try await database.writer.write { db in
             let rows = try Row.fetchAll(db, sql: """
-                SELECT workout_id, started_at AS began_at, ended_at FROM logged_workout
+                SELECT workout_id, body, started_at AS began_at, ended_at FROM logged_workout
                 WHERE user_id = ? AND started_at <= ? AND ended_at >= ? ORDER BY started_at, workout_id
                 """, arguments: [user.rawValue, interval.end.timeIntervalSince1970, interval.start.timeIntervalSince1970])
-            guard let ours = rows.first(where: { LoggedWorkouts.sameWorkout(interval, Self.interval(of: $0)) }) else { return false }
+                .filter { LoggedWorkouts.sameWorkout(interval, Self.interval(of: $0)) }
+            // Together, for one workout in Hevy may have been logged here as two.
+            let setsLoggedHere = try rows.reduce(0) { sum, row in
+                try sum + APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: row["body"]).exercises.reduce(0) { $0 + $1.sets.count }
+            }
+            guard let ours = rows.first, LoggedWorkouts.isCopy(sets: sets, ofSetsLoggedHere: setsLoggedHere) else { return false }
             try db.execute(sql: """
                 INSERT INTO logged_workout_repeat (workout_id, user_id, logged_workout_id, seen_at) VALUES (?, ?, ?, ?)
                 ON CONFLICT (workout_id) DO NOTHING

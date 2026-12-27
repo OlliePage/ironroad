@@ -588,7 +588,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     /// B, 2026-09-06).
     private let scoringVersion: ScoringVersion
     private let bodyMassKilogramsAt: (@Sendable (Date) async throws -> Double)?
-    private let isRepeat: (@Sendable (_ workoutID: String, _ interval: DateInterval) async throws -> Bool)?
+    private let isRepeat: (@Sendable (_ workoutID: String, _ interval: DateInterval, _ sets: Int) async throws -> Bool)?
     private let dropRoll: @Sendable () -> Double
     private let gearRoll: @Sendable (ItemID) -> Double
     /// `it-quests`'s odds (fixer pass M2+M3): the one source of truth is
@@ -623,7 +623,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         configuration: BodyweightConfiguration,
         scoringVersion: ScoringVersion = .current,
         bodyMassKilogramsAt: (@Sendable (Date) async throws -> Double)? = nil,
-        isRepeat: (@Sendable (_ workoutID: String, _ interval: DateInterval) async throws -> Bool)? = nil,
+        isRepeat: (@Sendable (_ workoutID: String, _ interval: DateInterval, _ sets: Int) async throws -> Bool)? = nil,
         dropRoll: @escaping @Sendable () -> Double = {
             Double.random(in: 0..<1)
         },
@@ -746,18 +746,21 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             )
         }
 
-        // Asked inside the scoring gate, so a lift logged here and Hevy's copy of
-        // it cannot both be on their way through. The claim still completes.
-        if revision == nil, let isRepeat, !LoggedWorkouts.isLoggedHere(workoutID: workoutID),
-           try await isRepeat(workoutID, workout.timeTaken(endingAt: occurredAt)) {
-            logger.info("Hevy's copy of a workout logged here, not scored", metadata: ["workoutID": .string(workoutID)])
-            return nil
-        }
-
         let templateIDs = Array(Set(
             fetchedExercises.compactMap(\.exerciseTemplateID)
         ))
         let templatesByID = try await templates.templates(forIDs: templateIDs)
+
+        // Asked inside the scoring gate, so a lift logged here and Hevy's copy of
+        // it cannot both be on their way through, and after the last read of Hevy,
+        // which can take long enough for the player to save it here meanwhile.
+        // The claim still completes.
+        if revision == nil, let isRepeat, !LoggedWorkouts.isLoggedHere(workoutID: workoutID),
+           try await isRepeat(workoutID, workout.timeTaken(endingAt: occurredAt),
+                              fetchedExercises.reduce(0) { $0 + ($1.sets?.count ?? 0) }) {
+            logger.info("Hevy's copy of a workout logged here, not scored", metadata: ["workoutID": .string(workoutID)])
+            return nil
+        }
 
         // The version this workout is stamped with, resolved once and used
         // for both the constants XP is actually computed under and the

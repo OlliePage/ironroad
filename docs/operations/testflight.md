@@ -66,7 +66,8 @@ from Apple's paginated history and retained local runs. Do not supply
   of a build: it signs an archive, but may not use the distribution certificate
   that Apple keeps, nor renew a store profile. Apple does not let a key's role be
   changed, so Ollie made that Mac a new team key with the Admin role the same
-  day. The refused archive then exported at once, signed for the store. Nothing
+  day. The refused archive then exported at once, signed for the store, and so did
+  two new archives that afternoon ("Permissions for Train", below). Nothing
   has been uploaded from that Mac with it yet. A Mac set up later needs a key
   with the Admin role too.
 
@@ -215,6 +216,50 @@ access and WatchConnectivity. Check production push registration and actual
 notifications on both devices with the apps closed. Server token routing and
 Apple availability do not establish physical-device acceptance. The direct
 installer remains a separate route; this guide does not authorise backend work.
+
+## Permissions for Train
+
+Checked on 27 December 2026, on the M5 Mac mini with Xcode 27.0. Workouts recorded in
+Ironroad will need permissions that the app does not ask for today. A trial build that
+held them all, version 0.1.0, build 9999, was archived, signed for the store with that
+Mac's Admin key and sent to Apple's own check, `xcrun altool --validate-app`. It
+answered:
+
+> VERIFY SUCCEEDED with no errors
+
+That check delivers nothing: no build reached TestFlight, and the branch was never
+merged. A second build, the same but for `workout-processing` in the iPhone's
+`UIBackgroundModes`, was refused, so the check does read these keys:
+
+> Invalid Info.plist value. The Info.plist key UIBackgroundModes contains an invalid
+> value: 'workout-processing'. (90112)
+
+What was accepted, word for word as read back from the exported app:
+
+| Where | Key | Value |
+|---|---|---|
+| iPhone | `NSSupportsLiveActivities` | `true` |
+| iPhone | `UIBackgroundModes` | `remote-notification`, `location`, `bluetooth-central` |
+| iPhone | `NSLocationWhenInUseUsageDescription` | Ironroad uses your location during a run to measure it and draw its map. It stays on your devices. |
+| iPhone | `NSBluetoothAlwaysUsageDescription` | Ironroad joins a rower, treadmill or bike to read its distance. |
+| iPhone, Watch | `NSHealthUpdateUsageDescription` | Ironroad saves the workouts you record with it to Apple Health. |
+| Watch | `WKBackgroundModes` | `workout-processing` |
+| Watch | `UIBackgroundModes` | `remote-notification` |
+| Watch | `NSLocationWhenInUseUsageDescription` | Ironroad uses your location during a run to measure it and draw its map. It stays on your devices. |
+
+In `project.yml` the Health words are the setting
+`INFOPLIST_KEY_NSHealthUpdateUsageDescription`; the others go under each app's `info`
+properties. The trial also had one plain Live Activity in the `IronroadSkillsWidget`
+extension, in a `WidgetBundle` beside today's widget. The bundles stayed six, and
+nothing needed a new entitlement or a change to the App ID.
+
+Each key enters the real app only with the feature that uses it. When one does, two
+checks of `scripts/verify-push-build-metadata.py --baseline-info` will say no, on
+purpose: `allExistingInfoValuesPreserved` for the changed Health words and the
+iPhone's background modes, and `onlyPushEnvironmentAdded` for every new key above.
+
+The check reads the app's contents. It does not show how the permissions behave on a
+device, and it is not App Review, which internal TestFlight builds do not go through.
 
 ## Verified rollout and retained evidence
 

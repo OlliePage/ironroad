@@ -24,6 +24,8 @@ legal advice.
   as well, except that a Watch belongs to an iPhone.
 - **Raw sleep samples do stay on the iPhone:** [how that was checked](#sleep-checked). So do heart-rate
   readings and date of birth. Scores worked out from them do not.
+- **Lifts typed in Ironroad go to the server and are kept as they were sent** (added 27 December 2026, switched off
+  until `IRONROAD_TRAIN_PARTS` names `lift`): [what is in one](#lifts-typed-in-ironroad).
 - A summary of each recorded workout, weigh-ins, mindful XP and game choices go to the server. So does an
   Energy balance, whether the sleep switch is on or off.
 - The apps contain no adverts, analytics, tracking or other companies' code.
@@ -182,6 +184,21 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   `Database.swift:1611-1617`). The iPhone keeps the last figures it loaded, in a file a backup can hold
   (`PhoneBodyMassStore.swift:63`, `ReadSnapshotCache.swift:36-38`), and the server's seven-day average in its
   workout file, which is left out (`CardioAwardPersistence.swift:214-217`, `CardioAwardStore.swift:737-756`).
+
+## Lifts typed in Ironroad
+
+Added 27 December 2026. Switched off until `IRONROAD_TRAIN_PARTS` names `lift`, and only for the owner's account.
+
+- **From:** the player, who types each set into the app during a workout.
+- **Sent when it is finished:** a made-up id, the title, the routine it came from, when it started and ended, and for
+  each exercise its name, its Hevy id and every set's kind, weight, repetitions, time and distance
+  (`LoggedWorkout.swift`). No notes, heart rate or place.
+- **Kept:** the message exactly as it was sent (`logged_workout`, `SQLiteLoggedWorkoutStore.swift`), and the scored
+  workout beside Hevy's in the same tables as entry 7. When Hevy sends its own copy of the same workout, the server
+  keeps that copy's id and which lift it repeats (`logged_workout_repeat`), and none of what is in it.
+- **Who else:** nobody. It is never sent to Hevy.
+- **Erased:** removing the workout in the app takes its XP away and leaves both records on the server until the account
+  is erased, which clears both tables (`AccountTableManifest.swift`).
 
 ## From Hevy
 

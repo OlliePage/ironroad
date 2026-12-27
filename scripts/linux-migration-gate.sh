@@ -27,7 +27,8 @@ between runs so only changed files recompile. On the SSD machine use
 --platform defaults to the Docker host's own architecture. Production is
 linux/amd64; its SQLite package is the same 3.37.2 build as arm64's, so the
 native default checks the same SQLite much faster than emulated amd64.
-Docker must be running (on the Mac mini: DOCKER_CONTEXT=colima).
+Docker must be running. On the M5 Mac mini that is the Colima profile "ironroad":
+"Linux SQLite gate" in docs/operations/production-runbook.md has the two lines.
 EOF
 }
 

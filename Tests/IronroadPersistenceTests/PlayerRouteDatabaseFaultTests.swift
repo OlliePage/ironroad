@@ -44,7 +44,7 @@ struct PlayerRouteDatabaseFaultTests {
                 store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }),
                 templates: set.exerciseTemplates, fetchLibrary: { _ in throw CancellationError() },
                 connection: "test", configuredBodyMassKilograms: 80, now: { Self.instant }),
-            xpForecastEnabled: true, mixingEnabled: true, logger: .init(label: "test.route-fault")).router
+            xpForecastEnabled: true, trainParts: [.lift], mixingEnabled: true, logger: .init(label: "test.route-fault")).router
         try database.writer.close()
 
         let routes = router.routes.map { (method: $0.method, parts: $0.path.components.map(\.description)) }
