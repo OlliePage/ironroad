@@ -215,7 +215,7 @@ class PracticeWorld:
         while results := self.expect('/outcomes?state=unseen&limit=50')['items']:
             for result in results:
                 self.expect(f'/outcomes/{result[result["kind"]]["id"]}/seen', 'POST', {'schemaVersion': 1}, key='notify')
-        # A few at a time: the server takes only a short list.
+        # Twenty at a time: the route takes a body of 4 KiB at most.
         while notices := self.expect('/diaries')['notices'][:20]:
             self.expect('/diaries/seen', 'POST', {'taskIDs': [notice['taskID'] for notice in notices]}, key='write')
 
