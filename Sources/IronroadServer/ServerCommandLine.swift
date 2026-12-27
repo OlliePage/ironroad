@@ -5,18 +5,21 @@ import IronroadCore
 public enum ServerCommand: Sendable, Equatable {
     case serve
     case printMigrations
-    case rescore(version: Int, operationID: String)
+    // Each of these works on one player: the owner, unless told whose.
+    case rescore(version: Int, operationID: String, userID: String = UserID.owner.rawValue)
     // Owner ruling 12 Oct 2026: re-split every past lifting workout's XP
     // across muscle skills from the cached Hevy templates.
-    case reattribute(operationID: String, dryRun: Bool)
+    case reattribute(operationID: String, dryRun: Bool, userID: String = UserID.owner.rawValue)
     // Owner ruling 14 Oct 2026: rules v2 is withdrawn; re-price its debits at
-    // the v1 duration cost and rescore the workouts those prices fed.
-    case energyReprice(operationID: String, dryRun: Bool)
+    // the v1 duration cost and rescore the workouts those prices fed. Everybody
+    // who was charged one, unless told whose.
+    case energyReprice(operationID: String, dryRun: Bool, userID: String? = nil)
     // Task 5 (stage 5 plan): the one previewed, digest-checked correction
     // for the 19 September incident row. No batch form — exactly one
     // workout and one exercise, always.
-    case activityCorrectionPreview(workoutID: String, exerciseIndex: Int)
-    case activityCorrectionApply(workoutID: String, exerciseIndex: Int, digest: String, operationID: String)
+    case activityCorrectionPreview(workoutID: String, exerciseIndex: Int, userID: String = UserID.owner.rawValue)
+    case activityCorrectionApply(
+        workoutID: String, exerciseIndex: Int, digest: String, operationID: String, userID: String = UserID.owner.rawValue)
     // `pl-grant-item`: the operator's developer tool. A repeat grants again;
     // the operation name only labels the audit row.
     case grantItem(userID: String, itemID: String, quantity: Int, operationID: String)
@@ -48,11 +51,11 @@ public enum ServerCommandLine {
     Usage:
       ironroad-server
       ironroad-server --print-migrations
-      ironroad-server rescore --to <version, 8 at most> --operation <stable-name>
-      ironroad-server reattribute --operation <stable-name> [--dry-run]
-      ironroad-server energy-reprice --operation <stable-name> [--dry-run]
-      ironroad-server activity-correction preview --workout <hevy-workout-id> --exercise <index>
-      ironroad-server activity-correction apply --workout <hevy-workout-id> --exercise <index> --digest <64 hex> --operation <stable-name>
+      ironroad-server rescore --to <version, 8 at most> --operation <stable-name> [--user <user-id>]
+      ironroad-server reattribute --operation <stable-name> [--dry-run] [--user <user-id>]
+      ironroad-server energy-reprice --operation <stable-name> [--dry-run] [--user <user-id>]
+      ironroad-server activity-correction preview --workout <hevy-workout-id> --exercise <index> [--user <user-id>]
+      ironroad-server activity-correction apply --workout <hevy-workout-id> --exercise <index> --digest <64 hex> --operation <stable-name> [--user <user-id>]
       ironroad-server grant-item --user <user-id> --item <item-id> --quantity <1-1000> --operation <stable-name>
       ironroad-server list-users
       ironroad-server list-items [filter]
@@ -117,74 +120,49 @@ public enum ServerCommandLine {
             return try parseAccountErase(Array(arguments.dropFirst()))
         }
         if arguments.first == "reattribute" {
-            let (operation, dryRun) = try parseOperationAndDryRun(Array(arguments.dropFirst()))
-            return .reattribute(operationID: operation, dryRun: dryRun)
+            let (operation, dryRun, user) = try parseOperationAndDryRun(Array(arguments.dropFirst()))
+            return .reattribute(operationID: operation, dryRun: dryRun, userID: user ?? UserID.owner.rawValue)
         }
         if arguments.first == "energy-reprice" {
-            let (operation, dryRun) = try parseOperationAndDryRun(Array(arguments.dropFirst()))
-            return .energyReprice(operationID: operation, dryRun: dryRun)
+            let (operation, dryRun, user) = try parseOperationAndDryRun(Array(arguments.dropFirst()))
+            return .energyReprice(operationID: operation, dryRun: dryRun, userID: user)
         }
-        guard arguments.first == "rescore", arguments.count == 5 else {
-            throw ParseError.invalidArguments
-        }
-        var version: Int?
-        var operation: String?
-        for index in stride(from: 1, to: arguments.count, by: 2) {
-            let value = arguments[index + 1]
-            switch arguments[index] {
-            case "--to" where version == nil:
-                guard !value.isEmpty, value.utf8.allSatisfy({ (48...57).contains($0) }),
-                      let parsed = Int(value) else { throw ParseError.invalidArguments }
-                version = parsed
-            case "--operation" where operation == nil:
-                operation = value
-            default: throw ParseError.invalidArguments
-            }
-        }
-        guard let version, let operation else { throw ParseError.invalidArguments }
+        guard arguments.first == "rescore" else { throw ParseError.invalidArguments }
+        let values = try parseFlags(Array(arguments.dropFirst()), withValue: ["--to", "--operation", "--user"])
+        guard let target = values["--to"], !target.isEmpty, target.utf8.allSatisfy({ (48...57).contains($0) }),
+              let version = Int(target), let operation = values["--operation"]
+        else { throw ParseError.invalidArguments }
+        let user = try oneUser(values)
         // Workouts from before outfits have none saved, so rules that pay for
         // outfits would cut each to a quarter of its lifting XP, for good.
         guard ScoringVersion.supported(id: version)?.gearLed == nil else { throw ParseError.invalidArguments }
         do {
             try ProjectionOperations.validateRescore(toScoringVersion: version, operationID: operation)
         } catch { throw ParseError.invalidArguments }
-        return .rescore(version: version, operationID: operation)
+        return .rescore(version: version, operationID: operation, userID: user)
     }
 
-    /// `preview --workout <id> --exercise <index>` (5 tokens) or
-    /// `apply --workout <id> --exercise <index> --digest <64 hex> --operation <name>`
-    /// (9 tokens) — exact flag sets only, so a batch form (repeated
-    /// `--workout`/`--exercise`) or a missing `--digest` on apply cannot
-    /// silently parse as something else; either is rejected here, never
-    /// reaching the store.
+    /// Exact flag sets only, so a batch form (repeated `--workout`/`--exercise`)
+    /// or a missing `--digest` on apply cannot silently parse as something
+    /// else; either is rejected here, never reaching the store.
     private static func parseActivityCorrection(_ arguments: [String]) throws -> ServerCommand {
-        guard let mode = arguments.first else { throw ParseError.invalidArguments }
-        let flags = Array(arguments.dropFirst())
-        var values: [String: String] = [:]
-        guard flags.count.isMultiple(of: 2) else { throw ParseError.invalidArguments }
-        for index in stride(from: 0, to: flags.count, by: 2) {
-            let key = flags[index]
-            guard values[key] == nil else { throw ParseError.invalidArguments } // no repeated flag: no batch form
-            values[key] = flags[index + 1]
-        }
+        let applies = arguments.first == "apply"
+        guard applies || arguments.first == "preview" else { throw ParseError.invalidArguments }
+        let values = try parseFlags(Array(arguments.dropFirst()),
+                                    withValue: applies ? ["--workout", "--exercise", "--digest", "--operation", "--user"]
+                                        : ["--workout", "--exercise", "--user"])
         guard let workoutID = values["--workout"], !workoutID.isEmpty,
-              let exerciseString = values["--exercise"], let exerciseIndex = Int(exerciseString), exerciseIndex >= 0
+              let exerciseIndex = values["--exercise"].flatMap(Int.init), exerciseIndex >= 0
         else { throw ParseError.invalidArguments }
-
-        switch mode {
-        case "preview":
-            guard values.count == 2 else { throw ParseError.invalidArguments }
-            return .activityCorrectionPreview(workoutID: workoutID, exerciseIndex: exerciseIndex)
-        case "apply":
-            guard values.count == 4,
-                  let digest = values["--digest"], isSixtyFourHex(digest),
-                  let operationID = values["--operation"], !operationID.isEmpty
-            else { throw ParseError.invalidArguments }
-            return .activityCorrectionApply(workoutID: workoutID, exerciseIndex: exerciseIndex,
-                                            digest: digest, operationID: operationID)
-        default:
-            throw ParseError.invalidArguments
+        let user = try oneUser(values)
+        guard applies else {
+            return .activityCorrectionPreview(workoutID: workoutID, exerciseIndex: exerciseIndex, userID: user)
         }
+        guard let digest = values["--digest"], isSixtyFourHex(digest),
+              let operationID = values["--operation"], !operationID.isEmpty
+        else { throw ParseError.invalidArguments }
+        return .activityCorrectionApply(workoutID: workoutID, exerciseIndex: exerciseIndex,
+                                        digest: digest, operationID: operationID, userID: user)
     }
 
     /// Exactly the four flags, once each, in any order. The item is checked
@@ -287,27 +265,22 @@ public enum ServerCommandLine {
     /// otherwise become the account.
     private static func isAccountID(_ value: String) -> Bool { !value.hasPrefix("-") && (try? UserID(value)) != nil }
 
-    /// `--operation <name>` exactly once, `--dry-run` at most once, any order.
-    private static func parseOperationAndDryRun(_ flags: [String]) throws -> (String, Bool) {
-        var operation: String?
-        var dryRun = false
-        var index = 0
-        while index < flags.count {
-            switch flags[index] {
-            case "--dry-run" where !dryRun:
-                dryRun = true
-                index += 1
-            case "--operation" where operation == nil && index + 1 < flags.count:
-                operation = flags[index + 1]
-                index += 2
-            default: throw ParseError.invalidArguments
-            }
-        }
+    /// Whose record a repair command works on: the owner's when it is not said.
+    private static func oneUser(_ values: [String: String]) throws -> String {
+        guard let user = values["--user"] else { return UserID.owner.rawValue }
+        guard isAccountID(user) else { throw ParseError.invalidArguments }
+        return user
+    }
+
+    /// `--operation <name>` exactly once, `--dry-run` and `--user <id>` at most
+    /// once, any order.
+    private static func parseOperationAndDryRun(_ flags: [String]) throws -> (String, Bool, String?) {
+        let values = try parseFlags(flags, withValue: ["--operation", "--user"], alone: ["--dry-run"])
         // A name that looks like a flag would turn a mistyped rehearsal
         // (`--operation --dry-run`) into a real run.
-        guard let operation, !operation.hasPrefix("-"), ProjectionOperations.isValidOperationID(operation)
+        guard let operation = values["--operation"], !operation.hasPrefix("-"), ProjectionOperations.isValidOperationID(operation)
         else { throw ParseError.invalidArguments }
-        return (operation, dryRun)
+        return (operation, values["--dry-run"] != nil, try values["--user"].map { _ in try oneUser(values) })
     }
 
     private static func isSixtyFourHex(_ value: String) -> Bool {

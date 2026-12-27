@@ -399,9 +399,11 @@ public struct ServerComposition {
             && fetchWorkoutEvents != nil
             && settings.workoutReconciliationInterval > .zero
         // One for the report route and the heartbeat below.
+        let players = stores.signIns.map { store in { @Sendable () async throws -> [UserID] in try await store.players() } }
         let monitoring = stores.monitoring.map {
             MonitoringReportBuilder(
                 store: $0,
+                players: players,
                 thresholds: settings.monitoringThresholds,
                 reconciliationConfigured: reconciliationConfigured,
                 logger: logger
@@ -557,9 +559,9 @@ public struct ServerComposition {
         // account in turn. What reads Hevy stays with the server's own player,
         // whose key it is, until each has one (`pl-hevy-per-user`).
         let signIns = stores.signIns
-        let players = EveryPlayer(
+        let everyPlayer = EveryPlayer(
             try currentUser.user(origin: .backgroundService),
-            open: signIns.map { store in { @Sendable () async throws -> [UserID] in try await store.players() } },
+            open: players,
             meter: meter
         )
 
@@ -570,7 +572,7 @@ public struct ServerComposition {
             let skillDecayService = SkillDecayService(
                 store: skillDecayStore,
                 digest: stores.decayDigest,
-                players: players,
+                players: everyPlayer,
                 policy: settings.skillDecayPolicy,
                 now: now,
                 logger: logger
@@ -585,14 +587,14 @@ public struct ServerComposition {
         }
 
         if let bonusWeekends = stores.bonusWeekends {
-            services.append(BonusWeekendService(store: bonusWeekends, players: players, now: now, logger: logger))
+            services.append(BonusWeekendService(store: bonusWeekends, players: everyPlayer, now: now, logger: logger))
         }
 
         // Planner nudges need the forecast itself to be on.
         if xpForecastEnabled, let xpForecast, let xpForecastNudges {
             services.append(XPForecastNudgeService(
                 planner: XPForecastNudgePlanner(forecasts: xpForecast), store: xpForecastNudges,
-                players: players, now: now, logger: logger))
+                players: everyPlayer, now: now, logger: logger))
         }
 
         // Both a store and a fetch closure are required, and the interval
@@ -641,7 +643,7 @@ public struct ServerComposition {
            settings.activitySettlementInterval > .zero {
             let activitySettlementService = ActivitySettlementService(
                 store: activitySettlementStore,
-                players: players,
+                players: everyPlayer,
                 interval: settings.activitySettlementInterval,
                 now: now,
                 logger: logger
