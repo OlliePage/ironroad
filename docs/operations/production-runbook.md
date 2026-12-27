@@ -1706,8 +1706,9 @@ selected snapshot.
 
    Run it while sign-in is off too. It then finds nobody to sign out, but it ends
    every Watch key, and the snapshot may have brought back the key of a lost Watch.
-   Each iPhone asks for a new one by itself. Do not
-   promote the Machine if it fails. A server older than the sign-in commands does
+   Each iPhone asks for a new one by itself. It also switches off notifications on
+   every device until Ironroad is next opened there, so open it once on each after
+   the restore. Do not promote the Machine if the command fails. A server older than the sign-in commands does
    not have it, and has no routes to sign in with either.
 
    Then validate Machine status, logs and local health through Fly's private
@@ -1989,8 +1990,9 @@ A Watch's own key (`irw1_…`) is not a secret on Fly and is never typed. The se
 makes it when the iPhone asks and keeps only its fingerprint, in `watch_key`
 ([the design](../superpowers/specs/2026-12-26-watch-key-design.md)). To end one: the
 player turns off "Watch can make changes" in the iPhone's Settings, or an operator runs
-`account-sign-out`. If the iPhone is still connected and that switch is on, it asks for
-a new one. To stop them all, set `WATCH_KEYS_ENABLED` to `"false"` in `fly.toml` and
+`account-sign-out`, which also switches off notifications on every device of that player
+until Ironroad is next opened there. If the iPhone is still connected and that switch is
+on, it asks for a new one. To stop them all, set `WATCH_KEYS_ENABLED` to `"false"` in `fly.toml` and
 deploy: Watches still read, and keep what they have not sent.
 
 **Not in use yet (27 December 2026):** `WATCH_KEYS_ENABLED` is `"false"` on the live server, and no released app asks for a
