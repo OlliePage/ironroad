@@ -131,8 +131,11 @@ private final class PadResultFixture: ObservableObject {
         itemLog = PhoneItemLogStore(settings: settings, fetchItemLog: { _, _ in throw URLError(.notConnectedToInternet) })
         let raised = words.lazy.compactMap { Int($0) }.first ?? 3
         outcome = Self.outcome(id: 1, raised: raised, words: words, isForge: words.first == "forge")
-        // `next` leaves a second result unseen, which is what offers Next.
-        let client = Self.client(unseen: words.contains("next") ? [Self.outcome(id: 2, raised: 0, words: words, isForge: false)] : [])
+        // `next` leaves a second result unseen, which is what offers Next. A
+        // forge plays only for a result that reached this device unseen.
+        var unseen = words.contains("next") ? [Self.outcome(id: 2, raised: 0, words: words, isForge: false)] : []
+        if words.first == "forge" { unseen.append(outcome) }
+        let client = Self.client(unseen: unseen)
         inbox = PhoneOutcomeInbox(clientProvider: { client })
         let envelope = CachedNotificationEnvelope(eventID: outcome.id, title: "Loot found",
             body: "135,601 XP earned from Pull A. A loot box is waiting.", receivedAt: Date())
