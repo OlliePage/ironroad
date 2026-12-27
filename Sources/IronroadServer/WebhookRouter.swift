@@ -848,9 +848,8 @@ public enum WebhookRouter {
             } catch { return diaryFailure(error) }
         }
 
-        // The duplicate-key scan is document-wide, so it is off for this
-        // body (the outings repeat keys by design, as a fight's play list
-        // does). Each outing's exact key set is then checked by hand with
+        // The duplicate-key scan is off for this body (the outings repeat
+        // keys by design, as a fight's play list does). Each outing's exact key set is then checked by hand with
         // `JSONSerialization`. Not detected: a key repeated inside one
         // outing object, or a repeated top-level `outings` key — the same
         // fight choice-list precedent leaves those alone, since only the
@@ -2108,8 +2107,8 @@ public enum WebhookRouter {
             }
             do {
                 let data = try await collectFightBody(request)
-                // Not decodeExactJSON: its duplicate-key scan is document-wide,
-                // and a play list repeats "play" many times by design.
+                // Not decodeExactJSON: by default its duplicate-key scan is
+                // document-wide, and a play list repeats "play" many times.
                 let submit = try decodeFightJSON(
                     FightSubmitRequest.self, from: data, keys: ["plays", "fingerprint"]
                 )
@@ -3267,9 +3266,9 @@ private func derivedAwardInvalidMessage(_ error: DerivedAwardValidationError) ->
     }
 }
 
-/// Exact top-level keys, then normal decoding. The duplicate-key scan inside
-/// `validateJSONShape` is document-wide and cannot be used on a choice list,
-/// whose objects repeat the same key by design; every other structural check
+/// Exact top-level keys, then normal decoding. A choice list's objects repeat
+/// the same key by design and this route has never checked for repeats, so the
+/// duplicate-key scan is off; every other structural check
 /// (nesting depth, string/grammar validity) still runs. `validateJSONShape`
 /// is a byte-level scan, not a full parse, so it does not reject everything
 /// `JSONSerialization` would — an empty body, trailing garbage after a
@@ -3284,7 +3283,7 @@ private func decodeFightJSON<Value: Decodable>(
     from data: Data,
     keys: Set<String>
 ) throws -> Value {
-    try validateJSONShape(data, allowingDuplicateKeys: true)
+    try validateJSONShape(data, repeatedKeys: .allowed)
     guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
           Set(object.keys) == keys else {
         throw StrictJSONError.invalid
@@ -3298,9 +3297,10 @@ func decodeExactJSON<Value: Decodable>(
     _ type: Value.Type,
     from data: Data,
     keys: Set<String>,
-    optionalKeys: Set<String> = []
+    optionalKeys: Set<String> = [],
+    repeatedKeys: RepeatedKeys = .refused
 ) throws -> Value {
-    try validateJSONShape(data)
+    try validateJSONShape(data, repeatedKeys: repeatedKeys)
     guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
           Set(object.keys).subtracting(optionalKeys) == keys else {
         throw StrictJSONError.invalid
@@ -3308,31 +3308,43 @@ func decodeExactJSON<Value: Decodable>(
     return try APIJSONCoding.decode(type, from: data)
 }
 
+/// Which repeated keys `validateJSONShape` turns away.
+enum RepeatedKeys: Sendable {
+    /// No key twice anywhere in the document.
+    case refused
+    /// Never twice inside one object; the items of a list may share their keys.
+    case betweenObjects
+    /// No check: a body whose list items repeat keys and whose route has never checked.
+    case allowed
+}
+
 /// JSONDecoder accepts duplicate object keys. Mutation contracts do not: an
 /// intermediary and the server could otherwise disagree about which revision
-/// or token won. This scanner canonicalises escaped key strings, rejects any
-/// duplicate in the small mutation document, and pins nesting depth before
-/// normal decoding validates the grammar and types. `allowingDuplicateKeys`
-/// skips only the duplicate-key accumulation, for callers (a fight's choice
-/// list) whose objects repeat the same key by design; every other check,
-/// including the depth pin, still applies.
+/// or token won. This scanner canonicalises escaped key strings, rejects the
+/// repeats `repeatedKeys` names in the small mutation document, and pins
+/// nesting depth before normal decoding validates the grammar and types. The
+/// depth pin applies whichever repeats are let through.
 func validateJSONShape(
-    _ data: Data, maximumDepth: Int = 8, allowingDuplicateKeys: Bool = false
+    _ data: Data, maximumDepth: Int = 8, repeatedKeys: RepeatedKeys = .refused
 ) throws {
     let bytes = Array(data)
     var index = 0
     var depth = 0
-    var keys = Set<String>()
+    // The keys seen so far: one set for the document, plus, under
+    // `.betweenObjects`, one for each object or list still open.
+    var keys: [Set<String>] = [[]]
 
     while index < bytes.count {
         switch bytes[index] {
         case 0x7B, 0x5B: // { [
             depth += 1
             guard depth <= maximumDepth else { throw StrictJSONError.invalid }
+            if repeatedKeys == .betweenObjects { keys.append([]) }
             index += 1
         case 0x7D, 0x5D: // } ]
             depth -= 1
             guard depth >= 0 else { throw StrictJSONError.invalid }
+            if repeatedKeys == .betweenObjects { keys.removeLast() }
             index += 1
         case 0x22: // string
             let start = index
@@ -3362,7 +3374,7 @@ func validateJSONShape(
                 guard let key = try? JSONDecoder().decode(String.self, from: literal) else {
                     throw StrictJSONError.invalid
                 }
-                guard allowingDuplicateKeys || keys.insert(key).inserted else {
+                guard repeatedKeys == .allowed || keys[keys.count - 1].insert(key).inserted else {
                     throw StrictJSONError.invalid
                 }
             }
