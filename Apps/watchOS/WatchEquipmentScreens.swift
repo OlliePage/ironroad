@@ -725,8 +725,7 @@ struct WatchBagItemScreen: View {
                 WatchBagItemFacts(itemID: itemID, spare: spare, isWorn: isWorn,
                                   outfitsCount: bag.outfitsCount, mixingAvailable: bag.mixingAvailable, gear: gear)
             } else if let note = gear.note(for: .bag(itemID)) {
-                // The last one has just been drunk.
-                WatchWorkoutPanel(title: ItemCatalog.name(of: itemID).uppercased(), seed: 3_821) { WatchGearNote(text: note) }
+                WatchGearLastOne(itemID: itemID, note: note)
             } else if isAnswered {
                 WatchWorkoutPanel(title: "ITEM UNAVAILABLE", seed: 3_817) {
                     Text("This item is not in your current inventory.").ironroadText(.body, size: 13)

@@ -459,7 +459,7 @@ private struct LampTitle: View {
         // The frames draw it at 17 pt across the top; the watch keeps its clock
         // and back button in that row, so the title fits the gap between them.
         Text(text).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(LampStyle.cream)
-            .lineLimit(1).minimumScaleFactor(0.7).frame(width: 86).position(x: 99, y: 27.5)
+            .lineLimit(1).minimumScaleFactor(0.7).frame(width: 80).position(x: 97, y: 27.5)
     }
 }
 

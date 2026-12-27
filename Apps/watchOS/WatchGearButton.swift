@@ -1,3 +1,4 @@
+import IronroadCore
 import SwiftUI
 import WatchKit
 
@@ -31,6 +32,22 @@ struct WatchGearButton: View {
     }
 
     private static let noteID = "watch.gear.note"
+}
+
+/// In place of a drink's page once the last one is gone: what it did.
+struct WatchGearLastOne: View {
+    let itemID: ItemID
+    let note: String
+    @Environment(\.watchPage) private var page
+
+    var body: some View {
+        WatchWorkoutPanel(title: ItemCatalog.name(of: itemID).uppercased(), seed: 3_821) { WatchGearNote(text: note) }
+            .id(Self.panelID)
+            // The page it replaces was longer, and had been scrolled to its button.
+            .onAppear { page?.scrollTo(Self.panelID, anchor: .top) }
+    }
+
+    private static let panelID = "watch.gear.last-one"
 }
 
 struct WatchGearNote: View {

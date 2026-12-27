@@ -69,6 +69,10 @@ final class WatchGearUITests: XCTestCase {
         XCTAssertTrue(note.waitForExistence(timeout: 20))
         XCTAssertEqual(note.label, "You drink the creatine shake. Your next lifting XP is 10% higher.")
         XCTAssertFalse(button("Drink", app).exists)
+        // The page is short now, and none of it may stay behind the bar at the top.
+        let name = app.staticTexts["CREATINE SHAKE"], bar = app.navigationBars.firstMatch
+        let isClear = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in name.frame.minY >= bar.frame.maxY }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [isClear], timeout: 10), .completed, "\(name.frame)")
         keepPicture("gear-drunk")
     }
 
