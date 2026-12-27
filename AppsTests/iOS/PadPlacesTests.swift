@@ -315,4 +315,21 @@ struct PadPlacesTests {
         place.clear()
         #expect(!place.isUnderWay)
     }
+
+    @Test("Clearing what is open closes the workout's page and leaves the workout going")
+    func workoutOutlivesItsPlace() async throws {
+        let place = ShellPlace(), client = SkillsAPIClient(
+            baseURL: URL(string: "https://example.invalid")!, readKey: "read", transport: { request in
+                (try APIJSONCoding.encode(TrainFixture.start),
+                 HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            })
+        let store = LiveWorkoutStore(.init(client: { client }, scope: { "one" }, energy: { nil }, isReady: true,
+                                           defaults: UserDefaults(suiteName: "pad-places-\(UUID().uuidString)")!))
+        try await store.start(routineID: "push-a")
+        place.train.isWorkoutOpen = true
+        place.train.isRoutineOpen = true
+        place.clear()
+        #expect(!place.train.isWorkoutOpen && !place.train.isRoutineOpen)
+        #expect(store.workout != nil)
+    }
 }

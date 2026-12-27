@@ -1,0 +1,369 @@
+import Foundation
+
+public enum LiveWorkoutError: Error, Equatable {
+    /// Every set is logged, or there is none.
+    case nothingLeftToLog
+    /// A count, a time or a distance the server would refuse.
+    case outOfRange
+}
+
+/// A lifting workout while it is being done: what was planned, what has been
+/// logged, and what is running. It is a value with no clock and no screen, so
+/// the phone's page, its bar, the Lock Screen and the Watch all change it the
+/// same way. Times are handed in; nothing here reads the date.
+public struct LiveWorkout: Codable, Sendable, Equatable {
+    /// How long a rest is when the routine does not say.
+    public static let usualRest = 120
+    /// A workout nobody finished is taken to have ended this long after its last set.
+    public static let longestTail: TimeInterval = 1_800
+
+    public struct RowReference: Codable, Sendable, Hashable {
+        public let block: UUID
+        public let row: UUID
+
+        public init(block: UUID, row: UUID) {
+            self.block = block
+            self.row = row
+        }
+    }
+
+    public struct SetRow: Codable, Sendable, Equatable, Identifiable {
+        public let id: UUID
+        /// What the routine planned, or nil for a set added on the day.
+        public let target: LoggedSet?
+        public var set: LoggedSet
+        public var loggedAt: Date?
+
+        public init(id: UUID, target: LoggedSet?, set: LoggedSet, loggedAt: Date? = nil) {
+            self.id = id
+            self.target = target
+            self.set = set
+            self.loggedAt = loggedAt
+        }
+    }
+
+    /// One exercise in its place in the workout. The same exercise may be there
+    /// twice, so its template ID never stands for the block.
+    public struct Block: Codable, Sendable, Equatable, Identifiable {
+        public let id: UUID
+        public let templateID: String
+        public let title: String
+        public let notes: String?
+        public let supersetID: Int?
+        public let restSeconds: Int
+        public var rows: [SetRow]
+
+        public init(id: UUID, templateID: String, title: String, notes: String?, supersetID: Int?, restSeconds: Int,
+                    rows: [SetRow]) {
+            self.id = id
+            self.templateID = templateID
+            self.title = title
+            self.notes = notes
+            self.supersetID = supersetID
+            self.restSeconds = restSeconds
+            self.rows = rows
+        }
+
+        public var loggedCount: Int { rows.count { $0.loggedAt != nil } }
+        var firstLeft: SetRow? { rows.first { $0.loggedAt == nil } }
+    }
+
+    public struct Rest: Codable, Sendable, Equatable {
+        /// The set it follows, so undoing that set ends it.
+        public let after: RowReference
+        public let startedAt: Date
+        public var endsAt: Date
+
+        public init(after: RowReference, startedAt: Date, endsAt: Date) {
+            self.after = after
+            self.startedAt = startedAt
+            self.endsAt = endsAt
+        }
+    }
+
+    /// START NOW was pressed on this row. A stored start, never a counter, so
+    /// it is right after the app has been closed.
+    public struct DistanceClock: Codable, Sendable, Equatable {
+        public let row: RowReference
+        public let startedAt: Date
+
+        public init(row: RowReference, startedAt: Date) {
+            self.row = row
+            self.startedAt = startedAt
+        }
+    }
+
+    public enum Entry: Codable, Sendable, Equatable {
+        case repetitions(Int)
+        case hold(seconds: Double)
+        case distance(metres: Double?, seconds: Double)
+    }
+
+    public let id: UUID
+    public let routineID: String?
+    public let title: String
+    public let startedAt: Date
+    /// What this routine paid last time.
+    public let lastXP: Double?
+    public private(set) var blocks: [Block]
+    public private(set) var rest: Rest?
+    /// The exercise the player is on. The next set comes from it, or from its
+    /// superset, until that is done.
+    public private(set) var front: UUID?
+    public private(set) var distanceClock: DistanceClock?
+    public var figures: TrainFiguresPayload
+    /// The XP figure on screen, which never falls because of a sum done again.
+    public var shownXP: Double
+    public var finishedAt: Date?
+
+    public init(_ start: TrainStartPayload, id: UUID, at: Date, makeID: () -> UUID = UUID.init) {
+        self.id = id
+        routineID = start.routineID
+        title = start.title
+        startedAt = at
+        lastXP = start.lastXP
+        figures = start.figures
+        shownXP = 0
+        blocks = start.exercises.map { exercise in
+            let known = start.figures.exercises.first { $0.templateID == exercise.templateID }
+            let isDistance = known?.entryKind == .distance
+            return Block(
+                id: makeID(), templateID: exercise.templateID, title: exercise.title, notes: exercise.notes,
+                supersetID: exercise.supersetID, restSeconds: exercise.restSeconds ?? Self.usualRest,
+                rows: exercise.targets.enumerated().map { index, target in
+                    guard isDistance else { return SetRow(id: makeID(), target: target, set: target) }
+                    // The routine's distance, else last time's. Its planned time is
+                    // not carried over: a time here means the player typed one.
+                    let last = known?.lastSets ?? []
+                    let metres = target.distanceMetres
+                        ?? LastTime.set(index, of: exercise.targets, in: last)?.distanceMetres
+                        ?? last.last?.distanceMetres
+                    return SetRow(id: makeID(), target: target,
+                                  set: target.with { $0.distanceMetres = metres; $0.durationSeconds = nil })
+                })
+        }
+        front = blocks.first?.id
+    }
+
+    // MARK: - Where the workout is
+
+    /// The next set to log, or nil once every one is.
+    public var current: RowReference? {
+        let group = superset(of: front)
+        // Within a superset the partner with the fewest sets done is next, so
+        // two exercises go A1, B1, A2, B2. The first in the routine breaks a tie.
+        let next = group.filter { $0.firstLeft != nil }.min { $0.loggedCount < $1.loggedCount }
+            ?? blocks.first { $0.firstLeft != nil }
+        // Moving on into another superset starts it in the same order.
+        return next.flatMap { block in block.firstLeft.map { RowReference(block: block.id, row: $0.id) } }
+    }
+
+    public func block(_ id: UUID) -> Block? { blocks.first { $0.id == id } }
+
+    public func row(_ reference: RowReference) -> SetRow? {
+        block(reference.block)?.rows.first { $0.id == reference.row }
+    }
+
+    public var hasLoggedSets: Bool { blocks.contains { $0.loggedCount > 0 } }
+
+    private var lastLoggedAt: Date? { blocks.flatMap(\.rows).compactMap(\.loggedAt).max() }
+
+    /// The neighbouring exercises that share this one's superset number, itself
+    /// included. Hevy may use a number again further down, which is another one.
+    private func superset(of id: UUID?) -> [Block] {
+        guard let index = blocks.firstIndex(where: { $0.id == id }) else { return [] }
+        guard let number = blocks[index].supersetID else { return [blocks[index]] }
+        var first = index, last = index
+        while first > 0, blocks[first - 1].supersetID == number { first -= 1 }
+        while last + 1 < blocks.count, blocks[last + 1].supersetID == number { last += 1 }
+        return Array(blocks[first...last])
+    }
+
+    private func isDistance(_ block: Block) -> Bool {
+        figures.exercises.first { $0.templateID == block.templateID }?.entryKind == .distance
+    }
+
+    private mutating func change(_ reference: RowReference, _ body: (inout SetRow) -> Void) {
+        guard let block = blocks.firstIndex(where: { $0.id == reference.block }),
+              let row = blocks[block].rows.firstIndex(where: { $0.id == reference.row }) else { return }
+        body(&blocks[block].rows[row])
+    }
+
+    // MARK: - Logging
+
+    /// Logs the current set and starts its rest.
+    public mutating func log(_ entry: Entry, at instant: Date) throws {
+        guard let current else { throw LiveWorkoutError.nothingLeftToLog }
+        try log(entry, in: current, at: instant)
+    }
+
+    private mutating func log(_ entry: Entry, in reference: RowReference, at instant: Date) throws {
+        func holds(_ seconds: Double) -> Bool { seconds >= LoggedWorkoutLimits.shortest && seconds <= LoggedWorkoutLimits.length }
+        switch entry {
+        case .repetitions(let count):
+            guard (1...LoggedWorkoutLimits.repetitions).contains(count) else { throw LiveWorkoutError.outOfRange }
+            change(reference) { $0.set = $0.set.with { $0.repetitions = count } }
+        case .hold(let seconds):
+            guard holds(seconds) else { throw LiveWorkoutError.outOfRange }
+            change(reference) { $0.set = $0.set.with { $0.durationSeconds = seconds } }
+        case .distance(let metres, let seconds):
+            guard holds(seconds), metres.map({ $0 > 0 && $0 <= LoggedWorkoutLimits.metres }) ?? true else { throw LiveWorkoutError.outOfRange }
+            change(reference) { $0.set = $0.set.with { $0.distanceMetres = metres; $0.durationSeconds = seconds } }
+        }
+        change(reference) { $0.loggedAt = instant }
+        if distanceClock?.row == reference { distanceClock = nil }
+        // The next set is looked for from here. Inside one superset nothing moves.
+        if !superset(of: front).contains(where: { $0.id == reference.block }) { front = reference.block }
+        startRest(after: reference, at: instant)
+    }
+
+    /// Rest follows a set, but not one whose superset partner has still to do
+    /// its set of the same round, and not the workout's last.
+    private mutating func startRest(after reference: RowReference, at instant: Date) {
+        rest = nil
+        guard current != nil, let done = block(reference.block) else { return }
+        let roundGoesOn = superset(of: done.id).contains {
+            $0.id != done.id && $0.firstLeft != nil && $0.loggedCount < done.loggedCount
+        }
+        guard !roundGoesOn, done.restSeconds > 0 else { return }
+        rest = Rest(after: reference, startedAt: instant,
+                    endsAt: instant.addingTimeInterval(TimeInterval(done.restSeconds)))
+    }
+
+    /// START NOW on the current row, when that is a distance.
+    public mutating func startClock(at instant: Date) {
+        guard let current, let block = block(current.block), isDistance(block), distanceClock?.row != current else { return }
+        // A second press of DONE lands here once the row has moved on, and must
+        // not start the next one.
+        if let lastLoggedAt, instant.timeIntervalSince(lastLoggedAt) < 1 { return }
+        rest = nil
+        distanceClock = DistanceClock(row: current, startedAt: instant)
+    }
+
+    /// DONE: the time the player typed, else the clock's whole seconds.
+    public mutating func logDistance(_ reference: RowReference, at instant: Date) throws {
+        guard let row = row(reference), row.loggedAt == nil else { return }
+        let clocked = distanceClock.flatMap {
+            $0.row == reference ? instant.timeIntervalSince($0.startedAt).rounded(.down) : nil
+        }
+        guard let seconds = row.set.durationSeconds ?? clocked, seconds >= 1 else { return }
+        try log(.distance(metres: row.set.distanceMetres, seconds: seconds), in: reference, at: instant)
+    }
+
+    // MARK: - Changing what is there
+
+    public mutating func setDistance(_ metres: Double?, _ reference: RowReference) {
+        change(reference) { $0.set = $0.set.with { $0.distanceMetres = metres } }
+    }
+
+    /// A typed time ends the clock and stands.
+    public mutating func setTime(_ seconds: Double?, _ reference: RowReference) {
+        change(reference) { $0.set = $0.set.with { $0.durationSeconds = seconds } }
+        if seconds != nil, distanceClock?.row == reference { distanceClock = nil }
+    }
+
+    public mutating func setKind(_ kind: String, _ reference: RowReference) {
+        change(reference) { $0.set = $0.set.with { $0.kind = kind } }
+    }
+
+    /// The sets still to come that held the same weight follow it.
+    public mutating func setWeight(_ kilograms: Double?, _ reference: RowReference) {
+        guard let block = blocks.firstIndex(where: { $0.id == reference.block }),
+              let row = blocks[block].rows.firstIndex(where: { $0.id == reference.row }) else { return }
+        let old = blocks[block].rows[row].set.weightKilograms
+        for index in row..<blocks[block].rows.count {
+            let other = blocks[block].rows[index]
+            guard index == row || (other.loggedAt == nil && other.set.weightKilograms == old) else { continue }
+            blocks[block].rows[index].set = other.set.with { $0.weightKilograms = kilograms }
+        }
+    }
+
+    /// Takes back that exercise's last logged set, and the rest it began. The
+    /// set keeps its figures, ready to be logged again.
+    public mutating func undoLast(in id: UUID) {
+        guard let row = block(id)?.rows.last(where: { $0.loggedAt != nil }) else { return }
+        let reference = RowReference(block: id, row: row.id)
+        let wasDistance = block(id).map(isDistance) ?? false
+        change(reference) {
+            $0.loggedAt = nil
+            // A time on a distance still to do means a typed one.
+            if wasDistance { $0.set = $0.set.with { $0.durationSeconds = nil } }
+        }
+        if rest?.after == reference { rest = nil }
+        if !superset(of: front).contains(where: { $0.id == id }) { front = id }
+    }
+
+    public mutating func addSet(to id: UUID, id rowID: UUID) {
+        guard let block = blocks.firstIndex(where: { $0.id == id }),
+              blocks[block].rows.count < LoggedWorkoutLimits.setsPerExercise else { return }
+        let wasDistance = isDistance(blocks[block])
+        let copy = (blocks[block].rows.last?.set ?? LoggedSet(kind: "normal")).with {
+            if wasDistance { $0.durationSeconds = nil }
+        }
+        blocks[block].rows.append(SetRow(id: rowID, target: nil, set: copy))
+    }
+
+    public mutating func removeSet(_ reference: RowReference) {
+        guard let block = blocks.firstIndex(where: { $0.id == reference.block }) else { return }
+        blocks[block].rows.removeAll { $0.id == reference.row }
+        if rest?.after == reference { rest = nil }
+        if distanceClock?.row == reference { distanceClock = nil }
+    }
+
+    public mutating func bringForward(_ id: UUID) {
+        guard block(id) != nil else { return }
+        front = id
+        if distanceClock?.row.block != id { distanceClock = nil }
+    }
+
+    /// Below now it is over.
+    public mutating func moveRest(by seconds: TimeInterval, now: Date) {
+        guard let end = rest?.endsAt.addingTimeInterval(seconds) else { return }
+        if end > now { rest?.endsAt = end } else { rest = nil }
+    }
+
+    public mutating func endRest() { rest = nil }
+
+    // MARK: - Finishing
+
+    /// Finish, or half an hour after the last set when that is earlier: a
+    /// workout left open all evening did not last all evening. Never longer than
+    /// the server takes, or one gone on with the next night could not be saved.
+    public func endedAt(finishedAt: Date) -> Date {
+        min(finishedAt, startedAt.addingTimeInterval(LoggedWorkoutLimits.length),
+            lastLoggedAt?.addingTimeInterval(Self.longestTail) ?? finishedAt)
+    }
+
+    /// Only what was logged, in the workout's order. Nil when nothing was.
+    public func submission(finishedAt: Date, keepBoth: Bool) -> LoggedWorkoutSubmission? {
+        let exercises = blocks.compactMap { block -> LoggedWorkoutSubmission.Exercise? in
+            let sets = block.rows.filter { $0.loggedAt != nil }.map(\.set)
+            return sets.isEmpty ? nil : .init(templateID: block.templateID, title: block.title,
+                                              supersetID: block.supersetID, sets: sets)
+        }
+        guard !exercises.isEmpty else { return nil }
+        return LoggedWorkoutSubmission(
+            schemaVersion: LoggedWorkouts.schemaVersion, id: id.uuidString.lowercased(), routineID: routineID, title: title,
+            startedAt: startedAt, endedAt: endedAt(finishedAt: finishedAt), keepBoth: keepBoth, exercises: exercises)
+    }
+}
+
+extension LoggedSet {
+    /// Its own fields, open to change. The payload's stay fixed, because it is
+    /// also what is planned and what was done last time.
+    struct Fields {
+        var kind: String
+        var weightKilograms: Double?
+        var repetitions: Int?
+        var durationSeconds: Double?
+        var distanceMetres: Double?
+    }
+
+    func with(_ change: (inout Fields) -> Void) -> LoggedSet {
+        var fields = Fields(kind: kind, weightKilograms: weightKilograms, repetitions: repetitions,
+                            durationSeconds: durationSeconds, distanceMetres: distanceMetres)
+        change(&fields)
+        return LoggedSet(kind: fields.kind, weightKilograms: fields.weightKilograms, repetitions: fields.repetitions,
+                         durationSeconds: fields.durationSeconds, distanceMetres: fields.distanceMetres)
+    }
+}

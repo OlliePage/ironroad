@@ -1,0 +1,155 @@
+import Foundation
+import IronroadCore
+import Observation
+
+enum TrainBuild {
+    /// A build made before Save is finished never shows Train, whatever the
+    /// server has switched on.
+    static let isReady = false
+}
+
+/// The workout in progress and what the TRAIN page shows. It has no screen:
+/// the page, the bar, the Lock Screen and the Watch all read this one store.
+@MainActor @Observable
+final class LiveWorkoutStore {
+    struct Services {
+        /// Nil while no server is connected.
+        var client: () -> SkillsAPIClient?
+        /// `ConnectionSettings.accountScope`: whose workout this is.
+        var scope: () -> String
+        var energy: () -> RecoveryEnergyXPTier?
+        var now: () -> Date = Date.init
+        var isReady = TrainBuild.isReady
+        var defaults = UserDefaults.standard
+    }
+
+    enum HomeProblem: Equatable {
+        case noSignal, notConnected, server
+    }
+
+    private(set) var workout: LiveWorkout?
+    private(set) var home: TrainHomePayload?
+    private(set) var homeProblem: HomeProblem?
+    /// The routine open on its own page (iPad), as START would begin it.
+    private(set) var opened: TrainStartPayload?
+    /// The parts of Train the server has switched on, as last read for this account.
+    private(set) var parts: TrainParts
+    @ObservationIgnored private var scope: String
+    @ObservationIgnored private let services: Services
+
+    init(_ services: Services) {
+        self.services = services
+        scope = services.scope()
+        parts = Self.keptParts(scope, in: services.defaults)
+    }
+
+    /// Whether there is a TRAIN tab. What was last read decides, so a phone
+    /// with no signal keeps its tab, and nobody's tab comes and goes.
+    var showsTrain: Bool {
+        services.isReady && (workout != nil || TrainPart.allCases.contains { parts[$0] })
+    }
+
+    func refreshHome() async {
+        guard services.isReady else { return }
+        guard let client = services.client() else {
+            homeProblem = .notConnected
+            return
+        }
+        let asked = scope
+        do {
+            let read = try await client.trainHome(energy: services.energy(), timeZone: TimeZone.current.identifier)
+            guard asked == scope else { return }
+            home = read
+            homeProblem = nil
+            parts = read.parts
+            services.defaults.set(try? JSONEncoder().encode(read.parts), forKey: Self.partsKey(asked))
+        } catch {
+            guard asked == scope, !Task.isCancelled else { return }
+            note(error)
+        }
+    }
+
+    /// The player pulled the page down: the routines are read from Hevy again,
+    /// and then the page.
+    func refreshRoutines() async {
+        guard services.isReady else { return }
+        if let client = services.client() {
+            // Whether or not Hevy answers, the page is read again and says what is wrong.
+            _ = try? await client.xpForecastRoutines(plannedAt: nil, weekStart: nil, weekEnd: nil,
+                                                     timeZone: TimeZone.current.identifier, energy: services.energy(),
+                                                     refresh: true)
+        }
+        await refreshHome()
+    }
+
+    private func note(_ error: any Error) {
+        switch error {
+        case SkillsAPIError.transport: homeProblem = .noSignal
+        case SkillsAPIError.notConfigured, SkillsAPIError.unauthorised: homeProblem = .notConnected
+        default: homeProblem = .server
+        }
+    }
+
+    /// Reads a routine for its own page. The last one stays until this one is in.
+    func read(routineID: String) async {
+        _ = try? await payload(routineID: routineID)
+    }
+
+    private func payload(routineID: String) async throws -> TrainStartPayload {
+        let asked = scope
+        do {
+            guard let client = services.client() else { throw SkillsAPIError.notConfigured }
+            let payload = try await client.trainStart(routineID: routineID, energy: services.energy())
+            // Another player's now, or a routine nobody waits for any more.
+            guard asked == scope, !Task.isCancelled else { throw CancellationError() }
+            opened = payload
+            return payload
+        } catch {
+            guard asked == scope, !Task.isCancelled else { throw error }
+            // It has been deleted in Hevy, or lifting is switched off for this
+            // player, so the page is out of date and is read again.
+            if error is XPForecastRoutineIsGone || error as? SkillsAPIError == .unauthorised { await refreshHome() }
+            else { note(error) }
+            throw error
+        }
+    }
+
+    /// Starts `routineID`. A workout already going is never replaced. Once this
+    /// returns there is a workout to open; otherwise it throws.
+    func start(routineID: String) async throws {
+        guard workout == nil else { return }
+        let payload = try await payload(routineID: routineID)
+        guard workout == nil else { return }
+        workout = LiveWorkout(payload, id: UUID(), at: services.now())
+    }
+
+    #if DEBUG
+    /// What a board shows, for its photograph.
+    func adopt(home: TrainHomePayload, opened: TrainStartPayload?, workout: LiveWorkout?, problem: HomeProblem?) {
+        self.home = home
+        self.opened = opened
+        self.workout = workout
+        homeProblem = problem
+        parts = home.parts
+    }
+    #endif
+
+    /// Another player, or another server, may be connected. A new key for the
+    /// same player changes nothing here.
+    func accountChanged() {
+        let now = services.scope()
+        guard now != scope else { return }
+        scope = now
+        workout = nil
+        home = nil
+        homeProblem = nil
+        opened = nil
+        parts = Self.keptParts(now, in: services.defaults)
+    }
+
+    private static func partsKey(_ scope: String) -> String { "ironroad.train.parts.\(scope)" }
+
+    private static func keptParts(_ scope: String, in defaults: UserDefaults) -> TrainParts {
+        defaults.data(forKey: partsKey(scope)).flatMap { try? JSONDecoder().decode(TrainParts.self, from: $0) } ?? .init([])
+    }
+}

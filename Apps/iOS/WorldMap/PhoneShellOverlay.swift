@@ -202,23 +202,35 @@ private struct PhonePanelReveal: Shape {
     }
 }
 
-struct PhoneShellOverlay<Content: View, Accessory: View>: View {
+/// What stands at the head of a page when it is not the page's own name.
+struct PhoneShellTitle {
+    let text: String
+    /// A workout's title has the time it has gone on beside it.
+    var clockFrom: Date?
+    var size: CGFloat?
+    var colour = IronroadStyle.figure
+}
+
+struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
     let destination: ShellDestination?
     let tabFrames: [ShellDestination: CGRect]
     let layout: ShellLayout
+    /// The page's title, or nil for its own name in capitals.
+    let title: (ShellDestination) -> PhoneShellTitle?
+    /// Off for a page with a foot of its own, where nothing runs on under it.
+    let footFades: Bool
     let onDismiss: () -> Void
     let didDismiss: (ShellDestination) -> Void
     /// What a wide page keeps beside its title, such as the Log's three-way switch.
     @ViewBuilder let accessory: (ShellDestination) -> Accessory
+    /// What stands at the far end of the title's line, at any width.
+    @ViewBuilder let trailing: (ShellDestination) -> Trailing
     @ViewBuilder let content: (ShellDestination?) -> Content
 
-    @Environment(ShellPlace.self) private var place: ShellPlace?
     @State private var displayed: ShellDestination?
     @State private var reveal: CGFloat = 0
     @State private var transitionID = 0
 
-    /// On iPad planning the week is a page of its own over Home, with its own name.
-    private var plansWeek: Bool { layout.style == .pad && displayed == .home && place?.plan.isOpen == true }
     private var wellFrame: CGRect { layout.well }
     private var panelFrame: CGRect { layout.panel }
     private var surfaceOpacity: Double {
@@ -252,25 +264,39 @@ struct PhoneShellOverlay<Content: View, Accessory: View>: View {
                         .allowsHitTesting(false)
                 }
 
-                VStack(spacing: 8) {
+                // TRAIN is full from its title to the figures, so its card stands nearer the title.
+                VStack(spacing: displayed == .train && layout.style == .phone ? 1 : 8) {
                     HStack {
-                        Group {
-                            if plansWeek {
-                                Text("PLAN YOUR WEEK")
-                            } else {
-                                Text(displayed?.title.uppercased() ?? "")
+                        let custom = displayed.flatMap(title)
+                        let words =
+                            Text(custom?.text ?? displayed?.title.uppercased() ?? "")
+                            .font(IronroadStyle.gameFont(size: custom?.size ?? layout.titleSize))
+                            .foregroundStyle(custom?.colour ?? IronroadStyle.figure)
+                            // A page's own name is short. A routine's may not be, and is never cut.
+                            .lineLimit(custom == nil ? 1 : 3)
+                            .minimumScaleFactor(layout.style == .phone ? 1 : custom == nil ? 0.7 : 0.4)
+                        if let clockFrom = custom?.clockFrom {
+                            let clock = WorkoutClock(startedAt: clockFrom).foregroundStyle(IronroadStyle.muted).fixedSize()
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 14) {
+                                    words.fixedSize()
+                                    clock.font(IronroadStyle.gameFont(size: 26))
+                                }
+                                // Beside a long name the clock would take the room the name needs.
+                                VStack(alignment: .leading, spacing: 0) {
+                                    words
+                                    clock.font(IronroadStyle.gameFont(size: 17))
+                                }
                             }
+                            .layoutPriority(1)
+                        } else {
+                            words.layoutPriority(1)
                         }
-                        .font(IronroadStyle.gameFont(size: layout.titleSize))
-                        .foregroundStyle(IronroadStyle.figure)
-                        .lineLimit(1)
-                        .minimumScaleFactor(layout.style == .pad ? 0.7 : 1)
-                        .layoutPriority(1)
                         if layout.titleHoldsSwitch, let displayed {
                             accessory(displayed).padding(.leading, 14)
                         }
                         Spacer(minLength: 8)
-
+                        if let displayed { trailing(displayed) }
                     }
                     .padding(.trailing, layout.titleTrailingInset)
                     .frame(height: layout.titleHeight)
@@ -284,7 +310,7 @@ struct PhoneShellOverlay<Content: View, Accessory: View>: View {
                             if displayed == .bag { Rectangle() }
                             else { PhonePanelViewportFade() }
                         }
-                        .environment(\.shellPageFades, !plansWeek)
+                        .environment(\.shellPageFades, footFades)
                 }
                 .padding(.top, layout.titleTopPadding)
                 .padding([.horizontal, .bottom], layout.contentPadding)

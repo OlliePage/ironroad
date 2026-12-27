@@ -16,6 +16,8 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
     case bag
     case settings
     case wiki
+    /// Last, so that every other tab keeps its stone (`seed`).
+    case train
 
     public var id: Self { self }
 
@@ -39,6 +41,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         case .bag: "Inventory"
         case .settings: "Settings"
         case .wiki: "Wiki"
+        case .train: "Train"
         }
     }
 
@@ -65,6 +68,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         case .bag: "NavInventory"
         case .settings: "NavSettings"
         case .wiki: "NavWiki"
+        case .train: "NavTrain"
         }
     }
 
@@ -80,6 +84,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         case .bag: "bag"
         case .settings: "settings"
         case .wiki: "wiki"
+        case .train: "train"
         }
     }
 
@@ -94,29 +99,36 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         .skills, .quests, .inventory, .wornEquipment, .wiki
     ]
 
+    /// Every tab there can be at the foot. Which of them show now is `tabs`.
     public static let bottomRow: [ShellDestination] = [
-        .map, .home, .adventureLog, .settings
+        .map, .home, .train, .adventureLog, .settings
     ]
 
-    /// Wiki is currently phone-only. Keep the Watch's established destinations
-    /// unchanged; map movement and the fight-only bag also belong to iPhone.
-    public static var watchDestinations: [ShellDestination] {
-        allCases.filter { $0 != .map && $0 != .bag && $0 != .wiki }
+    /// Which tabs show now. During a fight there is nowhere to go, so the top
+    /// row and Train are away, and the Map tile becomes the bag: the one thing
+    /// the player reaches for. Train is away too until it is switched on.
+    public static func tabs(inFight: Bool, showsTrain: Bool) -> (top: [ShellDestination], bottom: [ShellDestination]) {
+        if inFight { return ([], [.bag, .home, .adventureLog, .settings]) }
+        return (topRow, bottomRow.filter { $0 != .train || showsTrain })
     }
 
-    /// During a fight there is nowhere to go, and the bag is the one thing
-    /// the player reaches for, so the Map tile becomes the Bag tile.
-    public static func bottomRow(inFight: Bool) -> [ShellDestination] {
-        inFight ? [.bag, .home, .adventureLog, .settings] : bottomRow
+    /// Wiki and Train are phone-only for now. Keep the Watch's established
+    /// destinations unchanged; map movement and the fight-only bag also belong
+    /// to iPhone.
+    public static var watchDestinations: [ShellDestination] {
+        allCases.filter { $0 != .map && $0 != .bag && $0 != .wiki && $0 != .train }
     }
 
     /// Registers every tab and hint's title under `shellDestinations`, the
     /// same way `FightCopy.registerDisplayStrings()` registers the fight's
     /// lines, so `DisplayCopyRegistryTests`-style coverage can check the
-    /// Challenges rename against the app-wide speech rule.
+    /// Challenges rename against the app-wide speech rule. Train's own title is
+    /// a word that rule bans, so `WorkoutLogCopy` registers it with the words
+    /// of logging.
     public static func registerDisplayStrings() {
         DisplayCopyRegistry.register(context: "shellDestinations") {
-            allCases.map(\.title) + allCases.map(\.compactTitle)
+            let tabs = allCases.filter { $0 != .train }
+            return tabs.map(\.title) + tabs.map(\.compactTitle)
         }
     }
 }

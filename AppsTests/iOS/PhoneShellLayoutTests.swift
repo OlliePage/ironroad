@@ -50,11 +50,12 @@ struct PhoneShellLayoutTests {
     }
 
     @Test("On iPad the outline leaves its tab sideways, and stays inside that tab's own tile",
-          arguments: [CGSize(width: 1362, height: 985), CGSize(width: 1196, height: 787), CGSize(width: 730, height: 1086)])
-    func railOutline(_ size: CGSize) throws {
-        let layout = ShellLayout.make(size: size, inFight: false)
+          arguments: [CGSize(width: 1362, height: 985), CGSize(width: 1196, height: 787), CGSize(width: 730, height: 1086)],
+          [false, true])
+    func railOutline(_ size: CGSize, showsTrain: Bool) throws {
+        let layout = ShellLayout.make(size: size, inFight: false, showsTrain: showsTrain)
         let rail = try #require(layout.rail)
-        for index in 0..<9 {
+        for index in 0..<ShellDestination.railGroups(inFight: false, showsTrain: showsTrain).joined().count {
             let tab = CGRect(x: 0, y: CGFloat(index) * layout.railTabHeight, width: rail.width, height: layout.railTabHeight)
             let path = PhoneConnectedPanelShape(source: tab, panel: layout.panel, edge: .leading)
                 .path(in: CGRect(origin: .zero, size: size))

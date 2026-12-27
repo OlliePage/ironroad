@@ -160,8 +160,12 @@ struct PhoneDiscoveryNoticeModifier: ViewModifier {
     var dismissRevision: Int = 0
     /// The shell's frame, which says whether this is an iPad's window.
     let layout: ShellLayout
+    /// False while a workout is on screen: a find that comes by itself waits.
+    let mayPresent: Bool
+    /// A find the player tapped is worth leaving the workout for.
+    let leaveWorkout: () -> Void
     @Binding var presents: Bool
-    @ObservedObject private var selection = EquipmentDiscoveryNotificationSelection.shared
+    @ObservedObject var selection = EquipmentDiscoveryNotificationSelection.shared
     @State private var findID: String?
 
     func body(content: Content) -> some View {
@@ -173,6 +177,9 @@ struct PhoneDiscoveryNoticeModifier: ViewModifier {
                 }
             }
             .onChange(of: selection.findID) { _, id in present(id) }
+            // The find that is waiting has now been tapped, which changes no ID.
+            .onChange(of: selection.isTapped) { _, isTapped in if isTapped { present(selection.findID) } }
+            .onChange(of: mayPresent) { _, may in if may { present(selection.findID) } }
             .onChange(of: dismissRevision) { _, _ in presents = false }
             .task {
                 present(selection.findID)
@@ -188,6 +195,7 @@ struct PhoneDiscoveryNoticeModifier: ViewModifier {
 
     private func present(_ id: String?) {
         guard let id else { return }
+        if selection.isTapped { leaveWorkout() } else if !mayPresent { return }
         findID = id
         presents = true
         selection.clear()

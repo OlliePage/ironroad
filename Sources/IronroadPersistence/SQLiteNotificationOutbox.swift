@@ -551,7 +551,8 @@ private func loadClaim(
         levelUpNotices: levelUpNotices,
         diaryTierNotification: diaryTierNotification,
         planNudge: planNudge,
-        intent: intent
+        intent: intent,
+        owner: owner
     )
 }
 

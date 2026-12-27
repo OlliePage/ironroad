@@ -83,7 +83,7 @@ struct PhonePauseCurtainProof: View {
                         .allowsHitTesting(false)
                 }
             }
-            rail(ShellDestination.bottomRow, iconSize: 42)
+            rail(ShellDestination.tabs(inFight: false, showsTrain: false).bottom, iconSize: 42)
             proofControls
         }
         .background(IronroadStyle.background)

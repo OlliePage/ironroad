@@ -1,0 +1,79 @@
+import Foundation
+import IronroadCore
+
+/// Why the server would not take a finished workout. None of these says the
+/// workout is lost: the phone keeps it through every one of them.
+enum LoggedWorkoutRefusal: Error, Equatable, Sendable {
+    /// The server is not logging workouts for this player yet.
+    case notOpenToThisPlayer
+    /// Another app, or another device, has already put it in the Log.
+    case alreadyInLog(AlreadyInLogPayload)
+    /// This workout's name is known to the server with other sets in it.
+    case conflict
+    case invalid
+    case tooLarge
+}
+
+/// The Train routes. The Watch's complication compiles only the base file.
+extension SkillsAPIClient {
+    func trainHome(energy: RecoveryEnergyXPTier?, timeZone: String) async throws -> TrainHomePayload {
+        try await read(["train"], [.init(name: "timeZone", value: timeZone)], energy: energy)
+    }
+
+    /// Throws `XPForecastRoutineIsGone` for a routine that has been deleted.
+    func trainStart(routineID: String, energy: RecoveryEnergyXPTier?) async throws -> TrainStartPayload {
+        try await read(["train", "routines", routineID], [], energy: energy)
+    }
+
+    /// The figures each set is priced with, for one instant of a workout.
+    func trainFigures(ids: [String], startedAt: Date, at: Date,
+                      energy: RecoveryEnergyXPTier?) async throws -> TrainFiguresPayload {
+        try await read(["train", "figures"], [
+            .init(name: "ids", value: ids.joined(separator: ",")),
+            .init(name: "startedAt", value: try Self.instant(startedAt)),
+            .init(name: "at", value: try Self.instant(at)),
+        ], energy: energy)
+    }
+
+    /// Sends a finished workout as the exact bytes it was kept as, so that a
+    /// second try is the same workout to the server.
+    func saveLoggedWorkout(body: Data) async throws -> LoggedWorkoutReceipt {
+        var request = try writeRequest(path: ["train", "workouts"], method: "POST", body: nil as LoggedWorkoutSubmission?)
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = body
+        let data: Data, response: URLResponse
+        do { (data, response) = try await transport(request) } catch { throw SkillsAPIError.transport }
+        guard let http = response as? HTTPURLResponse else { throw SkillsAPIError.malformedResponse }
+        // Read here, because the other routes' answers to these statuses are
+        // about a key, a fight or an Energy claim.
+        switch http.statusCode {
+        case 200..<300: break
+        case 400: throw LoggedWorkoutRefusal.invalid
+        case 401: throw SkillsAPIError.unauthorised
+        case 403: throw LoggedWorkoutRefusal.notOpenToThisPlayer
+        case 409:
+            if let already = try? APIJSONCoding.decode(AlreadyInLogPayload.self, from: data),
+               already.error.code == "already_in_log" { throw LoggedWorkoutRefusal.alreadyInLog(already) }
+            throw LoggedWorkoutRefusal.conflict
+        case 413: throw LoggedWorkoutRefusal.tooLarge
+        default: throw SkillsAPIError.server(status: http.statusCode)
+        }
+        do { return try APIJSONCoding.decode(LoggedWorkoutReceipt.self, from: data) }
+        catch { throw SkillsAPIError.malformedResponse }
+    }
+
+    private func read<Value: Decodable & Sendable>(_ path: [String], _ items: [URLQueryItem],
+                                                   energy: RecoveryEnergyXPTier?) async throws -> Value {
+        var request = readRequest(path: path)
+        let items = items + (energy.map { [URLQueryItem(name: "energy", value: $0.rawValue)] } ?? [])
+        request.url = items.isEmpty ? request.url : request.url?.appending(queryItems: items)
+        return try await sendAPI(request, as: Value.self)
+    }
+
+    /// With its milliseconds, as bodies carry dates. The forecast's dates are
+    /// whole seconds, and the figures would then be for another instant than
+    /// the one that is saved.
+    private static func instant(_ date: Date) throws -> String {
+        try JSONDecoder().decode(String.self, from: APIJSONCoding.encode(date))
+    }
+}

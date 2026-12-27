@@ -21,6 +21,7 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
     private var observations: Set<AnyCancellable> = []
     private var pending: Task<Void, Never>?
     private var previous: SkillsWidgetSnapshot?
+    private var holding: [HoldingWorkout] = []
 
     init(settings: ConnectionSettings, skills: SkillGridViewModel, equipment: PhoneEquipmentViewModel,
          store: SkillsWidgetStore? = .shared(), enabled: Bool = true,
@@ -61,6 +62,7 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
             generation = UUID()
             durableGeneration = nil
             previous = nil
+            holding = []
         }
         guard durableGeneration != generation else { return }
         do {
@@ -73,6 +75,12 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
             errorMessage = nil
         } catch { errorMessage = "Widget sharing is unavailable." }
         reload()
+    }
+
+    /// What Home last read of the player's own workouts.
+    func share(holding: [HoldingWorkout]) {
+        self.holding = holding
+        schedule()
     }
 
     func synchronize() {
@@ -93,8 +101,11 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
                 portrait = .init(generation: generation, updatedAt: equipped.updatedAt,
                     portrait: SkillsWidgetPortrait.resolve(equippedIDs: equipped.payload.equippedItemIDs.map(\.rawValue).sorted()))
             }
+            let fading = Dictionary(rows.compactMap { row in row.fading.map { (row.skill, $0) } }, uniquingKeysWith: { first, _ in first })
+            let best = HoldingWorkout.ranked(holding, fading: fading).first
             let snapshot = SkillsWidgetSnapshot(generation: generation, updatedAt: read.updatedAt,
-                totalLevel: HeadlineNumbers.totalLevel(levelsBySkill: Dictionary(uniqueKeysWithValues: rows.map { ($0.skill, $0.level) })), skills: rows, equipment: portrait)
+                totalLevel: HeadlineNumbers.totalLevel(levelsBySkill: Dictionary(uniqueKeysWithValues: rows.map { ($0.skill, $0.level) })), skills: rows, equipment: portrait,
+                holding: best.map { .init(title: $0.title, count: $0.holds(fading).count) })
             guard snapshot.isValid, snapshot != previous,
                   current == .current(settings), skills.acceptedRead?.identity == current else { return }
             try store.save(snapshot)
