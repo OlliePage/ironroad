@@ -84,8 +84,12 @@ Watch keeps the crown. Each figure comes from the same scoring rules the server 
 **Ollie** asked for the resting period to be delightful and useful without being gimmicky.
 
 - A few seconds after a set the table gives way to the road before dawn, with your character sitting
-  beside it. The light rises as the rest runs down; full daylight means ready. A tap on the chevron
-  brings the table back, and the choice is remembered.
+  beside it. The light rises as the rest runs down; full daylight means ready.
+- It opens by itself about two seconds after a set, or once a record pop-up has gone, on the iPhone and
+  the iPad alike. It never opens over the weight or set type menu, nor after the last set.
+- The chevron brings the table back with the clock along the foot; on the iPad a tap anywhere on the
+  road does the same. A tap on that clock returns to the road. Whichever you leave open is
+  what the next rest shows.
 - The panel for the next set stays in the same place, so logging is still one tap.
 - **What is on the road** follows one rule on iPhone and iPad, read from the exercise's type and kit and
   never from a list of names (**Ollie** asked how it scales): a barbell shows a loaded bar; dumbbells
