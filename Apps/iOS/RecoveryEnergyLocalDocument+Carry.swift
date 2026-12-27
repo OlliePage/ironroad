@@ -42,6 +42,14 @@ extension RecoveryEnergyLocalDocument {
         ) + pendingAssumedNights(through: instant, timeZone: timeZone)
     }
 
+    func creditingOwedNights(through instant: Date, timeZone: TimeZone) throws -> Self {
+        var next = self
+        for event in pendingAssumedNights(through: instant, timeZone: timeZone) {
+            next.events = try RecoveryEnergyLedger.inserting(event, into: next.events, schedule: schedule)
+        }
+        return next
+    }
+
     func pendingAssumedNights(through instant: Date, timeZone: TimeZone) -> [RecoveryEnergyEvent] {
         var zone = timeZone
         var measures = measuresSleep
@@ -95,9 +103,11 @@ extension RecoveryEnergyLocalDocument {
             removedEventIDs: counted.removedEventIDs)
     }
 
+    /// Whether a morning has come that the keeper's reading was too early for.
     func followedNightIsMissing(at instant: Date, timeZone: TimeZone) -> Bool {
         guard let start = carriedStart, start.standing == .following, start.sleepSource == .measured else { return false }
-        return !schedule.assumedNightEvents(timeZone: start.timeZone ?? timeZone, after: start.confirmedAt,
+        let read = start.confirmedAt.addingTimeInterval(RecoveryEnergyCarryOver.mayAlreadyHaveWoken)
+        return !schedule.assumedNightEvents(timeZone: start.timeZone ?? timeZone, after: read,
                                             through: instant, sleepRecoveryEnabled: false, existingIDs: []).isEmpty
     }
 
@@ -150,12 +160,21 @@ extension RecoveryEnergyLocalDocument {
 
     /// A follower that agrees with the newest reading keeps its own facts when
     /// it takes over, so a night the keeper lacked goes in at its true time.
-    func claiming(_ reading: RecoveryEnergyReadingPayload.Reading, holdsFreshNight: Bool,
+    /// `freshNight` is when the real night it takes over with ended.
+    func claiming(_ reading: RecoveryEnergyReadingPayload.Reading, freshNight: Date?,
                   timeZone: TimeZone) -> Self {
         var next = confirmed(by: reading)
         guard let start = carriedStart else { return self }
         next.carriedStart?.standing = .claiming
-        next.carriedStart?.countsMeasuredSleep = sleepRecoveryEnabled && holdsFreshNight
+        next.carriedStart?.countsMeasuredSleep = sleepRecoveryEnabled && freshNight != nil
+        if let freshNight {
+            // Opened just after 07:00, this device expected the keeper to count
+            // a standard night. The real one is that same night.
+            next.events.removeAll {
+                $0.isAssumedNight && $0.effectiveAt > reading.asOf
+                    && abs($0.effectiveAt.timeIntervalSince(freshNight)) <= RecoveryEnergyRefreshOrchestration.sameNightWindow
+            }
+        }
         next.standardNightsFrom = RecoveryEnergyCarryOver.standardNightsFrom(
             start: start, schedule: schedule, timeZone: timeZone)
         next.healthKitAnchor = nil
@@ -179,9 +198,15 @@ extension RecoveryEnergyLocalDocument {
 
     /// This follower as the keeper the server says it is. `reading` is its own.
     func keeping(asOf reading: RecoveryEnergyReadingPayload.Reading?, timeZone: TimeZone) -> Self {
-        var next = reading.map {
-            claiming($0, holdsFreshNight: $0.sleepSource == .measured, timeZone: timeZone)
-        } ?? self
+        var next = reading.map { claiming($0, freshNight: nil, timeZone: timeZone) } ?? self
+        if let reading, reading.sleepSource == .measured {
+            next.carriedStart?.countsMeasuredSleep = sleepRecoveryEnabled
+            // It claimed with a real night. The standard one it has expected of
+            // the other device again since is that same night.
+            let known = max(carriedStart?.confirmedAt ?? activationAt,
+                            reading.asOf.addingTimeInterval(-RecoveryEnergyRefreshOrchestration.sleepEvidenceMaximumAge))
+            next.events.removeAll { $0.isAssumedNight && $0.effectiveAt > known && $0.effectiveAt <= reading.asOf }
+        }
         next.carriedStart?.standing = .keeping
         return next
     }

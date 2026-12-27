@@ -375,6 +375,11 @@ final class PrayerAwardStore: ObservableObject {
     /// sittings that overlap the one credited first must arrive first.
     private func submitOutbox() async {
         guard !document.outbox.isEmpty else { return }
+        // One account's sittings never go out with another's keys.
+        guard activeScope == currentScope else {
+            refreshQueued = true
+            return
+        }
         guard let read = settings.configuration,
               let write = settings.writeConfiguration,
               read.url == write.url
@@ -411,8 +416,16 @@ final class PrayerAwardStore: ObservableObject {
                     // A server older than the sitting's own times refuses
                     // them, so it is asked once more in the old words.
                     if queued.request.startedAt != nil {
-                        try? await askPlainly(queued.request)
-                        hasPlainerRequest = true
+                        do {
+                            try await askPlainly(queued.request)
+                            hasPlainerRequest = true
+                        } catch {
+                            // Not saved, so the same words would be refused again.
+                            guard permitsWork else { return }
+                            encounteredFailure = true
+                            if let sitting { waiting.append(sitting) }
+                            lastError = "Prayer XP is waiting to reach the server."
+                        }
                     } else {
                         try? await dropFromOutbox(awardID: awardID)
                     }

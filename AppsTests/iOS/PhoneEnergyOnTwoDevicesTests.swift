@@ -99,6 +99,36 @@ struct PhoneEnergyOnTwoDevicesTests {
         #expect(pair.iPad.sleeps == [true])
     }
 
+    @Test("A reading from just before 07:00 may already hold the night, so the iPad does not say it is missing")
+    func anEarlyRiser() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        await pair.at(12.8, pair.iPhone) // ten to seven
+        try #require(await pair.server.uploads(atLeast: 1, from: pair.time(12.8)))
+        await pair.server.sayTheKeeperMeasuresSleep()
+        await pair.at(13.5, pair.iPad)
+        #expect(pair.iPad.store.followedAsOf == pair.time(12.8))
+        #expect(!pair.iPad.store.followedNightIsMissing)
+    }
+
+    @Test("A standard night already owed is counted when sleep is switched off again")
+    func sleepSwitchedOffWithANightOwed() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.iPad.turnSleepOn(at: pair.time(0))
+        await pair.at(0, pair.iPad)
+        await pair.server.train("Legs", endedAt: pair.time(0.5), cost: 60)
+        await pair.at(12.9, pair.iPad)
+        #expect(pair.iPad.sleeps.isEmpty)
+        // Still open at five past seven, with nothing to refresh it.
+        pair.clock.value = pair.time(13.1)
+        await pair.server.itIsNow(pair.time(13.1))
+        await pair.iPad.store.setSleepRecoveryEnabled(false)?.value
+        await pair.iPad.open()
+        #expect(pair.iPad.sleeps == [true])
+    }
+
     /// The iPhone measured a night once, and now reports each evening by itself
     /// from a drawer, with none.
     @Test("An iPhone in a drawer does not drain the iPad")
@@ -270,6 +300,7 @@ struct PhoneEnergyOnTwoDevicesTests {
         await pair.at(13, pair.iPad)
         #expect(pair.iPad.store.sleepState == .active)
         #expect(pair.iPad.store.followedAsOf != nil) // up for half an hour
+        #expect(pair.iPad.sleeps == [true]) // what the iPhone will count this morning
         await pair.at(13.6, pair.iPad)
         #expect(pair.iPad.store.followedAsOf == nil)
         #expect(pair.iPad.sleeps == [false])
@@ -279,21 +310,24 @@ struct PhoneEnergyOnTwoDevicesTests {
     }
 
     /// The claim that fails may have reached the server or not.
-    @Test("A night is still counted, and only once, when the first attempt to take over fails", arguments: [false, true])
-    func aTakeOverThatFailsOnce(reachedTheServer: Bool) async throws {
+    @Test("A night is still counted, and only once, when the first attempt to take over fails",
+          arguments: [false, true], [false, true])
+    func aTakeOverThatFailsOnce(reachedTheServer: Bool, theIPhoneMeasures: Bool) async throws {
         let pair = Pair()
         defer { pair.close() }
         try await pair.trainOnTheIPhone()
-        await pair.server.sayTheKeeperMeasuresSleep()
+        if theIPhoneMeasures { await pair.server.sayTheKeeperMeasuresSleep() }
         try await pair.iPad.turnSleepOn(at: pair.time(1))
         await pair.at(2, pair.iPad)
         pair.iPad.nights.value = [pair.night(from: 5, to: 13)]
         await pair.server.loseUploads(true, storing: reachedTheServer)
         await pair.at(14.5, pair.iPad)
         #expect(await pair.server.devicesHeard.count == (reachedTheServer ? 2 : 1))
-        // Not counted before the server agrees, and nothing else is lost.
+        // Not counted before the server agrees, and nothing else is lost. An
+        // iPhone that measures nothing will count a standard night.
         #expect(pair.iPad.store.followedAsOf == pair.time(1))
-        #expect(pair.iPad.store.balance == 44 && pair.iPad.sleeps.isEmpty)
+        #expect(pair.iPad.store.balance == (theIPhoneMeasures ? 44 : 68))
+        #expect(pair.iPad.sleeps == (theIPhoneMeasures ? [] : [true]))
         await pair.server.loseUploads(false)
         await pair.at(14.6, pair.iPad)
         #expect(pair.iPad.store.followedAsOf == nil)

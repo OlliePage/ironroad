@@ -229,12 +229,8 @@ final class RecoveryEnergyStore: ObservableObject {
             do {
                 try await requestSleepAccess()
                 healthFailed = false
-                var candidate = document
                 // Nights owed while it was off are credited before Health takes over.
-                for event in document.pendingAssumedNights(through: now(), timeZone: timeZone()) {
-                    candidate.events = try RecoveryEnergyLedger.inserting(
-                        event, into: candidate.events, schedule: candidate.schedule)
-                }
+                var candidate = try document.creditingOwedNights(through: now(), timeZone: timeZone())
                 candidate.turnSleepRecoveryOn()
                 try await commit(candidate)
                 recordSleepChoice(true, scope: scope)
@@ -256,21 +252,23 @@ final class RecoveryEnergyStore: ObservableObject {
                 return false
             }
         } else {
-            var candidate = document
-            candidate.sleepRecoveryEnabled = false
-            candidate.carriedStart?.countsMeasuredSleep = false
-            if candidate.carriedStart == nil { candidate.hasSeenRealNight = false }
-            // Nights while it was on were measured; standard nights start now,
-            // or the next morning when this morning's night was measured.
-            candidate.standardNightsFrom = RecoveryEnergyRefreshOrchestration.standardNightsStart(
-                disabledAt: now(), events: candidate.events)
-            candidate.healthKitAnchor = nil
-            candidate.sleepSamplesByID = [:]
-            candidate.sleepStageBackfillPending = false
-            candidate.sleepAuthoritativeReadPending = true
-            candidate.lastSleepRefreshFailed = false
-            candidate.sleepPresentationState = .notEnabled
             do {
+                // Until Health shows a real night standard ones are owed, and
+                // one may be owed already.
+                var candidate = try document.creditingOwedNights(through: now(), timeZone: timeZone())
+                candidate.sleepRecoveryEnabled = false
+                candidate.carriedStart?.countsMeasuredSleep = false
+                if candidate.carriedStart == nil { candidate.hasSeenRealNight = false }
+                // Standard nights start now, or the next morning when this
+                // morning's night was measured.
+                candidate.standardNightsFrom = RecoveryEnergyRefreshOrchestration.standardNightsStart(
+                    disabledAt: now(), events: candidate.events)
+                candidate.healthKitAnchor = nil
+                candidate.sleepSamplesByID = [:]
+                candidate.sleepStageBackfillPending = false
+                candidate.sleepAuthoritativeReadPending = true
+                candidate.lastSleepRefreshFailed = false
+                candidate.sleepPresentationState = .notEnabled
                 try await commit(candidate)
                 recordSleepChoice(false, scope: scope)
                 await healthKit.stopObserving()
@@ -438,10 +436,10 @@ final class RecoveryEnergyStore: ObservableObject {
             guard document.carriedStart != nil || settings.writeConfiguration != nil
                     || reading.asOf >= document.activationAt else { return (true, false) }
             let instant = now()
-            let hasSleepToOffer = await hasFreshNight(besides: reading, at: instant)
+            let night = await freshNight(besides: reading, at: instant)
             guard permitsWork else { return (false, false) }
             let role = RecoveryEnergyCarryOver.role(ownStoreInstanceID: document.storeInstanceID, reading: answer,
-                sleepRecoveryEnabled: document.sleepRecoveryEnabled, hasFreshNight: hasSleepToOffer, now: instant)
+                sleepRecoveryEnabled: document.sleepRecoveryEnabled, hasFreshNight: night != nil, now: instant)
             guard role == .claims, settings.writeConfiguration?.url == configuration.url else {
                 if document.agrees(with: reading) {
                     let confirmed = document.confirmed(by: reading)
@@ -453,10 +451,10 @@ final class RecoveryEnergyStore: ObservableObject {
                 return (false, true)
             }
             if document.agrees(with: reading) {
-                try await commit(document.claiming(reading, holdsFreshNight: hasSleepToOffer, timeZone: timeZone()))
+                try await commit(document.claiming(reading, freshNight: night, timeZone: timeZone()))
             } else {
                 guard await sayWhatOnlyThisDeviceKnows(refreshIdentity, through: caughtUpThrough) else { return (false, false) }
-                try await carryOn(from: reading, as: .claiming, holdsFreshNight: hasSleepToOffer, using: client)
+                try await carryOn(from: reading, as: .claiming, holdsFreshNight: night != nil, using: client)
             }
             return (true, true)
         } catch {
@@ -496,15 +494,15 @@ final class RecoveryEnergyStore: ObservableObject {
         }
     }
 
-    /// Whether Health on this device holds a night the reading lacks. Only
-    /// looked at: a night is counted by the device that keeps the Energy.
-    private func hasFreshNight(besides reading: RecoveryEnergyReadingPayload.Reading, at instant: Date) async -> Bool {
-        guard document.sleepRecoveryEnabled else { return false }
+    /// When the newest night Health on this device holds, and the reading
+    /// lacks, ended. Only looked at: the device that keeps the Energy counts it.
+    private func freshNight(besides reading: RecoveryEnergyReadingPayload.Reading, at instant: Date) async -> Date? {
+        guard document.sleepRecoveryEnabled else { return nil }
         let since = min(reading.asOf.addingTimeInterval(-RecoveryEnergyCarryOver.healthReadsBefore),
                         instant.addingTimeInterval(-RecoveryEnergyRefreshOrchestration.sleepEvidenceMaximumAge))
         let samples = (try? await readSleep(nil, since))?.addedSamples ?? []
         followedSleepIsReadable = samples.contains { $0.value == .asleep }
-        return RecoveryEnergyCarryOver.hasFreshNight(samples: samples, reading: reading,
+        return RecoveryEnergyCarryOver.freshNight(samples: samples, reading: reading,
             sleepKnownThrough: document.sleepKnownThrough(reading), now: instant)
     }
 
@@ -639,13 +637,17 @@ final class RecoveryEnergyStore: ObservableObject {
         activeScope = nil
         sleepSettingIsLoaded = false
         followedSleepIsReadable = false
+        // Nor may the last account's Energy be shown while this one's is asked for.
+        deviceSnapshot = settings.recoveryEnergySnapshot
+        followedAsOf = nil
+        followedNightIsMissing = false
+        sleepCountsElsewhere = false
         do {
             let stored = try await persistence.load(scope: scope)
             let opening = await openingReading(for: stored, scope: scope)
             guard permitsWork else { return false }
             if case .notYet = opening {
                 // Nothing is saved, so the next refresh opens it again.
-                deviceSnapshot = settings.recoveryEnergySnapshot
                 errorMessage = "Your Energy will show once Iron Road reaches your server."
                 return false
             }
@@ -734,7 +736,6 @@ final class RecoveryEnergyStore: ObservableObject {
             guard permitsWork else { return false }
             activeScope = nil
             errorMessage = "Energy couldn't open its protected local store."
-            publishCurrentDocument(at: now())
             return false
         }
         guard permitsWork else { return false }
@@ -1539,7 +1540,8 @@ final class RecoveryEnergyStore: ObservableObject {
     }
 
     private func publishCurrentDocument(at instant: Date) {
-        guard permitsWork else { return }
+        // The connection may have changed while this account's file was open.
+        guard permitsWork, activeScope == currentScope else { return }
         let snapshot: RecoveryEnergySnapshot
         do {
             snapshot = try document.replay()

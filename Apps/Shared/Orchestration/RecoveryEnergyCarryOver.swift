@@ -88,20 +88,20 @@ public enum RecoveryEnergyCarryOver {
     /// that morning's sleep may already be in it.
     static let mayAlreadyHaveWoken: TimeInterval = 3 * 60 * 60
 
-    /// Whether this device holds a night worth taking over for. Against a
-    /// keeper that measures sleep it must be one the keeper has not counted:
-    /// one that ended after `sleepKnownThrough`. Against one that does not,
-    /// any night from the last day will do.
-    public static func hasFreshNight(
+    /// When the night worth taking over for ended, if this device holds one.
+    /// Against a keeper that measures sleep it must be one the keeper has not
+    /// counted: one that ended after `sleepKnownThrough`. Against one that does
+    /// not, any night from the last day will do.
+    public static func freshNight(
         samples: [SleepRecoverySample], reading: RecoveryEnergyReadingPayload.Reading,
         sleepKnownThrough: Date, now: Date
-    ) -> Bool {
+    ) -> Date? {
         let newest = SleepRecoveryReconciler.nights(from: samples).map(\.end)
             .filter { $0 <= now.addingTimeInterval(-nightSettles) }.max()
         guard let newest,
               now.timeIntervalSince(newest) <= RecoveryEnergyRefreshOrchestration.sleepEvidenceMaximumAge
-        else { return false }
-        return reading.sleepSource == .measured ? newest > sleepKnownThrough : true
+        else { return nil }
+        return reading.sleepSource == .measured && newest <= sleepKnownThrough ? nil : newest
     }
 
     /// Measured nights ending at or before this are already in the start.

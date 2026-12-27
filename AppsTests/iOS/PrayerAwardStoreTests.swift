@@ -85,6 +85,8 @@ private final class SubmissionLog: @unchecked Sendable {
     private var storedFailure: SkillsAPIError?
     private var storedPayment: Double?
     private var predatesSittings = false
+    /// Runs as an older server refuses a sitting.
+    var whenRefused: (@MainActor @Sendable () -> Void)?
 
     var bodies: [Data] {
         lock.lock(); defer { lock.unlock() }
@@ -108,9 +110,16 @@ private final class SubmissionLog: @unchecked Sendable {
         predatesSittings = true
     }
 
-    func submit(_ body: Data) throws -> DerivedAwardReceiptPayload {
+    private var storedReadKeys: [String] = []
+    var readKeys: [String] {
+        lock.lock(); defer { lock.unlock() }
+        return storedReadKeys
+    }
+
+    func submit(_ body: Data, readKey: String = "read-key") throws -> DerivedAwardReceiptPayload {
         lock.lock(); defer { lock.unlock() }
         storedBodies.append(body)
+        storedReadKeys.append(readKey)
         if let failure = storedFailure { throw failure }
         let request = try APIJSONCoding.decode(DerivedAwardRequest.self, from: body)
         if predatesSittings, request.startedAt != nil { throw SkillsAPIError.invalidRequest }
@@ -167,9 +176,11 @@ private struct Harness {
     let sleep: SleepScript
     let submissions: SubmissionLog
     let clock: Clock
+    let settings: ConnectionSettings
     let store: PrayerAwardStore
 
     init() {
+        let settings = configuredSettings()
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let health = FakeMindfulHealth()
         let sleep = SleepScript()
@@ -180,12 +191,19 @@ private struct Harness {
         self.sleep = sleep
         self.submissions = submissions
         self.clock = clock
+        self.settings = settings
         store = PrayerAwardStore(
-            settings: configuredSettings(),
+            settings: settings,
             persistence: PrayerAwardPersistence(rootOverride: directory),
             healthKit: health,
             readSleepIntervals: { interval in sleep.read(interval) },
-            submitAward: { _, _, _, body in try submissions.submit(body) },
+            submitAward: { _, readKey, _, body in
+                do { return try submissions.submit(body, readKey: readKey) }
+                catch SkillsAPIError.invalidRequest {
+                    await submissions.whenRefused?()
+                    throw SkillsAPIError.invalidRequest
+                }
+            },
             now: { clock.now }
         )
     }
@@ -291,6 +309,37 @@ struct PrayerAwardStoreTests {
         #expect(requests.map { $0.startedAt == nil } == [false, true])
         #expect(Set(requests.map(\.awardID)).count == 1 && Set(requests.map(\.xp)).count == 1)
         #expect(harness.store.lastAward?.xp == 1_360)
+    }
+
+    @Test("A sitting an older server refuses is never sent with the keys of the next account")
+    func aRefusalAsTheAccountChanges() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        await harness.enable()
+        harness.submissions.refuseSittings()
+        let settings = harness.settings
+        harness.submissions.whenRefused = { settings.readKey = "read-key-b"; settings.appWriteKey = "write-key-b" }
+        harness.health.queued = [mindfulSession(endingAt: harness.clock.now, minutes: 10)]
+        await harness.store.refresh()
+        #expect(harness.submissions.readKeys == ["read-key"])
+    }
+
+    @Test("A refused sitting whose plainer copy cannot be saved waits for the next refresh")
+    func aRefusalThatCannotBeSaved() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        await harness.enable()
+        harness.submissions.refuseSittings()
+        let folder = harness.directory
+        // From here on a file stands where the folder was.
+        harness.submissions.whenRefused = {
+            try? FileManager.default.removeItem(at: folder)
+            try? Data().write(to: folder)
+        }
+        harness.health.queued = [mindfulSession(endingAt: harness.clock.now, minutes: 10)]
+        await harness.store.refresh()
+        #expect(harness.submissions.bodies.count == 1)
+        #expect(harness.store.lastError?.hasPrefix("Prayer XP is waiting") == true)
     }
 
     @Test("Sittings that share time are sent in the order they were credited, and never past one still waiting")

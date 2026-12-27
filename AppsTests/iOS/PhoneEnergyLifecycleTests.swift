@@ -189,6 +189,49 @@ struct PhoneEnergyLifecycleTests {
         #expect(await fixture.api.authorizations == ["write-a", "write-b"])
     }
 
+    /// `save` starts the new account's saved figure again, which no test can
+    /// do without the keychain, so this says the same.
+    private func connect(_ fixture: EnergyUploadFixture, to account: String) {
+        fixture.settings.publishRecoveryEnergySnapshot(.initial())
+        fixture.settings.readKey = account
+    }
+
+    @Test("A second account opened on the same device never shows the first one's Energy")
+    func theLastAccountsEnergyIsNotShown() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        let store = fixture.store()
+        await store.start()
+        #expect(store.isKnown)
+        await fixture.api.holdReading()
+        connect(fixture, to: "account-b")
+        let refresh = Task { await store.refresh() }
+        try await fixture.api.waitForReadingHold()
+        #expect(!store.isKnown)
+        await fixture.api.releaseReading()
+        await refresh.value
+        #expect(store.isKnown)
+        store.suspend()
+    }
+
+    @Test("A refresh still running when the account changes publishes nothing for the next one")
+    func aLateRefreshPublishesNothing() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        let store = fixture.store()
+        await store.start()
+        await fixture.api.holdReading()
+        let refresh = Task { await store.refresh() }
+        try await fixture.api.waitForReadingHold()
+        connect(fixture, to: "account-b")
+        await fixture.api.failReadings()
+        await fixture.api.releaseReading()
+        await refresh.value
+        #expect(!store.isKnown)
+        #expect(fixture.settings.recoveryEnergySnapshot.storeInstanceID == "uninitialised")
+        store.suspend()
+    }
+
     @Test("Changing just the write credential while a PUT awaits cannot acknowledge an old writer")
     func changedWriterRejectsStaleAcknowledgement() async throws {
         let fixture = EnergyUploadFixture()
@@ -809,6 +852,19 @@ private actor EnergyUploadHTTP {
     private(set) var finalisations: [Finalisation] = []
     func holdRead() { holdNextRead = true }
     func releaseRead() { readHold?.resume(); readHold = nil }
+    private var holdNextReading = false
+    private var readingHold: CheckedContinuation<Void, Never>?
+    private var readingStatus = 200
+    func holdReading() { holdNextReading = true }
+    func releaseReading() { readingHold?.resume(); readingHold = nil }
+    func failReadings() { readingStatus = 503 }
+    func waitForReadingHold() async throws {
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while readingHold == nil {
+            guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
     func holdUpload() { holdNextUpload = true }
     func releaseUpload() { uploadHold?.resume(); uploadHold = nil }
     func waitForReadHold() async throws {
@@ -848,6 +904,14 @@ private actor EnergyUploadHTTP {
                 httpVersion: nil, headerFields: nil)!)
         }
         if url.path.hasSuffix("energy/reading") {
+            let answers = readingStatus
+            if holdNextReading {
+                holdNextReading = false
+                await withCheckedContinuation { readingHold = $0 }
+            }
+            guard answers == 200 else {
+                return (Data(), HTTPURLResponse(url: url, statusCode: answers, httpVersion: nil, headerFields: nil)!)
+            }
             // No other device has ever kept this account's Energy.
             return (try APIJSONCoding.encode(RecoveryEnergyReadingPayload(keeper: nil, reading: nil)),
                 HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)

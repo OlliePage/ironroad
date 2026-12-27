@@ -58,7 +58,7 @@ import Testing
     @Test func aNightCountsAnHourAfterWakingAndOnlyIfTheKeeperLacksIt() {
         let after = { (hours: Double) in Self.asOf.addingTimeInterval(hours * Self.hour) }
         func counts(_ samples: [SleepRecoverySample], _ source: Source = .measured, knownThrough: Double = 0, now: Double) -> Bool {
-            Carry.hasFreshNight(samples: samples, reading: reading(source), sleepKnownThrough: after(knownThrough), now: after(now))
+            Carry.freshNight(samples: samples, reading: reading(source), sleepKnownThrough: after(knownThrough), now: after(now)) != nil
         }
         let samples = [night(5, 13)]
         #expect(!counts(samples, now: 13.5))
