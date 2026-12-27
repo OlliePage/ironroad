@@ -86,6 +86,16 @@ final class WatchBoxUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["watch.inventory"].waitForExistence(timeout: 10))
     }
 
+    func testAResultMakesNoClaimAboutABoxItCannotLookUp() {
+        launch("box-unlisted")
+        waitForWords("Push workout brought a loot box.")
+        attachPicture("box-unlisted")
+        XCTAssertFalse(isOnThePage("is waiting"))
+        scroll(to: action)
+        attachPicture("box-unlisted-end")
+        XCTAssertEqual(action.label, "Open loot")
+    }
+
     func testABoxOpensOnTheWatchAndItsResultShowsWhatWasInIt() {
         goToTheChest("box-shut")
         waitForWords("Sealed. Tap to open.")

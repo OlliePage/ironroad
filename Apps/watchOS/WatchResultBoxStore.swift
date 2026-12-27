@@ -14,17 +14,20 @@ struct WatchBoxRequests {
 
 /// A workout's result beside what is known of its box. The result keeps the words it was stored with,
 /// which say that its loot box or clue casket waits, so only the server's list or an opening made here
-/// can say that it is open.
+/// can say that it is open. Without either, its words say neither.
 struct WatchResultBox {
     enum Button { case openBox, inventory, stored }
 
     let outcome: WorkoutOutcomePayload
     /// Nil when the workout brought none.
     let reveal: SealedRewardReveal?
+    /// Whether the server lists it as shut.
+    private let isKnownShut: Bool
 
-    init(outcome: WorkoutOutcomePayload, drops: WorkoutLogDrops, opening: SealedRewardReveal? = nil) {
+    init(outcome: WorkoutOutcomePayload, drops: WorkoutLogDrops, opening: SealedRewardReveal? = nil, isKnownShut: Bool = false) {
         self.outcome = outcome
         reveal = (opening ?? SealedRewardReveal(reward: outcome.reward))?.asListed(in: drops)
+        self.isKnownShut = isKnownShut
     }
 
     /// What was in it. Nil until it is open: the list names the items of a shut box too.
@@ -34,7 +37,8 @@ struct WatchResultBox {
     }
 
     var words: WorkoutOutcomePresentationPayload {
-        opened == nil ? outcome.presentation : outcome.presentation.withRewardOpened
+        if opened != nil { return outcome.presentation.withRewardOpened }
+        return isKnownShut ? outcome.presentation : outcome.presentation.withRewardUnknown
     }
 
     /// The box comes first whatever the result leads with, as on the iPhone.
@@ -76,7 +80,8 @@ final class WatchResultBoxStore {
 
     func box(for outcome: WorkoutOutcomePayload) -> WatchResultBox {
         let dropID = SealedRewardReveal(reward: outcome.reward)?.dropID
-        return WatchResultBox(outcome: outcome, drops: drops, opening: dropID.flatMap { openings[$0]?.reveal })
+        return WatchResultBox(outcome: outcome, drops: drops, opening: dropID.flatMap { openings[$0]?.reveal },
+                              isKnownShut: dropID.map(isKnownShut) ?? false)
     }
 
     /// `box` as it stands now.

@@ -57,18 +57,21 @@ enum WatchCelebrationOutcomeProof {
 
     private static func boxOutcome(seenAt: Date?) throws -> WorkoutOutcomePayload {
         let before = Double(LevelCurve.xp(forLevel: 29)), totalLevel = Skill.allCases.count + 28
+        // Without XP of its own the result shows its sentence, as after a single row.
+        let hasXP = WatchMasterProof.screen != "box-unlisted"
         return try WorkoutOutcomePayload(
             id: eventID, source: .hevy, sourceWorkoutID: WatchBoxProof.resultID,
             workoutID: WatchBoxProof.resultID, workoutTitle: "Push workout",
             occurredAt: WatchMasterProof.date.addingTimeInterval(-300), finalizedAt: WatchMasterProof.date,
             energyXP: .init(status: .neutralUnavailable, tier: nil,
                 multiplierNumerator: 1, multiplierDenominator: 1),
-            totalXP: 831, totalLevelBefore: totalLevel, totalLevelAfter: totalLevel,
-            skillAwards: [.init(skill: .chest, xpAwarded: 831, totalXPBefore: before, totalXPAfter: before + 831,
+            totalXP: hasXP ? 831 : 0, totalLevelBefore: totalLevel, totalLevelAfter: totalLevel,
+            skillAwards: !hasXP ? [] : [.init(skill: .chest, xpAwarded: 831, totalXPBefore: before, totalXPAfter: before + 831,
                 levelBefore: 29, levelAfter: 29)],
             reward: .sealed(dropID: WatchBoxProof.resultID),
             presentation: .init(contentVersion: 3, category: .rewardReady, categoryIdentifier: .rewardReady,
-                title: "Loot found", body: "831 XP earned from Push workout. A loot box is waiting.",
+                title: "Loot found", body: hasXP ? "831 XP earned from Push workout. A loot box is waiting."
+                    : "A loot box from Push workout is waiting.",
                 iconToken: .adventureLog, actionIdentifier: .openLoot, actionTitle: "Open loot",
                 route: .workoutOutcome), seenAt: seenAt
         ).validated()

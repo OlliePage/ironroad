@@ -997,10 +997,11 @@ struct WatchOutcomeFactsTests {
     @Test("A result's box is open once the server lists it so", arguments: [false, true])
     func boxOpenedOnTheIPhone(clue: Bool) throws {
         let outcome = try watchBoxOutcome(clue: clue), container = clue ? "clue casket" : "loot box"
-        for list in [WorkoutLogDrops.none, try watchBoxList(.unopened)] {
-            let box = WatchResultBox(outcome: outcome, drops: list)
+        // Without a list, or with one that a later reading could not renew, nobody knows whether it waits.
+        for (list, isKnownShut) in [(WorkoutLogDrops.none, false), (try watchBoxList(.unopened), false), (try watchBoxList(.unopened), true)] {
+            let box = WatchResultBox(outcome: outcome, drops: list, isKnownShut: isKnownShut)
             #expect(box.reveal?.isShut == true)
-            #expect(box.words.body == "A \(container) from Evening row is waiting.")
+            #expect(box.words.body == (isKnownShut ? "A \(container) from Evening row is waiting." : "Evening row brought a \(container)."))
             #expect(box.button == .openBox)
             #expect(box.buttonTitle == (clue ? "Open casket" : "Open loot"))
         }

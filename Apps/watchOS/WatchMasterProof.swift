@@ -140,7 +140,7 @@ enum WatchMasterProof {
         return WatchWorkoutHub(settings: settings, notifications: notifications, skills: skills, history: history,
             source: source, results: results, equipment: equipment, bag: bag, character: character, journey: journey, quests: quests,
             actions: WatchGearProof.shared?.actions(settings) ?? WatchBoxProof.actions(settings: settings),
-            outings: WatchOutingProof.store(settings), drops: { _, _ in await WatchBoxProof.drops },
+            outings: WatchOutingProof.store(settings), drops: { _, _ in try await WatchBoxProof.drops() },
             // The hub reads everything again every half minute, which would hide a lamp page that forgets to.
             sleep: { try await Task.sleep(for: review ? .seconds(3_600) : $0) })
     }

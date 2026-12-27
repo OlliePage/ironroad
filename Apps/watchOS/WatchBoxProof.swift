@@ -8,6 +8,7 @@ import IronroadCore
 /// On a workout's result (`WatchCelebrationOutcomeProof` draws it):
 /// - `box-outcome`: the player has opened it on the iPhone since.
 /// - `box-shut`: it waits. `box-long`: it waits, and seven kinds of everyday item come out.
+/// - `box-unlisted`: the list of boxes cannot be read, and the box is all that the result has to tell of.
 /// - `box-slow`: opening it gets no answer for as long as the test looks. `box-offline`: there is no signal.
 ///
 /// On an entry of History:
@@ -15,7 +16,7 @@ import IronroadCore
 /// - `question`: a walk that Hevy may hold too. `question-offline`: there is no signal.
 @MainActor
 enum WatchBoxProof {
-    static let isResult = ["box-outcome", "box-shut", "box-long", "box-slow", "box-offline"].contains(WatchMasterProof.screen)
+    static let isResult = ["box-outcome", "box-shut", "box-long", "box-slow", "box-offline", "box-unlisted"].contains(WatchMasterProof.screen)
     static let isEntry = ["entry-boxes", "question", "question-offline"].contains(WatchMasterProof.screen)
     static let resultID = "box-proof-workout", entryID = "proof-push", rowID = "activity-hevy-proof-push-0"
     private static var openIDs: Set<String> = WatchMasterProof.screen == "box-outcome" ? [resultID] : []
@@ -32,7 +33,8 @@ enum WatchBoxProof {
             : [.init(itemID: "lamp_lesser", quantity: 2), .init(itemID: "leather_hood", quantity: 1)]
     }
 
-    static var drops: SessionDropsPayload {
+    static func drops() throws -> SessionDropsPayload {
+        if WatchMasterProof.screen == "box-unlisted" { throw URLError(.notConnectedToInternet) }
         let boxes: [(id: String, entry: String?)] = isResult ? [(resultID, nil)]
             : WatchMasterProof.screen == "entry-boxes" ? [(entryID, nil), (rowID, entryID)] : []
         return .init(bundles: boxes.map {
