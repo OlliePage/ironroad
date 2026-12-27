@@ -107,11 +107,13 @@ struct PracticeServer {
             app.buttons.matching(identifier: identifier).firstMatch
         }
 
+        /// Dragged by the form's left margin: Settings has its switches down the
+        /// right, and a drag begun on one turns it on instead of scrolling.
         func reveal(_ control: XCUIElement, in form: XCUIElement) throws {
             for _ in 0..<10 {
                 if isInView(control, on: form), control.isHittable { return }
-                let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.80))
-                let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.45))
+                let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.80))
+                let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45))
                 start.press(forDuration: 0.1, thenDragTo: end)
             }
             throw Failure.connectionControlUnavailable

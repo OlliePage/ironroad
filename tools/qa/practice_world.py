@@ -201,12 +201,23 @@ class PracticeWorld:
         return datetime.fromisoformat(self.expect('/dev/clock', key='webhook')['now'].replace('Z', '+00:00'))
 
     def seed(self, weeks: int = 8, routines: bool = True) -> None:
-        """The exercise list, the routines, then the history through the real webhook."""
+        """The exercise list, the routines, then the history through the real webhook, its news already read."""
         self.put_templates()
         if routines:
             self.put_routines()
         for workout in history(*practice_library(), self.now(), weeks):
             self.send(workout)
+        self.read_the_news()
+
+    def read_the_news(self) -> None:
+        """What a player who trained for eight weeks has long since seen. Left unread, the app
+        opens on old results and celebrations, which cover whatever a screen test came for."""
+        while results := self.expect('/outcomes?state=unseen&limit=50')['items']:
+            for result in results:
+                self.expect(f'/outcomes/{result[result["kind"]]["id"]}/seen', 'POST', {'schemaVersion': 1}, key='notify')
+        # A few at a time: the server takes only a short list.
+        while notices := self.expect('/diaries')['notices'][:20]:
+            self.expect('/diaries/seen', 'POST', {'taskIDs': [notice['taskID'] for notice in notices]}, key='write')
 
     def send(self, workout: dict) -> dict:
         """Hands over a finished workout as Hevy does, waits until it is scored and returns its page."""

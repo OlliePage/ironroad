@@ -230,7 +230,8 @@ def require_one_pass(summary: dict, tree: dict, test: str) -> None:
     require(ran == [test + '()'], f'{ran} ran, not {test}.')
 
 
-def prepared_simulator(simulator: str, derived_data: Path) -> None:
+def prepare_simulator(simulator: str, derived_data: Path, certificate: Path) -> None:
+    """The Simulator as a new phone: no Ironroad, no saved connection, and the practice certificate trusted."""
     devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', '--json']))
     device = next((value for group in devices['devices'].values() for value in group if value['udid'] == simulator), None)
     require(device is not None, 'there is no such Simulator.')
@@ -244,8 +245,11 @@ def prepared_simulator(simulator: str, derived_data: Path) -> None:
     if device['state'] != 'Booted':
         subprocess.run(['xcrun', 'simctl', 'boot', simulator], check=True)
         subprocess.run(['xcrun', 'simctl', 'bootstatus', simulator, '-b'], check=True, stdout=subprocess.DEVNULL)
-    # Quiet when it was never installed.
+    # Quiet when it was never installed. The keychain outlives the app, and would give this run
+    # the last one's connection, to a server that is gone.
     subprocess.run(['xcrun', 'simctl', 'uninstall', simulator, APP], check=True)
+    subprocess.run(['xcrun', 'simctl', 'keychain', simulator, 'reset'], check=True)
+    subprocess.run(['xcrun', 'simctl', 'keychain', simulator, 'add-root-cert', str(certificate)], check=True)
 
 
 def phone(world: PracticeWorld, control: Control, options: argparse.Namespace) -> None:
@@ -253,7 +257,7 @@ def phone(world: PracticeWorld, control: Control, options: argparse.Namespace) -
     require(not log.exists() and not bundle.exists(), 'use a fresh --output-prefix, so earlier evidence is kept.')
     log.parent.mkdir(parents=True, exist_ok=True)
     derived_data = options.derived_data.resolve(strict=True)
-    prepared_simulator(options.simulator, derived_data)
+    prepare_simulator(options.simulator, derived_data, options.certificate)
     library, _ = practice_library()
     routine = library['routines'][0]
     world.seed(routines=not options.no_routines)

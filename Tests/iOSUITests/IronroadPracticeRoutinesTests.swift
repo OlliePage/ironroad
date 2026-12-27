@@ -26,7 +26,8 @@ final class IronroadPracticeRoutinesTests: XCTestCase {
         tap("phone.home.forecast.set-up")
         tap("phone.forecast.plan.add")
         XCTAssertTrue(element("phone.forecast.picker").waitForExistence(timeout: 15))
-        let search = app.textFields["phone.forecast.picker.search"].firstMatch
+        // On iPhone the sheet's own identifier replaces the search field's.
+        let search = app.textFields.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.forecast.picker'")).firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 15))
         search.tap()
         search.typeText(title)
@@ -36,6 +37,22 @@ final class IronroadPracticeRoutinesTests: XCTestCase {
         picture.name = "A practice routine in the planner"
         picture.lifetime = .keepAlways
         add(picture)
+    }
+
+    /// What later parts of Train lean on to try a workout with no signal. A
+    /// server that is still running refuses to be started, so a start that is
+    /// accepted shows that the stop was real.
+    func testTheServerCanBeStoppedAndStarted() async throws {
+        let server = try PracticeServer()
+        try await server.stop()
+        try await server.start()
+        try await server.takeHevyDown()
+        do {
+            try await server.start()
+            XCTFail("A running server was started again.")
+        } catch PracticeServer.Failure.controlRefused(_, let status) {
+            XCTAssertEqual(status, 500)
+        }
     }
 
     private func element(_ identifier: String) -> XCUIElement {
