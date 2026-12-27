@@ -77,6 +77,18 @@ final class WatchActivityQuestionTests {
         #expect(heard == (isSettled ? [false] : []))
     }
 
+    @Test("Leaving the page forgets why an answer failed, but not that it may have arrived")
+    func leaving() async throws {
+        await answer(.same)?.value
+        store.forget("health-b")
+        #expect(store.messages.count == 1)
+        store.forget("health-a")
+        #expect(store.messages.isEmpty, "On the next visit there may be signal again.")
+        reply = .notSent(.unreachable)
+        await answer(.same)?.value
+        #expect(store.messages == ["health-a": "Can't reach Ironroad. Try again."])
+    }
+
     @Test("No signal: it says so and stays open")
     func noSignal() async throws {
         reply = .notSent(.noSignal)

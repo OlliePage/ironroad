@@ -74,6 +74,9 @@ final class WatchQuestionStore {
         }
     }
 
+    /// The page has gone, and with it the reason an answer failed. That may no longer be so on the next visit.
+    func forget(_ recordID: String) { messages[recordID] = nil }
+
     /// Another account has other questions. The same one, connected again, loses nothing.
     func accountMayHaveChanged() {
         guard account != requests.account() else { return }
@@ -114,6 +117,7 @@ struct WatchActivityQuestion: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .containerIdentifier("watch.question")
+        .onDisappear { answers?.store.forget(question.recordID) }
     }
 
     private func button(_ label: String, _ answer: ActivityAnswer, _ answers: WatchQuestionAnswers) -> some View {

@@ -206,5 +206,13 @@ final class WatchBoxUITests: XCTestCase {
         scroll(to: message)
         attachPicture("question-no-signal")
         XCTAssertTrue(separate.exists && separate.isEnabled)
+        // Gone with the page: by the next visit there may be signal again.
+        let finds = app.descendants(matching: .any)["watch.workout.equipment-finds"].firstMatch
+        scroll(to: finds)
+        finds.tap()
+        XCTAssertTrue(separate.waitForNonExistence(timeout: 10))
+        back.tap()
+        XCTAssertTrue(separate.waitForExistence(timeout: 10))
+        XCTAssertFalse(message.exists)
     }
 }
