@@ -355,6 +355,9 @@ more than 72 h. Not in the SQL: an older sleep-off reading must not step forward
 rest. The age tested is that of the reading the estimate would start from. After a re-price that can be
 older than the iPhone's latest, because readings that still hold the old cost are skipped. Log "reading too
 old" with both ages.
+*Added 27 December 2026, after the review with the iPad work:* a workout scored from no reading names no device,
+and only the device that keeps Energy now, or the one a workout was scored from, may put its score right. So the
+device that kept Energy when the workout began may as well: an iPad that took over later cannot know its start.
 
 Monitoring: a critical report sends an email, and a week away from the iPhone must not. The cause cannot be
 told apart later, so change the levels: `energySnapshotStale` turns critical at 14 days instead of 7, and

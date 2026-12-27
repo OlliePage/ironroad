@@ -173,7 +173,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
                       stored.issuedEnergyRulesVersion == attestation.energyRulesVersion,
                       stored.evidenceVersion == attestation.evidenceVersion else { return .invalid }
                 // Before the cursor check: a follower told "stale" would refresh and ask again for ever.
-                guard try mayAnswerForEnergy(attestation.storeInstanceID, scoredFrom: stored.storeInstanceID, for: user, in: db)
+                guard try mayAnswerForEnergy(attestation.storeInstanceID, workoutID: attestation.workoutID,
+                                             scoredFrom: stored.storeInstanceID, for: user, in: db)
                 else { return .pending(outcome.waitingForTheKeeper()) }
                 if attestation.evidenceStatus == .recoveryUnavailable { return .pending(outcome) }
                 let highWater = try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(sequence), 0) FROM recovery_energy_workout_debit WHERE user_id = ?",
@@ -279,8 +280,8 @@ public struct SQLiteRecoveryEnergyXPStore: WorkoutEnergyXPStore,
             // An unavailable phone report is informative only. It must not
             // close the grace window before a later complete replay can win.
             // Nor may a device that does not keep this player's Energy.
-            let mayAnswer = try mayAnswerForEnergy(attestation.storeInstanceID, scoredFrom: stored.storeInstanceID,
-                                                   for: user, in: db)
+            let mayAnswer = try mayAnswerForEnergy(attestation.storeInstanceID, workoutID: attestation.workoutID,
+                                                   scoredFrom: stored.storeInstanceID, for: user, in: db)
             if attestation.evidenceStatus == .recoveryUnavailable || !mayAnswer {
                 guard let outcome = try readRecoveryEnergyXPOutcome(
                     workoutID: attestation.workoutID,
@@ -892,8 +893,23 @@ private func deadlineNeutralReason(_ row: Row, policy: WorkoutXPFinalizationPoli
 
 /// The keeper answers, and so may the ledger the workout was scored from: an
 /// iPhone that measured the night before can still say so after an iPad took
-/// over. A player with no reading yet has no keeper, so anyone may.
-private func mayAnswerForEnergy(_ storeInstanceID: String, scoredFrom: String?, for user: UserID, in db: Database) throws -> Bool {
-    guard storeInstanceID != scoredFrom, let keeper = try energyKeeper(for: user, in: db) else { return true }
-    return keeper.storeInstanceID == storeInstanceID
+/// over. A workout scored from no reading, because the last was too old, names
+/// no ledger, so whoever kept Energy when it began may answer. A player with no
+/// reading yet has no keeper, so anyone may.
+private func mayAnswerForEnergy(_ storeInstanceID: String, workoutID: String, scoredFrom: String?,
+                                for user: UserID, in db: Database) throws -> Bool {
+    guard let keeper = try energyKeeper(for: user, in: db), keeper.storeInstanceID != storeInstanceID else { return true }
+    return try storeInstanceID == (scoredFrom ?? energyKeeperWhenItBegan(workoutID, for: user, in: db))
+}
+
+/// The ledger of the last reading before the workout, however old. One more
+/// than fourteen days old may have been cleared away, and then the first
+/// reading after the start says who it was.
+private func energyKeeperWhenItBegan(_ workoutID: String, for user: UserID, in db: Database) throws -> String? {
+    try String.fetchOne(db, sql: """
+        SELECT snapshot.store_instance_id FROM recovery_energy_snapshot snapshot
+        JOIN recovery_energy_workout_debit debit ON debit.user_id = snapshot.user_id AND debit.workout_id = ?
+        WHERE snapshot.user_id = ? AND debit.started_at IS NOT NULL
+        ORDER BY snapshot.as_of >= debit.started_at, ABS(snapshot.as_of - debit.started_at), snapshot.id DESC LIMIT 1
+        """, arguments: [workoutID, user.rawValue])
 }

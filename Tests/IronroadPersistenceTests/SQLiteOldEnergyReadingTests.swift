@@ -178,6 +178,62 @@ struct SQLiteOldEnergyReadingTests {
         #expect(try await chest(database) == 400)
     }
 
+    // MARK: - With a second device
+
+    /// The iPhone was opened during the workout, so the iPad carried on from a
+    /// moment after it began and can say nothing about its start. Only the
+    /// iPhone can.
+    @Test("The iPhone that kept Energy when the workout began still puts it right after an iPad took over")
+    func theFormerKeeperMayAnswer() async throws {
+        let database = try await database()
+        try await upload(database, balance: 0, at: start.addingTimeInterval(-4 * day), sleep: .measured)
+        try await handOver(database)
+        try await commit(database)
+        try await expectNoReading(database)
+        guard case .applied = try await check(database, balance: 100, at: start.addingTimeInterval(3 * 3_600)) else {
+            Issue.record("The iPhone knows what the workout started with"); return
+        }
+        #expect(abs(try await chest(database) - 440) < 1e-9)
+    }
+
+    /// A reading more than fourteen days old goes when a new one comes, so the
+    /// first after the start has to say who it was.
+    @Test("It still may when the reading from before the workout has been cleared away")
+    func theFormerKeeperMayAnswerWithoutItsOldReading() async throws {
+        let database = try await database()
+        try await upload(database, balance: 0, at: start.addingTimeInterval(-15 * day), sleep: .measured)
+        try await handOver(database)
+        #expect(try await database.writer.read { try Double.fetchOne($0, sql: "SELECT MIN(as_of) FROM recovery_energy_snapshot") }
+                == start.addingTimeInterval(1_800).timeIntervalSince1970)
+        try await commit(database)
+        guard case .applied = try await check(database, balance: 100, at: start.addingTimeInterval(3 * 3_600)) else {
+            Issue.record("The iPhone knows what the workout started with"); return
+        }
+    }
+
+    @Test("A device that never kept this player's Energy may not answer, and the keeper may")
+    func onlyAKeeperMayAnswer() async throws {
+        let database = try await database()
+        try await upload(database, balance: 0, at: start.addingTimeInterval(-4 * day), sleep: .measured)
+        try await handOver(database)
+        try await commit(database)
+        guard case .pending = try await check(database, by: "stranger", balance: 7, at: start.addingTimeInterval(3 * 3_600)) else {
+            Issue.record("It has nothing to say about this player's Energy"); return
+        }
+        try await expectNoReading(database)
+        guard case .applied = try await check(database, by: "tablet", balance: 50, at: start.addingTimeInterval(4 * 3_600)) else {
+            Issue.record("The keeper always may"); return
+        }
+    }
+
+    /// The iPhone reads half an hour into the workout, and the iPad carries on
+    /// from that an hour after it.
+    private func handOver(_ database: IronroadDatabase) async throws {
+        let last = try await upload(database, balance: 40, at: start.addingTimeInterval(1_800), sleep: .measured)
+        try await upload(database, from: "tablet", balance: 41, at: start.addingTimeInterval(2 * 3_600), sleep: .measured,
+                         continues: last)
+    }
+
     // MARK: - The worked table
 
     /// The table in the design of 26 December 2026: an hour at 18:00 on four
@@ -227,14 +283,19 @@ struct SQLiteOldEnergyReadingTests {
         return database
     }
 
-    private func upload(_ database: IronroadDatabase, balance: Int, at asOf: Date, sleep: SleepSource?,
-                        zone: String? = nil, cursor: Int64 = 0) async throws {
+    /// Returns the reading's ID, for another device to carry on from.
+    @discardableResult
+    private func upload(_ database: IronroadDatabase, from store: String = "phone", balance: Int, at asOf: Date,
+                        sleep: SleepSource?, zone: String? = nil, cursor: Int64 = 0,
+                        continues: String? = nil) async throws -> String {
         let payload = RecoveryEnergySnapshotUploadPayload(snapshotID: UUID().uuidString.lowercased(),
-            storeInstanceID: "phone", ledgerRevision: 1, energyRulesVersion: 3, balance: balance, asOf: asOf,
-            workoutCursor: cursor, passiveAnchor: anchor, sleepSource: sleep, timeZoneIdentifier: zone)
+            storeInstanceID: store, ledgerRevision: 1, energyRulesVersion: 3, balance: balance, asOf: asOf,
+            workoutCursor: cursor, passiveAnchor: anchor, sleepSource: sleep, timeZoneIdentifier: zone,
+            continuesSnapshotID: continues)
         let result = try await SQLiteRecoveryEnergySnapshotStore(database: database)
             .store(payload, body: APIJSONCoding.encode(payload), receivedAt: asOf, for: .owner)
-        guard case .stored = result else { Issue.record("The reading was not stored: \(result)"); return }
+        if case .stored = result {} else { Issue.record("The reading was not stored: \(result)") }
+        return payload.snapshotID
     }
 
     /// 400 Chest XP before Energy, an hour long, scored as it ends unless it came in late.
@@ -267,11 +328,12 @@ struct SQLiteOldEnergyReadingTests {
         }
     }
 
-    private func check(_ database: IronroadDatabase, balance: Int, at instant: Date) async throws -> WorkoutEnergyXPApplyResult {
+    private func check(_ database: IronroadDatabase, by store: String = "phone", balance: Int,
+                       at instant: Date) async throws -> WorkoutEnergyXPApplyResult {
         let row = try await outcome(database)
         let attestation = RecoveryEnergyXPAttestationPayload(formulaVersion: row["formula_version"],
             evidenceVersion: row["evidence_version"], workoutID: "workout", challenge: row["challenge"],
-            preWorkoutBalance: balance, energyRulesVersion: row["issued_energy_rules_version"], storeInstanceID: "phone",
+            preWorkoutBalance: balance, energyRulesVersion: row["issued_energy_rules_version"], storeInstanceID: store,
             ledgerRevision: 2, workoutCursor: 1, computedAt: instant, evidenceStatus: .complete)
         return try await SQLiteRecoveryEnergyXPStore(database: database, now: { instant }).apply(attestation, for: .owner)
     }
