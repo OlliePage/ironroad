@@ -13742,10 +13742,11 @@
         "Tests/iOSUITests/IronroadTrainTests.swift",
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
       ],
-      "status": "branch",
+      "status": "active",
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-host"
+      "branch": "claude/sh-train-host",
+      "session": "claude/sh-train-host — Checking the TRAIN tab and mending what is wrong"
     },
     {
       "id": "sh-train-set-table",

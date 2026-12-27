@@ -110,6 +110,16 @@ struct LiveWorkoutTests {
         _ = try LoggedWorkouts.validate(sent, now: at(341))
     }
 
+    @Test("A workout taken up again more than a day later is still one the server takes")
+    func overADay() throws {
+        var workout = TrainSample.workout([.init("a", sets: 2)])
+        try workout.log(.repetitions(8), at: at(10))
+        try workout.log(.repetitions(8), at: at(25 * 60))
+        let sent = try #require(workout.submission(finishedAt: at(25 * 60 + 5), keepBoth: false))
+        #expect(sent.exercises.map(\.sets.count) == [2])
+        _ = try LoggedWorkouts.validate(sent, now: at(25 * 60 + 6))
+    }
+
     @Test("A changed weight carries on to the sets still to come that held the old one")
     func weight() throws {
         var workout = TrainSample.workout([.init("a", sets: 4, kilograms: 80)])
@@ -216,6 +226,8 @@ struct LiveWorkoutTests {
     @Test("Figures the server would refuse are refused here", arguments: [
         LiveWorkout.Entry.repetitions(0), .repetitions(1_001), .hold(seconds: 0), .hold(seconds: .nan),
         .distance(metres: 0, seconds: 60), .distance(metres: 400, seconds: 86_401),
+        // One of these would have the server refuse the whole workout.
+        .distance(metres: 1_000_001, seconds: 60), .hold(seconds: 0.0001),
     ])
     func outOfRange(entry: LiveWorkout.Entry) {
         var workout = TrainSample.workout([.init("a", sets: 1)])

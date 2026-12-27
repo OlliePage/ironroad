@@ -165,7 +165,7 @@ struct PhoneDiscoveryNoticeModifier: ViewModifier {
     /// A find the player tapped is worth leaving the workout for.
     let leaveWorkout: () -> Void
     @Binding var presents: Bool
-    @ObservedObject private var selection = EquipmentDiscoveryNotificationSelection.shared
+    @ObservedObject var selection = EquipmentDiscoveryNotificationSelection.shared
     @State private var findID: String?
 
     func body(content: Content) -> some View {
@@ -177,6 +177,8 @@ struct PhoneDiscoveryNoticeModifier: ViewModifier {
                 }
             }
             .onChange(of: selection.findID) { _, id in present(id) }
+            // The find that is waiting has now been tapped, which changes no ID.
+            .onChange(of: selection.isTapped) { _, isTapped in if isTapped { present(selection.findID) } }
             .onChange(of: mayPresent) { _, may in if may { present(selection.findID) } }
             .onChange(of: dismissRevision) { _, _ in presents = false }
             .task {

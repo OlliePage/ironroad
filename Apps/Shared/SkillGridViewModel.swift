@@ -106,7 +106,8 @@ final class SkillGridViewModel: ObservableObject {
     /// A board's levels: each named skill at its level, that much XP short of the next.
     static func trainReview(_ levels: [(skill: Skill, level: Int, xpLeft: Int)]) -> SkillGridViewModel {
         let skills = PreviewSkillState.skills.map { held -> SkillSnapshot in
-            guard let row = levels.first(where: { $0.skill == held.skill }) else { return held }
+            // Any other stands below the strongest of these, as on Home's board.
+            let row = levels.first { $0.skill == held.skill } ?? (held.skill, min(held.level, 54), 1_000)
             let floor = Double(LevelCurve.xp(forLevel: row.level)), goal = Double(LevelCurve.xp(forLevel: row.level + 1))
             let total = goal - Double(row.xpLeft)
             return SkillSnapshot(skill: held.skill, level: row.level, progress: (total - floor) / (goal - floor), earnedXP: total,

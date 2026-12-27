@@ -45,7 +45,7 @@ final class EquipmentDiscoveryNotificationSelection: ObservableObject {
     static let shared = EquipmentDiscoveryNotificationSelection()
     @Published private(set) var findID: String?
     /// The player opened it from its notification. Otherwise it came by itself.
-    private(set) var isTapped = false
+    @Published private(set) var isTapped = false
 
     @discardableResult
     func receive(_ userInfo: [AnyHashable: Any], categoryIdentifier: String, isTapped: Bool = false) -> Bool {

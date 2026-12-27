@@ -1,0 +1,156 @@
+import Foundation
+@testable import Ironroad
+import IronroadCore
+import SwiftUI
+import Testing
+
+/// The real shell and TRAIN page in a window, with a workout going.
+@Suite("Train in the shell", .serialized)
+@MainActor
+struct TrainShellTests {
+    private struct Shell {
+        let host: WorkoutViewHost
+        let place: ShellPlace
+        let store: LiveWorkoutStore
+        let inbox: PhoneOutcomeInbox
+    }
+
+    private static func settings() -> ConnectionSettings {
+        let settings = ConnectionSettings(defaults: UserDefaults(suiteName: "train-shell-\(UUID().uuidString)")!,
+                                          activatesConnectivity: false, loadsStoredValues: false, bundledCredentials: { _ in nil })
+        settings.serverURLString = "https://train-shell.invalid"
+        settings.readKey = "read"
+        return settings
+    }
+
+    /// Answers the Train routes, or has no signal.
+    private static func client(isOffline: @escaping @MainActor () -> Bool = { false }) -> SkillsAPIClient {
+        SkillsAPIClient(baseURL: URL(string: "https://train-shell.invalid")!, readKey: "read", transport: { request in
+            if await isOffline() { throw URLError(.notConnectedToInternet) }
+            let body = request.url!.path.contains("routines") ? try APIJSONCoding.encode(TrainFixture.start)
+                : try APIJSONCoding.encode(TrainFixture.home)
+            return (body, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        })
+    }
+
+    private static func store(_ client: SkillsAPIClient?) -> LiveWorkoutStore {
+        LiveWorkoutStore(.init(client: { client }, scope: { "one" }, energy: { nil }, isReady: true,
+                               defaults: UserDefaults(suiteName: "train-shell-\(UUID().uuidString)")!))
+    }
+
+    private static func shell(width: CGFloat, page: ShellDestination, api: PhoneOutcomeAPIFake? = nil,
+                              workout: LiveWorkout? = nil) async throws -> Shell {
+        let settings = settings(), store = store(client()), place = ShellPlace()
+        await store.refreshHome()
+        if let workout {
+            store.adopt(home: TrainFixture.home, opened: nil, workout: workout, problem: nil)
+        } else {
+            try await store.start(routineID: "push-a")
+        }
+        let answers = try api ?? PhoneOutcomeAPIFake(unseen: phoneOutcomeList([], unseenCount: 0))
+        let inbox = PhoneOutcomeInbox(clientProvider: { answers })
+        let notifications = PhoneNotificationCoordinator(
+            center: PhoneNotificationCenterFake(state: .denied), application: PhoneRemoteApplicationFake(),
+            installation: NotificationInstallation(platform: .ios, storage: CoordinatorMemoryInstallationStorage()),
+            environmentProvider: { nil }, appVersion: "t", inbox: inbox)
+        let root = PhoneRootScreen(
+            viewModel: .trainReview(TrainFixture.skills), settings: settings,
+            energyStore: RecoveryEnergyStore(settings: settings, permitsRefresh: { false }), notifications: notifications,
+            lampSpends: PhoneLampSpendBook(settings: settings), liveWorkout: store, runsLiveRefreshes: false,
+            initialDestination: page, place: place)
+        let host = try WorkoutViewHost(root.preferredColorScheme(.dark))
+        host.window.frame = CGRect(x: 0, y: 0, width: width, height: 800)
+        try await settle()
+        return Shell(host: host, place: place, store: store, inbox: inbox)
+    }
+
+    private static func settle() async throws { try await Task.sleep(for: .milliseconds(700)) }
+
+    @Test("A window made wide keeps the workout in front, and no result comes up as it turns")
+    func widened() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let shell = try await Self.shell(width: 402, page: .home,
+                                         api: PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1)))
+        defer { shell.host.close() }
+        shell.place.train.isWorkoutOpen = true
+        try await Self.settle()
+        await shell.inbox.refresh(evaluateLaunchRule: true)
+        #expect(shell.inbox.presentedDetail == nil && shell.inbox.banner == nil)
+        shell.host.window.frame.size.width = 1_100
+        try await Self.settle()
+        #expect(shell.inbox.presentedDetail == nil && shell.inbox.banner == nil)
+        #expect(shell.place.train.isWorkoutOpen)
+        // Left by the player, the same result comes up as it should.
+        shell.place.train.isWorkoutOpen = false
+        try await Self.settle()
+        #expect(shell.inbox.presentedDetail == .canonical(outcome))
+    }
+
+    @Test("On a small iPad a long routine name is whole beside a clock that has gone past the hour")
+    func longName() async throws {
+        let start = TrainFixture.start
+        let named = TrainStartPayload(schemaVersion: start.schemaVersion, routineID: "long", title: "Shoulders, Arms and a Bit of Core",
+                                      exercises: start.exercises, figures: start.figures, lastXP: nil)
+        let shell = try await Self.shell(width: 744, page: .train, workout: LiveWorkout(named, id: UUID(), at: .now.addingTimeInterval(-4_450)))
+        defer { shell.host.close() }
+        shell.place.train.isWorkoutOpen = true
+        try await Self.settle()
+        let words = try PageReading(shell.host.window).text
+        for word in ["shoulders", "arms", "bit of core", "1:14:"] { #expect(words.contains(word), "\(word) in \(words)") }
+    }
+
+    @Test("A routine's page opened with no signal is filled in when the signal is back")
+    func routinePageAfterSignal() async throws {
+        var isOffline = false
+        let store = Self.store(Self.client(isOffline: { isOffline })), place = TrainPlace()
+        await store.refreshHome()
+        isOffline = true
+        place.isRoutineOpen = true
+        let host = try WorkoutViewHost(TrainPage(store: store, place: place, skills: .trainReview(TrainFixture.skills), openWorkout: {})
+            .environment(\.shellLayout, ShellLayout.make(size: CGSize(width: 1_196, height: 800), inFight: false)))
+        defer { host.close() }
+        host.window.frame = CGRect(x: 0, y: 0, width: 1_100, height: 800)
+        try await Self.settle()
+        #expect(store.opened == nil && store.homeProblem == .noSignal)
+        isOffline = false
+        await store.refreshHome()
+        try await Self.settle()
+        #expect(store.opened?.routineID == "push-a")
+    }
+
+    @Test("Signed out, TRAIN offers to connect and not a START that does nothing")
+    func signedOut() async throws {
+        var client: SkillsAPIClient? = Self.client()
+        let store = LiveWorkoutStore(.init(client: { client }, scope: { "one" }, energy: { nil }, isReady: true,
+                                           defaults: UserDefaults(suiteName: "train-shell-\(UUID().uuidString)")!))
+        await store.refreshHome()
+        client = nil
+        await store.refreshHome()
+        let host = try WorkoutViewHost(TrainPage(store: store, place: TrainPlace(), skills: .trainReview(TrainFixture.skills), openWorkout: {}))
+        defer { host.close() }
+        try await Self.settle()
+        let words = try PageReading(host.window).text
+        #expect(words.contains(ConnectionCopy.promptTitle.lowercased()), "\(words)")
+        #expect(!words.contains("start"), "\(words)")
+    }
+
+    @Test("An item found that is waiting behind a workout opens when its notification is tapped")
+    func tappedFind() async throws {
+        let selection = EquipmentDiscoveryNotificationSelection()
+        let category = WorkoutOutcomeCategoryIdentifier.equipmentFound.rawValue
+        let push: [AnyHashable: Any] = ["schema_version": 1, "event_id": try phoneOutcomeFixture().id, "route": "workout_outcome",
+                                        "aps": ["category": category]]
+        var left = 0
+        let host = try WorkoutViewHost(Color.black.modifier(PhoneDiscoveryNoticeModifier(
+            settings: Self.settings(), layout: ShellLayout.make(size: CGSize(width: 388, height: 800), inFight: false),
+            mayPresent: false, leaveWorkout: { left += 1 }, presents: .constant(false), selection: selection)))
+        defer { host.close() }
+        try await Self.settle()
+        selection.receive(push, categoryIdentifier: category)
+        try await Self.settle()
+        #expect(left == 0 && selection.findID != nil)
+        selection.receive(push, categoryIdentifier: category, isTapped: true)
+        try await Self.settle()
+        #expect(left == 1 && selection.findID == nil)
+    }
+}

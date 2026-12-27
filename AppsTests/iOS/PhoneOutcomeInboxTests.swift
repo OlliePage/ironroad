@@ -2292,6 +2292,18 @@ extension PhoneOutcomeInboxTests {
         #expect(inbox.presentedDetail == nil)
     }
 
+    @Test("A notification that is no result opens the bell when it is tapped, and not by itself over a workout")
+    func diaryPushLeavesTheWorkout() async throws {
+        let inbox = PhoneOutcomeInbox(clientProvider: { nil })
+        let push: [AnyHashable: Any] = ["schema_version": 1, "route": "diary_tier",
+                                        "aps": ["alert": ["title": "Achievement", "body": "Done"]]]
+        inbox.isHeldByWorkout = true
+        await inbox.handle(userInfo: push, origin: .foreground)
+        #expect(!inbox.isShowingInbox)
+        await inbox.handle(userInfo: push, origin: .response)
+        #expect(inbox.isShowingInbox)
+    }
+
     @Test("A result asked for by its name opens once, though a refresh brings the same one")
     func openResultOpensOnce() async throws {
         let outcome = try phoneOutcomeFixture()

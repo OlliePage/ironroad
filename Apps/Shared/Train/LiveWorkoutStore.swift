@@ -95,25 +95,31 @@ final class LiveWorkoutStore {
         _ = try? await payload(routineID: routineID)
     }
 
-    private func payload(routineID: String) async throws -> TrainStartPayload? {
+    private func payload(routineID: String) async throws -> TrainStartPayload {
         let asked = scope
         do {
             guard let client = services.client() else { throw SkillsAPIError.notConfigured }
             let payload = try await client.trainStart(routineID: routineID, energy: services.energy())
-            guard asked == scope else { return nil }
+            // Another player's now, or a routine nobody waits for any more.
+            guard asked == scope, !Task.isCancelled else { throw CancellationError() }
             opened = payload
             return payload
         } catch {
             guard asked == scope, !Task.isCancelled else { throw error }
-            // It has been deleted in Hevy, so the list is out of date.
-            if error is XPForecastRoutineIsGone { await refreshHome() } else { note(error) }
+            // It has been deleted in Hevy, or lifting is switched off for this
+            // player, so the page is out of date and is read again.
+            if error is XPForecastRoutineIsGone || error as? SkillsAPIError == .unauthorised { await refreshHome() }
+            else { note(error) }
             throw error
         }
     }
 
-    /// Starts `routineID`. A workout already going is never replaced.
+    /// Starts `routineID`. A workout already going is never replaced. Once this
+    /// returns there is a workout to open; otherwise it throws.
     func start(routineID: String) async throws {
-        guard workout == nil, let payload = try await payload(routineID: routineID), workout == nil else { return }
+        guard workout == nil else { return }
+        let payload = try await payload(routineID: routineID)
+        guard workout == nil else { return }
         workout = LiveWorkout(payload, id: UUID(), at: services.now())
     }
 

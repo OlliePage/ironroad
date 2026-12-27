@@ -105,7 +105,7 @@ struct PhoneRootScreen: View {
     /// window was on, and places what floats above the shell.
     @State private var shellLayout = ShellLayout.make(size: .zero, inFight: false)
     /// What is open on each page, kept above anything a turn or a resize rearranges.
-    @State private var place = ShellPlace()
+    @State private var place: ShellPlace
     @State private var settingsPresentationID = UUID()
     /// Set for one presentation of Settings: the one a CONNECT button opens,
     /// which arrives at Connection rather than the overview.
@@ -138,17 +138,20 @@ struct PhoneRootScreen: View {
         #endif
     }
     private var showsTrain: Bool { liveWorkout.showsTrain }
+    /// The player has the workout open and nothing may come up over it. A window
+    /// just made wide is a moment behind in opening TRAIN's page, and counts too:
+    /// a result let through in that moment would close the workout.
+    private var workoutIsOpen: Bool { place.train.isWorkoutOpen && liveWorkout.workout != nil && !fight.isInFight }
     /// The workout has the screen: all of an iPhone, or an iPad's TRAIN page.
     private var workoutIsInFront: Bool {
-        place.train.isWorkoutOpen && liveWorkout.workout != nil && !fight.isInFight
-            && (shellLayout.style == .phone || shell.openDestination == .train)
+        workoutIsOpen && (shellLayout.style == .phone || shell.openDestination == .train)
     }
     private func allows(_ what: WorkoutInterruption) -> Bool {
-        WorkoutCoverPolicy.allows(what, workoutInFront: workoutIsInFront, railShows: shellLayout.rail != nil)
+        WorkoutCoverPolicy.allows(what, workoutInFront: workoutIsOpen, railShows: shellLayout.rail != nil)
     }
     /// What the shrunk workout's bar asks the shell for. A fight has the whole well.
     private func liveBarHeight(on style: ShellLayout.Style) -> CGFloat {
-        guard liveWorkout.workout != nil, !workoutIsInFront, !fight.isInFight else { return 0 }
+        guard liveWorkout.workout != nil, !workoutIsOpen, !fight.isInFight else { return 0 }
         return style == .pad ? max(ShellLayout.padLiveBarHeight, place.train.barHeight + ShellLayout.padLiveBarGap)
             : max(ShellLayout.phoneLiveBarHeight, place.train.barHeight)
     }
@@ -172,8 +175,10 @@ struct PhoneRootScreen: View {
         diaries: PhoneDiaryStore? = nil,
         randomEvents: PhoneRandomEventStore? = nil,
         pauseStore: (() -> PhoneDecayPauseStore)? = nil,
-        equipment: PhoneEquipmentViewModel? = nil
+        equipment: PhoneEquipmentViewModel? = nil,
+        place: ShellPlace? = nil
     ) {
+        _place = State(initialValue: place ?? ShellPlace())
         self.viewModel = viewModel
         self.settings = settings
         self.energyStore = energyStore
@@ -822,7 +827,8 @@ struct PhoneRootScreen: View {
         #endif
         return PhoneResourceIsland(settings: settings, skills: viewModel, showsBoard: board,
             character: workoutCoordinator.character, chrome: chrome,
-            showFitnessGuide: { fitnessGuideSource = "island" },
+            // The card hangs over the page, where a workout would lie on top of it.
+            showFitnessGuide: { shrinkWorkout(); fitnessGuideSource = "island" },
             openHome: { openDestination(.home) },
             openInventory: { openDestination(.inventory) },
             openConnection: { openConnection() })
@@ -1051,7 +1057,8 @@ struct PhoneRootScreen: View {
     }
 
     private var workoutLifecycle: TrainLifecycle {
-        TrainLifecycle(store: liveWorkout, place: place.train, inbox: outcomeInbox, isInFront: workoutIsInFront,
+        TrainLifecycle(store: liveWorkout, place: place.train, inbox: outcomeInbox,
+                       holdsResults: !allows(.resultBanner),
                        isPad: shellLayout.style == .pad, isOnTrain: shell.openDestination == .train,
                        configurationVersion: settings.configurationVersion,
                        // A workout is paid from the newest Energy reading taken before

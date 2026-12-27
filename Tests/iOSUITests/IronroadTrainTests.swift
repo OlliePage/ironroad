@@ -75,4 +75,16 @@ final class IronroadTrainTests: XCTestCase {
         tap("train.bar")
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
     }
+
+    func testThePowerCardIsNotOpenedUnderTheWorkout() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "Only an iPad shows the figures over a workout")
+        app = XCUIApplication()
+        // Only a board's launch has figures: the other one is not connected.
+        app.launchArguments = ["--ironroad-train-state", "PadTrainPortrait"]
+        app.launch()
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 20))
+        tap("phone.resources.EquipmentWeapon")
+        XCTAssertTrue(element("phone.fitness.guide").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["train.bar"].waitForExistence(timeout: 10), "The workout lies on top of the card")
+    }
 }
