@@ -19,7 +19,7 @@ struct PadKitBag<Drag: Gesture>: View {
                 slot(index).placed(layout.slotFrame(index))
             }
         }
-        .accessibilityIdentifier("phone.inventory.grid")
+        .containerIdentifier("phone.inventory.grid")
     }
 
     private var place: KitPlace { bag.place }

@@ -39,7 +39,7 @@ struct PadSkillsPage: View {
         .padPageKeys(isOpen) { keys }
         .padRefreshes(isOpen, refreshEverything)
         .preferredColorScheme(.dark)
-        .accessibilityIdentifier("pad.skills.screen")
+        .containerIdentifier("pad.skills.screen")
         // The levels are read when the page opens and when the app comes back
         // to it, not for every skill chosen on it.
         .task(id: "\(settings.configurationVersion):\(isOpen):\(scenePhase == .active)") {

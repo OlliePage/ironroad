@@ -196,7 +196,7 @@ struct PadHomePage: View {
             }
         }
         .preferredColorScheme(.dark)
-        .accessibilityIdentifier("phone.home.screen")
+        .containerIdentifier("phone.home.screen")
         .onAppear { home.syncForecast() }
         .onChange(of: settings.configurationVersion) { home.syncForecast() }
         .onChange(of: energyStore.balance) { forecast?.energy = home.energyTier }
