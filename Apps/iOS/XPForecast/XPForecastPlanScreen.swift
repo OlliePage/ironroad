@@ -6,7 +6,7 @@ import SwiftUI
 struct XPForecastPlanScreen: View {
     @Bindable var store: XPForecastPhoneStore
     let initialDay: Date
-    /// Until then `PlanPlace` may still hold what an earlier page left open.
+    /// Until then the list of routines, and the first forecast, wait.
     @State private var hasOpened = false
     @Environment(ShellPlace.self) private var place
     @Environment(\.dismiss) private var dismiss
@@ -17,17 +17,6 @@ struct XPForecastPlanScreen: View {
     /// What is open on this page, from the place it shares with the iPad's.
     private func opened<Value>(_ value: ReferenceWritableKeyPath<PlanPlace, Value?>) -> Binding<Value?> {
         Binding(get: { hasOpened ? plan[keyPath: value] : nil }, set: { plan[keyPath: value] = $0 })
-    }
-
-    private var dayPage: Binding<PlanPlace.DayPage?> {
-        Binding(get: { hasOpened ? plan.dayPage?.path.first : nil }, set: { plan.dayPage = $0 })
-    }
-
-    /// The exercise whose sets are open over the session.
-    private var sets: Binding<String?> {
-        Binding {
-            if hasOpened, case .sets(_, let exerciseID) = plan.dayPage { exerciseID } else { nil }
-        } set: { if $0 == nil { plan.dayPage = plan.dayPage?.path.first } }
     }
 
     var body: some View {
@@ -62,15 +51,6 @@ struct XPForecastPlanScreen: View {
         }
         .modifier(XPForecastPickerSheet(store: store, plan: plan, pickerDay: opened(\.pickerDay).waiting(unless: isInFront)))
         .xpForecastReveal(store: store, plan: plan, isReady: hasOpened) { dismiss() }
-        .navigationDestination(item: dayPage) { page in
-            XPForecastPlanDayPage(store: store, plan: plan, page: page)
-                .navigationDestination(item: sets) { exerciseID in
-                    if case .session(let planID) = page {
-                        XPForecastPlanDayPage(store: store, plan: plan, page: .sets(planID: planID, exerciseID: exerciseID))
-                    }
-                }
-        }
-        .onChange(of: store.week?.asOf) { plan.forgetMissingSession(in: store.week) }
     }
 
     @ViewBuilder

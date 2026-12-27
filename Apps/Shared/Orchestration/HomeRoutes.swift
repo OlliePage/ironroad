@@ -9,11 +9,59 @@ enum HomeRoute: Hashable, Sendable {
     case month
     case compare
     case workout(id: String)
+    /// A page inside that workout, such as one of its exercises.
+    case inWorkout(id: String, LogRoute)
     case session(planID: String)
     case sets(planID: String, exerciseID: String)
-    /// Which day is being planned is `PlanPlace`'s to keep. This is only its
-    /// place among the iPhone's pages.
+    /// Which day is being planned, and what is open over it, is `PlanPlace`'s
+    /// to keep. These are only their places among the iPhone's pages.
     case plan(day: Date)
+    case planned(PlanDayPage)
+}
+
+/// What has opened over the day being planned.
+enum PlanDayPage: Hashable, Sendable {
+    case session(planID: String)
+    /// An exercise's sets, over its session.
+    case sets(planID: String, exerciseID: String)
+    case compare
+
+    /// The pages it stands on, and then itself.
+    var path: [PlanDayPage] {
+        if case .sets(let planID, _) = self { return [.session(planID: planID), self] }
+        return [self]
+    }
+}
+
+/// The iPhone's pages over Home as the two places that keep them: Home's own,
+/// and planning the week on top. They are one list because a window that turns
+/// narrow with several open has to put them all back at once, and pages pushed
+/// one from another are dropped when that happens.
+struct HomePages: Equatable, Sendable {
+    var home: [HomeRoute]
+    var planning: Date?
+    var planPage: PlanDayPage?
+
+    init(home: [HomeRoute], planning: Date?, planPage: PlanDayPage?) {
+        self.home = home
+        self.planning = planning
+        self.planPage = planPage
+    }
+
+    var routes: [HomeRoute] {
+        guard let planning else { return home }
+        return home + [.plan(day: planning)] + (planPage?.path ?? []).map(HomeRoute.planned)
+    }
+
+    init(routes: [HomeRoute]) {
+        guard let index = routes.lastIndex(where: { if case .plan = $0 { true } else { false } }),
+              case .plan(let day) = routes[index] else {
+            self.init(home: routes, planning: nil, planPage: nil)
+            return
+        }
+        let top: PlanDayPage? = if index < routes.count - 1, case .planned(let page) = routes.last { page } else { nil }
+        self.init(home: Array(routes[..<index]), planning: day, planPage: top)
+    }
 }
 
 extension [HomeRoute] {
@@ -26,6 +74,27 @@ extension [HomeRoute] {
         if case .sets = kept.last { kept.removeLast() }
         if kept.count > 1 || !staysInWeek { _ = kept.popLast() }
         return kept
+    }
+
+    /// The workout that is open, or that one of its pages belongs to.
+    var openWorkoutID: String? {
+        switch last {
+        case .workout(let id), .inWorkout(let id, _): id
+        default: nil
+        }
+    }
+
+    /// The pages open inside workout `id`, which has a stack of its own on iPad.
+    func inside(workout id: String) -> [HomeRoute] {
+        guard let index = lastIndex(of: .workout(id: id)) else { return [] }
+        return Array(self[(index + 1)...])
+    }
+
+    /// The same, set. Home may be showing the workout by its own choice, and
+    /// what is opened inside it is the player's.
+    func setting(_ pages: [HomeRoute], inside id: String) -> [HomeRoute] {
+        guard let index = lastIndex(of: .workout(id: id)) else { return pages.isEmpty ? self : [.workout(id: id)] + pages }
+        return self[...index] + pages
     }
 }
 
@@ -51,11 +120,11 @@ enum HomeWork: Equatable, Sendable {
         case .energy: self = .energy
         case .month: self = .month
         case .compare: self = .compare
-        case .workout(let id): self = .workout(id: id)
+        case .workout(let id), .inWorkout(let id, _): self = .workout(id: id)
         case .session(let planID):
             self = showsBreakdownBeside && path.count == 1 ? .week(breakdown: planID) : .session(planID: planID, exerciseID: nil)
         case .sets(let planID, let exerciseID): self = .session(planID: planID, exerciseID: exerciseID)
-        case .plan, nil: return nil
+        case .plan, .planned, nil: return nil
         }
     }
 

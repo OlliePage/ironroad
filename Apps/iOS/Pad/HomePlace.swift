@@ -17,6 +17,8 @@ final class HomePlace {
     /// stays, though a session opens at whichever still has no weight, and this
     /// one has just been given its own.
     private(set) var openingExerciseID: String?
+    /// The open workout's read, which the pages inside it are drawn from too.
+    @ObservationIgnored private var workout: PhoneWorkoutDetailViewModel?
 
     #if DEBUG
     /// Pictures of what no demo's data can bring about.
@@ -57,21 +59,39 @@ final class HomePlace {
         path = new
         openSet = nil
         openingExerciseID = nil
+        if !new.contains(.month) { monthDay = nil }
+        if let id = workout?.workoutID, !new.contains(.workout(id: id)) { workout = nil }
+    }
+
+    /// The read of a workout that is open here.
+    func workout(_ id: String, settings: ConnectionSettings,
+                 request: @escaping @Sendable (URL, String, String) async throws -> WorkoutDetailPayload = PhoneActivityAPI.detail)
+        -> PhoneWorkoutDetailViewModel {
+        if let workout, workout.workoutID == id { return workout }
+        let model = PhoneWorkoutDetailViewModel(workoutID: id, settings: settings, request: request)
+        workout = model
+        return model
+    }
+
+    /// The pages open inside a workout that stands beside Home on iPad.
+    func pages(inside id: String) -> Binding<[HomeRoute]> {
+        Binding { self.path.inside(workout: id) } set: { self.set(self.path.setting($0, inside: id)) }
     }
 
     /// The iPhone's pages over Home, in the order they were opened, with
     /// planning the week, which `plan` keeps, on top.
     func pages(with plan: PlanPlace) -> Binding<[HomeRoute]> {
         Binding {
-            self.path + (plan.openedOn.map { [.plan(day: $0)] } ?? [])
+            HomePages(home: self.path, planning: plan.openedOn, planPage: plan.dayPage).routes
         } set: { new in
-            if case .plan(let day) = new.last {
+            let pages = HomePages(routes: new)
+            if let day = pages.planning {
                 if plan.openedOn != day { plan.open(on: day) }
-                self.set(Array(new.dropLast()))
+                plan.dayPage = pages.planPage
             } else {
                 plan.close()
-                self.set(new)
             }
+            self.set(pages.home)
         }
     }
 
@@ -107,12 +127,14 @@ final class HomePlace {
         set([])
         monthDay = nil
         openSet = nil
+        workout = nil
     }
 
     #if DEBUG
     /// The words after `home` in `--ironroad-open=`, for a picture or a screen
     /// test that starts with something already open: `month`, `month/2026-10-10`,
-    /// `compare`, `energy`, `energy/elsewhere`, `workout/<id>`, `session/<plan>`,
+    /// `compare`, `energy`, `energy/elsewhere`, `workout/<id>`,
+    /// `workout/<id>/<exercise's number>`, `session/<plan>`,
     /// `session/<plan>/<exercise>`. Before any of them, `iphone` for the
     /// iPhone's own layout, a page's size such as `987x605`, or `weekend` for a
     /// bonus weekend.
@@ -138,7 +160,12 @@ final class HomePlace {
         case "energy":
             open(.energy)
             showsEnergyFromElsewhere = words.dropFirst().first == "elsewhere"
-        case "workout": if words.count > 1 { open(.workout(id: words[1])) }
+        case "workout":
+            guard words.count > 1 else { return }
+            open(.workout(id: words[1]))
+            if let exercise = words.dropFirst(2).first.flatMap(Int.init) {
+                push(.inWorkout(id: words[1], .exercise(workout: words[1], exercise, under: nil)))
+            }
         case "session":
             guard words.count > 1 else { return }
             open(.session(planID: words[1]))

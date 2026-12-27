@@ -8,19 +8,7 @@ import SwiftUI
 /// from the same place, so a window can go from one to the other mid-thought.
 @MainActor @Observable
 final class PlanPlace {
-    /// What has opened over the chosen day.
-    enum DayPage: Hashable {
-        case session(planID: String)
-        /// An exercise's sets, over its session.
-        case sets(planID: String, exerciseID: String)
-        case compare
-
-        /// The pages it stands on, and then itself.
-        var path: [DayPage] {
-            if case .sets(let planID, _) = self { return [.session(planID: planID), self] }
-            return [self]
-        }
-    }
+    typealias DayPage = PlanDayPage
 
     /// A routine, or a past session, open in full from the list.
     enum RoutinePage: Hashable {
@@ -142,11 +130,8 @@ final class PlanPlace {
     /// when it takes over from the iPad's. Then a half-made choice comes with
     /// it, in the list of routines the iPhone keeps on a page of its own.
     func arriveOnPhone(on day: Date?, hasPicked: Bool) -> Bool {
-        guard isOnPad else {
-            begin()
-            hasArrived = true
-            return true
-        }
+        defer { hasArrived = true }
+        guard isOnPad else { return !hasArrived }
         isOnPad = false
         if let day, hasPicked || routinePage != nil || !search.isEmpty { pickerDay = PickerDay(start: day) }
         return false

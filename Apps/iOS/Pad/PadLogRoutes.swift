@@ -6,8 +6,10 @@ import SwiftUI
 struct LogLook: Equatable {
     /// What a tap on a workout, a skill, an exercise or a set does.
     enum Opening: Equatable {
-        /// The page opens its own links, as it does from Home.
+        /// The page opens its own links.
         case byItself
+        /// Home's stack, which keeps a list of what is open, over this workout.
+        case inHome(String)
         /// The Skills tab's stack, which keeps a list too. The workout there is
         /// the one this row of a skill's history opened.
         case inSkills(Skill, SkillLedgerEntryPayload)
@@ -91,6 +93,8 @@ struct PhoneLogLink<Destination: View, Label: View>: View {
             .phoneLinkIndicatorHidden()
         case .inSkills(let skill, let entry):
             NavigationLink(value: SkillsRoute.inWorkout(skill, entry, route), label: label).phoneLinkIndicatorHidden()
+        case .inHome(let id):
+            NavigationLink(value: HomeRoute.inWorkout(id: id, route), label: label).phoneLinkIndicatorHidden()
         case .inStack: NavigationLink(value: route, label: label).phoneLinkIndicatorHidden()
         case .inPane: PadLogLink(route: route, bestSet: bestSet, label: label)
         }

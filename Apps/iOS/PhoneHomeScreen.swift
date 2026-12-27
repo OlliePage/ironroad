@@ -23,6 +23,8 @@ struct PhoneHomeScreen: View {
     /// The XP Forecast, while its flag is on; nil keeps Home exactly as
     /// before.
     let forecast: XPForecastPhoneStore?
+    /// Reads a workout opened from here. A demo has its own answer.
+    let workoutRequest: @Sendable (URL, String, String) async throws -> WorkoutDetailPayload
 
     init(
         viewModel: SkillGridViewModel,
@@ -37,7 +39,8 @@ struct PhoneHomeScreen: View {
         outcomeSyncMessage: String? = nil,
         outcomeInbox: PhoneOutcomeInbox? = nil,
         openFitnessWiki: @escaping () -> Void = {},
-        forecast: XPForecastPhoneStore? = nil
+        forecast: XPForecastPhoneStore? = nil,
+        workoutRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)? = nil
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -52,6 +55,12 @@ struct PhoneHomeScreen: View {
         self.outcomeInbox = outcomeInbox
         self.openFitnessWiki = openFitnessWiki
         self.forecast = forecast
+        self.workoutRequest = workoutRequest ?? PhoneActivityAPI.detail
+    }
+
+    /// The read of a workout that is open on Home, which `place` keeps.
+    func workout(_ id: String, in place: HomePlace) -> PhoneWorkoutDetailViewModel {
+        place.workout(id, settings: settings, request: workoutRequest)
     }
 
     var body: some View {

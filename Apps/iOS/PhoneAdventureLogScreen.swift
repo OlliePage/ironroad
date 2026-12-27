@@ -1126,7 +1126,7 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
     @Published private(set) var errorMessage: String?
     @Published private(set) var isAnsweringQuestion = false
 
-    private let workoutID: String
+    let workoutID: String
     private let settings: ConnectionSettings
     private var refreshGeneration = 0
     private var answerGeneration = 0

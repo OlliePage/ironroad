@@ -1,9 +1,9 @@
 import IronroadCore
 import SwiftUI
 
-/// Home, as the iPhone's page or the iPad's, by the window. Which of the pages
-/// it opens are open is kept in `place` and `plan`, so changing between the two
-/// loses nothing.
+/// Home, as the iPhone's page or the iPad's, by the window. Every page opened
+/// from it is listed in `place` and `plan`, so changing between the two loses
+/// nothing.
 struct HomePage: View {
     let home: PhoneHomeScreen
     let place: HomePlace
@@ -34,6 +34,7 @@ struct HomePage: View {
             }
             .environment(\.homeKeepsPath, true)
             .onChange(of: home.forecast?.nudgeDestination, initial: true) { place.follow(home.forecast, plan: plan) }
+            .onChange(of: home.forecast?.week?.asOf) { plan.forgetMissingSession(in: home.forecast?.week) }
         }
     }
 
@@ -46,6 +47,23 @@ struct HomePage: View {
     /// The iPhone's own pages, as its links open them.
     @ViewBuilder
     private func page(_ route: HomeRoute) -> some View {
+        switch route {
+        // These two have a Back of their own, as an iPad's pane needs one.
+        case .planned(let page):
+            if let store = home.forecast { XPForecastPlanDayPage(store: store, plan: plan, page: page) }
+        case .inWorkout(let id, let page):
+            LogInnerPage(route: page, model: home.workout(id, in: place), workoutDepth: depth(of: .workout(id: id)))
+                .modifier(LogLookOutsideLog(isPad: false, opening: .inHome(id)))
+        default:
+            homesPage(route).phoneShellNavigationDepth(depth(of: route))
+        }
+    }
+
+    private func depth(of route: HomeRoute) -> Int {
+        PhoneShellNavigationDepth.root + max(1, place.depth(of: route, plan: plan))
+    }
+
+    private func homesPage(_ route: HomeRoute) -> some View {
         Group {
             switch route {
             case .energy:
@@ -55,13 +73,14 @@ struct HomePage: View {
             case .workout(let id):
                 KeptRow(home.history.workouts.first { $0.id == id }) { workout in
                     PhoneWorkoutDetailScreen(summary: workout, settings: home.settings,
-                                             xpFinalizationRevision: home.xpFinalizationRevision, outcomeInbox: home.outcomeInbox)
+                                             xpFinalizationRevision: home.xpFinalizationRevision, outcomeInbox: home.outcomeInbox,
+                                             viewModel: home.workout(id, in: place), depth: depth(of: route))
+                        .modifier(LogLookOutsideLog(isPad: false, opening: .inHome(id)))
                 }
             default:
                 if let store = home.forecast { HomeForecastPage(route: route, store: store, place: place) }
             }
         }
-        .phoneShellNavigationDepth(PhoneShellNavigationDepth.root + max(1, place.depth(of: route, plan: plan)))
     }
 }
 
@@ -99,7 +118,7 @@ private struct HomeForecastPage: View {
                 XPForecastSetScreen(store: store, session: session, exerciseID: exerciseID, keptSet: $place.openSet)
             }
         case .plan(let day): XPForecastPlanScreen(store: store, initialDay: day)
-        case .energy, .workout: EmptyView()
+        case .energy, .workout, .inWorkout, .planned: EmptyView()
         }
     }
 }
@@ -245,9 +264,13 @@ struct PadHomePage: View {
         return !place.path.isEmpty
     }
 
-    /// The open session has been done or taken out of the plan, and the page
-    /// that has it no longer says which it is.
+    /// The open session has been done or taken out of the plan, or the open
+    /// workout is no longer in the Log, and the page that has it no longer says
+    /// which it is.
     private var isGone: Bool {
+        if let id = place.path.openWorkoutID {
+            return history.lastSuccessfulUpdate != nil && !history.workouts.contains { $0.id == id }
+        }
         guard let forecast, forecast.week != nil, forecast.unread == nil,
               let planID = place.openPlanID, !forecast.isUpdating(planID: planID) else { return false }
         return !forecast.holds(planID: planID)
@@ -359,16 +382,20 @@ struct PadHomePage: View {
         } else if case .week = work, let forecast {
             forecastWeek(forecast, layout, height: layout.work.height)
         } else if case .workout(let id) = work, let workout = history.workouts.first(where: { $0.id == id }) {
+            // Measured in each page: one measured round the stack is not passed on to an open page while the window is dragged.
+            let look = LogLookOutsideLog(isPad: true, opening: .inHome(id))
             VStack(alignment: .leading, spacing: 4) {
-                if covers { PadHomeBack { place.back() } }
-                NavigationStack {
+                // A page inside the workout has Back at its own top.
+                if covers, place.path.inside(workout: id).isEmpty { PadHomeBack { place.back() } }
+                PadDetailStack(path: place.pages(inside: id)) {
                     PhoneWorkoutDetailScreen(summary: workout, settings: settings, xpFinalizationRevision: home.xpFinalizationRevision,
-                                             outcomeInbox: home.outcomeInbox)
-                        .containerBackground(.clear, for: .navigation)
-                        .toolbar(.hidden, for: .navigationBar)
+                                             outcomeInbox: home.outcomeInbox, viewModel: home.workout(id, in: place))
+                        .modifier(look)
+                } destination: { route in
+                    if case .inWorkout(_, let page) = route {
+                        LogInnerPage(route: page, model: home.workout(id, in: place)).modifier(look)
+                    }
                 }
-                .environment(\.shellPaneDepth, PhoneShellNavigationDepth.root)
-                .modifier(LogLookOutsideLog(isPad: true, opening: .byItself))
                 .id(workout.id)
             }
             .padWorkPane(padding: layout.workPadding)

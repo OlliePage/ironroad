@@ -79,6 +79,55 @@ struct PadPlacesTests {
         #expect(place.workout(destination, run, skill: .endurance, settings: settings) !== read)
     }
 
+    @Test("The day chosen in Home's month stays under what it opened, and goes when the month is closed")
+    func monthDay() {
+        let place = HomePlace(), day = Date(timeIntervalSince1970: 1_791_525_600)
+        place.open(.month)
+        place.monthDay = day
+        place.push(.session(planID: "p"))
+        #expect(place.monthDay == day)
+        place.back()
+        #expect(place.monthDay == day)
+        place.back()
+        #expect(place.monthDay == nil)
+    }
+
+    @Test("What is open inside Home's workout is the same in both layouts, from one read that ends when it is closed")
+    func pagesInsideHomesWorkout() {
+        let place = HomePlace(), plan = PlanPlace(), settings = Self.settings()
+        let exercise = HomeRoute.inWorkout(id: "w", .exercise(workout: "w", 0, under: nil))
+        // On iPad, Home shows its latest workout before anything is opened.
+        let read = place.workout("w", settings: settings)
+        #expect(place.pages(inside: "w").wrappedValue.isEmpty)
+        place.pages(inside: "w").wrappedValue = [exercise]
+        #expect(place.pages(with: plan).wrappedValue == [.workout(id: "w"), exercise])
+        #expect(place.workout("w", settings: settings) === read)
+        place.pages(with: plan).wrappedValue = [.workout(id: "w")]
+        #expect(place.pages(inside: "w").wrappedValue.isEmpty)
+        #expect(place.workout("w", settings: settings) === read)
+        place.close()
+        #expect(place.workout("w", settings: settings) !== read)
+    }
+
+    @Test("Everything open while the week is planned is there again on the iPhone's layout")
+    func pagesOverThePlan() {
+        let place = HomePlace(), plan = PlanPlace(), day = Date(timeIntervalSince1970: 1_791_525_600)
+        place.open(.month)
+        plan.open(on: day)
+        #expect(plan.arriveOnPad(scope: nil))
+        plan.dayPage = .sets(planID: "p", exerciseID: "e")
+        plan.openSet = HomeOpenSet(exerciseID: "e", index: 1, editsWeight: true)
+        let pages = place.pages(with: plan)
+        #expect(pages.wrappedValue == [.month, .plan(day: day), .planned(.session(planID: "p")), .planned(.sets(planID: "p", exerciseID: "e"))])
+        pages.wrappedValue = pages.wrappedValue
+        #expect(plan.openSet != nil, "The stack writing back what it was given changes nothing")
+        pages.wrappedValue.removeLast()
+        #expect(plan.dayPage == .session(planID: "p") && plan.openedOn == day)
+        #expect(!plan.arriveOnPhone(on: nil, hasPicked: false), "The week stays where the iPad left it")
+        pages.wrappedValue = [.month]
+        #expect(!plan.isOpen && place.path == [.month])
+    }
+
     private static func drop(_ id: String, isOnScreen: Bool) async -> PhoneSealedRewardDetail {
         let chest = SealedRewardOpening(SealedRewardReveal(reward: .sealed(dropID: id))!)
         await chest.open(connection: { 0 }, request: { .init(workoutID: $0, items: [], opened: true, duplicate: false) },

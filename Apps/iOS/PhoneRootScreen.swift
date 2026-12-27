@@ -39,6 +39,8 @@ struct PhoneRootScreen: View {
     /// already acknowledged): switches the Notice Board tab to Achievements
     /// and pushes this diary's own page, consumed by `PhoneNoticeBoardScreen`.
     @State private var pendingDiaryPushRoute: DiaryID?
+    /// Counts the times a sheet was waited for with a tapped diary notification.
+    @State private var diaryPushLooks = 0
     /// The real workout name for the diary celebration's checklist header
     /// (DiaryCopy.workoutHeader), captured off the outcome sheet as it is
     /// shown — `presentIfNeeded` used to default to the placeholder "Today"
@@ -666,7 +668,7 @@ struct PhoneRootScreen: View {
         .task(id: diaryPushTapKey) {
             guard let push = diaryPushRouter.pendingPush else { return }
             guard canPresentDiaryCelebration else {
-                if mayLeaveForDiary { openDestination(.quests) }
+                if mayLeaveForDiary { openDestination(.quests) } else { await lookAgainForDiary() }
                 return
             }
             switch await diaryCelebration.handlePushTap(push, workoutName: lastWorkoutName) {
@@ -1090,7 +1092,18 @@ struct PhoneRootScreen: View {
     /// event's own arrival gate (should-fix 5, coordinator review 28 Sep).
     private var diaryPushTapKey: String {
         let push = diaryPushRouter.pendingPush.map { "\($0.diary):\($0.tier):\($0.diaryComplete)" } ?? ""
-        return "\(push):\(canPresentDiaryCelebration):\(mayLeaveForDiary)"
+        return "\(push):\(canPresentDiaryCelebration):\(mayLeaveForDiary):\(diaryPushLooks)"
+    }
+
+    /// SwiftUI does not say when a sheet has closed, so a tapped notification
+    /// looks until it has. Otherwise the next refresh would move the page, long
+    /// after the tap.
+    private func lookAgainForDiary() async {
+        guard UIApplication.shared.eventHasSystemPresentation else { return }
+        while UIApplication.shared.eventHasSystemPresentation {
+            do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+        }
+        diaryPushLooks += 1
     }
 
     private func advanceRandomEvent() {
@@ -1402,7 +1415,8 @@ struct PhoneRootScreen: View {
                     outcomeSyncMessage: outcomeSyncMessage,
                     outcomeInbox: outcomeInbox,
                     openFitnessWiki: { wikiTopic = .fitness; openDestination(.wiki) },
-                    forecast: XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled ? xpForecast : nil
+                    forecast: XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled ? xpForecast : nil,
+                    workoutRequest: activityDetailRequest
                 ),
                 place: place.home, plan: place.plan, isOpen: shell.openDestination == .home,
                 openLog: { id in

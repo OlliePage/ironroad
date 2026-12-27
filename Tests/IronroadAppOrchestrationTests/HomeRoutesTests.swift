@@ -36,6 +36,34 @@ struct HomeRoutesTests {
         }
     }
 
+    @Test("everything open while the week is planned is one list, so it all comes back when a window turns narrow")
+    func pagesOverThePlan() {
+        let day = Date(timeIntervalSince1970: 1_791_000_000)
+        let sets = PlanDayPage.sets(planID: "p", exerciseID: "e")
+        let open = HomePages(home: [.month], planning: day, planPage: sets)
+        #expect(open.routes == [.month, .plan(day: day), .planned(.session(planID: "p")), .planned(sets)])
+        #expect(HomePages(routes: open.routes) == open)
+        #expect(HomePages(routes: open.routes.dropLast()).planPage == .session(planID: "p"))
+        #expect(HomePages(routes: open.routes.dropLast(2)) == HomePages(home: [.month], planning: day, planPage: nil))
+        #expect(HomePages(routes: open.routes.dropLast(3)) == HomePages(home: [.month], planning: nil, planPage: nil))
+        #expect(HomePages(home: [], planning: day, planPage: .compare).routes == [.plan(day: day), .planned(.compare)])
+        #expect(HomePages(home: [.month], planning: nil, planPage: sets).routes == [.month])
+    }
+
+    @Test("a workout keeps the pages inside it, whether the player or Home opened it")
+    func insideAWorkout() {
+        let exercise = HomeRoute.inWorkout(id: "a", .exercise(workout: "a", 2, under: nil))
+        let set = HomeRoute.inWorkout(id: "a", .set(workout: "a", exercise: 2, 0, under: nil))
+        let opened: [HomeRoute] = [.workout(id: "a"), exercise, set]
+        #expect(HomeWork(opened: opened, showsBreakdownBeside: true) == .workout(id: "a"))
+        #expect(opened.openWorkoutID == "a" && opened.inside(workout: "a") == [exercise, set])
+        #expect(opened.setting([exercise], inside: "a") == [.workout(id: "a"), exercise])
+        #expect([HomeRoute]().setting([exercise], inside: "a") == [.workout(id: "a"), exercise])
+        #expect([HomeRoute]().setting([], inside: "a").isEmpty)
+        #expect(opened.inside(workout: "b").isEmpty)
+        #expect([HomeRoute.month].openWorkoutID == nil)
+    }
+
     @Test("everything of the forecast's belongs to its card on the left")
     func cards() {
         #expect(HomeWork.month.isForecast && HomeWork.compare.isForecast && HomeWork.week(breakdown: nil).isForecast)
