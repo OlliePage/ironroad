@@ -448,9 +448,11 @@ struct PhoneRootScreen: View {
                 }
                 .overlay(alignment: .topLeading) {
                     if let source = fitnessGuideSource {
+                        // A tab opens its page and puts the card away, so the iPad's rail is left alone.
+                        let beside = layout.rail.map { CGRect(x: $0.maxX, y: 0, width: well.width - $0.maxX, height: well.height) } ?? well
                         Button { fitnessGuideSource = nil } label: { Color.clear.contentShape(Rectangle()) }
-                            .buttonStyle(.plain).frame(width: well.width, height: well.height)
-                            .position(x: well.midX, y: well.midY)
+                            .buttonStyle(.plain).frame(width: beside.width, height: beside.height)
+                            .position(x: beside.midX, y: beside.midY)
                             .keyboardShortcut(.cancelAction)
                             .accessibilityIdentifier("phone.fitness.dismiss")
                         let anchor = fitnessAnchors[source] ?? CGRect(x: 0, y: well.minY + 60, width: 0, height: 0)
@@ -495,7 +497,10 @@ struct PhoneRootScreen: View {
                 .coordinateSpace(name: "phone.shell")
                 .onPreferenceChange(PhoneShellTabFrames.self) { tabFrames = $0 }
                 .environment(\.shellLayout, layout)
-                .onChange(of: layout, initial: true) { _, new in shellLayout = new }
+                .onChange(of: layout, initial: true) { old, new in
+                    shellLayout = new
+                    if old.style == .pad, new.style == .phone { leavesOnePageForTheKit() }
+                }
             }
             .padding(.horizontal, 7)
             .padding(.bottom, 3)
@@ -788,7 +793,8 @@ struct PhoneRootScreen: View {
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
         .onChange(of: keyboard?.request) { _, request in
             switch request?.action {
-            case .open(let tab): openDestination(tab)
+            // A sheet would go on covering the page the key had changed.
+            case .open(let tab): if !UIApplication.shared.eventHasSystemPresentation { openDestination(tab) }
             case .refresh: refreshNow()
             case nil: break
             }
@@ -1207,6 +1213,21 @@ struct PhoneRootScreen: View {
         return ShellDestination.allCases.filter(visited.contains)
     }
 
+    /// The window has been made narrow, and the iPad's one page for the bag and
+    /// the body is two again. Equipment shows only the body, so whatever of the
+    /// bag's was under way there goes on in Inventory.
+    private func leavesOnePageForTheKit() {
+        if shell.openDestination == .wornEquipment, place.kit.isUnderWay { openDestination(.inventory) }
+        // Otherwise the item last looked at would open by itself on the next visit.
+        else if shell.openDestination != .inventory { _ = place.kit.takesOver(.phone) }
+    }
+
+    /// Whether a key is for the page, and not for something lying over it.
+    private var pageTakesKeys: Bool {
+        fitnessGuideSource == nil && !outcomeInbox.isShowingInbox && outcomeInbox.presentedDetail == nil
+            && !presentsRandomEvent && !diaryCelebration.isPresenting
+    }
+
     @ViewBuilder
     private func titleAccessory(for destination: ShellDestination) -> some View {
         switch destination {
@@ -1228,6 +1249,7 @@ struct PhoneRootScreen: View {
                 shell.setDepth(depth, for: destination)
             }
             .containerBackground(.clear, for: .navigation)
+            .environment(\.pageTakesKeys, pageTakesKeys)
             .opacity(displayed == destination ? 1 : 0)
             .animation(nil, value: displayed)
             .allowsHitTesting(open == destination)

@@ -24,6 +24,8 @@ final class SkillsPlace {
     @ObservationIgnored private var lifts: [Skill: PhoneSkillLiftsViewModel] = [:]
     @ObservationIgnored private var liftHistories: [SkillsRoute: PadLiftHistory] = [:]
     @ObservationIgnored private var sets: [SkillsRoute: PhoneSkillSetLedgerViewModel] = [:]
+    /// The player's progress as it stood when the iPad last read each history.
+    @ObservationIgnored var revisionRead: [Skill: Int] = [:]
 
     func clear() {
         path = []
@@ -35,6 +37,7 @@ final class SkillsPlace {
         lifts = [:]
         liftHistories = [:]
         sets = [:]
+        revisionRead = [:]
     }
 
     // MARK: - The iPhone's stack
@@ -55,6 +58,7 @@ final class SkillsPlace {
         liftHistories = liftHistories.filter { $0.key.skill != skill }
         sets = sets.filter { $0.key.skill != skill }
         week = nil
+        showsAdjustments = false
     }
 
     // MARK: - The iPad's columns
@@ -143,6 +147,11 @@ final class SkillsPlace {
         return model
     }
 
+    /// The lift as last read, since the one opened may have been read before a workout.
+    func latest(_ lift: LiftRecordPayload, of skill: Skill, settings: ConnectionSettings) -> LiftRecordPayload {
+        liftList(for: skill, settings: settings).payload?.lifts.first { $0.key == lift.key } ?? lift
+    }
+
     func liftHistory(of lift: LiftRecordPayload, skill: Skill, settings: ConnectionSettings) -> PadLiftHistory {
         let route = SkillsRoute.lift(skill, lift)
         if let kept = liftHistories[route] { return kept }
@@ -158,7 +167,8 @@ final class SkillsPlace {
     func setLedger(_ entry: SkillLedgerEntryPayload, skill: Skill, version: Int,
                    settings: ConnectionSettings) -> PhoneSkillSetLedgerViewModel {
         let route = SkillsRoute.sets(skill, entry, version: version)
-        if let kept = sets[route] { return kept }
+        // The route is the workout's, so a row read again after a change needs a page of its own.
+        if let kept = sets[route], kept.entry == entry { return kept }
         #if DEBUG
         let preloaded = samples?.workout(for: entry, skill: skill)
         #else

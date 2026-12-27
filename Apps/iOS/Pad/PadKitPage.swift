@@ -25,6 +25,9 @@ struct PadKitPage: View {
     @State private var arrangement = InventoryArrangement()
     @State private var arrangementScope: String?
     @State private var lift: PadKitLift?
+    /// This touch has had its piece. If that is taken away by a new reading of
+    /// the bag, the finger must not pick up whatever lies there now.
+    @State private var hasLifted = false
     @State private var sockets: [WornSlot: CGRect] = [:]
     @GestureState private var fingerIsDown = false
 
@@ -72,7 +75,11 @@ struct PadKitPage: View {
             chooseSomething()
         }
         .onChange(of: opensAtBody) { chooseSomethingWorn() }
-        .onChange(of: fingerIsDown) { _, down in if !down, lift?.isGoingBack == false { lift = nil } }
+        .onChange(of: fingerIsDown) { _, down in
+            guard !down else { return }
+            hasLifted = false
+            if lift?.isGoingBack == false { lift = nil }
+        }
         .onChange(of: isActive) { _, active in
             if active { chooseSomething() } else if !stageIsBusy { place.rubbingLamp = nil }
         }
@@ -109,7 +116,8 @@ struct PadKitPage: View {
             Group {
                 PadKitBag(bag: bag, layout: layout, arrangement: arrangement, lift: lift, tap: tap, openMenu: openMenu,
                           drag: { index, id in carry(id, from: .bag(index), home: layout.slotFrame(index), in: layout) })
-                PadKitFoot(bag: bag, layout: layout, arrangement: arrangement, links: links, sharesCount: sharesCount)
+                PadKitFoot(bag: bag, layout: layout, arrangement: arrangement, links: links, sharesCount: sharesCount,
+                           stageIsBusy: stageIsBusy)
             }
             .opacity(bagIsCovered ? 0 : 1)
             .allowsHitTesting(!bagIsCovered)
@@ -121,7 +129,7 @@ struct PadKitPage: View {
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .coordinateSpace(.named(Self.space))
         .onPreferenceChange(PadKitSocketFrames.self) { sockets = $0 }
-        .background { if isActive { PadKitKeys(press: press) } }
+        .padPageKeys(isActive) { PadKitKeys(stageIsUp: stageIsUp, press: press) }
         #if DEBUG
         .task(id: reviewIsReady) { await review(layout) }
         #endif
@@ -141,8 +149,9 @@ struct PadKitPage: View {
 
     private var links: [PadKitLink] {
         var links: [PadKitLink] = []
-        if bag.mixNeedsRecovery { links.append(.mix) }
-        if lampSpends.needsRecovery || place.showsLampRecovery { links.append(.lamp) }
+        // Both are also set for as long as an ordinary mix or rub takes to be answered.
+        if bag.mixNeedsRecovery, !place.mixIsUpdating { links.append(.mix) }
+        if (lampSpends.needsRecovery && !lampSpends.isSpending) || place.showsLampRecovery { links.append(.lamp) }
         if bag.overflowCount > 0 || place.showsOverflow { links.append(.more) }
         return links
     }
@@ -205,6 +214,7 @@ struct PadKitPage: View {
         }
         guard let id, id != InventoryArrangement.currencyID, bag.availableIDs.contains(id) else { return }
         if let clue = bag.clue(id), clue.kind != .scroll {
+            guard bag.canOpenCasket else { return }
             putAway()
             bag.showCasket(clue)
         } else {
@@ -228,7 +238,7 @@ struct PadKitPage: View {
             .updating($fingerIsDown) { _, down, _ in down = true }
             .onChanged { value in
                 if lift == nil || lift?.isGoingBack == true {
-                    guard let home, isActive, !stageIsBusy, place.mixingFrom == nil, !place.mixIsUpdating else { return }
+                    guard !hasLifted, let home, isActive, !stageIsBusy, place.mixingFrom == nil, !place.mixIsUpdating else { return }
                     switch origin {
                     case .bag: guard bag.availableIDs.contains(id) else { return }
                     case .worn: guard !bag.isChangingKit else { return }
@@ -238,6 +248,7 @@ struct PadKitPage: View {
                     place.menuIndex = nil
                     place.pendingDrop = nil
                     lift = PadKitLift(id: id, origin: origin, scope: bag.scope, home: home, start: value.startLocation)
+                    hasLifted = true
                 }
                 guard lift?.id == id, lift?.scope == bag.scope else { lift = nil; return }
                 lift?.move(to: value.location)
@@ -298,11 +309,11 @@ struct PadKitPage: View {
             else if place.pendingDrop != nil { place.pendingDrop = nil }
             else { place.mixingFrom = nil }
         case .firstVerb:
-            guard !stageIsUp, place.menuIndex == nil, place.pendingDrop == nil,
+            guard place.menuIndex == nil, place.pendingDrop == nil, place.mixingFrom == nil,
                   let verb = PadKitSubject(bag: bag, lampSpends: lampSpends).verbs(bag).first, verb.isEnabled else { return }
             verb.act()
         case .step(let step):
-            guard !stageIsBusy, place.mixingFrom == nil else { return }
+            guard place.mixingFrom == nil else { return }
             let index: Int? = if case .held(let id)? = place.choice { arrangement.slots.firstIndex(of: id) } else { nil }
             guard let next = KitSelection.step(step, from: index, in: arrangement.slots, canChoose: { id in
                 bag.availableIDs.contains(id) && (KitSelection.opensByItself(id) || bag.clue(id)?.kind == .scroll)
@@ -427,25 +438,25 @@ extension View {
     }
 }
 
-/// The page's keys. They are buttons nobody sees, because a shortcut on a
-/// button works without anything having to be in focus first.
+/// The page's keys.
 private struct PadKitKeys: View {
     enum Key { case refresh, escape, firstVerb, step(KitSelection.Step) }
+    /// A chest or a lamp has keys of its own, and an arrow would put it away.
+    let stageIsUp: Bool
     let press: (Key) -> Void
 
     var body: some View {
         ZStack {
             key(.refresh, "r", .command)
-            key(.escape, .escape)
-            key(.firstVerb, .return)
-            key(.step(.left), .leftArrow)
-            key(.step(.right), .rightArrow)
-            key(.step(.up), .upArrow)
-            key(.step(.down), .downArrow)
+            if !stageIsUp {
+                key(.escape, .escape)
+                key(.firstVerb, .return)
+                key(.step(.left), .leftArrow)
+                key(.step(.right), .rightArrow)
+                key(.step(.up), .upArrow)
+                key(.step(.down), .downArrow)
+            }
         }
-        .frame(width: 0, height: 0)
-        .opacity(0)
-        .allowsHitTesting(false)
     }
 
     private func key(_ key: Key, _ equivalent: KeyEquivalent, _ modifiers: EventModifiers = []) -> some View {

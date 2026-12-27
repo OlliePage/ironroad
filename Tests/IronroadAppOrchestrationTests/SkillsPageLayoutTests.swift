@@ -31,6 +31,21 @@ struct SkillsPageLayoutTests {
         }
     }
 
+    @Test("The parts keep inside the page, and none lies on another")
+    func frames() {
+        for page in Self.pages {
+            let layout = SkillsPageLayout(size: page.size)
+            let frames = layout.frames(gridHeight: 380)
+            let bounds = CGRect(origin: .zero, size: page.size)
+            #expect(bounds.contains(frames.grid) && bounds.contains(frames.beside), "\(page.name)")
+            #expect(!frames.grid.intersects(frames.beside), "\(page.name)")
+            guard layout.arrangement != .gridBeside else { continue }
+            #expect(frames.beside.contains(frames.skill) && frames.beside.contains(frames.record), "\(page.name)")
+            #expect(frames.record.minX - frames.skill.maxX == layout.columnGap, "\(page.name)")
+            #expect(frames.record.maxX == page.size.width && frames.record.maxY == page.size.height, "\(page.name)")
+        }
+    }
+
     @Test("What stands beside the grid keeps a readable width")
     func columns() {
         for page in Self.pages {

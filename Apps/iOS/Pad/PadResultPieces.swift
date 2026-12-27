@@ -51,6 +51,7 @@ extension View {
 private struct PadKey: View {
     let key: KeyEquivalent
     let action: () -> Void
+    @Environment(\.pageTakesKeys) private var takesKeys
 
     init(_ key: KeyEquivalent, action: @escaping () -> Void) {
         self.key = key
@@ -58,11 +59,13 @@ private struct PadKey: View {
     }
 
     var body: some View {
-        Button(action: action) { Color.clear.frame(width: 1, height: 1).contentShape(Rectangle()) }
-            .buttonStyle(.plain)
-            .keyboardShortcut(key, modifiers: [])
-            .opacity(0)
-            .allowsHitTesting(false)
+        if takesKeys {
+            Button(action: action) { Color.clear.frame(width: 1, height: 1).contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .keyboardShortcut(key, modifiers: [])
+                .opacity(0)
+                .allowsHitTesting(false)
+        }
     }
 }
 

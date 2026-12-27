@@ -175,7 +175,9 @@ struct PhoneInventoryScreen: View {
             }
         }
         .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable) }
-        .fullScreenCover(item: $rubbingLamp) { selection in
+        // An iPad window can be made narrow on another page with a lamp still under way here.
+        .fullScreenCover(item: Binding(get: { isActive ? rubbingLamp : nil },
+                                       set: { if isActive { rubbingLamp = $0 } })) { selection in
             if let grade = LampGrade(itemID: selection.stack.itemID) {
                 PhoneLampRitualScreen(grade: grade,
                                       held: bagItems.first { $0.itemID == grade.itemID }?.quantity ?? 0,

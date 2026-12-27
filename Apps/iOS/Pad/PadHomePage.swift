@@ -191,7 +191,7 @@ struct PadHomePage: View {
                     .frame(width: layout.size.width, height: layout.size.height)
             }
         }
-        .background { if isOpen, !plan.isOpen { PadHomeKeys(home: home, place: place, plan: plan) } }
+        .padPageKeys(isOpen && !plan.isOpen) { PadHomeKeys(home: home, place: place, plan: plan) }
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("phone.home.screen")
         .onAppear { home.syncForecast() }
@@ -483,8 +483,6 @@ private struct PadHomeKeys: View {
                 }
             }
         }
-        .opacity(0)
-        .allowsHitTesting(false)
     }
 
     private func key(_ words: String, _ key: KeyEquivalent, _ modifiers: EventModifiers = [], action: @escaping () -> Void) -> some View {

@@ -99,10 +99,37 @@ extension View {
         }
     }
 
+    /// The open page's keys: buttons nobody sees, because a shortcut on a
+    /// button works without anything having to be in focus first. While
+    /// something lies over the page the keys are that thing's.
+    func padPageKeys(_ isOpen: Bool, @ViewBuilder _ keys: @escaping () -> some View) -> some View {
+        modifier(PadPageKeys(isOpen: isOpen, keys: keys))
+    }
+
     /// The pointer lights only what a tap would act on. A finger sees nothing.
     func padHover(cornerRadius: CGFloat = 7) -> some View {
         contentShape(.hoverEffect, RoundedRectangle(cornerRadius: cornerRadius))
             .hoverEffect(.highlight)
+    }
+}
+
+extension EnvironmentValues {
+    /// False while the Power level card, the notifications or a whole screen
+    /// lies over the shell's pages.
+    @Entry var pageTakesKeys = true
+}
+
+private struct PadPageKeys<Keys: View>: ViewModifier {
+    let isOpen: Bool
+    @ViewBuilder let keys: () -> Keys
+    @Environment(\.pageTakesKeys) private var takesKeys
+
+    func body(content: Content) -> some View {
+        content.background {
+            if isOpen, takesKeys {
+                ZStack { keys() }.frame(width: 0, height: 0).opacity(0).allowsHitTesting(false)
+            }
+        }
     }
 }
 

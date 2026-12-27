@@ -140,6 +140,8 @@ struct PadKitFoot: View {
     let arrangement: InventoryArrangement
     let links: [PadKitLink]
     let sharesCount: Bool
+    /// A chest or a lamp has its answer on the way, and is not to be put aside.
+    let stageIsBusy: Bool
 
     private var place: KitPlace { bag.place }
 
@@ -246,8 +248,13 @@ struct PadKitFoot: View {
     }
 
     private func open(_ link: PadKitLink) {
+        guard !stageIsBusy else { return }
         place.menuIndex = nil
         place.pendingDrop = nil
+        if link != .mix {
+            place.casket = nil
+            place.rubbingLamp = nil
+        }
         switch link {
         case .mix: bag.finishMix(first: nil, second: nil)
         case .lamp:

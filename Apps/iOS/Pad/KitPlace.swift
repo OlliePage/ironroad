@@ -83,6 +83,11 @@ final class KitPlace {
         rubbingLamp = .init(stack: stack)
     }
 
+    /// Whether something of the bag's is open or half done, beyond an item to look at.
+    var isUnderWay: Bool {
+        casket != nil || rubbingLamp != nil || mixingFrom != nil || pendingDrop != nil || showsOverflow || showsLampRecovery
+    }
+
     /// Whether this page has just taken over from the other one.
     func takesOver(_ page: Page) -> Bool {
         defer { shown = page }

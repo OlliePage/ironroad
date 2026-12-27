@@ -111,7 +111,7 @@ struct PhoneSkillsDestination: View {
                     viewModel: place.ledger(for: skill, settings: settings), place: place)
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
             case .lift(let skill, let lift):
-                PhoneLiftRecordScreen(record: lift, skill: skill)
+                PhoneLiftRecordScreen(record: place.latest(lift, of: skill, settings: settings), skill: skill)
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
             case .sets, .workout, .mindful:
                 SkillsDestination(route: route, place: place, settings: settings)

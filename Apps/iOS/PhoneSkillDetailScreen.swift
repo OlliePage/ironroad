@@ -95,7 +95,7 @@ struct PhoneSkillDetailScreen: View {
         .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .task(id: settings.configurationVersion) {
-            await ledgerModel.refresh()
+            await ledgerModel.refresh(keepingOlder: true)
             if snapshot.skill.isLifting { await liftsModel.refresh() }
         }
         .task(id: "\(settings.configurationVersion)-\(scenePhase)") {
@@ -266,6 +266,20 @@ extension SkillSnapshot {
 typealias PhoneSkillLedgerRequest = @Sendable (Skill) async throws -> SkillLedgerPayload
 typealias PhoneSkillLedgerPageRequest = @Sendable (Skill, String) async throws -> SkillLedgerPayload
 
+extension SkillLedgerPayload {
+    /// This reading of the newest rows, with the older ones of `earlier` still
+    /// under them. If the two no longer meet, there may be rows between, so
+    /// the older ones go.
+    func reaching(_ earlier: SkillLedgerPayload?) -> SkillLedgerPayload {
+        guard let earlier, let last = entries.last, let meets = earlier.entries.firstIndex(where: { $0.id == last.id }) else { return self }
+        let known = Set(entries.map(\.id))
+        let older = earlier.entries[(meets + 1)...].filter { !known.contains($0.id) }
+        guard !older.isEmpty else { return self }
+        return SkillLedgerPayload(skill: skill, displayName: displayName, activeEffects: activeEffects, entries: entries + older,
+                                  hasMore: earlier.hasMore, nextCursor: earlier.nextCursor, weeklyXP: weeklyXP, todayXP: todayXP)
+    }
+}
+
 @MainActor
 final class PhoneSkillLedgerViewModel: ObservableObject {
     @Published private(set) var payload: SkillLedgerPayload?
@@ -288,7 +302,8 @@ final class PhoneSkillLedgerViewModel: ObservableObject {
         self.pageRequest = pageRequest
     }
 
-    func refresh() async {
+    /// - Parameter keepingOlder: Keeps the rows LOAD OLDER HISTORY added, where the new ones still reach them.
+    func refresh(keepingOlder: Bool = false) async {
         refreshGeneration &+= 1
         let generation = refreshGeneration
         let configurationVersion = settings.configurationVersion
@@ -321,7 +336,7 @@ final class PhoneSkillLedgerViewModel: ObservableObject {
         switch outcome {
         case .loaded(let response):
             guard configurationVersion == settings.configurationVersion else { return }
-            payload = response
+            payload = keepingOlder ? response.reaching(payload) : response
             payloadConfigurationVersion = configurationVersion
             errorMessage = nil
         case .cancelled:
@@ -1456,7 +1471,7 @@ final class PhoneSkillSetLedgerViewModel: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
 
-    private let entry: SkillLedgerEntryPayload
+    let entry: SkillLedgerEntryPayload
     private let skill: Skill
     private let settings: ConnectionSettings
     private let sourceConfigurationVersion: Int
@@ -1514,8 +1529,14 @@ final class PhoneSkillSetLedgerViewModel: ObservableObject {
             errorMessage = nil
         } catch {
             guard generation == refreshGeneration else { return }
-            errorMessage = (error as? LocalizedError)?.errorDescription
-                ?? error.localizedDescription
+            // The page went away mid-read, which is not a failure. An iPad
+            // window made wider or narrower still shows these sets.
+            if Task.isCancelled {
+                if exercise == nil { Task { await self.refresh() } }
+            } else {
+                errorMessage = (error as? LocalizedError)?.errorDescription
+                    ?? error.localizedDescription
+            }
         }
 
         if generation == refreshGeneration {

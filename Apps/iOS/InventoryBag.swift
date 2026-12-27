@@ -239,6 +239,10 @@ struct InventoryBag {
         Task { await viewModel.discard(copyID: item.copyID) }
     }
 
+    /// While a change of kit, a mix or a drink is being answered, the read
+    /// that follows an opened casket would be dropped, and its items with it.
+    var canOpenCasket: Bool { !place.mixIsUpdating && !isChangingKit }
+
     /// A scroll is laid open to read by the page; a casket is shown sealed,
     /// and opens on the next tap.
     func showCasket(_ clue: ClueScrollBag.Entry) {
@@ -250,6 +254,7 @@ struct InventoryBag {
 
     private func drink(_ id: String?) {
         guard let stack = stack(id), !place.mixIsUpdating, !wearIsUpdating else { return }
+        place.mixingFrom = nil
         place.mixIsUpdating = true; place.bagNotice = nil; place.menuIndex = nil
         let requestScope = scope
         let owner = UUID()
@@ -356,6 +361,7 @@ struct InventoryBag {
     func left() {
         place.menuIndex = nil; place.pendingDrop = nil; place.readingClueID = nil
         place.mixingFrom = nil; place.bagNotice = nil
+        place.showsOverflow = false; place.showsLampRecovery = false
         // An opening one stays, so its items are there to come back to.
         if place.casket?.chest.reveal.isShut == true { place.casket = nil }
     }

@@ -324,7 +324,13 @@ private struct PadKitMoreItems: View {
 
     private func row(_ id: String, _ name: String) -> some View {
         Button {
-            if let clue = bag.clue(id), clue.kind != .scroll { bag.showCasket(clue) } else { bag.place.overflowChoice = id }
+            if bag.place.mixingFrom != nil {
+                if !bag.place.mixIsUpdating, !bag.wearIsUpdating { _ = bag.finishesMix(with: id) }
+            } else if let clue = bag.clue(id), clue.kind != .scroll {
+                if bag.canOpenCasket { bag.showCasket(clue) }
+            } else {
+                bag.place.overflowChoice = id
+            }
         } label: {
             HStack(spacing: 12) {
                 PadKitArt(bag: bag, id: id, countSize: 0).frame(width: 48, height: 48)

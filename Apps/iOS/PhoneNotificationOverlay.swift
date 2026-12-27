@@ -19,6 +19,7 @@ struct PhoneNotificationOverlay: View {
                     Color.black.opacity(0.45).ignoresSafeArea()
                         .contentShape(Rectangle())
                         .onTapGesture { inbox.isShowingInbox = false }
+                        .padCloseKey { inbox.isShowingInbox = false }
                         .accessibilityIdentifier("phone.notifications.dismiss")
                     panel(maxHeight: max(0, min(availableHeight, geometry.size.height - topInset - 48)))
                         .frame(maxWidth: 390)

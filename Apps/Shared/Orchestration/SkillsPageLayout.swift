@@ -40,6 +40,7 @@ struct SkillsPageLayout: Equatable, Sendable {
     let totalHeight: CGFloat
     let gridWidth: CGFloat
     let skillWidth: CGFloat
+    private let size: CGSize
 
     /// `size` is the page without the margin the shell fades under its foot.
     init(size: CGSize) {
@@ -50,6 +51,7 @@ struct SkillsPageLayout: Equatable, Sendable {
         let room: Room = arrangement == .gridAbove
             ? (measure >= 800 ? .roomy : measure >= 640 ? .middle : .tight)
             : (measure >= 800 ? .roomy : measure >= 620 ? .middle : .tight)
+        self.size = CGSize(width: width, height: height)
         self.arrangement = arrangement
         self.room = room
         columnGap = arrangement == .gridAbove && room == .tight ? 12 : arrangement == .gridBeside ? 14 : 18
@@ -75,6 +77,27 @@ struct SkillsPageLayout: Equatable, Sendable {
         tile = CGSize(width: tileWidth, height: arrangement == .gridAbove
             ? (room == .roomy ? 96 : room == .middle ? 91 : 88)
             : max(Self.shortestTile, filling.rounded(.down)))
+    }
+
+    struct Frames: Equatable, Sendable {
+        let grid: CGRect
+        /// All the page has beside the grid, or beneath it.
+        let beside: CGRect
+        /// The two columns that stand there, where there is room for both.
+        let skill: CGRect
+        let record: CGRect
+    }
+
+    /// `gridHeight` is what the grid takes where it stands above the rest.
+    func frames(gridHeight: CGFloat) -> Frames {
+        let isAbove = arrangement == .gridAbove
+        let grid = CGRect(x: 0, y: 0, width: gridWidth, height: isAbove ? min(gridHeight, size.height) : size.height)
+        let left = isAbove ? 0 : grid.maxX + columnGap, top = isAbove ? grid.maxY + columnGap : 0
+        let beside = CGRect(x: left, y: top, width: max(0, size.width - left), height: max(0, size.height - top))
+        let skill = CGRect(x: left, y: top, width: skillWidth, height: beside.height)
+        return Frames(grid: grid, beside: beside, skill: skill,
+                      record: CGRect(x: skill.maxX + columnGap, y: top,
+                                     width: max(0, size.width - skill.maxX - columnGap), height: beside.height))
     }
 
     /// A picture that clears the tile's name above it, its level beside it and

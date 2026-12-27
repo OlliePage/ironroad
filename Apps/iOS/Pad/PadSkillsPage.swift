@@ -20,6 +20,8 @@ struct PadSkillsPage: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.shellLayout) private var shellLayout
     @State private var movedByKey = false
+    /// The page as measured, for the keys, which stand outside it.
+    @State private var measured = CGSize.zero
 
     var body: some View {
         GeometryReader { proxy in
@@ -32,8 +34,9 @@ struct PadSkillsPage: View {
             page(at: proxy.size)
             #endif
         }
+        .onGeometryChange(for: CGSize.self, of: \.size) { measured = $0 }
         .environment(\.skillsKeepsPlace, true)
-        .background { keys }
+        .padPageKeys(isOpen) { keys }
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("pad.skills.screen")
         // The levels are read when the page opens and when the app comes back
@@ -65,32 +68,24 @@ struct PadSkillsPage: View {
     }
 
     /// The shell fades the last points of every page, so the panes stop short of them.
-    private func page(at size: CGSize) -> some View {
-        page(CGSize(width: size.width, height: max(0, size.height - shellLayout.pageBottomMargin)))
+    private func page(at size: CGSize) -> some View { page(room(in: size)) }
+
+    private func room(in size: CGSize) -> CGSize {
+        CGSize(width: size.width, height: max(0, size.height - shellLayout.pageBottomMargin))
     }
 
+    /// Each part is placed where `SkillsPageLayout` says. Turning the iPad only
+    /// moves them, so every list stays where it was scrolled to.
     private func page(_ size: CGSize) -> some View {
         let layout = SkillsPageLayout(size: size)
-        return Group {
-            switch layout.arrangement {
-            case .threeColumns, .gridBeside:
-                HStack(spacing: layout.columnGap) {
-                    gridColumn(layout).frame(width: layout.gridWidth)
-                    if isConnected { columns(layout) } else { PadSkillsNotConnected() }
-                }
-            case .gridAbove:
-                VStack(spacing: layout.columnGap) {
-                    gridColumn(layout).frame(height: PadSkillsGrid.height(in: layout))
-                    HStack(spacing: layout.columnGap) {
-                        if isConnected { columns(layout) } else { PadSkillsNotConnected() }
-                    }
-                    .frame(maxHeight: .infinity)
-                }
-            }
+        let frames = layout.frames(gridHeight: PadSkillsGrid.height(in: layout))
+        return ZStack(alignment: .topLeading) {
+            gridColumn(layout).placed(frames.grid)
+            if isConnected { columns(layout, frames) } else { PadSkillsNotConnected().placed(frames.beside) }
         }
-        .frame(width: size.width, height: size.height, alignment: .top)
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
         .overlayPreferenceValue(PadSkillsJoin.self) { join in
-            if let join, layout.arrangement != .gridBeside { neck(join) }
+            if let join, layout.arrangement != .gridBeside { neck(join, to: frames.record.minX) }
         }
     }
 
@@ -103,7 +98,7 @@ struct PadSkillsPage: View {
     }
 
     @ViewBuilder
-    private func columns(_ layout: SkillsPageLayout) -> some View {
+    private func columns(_ layout: SkillsPageLayout, _ frames: SkillsPageLayout.Frames) -> some View {
         if let snapshot {
             if layout.arrangement == .gridBeside {
                 PadDetailStack(path: place.overSkill(in: opening)) {
@@ -111,11 +106,12 @@ struct PadSkillsPage: View {
                 } destination: { route in
                     overSkill(route, snapshot: snapshot, layout: layout)
                 }
+                .placed(frames.beside)
             } else {
                 skillColumn(snapshot, layout: layout, isAlone: false)
                     // Another skill starts from the top.
                     .id(snapshot.skill)
-                    .frame(width: layout.skillWidth)
+                    .placed(frames.skill)
                 PadDetailStack(path: place.pushed(in: opening)) {
                     record(open.record, snapshot: snapshot, layout: layout)
                 } destination: { route in
@@ -127,6 +123,7 @@ struct PadSkillsPage: View {
                 .padWorkPane(padding: 0)
                 .clipShape(RoundedRectangle(cornerRadius: PadPanes.cornerRadius))
                 .containerIdentifier("pad.skills.record")
+                .placed(frames.record)
             }
         }
     }
@@ -148,7 +145,7 @@ struct PadSkillsPage: View {
                              ledger: place.ledger(for: snapshot.skill, settings: settings),
                              award: place.award(in: opening), refresh: refreshEverything)
         case .lift(let lift):
-            PadSkillsLiftRecord(lift: latest(lift, of: snapshot.skill), skill: snapshot.skill, layout: layout,
+            PadSkillsLiftRecord(lift: place.latest(lift, of: snapshot.skill, settings: settings), skill: snapshot.skill, layout: layout,
                                 history: place.liftHistory(of: lift, skill: snapshot.skill, settings: settings),
                                 refresh: refreshEverything)
         }
@@ -169,10 +166,9 @@ struct PadSkillsPage: View {
     }
 
     /// The chosen row's neck, across whatever stands between it and the record.
-    private func neck(_ join: PadSkillsJoin.Row) -> some View {
+    private func neck(_ join: PadSkillsJoin.Row, to record: CGFloat) -> some View {
         GeometryReader { proxy in
             let row = proxy[join.row], list = join.list.map { proxy[$0] } ?? row
-            let record = proxy.size.width - recordWidth(proxy.size)
             // A row half scrolled away is no longer beside the record.
             if row.midY - PadPanes.neckHeight / 2 >= list.minY, row.midY + PadPanes.neckHeight / 2 <= list.maxY {
                 Color.clear.frame(width: 0, height: PadPanes.neckHeight)
@@ -183,24 +179,12 @@ struct PadSkillsPage: View {
         .allowsHitTesting(false)
     }
 
-    private func recordWidth(_ size: CGSize) -> CGFloat {
-        let layout = SkillsPageLayout(size: size)
-        return layout.arrangement == .threeColumns
-            ? size.width - layout.gridWidth - layout.skillWidth - 2 * layout.columnGap
-            : size.width - layout.skillWidth - layout.columnGap
-    }
-
     // MARK: - What is open
 
     private var open: SkillsOpen { place.open(in: opening) }
     private var snapshot: SkillSnapshot? { grid.snapshots.first { $0.skill == open.skill } }
     private var isConnected: Bool {
         settings.configuration != nil && !SkillsAPIError.isNotConfiguredMessage(grid.errorMessage)
-    }
-
-    /// The lift as last read, since the one chosen may have been read before a workout.
-    private func latest(_ lift: LiftRecordPayload, of skill: Skill) -> LiftRecordPayload {
-        place.liftList(for: skill, settings: settings).payload?.lifts.first { $0.key == lift.key } ?? lift
     }
 
     private func choose(_ skill: Skill, byKey: Bool) {
@@ -220,7 +204,11 @@ struct PadSkillsPage: View {
     private func read(_ skill: Skill) {
         let ledger = place.ledger(for: skill, settings: settings)
         let lifts = place.liftList(for: skill, settings: settings)
-        Task { await ledger.refresh() }
+        // Coming back to the page keeps the older rows the player asked for.
+        // After a workout or a correction those may be wrong, so they go.
+        let nothingHappened = place.revisionRead[skill] == xpFinalizationRevision
+        place.revisionRead[skill] = xpFinalizationRevision
+        Task { await ledger.refresh(keepingOlder: nothingHappened) }
         if skill.isLifting { Task { await lifts.refresh() } }
     }
 
@@ -241,19 +229,13 @@ struct PadSkillsPage: View {
     /// The names are the ones iPadOS lists while Command is held.
     @ViewBuilder
     private var keys: some View {
-        if isOpen {
-            ZStack {
-                Button("Refresh") { Task { await refreshEverything() } }.keyboardShortcut("r")
-                if isConnected {
-                    Button("Skill to the left") { move(.left) }.keyboardShortcut(.leftArrow, modifiers: [])
-                    Button("Skill to the right") { move(.right) }.keyboardShortcut(.rightArrow, modifiers: [])
-                    Button("Skill above") { move(.up) }.keyboardShortcut(.upArrow, modifiers: [])
-                    Button("Skill below") { move(.down) }.keyboardShortcut(.downArrow, modifiers: [])
-                    Button("Back") { back() }.keyboardShortcut("[")
-                }
-            }
-            .opacity(0)
-            .allowsHitTesting(false)
+        Button("Refresh") { Task { await refreshEverything() } }.keyboardShortcut("r")
+        if isConnected {
+            Button("Skill to the left") { move(.left) }.keyboardShortcut(.leftArrow, modifiers: [])
+            Button("Skill to the right") { move(.right) }.keyboardShortcut(.rightArrow, modifiers: [])
+            Button("Skill above") { move(.up) }.keyboardShortcut(.upArrow, modifiers: [])
+            Button("Skill below") { move(.down) }.keyboardShortcut(.downArrow, modifiers: [])
+            Button("Back") { back() }.keyboardShortcut("[")
         }
     }
 
@@ -265,12 +247,7 @@ struct PadSkillsPage: View {
         choose(skills[next], byKey: true)
     }
 
-    /// The keys stand outside the page's own measuring, so they work its size out.
-    private var shown: SkillsPageLayout {
-        SkillsPageLayout(size: CGSize(width: shellLayout.panel.width - 2 * shellLayout.contentPadding,
-            height: shellLayout.panel.height - shellLayout.titleTopPadding - shellLayout.titleHeight
-                - shellLayout.contentPadding - shellLayout.pageBottomMargin))
-    }
+    private var shown: SkillsPageLayout { SkillsPageLayout(size: room(in: measured)) }
 
     private func back() {
         let pages = shown.arrangement == .gridBeside ? place.overSkill(in: opening) : place.pushed(in: opening)
@@ -355,7 +332,8 @@ struct PadSkillsGrid: View {
             .padChosen(isPowerCardOpen, joins: .bottom, gap: 8)
             // The card is centred under what it is anchored to, and must not
             // hang over the rail when the words stand at the page's own edge.
-            .frame(minWidth: PhoneFitnessGuide.padWidth, alignment: isAcross ? .leading : .center)
+            .frame(minWidth: min(PhoneFitnessGuide.padWidth, layout.gridWidth - (grid.activePet == nil ? 0 : 34)),
+                   alignment: isAcross ? .leading : .center)
             .fitnessAnchor("skills")
             .accessibilityIdentifier("pad.skills.power-level")
         }

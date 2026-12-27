@@ -51,7 +51,7 @@ struct PadChallengesPage: View {
                 }
             }
         }
-        .background { if isActive { keys } }
+        .padPageKeys(isActive) { keys }
         .task { await diaries.refresh() }
         .onAppear { place.land(on: $openDiaryID, in: $presentation) }
         .onChange(of: openDiaryID) { place.land(on: $openDiaryID, in: $presentation) }
@@ -145,9 +145,6 @@ struct PadChallengesPage: View {
                 if let task = place.task { key(task.text, .escape) { place.task = nil } }
             }
         }
-        .frame(width: 0, height: 0)
-        .opacity(0)
-        .allowsHitTesting(false)
     }
 
     private func key(_ name: String, _ key: KeyEquivalent, action: @escaping () -> Void) -> some View {
