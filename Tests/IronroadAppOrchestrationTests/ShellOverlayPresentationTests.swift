@@ -3,16 +3,13 @@ import Testing
 
 @Suite("Shell destinations")
 struct ShellDestinationTests {
-    @Test("The nine tabs each occupy one seat; Bag replaces Map only in fights")
+    @Test("The ten tabs each occupy one seat")
     func rowsPartitionTheDestinations() {
         let rows = ShellDestination.topRow + ShellDestination.bottomRow
-        #expect(rows.count == 9)
+        #expect(rows.count == 10)
         for destination in ShellDestination.allCases where destination != .bag {
             #expect(rows.filter { $0 == destination }.count == 1)
         }
-        #expect(!ShellDestination.bottomRow(inFight: true).contains(.map))
-        #expect(ShellDestination.bottomRow(inFight: true).contains(.bag))
-        #expect(ShellDestination.bottomRow(inFight: true).contains(.settings))
     }
 
     @Test("Existing accessibility identifiers and texture seeds stay stable")

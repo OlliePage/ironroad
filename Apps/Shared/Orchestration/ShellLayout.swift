@@ -32,7 +32,11 @@ struct ShellLayout: Equatable, Sendable {
     static let railWidth: CGFloat = 96
     static let railGap: CGFloat = 16
     static let railTabHeights: ClosedRange<CGFloat> = 56...86
-    static let railTabCount: CGFloat = 9
+    /// A shrunk workout's bar at its usual height: one line of name on iPhone,
+    /// and on iPad the bar with the gap above it.
+    static let phoneLiveBarHeight: CGFloat = 50
+    static let padLiveBarHeight: CGFloat = 64
+    static let padLiveBarGap: CGFloat = 6
     static let bellSize: CGFloat = 44
     static let noticeMaxWidth: CGFloat = 440
 
@@ -60,6 +64,23 @@ struct ShellLayout: Equatable, Sendable {
     /// Where a banner hangs: on iPad at the right of the page, under the strip,
     /// where the bell is. Its height is only the room there is.
     let notice: CGRect
+    /// The bar of a workout shrunk while the player looks elsewhere, or none.
+    /// On iPhone it floats over the page's foot in the place of the four
+    /// figures, on iPad it stands under the page's frame, so no page has to
+    /// know about it.
+    let liveBar: CGRect?
+
+    /// How much of the window a workout takes.
+    enum WorkoutFill: Sendable { case page, window }
+
+    /// Where a workout stands in a window measured inside its safe area. On
+    /// iPhone it has the whole of it; on iPad the open page below its title,
+    /// so the tabs stay in view, unless it asks for the window.
+    func workoutFrame(_ fill: WorkoutFill, in window: CGSize) -> CGRect {
+        guard style == .pad, fill == .page else { return CGRect(origin: .zero, size: window) }
+        let top = panel.minY + titleTopPadding + titleHeight
+        return CGRect(x: panel.minX + Self.outerMargin, y: top, width: panel.width, height: max(0, panel.maxY - top))
+    }
 
     /// Whether a page's own switch, such as WORKOUTS, LIFTS and COLLECTIONS,
     /// fits beside the title. Where it does not, the page gives it a line of its own.
@@ -70,16 +91,20 @@ struct ShellLayout: Equatable, Sendable {
         return window >= (previous == .pad ? barsWindowWidth : railWindowWidth) ? .pad : .phone
     }
 
-    static func make(size: CGSize, inFight: Bool, previous: Style? = nil) -> ShellLayout {
+    /// `liveBarHeight` is what a shrunk workout's bar asks for, 0 when there is none.
+    static func make(size: CGSize, inFight: Bool, previous: Style? = nil, showsTrain: Bool = false,
+                     liveBarHeight: CGFloat = 0) -> ShellLayout {
         style(shellWidth: size.width, previous: previous) == .pad
-            ? pad(size: size) : phone(size: size, inFight: inFight)
+            ? pad(size: size, tabs: ShellDestination.railGroups(inFight: false, showsTrain: showsTrain).joined().count,
+                  liveBarHeight: liveBarHeight)
+            : phone(size: size, inFight: inFight, liveBarHeight: liveBarHeight)
     }
 
     func sourceEdge(for destination: ShellDestination) -> ShellEdge {
         style == .pad ? .leading : destination.opensFromTop ? .top : .bottom
     }
 
-    private static func phone(size: CGSize, inFight: Bool) -> ShellLayout {
+    private static func phone(size: CGSize, inFight: Bool, liveBarHeight: CGFloat) -> ShellLayout {
         let top = inFight ? 0 : topRailHeight
         let well = CGRect(x: sideRailWidth, y: top, width: max(0, size.width - 2 * sideRailWidth),
                           height: max(0, size.height - top - bottomRailHeight))
@@ -88,14 +113,19 @@ struct ShellLayout: Equatable, Sendable {
             rail: nil, railTabHeight: 0, railScrolls: false, resources: nil,
             bell: CGPoint(x: size.width - 38, y: well.minY + 38),
             contentPadding: 12, titleTopPadding: 12, titleSize: 23, titleHeight: 44, titleTrailingInset: 0,
-            pageBottomMargin: ShellChrome.fadeHeight + 52,
-            notice: CGRect(x: 8, y: 0, width: max(0, size.width - 16), height: size.height))
+            pageBottomMargin: ShellChrome.fadeHeight + 52 + max(0, liveBarHeight - phoneLiveBarHeight),
+            notice: CGRect(x: 8, y: 0, width: max(0, size.width - 16), height: size.height),
+            liveBar: liveBarHeight > 0
+                ? CGRect(x: well.minX + 11, y: well.maxY - liveBarHeight, width: max(0, well.width - 22), height: liveBarHeight)
+                : nil)
     }
 
-    private static func pad(size: CGSize) -> ShellLayout {
+    private static func pad(size: CGSize, tabs: Int, liveBarHeight: CGFloat) -> ShellLayout {
         let rail = CGRect(x: 0, y: 0, width: railWidth, height: size.height)
         let left = rail.maxX + railGap
-        let panel = CGRect(x: left, y: 2, width: max(0, size.width - left - 1), height: max(0, size.height - 4))
+        let page = CGRect(x: left, y: 2, width: max(0, size.width - left - 1), height: max(0, size.height - 4))
+        let panel = CGRect(x: page.minX, y: page.minY, width: page.width, height: max(0, page.height - liveBarHeight))
+        let tabCount = CGFloat(tabs)
         let padding: CGFloat = panel.width < 760 ? 14 : 20
         let titleHeight: CGFloat = 60
         let titleTop: CGFloat = 4
@@ -108,14 +138,18 @@ struct ShellLayout: Equatable, Sendable {
         return ShellLayout(
             style: .pad, well: CGRect(origin: .zero, size: size), panel: panel, rail: rail,
             railTabHeight: min(railTabHeights.upperBound, max(railTabHeights.lowerBound,
-                                                              ((size.height - 80) / railTabCount).rounded(.down))),
-            railScrolls: size.height < railTabCount * railTabHeights.lowerBound,
+                                                              ((size.height - 80) / tabCount).rounded(.down))),
+            railScrolls: size.height < tabCount * railTabHeights.lowerBound,
             resources: resources, bell: bell, contentPadding: padding, titleTopPadding: titleTop,
             titleSize: panel.width < 760 ? 26 : 32, titleHeight: titleHeight,
             titleTrailingInset: panel.maxX - padding - resources.minX + 12,
             pageBottomMargin: 16,
             notice: CGRect(x: panel.maxX - padding - noticeWidth, y: panel.minY + 72, width: noticeWidth,
-                           height: max(0, panel.height - 72)))
+                           height: max(0, panel.height - 72)),
+            liveBar: liveBarHeight > 0
+                ? CGRect(x: panel.minX, y: panel.maxY + padLiveBarGap, width: panel.width,
+                         height: max(0, liveBarHeight - padLiveBarGap))
+                : nil)
     }
 
     /// `insetBy` gives a null rectangle when there is nothing left; this gives an empty one.
@@ -128,7 +162,14 @@ struct ShellLayout: Equatable, Sendable {
 extension ShellDestination {
     /// The iPad's rail, top to bottom: the iPhone's top row, then its bottom
     /// row. A fight leaves only the bottom row's four.
-    static func railGroups(inFight: Bool) -> [[ShellDestination]] {
-        inFight ? [bottomRow(inFight: true)] : [topRow, bottomRow]
+    static func railGroups(inFight: Bool, showsTrain: Bool) -> [[ShellDestination]] {
+        let now = tabs(inFight: inFight, showsTrain: showsTrain)
+        return [now.top, now.bottom].filter { !$0.isEmpty }
+    }
+
+    /// Command and a number for each tab down the rail, as far as nine keys go.
+    /// The tenth is Settings, which has Command-comma.
+    static func shortcuts(showsTrain: Bool) -> [(key: Character, tab: ShellDestination)] {
+        zip("123456789", railGroups(inFight: false, showsTrain: showsTrain).joined()).map { (key: $0, tab: $1) }
     }
 }

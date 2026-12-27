@@ -221,6 +221,18 @@ struct DisplayCopyPolicyTests {
         #expect(!DisplayCopyPolicy.violations(in: "your session", context: "clueScrolls").isEmpty)
     }
 
+    @Test("The workout log may name what is being done, but still no programme or frequency")
+    func workoutLogContextTier() {
+        #expect(DisplayCopyPolicy.Contexts.tier(for: "workoutLog") == .workoutLog)
+        for line in ["Save workout", "Train", "16 sets, about 52 min", "80 kg × 8 reps", "3x10", "Bench Press",
+                     "Your routines show here", "This session pays"] {
+            #expect(DisplayCopyPolicy.violations(in: line, context: "workoutLog").isEmpty, "\(line)")
+        }
+        for line in ["Train daily", "Your programme", "two sessions", "Workouts per week", "Rest day", "Training"] {
+            #expect(!DisplayCopyPolicy.violations(in: line, context: "workoutLog").isEmpty, "\(line)")
+        }
+    }
+
     @Test("An unrecognised context stays at the strict instruction default")
     func unrecognisedContextDefaultsToInstruction() {
         let baseline = DisplayCopyPolicy.violations(in: "Bodyweight bench")
