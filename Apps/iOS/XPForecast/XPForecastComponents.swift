@@ -418,6 +418,24 @@ struct XPForecastHeading: View {
     }
 }
 
+/// The way to an exercise's sets: `open` where the planner on an iPad keeps
+/// them, and one of Home's links anywhere else.
+struct XPForecastSetsLink<Destination: View, Label: View>: View {
+    let exerciseID: String
+    let route: (String) -> HomeRoute?
+    let open: ((String) -> Void)?
+    @ViewBuilder let destination: () -> Destination
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        if let open {
+            Button { open(exerciseID) } label: { label() }
+        } else {
+            HomeLink(route(exerciseID), destination: destination, label: label)
+        }
+    }
+}
+
 /// The one notice under a planned session's XP for everything the estimate
 /// leaves out: "UNWEIGHED", "No forecast available", then each exercise with
 /// no weight yet once, ending "Add weight ›", and any other gap on its own line.
@@ -425,6 +443,7 @@ struct XPForecastGapNoticeView<Destination: View>: View {
     let notice: XPForecastGapNotice
     /// The set page's place in Home's list of pages, where it has one.
     var route: (String) -> HomeRoute? = { _ in nil }
+    var open: ((String) -> Void)?
     let destination: (String) -> Destination
 
     private let rowHeight: CGFloat = 36
@@ -462,7 +481,7 @@ struct XPForecastGapNoticeView<Destination: View>: View {
         VStack(spacing: 0) {
             ForEach(notice.unweighed) { row in
                 if let id = row.exerciseID {
-                    HomeLink(route(id)) {
+                    XPForecastSetsLink(exerciseID: id, route: route, open: open) {
                         destination(id)
                     } label: { line(row) }
                     .buttonStyle(.plain)

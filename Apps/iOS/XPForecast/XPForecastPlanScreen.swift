@@ -19,6 +19,17 @@ struct XPForecastPlanScreen: View {
         Binding(get: { hasOpened ? plan[keyPath: value] : nil }, set: { plan[keyPath: value] = $0 })
     }
 
+    private var dayPage: Binding<PlanPlace.DayPage?> {
+        Binding(get: { hasOpened ? plan.dayPage?.path.first : nil }, set: { plan.dayPage = $0 })
+    }
+
+    /// The exercise whose sets are open over the session.
+    private var sets: Binding<String?> {
+        Binding {
+            if hasOpened, case .sets(_, let exerciseID) = plan.dayPage { exerciseID } else { nil }
+        } set: { if $0 == nil { plan.dayPage = plan.dayPage?.path.first } }
+    }
+
     var body: some View {
         XPForecastScreen(title: "Plan your week", identifier: "phone.forecast.plan") {
             let model = store.weekModel
@@ -51,8 +62,13 @@ struct XPForecastPlanScreen: View {
         }
         .modifier(XPForecastPickerSheet(store: store, plan: plan, pickerDay: opened(\.pickerDay).waiting(unless: isInFront)))
         .xpForecastReveal(store: store, plan: plan, isReady: hasOpened) { dismiss() }
-        .navigationDestination(item: opened(\.dayPage)) { page in
-            XPForecastPlanDayPage(store: store, page: page)
+        .navigationDestination(item: dayPage) { page in
+            XPForecastPlanDayPage(store: store, plan: plan, page: page)
+                .navigationDestination(item: sets) { exerciseID in
+                    if case .session(let planID) = page {
+                        XPForecastPlanDayPage(store: store, plan: plan, page: .sets(planID: planID, exerciseID: exerciseID))
+                    }
+                }
         }
         .onChange(of: store.week?.asOf) { plan.forgetMissingSession(in: store.week) }
     }
@@ -187,19 +203,36 @@ private struct XPForecastPickerSheet: ViewModifier {
     }
 }
 
-/// What Plan your week opens over the chosen day: a session's XP, or the plan
-/// beside a week of rest.
+/// What Plan your week opens over the chosen day: a session's XP and then its
+/// sets, or the plan beside a week of rest.
 struct XPForecastPlanDayPage: View {
     @Bindable var store: XPForecastPhoneStore
+    @Bindable var plan: PlanPlace
     let page: PlanPlace.DayPage
+
+    /// As last read, while its week is being read again.
+    private func session(_ planID: String) -> XPForecastSessionPayload? {
+        store.week?.sessions.first { $0.planID == planID } ?? store.session(planID: planID)
+    }
+
+    /// An iPhone's window never changes its layout, so it has the plain link it
+    /// always had.
+    private func openSets(of planID: String) -> ((String) -> Void)? {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return nil }
+        return { plan.dayPage = .sets(planID: planID, exerciseID: $0) }
+    }
 
     var body: some View {
         switch page {
         case .session(let planID):
-            // As last read, while its week is being read again.
-            if let session = store.week?.sessions.first(where: { $0.planID == planID }) ?? store.session(planID: planID) {
-                XPForecastSessionScreen(store: store, session: session)
+            if let session = session(planID) {
+                XPForecastSessionScreen(store: store, session: session, openSets: openSets(of: planID))
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+            }
+        case .sets(let planID, let exerciseID):
+            if let session = session(planID) {
+                XPForecastSetScreen(store: store, session: session, exerciseID: exerciseID, keptSet: $plan.openSet)
+                    .phoneShellNavigationDepth(PhoneShellNavigationDepth.thirdPush)
             }
         case .compare:
             XPForecastCompare(store: store).phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)

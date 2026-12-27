@@ -12,11 +12,16 @@ struct XPForecastSessionScreen: View {
     /// Opened from Home, not from planning the week, so `HomePlace` may keep
     /// what this opens in turn.
     private let isHomes: Bool
+    /// Opens an exercise's sets where `PlanPlace` keeps them: on an iPad, from
+    /// planning the week.
+    private let openSets: ((String) -> Void)?
 
-    init(store: XPForecastPhoneStore, session: XPForecastSessionPayload, isHomes: Bool = false) {
+    init(store: XPForecastPhoneStore, session: XPForecastSessionPayload, isHomes: Bool = false,
+         openSets: ((String) -> Void)? = nil) {
         self.store = store
         _opened = State(initialValue: session)
         self.isHomes = isHomes
+        self.openSets = openSets
     }
 
     /// As last read, so a change to its sets moves these figures.
@@ -44,7 +49,7 @@ struct XPForecastSessionScreen: View {
         }
         let notice = XPForecastGapNotice(coverage: session.coverage, exercises: session.exercises)
         if !notice.isEmpty {
-            XPForecastGapNoticeView(notice: notice, route: setsRoute) { exerciseID in
+            XPForecastGapNoticeView(notice: notice, route: setsRoute, open: openSets) { exerciseID in
                 XPForecastSetScreen(store: store, session: session, exerciseID: exerciseID)
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.thirdPush)
             }
@@ -80,7 +85,7 @@ struct XPForecastSessionScreen: View {
             XPForecastHeading(title: "EXERCISES", detail: "XP")
             VStack(spacing: 0) {
                 ForEach(session.exercises, id: \.exerciseID) { exercise in
-                    HomeLink(setsRoute(exercise.exerciseID)) {
+                    XPForecastSetsLink(exerciseID: exercise.exerciseID, route: setsRoute, open: openSets) {
                         XPForecastSetScreen(store: store, session: session, exerciseID: exercise.exerciseID)
                             .phoneShellNavigationDepth(PhoneShellNavigationDepth.thirdPush)
                     } label: {

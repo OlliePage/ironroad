@@ -15,7 +15,7 @@ struct PadPlanDayPane: View {
             day(tile).phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
         } destination: { page in
             // The panel's Back has a margin of its own, which the pane has already given it.
-            XPForecastPlanDayPage(store: store, page: page).padding(.horizontal, -12)
+            XPForecastPlanDayPage(store: store, plan: plan, page: page).padding(.horizontal, -12)
         }
         .padding(14)
         .background(Color(hex: 0x5A4A2A).opacity(0.22), in: RoundedRectangle(cornerRadius: 8))
@@ -32,7 +32,7 @@ struct PadPlanDayPane: View {
     private var isTarget: Bool { store.selectedTile.map(plan.isTarget) ?? false }
 
     private var path: Binding<[PlanPlace.DayPage]> {
-        Binding(get: { plan.dayPage.map { [$0] } ?? [] }, set: { plan.dayPage = $0.last })
+        Binding(get: { plan.dayPage?.path ?? [] }, set: { plan.dayPage = $0.last })
     }
 
     @ViewBuilder

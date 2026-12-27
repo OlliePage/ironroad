@@ -175,6 +175,24 @@ struct PadPlacesTests {
         #expect(place.openingExerciseID == nil)
     }
 
+    @Test("Sets opened from planning the week are found again over their session, with the open one, when the window changes")
+    func plannedSets() {
+        let plan = PlanPlace(), session = PlanPlace.DayPage.session(planID: "plan")
+        let sets = PlanPlace.DayPage.sets(planID: "plan", exerciseID: "bench")
+        let row = HomeOpenSet(exerciseID: "bench", index: 1, editsWeight: false)
+        _ = plan.arriveOnPad(scope: nil)
+        plan.dayPage = sets
+        plan.openSet = row
+        _ = plan.arriveOnPhone(on: nil, hasPicked: false)
+        #expect(plan.dayPage?.path == [session, sets] && plan.openSet == row)
+        plan.dayPage = session
+        #expect(plan.dayPage?.path == [session] && plan.openSet == nil)
+        plan.dayPage = sets
+        // Its week no longer has the session.
+        plan.forgetMissingSession(in: nil)
+        #expect(plan.dayPage == nil)
+    }
+
     @Test("Something of the bag's is under way only while it is open or half done")
     func kitUnderWay() {
         let place = KitPlace()

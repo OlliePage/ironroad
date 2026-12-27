@@ -1818,6 +1818,25 @@ final class XPForecastSetPageTests: XCTestCase {
         XCTAssertTrue(after.contains("85"), after)
     }
 
+    /// An iPad's window was made narrow while they were open in the planner's pane.
+    func testSetsOpenWhilePlanningAreOpenInTheOtherLayoutToo() async throws {
+        let server = DrivenServer(), subject = store(server), place = ShellPlace()
+        await server.serve(try session(kilograms: 60))
+        await subject.refreshWeek()
+        place.plan.open(on: fixedNow)
+        _ = place.plan.arriveOnPad(scope: nil)
+        place.plan.dayPage = .sets(planID: "plan-today", exerciseID: "bench")
+        let page = NavigationStack { XPForecastPlanScreen(store: subject, initialDay: fixedNow) }
+        let host = try WorkoutViewHost(page.environment(place))
+        defer { host.close() }
+        let open = try await host.renderedText(test: self, name: "forecast-sets-from-planning", until: { $0.contains("your plan only") })
+        XCTAssertTrue(open.contains("your plan only"), open)
+        // Back leads to the session, not to the week.
+        place.plan.dayPage = .session(planID: "plan-today")
+        let back = try await host.renderedText(test: self, name: "forecast-session-from-planning", until: { $0.contains("level ups") })
+        XCTAssertTrue(back.contains("level ups"), back)
+    }
+
     /// The Reset is in, and its forecast has not been worked out yet.
     func testAPageOpenedRightAfterAResetShowsTheRoutinesSets() async throws {
         let server = DrivenServer()

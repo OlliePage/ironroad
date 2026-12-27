@@ -11,7 +11,16 @@ final class PlanPlace {
     /// What has opened over the chosen day.
     enum DayPage: Hashable {
         case session(planID: String)
+        /// An exercise's sets, over its session. An iPhone's plain link to them
+        /// is not kept here.
+        case sets(planID: String, exerciseID: String)
         case compare
+
+        /// The pages it stands on, and then itself.
+        var path: [DayPage] {
+            if case .sets(let planID, _) = self { return [.session(planID: planID), self] }
+            return [self]
+        }
     }
 
     /// A routine, or a past session, open in full from the list.
@@ -44,7 +53,11 @@ final class PlanPlace {
     private(set) var openedOn: Date?
     var isOpen: Bool { openedOn != nil }
 
-    var dayPage: DayPage?
+    var dayPage: DayPage? {
+        didSet { if dayPage != oldValue { openSet = nil } }
+    }
+    /// The set open for changing, among those of `dayPage`.
+    var openSet: HomeOpenSet?
     var routinePage: RoutinePage?
     var search = ""
     var pickerDay: PickerDay?
@@ -179,7 +192,8 @@ final class PlanPlace {
     /// A session the week no longer holds would leave its page blank.
     func forgetMissingSession(in week: XPForecastPayload?) {
         switch dayPage {
-        case .session(let planID): if week?.sessions.contains(where: { $0.planID == planID }) != true { dayPage = nil }
+        case .session(let planID), .sets(let planID, _):
+            if week?.sessions.contains(where: { $0.planID == planID }) != true { dayPage = nil }
         case .compare: if week == nil { dayPage = nil }
         case nil: break
         }
