@@ -1418,7 +1418,7 @@ struct PhoneRootScreen: View {
             if place.train.isRoutineOpen, let home = liveWorkout.home, let card = TrainPage.chosen(in: home, place: place.train) {
                 return PhoneShellTitle(text: card.title, size: size)
             }
-            return PhoneShellTitle(text: destination.title.uppercased(), size: size)
+            return PhoneShellTitle(text: "TRAIN", size: size)
         default: return nil
         }
     }
