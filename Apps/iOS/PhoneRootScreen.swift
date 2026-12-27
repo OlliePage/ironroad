@@ -608,8 +608,9 @@ struct PhoneRootScreen: View {
         }
         .modifier(PhoneDiscoveryNoticeModifier(settings: settings, dismissRevision: widgetPresentationRevision, layout: shellLayout,
                                                presents: $presentsFind))
-        .modifier(PhoneKitCatchUp(page: shell.openDestination, coordinator: workoutCoordinator, bag: bagStore,
-                                  equipment: equipmentModel, clueScrolls: clueScrolls))
+        .modifier(PhoneKitCatchUp(page: shell.openDestination.map { page(for: $0, in: shellLayout) },
+                                  coordinator: workoutCoordinator, bag: bagStore, equipment: equipmentModel,
+                                  clueScrolls: clueScrolls))
         .onReceive(EquipmentDiscoveryChangeSignal.shared.$latest.compactMap { $0 }) { action in
             guard runsLiveRefreshes, action.matches(settings) else { return }
             Task {
