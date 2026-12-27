@@ -14,17 +14,22 @@ struct PadPlanPage: View {
     @FocusState private var isSearching: Bool
     /// The routines' pane is lit for a moment, by a button that leads there.
     @State private var pointsAtRoutines = false
+    /// How much of the page the on-screen keyboard covers.
+    @State private var keyboardRoom: CGFloat = 0
 
     private var plan: PlanPlace { place.plan }
 
     var body: some View {
         GeometryReader { proxy in
-            let layout = PlanPageLayout.make(size: proxy.size)
+            let still = PlanPageLayout.make(size: proxy.size)
+            let layout = isSearching ? still.searching(covered: keyboardRoom) : still
             ZStack(alignment: .topLeading) {
                 ScrollView {
                     ZStack(alignment: .topLeading) {
                         PadPlanDayPane(store: store, plan: plan, layout: layout, addToDay: addToDay)
                             .placed(at: layout.day, in: layout.viewport)
+                            .opacity(layout.coversDay ? 0 : 1)
+                            .allowsHitTesting(!layout.coversDay)
                         PadPlanRoutines(store: store, plan: plan, layout: layout, isLit: pointsAtRoutines,
                                         isSearching: $isSearching, add: addPicked)
                             .placed(at: layout.routines, in: layout.viewport)
@@ -41,7 +46,11 @@ struct PadPlanPage: View {
                 foot(layout).placed(at: layout.foot)
             }
             .contentMargins(.bottom, 0, for: .scrollContent)
+            .animation(.easeOut(duration: 0.25), value: layout.coversDay)
         }
+        .padKeyboardRoom($keyboardRoom)
+        // The keyboard would stay over the routine that was found.
+        .onChange(of: plan.routinePage) { if plan.routinePage != nil { isSearching = false } }
         .padPageKeys(openDestination == .home && !plan.showsReveal) { keys }
         .containerIdentifier("pad.plan")
         .xpForecastReveal(store: store, plan: plan, isReady: plan.isOnPad, finish: close)

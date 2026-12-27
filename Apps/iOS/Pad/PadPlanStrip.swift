@@ -66,7 +66,7 @@ private struct PadPlanTile: View {
                 Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 20, height: 20).padding(4)
             }
         }
-        .overlay(alignment: .bottom) { if isChosen { neck } }
+        .overlay(alignment: .bottom) { if isChosen, !layout.coversDay { neck } }
         .contentShape(Rectangle())
         .opacity(tile.state == .past && !isChosen ? 0.55 : 1)
     }

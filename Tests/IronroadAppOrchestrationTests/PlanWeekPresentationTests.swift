@@ -56,6 +56,28 @@ struct PlanWeekLayoutTests {
         #expect(layout.routines.minY < layout.viewport.maxY)
     }
 
+    @Test("Upright, a search goes up over the day, so that what it finds is in view above the on-screen keyboard",
+          arguments: [(pages[3], 420), (pages[4], 330), (pages[5], 320), (CGSize(width: 620, height: 820), 330)] as [(CGSize, CGFloat)])
+    func searching(size: CGSize, covered: CGFloat) {
+        let layout = PlanPageLayout.make(size: size), searching = layout.searching(covered: covered)
+        #expect(searching.coversDay && !layout.coversDay)
+        #expect(searching.routines.minY == layout.day.minY)
+        #expect(searching.routines.maxY == size.height - covered - PlanPageLayout.gap)
+        #expect(searching.routines.height >= 240)
+        #expect(!searching.scrolls && searching.contentHeight == size.height)
+        // The week stays where it was, and a day of it can still be chosen or dropped on.
+        #expect(searching.strip == layout.strip && searching.navigation == layout.navigation)
+    }
+
+    @Test("Nothing moves for a hardware keyboard's low bar, a floating keyboard, or with the routines beside the week")
+    func searchingInPlace() {
+        for size in pages + [CGSize(width: 620, height: 590)] {
+            let layout = PlanPageLayout.make(size: size)
+            for covered in [0, 55, 80] { #expect(layout.searching(covered: CGFloat(covered)) == layout) }
+            if layout.isBeside { #expect(layout.searching(covered: 400) == layout) }
+        }
+    }
+
     @Test("Nothing has a size below nothing in a window of no size")
     func empty() {
         let layout = PlanPageLayout.make(size: .zero)

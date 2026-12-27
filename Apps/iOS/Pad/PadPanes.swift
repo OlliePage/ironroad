@@ -112,6 +112,12 @@ extension View {
         modifier(PadRefreshes(isOpen: isOpen, refresh: refresh))
     }
 
+    /// How much of this a docked keyboard covers. The shell stands still when
+    /// one opens, so a page that is typed in makes the room for it.
+    func padKeyboardRoom(_ room: Binding<CGFloat>) -> some View {
+        modifier(PadKeyboardRoom(room: room))
+    }
+
     /// The pointer lights only what a tap would act on. A finger sees nothing.
     func padHover(cornerRadius: CGFloat = 7) -> some View {
         contentShape(.hoverEffect, RoundedRectangle(cornerRadius: cornerRadius))
@@ -147,6 +153,46 @@ private struct PadPageKeys<Keys: View>: ViewModifier {
                 ZStack { keys() }.frame(width: 0, height: 0).opacity(0).allowsHitTesting(false)
             }
         }
+    }
+}
+
+private struct PadKeyboardRoom: ViewModifier {
+    @Binding var room: CGFloat
+    @State private var bottom: CGFloat = 0
+    @State private var keyboardTop: CGFloat?
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom = $0 }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) {
+                keyboardTop = Self.keyboardTop($0)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                keyboardTop = nil
+            }
+            .onChange(of: max(0, bottom - (keyboardTop ?? .infinity))) { room = $1 }
+    }
+
+    /// The top of a docked keyboard. A floating one takes no room.
+    private static func keyboardTop(_ note: Notification) -> CGFloat? {
+        guard let window = UIApplication.shared.ironroadWindow, let frame = note.keyboardFrameInWindow else { return nil }
+        return frame.height > 0 && frame.maxY >= window.bounds.maxY - 1 ? frame.minY : nil
+    }
+}
+
+@MainActor
+private extension UIApplication {
+    var ironroadWindow: UIWindow? { connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first }
+}
+
+@MainActor
+extension Notification {
+    /// Where the keyboard will stand, in the window's own terms: iOS says it in
+    /// the screen's, and an iPad's window need not fill the screen.
+    var keyboardFrameInWindow: CGRect? {
+        guard let onScreen = userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+              let window = UIApplication.shared.ironroadWindow else { return nil }
+        return window.convert(onScreen, from: ((object as? UIScreen) ?? window.screen).coordinateSpace)
     }
 }
 

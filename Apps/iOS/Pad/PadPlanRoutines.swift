@@ -10,6 +10,8 @@ struct PadPlanRoutines: View {
     let isLit: Bool
     let isSearching: FocusState<Bool>.Binding
     let add: () -> Void
+    /// How much of the list the on-screen keyboard covers.
+    @State private var keyboardRoom: CGFloat = 0
 
     private var day: Date { store.dayToPlan }
 
@@ -117,6 +119,10 @@ struct PadPlanRoutines: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .scrollIndicators(.hidden)
+                .contentMargins(.bottom, keyboardRoom, for: .scrollContent)
+                // Putting it away would bring the list down again from under the finger.
+                .scrollDismissesKeyboard(layout.coversDay ? .never : .immediately)
+                .padKeyboardRoom($keyboardRoom)
                 .refreshable { await Task { await store.loadLibrary(for: day, refresh: true) }.value }
                 .onChange(of: library.folders.map(\.routines.count), initial: true) {
                     let all = store.pickGroups(matching: "")

@@ -12,14 +12,16 @@ struct PlanPageLayout: Equatable, Sendable {
     let navigation: CGRect
     let strip: CGRect
     let day: CGRect
-    let routines: CGRect
+    private(set) var routines: CGRect
+    /// The routines stand over the day while they are searched.
+    private(set) var coversDay = false
     /// The week's totals and Save.
     let foot: CGRect
     let saveWidth: CGFloat
     /// What the panes scroll in where a window is too short to hold them both.
     /// Otherwise the whole page, and nothing but the panes themselves scrolls.
-    let viewport: CGRect
-    let scrolls: Bool
+    private(set) var viewport: CGRect
+    private(set) var scrolls: Bool
     let iconSize: CGFloat
 
     static let besideWidth: CGFloat = 960
@@ -30,9 +32,27 @@ struct PlanPageLayout: Equatable, Sendable {
     static let twoColumnWidth: CGFloat = 640
     private static let shortestDay: CGFloat = 290
     private static let shortestRoutines: CGFloat = 320
+    /// The bar that a hardware keyboard has at the foot of the screen is lower.
+    private static let lowestKeyboard: CGFloat = 120
+    /// The routines' own head, and a row or two under it.
+    private static let shortestSearch: CGFloat = 240
 
     /// How tall the panes' content is, inside `viewport`.
     var contentHeight: CGFloat { (scrolls ? routines.maxY : viewport.maxY) - viewport.minY }
+
+    /// While a search is typed with the on-screen keyboard over the page's foot,
+    /// `covered` of it. Upright that hides what the search finds, so the
+    /// routines go up over the day and end above the keyboard.
+    func searching(covered: CGFloat) -> PlanPageLayout {
+        let bottom = foot.maxY - covered - Self.gap
+        guard !isBeside, covered >= Self.lowestKeyboard, min(bottom, viewport.maxY) - routines.minY < Self.shortestSearch else { return self }
+        var layout = self
+        layout.routines = CGRect(x: 0, y: day.minY, width: routines.width, height: max(0, bottom - day.minY))
+        layout.coversDay = true
+        layout.viewport = CGRect(x: 0, y: 0, width: navigation.width, height: foot.maxY)
+        layout.scrolls = false
+        return layout
+    }
 
     static func make(size: CGSize) -> PlanPageLayout {
         let isBeside = size.width >= besideWidth
