@@ -2021,7 +2021,6 @@ def boot_environment(path):
         "APP_WRITE_API_KEY": token(),
         "NOTIFICATION_WRITE_API_KEY": token(),
         "PUSH_ENABLED": "false",
-        "DECAY_DIGEST_ENABLED": "false",
         "IRONROAD_IMPORT_INTERVAL_SECONDS": "0",
         "IRONROAD_RECONCILE_INTERVAL_SECONDS": "0",
         # With ACTIVITY_SCORING_ENABLED on, the settlement sweep would settle

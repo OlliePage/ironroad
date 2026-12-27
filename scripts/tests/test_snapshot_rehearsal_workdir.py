@@ -577,6 +577,11 @@ class BootEnvironmentTests(unittest.TestCase):
         self.assertEqual(env["ACTIVITY_SCORING_ENABLED"], "true")
         self.assertEqual(env["DIARIES_ENABLED"], "true")
 
+    def test_decay_warnings_are_rehearsed_as_deployed_with_no_way_to_send_one(self):
+        env = self.read('[env]\n  DECAY_DIGEST_ENABLED = "true"\n  PUSH_ENABLED = "true"\n')
+        self.assertEqual(env["DECAY_DIGEST_ENABLED"], "true")
+        self.assertEqual(env["PUSH_ENABLED"], "false")
+
     def test_rehearsal_policy_comes_from_fly_toml(self):
         for policy in ["energyEvidence", "immediateNeutral"]:
             with self.subTest(policy=policy):
