@@ -420,7 +420,7 @@ final class PhoneBagStore: ObservableObject {
     }
 
     private var currentScope: String {
-        RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+        settings.accountScope
     }
     private func accepts(_ owner: Int, scope: String, configurationVersion: Int) -> Bool {
         active && !Task.isCancelled && owner == generation && self.scope == scope

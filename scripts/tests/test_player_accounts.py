@@ -16,7 +16,7 @@ ROOT = Path(__file__).parents[2]
 
 
 class PlayerAccountsTests(unittest.TestCase):
-    def go(self, action, *answers, exit_code=0):
+    def go(self, action, *answers, exit_code=0, fly_app="ironroad", program="ironroad-server"):
         """Runs an action, giving each question its answer. Every answer has to be asked for."""
         self.ran, left = [], list(answers)
 
@@ -29,12 +29,12 @@ class PlayerAccountsTests(unittest.TestCase):
                 contextlib.redirect_stdout(self.output):
             code = player_accounts.main([action] if action else [])
         self.assertEqual(left, [])
-        # Everything goes to the live server's own program, as the server's own user.
+        # Everything goes to the chosen server's own program, as the server's own user.
         self.commands = []
         for command in self.ran:
-            self.assertEqual(command[:-1], [player_accounts.FLY, "ssh", "console", "-a", "ironroad", "-C"])
+            self.assertEqual(command[:-1], [player_accounts.FLY, "ssh", "console", "-a", fly_app, "-C"])
             words = shlex.split(command[-1])
-            self.assertEqual(words[:5], [*player_accounts.AS_SERVER_USER, player_accounts.SERVER])
+            self.assertEqual(words[:5], [*player_accounts.AS_SERVER_USER, f"/app/{program}"])
             self.commands.append(words[5:])
         return code
 
@@ -79,9 +79,35 @@ class PlayerAccountsTests(unittest.TestCase):
         self.assertEqual(self.go("list", "production"), 2)
         self.assertEqual(self.ran, [])
 
-    def test_the_test_server_is_turned_down_until_it_can_do_this(self):
-        self.assertEqual(self.go("close", "test"), 2)
-        self.assertEqual(self.ran, [])
+    def test_the_test_server_is_asked_in_its_own_name_and_the_live_one_is_not(self):
+        test = {"fly_app": "ironroad-dev", "program": "ironroad-qa-server"}
+        self.assertEqual(self.go("let-in", "test", "amber otter", "n", "Sam", "yes", **test), 0)
+        self.assertEqual(self.commands, [["account-list"], ["account-admit", "--words", "amber-otter", "--label", "Sam"]])
+        self.assertIn("$ ironroad-qa-server account-admit", self.output.getvalue())
+        self.go("costs", "test", "", "", **test)
+        self.assertEqual(self.commands, [["account-usage"]])
+
+    def test_the_question_names_the_server(self):
+        for server in ("live", "test"):
+            prompts, answers = [], [server, "a-friend", ""]
+
+            def answer(prompt):
+                prompts.append(prompt)
+                return answers.pop(0)
+
+            fly = SimpleNamespace(stdout="", stderr="", returncode=0)
+            with patch("builtins.input", answer), patch.object(player_accounts.subprocess, "run", lambda *_, **__: fly), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(player_accounts.main(["close"]), 1)
+            self.assertIn(f"on the {server.upper()} server", prompts[-1])
+
+    def test_each_server_is_the_one_that_is_deployed(self):
+        for (app, program), config, image in ((player_accounts.SERVERS["live"], "fly.toml", "Dockerfile"),
+                                              (player_accounts.SERVERS["test"], "fly.dev.toml", "Dockerfile.dev")):
+            self.assertIn(f'app = "{app}"\n', (ROOT / config).read_text())
+            recipe = (ROOT / image).read_text()
+            self.assertIn("WORKDIR /app\n", recipe)
+            self.assertIn(f"/release/{program} ./{program}\n", recipe)
 
     def test_looking_asks_for_no_yes(self):
         self.go(None, "live", "list")

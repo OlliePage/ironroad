@@ -293,9 +293,7 @@ struct PhoneAdventureLogScreen: View {
                 // its own taps.
                 VStack(alignment: .leading, spacing: 10) {
                     NavigationLink(value: LogRoute.workout(workout.id)) {
-                        PhoneWorkoutRow(workout: workout, accountScope: settings.configuration.map {
-                            RecoveryEnergyScopeIdentity.make(baseURL: $0.url, readKey: $0.key)
-                        } ?? "")
+                        PhoneWorkoutRow(workout: workout, accountScope: settings.configuration == nil ? "" : settings.accountScope)
                     }
                     .buttonStyle(.plain)
                     .phoneLinkIndicatorHidden()
@@ -1149,15 +1147,9 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
         self.answerRequest = answerRequest
         self.onAnswered = onAnswered
         configurationDidChange()
-        configurationObservation = Publishers.CombineLatest3(
-            settings.$serverURLString, settings.$readKey, settings.$configurationVersion
-        ).dropFirst().sink { [weak self] urlString, key, version in
-            // @Published sends before storage changes. Use the incoming pair,
-            // and only retire data here: saving still owns refresh triggers.
-            let scope = RecoveryEnergyScopeIdentity.make(
-                baseURL: ConnectionSettings.validatedHTTPSURL(from: urlString), readKey: key
-            )
-            self?.configurationDidChange(identity: .init(scope: scope, configurationVersion: version))
+        configurationObservation = settings.readIdentityChanges.sink { [weak self] identity in
+            // Only retire data here: saving still owns refresh triggers.
+            self?.configurationDidChange(identity: identity)
         }
     }
 

@@ -1619,10 +1619,7 @@ final class RecoveryEnergyStore: ObservableObject {
     }
 
     private var currentScope: String {
-        RecoveryEnergyScopeIdentity.make(
-            baseURL: settings.cacheBaseURL,
-            readKey: settings.readKey
-        )
+        settings.accountScope
     }
 
     private func acquireOperation() async {

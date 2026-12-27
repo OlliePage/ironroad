@@ -83,7 +83,7 @@ final class PadSettingsSamples {
 
     /// What each store finds as if it had been switched on some weeks ago.
     private func saveDocuments() async throws {
-        let scope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+        let scope = settings.accountScope
         let started = moment.addingTimeInterval(-20 * 86_400)
         var weighing = BodyMassHealthSyncLocalDocument(activationAt: started)
         weighing.enabled = true

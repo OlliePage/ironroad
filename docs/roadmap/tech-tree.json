@@ -3088,7 +3088,7 @@
       "title": "Live cardio XP on the Watch",
       "status": "designed",
       "size": "M",
-      "summary": "During a Watch-recorded cardio workout the Watch shows XP accrued and the distance to the next level, updated on wrist-raise, no haptics, no audio; the figure is provisional and no level-up banner fires from it. The Watch gains a HealthKit read of heart rate and workouts for this alone; both privacy manifests change. Decision 25.",
+      "summary": "During a Watch-recorded cardio workout the Watch shows XP accrued and the distance to the next level, updated on wrist-raise, no haptics, no audio; the figure is provisional and no level-up banner fires from it. The Watch already reads finished outings and cycling power (sh-watch-first), so this adds heart rate and the one being recorded; the privacy wording changes for it. Decision 25.",
       "depends": [
         "pr-cardio",
         "sh-watch",
@@ -3097,7 +3097,7 @@
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#25-the-watch-shows-live-cardio-xp"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-27"
     },
     {
       "id": "sh-friends",
@@ -3391,7 +3391,7 @@
       "title": "Authentication and registration",
       "status": "paused",
       "size": "L",
-      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and the first 7 are built: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, and a script lets them in. Sign-in is still switched off. Next: the test server (step 8), then the app's side, which needs a Mac. Nothing changes for the installed apps until step 15. Decision 26.",
+      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and the first 9 are built: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, a script lets them in, and the app keeps each player's files under a name that survives a change of keys. Two made-up people have each sent a run, an Energy reading, an item and a phone through the whole test server, and nothing of one reached the other. Sign-in is still switched off on the live server. Next: deploy the test server, then Apple's set-up (step 10), which needs Ollie's Apple developer account, then the sign-in screen. Nothing changes for the installed apps until step 15. Decision 26.",
       "depends": [
         "pl-user-seams",
         "pl-notification-scoping"
@@ -3403,14 +3403,16 @@
         "Tests/IronroadPersistenceTests/SignInServerTests.swift",
         "Tests/IronroadServerTests/SignInRoutesTests.swift",
         "docs/operations/player-accounts.md",
+        "AppsTests/Shared/StoredWorldCredentialsTests.swift",
+        "Tests/IronroadQATests/TwoPlayersTests.swift",
         "docs/superpowers/plans/2026-12-22-next-features/signinroutes.md",
         "docs/superpowers/plans/2026-12-22-next-features/qasignin.md",
         "docs/superpowers/plans/2026-12-22-next-features/pushsignin.md",
         "docs/superpowers/plans/2026-12-22-next-features/second.md"
       ],
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "branch": "claude/festive-babbage-29houx",
-      "pauseReason": "Steps 6 and 7 of 25 are built on the branch. Step 8, the test server, is next; steps 9 to 11 need Ollie's Mac."
+      "pauseReason": "The first 9 of 25 steps are built. Next: deploy the test server once Ollie says so, then Apple's set-up (step 10)"
     },
     {
       "id": "pl-hevy-per-user",
@@ -6289,15 +6291,15 @@
       "title": "Native Watch reward and equipment actions",
       "status": "designed",
       "size": "L",
-      "summary": "E4: automatic narrow-capability provisioning, direct Watch open/equip, scoped offline state and existing Ironroad honeycomb/visual system. Includes defining the Watch's own narrow write key, which E1 left for here.",
+      "summary": "E4: loot opened and gear worn on the Watch itself, in Ironroad's own honeycomb and look. The Watch's narrow key, opening, wearing and what it says with no signal moved to sh-watch-first on 27 December 2026. What is left is E4's checklist gone through on a real Watch with the iPhone away.",
       "depends": [
         "it-progression-contracts",
-        "sh-watch-opens-boxes"
+        "sh-watch-first"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-12-24"
+      "updated": "2026-12-27"
     },
     {
       "id": "sh-kinetics-forge-concept",
@@ -10632,7 +10634,7 @@
       "id": "sh-welcome-frames",
       "area": "shell",
       "title": "A welcome that shows rather than tells",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "The first run a new player taps through, in few words and the game's own art: lift and level up, loot, rest, sign in with Apple, weight, Hevy, Apple Health, alerts and the first session. Ollie approved every screen on 26 December and they are written. Settings can replay the first four. Switched off for new installs until friends can sign in, and the Hevy key screen stays off until Apple has said whether Hevy counts as a social network. Its walk-through, both Hevy detours and the replay from Settings pass on a simulated iPhone 17 Pro and iPhone SE, and the photographs show nothing cut off.",
       "depends": [
@@ -10641,10 +10643,10 @@
       "evidence": [
         "Tests/iOSUITests/IronroadFirstRunTests.swift",
         "design/concepts/welcome/README.md",
-        "docs/superpowers/specs/2026-10-04-welcome-frames-design.md"
+        "docs/superpowers/specs/2026-10-04-welcome-frames-design.md",
+        "teardown 2026-12-26: kept resources — Nothing is kept: the worktree and scratch were removed on the Mac mini on 26 December 2026 and checked gone. This cloud session cannot see that drive to confirm it itself."
       ],
-      "updated": "2026-12-26",
-      "branch": "claude/festive-babbage-29houx"
+      "updated": "2026-12-26"
     },
     {
       "id": "sh-first-run-truth-core",
@@ -12608,6 +12610,22 @@
       "releaseExemption": "Hosting cost report for the owner; nothing a player sees depends on it."
     },
     {
+      "id": "pl-two-devices",
+      "area": "platform",
+      "title": "One player, two devices",
+      "status": "active",
+      "size": "L",
+      "summary": "An iPhone and an iPad, or two iPhones, on one account. One Energy for the player, carried on by whichever device is in use; a workout, a mindful sitting or a weigh-in read by both counts once, on the better reading; a visitor's reward is shown once. Also means a new iPhone keeps its Energy instead of starting at 100.",
+      "session": "claude/pl-two-devices — Built and pushed (pull request 442). Last test run going, then merge and release today",
+      "depends": [
+        "en-multiplier-on",
+        "sh-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-12-27",
+      "releaseExemption": "Needed by the iPad, which Ollie asked for on 26 December 2026; the one-device game does not wait for it."
+    },
+    {
       "id": "sh-energy-card-narrow",
       "area": "shell",
       "title": "Figures and words that broke over two lines stay whole",
@@ -12696,9 +12714,9 @@
       "id": "sh-watch-opens-boxes",
       "area": "shell",
       "title": "The Watch opens a loot box",
-      "status": "paused",
+      "status": "out",
       "size": "M",
-      "summary": "A workout's result on the Watch leads to its loot box or clue casket, and a tap opens it there and shows what was in it. The iPhone sends the request, as it does for a lamp rubbed on the Watch, so it has to be near. Putting gear on from the Watch, and a key of the Watch's own, stay with the Watch's reward and equipment card.",
+      "summary": "Superseded: the Watch opens a box by itself, with a key of its own and no iPhone near, in sh-watch-first. The chest, its pictures and its haptics came from this card's branch, claude/watch-opens-boxes. That branch still holds the version that asked the iPhone, which is not wanted.",
       "depends": [
         "sh-small-faults-releases"
       ],
@@ -12706,15 +12724,14 @@
         "docs/superpowers/plans/2026-12-24-watch-opens-boxes.md",
         "docs/superpowers/specs/2026-12-24-watch-opens-boxes-design.md"
       ],
-      "updated": "2026-12-24",
-      "branch": "claude/watch-opens-boxes",
-      "pauseReason": "Stopped part-way on 24 December 2026 for the restart of the Mac. The iPhone's answer and the Watch's request are written and have not been built or tested; the page with the chest is not written. What is left is at the top of the plan."
+      "updated": "2026-12-27",
+      "branch": "claude/watch-opens-boxes"
     },
     {
       "id": "sh-ipad-native",
       "area": "shell",
       "title": "Ironroad made for iPad",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "The same game laid out for an iPad: one stone rail of tabs down the left, lists that stay in view beside what they open, and the four figures at the top of every page. It follows the size of the window, so turning the iPad or sharing the screen never loses your place. It is a complete Ironroad on its own, with no iPhone needed, and works alongside one just as well.",
       "depends": [
@@ -12723,11 +12740,13 @@
       ],
       "evidence": [
         "design/concepts/ipad/README.md",
-        "docs/superpowers/specs/2026-12-26-ipad-native-design.md"
+        "design/concepts/ipad/main-pages.jpg",
+        "docs/superpowers/specs/2026-12-26-ipad-native-design.md",
+        "docs/superpowers/specs/2026-12-26-ipad-native-notes/two-devices.md"
       ],
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 26 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-ipad-native — Building Ironroad for iPad: complete on its own, and in step with the iPhone"
+      "branch": "claude/sh-ipad-native"
     },
     {
       "id": "sh-watch-first",
@@ -12736,13 +12755,13 @@
       "status": "active",
       "size": "L",
       "summary": "Set up once on the iPhone, then leave it behind. In the first release the Watch opens loot boxes, rubs lamps, changes gear and answers questions by itself, and sends in the runs, walks, hikes and rides you record in Apple's Workout app. The design, the Watch's own key and a test evening with the iPhone switched off are written; it is being built, and is not live until that evening passes.",
-      "session": "claude/sh-watch-first — Building the first release: the Watch's own key, boxes, lamps, gear and outings without the iPhone",
+      "session": "claude/sh-watch-first — Built and tried for real with the iPhone off; joining the last review fixes, then the final tests. Work is on GitHub under this branch",
       "depends": [
         "sh-watch",
         "it-lamp-ritual-watch"
       ],
       "evidence": [],
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 26 December 2026; the iPhone game does not wait for it."
     },
     {
@@ -12759,22 +12778,6 @@
       "evidence": [],
       "updated": "2026-12-27",
       "releaseExemption": "Part of the iPad addition; the iPhone game does not wait for it."
-    },
-    {
-      "id": "pl-two-devices",
-      "area": "platform",
-      "title": "One player, two devices",
-      "status": "active",
-      "size": "L",
-      "summary": "An iPhone and an iPad, or two iPhones, on one account. One Energy for the player, carried on by whichever device is in use; a workout, a mindful sitting or a weigh-in read by both counts once, on the better reading; a visitor's reward is shown once. Also means a new iPhone keeps its Energy instead of starting at 100.",
-      "session": "claude/pl-two-devices — Building the server's rules, then the app's",
-      "depends": [
-        "en-multiplier-on",
-        "sh-iphone"
-      ],
-      "evidence": [],
-      "updated": "2026-12-26",
-      "releaseExemption": "Needed by the iPad, which Ollie asked for on 26 December 2026; the one-device game does not wait for it."
     }
   ],
   "branches": [

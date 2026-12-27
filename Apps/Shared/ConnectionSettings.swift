@@ -39,9 +39,11 @@ struct WatchCompanionConnectionConfiguration: Codable, Sendable, Equatable {
     let readKey: String
     let notificationWriteKey: String
     let connectivityGeneration: Int64
+    var accountTag: String? = nil
 
     var isUsable: Bool {
-        !readKey.isEmpty && ConnectionSettings.validatedHTTPSURL(from: serverURL) != nil
+        !readKey.isEmpty && AccountTag.isComplete(readKey: readKey, tag: accountTag)
+            && ConnectionSettings.validatedHTTPSURL(from: serverURL) != nil
     }
 
     var isValid: Bool {
@@ -56,7 +58,7 @@ struct WatchCompanionConnectionConfiguration: Codable, Sendable, Equatable {
 
     func matches(_ other: Self) -> Bool {
         serverURL == other.serverURL && readKey == other.readKey
-            && notificationWriteKey == other.notificationWriteKey
+            && notificationWriteKey == other.notificationWriteKey && accountTag == other.accountTag
     }
 }
 
@@ -84,10 +86,14 @@ struct WatchConnectionTransfer: Sendable, Equatable {
               let snapshot = try? decoded.validated() else { return nil }
         let url = rawURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let read = rawRead.trimmingCharacters(in: .whitespacesAndNewlines)
+        let tag = AccountTag.effective(context["accountTag"] as? String, for: read)
+        // An older iPhone build sends a player's own key without the tag. Ignore
+        // it: blank keys here would disconnect a Watch that still works.
+        guard AccountTag.isComplete(readKey: read, tag: tag) else { return nil }
         let usable = ConnectionSettings.validatedHTTPSURL(from: url) != nil && !read.isEmpty
         return .init(configuration: .init(serverURL: url, readKey: usable ? read : "",
             notificationWriteKey: usable ? rawNotification.trimmingCharacters(in: .whitespacesAndNewlines) : "",
-            connectivityGeneration: generation), snapshot: snapshot,
+            connectivityGeneration: generation, accountTag: usable ? tag : nil), snapshot: snapshot,
             inventory: (context["inventoryArrangement"] as? Data).flatMap {
                 try? JSONDecoder().decode(InventoryArrangementTransfer.self, from: $0)
             }.flatMap { $0.isValid ? $0 : nil },
@@ -110,6 +116,7 @@ struct WatchNotificationConnectionProfile: Codable, Sendable, Equatable {
     let connectivityGeneration: Int64
     let connectionSource: WatchConnectionSource
     let iPhoneConfiguration: WatchCompanionConnectionConfiguration?
+    let accountTag: String?
 
     init(
         serverURL: String,
@@ -117,7 +124,8 @@ struct WatchNotificationConnectionProfile: Codable, Sendable, Equatable {
         notificationWriteKey: String,
         connectivityGeneration: Int64,
         connectionSource: WatchConnectionSource = .iPhone,
-        iPhoneConfiguration: WatchCompanionConnectionConfiguration? = nil
+        iPhoneConfiguration: WatchCompanionConnectionConfiguration? = nil,
+        accountTag: String? = nil
     ) {
         schemaVersion = Self.currentSchemaVersion
         self.serverURL = serverURL
@@ -125,17 +133,18 @@ struct WatchNotificationConnectionProfile: Codable, Sendable, Equatable {
         self.notificationWriteKey = notificationWriteKey
         self.connectivityGeneration = connectivityGeneration
         self.connectionSource = connectionSource
+        self.accountTag = accountTag
         self.iPhoneConfiguration = iPhoneConfiguration ?? (
             connectionSource == .iPhone && (!serverURL.isEmpty || !readKey.isEmpty || connectivityGeneration > 0)
                 ? .init(serverURL: serverURL, readKey: readKey, notificationWriteKey: notificationWriteKey,
-                        connectivityGeneration: connectivityGeneration)
+                        connectivityGeneration: connectivityGeneration, accountTag: accountTag)
                 : nil
         )
     }
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, serverURL, readKey, notificationWriteKey, connectivityGeneration
-        case connectionSource, iPhoneConfiguration
+        case connectionSource, iPhoneConfiguration, accountTag
     }
 
     init(from decoder: Decoder) throws {
@@ -158,12 +167,13 @@ struct WatchNotificationConnectionProfile: Codable, Sendable, Equatable {
         self.init(serverURL: url,
             readKey: read,
             notificationWriteKey: try values.decode(String.self, forKey: .notificationWriteKey),
-            connectivityGeneration: generation, connectionSource: source, iPhoneConfiguration: companion)
+            connectivityGeneration: generation, connectionSource: source, iPhoneConfiguration: companion,
+            accountTag: try values.decodeIfPresent(String.self, forKey: .accountTag))
     }
 
     var activeConfiguration: WatchCompanionConnectionConfiguration {
         .init(serverURL: serverURL, readKey: readKey, notificationWriteKey: notificationWriteKey,
-              connectivityGeneration: connectivityGeneration)
+              connectivityGeneration: connectivityGeneration, accountTag: accountTag)
     }
 
     var isValid: Bool {
@@ -305,7 +315,7 @@ final class WatchConnectionOwnershipModel {
         guard let generation = nextGeneration(changed: changed) else { return false }
         return commit(.init(serverURL: configuration.serverURL, readKey: configuration.readKey,
             notificationWriteKey: configuration.notificationWriteKey, connectivityGeneration: generation,
-            connectionSource: .iPhone, iPhoneConfiguration: configuration),
+            connectionSource: .iPhone, iPhoneConfiguration: configuration, accountTag: configuration.accountTag),
             snapshot: configuration.isUsable ? phoneSnapshot : .initial(now: phoneSnapshot.refreshedAt))
     }
 
@@ -382,6 +392,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         static let connectivityGeneration = "ironroad.connectivityGeneration.v1"
         static let contextConnectivityGeneration = "connectivityGeneration"
         static let recoveryEnergySnapshot = "ironroad.recoveryEnergySnapshot"
+        static let contextAccountTag = "accountTag"
         static let contextRecoveryEnergySnapshot = "recoveryEnergySnapshot"
     }
 
@@ -413,13 +424,21 @@ final class ConnectionSettings: NSObject, ObservableObject {
             let appWriteKey: String
             let notificationWriteKey: String
             let connectivityGeneration: Int64
+            /// For a player signed in with Apple. An older build ignores both
+            /// but refuses a new schema number, so the number stays at 3.
+            let accountTag: String?
+            /// Apple's own name for the player, for asking whether they are
+            /// still signed in. Never logged.
+            let appleUserID: String?
 
             init(
                 serverURL: String,
                 readKey: String,
                 appWriteKey: String,
                 notificationWriteKey: String,
-                connectivityGeneration: Int64
+                connectivityGeneration: Int64,
+                accountTag: String? = nil,
+                appleUserID: String? = nil
             ) {
                 schemaVersion = Self.currentSchemaVersion
                 self.serverURL = serverURL
@@ -427,6 +446,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 self.appWriteKey = appWriteKey
                 self.notificationWriteKey = notificationWriteKey
                 self.connectivityGeneration = connectivityGeneration
+                self.accountTag = accountTag
+                self.appleUserID = appleUserID
             }
         }
     #else
@@ -472,6 +493,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
     /// iPhone-only in normal operation. This value is never included in the
     /// WatchConnectivity application context.
     @Published var appWriteKey: String
+    /// The player these keys belong to, once they have signed in. It has no
+    /// draft: it only ever changes together with a saved key.
+    @Published private(set) var accountTag: String?
+    private(set) var appleUserID: String?
     /// Changes only when a complete configuration is explicitly saved or is
     /// received by the watch, so views do not fetch for every typed character.
     @Published private(set) var configurationVersion = 0
@@ -540,6 +565,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
             = { BundledWorlds.credentials(for: $0) },
         watchProfileLoader: ((Bool) -> KeychainDataLoadResult)? = nil,
         watchProfileWriter: ((Data) -> OSStatus)? = nil,
+        phoneProfileLoader: (() -> KeychainDataLoadResult)? = nil,
         phoneProfileWriter: ((Data) -> OSStatus)? = nil,
         phoneSyncRetryDelay: @escaping @Sendable () async throws -> Void = {
             try await Task.sleep(for: .seconds(3))
@@ -567,6 +593,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
         var storedReadKey = ""
         var storedAppWriteKey = ""
         var storedNotificationWriteKey = ""
+        var storedAccountTag: String?
+        var storedAppleUserID: String?
         var storedConnectivityGeneration = legacyConnectivityGeneration
         var hasStoredConnectionProfile = false
         var acceptsLegacySnapshot = !loadsStoredValues
@@ -578,7 +606,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
 
         #if os(iOS)
             let profileResult: KeychainDataLoadResult = loadsStoredValues
-                ? Self.loadCurrentPhoneProfileResult(
+                ? phoneProfileLoader?() ?? Self.loadCurrentPhoneProfileResult(
                     allowLegacy: !defaults.bool(
                         forKey: Keys.phoneConnectionProfileMigrationComplete
                     )
@@ -594,6 +622,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
                     storedReadKey = profile.readKey
                     storedAppWriteKey = profile.appWriteKey
                     storedNotificationWriteKey = profile.notificationWriteKey
+                    storedAccountTag = profile.accountTag
+                    storedAppleUserID = profile.appleUserID
                     storedConnectivityGeneration = profile.connectivityGeneration
                     hasStoredConnectionProfile = true
                     defaults.set(
@@ -791,6 +821,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                     storedServerURLString = profile.serverURL
                     storedReadKey = profile.readKey
                     storedNotificationWriteKey = profile.notificationWriteKey
+                    storedAccountTag = profile.accountTag
                     storedConnectivityGeneration = profile.connectivityGeneration
                     storedWatchProfile = profile
                     hasStoredConnectionProfile = true
@@ -885,6 +916,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
         self.readKey = storedReadKey
         appWriteKey = storedAppWriteKey
         notificationWriteKey = storedNotificationWriteKey
+        accountTag = storedAccountTag
+        appleUserID = storedAppleUserID
         self.persistedServerURLString = storedServerURLString
         self.persistedReadKey = storedReadKey
         persistedAppWriteKey = storedAppWriteKey
@@ -901,7 +934,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
             let profile = storedWatchProfile ?? WatchNotificationConnectionProfile(
                 serverURL: storedServerURLString, readKey: storedReadKey,
                 notificationWriteKey: storedNotificationWriteKey,
-                connectivityGeneration: storedConnectivityGeneration)
+                connectivityGeneration: storedConnectivityGeneration, accountTag: storedAccountTag)
             let ownership = WatchConnectionOwnershipModel(profile: profile,
                 snapshot: recoveryEnergySnapshot, hasPersistedProfile: hasStoredConnectionProfile,
                 allowsAutomaticUpdates: initialPersistenceErrorMessage == nil,
@@ -932,8 +965,39 @@ final class ConnectionSettings: NSObject, ObservableObject {
         #endif
     }
 
-    private var savedInventoryScope: String {
-        RecoveryEnergyScopeIdentity.make(baseURL: URL(string: persistedServerURLString), readKey: persistedReadKey)
+    /// The name every file, queue and record on this device is kept under. It
+    /// stays the same when a signed-in player's keys change.
+    var accountScope: String {
+        RecoveryEnergyScopeIdentity.make(baseURL: cacheBaseURL, readKey: readKey, accountTag: accountTag)
+    }
+
+    /// The same for the saved connection, whatever is typed in Settings.
+    private var savedAccountScope: String {
+        RecoveryEnergyScopeIdentity.make(baseURL: URL(string: persistedServerURLString), readKey: persistedReadKey,
+                                         accountTag: accountTag)
+    }
+
+    /// Every change of connection, for a reader that must drop another account's
+    /// data at once. `@Published` sends before storage changes, so this names
+    /// the account from the incoming values, never from `accountScope`.
+    var readIdentityChanges: AnyPublisher<ReadRequestIdentity, Never> {
+        Publishers.CombineLatest4($serverURLString, $readKey, $accountTag, $configurationVersion)
+            .dropFirst()
+            .map { urlString, key, tag, version in
+                ReadRequestIdentity(scope: RecoveryEnergyScopeIdentity.make(
+                    baseURL: Self.validatedHTTPSURL(from: urlString), readKey: key, accountTag: tag
+                ), configurationVersion: version)
+            }
+            .eraseToAnyPublisher()
+    }
+
+    /// Between the two assignments the pair must still name one of the two
+    /// accounts, never nobody. A tag without its key is ignored, but a player's
+    /// own key without its tag is not, so a new tag goes first and an old last.
+    private func publish(readKey: String, accountTag: String?) {
+        if accountTag != nil { self.accountTag = accountTag }
+        self.readKey = readKey
+        if accountTag == nil { self.accountTag = nil }
     }
 
     var inventoryTransfer: InventoryArrangementTransfer { inventoryTransfer(forKey: inventoryStorageKey) }
@@ -1009,9 +1073,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
         @discardableResult
         func applyInventoryTransferFromWatch(_ transfer: InventoryArrangementWatchTransfer) -> Bool {
             guard hasPersistedConnectionProfile,
-                  transfer.matches(scope: savedInventoryScope, companionGeneration: persistedConnectivityGeneration)
+                  transfer.matches(scope: savedAccountScope, companionGeneration: persistedConnectivityGeneration)
             else { return false }
-            let key = "ironroad.inventoryArrangement." + savedInventoryScope
+            let key = "ironroad.inventoryArrangement." + savedAccountScope
             let current = inventoryTransfer(forKey: key)
             guard transfer.inventory.isNewer(than: current) else {
                 // A concurrent phone move wins revision ties. Re-send once in
@@ -1019,7 +1083,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 if current.isNewer(than: transfer.inventory) { sendConfigurationToWatch() }
                 return false
             }
-            defaults.set(Date(), forKey: Self.inventoryAcceptedKey(savedInventoryScope))
+            defaults.set(Date(), forKey: Self.inventoryAcceptedKey(savedAccountScope))
             storeInventoryTransfer(transfer.inventory, forKey: key)
             sendConfigurationToWatch()
             return true
@@ -1031,9 +1095,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
             guard watchConnectionOwnership?.hasPersistedProfile == true,
                   let companion = watchConnectionOwnership?.profile.iPhoneConfiguration,
                   companion.isUsable, persistenceErrorMessage == nil,
-                  ReadRequestIdentity.current(self).scope == savedInventoryScope,
+                  ReadRequestIdentity.current(self).scope == savedAccountScope,
                   inventoryTransfer.writer == .watch else { return nil }
-            let transfer = InventoryArrangementWatchTransfer(scope: savedInventoryScope,
+            let transfer = InventoryArrangementWatchTransfer(scope: savedAccountScope,
                 companionGeneration: companion.connectivityGeneration, inventory: inventoryTransfer)
             guard transfer.isValid, let data = try? JSONEncoder().encode(transfer) else { return nil }
             return ["watchInventoryArrangement": data]
@@ -1081,11 +1145,16 @@ final class ConnectionSettings: NSObject, ObservableObject {
         return settings
     }
 
+    /// False when an older build has saved a player's own keys without their
+    /// tag. Nothing is read or sent until they sign in again, because there is
+    /// no name to keep their files under.
+    private var namesItsPlayer: Bool { AccountTag.isComplete(readKey: readKey, tag: accountTag) }
+
     /// A complete configuration. Production reads are HTTPS-only because the
     /// access key grants access to personal training history.
     var configuration: (url: URL, key: String)? {
         let key = readKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty,
+        guard !key.isEmpty, namesItsPlayer,
               let url = Self.validatedHTTPSURL(from: serverURLString)
         else { return nil }
         return (url, key)
@@ -1095,7 +1164,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
     /// never falls back to either the read key or the broader app-write key.
     var notificationWriteConfiguration: (url: URL, key: String)? {
         let key = notificationWriteKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty,
+        guard !key.isEmpty, namesItsPlayer,
               let url = Self.validatedHTTPSURL(from: serverURLString)
         else { return nil }
         return (url, key)
@@ -1106,7 +1175,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         /// attestations. It never falls back to the read credential.
         var writeConfiguration: (url: URL, key: String)? {
             let key = appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !key.isEmpty,
+            guard !key.isEmpty, namesItsPlayer,
                   let url = Self.validatedHTTPSURL(from: serverURLString)
             else { return nil }
             return (url, key)
@@ -1129,7 +1198,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
             serverURLString: serverURLString,
             readKey: readKey,
             appWriteKey: appWriteKey,
-            notificationWriteKey: notificationWriteKey
+            notificationWriteKey: notificationWriteKey,
+            // A key set since the last save did not come with this tag.
+            accountTag: readKey == persistedReadKey ? accountTag : nil,
+            appleUserID: appleUserID
         )
     }
 
@@ -1142,7 +1214,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
             serverURLString: serverURLString,
             readKey: readKey,
             appWriteKey: appWriteKey,
-            notificationWriteKey: notificationWriteKey
+            notificationWriteKey: notificationWriteKey,
+            accountTag: nil,
+            appleUserID: nil
         )
     }
 
@@ -1156,18 +1230,24 @@ final class ConnectionSettings: NSObject, ObservableObject {
             serverURLString: serverURLString,
             readKey: readKey,
             appWriteKey: appWriteKey,
-            notificationWriteKey: notificationWriteKey
+            notificationWriteKey: notificationWriteKey,
+            accountTag: nil,
+            appleUserID: nil
         )
     }
 
     /// The write key is optional for read-only compatibility. On iPhone the
     /// endpoint, both keys and connectivity generation are one device-only item.
+    /// A signed-in player's tag has no default here, so no caller can change the
+    /// keys and forget whose they are.
     @discardableResult
     func save(
         serverURLString: String,
         readKey: String,
         appWriteKey: String,
-        notificationWriteKey: String
+        notificationWriteKey: String,
+        accountTag: String?,
+        appleUserID: String?
     ) -> Bool {
         #if os(watchOS)
             persistenceErrorMessage = "Change your connection in Ironroad Settings on iPhone. Your Watch updates automatically."
@@ -1194,6 +1274,12 @@ final class ConnectionSettings: NSObject, ObservableObject {
             persistenceErrorMessage = "Enter a valid HTTPS server address."
             return false
         }
+        let tag = AccountTag.effective(accountTag, for: key)
+        let appleUser = tag == nil ? nil : appleUserID
+        guard AccountTag.isComplete(readKey: key, tag: tag) else {
+            persistenceErrorMessage = "Sign in again to use this access key."
+            return false
+        }
 
         let watchScopeChanged = self.serverURLString != urlString
             || self.readKey != key
@@ -1201,6 +1287,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
             || persistedServerURLString != urlString
             || persistedReadKey != key
             || persistedNotificationWriteKey != notificationKey
+            || self.accountTag != tag
         let didChange = watchScopeChanged
             || self.appWriteKey != writeKey
             || persistedAppWriteKey != writeKey
@@ -1216,7 +1303,10 @@ final class ConnectionSettings: NSObject, ObservableObject {
         } else {
             nextConnectivityGeneration = persistedConnectivityGeneration
         }
-        let snapshotToPersist = watchScopeChanged
+        // A signed-in player's new keys leave them the same player, so their
+        // Energy stays. Only another account starts again.
+        let scope = RecoveryEnergyScopeIdentity.make(baseURL: URL(string: urlString), readKey: key, accountTag: tag)
+        let snapshotToPersist = accountScope != scope || savedAccountScope != scope
             ? RecoveryEnergyDeviceSnapshot.initial()
             : recoveryEnergySnapshot
         let scopedSnapshot = ScopedRecoveryEnergySnapshot(
@@ -1234,7 +1324,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
                     readKey: key,
                     appWriteKey: writeKey,
                     notificationWriteKey: notificationKey,
-                    connectivityGeneration: nextConnectivityGeneration
+                    connectivityGeneration: nextConnectivityGeneration,
+                    accountTag: tag,
+                    appleUserID: appleUser
                 ))
                 profileAccount = Keys.phoneConnectionProfileKeychainAccount
                 migrationKey = Keys.phoneConnectionProfileMigrationComplete
@@ -1243,7 +1335,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
                     serverURL: urlString,
                     readKey: key,
                     notificationWriteKey: notificationKey,
-                    connectivityGeneration: nextConnectivityGeneration
+                    connectivityGeneration: nextConnectivityGeneration,
+                    accountTag: tag
                 ))
                 profileAccount = Keys.watchConnectionProfileKeychainAccount
                 migrationKey = Keys.watchConnectionProfileMigrationComplete
@@ -1270,6 +1363,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
             || persistedAppWriteKey != writeKey
             || persistedNotificationWriteKey != notificationKey
             || persistedConnectivityGeneration != nextConnectivityGeneration
+            || self.appleUserID != appleUser
         if profileChanged {
             #if os(iOS)
                 let status = phoneProfileWriter?(profileData) ?? Self.storeData(profileData, account: profileAccount)
@@ -1287,7 +1381,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
         persistedConnectivityGeneration = nextConnectivityGeneration
         recoveryEnergySnapshot = snapshotToPersist
         self.serverURLString = urlString
-        self.readKey = key
+        publish(readKey: key, accountTag: tag)
+        self.appleUserID = appleUser
         self.appWriteKey = writeKey
         self.notificationWriteKey = notificationKey
         defaults.set(urlString, forKey: Keys.serverURL)
@@ -1511,7 +1606,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
             appWriteKey = ""
             if activeChanged || firstCommit {
                 serverURLString = profile.serverURL
-                readKey = profile.readKey
+                publish(readKey: profile.readKey, accountTag: profile.accountTag)
                 notificationWriteKey = profile.notificationWriteKey
                 persistedServerURLString = profile.serverURL
                 persistedReadKey = profile.readKey
@@ -1570,16 +1665,16 @@ final class ConnectionSettings: NSObject, ObservableObject {
     }
 
     /// Transport reads committed fields, never an in-progress Settings draft.
-    /// An unreadable phone profile must not revoke a still-usable Watch profile.
+    /// An unreadable phone profile must not revoke a still-usable Watch profile,
+    /// nor one that has lost its player's tag.
     var savedWatchApplicationContext: [String: Any]? {
-        guard hasPersistedConnectionProfile || persistenceErrorMessage == nil else { return nil }
+        guard hasPersistedConnectionProfile || persistenceErrorMessage == nil,
+              AccountTag.isComplete(readKey: persistedReadKey, tag: accountTag) else { return nil }
         var context = Self.watchApplicationContext(serverURL: persistedServerURLString,
             readKey: persistedReadKey, notificationWriteKey: persistedNotificationWriteKey,
             connectivityGeneration: persistedConnectivityGeneration,
-            recoveryEnergySnapshot: recoveryEnergySnapshot)
-        let scope = RecoveryEnergyScopeIdentity.make(baseURL: URL(string: persistedServerURLString),
-            readKey: persistedReadKey)
-        let inventory = inventoryTransfer(forKey: "ironroad.inventoryArrangement." + scope)
+            recoveryEnergySnapshot: recoveryEnergySnapshot, accountTag: accountTag)
+        let inventory = inventoryTransfer(forKey: "ironroad.inventoryArrangement." + savedAccountScope)
         if let data = try? JSONEncoder().encode(inventory) {
             context["inventoryArrangement"] = data
         }
@@ -1596,7 +1691,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
         readKey: String,
         notificationWriteKey: String,
         connectivityGeneration: Int64,
-        recoveryEnergySnapshot: RecoveryEnergyDeviceSnapshot
+        recoveryEnergySnapshot: RecoveryEnergyDeviceSnapshot,
+        accountTag: String? = nil
     ) -> [String: Any] {
         var context: [String: Any] = [
             Keys.contextServerURL:
@@ -1610,6 +1706,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         if let data = try? JSONEncoder().encode(recoveryEnergySnapshot) {
             context[Keys.contextRecoveryEnergySnapshot] = data
         }
+        if let accountTag { context[Keys.contextAccountTag] = accountTag }
         return context
     }
 
@@ -2055,7 +2152,7 @@ extension ConnectionSettings {
 /// credentials remembered so the second visit costs a tap.
 ///
 /// Deliberately a layer *over* the active profile rather than a replacement
-/// for it: `save(serverURLString:readKey:appWriteKey:notificationWriteKey:)`
+/// for it: `save(serverURLString:readKey:appWriteKey:notificationWriteKey:accountTag:appleUserID:)`
 /// remains the only thing that changes what the app is connected to, and the
 /// watch still receives only that. This store is a convenience cache, and if
 /// it is empty, unreadable or wrong, the app connects exactly as before.
@@ -2157,7 +2254,25 @@ extension ConnectionSettings {
             serverURLString: bundled.urlString,
             readKey: bundled.readKey,
             appWriteKey: bundled.appWriteKey,
-            notificationWriteKey: bundled.notificationWriteKey
+            notificationWriteKey: bundled.notificationWriteKey,
+            accountTag: bundled.accountTag,
+            appleUserID: bundled.appleUserID
         )
+    }
+
+    /// The same keys with the tag and Apple identifier they first came with,
+    /// from the connection in use or a remembered one. A setup code carries no
+    /// Apple identifier and a text field carries neither. A key typed over
+    /// another matches nothing, so it can never take that player's tag.
+    func completing(_ credentials: ServerWorldCredentials) -> ServerWorldCredentials {
+        let current = ServerWorldCredentials(urlString: serverURLString, readKey: readKey, appWriteKey: appWriteKey,
+            notificationWriteKey: notificationWriteKey, accountTag: accountTag, appleUserID: appleUserID)
+        guard let known = ([current] + rememberedWorlds().values).first(where: {
+            $0.accountTag != nil && $0.urlString == credentials.urlString && $0.readKey == credentials.readKey
+        }) else { return credentials }
+        var completed = credentials
+        completed.accountTag = known.accountTag
+        completed.appleUserID = known.appleUserID
+        return completed
     }
 }

@@ -534,7 +534,7 @@ final class PhoneRandomEventStore: ObservableObject {
     }
 
     private var currentScope: String {
-        RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+        settings.accountScope
     }
     private func permits(_ scope: String) -> Bool { active && !Task.isCancelled && currentScope == scope }
 

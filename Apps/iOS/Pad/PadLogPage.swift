@@ -319,7 +319,7 @@ private struct PadLogWorkoutList: View {
     private var neck: CGFloat? { layout.columns == .one ? nil : layout.gap }
 
     private var accountScope: String {
-        settings.configuration.map { RecoveryEnergyScopeIdentity.make(baseURL: $0.url, readKey: $0.key) } ?? ""
+        settings.configuration == nil ? "" : settings.accountScope
     }
 
     var body: some View {

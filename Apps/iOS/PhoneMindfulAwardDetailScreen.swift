@@ -174,7 +174,7 @@ struct PhoneMindfulAwardDetailScreen: View {
         let identity = ReadRequestIdentity.current(settings)
         // Same canonical persistence scope as PrayerAwardStore; never search
         // other accounts for a legacy mapping.
-        let scope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
+        let scope = settings.accountScope
         func isCurrent() -> Bool {
             !Task.isCancelled && generation == ticket && healthEnabled && scenePhase == .active
                 && identity == ReadRequestIdentity.current(settings)

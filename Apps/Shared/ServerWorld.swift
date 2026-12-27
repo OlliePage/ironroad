@@ -80,17 +80,26 @@ public struct ServerWorldCredentials: Equatable, Sendable, Codable {
     public var readKey: String
     public var appWriteKey: String
     public var notificationWriteKey: String
+    /// Whose keys these are, for a player signed in with Apple, and Apple's own
+    /// name for them. Kept beside the keys so that leaving a server and coming
+    /// back finds the same player.
+    public var accountTag: String?
+    public var appleUserID: String?
 
     public init(
         urlString: String,
         readKey: String,
         appWriteKey: String,
-        notificationWriteKey: String
+        notificationWriteKey: String,
+        accountTag: String? = nil,
+        appleUserID: String? = nil
     ) {
         self.urlString = urlString
         self.readKey = readKey
         self.appWriteKey = appWriteKey
         self.notificationWriteKey = notificationWriteKey
+        self.accountTag = accountTag
+        self.appleUserID = appleUserID
     }
 
     public var isEmpty: Bool {

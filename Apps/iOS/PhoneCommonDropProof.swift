@@ -126,7 +126,7 @@ private final class CommonDropProofFixture: ObservableObject, CelebrationFeedbac
             loadsStoredValues: false, bundledCredentials: { _ in nil }, phoneProfileWriter: { _ in 0 })
         precondition(fixtureSettings.save(serverURLString: "https://common-drop-proof.invalid",
             readKey: "fictional-common-drop-read", appWriteKey: "fictional-common-drop-write",
-            notificationWriteKey: ""))
+            notificationWriteKey: "", accountTag: nil, appleUserID: nil))
         settings = fixtureSettings
         inbox = PhoneOutcomeInbox()
         // No source-time allocation. At runtime only the real history cache
@@ -200,7 +200,7 @@ private final class CommonDropProofFixture: ObservableObject, CelebrationFeedbac
     func changeAccount() {
         precondition(settings.save(serverURLString: "https://common-drop-proof.invalid",
             readKey: "fictional-replacement-read", appWriteKey: "fictional-replacement-write",
-            notificationWriteKey: ""))
+            notificationWriteKey: "", accountTag: nil, appleUserID: nil))
         // Re-evaluate the wrapper like the real settings-observing root;
         // the production screen owns configuration dismissal and suppression.
         accountChanges += 1
