@@ -113,7 +113,8 @@ for the server: it was ready to upload four seconds after `predeploy` had passed
   a page lies over the app; and the first start of this build from TestFlight.
 - **The fight is drawn for the iPad and not built.** No player can reach a fight yet, on any device.
 - **Two items have no picture**: the Quarryman's Ring and the Barbell Vest.
-- **For Ollie to decide**: whether standard nights should come back when Apple Health has shown no real one for 36 hours.
+- **Decided by Ollie later that day**: standard nights come back when Apple Health has shown no real one for 36 hours
+  (`en-standard-nights-return`). It is not in this release.
 - **For Ollie, because they need a key**: `/health/report`, `/diaries` and `scripts/verify-notifications.sh`.
 - The rehearsal's Machine, volume and snapshot stay until the drill is signed off, and so do those of `rel1225`.
 

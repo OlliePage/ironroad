@@ -28,7 +28,9 @@ to choose. Live since Server v41 and build 3610, that day. Rules a later change 
 - **A new install never starts at 100** for a player who already has Energy. It says "—"
   until the server has answered.
 - **Standard nights count until Apple Health shows the first real one**, so an iPad with
-  no sleep data does not drain. After that only real nights count.
+  no sleep data does not drain. After that real nights count, and standard ones come back
+  when none has ended for 36 hours (`en-standard-nights-return`, not released yet). A real
+  night that turns up late takes the standard one's place.
 - **Two copies of one outing pay once, and the fuller one decides the pay**
   (`raiseToFullerReading`). Pay a player has seen never goes down.
 - **Only a tap sends the Roadwarden away.** A device that was never asked says nothing.
