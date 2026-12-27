@@ -81,12 +81,85 @@ struct ShellLayoutTests {
         #expect(ShellLayout.make(size: Self.shell(window: width), inFight: false).titleHoldsSwitch == beside)
     }
 
-    @Test("The rail's nine tabs fit a full-height iPad and never shrink below 56 points",
-          arguments: [(985, 86), (787, 78), (697, 68), (480, 56)] as [(CGFloat, CGFloat)])
-    func tabHeights(height: CGFloat, expected: CGFloat) {
-        let layout = ShellLayout.make(size: Self.shell(window: 1210, height: height), inFight: false)
-        #expect(layout.railTabHeight == expected)
-        #expect(layout.railScrolls == (height < 9 * 56))
+    @Test("The rail's nine tabs, or ten with Train, fit a full-height iPad and never shrink below 56 points",
+          arguments: [(985, 86, 86), (787, 78, 70), (697, 68, 61), (550, 56, 56), (480, 56, 56)]
+              as [(CGFloat, CGFloat, CGFloat)])
+    func tabHeights(height: CGFloat, nine: CGFloat, ten: CGFloat) {
+        let size = Self.shell(window: 1210, height: height)
+        let without = ShellLayout.make(size: size, inFight: false)
+        #expect(without.railTabHeight == nine)
+        #expect(without.railScrolls == (height < 9 * 56))
+        let with = ShellLayout.make(size: size, inFight: false, showsTrain: true)
+        #expect(with.railTabHeight == ten)
+        #expect(with.railScrolls == (height < 560))
+    }
+
+    @Test("A shrunk workout's bar floats over the foot of the iPhone's page and moves nothing")
+    func phoneBar() throws {
+        let size = Self.shell(window: 402, height: 774)
+        let without = ShellLayout.make(size: size, inFight: false, showsTrain: true)
+        #expect(without.liveBar == nil)
+        let layout = ShellLayout.make(size: size, inFight: false, showsTrain: true, liveBarHeight: 50)
+        let bar = try #require(layout.liveBar)
+        #expect(bar.width == 358 && bar.height == 50)
+        #expect(bar.midX == size.width / 2)
+        #expect(bar.maxY == size.height - ShellLayout.bottomRailHeight)
+        #expect(layout.well == without.well)
+        #expect(layout.panel == without.panel)
+        #expect(layout.bell == without.bell)
+        #expect(layout.notice == without.notice)
+        #expect(layout.pageBottomMargin == without.pageBottomMargin)
+
+        // A name of two lines makes it taller, upwards, and the page ends that much sooner.
+        let tall = ShellLayout.make(size: size, inFight: false, showsTrain: true, liveBarHeight: 70)
+        #expect(tall.liveBar?.maxY == bar.maxY)
+        #expect(tall.liveBar?.height == 70)
+        #expect(tall.pageBottomMargin == without.pageBottomMargin + 20)
+        #expect(tall.panel == without.panel)
+    }
+
+    @Test("On iPad the page gives up the bar's height and the bar stands in it, right of the rail",
+          arguments: [CGSize(width: 1210, height: 834), CGSize(width: 834, height: 1210), CGSize(width: 744, height: 1133)])
+    func padBar(window: CGSize) throws {
+        let size = Self.shell(window: window.width, height: window.height - 47)
+        let without = ShellLayout.make(size: size, inFight: false, showsTrain: true)
+        let layout = ShellLayout.make(size: size, inFight: false, showsTrain: true, liveBarHeight: 64)
+        let bar = try #require(layout.liveBar)
+        #expect(layout.panel.height == without.panel.height - 64)
+        #expect(layout.panel.minX == without.panel.minX && layout.panel.width == without.panel.width)
+        #expect(layout.panel.minY == without.panel.minY)
+        #expect(bar.height == 58 && bar.width == layout.panel.width && bar.minX == layout.panel.minX)
+        #expect(bar.minY >= layout.panel.maxY + 6)
+        #expect(bar.maxY == without.panel.maxY)
+        #expect(layout.rail == without.rail && layout.railTabHeight == without.railTabHeight)
+        #expect(layout.resources == without.resources && layout.bell == without.bell)
+    }
+
+    @Test("A workout fills an iPhone, and on iPad the open page below its title")
+    func workoutFrames() throws {
+        let phoneWindow = CGSize(width: 402, height: 874)
+        let phone = ShellLayout.make(size: Self.shell(window: 402, height: 756), inFight: false, showsTrain: true)
+        #expect(phone.workoutFrame(.page, in: phoneWindow) == CGRect(origin: .zero, size: phoneWindow))
+        #expect(phone.workoutFrame(.window, in: phoneWindow) == CGRect(origin: .zero, size: phoneWindow))
+
+        let window = CGSize(width: 1210, height: 810)
+        let pad = ShellLayout.make(size: Self.shell(window: 1210, height: 787), inFight: false, showsTrain: true)
+        let frame = pad.workoutFrame(.page, in: window)
+        let panel = pad.panel.offsetBy(dx: ShellLayout.outerMargin, dy: 0)
+        #expect(panel.contains(frame))
+        #expect(frame.minX > ShellLayout.outerMargin + ShellLayout.railWidth)
+        #expect(frame.minY >= pad.panel.minY + pad.titleTopPadding + pad.titleHeight)
+        #expect(frame.maxY == panel.maxY)
+        #expect(pad.workoutFrame(.window, in: window) == CGRect(origin: .zero, size: window))
+    }
+
+    @Test("A window narrowed in the middle of a workout keeps the bar on its other layout")
+    func narrowed() {
+        let wide = ShellLayout.make(size: Self.shell(window: 1210), inFight: false, showsTrain: true, liveBarHeight: 64)
+        let narrow = ShellLayout.make(size: Self.shell(window: 600), inFight: false, previous: wide.style,
+                                      showsTrain: true, liveBarHeight: 50)
+        #expect(wide.style == .pad && narrow.style == .phone)
+        #expect(wide.liveBar != nil && narrow.liveBar != nil)
     }
 
     @Test("A banner hangs at the right of the page, under the strip, at a readable width")
@@ -114,8 +187,23 @@ struct ShellLayoutTests {
 
     @Test("The iPad's rail lists the tabs in the phone's order: the top row, then the bottom row")
     func railOrder() {
-        #expect(ShellDestination.railGroups(inFight: false) == [ShellDestination.topRow, ShellDestination.bottomRow])
-        #expect(ShellDestination.railGroups(inFight: true) == [ShellDestination.bottomRow(inFight: true)])
+        for showsTrain in [false, true] {
+            let now = ShellDestination.tabs(inFight: false, showsTrain: showsTrain)
+            #expect(ShellDestination.railGroups(inFight: false, showsTrain: showsTrain) == [now.top, now.bottom])
+            #expect(ShellDestination.railGroups(inFight: true, showsTrain: showsTrain)
+                == [[.bag, .home, .adventureLog, .settings]])
+        }
+        #expect(ShellDestination.railGroups(inFight: false, showsTrain: true)[1][2] == .train)
+    }
+
+    @Test("A keyboard numbers the first nine tabs down the rail, and Settings keeps Command-comma")
+    func shortcuts() {
+        let with = ShellDestination.shortcuts(showsTrain: true)
+        #expect(with.map(\.key) == ["1", "2", "3", "4", "5", "6", "7", "8", "9"])
+        #expect(with[6].tab == .home && with[7].tab == .train && with[8].tab == .adventureLog)
+        let without = ShellDestination.shortcuts(showsTrain: false)
+        #expect(without.count == 9)
+        #expect(without[6].tab == .home && without[7].tab == .adventureLog && without[8].tab == .settings)
     }
 
     @Test("A size of nothing makes no negative frame", arguments: [CGSize.zero, CGSize(width: 40, height: 20)])

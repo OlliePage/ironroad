@@ -33,7 +33,7 @@ import Foundation
 ///
 /// **Context tiers.** The four banned groups above are "instruction copy"'s
 /// full strictness — copy that could read as the app telling the player
-/// what training action to take. Two narrower tiers exist for copy that
+/// what training action to take. Narrower tiers exist for copy that
 /// only *names what already happened*, never instructs (coordinator ruling,
 /// this task's report): `ContextTier.record` (a strength standard, the
 /// collection log, the movement-name table it reads from — legitimate
@@ -209,11 +209,18 @@ public enum DisplayCopyPolicy {
             "workout", "workouts", "gym", "rest day", "train", "training",
             "programme", "program", "routine", "split",
         ]
+
+        /// What `ContextTier.workoutLog` is still held to. Written as a
+        /// subtraction so that a word added to `schedules` later is banned
+        /// there too. "session" is out because the agreed board for a routine
+        /// ready to start says "This session pays" (`PadPlan` in
+        /// `design/contract/train`); the plural, which counts them, is not.
+        public static let schedulesInAWorkoutLog: Set<String> =
+            schedules.subtracting(["workout", "workouts", "train", "routine", "session"])
     }
 
-    /// The three ways registered copy is judged (coordinator ruling on this
-    /// task's report). Every context not named in `Contexts.record` or
-    /// `Contexts.quest` is judged at `.instruction`, the strict default —
+    /// The ways registered copy is judged (coordinator ruling on this
+    /// task's report). Every context not named in `Contexts` is judged at `.instruction`, the strict default —
     /// this file's top-level doc comment explains the reasoning for each
     /// tier.
     public enum ContextTier: Sendable, Equatable {
@@ -231,6 +238,13 @@ public enum DisplayCopyPolicy {
         /// by `exercises` and `schedules` — a quest may name a skill and a
         /// numeric target, but never the specific movement to use.
         case quest
+        /// Logging a workout in Ironroad (TRAIN and the live workout). It has
+        /// to name the exercise, the load and the set on screen, so it is
+        /// exempt from `exercises`, `loads` and `counts`, and from the few
+        /// schedule words it is about (`Banned.schedulesInAWorkoutLog`). It
+        /// still may not name a frequency or a programme, or tell the player
+        /// when to come back.
+        case workoutLog
     }
 
     /// The named, `DisplayCopyRegistry`-context-keyed sets that decide a
@@ -299,14 +313,17 @@ public enum DisplayCopyPolicy {
         /// instruction-tier context, because they also appear on
         /// notifications.
         public static let quest: Set<String> = ["clueScrolls", "randomEvents"]
+        /// The words of TRAIN and of a workout being logged (`WorkoutLogCopy`).
+        public static let workoutLog: Set<String> = ["workoutLog"]
 
-        /// `context`'s tier: `.record` or `.quest` if named above,
+        /// `context`'s tier: `.record`, `.quest` or `.workoutLog` if named above,
         /// `.instruction` for everything else, including a context this
         /// type has never heard of — an unrecognised context is never
         /// assumed to be looser than the default.
         public static func tier(for context: String) -> ContextTier {
             if record.contains(context) { return .record }
             if quest.contains(context) { return .quest }
+            if workoutLog.contains(context) { return .workoutLog }
             return .instruction
         }
     }
@@ -370,8 +387,8 @@ public enum DisplayCopyPolicy {
     /// word-token scan cannot see). Empty when `text` is clean under that
     /// tier.
     public static func violations(in text: String, tier: ContextTier) -> [String] {
-        var bannedWords = Banned.schedules
-        if tier != .record {
+        var bannedWords = tier == .workoutLog ? Banned.schedulesInAWorkoutLog : Banned.schedules
+        if tier == .instruction || tier == .quest {
             bannedWords.formUnion(Banned.exercises)
         }
         if tier == .instruction {

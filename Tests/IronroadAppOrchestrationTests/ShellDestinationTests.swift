@@ -9,8 +9,9 @@ extension ShellDestinationTests {
 
     @Test("Watch keeps its established destinations while Wiki is phone-only")
     func watchParity() {
-        let phoneTabs = Set(ShellDestination.topRow + ShellDestination.bottomRow)
-        #expect(Set(ShellDestination.watchDestinations) == phoneTabs.subtracting([.map, .wiki]))
+        // Written out, so a new tab on the iPhone cannot reach the Watch by itself.
+        #expect(ShellDestination.watchDestinations
+            == [.home, .skills, .adventureLog, .quests, .inventory, .wornEquipment, .settings])
         #expect(!ShellDestination.watchDestinations.contains(.bag))
         #expect(ShellDestination.watchDestinations.count == Set(ShellDestination.watchDestinations).count)
     }
@@ -27,12 +28,32 @@ extension ShellDestinationTests {
         #expect(ShellDestination.map.seed == 2_000)
     }
 
-    @Test("In a fight the Map tile becomes the Bag tile and the top row is unchanged")
+    @Test("Train is the third of five at the foot, and is not there until it is switched on")
     func rows() {
-        #expect(ShellDestination.bottomRow == [.map, .home, .adventureLog, .settings])
-        #expect(ShellDestination.bottomRow(inFight: false) == ShellDestination.bottomRow)
-        #expect(ShellDestination.bottomRow(inFight: true) == [.bag, .home, .adventureLog, .settings])
-        #expect(ShellDestination.topRow == [.skills, .quests, .inventory, .wornEquipment, .wiki])
+        let today: [ShellDestination] = [.map, .home, .adventureLog, .settings]
+        let top: [ShellDestination] = [.skills, .quests, .inventory, .wornEquipment, .wiki]
+        #expect(ShellDestination.tabs(inFight: false, showsTrain: false).bottom == today)
+        #expect(ShellDestination.tabs(inFight: false, showsTrain: false).top == top)
+        #expect(ShellDestination.tabs(inFight: false, showsTrain: true).bottom
+            == [.map, .home, .train, .adventureLog, .settings])
+        #expect(ShellDestination.tabs(inFight: false, showsTrain: true).top == top)
+    }
+
+    @Test("In a fight there is no top row and no Train, and the Map tile becomes the Bag tile", arguments: [false, true])
+    func fightRows(showsTrain: Bool) {
+        let tabs = ShellDestination.tabs(inFight: true, showsTrain: showsTrain)
+        #expect(tabs.top.isEmpty)
+        #expect(tabs.bottom == [.bag, .home, .adventureLog, .settings])
+    }
+
+    @Test("Train is added last, so no other tab's stone changes")
+    func trainIdentity() {
+        #expect(ShellDestination.wiki.seed == 2_009)
+        #expect(ShellDestination.train.seed == 2_010)
+        #expect(ShellDestination.train.title == "Train")
+        #expect(ShellDestination.train.compactTitle == "TRAIN")
+        #expect(ShellDestination.train.navigationAssetName == "NavTrain")
+        #expect(ShellDestination.train.accessibilityIDComponent == "train")
     }
 
     @Test("The Quests tab is called Challenges; its identifiers are unchanged (Ollie, 28 Sep 2026)")
@@ -51,6 +72,21 @@ extension ShellDestinationTests {
         for entry in entries {
             let violations = DisplayCopyPolicy.violations(in: entry.text, context: entry.context)
             #expect(violations.isEmpty, "\"\(entry.text)\" contains \(violations)")
+        }
+        // Every other tab stays under the strict rule, where this word fails.
+        #expect(!entries.map(\.text).contains("Train"))
+        #expect(!DisplayCopyPolicy.violations(in: "Train", context: "shellDestinations").isEmpty)
+    }
+
+    @Test("Train's title and every fixed sentence on its pages are registered and pass the looser rule for logging")
+    func workoutLogCopy() {
+        WorkoutLogCopy.registerDisplayStrings()
+        let lines = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "workoutLog" }.map(\.text)
+        #expect(lines.contains("Train") && lines.contains("TRAIN"))
+        #expect(lines.contains("Your routines show here"))
+        for line in lines {
+            #expect(DisplayCopyPolicy.violations(in: line, context: "workoutLog").isEmpty, "\(line)")
+            #expect(DeveloperWords.found(in: line).isEmpty, "\(line)")
         }
     }
 }

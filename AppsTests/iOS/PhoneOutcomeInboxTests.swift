@@ -2241,3 +2241,143 @@ extension PhoneOutcomeInboxTests {
         }
     }
 }
+
+/// A workout on screen is left alone, and its own result is shown by the
+/// screen that saved it.
+@MainActor
+extension PhoneOutcomeInboxTests {
+    @Test("Held by a workout, a new result queues without a banner, and shows once when it is let go")
+    func heldResultQueues() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.refresh(evaluateLaunchRule: true)
+        inbox.isHeldByWorkout = true
+        await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
+        await inbox.refresh()
+        #expect(inbox.banner == nil && inbox.unseenCount == 1)
+        inbox.isHeldByWorkout = false
+        #expect(inbox.banner == .canonical(outcome))
+        inbox.dismissBanner(eventID: outcome.id)
+        await inbox.refresh()
+        #expect(inbox.banner == nil)
+    }
+
+    @Test("A banner already up goes when a workout comes in front, and is not lost")
+    func bannerWaitsBehindWorkout() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.refresh(evaluateLaunchRule: true)
+        await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
+        await inbox.refresh()
+        inbox.isHeldByWorkout = true
+        #expect(inbox.banner == nil)
+        inbox.isHeldByWorkout = false
+        #expect(inbox.banner == .canonical(outcome))
+    }
+
+    @Test("Held by a workout, what opening the app would show waits, and then happens once")
+    func heldLaunchRuleWaits() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        inbox.isHeldByWorkout = true
+        await inbox.refresh(evaluateLaunchRule: true)
+        #expect(inbox.presentedDetail == nil && inbox.banner == nil)
+        inbox.isHeldByWorkout = false
+        #expect(inbox.presentedDetail == .canonical(outcome))
+        inbox.presentedDetail = nil
+        await inbox.refresh()
+        #expect(inbox.presentedDetail == nil)
+    }
+
+    @Test("A notification that is no result opens the bell when it is tapped, and not by itself over a workout")
+    func diaryPushLeavesTheWorkout() async throws {
+        let inbox = PhoneOutcomeInbox(clientProvider: { nil })
+        let push: [AnyHashable: Any] = ["schema_version": 1, "route": "diary_tier",
+                                        "aps": ["alert": ["title": "Achievement", "body": "Done"]]]
+        inbox.isHeldByWorkout = true
+        await inbox.handle(userInfo: push, origin: .foreground)
+        #expect(!inbox.isShowingInbox)
+        await inbox.handle(userInfo: push, origin: .response)
+        #expect(inbox.isShowingInbox)
+    }
+
+    @Test("A result asked for by its name opens once, though a refresh brings the same one")
+    func openResultOpensOnce() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
+                                      outcomes: [outcome.id: outcome])
+        await api.holdNextOutcome()
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        let opening = Task { await inbox.openResult(id: outcome.id) }
+        await api.waitForOutcomeRequest()
+        await inbox.refresh()
+        await api.releaseOutcome()
+        #expect(await opening.value)
+        #expect(inbox.presentedDetail == .canonical(outcome))
+        #expect(inbox.banner == nil)
+        inbox.presentedDetail = nil
+        #expect(inbox.banner == nil)
+    }
+
+    @Test("Asking for a result joins a read that is under way, and no banner comes up first")
+    func openResultJoinsAFetch() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0), outcomes: [outcome.id: outcome])
+        await api.holdNextOutcome()
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        let push = Task { await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground) }
+        await api.waitForOutcomeRequest()
+        let opening = Task { await inbox.openResult(id: outcome.id) }
+        await Task.yield()
+        await api.releaseOutcome()
+        #expect(await opening.value)
+        await push.value
+        #expect(await api.outcomeRequestCount() == 1)
+        #expect(inbox.presentedDetail == .canonical(outcome))
+    }
+
+    @Test("A result that cannot be read says so to whoever asked, and shows nothing")
+    func openResultFailsQuietly() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        await api.setOutcomeError(.transport, eventID: outcome.id)
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        #expect(await inbox.openResult(id: outcome.id) == false)
+        #expect(inbox.presentedDetail == nil && inbox.banner == nil)
+        let offline = PhoneOutcomeInbox(clientProvider: { nil })
+        #expect(await offline.openResult(id: outcome.id) == false)
+        #expect(offline.presentedDetail == nil && offline.banner == nil)
+    }
+
+    @Test("A result another screen shows raises no banner and opens nothing, and that screen may mark it seen")
+    func shownElsewhere() async throws {
+        let outcome = try phoneOutcomeFixture()
+        for launches in [false, true] {
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0), outcomes: [outcome.id: outcome])
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            if !launches { await inbox.refresh(evaluateLaunchRule: true) }
+            inbox.shownElsewhere = outcome.id
+            await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
+            await inbox.refresh(evaluateLaunchRule: launches)
+            #expect(inbox.banner == nil && inbox.presentedDetail == nil && !inbox.isShowingInbox)
+            #expect(inbox.launchRule == .none)
+            await inbox.renderCanonicalForTest(outcome)
+            #expect(await api.markedEventIDs() == [outcome.id])
+            #expect(inbox.unseenCount == 0)
+        }
+    }
+
+    @Test("A banner that is up goes when another screen takes its result over")
+    func shownElsewhereTakesTheBanner() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0), outcomes: [outcome.id: outcome])
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
+        #expect(inbox.banner == .canonical(outcome))
+        inbox.shownElsewhere = outcome.id
+        #expect(inbox.banner == nil)
+    }
+}

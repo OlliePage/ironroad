@@ -52,8 +52,8 @@ MINIMUM_FREE, MINIMUM_FREE_AGAIN = 10, 6
 MINIMUM_FREE_FOR_SIMULATORS = 15
 SMOKE = 'IronroadUITests/IronroadUISmokeTests/'
 CLOSED_GATE = 'IronroadUITests/IronroadClosedGateTests/'
-# These skip themselves on an iPhone, and the others were written for one.
-PAD_SCREENS = 'IronroadUITests/IronroadPadTests'
+# What opens an iPad: tests that skip themselves on an iPhone. The others were written for one.
+PAD_SCREENS = ('IronroadUITests/IronroadPadTests', 'IronroadUITests/IronroadTrainTests')
 # The app opens, connects, moves between its screens and starts a fight.
 SCREENS = (
     CLOSED_GATE + 'testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked',
@@ -156,7 +156,7 @@ def commands(phone, watch, output, *, pad=None, full=False, package_cache=None, 
                                build)),
     ]
     if pad:
-        result.insert(1, ('iPad', test_command('Ironroad', 'iOS', pad, output, [PAD_SCREENS], package_cache, build,
+        result.insert(1, ('iPad', test_command('Ironroad', 'iOS', pad, output, PAD_SCREENS, package_cache, build,
                                                'IronroadPad')))
     if full:
         result.append(('Watch screens', test_command('IronroadWatchUIAcceptance', 'watchOS', watch, output,

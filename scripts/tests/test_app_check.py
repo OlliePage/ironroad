@@ -41,7 +41,7 @@ class CommandTests(unittest.TestCase):
         full = app_check.commands('P', 'W', Path('/out'), pad='T', full=True)
         tested = [name for _, command in full for name in self.only(command)]
         bundles = re.findall(r'^  (Ironroad\w*Tests):', (ROOT / 'project.yml').read_text(), re.M)
-        self.assertEqual(sorted(tested), sorted({*bundles, app_check.PAD_SCREENS}))
+        self.assertEqual(sorted(tested), sorted({*bundles, *app_check.PAD_SCREENS}))
 
     def test_the_ipad_opens_the_same_build_and_keeps_its_own_result(self):
         commands = dict(app_check.commands('P', 'W', Path('/out'), pad='T', full=True))
@@ -50,8 +50,8 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(value(pad, '-derivedDataPath'), value(phone, '-derivedDataPath'))
         self.assertEqual(value(pad, '-resultBundlePath'), '/out/IronroadPad.xcresult')
         self.assertIn('id=T', value(pad, '-destination'))
-        bundle, name = app_check.PAD_SCREENS.split('/')
-        self.assertIn(f'final class {name}: XCTestCase', (ROOT / f'Tests/iOSUITests/{name}.swift').read_text())
+        for name in (test.split('/')[1] for test in app_check.PAD_SCREENS):
+            self.assertIn(f'final class {name}: XCTestCase', (ROOT / f'Tests/iOSUITests/{name}.swift').read_text())
 
     def test_every_screen_test_a_release_waits_for_exists(self):
         # In the class it is named under: xcodebuild says nothing about a name it
