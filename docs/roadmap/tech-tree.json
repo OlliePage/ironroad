@@ -12330,7 +12330,7 @@
       "id": "qa-train-design-contract",
       "area": "quality",
       "title": "Built screens checked against the agreed design",
-      "status": "branch",
+      "status": "done",
       "size": "M",
       "summary": "The Train in Ironroad boards are the contract. Every agreed screen and moment has a pinned picture and a list of what must be there. A checker who did not build the screen compares it with its board, and no part is finished until every one matches or Ollie has agreed the change. Every release checks the earlier parts again.",
       "depends": [
@@ -12338,13 +12338,14 @@
       ],
       "evidence": [
         "design/contract/train/README.md",
+        "design/contract/train/contract.json",
         "scripts/test.sh",
         "tools/design/tests/test_train_contract.py",
-        "tools/design/train_contract.py"
+        "tools/design/train_contract.py",
+        "teardown 2026-12-27: kept resources — the drawing tools, the board pictures and their local web server are used for each later part's undrawn screens"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/unruffled-snyder-696a7e"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "qa-train-routines",
