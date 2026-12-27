@@ -81,7 +81,7 @@ struct HomeFadingPanel: View {
         Button { pickedID = workout.id } label: {
             VStack(spacing: 1) {
                 Text(workout.title).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(isPicked ? IronroadStyle.figure : IronroadStyle.cream)
-                    .minimumScaleFactor(0.75)
+                    .lineLimit(1).minimumScaleFactor(0.75)
                 Text("holds \(workout.holds(fadingBySkill).count)").font(IronroadStyle.gameFont(size: 15))
                     .foregroundStyle(isPicked ? IronroadStyle.progress : IronroadStyle.muted)
             }
