@@ -21,6 +21,13 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
 
     var isNotConfigured: Bool { self == .notConfigured }
 
+    /// The Watch and its complications are connected from the iPhone.
+    #if os(iOS)
+    private static let notConnected = ConnectionCopy.notConnected(on: DeviceWords.kind)
+    #else
+    private static let notConnected = ConnectionCopy.notConnected(on: "iPhone")
+    #endif
+
     /// View models keep only the message text, so screens compare it to
     /// recognise the one case that deserves the connect prompt.
     static func isNotConfiguredMessage(_ message: String?) -> Bool {
@@ -30,7 +37,7 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            "Ironroad isn't connected yet. Add your setup code in Settings → Connection on iPhone."
+            Self.notConnected
         case .writeNotConfigured:
             ConnectionCopy.needsFullAccess(to: "use Energy and equipment actions")
         case .unauthorised:

@@ -14,7 +14,7 @@ enum PhoneBodyMassPersistenceError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unreadable: "The saved pending reading could not be read. Its file has been preserved."
-        case .cannotSave: "The pending reading could not be saved on this phone. Try again."
+        case .cannotSave: "The pending reading could not be saved on this \(DeviceWords.plainKind). Try again."
         case .pendingReadingExists: "Confirm the pending reading before recording another one."
         }
     }

@@ -8,18 +8,22 @@ enum HealthAwardCopy {
     static func credited(_ kind: HealthAwardKind) -> String {
         switch kind {
         case .mindfulSession:
-            "Credited on this iPhone from a mindful session recorded in Apple Health. Your server gets its ID, start and finish times, the minutes credited and the XP, but not which app recorded it."
+            "Credited from a mindful session recorded in Apple Health. Your server gets its ID, start and finish times, the minutes credited and the XP, but not which app recorded it."
         case .mobilitySession:
-            "Credited on this iPhone from a mobility session recorded in Apple Health. Your server gets its ID, start and finish times, the minutes credited and the XP, but not which app recorded it."
+            "Credited from a mobility session recorded in Apple Health. Your server gets its ID, start and finish times, the minutes credited and the XP, but not which app recorded it."
         case .recordedWorkout:
-            "Scored on this iPhone from the heart rate of a workout recorded in Apple Health. The readings stayed on the phone."
+            "Scored from the heart rate of a workout recorded in Apple Health. The readings were never sent."
         }
     }
 
-    static let mindfulRecord = "Read from Apple Health on this iPhone. The app and device that recorded it stay here. Your server gets the ID, the start and finish times, the minutes credited and the XP."
+    static let mindfulRecord = mindfulRecord(on: DeviceWords.kind)
+
+    static func mindfulRecord(on device: String) -> String {
+        "Read from Apple Health on this \(device). The app and device that recorded it stay here. Your server gets the ID, the start and finish times, the minutes credited and the XP."
+    }
 }
 
-/// The server receipt remains useful even when this phone no longer has the
+/// The server receipt remains useful even when this device no longer has the
 /// original Health record. Opening this page sends the server nothing.
 struct PhoneMindfulAwardDetailScreen: View {
     let entry: SkillLedgerEntryPayload
@@ -188,7 +192,7 @@ struct PhoneMindfulAwardDetailScreen: View {
             guard let sampleID = MindfulAwardIdentity.sampleID(
                 awardID: entry.workoutID, creditedSessions: document.creditedSessions
             ) else {
-                message = "This older award has no exact Health record link on this iPhone. Your saved award receipt is shown above."
+                message = "This older award has no exact Health record link on this \(DeviceWords.kind). Your saved award receipt is shown above."
                 return
             }
             let result = try await HealthKitMindfulClient.shared.detail(sampleID: sampleID)

@@ -1274,7 +1274,9 @@ struct PhoneRootScreen: View {
                 PhoneClosedWorldView()
             }
         case .settings:
-            SettingsScreen(
+            let form = place.settings.form(for: settingsPresentationID, on: shellLayout.style,
+                                           opensConnection: settingsOpensConnection, settings: settings)
+            let screen = SettingsScreen(
                 settings: settings, energyStore: energyStore,
                 notifications: notifications,
                 bodyMassStore: bodyMass,
@@ -1291,14 +1293,20 @@ struct PhoneRootScreen: View {
                     // Settings afresh for next time.
                     settingsOpensConnection = false
                     settingsPresentationID = UUID()
+                    place.settings.startAfresh()
                     openDestination(.home)
                 },
-                opensConnection: settingsOpensConnection,
+                form: form,
                 cardioStore: cardioStore,
                 prayerStore: prayerStore,
                 decayPauseStore: decayPause
             )
-            .id(settingsPresentationID)
+            if shellLayout.style == .pad {
+                PadSettingsPage(screen: screen, form: form, presentation: settingsPresentationID,
+                                isActive: shell.openDestination == .settings)
+            } else {
+                screen.id(settingsPresentationID)
+            }
         case .home:
             HomePage(
                 home: PhoneHomeScreen(
@@ -1467,8 +1475,21 @@ struct PhoneRootScreen: View {
                 }
             }
         case .wiki:
-            PhoneWikiScreen(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld, showsMixing: bagStore.mixingAvailable,
-                            showsOutfits: bagStore.liftingXPMultiplier != nil)
+            Group {
+                if shellLayout.style == .pad {
+                    PadWikiPage(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld,
+                                showsMixing: bagStore.mixingAvailable,
+                                showsOutfits: place.wiki.showsOutfits(bagStore.liftingXPMultiplier != nil),
+                                isActive: shell.openDestination == .wiki)
+                } else {
+                    PhoneWikiScreen(skills: viewModel, topic: $wikiTopic, showsWorldTopics: Self.previewsWorld,
+                                    showsMixing: bagStore.mixingAvailable,
+                                    showsOutfits: place.wiki.showsOutfits(bagStore.liftingXPMultiplier != nil))
+                }
+            }
+            #if DEBUG
+            .onAppear { if let opening = place.wiki.takeOpeningTopic() { wikiTopic = opening } }
+            #endif
         case .wornEquipment:
             PhoneEquipmentScreen(
                 viewModel: equipmentModel, bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier,

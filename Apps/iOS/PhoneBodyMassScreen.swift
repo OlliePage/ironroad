@@ -7,11 +7,14 @@ struct PhoneBodyMassScreen: View {
     let refresh: () async -> Void
     @Environment(\.locale) private var locale
     @FocusState private var weightFocused: Bool
-    @State private var kilogramsText = ""
-    @State private var measuredAt = Date()
+    /// The weight being typed, held by the root screen while Settings is open
+    /// so that it survives the window changing shape.
+    var entry: WeightEntry? = nil
+    @State private var ownEntry = WeightEntry()
+    private var form: WeightEntry { entry ?? ownEntry }
 
     var body: some View {
-        PhoneSettingsPage(title: "Body weight", identifier: "phone.body-mass.screen") {
+        PhoneSettingsPage(title: SettingsPage.bodyWeight.title, identifier: "phone.body-mass.screen") {
             if store.pending != nil || store.storageErrorMessage != nil
                 || store.lastConfirmedReading != nil || store.writeError != nil {
                 resultSection
@@ -35,27 +38,26 @@ struct PhoneBodyMassScreen: View {
         .task { await refresh() }
         .refreshable { await refresh() }
         .onChange(of: store.connectionIdentity) { _, _ in
-            kilogramsText = ""
-            measuredAt = Date()
+            form.reset()
             weightFocused = false
         }
     }
 
     private var currentStateSection: some View {
-        Section("Current average") {
+        Section(SettingsCopy.currentAverage) {
             VStack(alignment: .leading, spacing: 6) {
                 if let state = store.snapshot {
-                    Text(weight(state.averageKilograms))
+                    Text(Self.weight(state.averageKilograms))
                         .font(.title2.weight(.semibold))
                         .foregroundStyle(IronroadStyle.cream)
                         .accessibilityIdentifier("phone.body-mass.average")
-                    Text(sourceDescription(state))
+                    Text(Self.sourceDescription(state))
                         .font(.subheadline)
-                    Text("Last saved \(date(state.asOf))")
+                    Text(Self.lastSaved(state))
                         .font(.caption)
                         .foregroundStyle(IronroadStyle.muted)
                 } else {
-                    Text("Waiting for your recorded weight.")
+                    Text(SettingsCopy.waitingForWeight)
                         .foregroundStyle(IronroadStyle.muted)
                 }
             }
@@ -64,17 +66,17 @@ struct PhoneBodyMassScreen: View {
     }
 
     private func latestSection(_ state: BodyMassStatePayload) -> some View {
-        Section("Latest measurement") {
+        Section(SettingsCopy.latestMeasurement) {
             VStack(alignment: .leading, spacing: 5) {
                 if let latest = state.latest {
-                    Text(weight(latest.kilograms))
+                    Text(Self.weight(latest.kilograms))
                         .font(.headline)
                         .accessibilityIdentifier("phone.body-mass.latest")
-                    Text("Measured \(date(latest.measuredAt))")
+                    Text(Self.measured(latest.measuredAt))
                         .font(.caption)
                         .foregroundStyle(IronroadStyle.muted)
                 } else {
-                    Text("No measurement used yet.")
+                    Text(SettingsCopy.noMeasurement)
                         .foregroundStyle(IronroadStyle.muted)
                 }
             }
@@ -82,10 +84,12 @@ struct PhoneBodyMassScreen: View {
         }
     }
 
+    @ViewBuilder
     private var entrySection: some View {
+        @Bindable var form = form
         Section {
-            LabeledContent("Weight (kg)") {
-                TextField("e.g. 82.4", text: $kilogramsText)
+            LabeledContent(SettingsCopy.weightField) {
+                TextField(SettingsCopy.weightExample, text: $form.kilogramsText)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .focused($weightFocused)
@@ -93,25 +97,25 @@ struct PhoneBodyMassScreen: View {
                     .disabled(store.pending != nil)
             }
             .phoneKeyboardField("phone.body-mass.kilograms")
-            DatePicker("Measured at", selection: $measuredAt, in: ...Date(),
+            DatePicker(SettingsCopy.measuredAt, selection: $form.phoneMeasuredAt, in: ...Date(),
                        displayedComponents: [.date, .hourAndMinute])
                 .accessibilityIdentifier("phone.body-mass.measured-at")
                 .disabled(store.pending != nil)
-            Button("Record weight") {
-                guard let kilograms = PhoneBodyMassFormInput.kilograms(from: kilogramsText, locale: locale) else { return }
+            Button(SettingsCopy.recordWeight) {
+                guard let kilograms = PhoneBodyMassFormInput.kilograms(from: form.kilogramsText, locale: locale) else { return }
                 // Capture before scheduling. A queued action from a departing
                 // form must not use another connection's active credentials.
                 let submission = store.submissionIdentity
-                let measurementDate = measuredAt
+                let measurementDate = form.phoneMeasuredAt
                 weightFocused = false
                 Task { await store.save(kilograms: kilograms, measuredAt: measurementDate, submission: submission) }
             }
-            .disabled(!store.canStartReading || PhoneBodyMassFormInput.kilograms(from: kilogramsText, locale: locale) == nil)
+            .disabled(!store.canStartReading || PhoneBodyMassFormInput.kilograms(from: form.kilogramsText, locale: locale) == nil)
             .accessibilityIdentifier("phone.body-mass.save")
         } header: {
-            Text("Record a measurement")
+            Text(SettingsCopy.recordMeasurement)
         } footer: {
-            Text("Enter 40–250 kg. Recorded measurements help calculate workout XP.")
+            Text(SettingsCopy.weightRule)
         }
         .listRowBackground(IronroadStyle.inset)
     }
@@ -120,23 +124,23 @@ struct PhoneBodyMassScreen: View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
                 if store.lastConfirmedReading != nil {
-                    Text("Weight recorded.")
+                    Text(SettingsCopy.weightRecorded)
                         .font(.headline)
                         .accessibilityIdentifier("phone.body-mass.save-status")
                 }
                 if let pending = store.pending {
                     if !store.pendingIsConfirmed {
-                        Text("Waiting for confirmation")
+                        Text(SettingsCopy.waitingForConfirmation)
                             .font(.headline)
-                        Text("\(weight(pending.request.kilograms)) · \(date(pending.request.measuredAt))")
+                        Text(Self.reading(pending.request))
                             .font(.subheadline)
                         if store.storageErrorMessage == nil {
-                            Text("Retry keeps this same measurement.")
+                            Text(SettingsCopy.retryKeeps)
                                 .font(.footnote)
                                 .foregroundStyle(IronroadStyle.muted)
                         }
                     }
-                    if store.isSaving { ProgressView("Sending reading…") }
+                    if store.isSaving { ProgressView(SettingsCopy.sendingReading) }
                 }
                 if let error = store.writeError {
                     Text(error.localizedDescription)
@@ -148,16 +152,16 @@ struct PhoneBodyMassScreen: View {
                 if (store.pending != nil || store.storageErrorMessage != nil), !store.isSaving {
                     // Two buttons in one list row: without a style of their
                     // own, a touch on either presses both.
-                    Button("Retry") { Task { await refresh() } }
+                    Button(SettingsCopy.retry) { Task { await refresh() } }
                         .buttonStyle(.borderless)
                         .disabled(!store.isActive)
                         .accessibilityIdentifier("phone.body-mass.retry")
                 }
                 if store.canDiscardRejectedReading {
-                    Button("Discard pending attempt") { store.discardRejectedReading() }
+                    Button(SettingsCopy.discard) { store.discardRejectedReading() }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("phone.body-mass.discard")
-                    Text("This removes the retry on this phone. It does not delete a recorded measurement.")
+                    Text(SettingsCopy.discardExplained(on: DeviceWords.plainKind))
                         .font(.caption)
                         .foregroundStyle(IronroadStyle.muted)
                 }
@@ -171,16 +175,16 @@ struct PhoneBodyMassScreen: View {
         Section {
             VStack(alignment: .leading, spacing: 5) {
                 if let updated = store.lastSuccessfulUpdate {
-                    Text("Last updated \(date(updated))")
+                    Text(Self.lastUpdated(updated))
                 }
-                if store.isLastKnown { Text("Showing saved values.") }
-                if store.isLoading { ProgressView("Updating…") }
+                if store.isLastKnown { Text(SettingsCopy.showingSaved) }
+                if store.isLoading { ProgressView(SettingsCopy.updating) }
                 if let error = store.readError {
-                    Text(error == .transport ? "Couldn't reach the server. Try again later." : error.localizedDescription)
+                    Text(Self.words(for: error))
                 }
                 if let error = store.cacheErrorMessage { Text(error) }
                 if store.readError != nil, store.pending == nil, store.storageErrorMessage == nil {
-                    Button("Retry") { Task { await refresh() } }
+                    Button(SettingsCopy.retry) { Task { await refresh() } }
                         .disabled(!store.isActive)
                         .accessibilityIdentifier("phone.body-mass.retry")
                 }
@@ -192,7 +196,17 @@ struct PhoneBodyMassScreen: View {
         }
     }
 
-    private func sourceDescription(_ state: BodyMassStatePayload) -> String {
+    static func lastSaved(_ state: BodyMassStatePayload) -> String { "Last saved \(date(state.asOf))" }
+    static func measured(_ time: Date) -> String { "Measured \(date(time))" }
+    static func lastUpdated(_ time: Date) -> String { "Last updated \(date(time))" }
+    static func reading(_ request: BodyMassReadingRequest) -> String {
+        "\(weight(request.kilograms)) · \(date(request.measuredAt))"
+    }
+    static func words(for error: BodyMassClientError) -> String {
+        error == .transport ? SettingsCopy.unreachable : error.localizedDescription
+    }
+
+    static func sourceDescription(_ state: BodyMassStatePayload) -> String {
         if state.source == .configured { return "Server default" }
         if let latest = state.latest,
            latest.measuredAt <= state.asOf.addingTimeInterval(-state.windowDays * 86_400) {
@@ -201,11 +215,11 @@ struct PhoneBodyMassScreen: View {
         return "7-day average"
     }
 
-    private func weight(_ value: Double) -> String {
+    static func weight(_ value: Double) -> String {
         "\(value.formatted(.number.precision(.fractionLength(0...3)))) kg"
     }
 
-    private func date(_ value: Date) -> String {
+    static func date(_ value: Date) -> String {
         value.formatted(date: .abbreviated, time: .shortened)
     }
 }
