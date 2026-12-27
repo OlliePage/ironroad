@@ -93,6 +93,10 @@ Watch keeps the crown. Each figure comes from the same scoring rules the server 
   road does the same. A tap on that clock returns to the road. Whichever you leave open is
   what the next rest shows.
 - The panel for the next set stays in the same place, so logging is still one tap.
+- **Rest never strands you (Ollie asked).** On the Watch and iPad the rest scene covers the sets, so when the clock ends it
+  taps the wrist (Watch), says Ready for two seconds, then opens the next set by itself. A tap goes there sooner, during
+  the rest too. If your wrist was down, the set is what you see when you raise it. On the iPhone the reps are already on the
+  rest screen, so it stays put.
 - **What is on the road** follows one rule on iPhone and iPad (**Ollie** asked how it scales): a barbell shows a loaded bar; dumbbells
   show a pair; a machine, cable, bodyweight or unknown exercise shows a clear road; between runs,
   rows and rides the figure stands and stretches. The panel says what to add to each side.
@@ -202,6 +206,13 @@ run strip, a map, a view without animation, and larger heart rate and splits.
   colour and the rest are dimmed. The five times add up to the workout's clock. In the numbers view the bars are the
   backdrop (**Ollie**): they rise from the time strip to the level bar, and the distance and heart rate stand on them
   with a dark edge. The zone's label, not its bar, shows which one is current there.
+  The Watch shows the same thing on a second page (**Ollie** asked for parity): turn the crown, or swipe, between the road
+  and the numbers, with the five zones behind and the time in each beneath. No map on the Watch; it is too small to read.
+- **Fireworks at a level (Ollie):** passing the stone for a level sends up three small fireworks as a nod to the level that will land
+  if you save the workout. They play once per level, last just over two seconds, hang in the sky while you go by, and
+  stand behind the figures. They change no number and say nothing: the level itself still lands only after Save. The same on
+  iPhone, iPad and Watch, for running, rowing and cycling. With no stone on the road, as on a new route, they rise from
+  the roadside. In the map and numbers views the level's marker turns green, as now.
 - **Off screen:** a marker holds the edge with an arrow, the name and the same signed, coloured gap (**Ollie**: you should see who is gaining), above everyone's heads so no name covers a runner. The pacer also stays on
   the strip and the map.
 - **On the Watch:** the same badge, counting live for running, rowing and cycling. When the ghost is out of
@@ -278,6 +289,12 @@ machine: connecting mid-workout, and whether the monitor will talk to a second a
 machine, tap it in the list. Two pieces of work: the common standard, which covers any treadmill, bike or rower that
 speaks it, and Concept2's own format only if the standard leaves out something the river needs. Rowing apps and reviews
 say a PM5 with current software speaks the standard; Concept2's page does not say so. [ASSUMPTION]
+
+**Acceptance criterion (Ollie, 27 December 2026).** Rowing and cycling are not finished until Ironroad connects to real gym
+machines, because that is what makes the race possible. Proven on real machines, not a simulator: a Concept2 rower with
+a PM5, and at least one treadmill and one bike that speak the common standard. For each: it is found and joined with one
+tap, the figure moves with the machine's own distance to the finish, a dropped connection comes back without losing the
+workout, and the saved distance matches the machine's screen. The indoor run passes the same test on the treadmill.
 
 **Not through Apple.** Apple's own pairing (GymKit) gives the machine's figures to Apple's Workout and Fitness apps. No
 way was found for another app to read them live. It is the fallback: record it with Apple, and the finished
@@ -356,6 +373,44 @@ the map to full size and the road to the corner (**Ollie**). The iPad needs a sh
 TRAIN sits between Home and Log in the lower half of the rail, the same order as the iPhone's bottom
 tabs. The rail and framed page follow the iPad app that went live on 27 December 2026.
 
+## Making a routine
+
+**Ollie** asked for this to be drawn before any building starts. The look is proposed. The TRAIN tab's
+Routines tile opens the list. The screens are in [sheet 08](../../../design/concepts/train/08-making-a-routine.png).
+
+- **One page for a routine, whoever made it.** It is the page you start from and the page you change. Changes save
+  as they are made, so there is no edit mode and no Save button. Deleting a routine or removing an exercise shows
+  Undo for six seconds. Changing a routine never touches a workout already done or in progress.
+- **New routine opens the exercise list.** Tap exercises in the order you want to do them; each shows its number. Search
+  by name or tap a muscle, which lists exercises that work it most. Yours come first, by how recently you did them. One already in the
+  routine is dimmed.
+- **It names itself** from the muscles its exercises mainly work ("Chest and Triceps"; four or more is "Full Body")
+  and keeps doing so until you type a name. Names are up to 60 characters and wrap to two lines.
+- **Sets come filled in from last time:** the same number of sets, weights and reps. An exercise new to you gets three
+  sets of 10 and says "no weight yet". It pays no figure until it has a weight, and the total then ends in "+", the
+  planner's own rule that a partly estimated session must not look complete.
+- **Changing a set** uses the same rep strip, weight sheet and set types as lifting. A change carries to the sets after it
+  that still matched. Time replaces reps for a hold, in steps of five seconds; body-weight exercises show no weight.
+  Holding + or − should run on (not drawn).
+- **What it pays** is worked out on the phone by the scoring rules as you go, with the skills it pays most: four on
+  the iPhone, three on the iPad.
+- **On the day, the weight offered is last time's,** and the routine's own weight is used only when there is no last time.
+  So a routine never goes stale. Its exercises, order, sets, reps, set types and rest are what it fixes.
+- **Swap** opens the same exercise list, already filtered to the main muscle, and keeps the rest time.
+- **A Hevy routine** wears Hevy's badge. The first change makes your own version, which takes its place in the list and stops following
+  Hevy; a line says so. Nothing is written to Hevy. Delete your version and Hevy's comes back. A
+  routine still Hevy's has no Delete, because Hevy would only send it again.
+- **Not in the list?** Make your own exercise: a name, the muscles it works (main one first), and whether it is counted
+  in kg and reps, reps or time. The main muscle earns in full and the others a third, as for every exercise.
+  This needs a server change: today a custom exercise is not scored until it has been reviewed.
+- **No routines yet:** three ready-made ones (Push, Pull, Legs) instead of an empty page. They leave once you have
+  one of your own.
+- **iPad:** the routine stays on the left; the right is the exercise list, or the sets of the exercise you tap.
+- **Watch:** nothing new. A routine made here is in the Watch's list the next time it opens. Routines are not edited there.
+
+Version 2: making a routine from a workout you have done, pairing exercises into supersets (one from Hevy keeps its
+pairs until you change it, and is done in order), and folders.
+
 ## What has to change in existing rules
 
 - **Speech rule.** `DisplayCopyPolicyTests` stops any screen naming a training action. Workout
@@ -370,7 +425,7 @@ tabs. The rail and framed page follow the iPad app that went live on 27 December
 1. Log lifts on iPhone: table, ladder, rest, save, discard, finish. Planned in detail, as three releases:
    [part 1](../plans/2026-12-27-train-1-log-lifts-on-iphone.md).
 2. Records, swap, the plate bar, "Every workout counts".
-3. Your own routines, which are not drawn yet.
+3. Your own routines, on iPhone and iPad.
 4. The Lock Screen panel.
 5. The Watch workout.
 6. Running, then the map, then rowing and cycling, then timed holds.
@@ -382,9 +437,6 @@ Version 2: the Watch counting reps. It is drawn on one board and unproven.
 
 ## Still open
 
-- **Making a routine.** Routines come only from Hevy today and no board shows one being made in Ironroad. Until
-  that exists a player still needs Hevy to write the routine they train from, so it stands in the way of leaving
-  Hevy, and of a friend who has none.
 - Whether Ollie's gym's rowing machines and bikes share their distance.
 - The XP bonus for a personal best was agreed in principle in September with no figure chosen, so
   no screen shows one.

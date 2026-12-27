@@ -11,12 +11,13 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 | `02-run-and-timed-hold` | Pacer, road, map, numbers, overtake, off screen, locked phone, stretch | Ghost runner liked (Ollie). Redesign proposed |
 | `02c-pick-any-past-run` | Choosing who to race: the quick choices, then every past run, sorted three ways | Asked for by Ollie; look proposed |
 | `02b-run-paused-and-finished` | A paused run, changing the ghost, then one finish screen filled in for a run, a row and a walk, before and after saving | Asked for by Ollie, who wanted one template with nothing hard-coded; look proposed |
-| `07-row-and-ride` | A rowing machine drawn as a boat on a river and a stationary bike as a bicycle on the road, with a ghost, on iPhone, Watch and iPad | Asked for by Ollie, who did not want the machines drawn; look proposed |
+| `07-row-and-ride` | A rowing machine drawn as a boat on a river and a stationary bike as a bicycle on the road, with a ghost, on iPhone, Watch and iPad | Asked for by Ollie, who did not want the machines drawn; look proposed. The fireworks at a level are Ollie's idea |
 | `03-before-and-after` | One log for every app, Home, Train tab, swap, Lock Screen | Proposed |
 | `03b-finish-and-level-up` | Save, XP pouring in, level landing, everything collected | Asked for by Ollie; look proposed |
-| `04-watch-workout`, `04b-watch-finish-and-run` | The whole Watch workout | Built from Ollie's screens. Redrawn after Ollie found the first version basic; look proposed. The refresh button on the routine list was asked for by Ollie |
+| `04-watch-workout`, `04b-watch-finish-and-run` | The whole Watch workout | A run has a second page, numbers over the heart zones, for parity with the iPhone (asked for by Ollie). Built from Ollie's screens. Redrawn after Ollie found the first version basic; look proposed. The refresh button on the routine list was asked for by Ollie |
 | `05-ipad` | Mid-exercise, a set logged, changing the weight, the set type menu, a run in three views, a finished run, building a session | Proposed. The view switch moved under the corner map after Ollie found it too dominant |
 | `05b-ipad-rest-is-the-sunrise` | Rest on iPad, start to end | Proposed. Replaces a plain black version Ollie rejected. The strip along the bottom is Ollie's idea |
+| `08-making-a-routine` | No routines yet, the list, choosing exercises, one routine, an exercise open, your own exercise, and the same on iPad | Asked for by Ollie; look proposed |
 | `06-where-it-fits` | Where the new tab and screens sit | Proposed |
 
 **Rejected by Ollie, 27 December 2026; do not bring back:** the forge scene and struck coin during
@@ -32,7 +33,7 @@ and painted scenes. No new painted art could be made in that session. The small 
 were made in code: `rest-*` (the road relit from night to day, with the figure
 and kit as separate layers), `run-paused`, `watch-stone`, `pl-*` (bar and plates),
 `nav-train` (the TRAIN tab's dumbbell; a first version of flat, thin discs was rejected),
-`stride` (the running animation, twelve drawings), `runner` (the ghost's small portrait only),
+`stride` (the running animation, twelve drawings), `fireworks` (34 frames of 120 by 120, for passing a level), `runner` (the ghost's small portrait only),
 `stone`, `far` and `ground` (the run scene), `rower`, `river` and `cyclist` (the boat, water and bicycle,
 with figures cut from the app's own exercise pictures), and `runmap` (the run map, cut from the
 app's painted world map and faded to ink, without its castle or road). Final painted art should replace them.

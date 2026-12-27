@@ -342,12 +342,12 @@ Each gets its own plan when it is next, from the spec, with what was learned bef
 | Part | What it adds | Has to be settled first |
 |---|---|---|
 | 2. Records and choice | Rosettes and the record pop-up, heaviest weight, most reps and set volume (only the one-rep max exists today), history lines and rare Easter eggs, swap, the drawn bar, "Every workout counts" | A route that lists exercises; it exists only as a test file |
-| 3. Your own routines | Make and edit a routine in Ironroad | **Not drawn.** Routines come only from Hevy today, so Hevy cannot be left behind until this is done |
+| 3. Your own routines | Make and edit a routine in Ironroad | Drawn on 27 December 2026 (spec, "Making a routine"). Settle first: where routines and own exercises are stored, how an own exercise is scored, and how a Hevy routine's own version is matched to it. Routines come only from Hevy today, so Hevy cannot be left behind until this is done |
 | 4. Locked iPhone | The Lock Screen panel with rest and Log set | The first Live Activity in the app; HANDOVER says lifting has none, and changes with it |
 | 5. The Watch | Routines, sets, rest, save | A place for TRAIN among nine full cells; heart rate and its permission wording; a real Watch with the iPhone off |
 | 6. Running | iPhone and Watch: the road, the ghost, splits, zones, pausing, the finish | Runs saved to Health must not also be sent as outings |
 | 7. The map | The inked map, arranged round a real route | To prove: scenery round any route |
-| 8. Rowing and cycling | The river, the road, Concept2 and gym machines | Which machines Ollie's gym has |
+| 8. Rowing and cycling | The river, the road, and connecting to gym machines over Bluetooth. **Acceptance criterion (Ollie): it connects to a real Concept2 rower, a treadmill and a bike, and the race follows the machine's own distance** (spec, "Acceptance criterion"). Not done without it | Which machines Ollie's gym has; draw the "tap your machine" screen; try the connection on a real PM5 first, before any scene is built |
 | 9. Timed holds and stretches | The ring | Nothing |
 | 10. iPad | Lifting, then runs, on the big screen | A tenth tab: its keyboard shortcut would crash as written |
 
