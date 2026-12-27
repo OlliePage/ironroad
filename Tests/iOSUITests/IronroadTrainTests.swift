@@ -117,6 +117,172 @@ final class IronroadTrainTests: XCTestCase {
         photograph("draft-unwritable")
     }
 
+    // MARK: - Logging
+
+    private var loggedRows: Int { app.descendants(matching: .any).matching(identifier: "train.row.logged").count }
+    private var total: String { app.staticTexts["train.total"].label }
+
+    private func waitForRows(_ count: Int, _ words: String, line: UInt = #line) {
+        let isThere = expectation(for: NSPredicate { [self] _, _ in MainActor.assumeIsolated { loggedRows == count } }, evaluatedWith: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [isThere], timeout: 10), .completed, "\(words): \(loggedRows) rows", line: line)
+    }
+
+    /// One tap on a count, and nothing else, logs the set in hand.
+    private func log(_ count: Int, rows: Int, line: UInt = #line) {
+        tap("train.rep.\(count)", line: line)
+        waitForRows(rows, "\(count) logged", line: line)
+    }
+
+    private func exercise(is name: String, line: UInt = #line) {
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            let words = app.staticTexts["train.exercise.name"], isIt = expectation(for: NSPredicate(format: "label == %@", name), evaluatedWith: words)
+            XCTAssertEqual(XCTWaiter.wait(for: [isIt], timeout: 10), .completed, "\(words.label), not \(name)", line: line)
+        }
+    }
+
+    private func reopen() {
+        app.terminate()
+        if !app.launchArguments.contains("--ironroad-train-keeps") { app.launchArguments.append("--ironroad-train-keeps") }
+        app.launch()
+        tap("train.bar")
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "The workout did not come back")
+    }
+
+    /// The whole of a routine with one exercise of every sort in it.
+    func testASetIsOneTap() throws {
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        launch()
+        startWorkout()
+
+        // Two warm-ups and a set, and the last of them taken back.
+        for count in 1...3 { log(8, rows: count) }
+        XCTAssertTrue(element("train.rest-bar").exists, "No rest began")
+        let afterTwo = "\(total)"
+        tap("train.undo")
+        waitForRows(2, "undo")
+        XCTAssertFalse(element("train.rest-bar").exists, "The rest outlived its set")
+        let isLess = expectation(for: NSPredicate { [self] _, _ in MainActor.assumeIsolated { total != afterTwo } }, evaluatedWith: nil)
+        wait(for: [isLess], timeout: 10)
+
+        // To failure, and the next one heavier.
+        let inHand = app.buttons.matching(identifier: "train.block").element(boundBy: 2)
+        inHand.tap()
+        tap("train.kind.failure")
+        XCTAssertTrue(element("train.panel.kind").waitForNonExistence(timeout: 5))
+        XCTAssertEqual(inHand.label, "F")
+        log(8, rows: 3)
+        tap("train.weight")
+        XCTAssertTrue(app.buttons["train.weight.more"].waitForExistence(timeout: 5))
+        tap("train.weight.more")
+        let heavier = expectation(for: NSPredicate(format: "label CONTAINS '82.5'"), evaluatedWith: app.buttons["train.weight"])
+        wait(for: [heavier], timeout: 5)
+        photograph("weight-open")
+        for count in 4...6 { log(8, rows: count) }
+
+        // On to the superset: a set of one, then of the other, with no rest between.
+        tap("train.next-exercise")
+        exercise(is: "Lateral Raise")
+        log(15, rows: 0)
+        exercise(is: "Rope Pushdown")
+        XCTAssertFalse(element("train.rest-bar").exists, "A rest came between the two of a superset")
+        log(12, rows: 1)
+        exercise(is: "Lateral Raise")
+        XCTAssertTrue(element("train.rest-bar").waitForExistence(timeout: 5))
+        for round in 2...3 {
+            tap("train.rep.15")
+            exercise(is: "Rope Pushdown")
+            tap("train.rep.12")
+            if round == 2 { exercise(is: "Lateral Raise") }
+        }
+
+        // A hold is logged by its seconds.
+        tap("train.next-exercise")
+        exercise(is: "Plank")
+        for count in 1...3 { log(45, rows: count) }
+
+        // A run by its clock, through a closed app.
+        tap("train.next-exercise")
+        exercise(is: "Sprints")
+        tap("train.start-now")
+        XCTAssertTrue(app.buttons["train.done"].waitForExistence(timeout: 5))
+        XCTAssertFalse(element("train.rest-bar").exists, "The rest went on under the run")
+        reopen()
+        XCTAssertTrue(app.buttons["train.done"].waitForExistence(timeout: 5), "The run's clock stopped with the app")
+        app.buttons["train.done"].doubleTap()
+        waitForRows(1, "DONE twice")
+        photograph("sprint-logged")
+        // Or by a time that is typed.
+        app.buttons["train.time"].tap()
+        let typed = app.textFields["train.typed"]
+        XCTAssertTrue(typed.waitForExistence(timeout: 5))
+        typed.typeText("135")
+        photograph("time-typed")
+        tap("train.done")
+        waitForRows(2, "1:35 typed")
+        XCTAssertTrue(app.staticTexts["1:35"].exists)
+
+        // Left for the Log and come back to, and closed and opened: all as it was.
+        let before = "\(total)"
+        if UIDevice.current.userInterfaceIdiom == .phone { tap("train.shrink") }
+        tap("phone.navigation.adventure-log")
+        tap("train.bar")
+        waitForRows(2, "back from the Log")
+        XCTAssertEqual(total, before)
+        reopen()
+        waitForRows(2, "opened again")
+        XCTAssertEqual(total, before)
+    }
+
+    /// `TrainShellTests.windows` has the sizes between; this turns the real iPad.
+    func testTheWeightPanelSurvivesANarrowWindow() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        launch()
+        startWorkout()
+        log(10, rows: 1)
+        tap("train.weight")
+        let field = app.textFields["train.weight.typed"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("62.5")
+        photograph("weight-typed")
+        for turn in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = turn
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            let isKept = expectation(for: NSPredicate(format: "value == '62.5'"), evaluatedWith: field)
+            wait(for: [isKept], timeout: 10)
+            waitForRows(1, "turned")
+            XCTAssertTrue(element("train.rest-bar").exists, "The rest went as the window turned")
+            photograph("weight-turned-\(turn.rawValue)")
+        }
+        log(5, rows: 2)
+        XCTAssertFalse(field.exists)
+        XCTAssertTrue(app.staticTexts["62.5"].exists)
+    }
+
+    /// The real alert on the real Lock Screen's way in: asked for by the first
+    /// rest, there when it ends, and one tap from the workout.
+    func testARestThatEndsWhileAwayBringsTheWorkoutBack() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The same on both")
+        launch("--ironroad-train-alerts")
+        startWorkout()
+        tap("train.rep.10")
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard"), allow = springboard.buttons["Allow"]
+        // Only the first run on a device is asked.
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        // From two and a half minutes to three quarters of one.
+        for _ in 1...7 { tap("train.rest.less") }
+        tap("train.shrink")
+        XCUIDevice.shared.press(.home)
+        let alert = springboard.staticTexts["Rest is over"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 60), "No alert when the rest ended")
+        photograph("rest-is-over")
+        alert.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "The alert did not open the workout")
+        XCTAssertFalse(element("phone.outcome.inbox").exists)
+    }
+
     // MARK: - Before a set can be logged
 
     private func photograph(_ name: String) {

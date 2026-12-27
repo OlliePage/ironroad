@@ -117,8 +117,9 @@ struct PadPanelCard<Content: View>: View {
         switch side {
         case .above:
             let x = min(max(8, anchor.midX - size.width / 2), max(8, page.width - size.width - 8))
-            let isAbove = anchor.minY - 24 - size.height >= 0
-            let frame = CGRect(x: x, y: isAbove ? anchor.minY - 24 - size.height : anchor.maxY + 16, width: size.width, height: size.height)
+            // Closer to its button where a keyboard leaves little room, because below it would hide the strip.
+            let room = anchor.minY - size.height, isAbove = room >= 0
+            let frame = CGRect(x: x, y: isAbove ? room - min(24, max(12, room)) : anchor.maxY + 16, width: size.width, height: size.height)
             return (frame, CGPoint(x: anchor.midX - x, y: isAbove ? size.height + 4 : -4), .degrees(isAbove ? 0 : 180))
         case .beside:
             let (frame, isRight) = LogPageLayout.floating(size, beside: anchor, gap: 14, in: page)

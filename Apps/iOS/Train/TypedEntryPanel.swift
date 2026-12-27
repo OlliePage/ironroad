@@ -17,14 +17,14 @@ struct TypedEntryPanel: View {
             switch field {
             case .distance:
                 TrainNumberField(place: place, shown: set.distanceMetres.map(WorkoutLogCopy.number) ?? "0", size: 46,
-                                 keyboard: .decimalPad, isTypedAtOnce: true) { DistanceEntry.metres($0).map(keepDistance) }
+                                 keyboard: isCard ? .numbersAndPunctuation : .decimalPad, isTypedAtOnce: true) { DistanceEntry.metres($0).map(keepDistance) }
                     .accessibilityIdentifier("train.typed")
                 Text(WorkoutLogCopy.metresHead)
                     .font(IronroadStyle.gameFont(size: 26))
                     .foregroundStyle(IronroadStyle.muted)
             case .time:
                 TrainNumberField(place: place, shown: WorkoutLogCopy.clock(set.durationSeconds ?? 0), size: 46,
-                                 keyboard: .numberPad, isTypedAtOnce: true, format: DistanceEntry.shown) {
+                                 keyboard: isCard ? .numbersAndPunctuation : .numberPad, isTypedAtOnce: true, format: DistanceEntry.shown) {
                     DistanceEntry.seconds($0).map(keepTime)
                 }
                 .accessibilityIdentifier("train.typed")

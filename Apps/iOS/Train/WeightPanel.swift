@@ -23,7 +23,7 @@ struct WeightPanel: View {
                 button("+\(WorkoutLogCopy.number(step))", id: "train.weight.more") { set(LoadEntry.stepped(kilograms, by: step)) }
             }
             HStack(alignment: .lastTextBaseline, spacing: 8) {
-                TrainNumberField(place: place, shown: kilograms.map(WorkoutLogCopy.number) ?? "0", size: 46, keyboard: .decimalPad,
+                TrainNumberField(place: place, shown: kilograms.map(WorkoutLogCopy.number) ?? "0", size: 46, keyboard: isCard ? .numbersAndPunctuation : .decimalPad,
                                  isTypedAtOnce: false) { LoadEntry.parse($0).map(set) }
                     .accessibilityIdentifier("train.weight.typed")
                 Text(WorkoutLogCopy.kilogramsHead)
@@ -66,6 +66,8 @@ struct TrainNumberField: View {
     /// The figure as it stands, seen until something is typed.
     let shown: String
     let size: CGFloat
+    /// On iPad the number pads come up as a bubble over the set, and the first
+    /// tap only closes it. The whole keyboard leaves the set open to a tap.
     let keyboard: UIKeyboardType
     /// The panel is only for typing, so the keys are there as it opens.
     let isTypedAtOnce: Bool

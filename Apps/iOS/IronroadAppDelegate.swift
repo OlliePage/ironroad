@@ -13,11 +13,11 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
             UIApplication.LaunchOptionsKey: Any
         ]? = nil
     ) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
         #if DEBUG
             guard !DeveloperLaunchMode.isIsolated else { return true }
         #endif
 
-        UNUserNotificationCenter.current().delegate = self
         PhoneNotificationCoordinator.shared.prepareForLaunch()
         Task { @MainActor in
             await HealthKitSleepClient.shared.resumeBackgroundObservationIfEnabled()
@@ -109,11 +109,11 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
             UNNotificationPresentationOptions
         ) -> Void
     ) {
+        // With the app in front the rest's own clock says it.
+        if notification.request.content.categoryIdentifier == RestAlert.category { completionHandler([]); return }
         #if DEBUG
             guard !DeveloperLaunchMode.isIsolated else { completionHandler([]); return }
         #endif
-        // With the app in front the rest's own clock says it.
-        if notification.request.content.categoryIdentifier == RestAlert.category { completionHandler([]); return }
         if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory
             || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.bonusWeekend.rawValue
             || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
@@ -145,7 +145,11 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         #if DEBUG
-            guard !DeveloperLaunchMode.isIsolated else { completionHandler(); return }
+            // The rest's alert is this device's own, so an isolated app has it too.
+            guard !DeveloperLaunchMode.isIsolated || response.notification.request.content.categoryIdentifier == RestAlert.category else {
+                completionHandler()
+                return
+            }
         #endif
         guard response.actionIdentifier != UNNotificationDismissActionIdentifier else {
             completionHandler()

@@ -1,13 +1,15 @@
 #if DEBUG
 import Foundation
 import IronroadCore
+import UserNotifications
 
 /// TRAIN without a server. `--ironroad-train-fixture` answers its reads for the
 /// UI tests, with one exercise of each sort, and `--ironroad-train-first-look`
 /// beside it is the app before a set can be logged. Each launch begins with
 /// nothing kept, but with `--ironroad-train-keeps` it finds what the one before
 /// left, as a closed app does. `--ironroad-train-draft <newer|damaged|unwritable>`
-/// begins with something wrong on the disk. `--ironroad-train-state <board>`
+/// begins with something wrong on the disk. `--ironroad-train-alerts` asks for
+/// alerts and sets the rest's, as the real app does. `--ironroad-train-state <board>`
 /// opens the real screen with that board's figures and its clocks standing, for
 /// the contract's photographs, and `--ironroad-train-moment <milliseconds>`
 /// holds what moves there at that time after the tap. None of them exists in a
@@ -71,7 +73,7 @@ enum TrainFixture {
     @MainActor
     static func makeStore() -> LiveWorkoutStore? {
         guard isRequested else { return nil }
-        let isOffline = board == .noSignal
+        let isOffline = board == .noSignal, hasAlerts = arguments.contains("--ironroad-train-alerts")
         let client = SkillsAPIClient(baseURL: URL(string: "https://ironroad-train-fixture.invalid")!, readKey: "fixture",
                                      appWriteKey: "fixture", transport: { request in
             if isOffline { throw URLError(.notConnectedToInternet) }
@@ -82,7 +84,11 @@ enum TrainFixture {
         let store = LiveWorkoutStore(.init(client: { client }, scope: { "fixture" }, energy: { nil },
                                            now: { board == nil ? Date() : instant }, isReady: true,
                                            canLog: !arguments.contains("--ironroad-train-first-look"), defaults: defaults,
-                                           files: LiveWorkoutFiles(directory: folder())))
+                                           files: LiveWorkoutFiles(directory: folder()),
+                                           restAlert: hasAlerts ? LocalRestAlert() : nil, askForAlerts: {
+                                               guard hasAlerts else { return true }
+                                               return (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+                                           }))
         guard let board else { return store }
         store.asDrawn = TrainBoards.drawn
         store.adopt(home: home, opened: board == .padPlan ? TrainBoards.planned : nil, workout: scene?.workout,

@@ -15,6 +15,8 @@ struct LiveWorkoutScreen: View {
     /// The last set whose plate has met the total, and the last that is wholly still.
     @State private var landed: UUID?
     @State private var settled: UUID?
+    /// How much of the sets an iPad's on-screen keyboard covers.
+    @State private var keyboardRoom: CGFloat = 0
     @Environment(\.workoutMoment) private var moment
     @Environment(\.scenePhase) private var scenePhase
 
@@ -136,8 +138,11 @@ struct LiveWorkoutScreen: View {
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { _ in if place.panel != nil { show(reader) } }
                 .onChange(of: workout.inHand) { reader.scrollTo(Self.topID, anchor: .top) }
             }
+            // The iPad's shell stands still under a keyboard, so the sets make way themselves.
+            .padding(.bottom, isPad ? keyboardRoom : 0)
             if isPad, showsHead, !isAllDone { finishButton(height: 64).padding(.vertical, 10) }
         }
+        .padKeyboardRoom($keyboardRoom)
     }
 
     private static let topID = "train.top"
