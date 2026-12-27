@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v43, TestFlight build 3611",
-      "commit": "7714396f8 / aaac3c57e",
+      "label": "Server v44, TestFlight build 3614",
+      "commit": "faa0b37a7 / 6c7530092",
       "date": "2026-12-27"
     }
   },
@@ -11543,7 +11543,7 @@
       "id": "en-standard-nights-return",
       "area": "energy",
       "title": "Standard nights come back when none is recorded",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "With Sleep recovery on, a player whose Watch stops recording gets a standard 8-hour night for each one missed, from about 36 hours after the last real night until the next. Ollie, 27 December 2026: \"bring them back\".",
       "depends": [
@@ -13165,6 +13165,7 @@
       ],
       "evidence": [
         "Apps/Shared/releases.json",
+        "docs/operations/2026-12-27-todays-repairs-release.md",
         "docs/superpowers/plans/2026-12-27-train-0-programme.md",
         "scripts/tests/test_testflight_upload.py"
       ],
@@ -13486,7 +13487,7 @@
       "id": "sh-train-small-faults",
       "area": "shell",
       "title": "Plans and exercise lists that keep working",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A plan with more than one changed set saves, and workouts are still scored and forecast on a day when Hevy cannot be reached.",
       "depends": [],
@@ -13503,7 +13504,7 @@
       "id": "sh-train-watch-reasons",
       "area": "shell",
       "title": "The Watch understands why it was refused",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "When the server says no, the Watch reads its reason instead of guessing.",
       "depends": [],
@@ -14127,7 +14128,7 @@
       "id": "in-train-quiet-hevy",
       "area": "ingest",
       "title": "A quiet Hevy no longer holds you up",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "If Hevy does not answer, the saved exercise list is used after five seconds.",
       "depends": [
