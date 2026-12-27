@@ -415,11 +415,13 @@ struct PhoneEnergyOnTwoDevicesTests {
         let before = pair.iPhone.store.balance
         await pair.at(49, pair.iPhone)
         #expect(pair.iPhone.sleeps == [false, true])
-        #expect(pair.iPhone.store.balance == before + 24 + 1) // and the rest due by now
+        #expect(pair.iPhone.store.balance == before + 24)
         #expect(pair.iPhone.store.sleepTitle == "No sleep recorded lately")
         try #require(await pair.server.uploads(atLeast: 1, from: pair.time(49)))
         #expect(await pair.server.lastSleepSource == .assumed)
-        // From then on a night counts in the morning, as with sleep off.
+        // From then on a night counts in the morning, as with sleep off, even
+        // if Health can't be read just then.
+        pair.iPhone.healthIsLocked.value = true
         await pair.at(61.1, pair.iPhone)
         #expect(pair.iPhone.sleeps == [false, true, true])
     }
@@ -463,6 +465,50 @@ struct PhoneEnergyOnTwoDevicesTests {
         #expect(pair.iPhone.sleeps == [false, false, false, true])
     }
 
+    @Test("Yesterday's real night arriving late takes no standard night away from today")
+    func aLateNightLeavesTheNextStandardOne() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.recordOneNightOnTheIPhone()
+        await pair.at(61.1, pair.iPhone)
+        pair.iPhone.nights.value.append(pair.night(from: 29, to: 36.8))
+        await pair.at(64, pair.iPhone)
+        #expect(pair.iPhone.sleeps == [false, false, true])
+        await pair.at(73, pair.iPhone)
+        #expect(pair.iPhone.sleeps == [false, false, true])
+    }
+
+    /// Up all of the second night, asleep from 12:30 to 17:30, then to bed at
+    /// 22:00. Health's rules put both sleeps in one night's row.
+    @Test("An afternoon's sleep stands for its own day, whether or not the app was open then", arguments: [false, true])
+    func anAfternoonSleep(theAppIsOpened: Bool) async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.recordOneNightOnTheIPhone()
+        pair.iPhone.nights.value.append(pair.night(from: 42.5, to: 47.5))
+        if theAppIsOpened { await pair.at(48, pair.iPhone) }
+        pair.iPhone.nights.value.append(pair.night(from: 52, to: 60))
+        await pair.at(62, pair.iPhone)
+        #expect(pair.iPhone.sleeps == [false, false])
+    }
+
+    /// The first night ends at 11:00 here, so that the start of the third one
+    /// comes just before the 36 hours are up.
+    @Test("A look at a night still going on does not lose the missing one before it")
+    func aNightStillGoingOn() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.recordOneNightOnTheIPhone()
+        pair.iPhone.nights.value.append(pair.night(from: 13, to: 17))
+        await pair.at(17.5, pair.iPhone)
+        pair.iPhone.nights.value.append(pair.night(from: 52, to: 52.7))
+        await pair.at(52.9, pair.iPhone)
+        #expect(pair.iPhone.sleeps == [false, false])
+        pair.iPhone.nights.value.append(pair.night(from: 52.7, to: 61))
+        await pair.at(62, pair.iPhone)
+        #expect(pair.iPhone.sleeps == [false, true, false])
+    }
+
     @Test("A workout on the morning after waits, then is answered with the standard night counted", arguments: [false, true])
     func aWorkoutAfterAMissedNight(aRealNightComesFirst: Bool) async throws {
         let pair = Pair()
@@ -471,9 +517,44 @@ struct PhoneEnergyOnTwoDevicesTests {
         await pair.server.train("Class", endedAt: pair.time(39), cost: 20, asks: true)
         await pair.at(39.1, pair.iPhone)
         #expect(await pair.server.answers["Class"] == nil)
-        let rested = pair.iPhone.store.balance + 20 // before the workout, without the night
+        // Before the workout: without its cost, and without the point that
+        // came back at 39, half an hour after it began.
+        let rested = pair.iPhone.store.balance + 20 - 1
         if aRealNightComesFirst { pair.iPhone.nights.value.append(pair.night(from: 53, to: 61)) }
         await pair.at(aRealNightComesFirst ? 62 : 49, pair.iPhone)
+        #expect(await pair.server.answers["Class"] == rested + 24)
+    }
+
+    /// Standard nights are back, the Watch is worn again, and its night is not
+    /// in Health yet when the workout is over.
+    @Test("An early workout waits until that evening for last night's sleep", arguments: [false, true])
+    func anEarlyWorkoutInARunOfStandardNights(theNightArrives: Bool) async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.recordOneNightOnTheIPhone()
+        await pair.server.train("Early class", endedAt: pair.time(60.7), cost: 20, asks: true)
+        await pair.at(61.2, pair.iPhone)
+        #expect(pair.iPhone.sleeps == [false, true, true])
+        #expect(await pair.server.answers["Early class"] == nil)
+        if theNightArrives { pair.iPhone.nights.value.append(pair.night(from: 51.9, to: 59.9)) }
+        await pair.at(theNightArrives ? 61.7 : 73, pair.iPhone)
+        // 23, sixteen points of rest and the standard night of the day before.
+        #expect(await pair.server.answers["Early class"] == 23 + 16 + 24 + (theNightArrives ? 24 : 0))
+    }
+
+    @Test("A nap the day before does not stand for the night that followed it")
+    func aWorkoutAfterANapAndAMissedNight() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.recordOneNightOnTheIPhone()
+        pair.iPhone.nights.value.append(pair.night(from: 19.5, to: 21.5))
+        await pair.server.train("Class", endedAt: pair.time(39), cost: 20, asks: true)
+        await pair.at(39.1, pair.iPhone)
+        #expect(pair.iPhone.sleeps == [false, false])
+        #expect(await pair.server.answers["Class"] == nil)
+        let rested = pair.iPhone.store.balance + 20 - 1
+        await pair.at(57.5, pair.iPhone)
+        #expect(pair.iPhone.sleeps == [false, false, true])
         #expect(await pair.server.answers["Class"] == rested + 24)
     }
 
@@ -496,7 +577,7 @@ struct PhoneEnergyOnTwoDevicesTests {
         #expect(pair.iPhone.sleeps == (slept ? [false, false] : [false, true, true, true]))
     }
 
-    @Test("Nothing is assumed while Health can't be read")
+    @Test("A night is not first called missing while Health can't be read")
     func healthThatCannotBeRead() async throws {
         let pair = Pair()
         defer { pair.close() }
@@ -519,21 +600,43 @@ struct PhoneEnergyOnTwoDevicesTests {
         await pair.iPhone.store.setSleepRecoveryEnabled(false)?.value
         await pair.at(62, pair.iPhone)
         await pair.iPhone.store.setSleepRecoveryEnabled(true)?.value
-        // The full read that follows finds a night one of them stood in for.
+        await pair.at(62.1, pair.iPhone)
+        #expect(pair.iPhone.store.sleepTitle == "No sleep recorded lately")
+        // A night one of them stood in for turns up after all.
         pair.iPhone.nights.value.append(pair.night(from: 29, to: 37))
         await pair.at(63, pair.iPhone)
         #expect(pair.iPhone.sleeps == [false, true, true])
+    }
+
+    @Test("Switching sleep off before the 36 hours are up loses no night")
+    func switchingSleepOffTooEarly() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.recordOneNightOnTheIPhone()
+        await pair.server.train("Class", endedAt: pair.time(39), cost: 20, asks: true)
+        await pair.at(39.1, pair.iPhone)
+        let rested = pair.iPhone.store.balance + 20 - 1
+        await pair.at(40, pair.iPhone)
+        await pair.iPhone.store.setSleepRecoveryEnabled(false)?.value
+        await pair.at(40.1, pair.iPhone)
+        #expect(pair.iPhone.sleeps == [false, true])
+        #expect(await pair.server.answers["Class"] == rested + 24)
+        await pair.iPhone.store.setSleepRecoveryEnabled(true)?.value
+        await pair.at(50, pair.iPhone)
+        #expect(pair.iPhone.sleeps == [false, true])
     }
 
     @Test("The other device shows the standard nights that came back, and expects the next")
     func theOtherDeviceFollowsThem() async throws {
         let pair = Pair()
         defer { pair.close() }
+        try await pair.iPad.turnSleepOn(at: pair.time(0))
         try await pair.recordOneNightOnTheIPhone()
         await pair.at(49, pair.iPhone)
         try #require(await pair.server.uploads(atLeast: 1, from: pair.time(49)))
         await pair.at(49.5, pair.iPad)
         #expect(pair.iPad.store.balance == pair.iPhone.store.balance)
+        #expect(pair.iPad.store.sleepTitle == "No sleep recorded lately")
         #expect(pair.iPad.store.followedAsOf == pair.time(49) && !pair.iPad.store.followedNightIsMissing)
         await pair.at(54, pair.iPhone)
         try #require(await pair.server.uploads(atLeast: 1, from: pair.time(54)))
@@ -541,6 +644,42 @@ struct PhoneEnergyOnTwoDevicesTests {
         await pair.at(61.2, pair.iPhone)
         #expect(pair.iPad.store.balance == pair.iPhone.store.balance)
         #expect(await pair.server.devicesHeard.count == 1)
+    }
+
+    @Test("An iPhone that has let go keeps a workout's question until its missing night is settled")
+    func theQuestionOutlivesTheKeeping() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.recordOneNightOnTheIPhone()
+        await pair.server.train("Class", endedAt: pair.time(39), cost: 20, asks: true)
+        await pair.at(40, pair.iPhone)
+        try #require(await pair.server.uploads(atLeast: 1, from: pair.time(40)))
+        let rested = pair.iPhone.store.balance + 20 - 1
+        await pair.server.acceptAnswers()
+        await pair.at(48.5, pair.iPad) // eight and a half hours of silence
+        try #require(await pair.server.devicesHeard.count == 2)
+        await pair.at(48.7, pair.iPhone)
+        #expect(await pair.server.answers["Class"] == nil && pair.iPhone.store.followedAsOf == nil)
+        await pair.at(49.1, pair.iPhone)
+        #expect(await pair.server.answers["Class"] == rested + 24)
+        #expect(pair.iPhone.store.followedAsOf == pair.time(48.5))
+        #expect(pair.iPhone.store.balance == pair.iPad.store.balance)
+        // The night was counted only to answer with, so no row shows it.
+        #expect(pair.iPhone.store.recentRows.allSatisfy { $0.kind != .updated && $0.entry?.isAssumedNight != true })
+    }
+
+    @Test("A device that takes over with a real night counts the missing one before it")
+    func takingOverDuringARun() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.iPad.turnSleepOn(at: pair.time(0))
+        try await pair.recordOneNightOnTheIPhone()
+        await pair.at(50, pair.iPhone)
+        try #require(await pair.server.uploads(atLeast: 1, from: pair.time(50)))
+        pair.iPad.nights.value = [pair.night(from: 76.5, to: 84.5)]
+        await pair.at(86, pair.iPad)
+        #expect(pair.iPad.store.followedAsOf == nil)
+        #expect(pair.iPad.sleeps(after: pair.time(50)) == [true, false])
     }
 
     @Test("A Health read that failed is not reported by a device that has stopped reading Health")
@@ -591,9 +730,10 @@ private struct Pair {
         try #require(await server.uploads(atLeast: 1, from: time(1)))
     }
 
-    /// Sleep is on, and Health holds the first night, 23:00 to 07:00.
+    /// Sleep is on, real nights count already, and Health holds the first
+    /// one, 23:00 to 07:00. The balance is then 23.
     func recordOneNightOnTheIPhone() async throws {
-        try await iPhone.turnSleepOn(at: time(0))
+        try await iPhone.turnSleepOn(at: time(0), hasSeenRealNight: true)
         try await trainOnTheIPhone(costs: [35, 35, 35])
         iPhone.nights.value = [night(from: 5, to: 13)]
         await at(14, iPhone)
@@ -644,9 +784,11 @@ private struct Device {
     }
 
     /// Each night this device has counted since its start: true for a standard one.
-    var sleeps: [Bool] {
-        store.recentEntries.filter { $0.kind == .sleep }.sorted { $0.effectiveAt < $1.effectiveAt }
-            .map { $0.id.hasPrefix(RecoveryEnergyEvent.assumedNightIDPrefix) }
+    var sleeps: [Bool] { sleeps(after: .distantPast) }
+
+    func sleeps(after instant: Date) -> [Bool] {
+        store.recentEntries.filter { $0.kind == .sleep && $0.effectiveAt > instant }
+            .sorted { $0.effectiveAt < $1.effectiveAt }.map(\.isAssumedNight)
     }
 
     func open() async { await store.start() }
@@ -662,9 +804,10 @@ private struct Device {
     }
 
     /// A file that has sleep on, as a device would have after the switch.
-    func turnSleepOn(at instant: Date) async throws {
+    func turnSleepOn(at instant: Date, hasSeenRealNight: Bool? = nil) async throws {
         var document = RecoveryEnergyLocalDocument(activationAt: instant)
         document.turnSleepRecoveryOn()
+        document.hasSeenRealNight = hasSeenRealNight
         try await save(document)
     }
 
