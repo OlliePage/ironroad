@@ -31,7 +31,7 @@ class PreparationTests(unittest.TestCase):
                         CFBundleShortVersionString='0.1.0')
             if relative in ('', 'Watch/Ironroad.app'):
                 info.update(IronroadSourceRevision=SHA, IronroadAPSEnvironment='production', ITSAppUsesNonExemptEncryption=False)
-            if relative == '':
+            if relative in ('', 'Watch/Ironroad.app'):
                 info.update(NSHealthShareUsageDescription='Read Health records for game progress.',
                             NSHealthUpdateUsageDescription='Ironroad does not write Health records.')
             if relative == 'Watch/Ironroad.app':
@@ -45,9 +45,10 @@ class PreparationTests(unittest.TestCase):
                'com.apple.developer.team-identifier': tf.TEAM, 'get-task-allow': False}
         if identifier in (tf.MAIN_ID, tf.MAIN_ID + '.watch'):
             ent['aps-environment'] = 'production'
+        if identifier in (tf.MAIN_ID, tf.MAIN_ID + '.watch'):
+            ent['com.apple.developer.healthkit'] = True
         if identifier == tf.MAIN_ID:
-            ent.update({'com.apple.developer.healthkit': True,
-                        'com.apple.developer.healthkit.background-delivery': True})
+            ent['com.apple.developer.healthkit.background-delivery'] = True
         if identifier in (tf.MAIN_ID, tf.MAIN_ID + '.skillswidget'):
             ent['com.apple.security.application-groups'] = [tf.APP_GROUP]
         if identifier in (tf.MAIN_ID + '.watch', tf.MAIN_ID + '.watch.complications'):
@@ -134,17 +135,32 @@ class PreparationTests(unittest.TestCase):
             tf.audit(app, SHA, '3000', signed=self.entitlements)
 
     def test_health_usage_descriptions_are_required_before_export(self):
+        # Apple refused build 3553 for want of one on the iPhone.
         app = self.package()
-        path = app / 'Info.plist'
-        original = plistlib.loads(path.read_bytes())
-        for key in ('NSHealthShareUsageDescription', 'NSHealthUpdateUsageDescription'):
-            for value in (None, '', '   '):
-                info = dict(original)
-                if value is None: info.pop(key)
-                else: info[key] = value
-                path.write_bytes(plistlib.dumps(info))
-                with self.subTest(key=key, value=value), self.assertRaises(tf.UpdateError):
-                    tf.audit(app, SHA, '3000', signed=self.entitlements)
+        for relative in ('', 'Watch/Ironroad.app'):
+            path = app / relative / 'Info.plist'
+            original = path.read_bytes()
+            for key in ('NSHealthShareUsageDescription', 'NSHealthUpdateUsageDescription'):
+                for value in (None, '', '   '):
+                    info = plistlib.loads(original)
+                    if value is None: info.pop(key)
+                    else: info[key] = value
+                    path.write_bytes(plistlib.dumps(info))
+                    with self.subTest(app=relative, key=key, value=value), self.assertRaisesRegex(tf.UpdateError, key):
+                        tf.audit(app, SHA, '3000', signed=self.entitlements)
+            path.write_bytes(original)
+        tf.audit(app, SHA, '3000', signed=self.entitlements)
+
+    def test_the_iphone_and_the_watch_each_need_their_health_entitlement(self):
+        app = self.package()
+        for identifier in (tf.MAIN_ID, tf.MAIN_ID + '.watch'):
+            def bad(bundle):
+                ent = self.entitlements(bundle)
+                if plistlib.loads((bundle / 'Info.plist').read_bytes())['CFBundleIdentifier'] == identifier:
+                    del ent['com.apple.developer.healthkit']
+                return ent
+            with self.subTest(identifier=identifier), self.assertRaisesRegex(tf.UpdateError, 'HealthKit'):
+                tf.audit(app, SHA, '3000', signed=bad)
 
     def test_missing_or_wrong_widget_version_fails(self):
         app = self.package()

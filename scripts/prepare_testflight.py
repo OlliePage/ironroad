@@ -163,10 +163,10 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
         if relative == 'Watch/Ironroad.app' and (info.get('WKCompanionAppBundleIdentifier') != MAIN_ID
                                                 or info.get('WKApplication') is not True):
             raise UpdateError('Watch companion metadata differs.')
-        if identifier == MAIN_ID:
+        if identifier in (MAIN_ID, MAIN_ID + '.watch'):
             for key in ('NSHealthShareUsageDescription', 'NSHealthUpdateUsageDescription'):
                 if not isinstance(info.get(key), str) or not info[key].strip():
-                    raise UpdateError('Missing Health purpose string: ' + key)
+                    raise UpdateError(f'Missing Health purpose string: {identifier} {key}')
         ent = signed(bundle)
         if (ent.get('application-identifier') != TEAM + '.' + identifier
                 or ent.get('com.apple.developer.team-identifier') != TEAM):
@@ -175,9 +175,10 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
             raise UpdateError('Export is not distribution-signed: ' + identifier)
         if distribution and relative in ('', 'Watch/Ironroad.app') and ent.get('aps-environment') != 'production':
             raise UpdateError('Exported push environment is not production: ' + identifier)
-        if identifier == MAIN_ID and not all(ent.get(key) is True for key in (
-                'com.apple.developer.healthkit', 'com.apple.developer.healthkit.background-delivery')):
-            raise UpdateError('Phone HealthKit capability missing.')
+        if identifier in (MAIN_ID, MAIN_ID + '.watch') and ent.get('com.apple.developer.healthkit') is not True:
+            raise UpdateError('HealthKit capability missing: ' + identifier)
+        if identifier == MAIN_ID and ent.get('com.apple.developer.healthkit.background-delivery') is not True:
+            raise UpdateError('Phone HealthKit background delivery missing.')
         if identifier in (MAIN_ID, MAIN_ID + '.skillswidget') and APP_GROUP not in ent.get('com.apple.security.application-groups', []):
             raise UpdateError('Widget app group missing: ' + identifier)
         if identifier in (MAIN_ID + '.watch', MAIN_ID + '.watch.complications'):
