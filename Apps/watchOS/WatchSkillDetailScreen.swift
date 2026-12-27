@@ -19,11 +19,13 @@ struct WatchSkillDetailScreen: View {
         WatchMasterScreen(title: snapshot.skill.displayName) {
             HStack(spacing: 8) {
                 SkillIcon(skill: snapshot.skill).frame(width: 62, height: 62)
+                    .skillGround(snapshot, resting: EmptyModifier())
                 VStack(alignment: .leading, spacing: 3) {
                     Text(snapshot.skill.displayName).font(IronroadStyle.gameFont(size: 19))
                     // Current over base, as on the phone, so a drain or boost shows;
                     // never a "/ 99" cap, which reads the same on every skill.
-                    StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.level, size: 20)
+                    StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.displayedBaseLevel, size: 20,
+                                 currentColourOverride: snapshot.fadedLevelColour)
                         .frame(width: 56, height: 40, alignment: .leading)
                 }.foregroundStyle(WatchMasterStyle.gold)
             }.accessibilityIdentifier("watch.skill.\(snapshot.skill.rawValue).hero")

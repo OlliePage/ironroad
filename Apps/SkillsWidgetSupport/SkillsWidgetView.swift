@@ -99,18 +99,21 @@ struct SkillsWidgetView: View {
             HStack(spacing: 2) {
                 SkillIcon(skill: row.skill).frame(width: compact ? 20 : 24, height: compact ? 20 : 24)
                 Text(String(row.level)).font(IronroadStyle.gameFont(size: compact ? 23 : 25))
-                    .foregroundStyle(IronroadStyle.figure)
+                    .foregroundStyle((row.fading?.levelsLost ?? 0) > 0 ? IronroadStyle.fadedLevel : IronroadStyle.figure)
             }
             if !compact {
                 Text(row.skill.displayName).font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.85)
             }
             GeometryReader { proxy in
-                Rectangle().fill(IronroadStyle.phoneProgress).frame(width: proxy.size.width * row.progress)
-            }.frame(height: 2).background(IronroadStyle.inset).padding(.horizontal, 5)
+                Rectangle().fill(row.fading == nil ? IronroadStyle.phoneProgress : IronroadStyle.rustBar).frame(width: proxy.size.width * row.progress)
+            }.frame(height: 2).background(row.fading == nil ? IronroadStyle.inset : IronroadStyle.rustTrack).padding(.horizontal, 5)
         }
         .frame(maxWidth: .infinity).frame(height: compact ? 42 : 46)
-        .background(IronroadStyle.skillStone, in: RoundedRectangle(cornerRadius: 3))
-        .overlay(RoundedRectangle(cornerRadius: 3).stroke(IronroadStyle.skillBevelShade, lineWidth: 1))
+        .background {
+            if let fading = row.fading { FadingStone(skill: row.skill, wear: fading.wear) } else { IronroadStyle.skillStone }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 3))
+        .overlay(RoundedRectangle(cornerRadius: 3).stroke(row.fading == nil ? IronroadStyle.skillBevelShade : .clear, lineWidth: 1))
     }
 
     private func freshness(_ snapshot: SkillsWidgetSnapshot) -> some View {

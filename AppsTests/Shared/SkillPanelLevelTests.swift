@@ -50,6 +50,15 @@ struct SkillPanelLevelTests {
         #expect(s.level == 74)
     }
 
+    @Test("A skill below its best is read against its best, and a fight against the level it began on")
+    func belowItsBest() {
+        var s = snapshot(level: 55)
+        s.peakLevel = 56
+        #expect(s.displayedCurrentLevel == 55 && s.displayedBaseLevel == 56 && s.levelsLost == 1)
+        s.currentLevel = 50
+        #expect(s.displayedBaseLevel == 55)
+    }
+
     @Test("The panel never denominates in the level cap")
     func noCapInTheDenominator() {
         // The bug this replaces: every tile read `level / 99`, whatever the
