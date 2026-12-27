@@ -70,6 +70,13 @@ public enum ServerCommandLine {
       ironroad-server --help
     """
 
+    /// The account commands alone, for the test server's program, which has no others.
+    public static func accountUsage(program: String) -> String {
+        let commands = usage.split(separator: "\n").filter { $0.contains("ironroad-server account-") }
+        return (["Usage:", "  \(program)"] + commands.map { $0.replacingOccurrences(of: "ironroad-server", with: program) })
+            .joined(separator: "\n")
+    }
+
     public enum ParseError: Error, Sendable, Equatable {
         case invalidArguments
     }

@@ -104,7 +104,8 @@ struct SetupCodeConnectorTests {
         let code = try SetupCode.encode(replacement)
         _ = SetupCodeConnector.connect(code, settings: settings)
         #expect(settings.save(serverURLString: full.urlString, readKey: "newer-connection",
-                              appWriteKey: full.appWriteKey, notificationWriteKey: full.notificationWriteKey))
+                              appWriteKey: full.appWriteKey, notificationWriteKey: full.notificationWriteKey,
+                              accountTag: nil, appleUserID: nil))
         let currentVersion = settings.configurationVersion
         let outcome = SetupCodeConnector.connect(code, settings: settings, replacingConfigurationVersion: version)
         #expect(outcome == .confirmationRequired(summary: ConnectionCopy.connectedProduction, canWrite: false))

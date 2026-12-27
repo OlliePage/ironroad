@@ -142,6 +142,8 @@ let package = Package(
                 "IronroadCore",
                 "IronroadServer",
                 "HevyKit",
+                // For the stand-in that signs in made-up people.
+                .product(name: "CryptoExtras", package: "swift-crypto"),
                 .product(name: "Hummingbird", package: "hummingbird"),
                 .product(name: "Logging", package: "swift-log")
             ]
@@ -152,6 +154,7 @@ let package = Package(
         .executableTarget(
             name: "ironroad-qa-server",
             dependencies: [
+                "AppleSignInKit",
                 "IronroadQA",
                 "IronroadServer",
                 "IronroadPersistence",

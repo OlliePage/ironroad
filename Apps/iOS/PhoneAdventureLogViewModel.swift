@@ -52,13 +52,8 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         self.openDropRequest = openDropRequest
         self.permitsRefresh = permitsRefresh
         configurationDidChange()
-        configurationObservation = Publishers.CombineLatest3(
-            settings.$serverURLString, settings.$readKey, settings.$configurationVersion
-        ).dropFirst().sink { [weak self] urlString, key, version in
-            let scope = RecoveryEnergyScopeIdentity.make(
-                baseURL: ConnectionSettings.validatedHTTPSURL(from: urlString), readKey: key
-            )
-            self?.configurationDidChange(identity: .init(scope: scope, configurationVersion: version))
+        configurationObservation = settings.readIdentityChanges.sink { [weak self] identity in
+            self?.configurationDidChange(identity: identity)
         }
     }
 

@@ -79,7 +79,8 @@ struct PhoneBodyMassStoreTests {
                 #expect(fixture.reads.settings.save(
                     serverURLString: changesScope ? "https://other-mass.invalid" : fixture.reads.settings.serverURLString,
                     readKey: changesScope ? "account-b" : fixture.reads.settings.readKey,
-                    appWriteKey: "new-app-key", notificationWriteKey: "new-notification-key"))
+                    appWriteKey: "new-app-key", notificationWriteKey: "new-notification-key",
+                    accountTag: nil, appleUserID: nil))
                 await fixture.api.failRead(nil)
                 let current = massStateFixture(average: 85)
                 await fixture.api.setReadState(current)
@@ -105,7 +106,7 @@ struct PhoneBodyMassStoreTests {
         await fixture.model.save(kilograms: 82.4, measuredAt: fixture.measurementDate)
         #expect(fixture.model.lastConfirmedReading?.kilograms == 82.4)
         #expect(fixture.reads.settings.save(serverURLString: "https://other-mass.invalid", readKey: "account-b",
-            appWriteKey: "app-b", notificationWriteKey: "notification-b"))
+            appWriteKey: "app-b", notificationWriteKey: "notification-b", accountTag: nil, appleUserID: nil))
         #expect(fixture.model.lastConfirmedReading == nil && fixture.model.snapshot == nil)
     }
 
@@ -137,7 +138,7 @@ struct PhoneBodyMassStoreTests {
         try await fixture.api.waitForWrites(1)
         let pending = try #require(fixture.model.pending)
         #expect(fixture.reads.settings.save(serverURLString: "https://other-mass.invalid", readKey: "account-b",
-            appWriteKey: "mass-app-b", notificationWriteKey: "mass-notification-b"))
+            appWriteKey: "mass-app-b", notificationWriteKey: "mass-notification-b", accountTag: nil, appleUserID: nil))
         #expect(fixture.model.snapshot == nil && !fixture.model.isLastKnown)
         await fixture.api.releaseWrite(1)
         await old.value
@@ -157,7 +158,8 @@ struct PhoneBodyMassStoreTests {
         let pending = try #require(fixture.model.pending)
         let scope = fixture.scope
         #expect(fixture.reads.settings.save(serverURLString: fixture.reads.settings.serverURLString,
-            readKey: fixture.reads.settings.readKey, appWriteKey: "rotated-app-key", notificationWriteKey: "notification-key"))
+            readKey: fixture.reads.settings.readKey, appWriteKey: "rotated-app-key", notificationWriteKey: "notification-key",
+            accountTag: nil, appleUserID: nil))
         #expect(fixture.scope == scope && fixture.model.pending == pending)
         await fixture.api.holdNextWrite()
         let replacement = Task { await fixture.model.retryPending() }
@@ -221,7 +223,7 @@ struct PhoneBodyMassStoreTests {
         defer { fixture.close() }
         let old = fixture.model.submissionIdentity
         #expect(fixture.reads.settings.save(serverURLString: "https://other-mass.invalid", readKey: "account-b",
-            appWriteKey: "app-b", notificationWriteKey: "notification-b"))
+            appWriteKey: "app-b", notificationWriteKey: "notification-b", accountTag: nil, appleUserID: nil))
         await fixture.model.save(kilograms: 82.4, measuredAt: fixture.measurementDate, submission: old)
         let beforeBackground = fixture.model.submissionIdentity
         fixture.model.setActive(false)

@@ -883,7 +883,8 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             Task { await fixture.skillsAPI.release(2); await fixture.historyAPI.release(2) }
         }
         XCTAssertTrue(fixture.reads.settings.save(serverURLString: "https://other-w3.invalid",
-            readKey: "different-read-account", appWriteKey: "test-app-key", notificationWriteKey: "test-notification-key"))
+            readKey: "different-read-account", appWriteKey: "test-app-key", notificationWriteKey: "test-notification-key",
+            accountTag: nil, appleUserID: nil))
         // The mounted NavigationStack resets in a SwiftUI transaction before
         // its replacement content's read tasks are scheduled.
         try await settle()

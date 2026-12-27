@@ -20,7 +20,7 @@ enum SetupCodeConnector {
                         replacingConfigurationVersion: Int? = nil) -> SetupCodeConnectOutcome {
         let credentials: ServerWorldCredentials
         do {
-            credentials = try SetupCode.decode(pasted)
+            credentials = settings.completing(try SetupCode.decode(pasted))
         } catch let error as SetupCode.DecodingError {
             return .failed(message: error.description)
         } catch {
@@ -39,7 +39,8 @@ enum SetupCodeConnector {
         }
         guard settings.save(serverURLString: credentials.urlString, readKey: credentials.readKey,
                             appWriteKey: credentials.appWriteKey,
-                            notificationWriteKey: credentials.notificationWriteKey) else {
+                            notificationWriteKey: credentials.notificationWriteKey,
+                            accountTag: credentials.accountTag, appleUserID: credentials.appleUserID) else {
             return .failed(message: settings.persistenceErrorMessage ?? "That setup code could not be saved.")
         }
         if let world { settings.remember(credentials, for: world) }

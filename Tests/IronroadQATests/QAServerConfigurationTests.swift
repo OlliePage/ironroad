@@ -375,6 +375,7 @@ struct QAServerConfigurationTests {
         let address = ["IRONROAD_PUBLIC_URL": "https://ironroad-dev.fly.dev"]
         let alone = ["IRONROAD_SIGN_IN": "owner", "IRONROAD_SHARED_KEYS": "false"].merging(address) { $1 }
         #expect(try settings(alone).signIn == .owner)
+        #expect(try settings(alone).publicURL == "https://ironroad-dev.fly.dev")
         #expect(try settings(alone).readAPIKey == nil)
         #expect(try settings(alone).appWriteAPIKey == nil)
         #expect(try settings(alone).notificationWriteAPIKey == nil)

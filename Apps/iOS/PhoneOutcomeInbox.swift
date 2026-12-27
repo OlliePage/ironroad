@@ -138,10 +138,7 @@ struct PhoneOutcomeConnectionIdentity: Sendable, Equatable {
     @MainActor
     static func current(_ settings: ConnectionSettings, version: Int? = nil) -> Self {
         Self(
-            readScope: RecoveryEnergyScopeIdentity.make(
-                baseURL: settings.configuration?.url,
-                readKey: settings.configuration?.key ?? ""
-            ),
+            readScope: settings.accountScope,
             configurationVersion: version ?? settings.configurationVersion
         )
     }

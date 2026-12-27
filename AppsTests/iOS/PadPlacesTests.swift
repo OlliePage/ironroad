@@ -241,6 +241,25 @@ struct PadPlacesTests {
         #expect(!form.setupCodeFailed && form.setupCodeMessage == nil && form.pendingReplacement == nil)
     }
 
+    @Test("Saving a player's own keys again from the page keeps the name their files are under")
+    func savingKeepsTheAccount() throws {
+        let suite = "PadPlacesTests.account." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: false,
+            bundledCredentials: { _ in nil }, phoneProfileLoader: { .missing }, phoneProfileWriter: { _ in 0 })
+        #expect(settings.save(serverURLString: "https://account.invalid", readKey: "irk1_first", appWriteKey: "irk1_first-write",
+                              notificationWriteKey: "irk1_first-notice", accountTag: String(repeating: "a", count: 64),
+                              appleUserID: "apple-user-fixture"))
+        let scope = settings.accountScope
+        #expect(scope != RecoveryEnergyScopeIdentity.unconfigured)
+        let form = SettingsForm(settings: settings, opens: .connection)
+        form.notificationWriteKey = "irk1_first-other"
+        #expect(form.save())
+        #expect(settings.accountScope == scope && settings.appleUserID == "apple-user-fixture")
+        #expect(settings.notificationWriteKey == "irk1_first-other")
+    }
+
     @Test("A sheet waits while its page is behind another, and is not taken for closed")
     func sheetsWait() {
         var open: Int? = 3
