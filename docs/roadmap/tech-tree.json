@@ -14141,6 +14141,21 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-train-figures",
+      "area": "ingest",
+      "title": "Last time's XP and stretching, told right",
+      "status": "active",
+      "size": "S",
+      "summary": "What Train says a workout paid last time counts its runs in full, and a second stretch in one day shows what it will really pay.",
+      "session": "claude/in-train-figures — Last time's XP counts its runs in full, and the figures say how much stretching the day has already been paid",
+      "depends": [
+        "in-train-log"
+      ],
+      "evidence": [],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     }
   ],
   "branches": [
