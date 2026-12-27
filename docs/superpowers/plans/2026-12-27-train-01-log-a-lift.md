@@ -836,12 +836,12 @@ func answer(_ id: String, saveBoth: Bool) async -> Saved?
 - After an answer the host closes first, then `outcomeInbox.openResult(id:)`, or closing the result would return to an empty
   workout. No `resultID`: refresh, then `canonicalWorkout(for:connection:)`. Nothing after 20 s: "XP on its way" and "Saved",
   and the ordinary refresh announces it.
-- No signal: "Saved on this \(DeviceWords.kind). It will be sent when there is signal."
+- No signal: "Saved on this \(DeviceWords.kind)" and "Sends when there is signal"
 - Already there: "Already in your Log", its title and when it ended, "KEEP ONE" (removes the file)
   and "Keep both" (rewrites the body with `keepBoth: true`, same ID, whole file, then sends). If the app closes on the question,
   TRAIN and the Log show the row with it.
 - [ ] Failing store tests: `diedBetween`: files as left after writing and before removing give one workout and one send; a lost
-  answer then a retry sends identical bytes; 503 keeps, 400 and 413 set aside, 409 keeps the question and `sendUnsent` skips it; "Save
+  answer then a retry sends identical bytes; 503 keeps, 400 and 413 set aside, 409 keeps the question and `sendUnsent` skips it; "Keep
   both" sends the same `id` with `keepBoth` true; "KEEP ONE" leaves no file and sends nothing; sign-out with one
   unsent, sign-in again: it sends, and never under the other player's key; two `sendUnsent` at once send once.
 - [ ] Failing `FinishWorkoutTests`: each `Saved` gives its own sentence; none names a device literally; 52 min for 51 m 40 s;

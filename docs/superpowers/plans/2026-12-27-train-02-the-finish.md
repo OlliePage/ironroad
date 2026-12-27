@@ -60,7 +60,7 @@ as they are made. The work goes on; a change Ollie asks for is made when it come
 5. iPad, wide: pouring, the banner, and collected with the chest in the right-hand half.
 6. iPad, tall and narrow: collected in one column.
 
-Slice 1 already draws "Saved. Your XP is on its way.", the no-signal wording and "already in your Log".
+Slice 1 already draws "XP on its way" and "Saved", the no-signal wording and "already in your Log".
 
 Concept pieces used: none. The falling squares are drawn in code; `fireworks.png` belongs to the run (slice 7). The rosette
 (`PhoneNewBestRosette`), the coins (`KineticsThreeCoins`), the Log's book and the chest are already in the app.
@@ -371,7 +371,7 @@ is no warm-up.
   then `openResult`" goes. The order on disk does not change.
 - Save, in this order: set `finished`, `claimResult`, slice 1's save, `fetchClaimedResult` if the answer names a result, else
   the ordinary refresh. Buttons go, the rows stay, and the pour starts in place when `claimedResult` is set.
-- Slice 1's 20 seconds stay: then "Saved. Your XP is on its way." with "Done". The claim is kept while the page is up, so a
+- Slice 1's 20 seconds stay: then "XP on its way" and "Saved" with "Done". The claim is kept while the page is up, so a
   result at 25 seconds still pours there. With no signal slice 1's words stand and the claim is kept in the same way.
 - "Already in your Log", a refused save and Keep going release the claim.
 - Closing the finish runs one function on the root, `finishClosed(_ outcome: WorkoutOutcomePayload?)`: `closeFinish`,

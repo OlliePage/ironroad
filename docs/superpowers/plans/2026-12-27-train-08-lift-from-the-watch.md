@@ -35,7 +35,7 @@ this slice, once pull request 1 has merged.** After that nothing here changes `L
 - **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and timings
   from `source/`. Where this plan and a board differ, the board wins. A fresh agent who built none of it compares each screen; the
   builder never records a verdict.
-- **A lift is never forgotten.** No switch, sign-out, account change or refusal deletes one: only 200, "Keep the one in your Log",
+- **A lift is never forgotten.** No switch, sign-out, account change or refusal deletes one: only 200, "KEEP ONE",
   or the player's own Remove or Discard. This is on purpose unlike `WatchOutingStore`, whose `settle()` deletes when changes are
   off.
 - **On disk before anything else:** the draft, then the drums move. At Save the unsent file, then the server, then Health.
@@ -318,15 +318,15 @@ route `.box(dropID:entryID:)`; slice 1's `LogBadge` and `badge`. **Produces:** o
 `func claimResult(workoutID: String)`, called before Save sends anything, and `func releaseClaim(workoutID: String)`, when the finish
 closes. They mean what slice 2's mean on the iPhone: a claimed result raises no sheet, and a push cannot play it again.
 - Finish, "XP waiting, 16 sets", Save workout, Keep going, Discard (asks once, naming sets and XP). Save sends first, then ends
-  Apple's session: finished after every answer, or none, but one; discarded after "Keep the one in your Log", or when the player
+  Apple's session: finished after every answer, or none, but one; discarded after "KEEP ONE", or when the player
   leaves that question unanswered, because Health may already hold that one. The bars fill in the plan's order, one skill at a time,
   one banner for two levels. Done opens an unopened box, else the launcher.
-- No signal: "Saved on this Watch. It will be sent when there is signal." History shows kept lifts first, with the reason and the
+- No signal: "Saved on this Watch. Sends when there is signal" History shows kept lifts first, with the reason and the
   question. Every row in History wears slice 1's source badge at Watch size, Ironroad, Apple Health or Hevy; a kept lift wears
   Ironroad's, and a badge the Watch does not know draws nothing.
-- [ ] Failing tests: no result after 20 s shows "Saved. Your XP is on its way." and Done works; the one that comes later opens
-  nothing by itself; a result played here is marked seen and never played again by a push; "Keep the one in your Log" sends
-  nothing and discards the session once; "Save both" sends once and finishes it once; Keep going returns to the same set and rest;
+- [ ] Failing tests: no result after 20 s shows "XP on its way" and "Saved" and Done works; the one that comes later opens
+  nothing by itself; a result played here is marked seen and never played again by a push; "KEEP ONE" sends
+  nothing and discards the session once; "Keep both" sends once and finishes it once; Keep going returns to the same set and rest;
   a kept row and an `ironroad` row wear the same badge, and `"lantern"` none.
 - [ ] Run, implement, mend against its boards, commit. Merge pull request 3 with `watch` off, release its node `dark`.
 
