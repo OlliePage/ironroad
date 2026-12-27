@@ -156,10 +156,12 @@ extension RecoveryEnergyLocalDocument {
         let ends = realNightEnds.filter { $0 <= start || isOver($0, now: now) }
         // A morning before it may still be owed a standard night. So may one
         // just after it, and then last night's real one may be on its way.
-        let mornings = unsettledMornings(since: self, ends: ends,
-                                         through: start.addingTimeInterval(RecoveryEnergyCarryOver.mayAlreadyHaveWoken),
-                                         timeZone: timeZone)
+        let through = start.addingTimeInterval(RecoveryEnergyCarryOver.mayAlreadyHaveWoken)
+        let mornings = unsettledMornings(since: self, ends: ends, through: through, timeZone: timeZone)
         guard missing(mornings, ends: ends, now: .distantFuture).isEmpty else { return false }
+        // One counted before Health was read may still be taken back.
+        let standIns = events.filter { standsIn($0) && $0.effectiveAt <= through }
+        guard missing(standIns, ends: ends, now: now).count == standIns.count else { return false }
         if isFresh { return true }
         let before = ends.filter { $0 <= start }.max() ?? .distantPast
         let after = ends.filter { $0 > start }.min()
@@ -168,6 +170,18 @@ extension RecoveryEnergyLocalDocument {
         return !lastSleepRefreshFailed
             && events.contains { $0.isAssumedNight && $0.effectiveAt > before && $0.effectiveAt < after ?? .distantFuture }
             && (after != nil || now >= RecoveryEnergyRefreshOrchestration.lastNightIsAwaitedUntil(start, timeZone: timeZone))
+    }
+
+    /// The facts here as they were when a workout began at `start`. A later
+    /// sleep in the same row moves the whole row past the workout; this puts
+    /// back what had been slept by then.
+    func events(asOf start: Date) -> [RecoveryEnergyEvent] {
+        let moved = Set(events.lazy.filter { Self.isRealNight($0) && $0.effectiveAt >= start }.map(\.id))
+        guard !moved.isEmpty else { return events }
+        let held = carriedStart.map { RecoveryEnergyCarryOver.samplesNotInStart(sleepSamplesByID, start: $0) } ?? sleepSamplesByID
+        let slept = SleepRecoveryReconciler.nights(from: held.values.filter { $0.end <= start }).flatMap(\.events)
+            .filter { night in moved.contains(night.id) && measuredSleepFloor.map { night.effectiveAt > $0 } ?? true }
+        return events.filter { !moved.contains($0.id) } + slept.map { $0.movedNoEarlierThan(activationAt) }
     }
 
     /// Whether waiting can still settle the nights before a workout at `start`.

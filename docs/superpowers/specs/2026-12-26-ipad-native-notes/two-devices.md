@@ -45,6 +45,8 @@ new one started at 100, so a tired player could be paid as if fresh.
   - A workout waits until every night that could change its answer is settled (`nightsAreSettled`). In a stretch without
     real nights that is 19:00 the same day, because last night's sleep may still be on its way from the Watch. If the
     last real sleep was over 20 hours before it and no standard night followed, it is never answered, as before.
+  - The answer holds what had been slept when the workout began (`events(asOf:)`), whatever a later sleep has done to the
+    same row since.
   - A device that has let go of the Energy keeps such a workout's question, and answers it, before it starts to follow.
   - Switching Sleep recovery off settles a missing morning at once, with a standard night.
   - Nights missing from before an update stay missing, apart from the run that is still going on.

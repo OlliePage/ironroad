@@ -1465,7 +1465,7 @@ final class RecoveryEnergyStore: ObservableObject {
                 stageBackfillPending: document.sleepStageBackfillPending == true,
                 authoritativeReadPending:
                     document.sleepAuthoritativeReadPending == true,
-                samples: Array(document.sleepSamplesByID.values),
+                samples: document.sleepSamplesByID.values.filter { $0.end <= startedAt },
                 activationAt: document.healthReadsFrom,
                 workoutStartedAt: startedAt
             )
@@ -1490,7 +1490,7 @@ final class RecoveryEnergyStore: ObservableObject {
         let balance = try RecoveryEnergyLedger.replayImmediatelyBeforeWorkout(
             startedAt: startedAt,
             excludingWorkoutID: challenge.workoutID,
-            events: document.events,
+            events: document.events(asOf: startedAt),
             schedule: document.schedule,
             startingBalance: document.carriedStart?.balance
         ).balance
