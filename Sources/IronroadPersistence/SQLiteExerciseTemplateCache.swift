@@ -16,11 +16,15 @@ public enum ExerciseTemplateCacheError: Error, Equatable, CustomStringConvertibl
 }
 
 /// SQLite-backed exercise templates with a single-flight wholesale refresh.
-/// When a refresh fails and every requested template is already saved, the
-/// saved ones are returned, however old: scoring a workout must not wait on
-/// Hevy being reachable.
+/// When a refresh fails, or is still going after `longestWait`, and every
+/// requested template is already saved, the saved ones are returned, however
+/// old: scoring a workout must not wait on Hevy being reachable.
 public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
     public static let defaultTimeToLive: TimeInterval = 24 * 60 * 60
+    /// A silent Hevy holds a refresh for 31.6 seconds (three tries of ten) and
+    /// the iPhone gives up at 15. Some requests ask twice, and at worst each
+    /// ask meets a refresh of its own, so two of these must fit well inside 15.
+    public static let longestWait: Duration = .seconds(5)
 
     private let storage: TemplateCacheStorage
 
@@ -29,6 +33,7 @@ public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
         timeToLive: TimeInterval = Self.defaultTimeToLive,
         now: @escaping @Sendable () -> Date = { Date() },
         logger: Logger = Logger(label: "ironroad.exercise-templates"),
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         refresh: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         precondition(
@@ -40,6 +45,7 @@ public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
             timeToLive: timeToLive,
             now: now,
             logger: logger,
+            sleep: sleep,
             refresh: refresh
         )
     }
@@ -52,12 +58,21 @@ public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
 }
 
 private actor TemplateCacheStorage {
+    private struct Refresh {
+        let work: Task<Void, any Error>
+        /// Succeeds once Hevy has had `longestWait`. It starts with the
+        /// refresh, not with each caller, so a caller that arrives late waits
+        /// only for what is left of it.
+        let patience: Task<Void, any Error>
+    }
+
     private let database: IronroadDatabase
     private let timeToLive: TimeInterval
     private let now: @Sendable () -> Date
     private let logger: Logger
+    private let sleep: @Sendable (Duration) async throws -> Void
     private let refresh: @Sendable () async throws -> [HevyExerciseTemplate]
-    private var refreshTask: Task<Void, any Error>?
+    private var refreshing: Refresh?
     private var refreshGeneration: UInt64 = 0
 
     init(
@@ -65,12 +80,14 @@ private actor TemplateCacheStorage {
         timeToLive: TimeInterval,
         now: @escaping @Sendable () -> Date,
         logger: Logger,
+        sleep: @escaping @Sendable (Duration) async throws -> Void,
         refresh: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         self.database = database
         self.timeToLive = timeToLive
         self.now = now
         self.logger = logger
+        self.sleep = sleep
         self.refresh = refresh
     }
 
@@ -89,54 +106,79 @@ private actor TemplateCacheStorage {
             return cached.mapValues(\.template)
         }
 
+        let everyIDIsSaved = ids.allSatisfy { cached[$0] != nil }
+        let problem: Logger.Message?
         do {
-            try await refreshOnce(observedGeneration: observedGeneration)
+            let arrived = try await refreshOnce(observedGeneration: observedGeneration, canLeaveEarly: everyIDIsSaved)
+            problem = arrived ? nil : "Hevy is slow to send its exercise list; using the saved one"
         } catch let cancellation as CancellationError {
             throw cancellation
         } catch {
             // An ID never saved cannot be guessed: scoring without that
             // exercise would pay too little for good, so fail and retry.
-            guard ids.allSatisfy({ cached[$0] != nil }),
-                  let oldest = cached.values.map(\.fetchedAt).min() else { throw error }
-            // Counts and age only: the IDs say what a player trains. The rows
-            // keep their old date, so the next call tries Hevy again.
-            logger.warning("Hevy's exercise list could not be read; using the saved one", metadata: [
-                "count": "\(cached.count)",
-                "oldestAgeHours": "\(Int((timestamp - oldest) / 3_600))",
-            ])
-            return cached.mapValues(\.template)
+            guard everyIDIsSaved else { throw error }
+            problem = "Hevy's exercise list could not be read; using the saved one"
         }
-        return try await readTemplates(ids: ids, from: database).mapValues(\.template)
+        guard let problem else {
+            return try await readTemplates(ids: ids, from: database).mapValues(\.template)
+        }
+        // Counts and age only: the IDs say what a player trains. The rows
+        // keep their old date, so the next call tries Hevy again.
+        let oldest = cached.values.map(\.fetchedAt).min() ?? timestamp
+        logger.warning(problem, metadata: [
+            "count": "\(cached.count)",
+            "oldestAgeHours": "\(Int((timestamp - oldest) / 3_600))",
+        ])
+        return cached.mapValues(\.template)
     }
 
-    private func refreshOnce(observedGeneration: UInt64) async throws {
-        if let refreshTask {
-            try await refreshTask.value
-            return
+    /// Joins the refresh under way, or starts one. True once a fresh list is
+    /// saved; false if `canLeaveEarly` and Hevy has had long enough, in which
+    /// case the refresh carries on without this caller.
+    private func refreshOnce(observedGeneration: UInt64, canLeaveEarly: Bool) async throws -> Bool {
+        let current: Refresh
+        if let refreshing {
+            current = refreshing
+        } else {
+            // The cache read above suspends at SQLite. If another caller
+            // completed a refresh while this call was suspended, its snapshot
+            // is obsolete and the post-refresh read is all that is needed.
+            guard refreshGeneration == observedGeneration else { return true }
+            current = startRefresh()
         }
 
-        // The cache read above suspends at SQLite. If another caller completed
-        // a refresh while this call was suspended, its snapshot is obsolete
-        // and the post-refresh read below is all that is needed.
-        guard refreshGeneration == observedGeneration else { return }
+        // Awaiting `work` directly cannot be cut short, by a cancelled caller
+        // or by the end of the patience. A stream can, and leaves `work` alone.
+        let (endings, ending) = AsyncStream<Result<Bool, any Error>>.makeStream()
+        Task { ending.yield(await current.work.result.map { true }) }
+        if canLeaveEarly {
+            Task {
+                // A patience that fails was called off: the refresh ended first.
+                if case .success = await current.patience.result { ending.yield(.success(false)) }
+            }
+        }
+        for await first in endings {
+            try Task.checkCancellation()
+            return try first.get()
+        }
+        throw CancellationError()
+    }
 
-        let database = database
-        let now = now
-        let refresh = refresh
-        let task = Task {
+    private func startRefresh() -> Refresh {
+        let work = Task {
+            // Cleared by its own ending, because by then nobody may be waiting.
+            defer {
+                refreshing?.patience.cancel()
+                refreshing = nil
+            }
             let templates = try await refresh()
             try await writeTemplates(templates, fetchedAt: now(), to: database)
-        }
-        refreshTask = task
-
-        do {
-            try await task.value
             refreshGeneration &+= 1
-            refreshTask = nil
-        } catch {
-            refreshTask = nil
-            throw error
         }
+        let patience = Task { [sleep] in try await sleep(SQLiteExerciseTemplateCache.longestWait) }
+        let started = Refresh(work: work, patience: patience)
+        refreshing = started
+        return started
     }
 }
 
