@@ -73,8 +73,9 @@ final class CelebrationToastRootCaptureTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(500))
         await equipment.equip(copyID: owned.copyID)
         try await Task.sleep(for: .milliseconds(350))
+        // The whole name, or a busy Mac photographs the toast half faded in and misreads its end.
         let text = try await host.renderedText(test: self, name: "celebration-toast-real-home",
-            until: { $0.contains("equipped") })
+            until: { $0.contains("equipped") && $0.contains("ronbound barbell") })
         XCTAssertTrue(text.contains("equipped"), text)
         // OCR reads the house face's initial I as J at this exact scale.
         // The full canonical name is checked independently on the accepted event.
