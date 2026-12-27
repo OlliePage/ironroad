@@ -333,6 +333,10 @@ def select_device(devices, platform, selector=None):
         candidates = [device for device in candidates if selector in (
             device.get("identifier"), device.get("hardwareProperties", {}).get("udid"),
             device.get("deviceProperties", {}).get("name"))]
+    elif platform == "iOS":
+        # An iPad is an iOS device too. It is updated only when it is named.
+        candidates = [device for device in candidates
+                      if device.get("hardwareProperties", {}).get("deviceType") != "iPad"]
     if len(candidates) != 1:
         option = "--phone" if platform == "iOS" else "--watch"
         raise UpdateError(f"Expected one paired physical {platform} device; found {len(candidates)}. "
@@ -882,7 +886,7 @@ def main(argv=None):
     mode.add_argument("--background", action="store_true", help="Start a detached update with a persistent log.")
     mode.add_argument("--status", action="store_true", help="Show the last run, without contacting devices.")
     mode.add_argument("--check", action="store_true", help="Fetch master and compare installed build numbers; do not install.")
-    parser.add_argument("--phone", help="Select a paired iPhone by name or identifier if several are paired.")
+    parser.add_argument("--phone", help="Select a paired iPhone, or an iPad, by name or identifier.")
     parser.add_argument("--watch", help="Select a paired Watch by name or identifier if several are paired.")
     parser.add_argument("--only", choices=("phone", "watch"), help="Update/check only this device; defaults to both.")
     parser.add_argument("--revision", help="Developer verification only: build an explicit committed SHA instead of master.")

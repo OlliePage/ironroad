@@ -31,6 +31,8 @@ class PreparationTests(unittest.TestCase):
                         CFBundleShortVersionString='0.1.0')
             if relative in ('', 'Watch/Ironroad.app'):
                 info.update(IronroadSourceRevision=SHA, IronroadAPSEnvironment='production', ITSAppUsesNonExemptEncryption=False)
+            if not relative.startswith('Watch/'):
+                info.update(UIDeviceFamily=[1, 2])
             if relative in ('', 'Watch/Ironroad.app'):
                 info.update(NSHealthShareUsageDescription='Read Health records for game progress.',
                             NSHealthUpdateUsageDescription='Ironroad does not write Health records.')
@@ -86,6 +88,16 @@ class PreparationTests(unittest.TestCase):
             path.write_bytes(plistlib.dumps(info))
             with self.assertRaises(tf.UpdateError): tf.audit(app, SHA, '3000', signed=self.entitlements)
             info['ITSAppUsesNonExemptEncryption'] = False; path.write_bytes(plistlib.dumps(info))
+
+    def test_a_release_that_lost_the_ipad_is_refused(self):
+        app = self.package()
+        for relative in ('', 'PlugIns/IronroadNotificationContent.appex'):
+            path = app / relative / 'Info.plist'
+            original = path.read_bytes()
+            path.write_bytes(plistlib.dumps(plistlib.loads(original) | {'UIDeviceFamily': [1]}))
+            with self.assertRaisesRegex(tf.UpdateError, 'both iPhone and iPad'):
+                tf.audit(app, SHA, '3000', signed=self.entitlements)
+            path.write_bytes(original)
 
     def test_a_release_leaves_out_what_only_developer_builds_use(self):
         # They took up 42 of the released app's 207 MB.
