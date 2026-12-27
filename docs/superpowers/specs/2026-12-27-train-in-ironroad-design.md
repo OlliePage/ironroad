@@ -185,8 +185,10 @@ run strip, a map, a view without animation, and larger heart rate and splits.
 - **On the Watch:** the same badge, counting live for running, rowing and cycling. When the ghost is out of
   sight the badge stays and a small arrow shows which way it went.
 - **Map:** the road belongs to the drawing (**Ollie**): the route is laid first and the mountains, water,
-  bridges and trees are arranged round it, and the part you have run soaks in as red ink. Levels are
-  peaks with a flag and a name lettered on the map. To prove when building: arranging scenery round
+  bridges and trees are arranged round it, and the part you have run soaks in as red ink. The ink keeps
+  to the road's own width and passes behind the trees and between the bridge rails. A level is a
+  mountain already in the drawing: its rock is inked brown while it waits and red once reached, with
+  a flag on the summit and the name lettered on or beside the rock. To prove when building: arranging scenery round
   any real route. The concept shows one hand-laid route. The scenery does not match real places.
   Levels stand on the road ahead only when following
   a route you have run before. On a new route only the strip shows them, because we cannot know
@@ -238,7 +240,7 @@ a stationary bike is a bicycle on the road, racing the ghost in the same way. Th
   Everything else is the run screen: three views, the strip, the ghost, pausing, changing the ghost, finishing.
 - A kind of cardio that has no figure of its own uses the runner on the road. Walking and stairs do.
 - The rower sits with their back to the way they are going, as in a real boat, so a ghost you are beating is in view.
-- On the map, indoor running and cycling follow the painted road and rowing follows a course round the lake.
+- On the map, indoor running and cycling follow the painted road and rowing follows a dashed course that stays on the water.
 - **Where the distance comes from:** a live race needs the machine to send its distance. Many gym machines
   share it over Bluetooth using a common standard (Fitness Machine Service). [ASSUMPTION] Which machines
   Ollie uses do so is not checked. Where one does not, there is no ghost: the scene keeps moving, time and
