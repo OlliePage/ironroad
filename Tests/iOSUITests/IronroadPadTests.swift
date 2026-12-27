@@ -70,7 +70,7 @@ final class IronroadPadTests: XCTestCase {
             let tabs = ["map", "home", "inventory", "skills", "adventure-log", "settings"].map(tab)
             for button in tabs {
                 // The open page's outline runs over its tab, which this check takes for something in the way.
-                if button != tab("skills") { XCTAssertTrue(canBeTapped(button), button.identifier) }
+                if button.identifier != "phone.navigation.skills" { XCTAssertTrue(canBeTapped(button), button.identifier) }
                 XCTAssertEqual(button.frame.midX, rail.frame.midX, accuracy: 2)
             }
             XCTAssertTrue(zip(tabs, tabs.dropFirst()).allSatisfy { $0.frame.minY != $1.frame.minY })
