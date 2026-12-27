@@ -29,6 +29,10 @@ new one started at 100, so a tired player could be paid as if fresh.
   never drains for want of data.
 - Once a device has taken over, the old keeper's uploads are refused (409 `energy_kept_elsewhere`) and it follows.
 - A follower's answer about a workout is met with "pending", never an error. The keeper has seven days to answer.
+- A device that used to keep the Energy answers, before it lets go, for the workouts that began before its last reading.
+  Only it knows how rested the player was then.
+- Asking to take over lasts one refresh. If the upload is lost, the device goes back to following and asks again next
+  time. If only the server's answer is lost, the next reading names this device as the keeper, and it carries on.
 - A player with one device notices nothing. A new iPhone, or the app deleted and put back, carries on from the last
   reading instead of starting at 100.
 
@@ -66,6 +70,7 @@ iCloud gives both devices the same records, usually with the same ID, but not al
 - A result is new until one device has opened it. Another device then drops its forge, its banner and its unread mark.
 - A device works out what was opened elsewhere only from a complete list of new results, and asks about each one once.
 - A banner raised while the app is in the background does not count as seen.
+- A forge that has not been played yet is saved with the bell, so closing the app does not lose it.
 - A diary page saved on the device never celebrates. The celebration waits for the server's answer.
 - "Same activity?" can be answered on either device. If it was answered on the other one, this one shows the answer.
 
