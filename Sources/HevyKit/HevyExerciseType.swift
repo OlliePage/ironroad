@@ -45,6 +45,20 @@ public enum HevyExerciseType: Sendable, Equatable {
             self = .unrecognised(other ?? "")
         }
     }
+
+    /// What the player types for a set of this type. Nil for a type nobody has
+    /// taught the app.
+    public var entryKind: LiftEntryKind? {
+        switch self {
+        case .weightAndReps: .weighted
+        case .bodyweightReps: .bodyweight
+        case .weightedBodyweight: .weightedBodyweight
+        case .assistedBodyweight: .assisted
+        case .timed: .timed
+        case .timeOrDistance: .distance
+        case .unrecognised: nil
+        }
+    }
 }
 
 /// Body mass used for exercises that move the body rather than a bar.
@@ -83,55 +97,20 @@ public func resolveLoad(
             return .unscorable(reason: IngestCopy.customExerciseNeedsWeight.message)
         }
     }
-    let bodyMass = configuration.bodyMassKilograms
-
-    switch type {
-    case .weightAndReps:
-        guard let weight = setWeightKilograms, weight.isFinite, weight > 0 else {
-            return .unscorable(reason: IngestCopy.noPositiveWeightLogged.message)
-        }
-        return .load(weight)
-
-    case .bodyweightReps:
-        return positiveLoad(bodyMass)
-
-    case .weightedBodyweight:
-        guard let added = nonnegativeOptionalWeight(setWeightKilograms) else {
-            return .unscorable(reason: IngestCopy.addedWeightInvalid.message)
-        }
-        return positiveLoad(bodyMass + added)
-
-    case .assistedBodyweight:
-        guard let assistance = nonnegativeOptionalWeight(setWeightKilograms) else {
-            return .unscorable(reason: IngestCopy.assistanceInvalid.message)
-        }
-        // Assistance at or beyond body mass leaves no positive load. Zero
-        // would look successfully scored while awarding nothing; a negative
-        // load raised to the fractional intensity exponent becomes NaN.
-        return positiveLoad(bodyMass - assistance)
-
-    case .timed:
-        // The body is the load, as for `bodyweightReps`. A weight Hevy
-        // happens to carry on a timed set is not part of the hold.
-        return positiveLoad(bodyMass)
-
-    case .timeOrDistance:
-        return .notLifting
-
-    case .unrecognised(let raw):
+    if case .unrecognised(let raw) = type {
         return .unscorable(reason: IngestCopy.unrecognisedLoadTypeMessage(raw: raw))
     }
-}
-
-private func nonnegativeOptionalWeight(_ value: Double?) -> Double? {
-    guard let value else { return 0 }
-    guard value.isFinite, value >= 0 else { return nil }
-    return value
-}
-
-private func positiveLoad(_ value: Double) -> LoadResolution {
-    guard value.isFinite, value > 0 else {
-        return .unscorable(reason: IngestCopy.resolvedLoadNotPositive.message)
+    guard let kind = type.entryKind, kind != .distance else { return .notLifting }
+    if let load = LiftLoad.kilograms(kind, entered: setWeightKilograms, bodyMass: configuration.bodyMassKilograms) {
+        return .load(load)
     }
-    return .load(value)
+
+    // `LiftLoad` says there is no load; this says why.
+    let enteredIsUsable = setWeightKilograms.map { $0.isFinite && $0 >= 0 } ?? true
+    switch kind {
+    case .weighted: return .unscorable(reason: IngestCopy.noPositiveWeightLogged.message)
+    case .weightedBodyweight where !enteredIsUsable: return .unscorable(reason: IngestCopy.addedWeightInvalid.message)
+    case .assisted where !enteredIsUsable: return .unscorable(reason: IngestCopy.assistanceInvalid.message)
+    default: return .unscorable(reason: IngestCopy.resolvedLoadNotPositive.message)
+    }
 }
