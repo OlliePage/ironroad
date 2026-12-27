@@ -421,8 +421,9 @@ colima stop ironroad
 colima start ironroad --activate=false --cpus 1 --memory 8 --disk 20 --mount /Volumes/2TB_SSD_Storage/MacOffload:w
 ```
 
-Then run this in both terminals. It must print 1. Do not set `DOCKER_CONTEXT`, which
-would win over it, nor the `COLIMA_` lines below, which belong to the other Mac:
+Then run this in both terminals. It must print 1. Leave out the older
+`DOCKER_CONTEXT=colima`, which names the full profile, and the `COLIMA_` lines below,
+which belong to the other Mac:
 
 ```sh
 export DOCKER_HOST="unix://$HOME/.colima/ironroad/docker.sock"
