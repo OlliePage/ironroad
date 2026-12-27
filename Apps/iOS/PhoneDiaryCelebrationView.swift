@@ -672,7 +672,8 @@ struct PhoneDiaryCelebrationView: View {
         guard let headline = anchors.frames[CelebrationAnchors.coin],
               let size = anchors.frames[CelebrationAnchors.window]?.size else { return nil }
         let window = DiaryCelebrationLayout(size: size, safeTop: 0, previous: style)
-        let key = "catchUp.\(DiaryCelebrationPage.catchUp(page).id).\(Int(size.width))x\(Int(size.height)).\(Int(headline.midY))"
+        let place = "\(Int(size.width))x\(Int(size.height)).\(Int(headline.midX)).\(Int(headline.midY))"
+        let key = "catchUp.\(DiaryCelebrationPage.catchUp(page).id).\(place)"
         return fireworks.script(for: key) {
             DiaryFireworksPlan.catchUp(centre: CGPoint(x: headline.midX, y: headline.midY), screen: size,
                                        reach: .init(scale: window.spread))
