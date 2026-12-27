@@ -35,6 +35,13 @@ final class PhoneDiaryStore: ObservableObject {
     @Published private(set) var pendingTaskIDs: Set<String> = []
     @Published private(set) var pendingClaimKeys: Set<String> = []
     @Published var actionMessage: String?
+    /// When the server last answered with a book. The saved copy does not count.
+    private(set) var answeredAt = Date.distantPast
+    /// "Moments ago", for anything the player may have opened on another
+    /// device since: less time than it takes to put this one down, open the
+    /// app on the other and get to the end of a page there.
+    static let moments: TimeInterval = 5
+    var bookIsFromMomentsAgo: Bool { now().timeIntervalSince(answeredAt) < Self.moments }
 
     var showsAchievementsSwitch: Bool { availability == .available }
 
@@ -71,12 +78,14 @@ final class PhoneDiaryStore: ObservableObject {
     private let submitOutingsCall: SubmitOutings
     private let now: @Sendable () -> Date
     /// When the last live `GET /diaries` attempt started (set whether it
-    /// succeeded, failed, or answered "disabled") — read only by
-    /// `refreshIfStale` (review R2, PR #227) to skip a redundant live fetch
-    /// on a passive on-appear nudge. `refresh()` itself is never throttled:
+    /// succeeded, failed, or answered "disabled") — read by `refreshIfStale`
+    /// (review R2, PR #227) to skip a redundant live fetch on a passive
+    /// on-appear nudge, and by `askForNotices`. `refresh()` itself is never throttled:
     /// an explicit pull-to-refresh, or Challenges' own `.task` on the
     /// Achievements tab, always calls it directly.
     private var lastRefreshedAt: Date?
+    /// Marked seen here since that read began, so its answer may still list them.
+    private var seenSinceAsking: Set<String> = []
     private var scope: String?
     private var loadedCacheForScope: String?
     private var generation = 0
@@ -133,6 +142,7 @@ final class PhoneDiaryStore: ObservableObject {
         if let initialBook {
             book = initialBook
             availability = .available
+            answeredAt = .distantFuture // No server is behind it, so it never goes stale.
         }
         configurationObservation = settings.$configurationVersion.dropFirst().sink { [weak self] _ in
             self?.loadScopeIfNeeded()
@@ -168,12 +178,12 @@ final class PhoneDiaryStore: ObservableObject {
         let configurationVersion = settings.configurationVersion
         isLoading = true
         lastRefreshedAt = now()
+        seenSinceAsking = []
         defer { if generation == owner { isLoading = false } }
         do {
             let payload = try await fetchDiaries(connection.url, connection.key)
             guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return }
-            book = payload
-            availability = .available
+            take(payload.removingNotices(seenSinceAsking))
             try? await persistence.save(payload, scope: scope)
             // Only now that this fetch has confirmed diaries are on (review
             // finding 2): uploading on a guess would risk sending outings a
@@ -208,6 +218,21 @@ final class PhoneDiaryStore: ObservableObject {
         await refresh()
     }
 
+    /// Asks for the book again when a celebration has waited too long to
+    /// trust the one held. A read begun moments ago will answer for it; an
+    /// older one may never answer, so another replaces it.
+    func askForNotices() {
+        if let lastRefreshedAt, isLoading, lastRefreshedAt > answeredAt,
+           now().timeIntervalSince(lastRefreshedAt) < Self.moments { return }
+        Task { [weak self] in await self?.refresh() }
+    }
+
+    private func take(_ payload: DiariesPayload) {
+        book = payload
+        availability = .available
+        answeredAt = now()
+    }
+
     /// Swipe left on a ticked task. On failure the row springs back: `book`
     /// is left untouched (so the task keeps showing ticked) and a short
     /// message is shown (spec §4).
@@ -236,8 +261,7 @@ final class PhoneDiaryStore: ObservableObject {
         do {
             let payload = try await call(connection.url, connection.key, writeKey, taskID)
             guard scope == self.scope, scope == currentScope, owner == generation else { return }
-            book = payload
-            availability = .available
+            take(payload)
             if let scope { try? await persistence.save(payload, scope: scope) }
         } catch SkillsAPIError.conflict {
             guard scope == self.scope, scope == currentScope, owner == generation else { return }
@@ -334,6 +358,7 @@ final class PhoneDiaryStore: ObservableObject {
         do {
             _ = try await seenCall(connection.url, connection.key, writeKey, taskIDs)
             guard scope == self.scope, scope == currentScope else { return true }
+            seenSinceAsking.formUnion(taskIDs)
             let updated = self.book?.removingNotices(Set(taskIDs))
             self.book = updated
             if let updated, let scope { try? await persistence.save(updated, scope: scope) }
@@ -440,8 +465,7 @@ final class PhoneDiaryStore: ObservableObject {
         // whatever is now current (review finding 8's same reasoning).
         if let refreshed = try? await fetchDiaries(connection.url, connection.key),
            accepts(owner, scope: scope, configurationVersion: configurationVersion) {
-            book = refreshed
-            availability = .available
+            take(refreshed.removingNotices(seenSinceAsking))
             try? await persistence.save(refreshed, scope: scope)
         }
     }
@@ -464,6 +488,7 @@ final class PhoneDiaryStore: ObservableObject {
         scope = next
         loadedCacheForScope = nil
         book = nil
+        answeredAt = .distantPast
         availability = .unknown
         isLoading = false
         pendingTaskIDs = []

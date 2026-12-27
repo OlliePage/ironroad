@@ -61,6 +61,10 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
         guard !notices.isEmpty else { return }
         let built = DiaryCelebrationPlan.pages(notices: notices, book: book, workoutName: workoutName)
         guard !built.isEmpty else { return }
+        // Another device may have played these, and opened the chest, since
+        // the book was read. The answer brings the root screen back here; if
+        // none comes, they wait for the next safe moment.
+        guard diaries.bookIsFromMomentsAgo else { diaries.askForNotices(); return }
         pages = built
         index = 0
         isPresenting = true
@@ -145,9 +149,12 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
     /// tier's celebration ... if already acknowledged, open that diary's
     /// page instead").
     func handlePushTap(_ push: DiaryTierPushPayload, workoutName: String = "Today") async -> PushRouteOutcome {
+        let previous = diaries.answeredAt
         await diaries.refresh()
         guard let diaryID = DiaryID(rawValue: push.diary) else { return .ignored }
-        guard let book = diaries.book else { return .openDiary(diaryID) }
+        // Without an answer the tier may have been celebrated on another
+        // device, so its diary opens and the celebration waits.
+        guard let book = diaries.book, diaries.answeredAt != previous else { return .openDiary(diaryID) }
         let built = DiaryCelebrationPlan.pages(notices: book.notices, book: book, workoutName: workoutName)
         guard let matchIndex = built.firstIndex(where: { page in
             guard case .tier(let tierPage) = page else { return false }
