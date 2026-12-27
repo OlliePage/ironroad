@@ -11,7 +11,8 @@ import XCTest
 /// making another ends the one before it.
 @MainActor
 private final class FakeKeyServer {
-    enum Mode { case normal, notOffered, busy, noSignal, refusesFullKey, answersWithAnotherKey }
+    /// `answerLost` does what was asked, and the iPhone never hears.
+    enum Mode { case normal, notOffered, busy, noSignal, answerLost, refusesFullKey, answersWithAnotherKey }
 
     var mode = Mode.normal
     var living: [String: String] = [:]
@@ -25,6 +26,8 @@ private final class FakeKeyServer {
     private var made = 0
 
     var posts: Int { log.filter { $0.hasPrefix("POST") }.count }
+    /// Each request as "POST one.invalid".
+    var addressed: [String] { requests.map { "\($0.httpMethod ?? "") \($0.url?.host() ?? "")" } }
 
     func answer(_ request: URLRequest) async throws -> (Data, URLResponse) {
         let method = request.httpMethod ?? "", full = request.value(forHTTPHeaderField: "Authorization") ?? ""
@@ -44,14 +47,16 @@ private final class FakeKeyServer {
         case .busy: return reply(503)
         case .refusesFullKey: return reply(401)
         case .answersWithAnotherKey: return reply(200, #"{"schemaVersion":1,"watchKey":"full-1"}"#)
-        case .normal: break
+        case .normal, .answerLost: break
         }
         if method == "DELETE" {
             living[full] = nil
+            if mode == .answerLost { throw URLError(.networkConnectionLost) }
             return reply(204)
         }
         made += 1
         living[full] = "irw1_fixture-\(made)"
+        if mode == .answerLost { throw URLError(.networkConnectionLost) }
         return reply(200, #"{"schemaVersion":1,"watchKey":"irw1_fixture-\#(made)"}"#)
     }
 }
@@ -60,7 +65,7 @@ private final class FakeKeyServer {
 @MainActor
 private final class PhoneFixture {
     let suite = "phone-grant-\(UUID().uuidString)"
-    let settings: ConnectionSettings
+    private(set) var settings: ConnectionSettings
     let server = FakeKeyServer()
     var presence: WatchPresence? = .init(isPaired: true, hasIronroad: true)
     var saved: Data?
@@ -76,10 +81,14 @@ private final class PhoneFixture {
     private(set) var keeper: WatchGrantKeeper!
 
     init(connected: Bool = true, starts: Bool = true) {
-        settings = ConnectionSettings(defaults: UserDefaults(suiteName: suite)!, activatesConnectivity: false,
-            loadsStoredValues: false, bundledCredentials: { _ in nil }, phoneProfileWriter: { _ in errSecSuccess })
+        settings = Self.notConnected(suite)
         if connected { connect() }
         if starts { launch() }
+    }
+
+    private static func notConnected(_ suite: String) -> ConnectionSettings {
+        ConnectionSettings(defaults: UserDefaults(suiteName: suite)!, activatesConnectivity: false,
+            loadsStoredValues: false, bundledCredentials: { _ in nil }, phoneProfileWriter: { _ in errSecSuccess })
     }
 
     deinit { UserDefaults.standard.removePersistentDomain(forName: suite) }
@@ -119,6 +128,25 @@ private final class PhoneFixture {
             retryDelay: { for await _ in retryIsDue { break } })
         let keeper = keeper!
         settings.watchGrantHandler = { [weak keeper] in await keeper?.answer($0) }
+    }
+
+    /// The app launched when its connection could not be read, so as far as it
+    /// knows it is not connected.
+    func launchWithoutItsConnection() {
+        settings = Self.notConnected(suite)
+        launch()
+    }
+
+    /// A Watch that has been unpaired.
+    func unpair() async {
+        presence = .init(isPaired: false, hasIronroad: false)
+        settings.watchPresenceDidChange?()
+        await keeper.finishWork()
+    }
+
+    func turnOff() async {
+        keeper.setOn(false)
+        await keeper.finishWork()
     }
 
     var record: WatchGrantKeeper.Record {
@@ -189,8 +217,9 @@ struct WatchGrantKeeperTests {
         #expect(phone.grant?.watchKey == "irw1_fixture-2")
         phone.connect(host: "two", full: "full-2")
         await phone.keeper.finishWork()
-        #expect(phone.server.log.last == "POST full-2" && phone.server.posts == 3)
-        #expect(phone.server.requests.last?.url?.host() == "two.invalid")
+        #expect(phone.server.posts == 3)
+        #expect(phone.server.addressed.suffix(2) == ["POST two.invalid", "DELETE one.invalid"],
+                "The server it left ends its key, once this one has made the new one.")
         #expect(phone.grant?.watchKey == "irw1_fixture-3")
     }
 
@@ -288,7 +317,8 @@ struct WatchGrantKeeperTests {
         phone.server.whileOut = { [unowned phone] in phone.connect(host: "two", read: "read-2", full: "full-2") }
         phone.launch()
         await phone.keeper.finishWork()
-        #expect(phone.server.log == ["POST full-1", "POST full-2"])
+        #expect(phone.server.log == ["POST full-1", "POST full-2", "DELETE full-1"], "It lives there all the same, until it is ended.")
+        #expect(phone.server.living == ["full-2": "irw1_fixture-2"])
         #expect(phone.grant?.watchKey == "irw1_fixture-2")
         #expect(!phone.sent.contains { $0?.watchKey == "irw1_fixture-1" })
     }
@@ -521,6 +551,247 @@ struct WatchGrantKeeperTests {
         #expect(phone.keeper.isShown, "A key exists.")
     }
 
+    // MARK: - Ending a key the iPhone has lost sight of
+
+    /// How a player ends the key.
+    enum Ending: CaseIterable { case off, unpaired }
+
+    private func end(_ phone: PhoneFixture, by ending: Ending) async {
+        switch ending {
+        case .off: await phone.turnOff()
+        case .unpaired: await phone.unpair()
+        }
+    }
+
+    @Test("Ended while the iPhone may only read: the key goes all the same, and nothing says so before a server has",
+          arguments: Ending.allCases)
+    func endedWhileReadOnly(ending: Ending) async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        phone.connect(full: "")
+        await phone.keeper.finishWork()
+        #expect(phone.server.living.count == 1, "Losing the full key here ends nothing there.")
+        phone.server.mode = .noSignal
+        phone.presence = nil
+        await end(phone, by: ending)
+        #expect(phone.keeper.isShown)
+        #expect(phone.keeper.isTurningOff == (ending == .off))
+        // The same full key comes back, before the signal does.
+        phone.connect()
+        await phone.keeper.finishWork()
+        #expect(phone.keeper.isShown)
+        #expect(phone.keeper.isTurningOff == (ending == .off))
+        #expect(phone.server.living.count == 1)
+        phone.server.mode = .normal
+        await phone.refresh()
+        #expect(phone.server.living.isEmpty)
+        #expect(!phone.keeper.isTurningOff)
+        #expect(phone.keeper.isShown == (phone.presence?.isPaired == true))
+        let requests = phone.server.log.count
+        phone.now += 3_600
+        phone.launch()
+        await phone.keeper.finishWork()
+        #expect(phone.server.log.count == requests && phone.server.posts == 1, "Ended once is ended.")
+    }
+
+    @Test("It needs no full key of its own by then: the one that made the key ends it", arguments: Ending.allCases)
+    func endedWithTheKeyThatMadeIt(ending: Ending) async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        phone.connect(full: "")
+        await end(phone, by: ending)
+        #expect(phone.server.log == ["POST full-1", "DELETE full-1"])
+        #expect(phone.record.endingsOwed.isEmpty && phone.record.madeWith == nil)
+        #expect(!phone.keeper.isTurningOff)
+    }
+
+    @Test("Turned off when the connection could not be read at launch: the key is ended, and stays ended")
+    func offWithNoConnection() async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        phone.presence = nil
+        phone.server.mode = .noSignal
+        phone.launchWithoutItsConnection()
+        await phone.keeper.finishWork()
+        #expect(phone.keeper.isShown && phone.keeper.isOn)
+        await phone.turnOff()
+        #expect(phone.keeper.isShown && phone.keeper.isTurningOff)
+        phone.server.mode = .normal
+        await phone.refresh()
+        #expect(phone.server.living.isEmpty)
+        #expect(!phone.keeper.isTurningOff && !phone.keeper.isShown)
+        // Read again at a later launch, it is still off, and the Watch hears.
+        phone.connect()
+        phone.launch()
+        await phone.keeper.finishWork()
+        #expect(phone.server.posts == 1 && phone.server.living.isEmpty)
+        #expect(phone.grant?.changes == .off && phone.grant?.watchKey == nil)
+    }
+
+    @Test("A key whose answer never came is ended too", arguments: [true, false])
+    func endsAKeyItNeverHeardOf(appWasEnded: Bool) async {
+        let phone = PhoneFixture(starts: false)
+        phone.server.mode = .answerLost
+        var savedMeanwhile: Data?
+        phone.server.whileOut = { [unowned phone] in savedMeanwhile = phone.saved }
+        phone.launch()
+        await phone.keeper.finishWork()
+        #expect(phone.server.living.count == 1 && phone.grant?.watchKey == nil)
+        phone.server.mode = .normal
+        if appWasEnded {
+            phone.saved = savedMeanwhile
+            phone.launchWithoutItsConnection()
+        } else {
+            phone.connect(full: "")
+        }
+        await phone.turnOff()
+        #expect(phone.server.living.isEmpty)
+    }
+
+    @Test("A record saved before the iPhone kept what made the key is still on, and its key can be ended",
+          arguments: Ending.allCases)
+    func earlierRecord(ending: Ending) async throws {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        let grant = phone.grant
+        let kept = try #require(phone.saved)
+        var saved = try #require(try JSONSerialization.jsonObject(with: kept) as? [String: Any])
+        #expect(saved.removeValue(forKey: "madeWith") != nil)
+        phone.saved = try JSONSerialization.data(withJSONObject: saved)
+        phone.launch()
+        await phone.keeper.finishWork()
+        #expect(phone.keeper.isOn && phone.grant == grant && phone.server.posts == 1)
+        phone.connect(full: "")
+        await end(phone, by: ending)
+        #expect(phone.server.living.isEmpty)
+    }
+
+    @Test("A server that said no made no key, so once the Watch is unpaired there is nothing to switch")
+    func unpairedWhereNoneWasMade() async {
+        for mode in [FakeKeyServer.Mode.notOffered, .refusesFullKey] {
+            let phone = PhoneFixture(starts: false)
+            phone.server.mode = mode
+            phone.launch()
+            await phone.keeper.finishWork()
+            await phone.unpair()
+            #expect(phone.server.log == ["POST full-1"], "\(mode)")
+            #expect(!phone.keeper.isShown, "\(mode)")
+        }
+    }
+
+    @Test("A full key the server does not know, put in by mistake, does not hide the Watch key made before it",
+          arguments: Ending.allCases)
+    func wrongFullKey(ending: Ending) async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        phone.server.mode = .refusesFullKey
+        phone.connect(full: "mistyped")
+        await phone.keeper.finishWork()
+        phone.server.mode = .normal
+        phone.connect(full: "")
+        await end(phone, by: ending)
+        #expect(phone.server.log == ["POST full-1", "POST mistyped", "DELETE full-1"])
+        #expect(phone.server.living.isEmpty)
+    }
+
+    @Test("Connected to another server: the first one ends its key, at once or when it can be reached",
+          arguments: Ending.allCases, [true, false])
+    func movedToAnotherServer(ending: Ending, hasSignal: Bool) async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        if !hasSignal { phone.server.mode = .noSignal }
+        phone.connect(host: "two", read: "read-2", full: "full-2")
+        await phone.keeper.finishWork()
+        #expect(phone.server.living["full-1"] == (hasSignal ? nil : "irw1_fixture-1"))
+        #expect(phone.server.living["full-2"] == (hasSignal ? "irw1_fixture-2" : nil))
+        #expect(phone.server.addressed.dropFirst().first == "POST two.invalid", "Leaving one does not hold up the other.")
+        await end(phone, by: ending)
+        #expect(phone.keeper.isTurningOff == (ending == .off && !hasSignal))
+        #expect(phone.keeper.isShown == (ending == .off || !hasSignal))
+        phone.server.mode = .normal
+        await phone.refresh()
+        #expect(Set(phone.server.addressed).isSuperset(of: ["DELETE one.invalid", "DELETE two.invalid"]))
+        #expect(phone.server.living.isEmpty && phone.record.endingsOwed.isEmpty)
+        #expect(!phone.keeper.isTurningOff)
+    }
+
+    @Test("Another full key at the same address: its own request ends the key before, so nothing else may")
+    func sameServer() async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        phone.connect(full: "full-2")
+        await phone.keeper.finishWork()
+        phone.now += 3_600
+        phone.launch()
+        await phone.keeper.finishWork()
+        #expect(phone.server.log == ["POST full-1", "POST full-2"])
+        await phone.turnOff()
+        #expect(phone.server.log.dropFirst(2) == ["DELETE full-2"])
+    }
+
+    @Test("Off and on again with no signal: when it returns the old key is ended and the new one made, in one go")
+    func offAndOnWithNoSignal() async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        phone.now += 3_600
+        phone.server.mode = .noSignal
+        await phone.turnOff()
+        phone.now += 5
+        phone.keeper.setOn(true)
+        await phone.keeper.finishWork()
+        phone.server.mode = .normal
+        phone.now += 5
+        let before = phone.server.log.count
+        await phone.refresh()
+        #expect(phone.server.log.dropFirst(before) == ["DELETE full-1", "POST full-1"])
+        #expect(phone.grant?.watchKey == "irw1_fixture-2" && phone.grant?.changes == .on)
+        #expect(phone.server.living["full-1"] == "irw1_fixture-2")
+        await phone.refresh()
+        #expect(phone.server.log.count == before + 2, "Once.")
+    }
+
+    @Test("An ending answered 404 is asked again each time the app becomes active, and the words stay as they were")
+    func notOfferedEndingAskedAgain() async {
+        let phone = PhoneFixture()
+        await phone.keeper.finishWork()
+        phone.server.mode = .notOffered
+        await phone.turnOff()
+        #expect(!phone.keeper.isTurningOff)
+        await phone.refresh()
+        #expect(phone.server.log == ["POST full-1", "DELETE full-1"], "Not each time something changes.")
+        var said: [Bool] = []
+        let watching = phone.keeper.$isTurningOff.dropFirst().sink { said.append($0) }
+        defer { watching.cancel() }
+        phone.keeper.appBecameActive()
+        await phone.keeper.finishWork()
+        #expect(phone.server.log.count == 3)
+        phone.server.mode = .normal
+        phone.keeper.appBecameActive()
+        await phone.keeper.finishWork()
+        #expect(phone.server.log.dropFirst() == ["DELETE full-1", "DELETE full-1", "DELETE full-1"])
+        #expect(phone.server.living.isEmpty && phone.record.endingsOwed.isEmpty)
+        #expect(said.isEmpty)
+        phone.keeper.appBecameActive()
+        await phone.keeper.finishWork()
+        #expect(phone.server.log.count == 4, "Nothing is owed any more.")
+    }
+
+    @Test("Asking for a key where there are none still waits for the next launch")
+    func notOfferedKeyWaitsForALaunch() async {
+        let phone = PhoneFixture(starts: false)
+        phone.server.mode = .notOffered
+        phone.launch()
+        await phone.keeper.finishWork()
+        phone.server.mode = .normal
+        phone.now += 3_600
+        phone.keeper.appBecameActive()
+        await phone.keeper.finishWork()
+        #expect(phone.server.posts == 1)
+        phone.launch()
+        await phone.keeper.finishWork()
+        #expect(phone.grant?.watchKey == "irw1_fixture-1")
+    }
+
     // MARK: - The Watch asks
 
     @Test("The Watch's request is answered with the grant alone, through the real delegate", .timeLimit(.minutes(1)))
@@ -730,6 +1001,7 @@ struct WatchGrantKeeperTests {
     func redacted() {
         var record = WatchGrantKeeper.Record()
         record.owe(.init(url: URL(string: "https://one.invalid")!, appWriteKey: "full-1"))
+        record.madeWith = record.endingsOwed.first
         record.grant = .init(scope: "a", revision: 1, watchKey: "irw1_fixture-1", changes: .on, readsOutings: nil)
         var text = "\(record) \(String(reflecting: record))"
         dump(record, to: &text)

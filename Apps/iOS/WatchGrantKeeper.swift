@@ -32,6 +32,11 @@ final class WatchGrantKeeper: ObservableObject {
         /// to ask, because the player may connect elsewhere before a signal
         /// returns, and "off" would then be untrue for the first server.
         var endingsOwed: [WatchKeyConnection] = []
+        /// What made the key that may be alive. Kept whole, because this iPhone
+        /// may hold no full key by the time it has to be ended, and saved
+        /// before the key is asked for, because the answer can be lost. Nil once
+        /// it has been ended.
+        var madeWith: WatchKeyConnection?
 
         mutating func owe(_ connection: WatchKeyConnection) {
             if !endingsOwed.contains(connection) { endingsOwed.append(connection) }
@@ -58,8 +63,13 @@ final class WatchGrantKeeper: ObservableObject {
     /// Nil until the Keychain item could be read.
     private var record: Record?
     private var switchMoves = 0
-    /// Connections that answered 404 since launch. They are asked again at the next.
+    /// Connections that answered 404 since launch. None is asked for a key
+    /// again until the next.
     private var notOfferedSinceLaunch: Set<String> = []
+    /// Those that answered it when told to end one, since the app last became
+    /// active. Their keys may only be switched off for now, so each is told
+    /// again the next time.
+    private var endingNotOfferedSinceActive: Set<String> = []
     private var lastWork: Task<WatchGrant?, Never>?
     private var isWorkWaiting = false
     private var retry: Task<Void, Never>?
@@ -95,7 +105,7 @@ final class WatchGrantKeeper: ObservableObject {
         settings.watchPresenceDidChange = { [weak self] in self?.refresh() }
         settings.$configurationVersion.dropFirst().sink { [weak self] _ in self?.refresh() }.store(in: &observations)
         NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)
-            .sink { [weak self] _ in self?.refresh() }.store(in: &observations)
+            .sink { [weak self] _ in self?.appBecameActive() }.store(in: &observations)
         // The last grant goes with the first message of this launch.
         if permitsWork(), readRecord() { publish() }
         refresh()
@@ -111,6 +121,11 @@ final class WatchGrantKeeper: ObservableObject {
         guard permitsWork(), !isWorkWaiting else { return }
         isWorkWaiting = true
         enqueue(nil)
+    }
+
+    func appBecameActive() {
+        endingNotOfferedSinceActive = []
+        refresh()
     }
 
     /// Tells the Watch when "Recorded workouts" is turned on or off. The store's
@@ -131,12 +146,17 @@ final class WatchGrantKeeper: ObservableObject {
         guard permitsWork(), readRecord(), var next = record, next.isOn != on else { return }
         next.isOn = on
         notOfferedSinceLaunch = []
+        endingNotOfferedSinceActive = []
         if on {
             // A new key at once, whenever the last one was asked for.
             next.askedAt = nil
-        } else if let connection {
-            next.owe(connection)
-            next.askedWith = connection.fingerprint
+        } else {
+            // What made the key may be gone from here, or be another server's.
+            if let made = next.madeWith { next.owe(made) }
+            if let connection {
+                next.owe(connection)
+                next.askedWith = connection.fingerprint
+            }
         }
         let last = next.grant.flatMap { $0.scope == scope ? $0.readsOutings : nil }
         guard tell(next, readsOutings: last) else {
@@ -181,8 +201,10 @@ final class WatchGrantKeeper: ObservableObject {
                 next.owe(connection)
                 next.askedWith = connection.fingerprint
             }
-            if !isPaired, holdsKey(next) { next.owe(connection) }
+            // A record from before `madeWith` was saved.
+            if next.madeWith == nil, holdsKey(next) { next.madeWith = connection }
         }
+        if !isPaired, let made = next.madeWith { next.owe(made) }
         let readsOutings = await savedOutingsSwitch(scope)
         guard record == opened, self.scope == scope, self.connection == connection else {
             // The player moved the switch or connected elsewhere meanwhile.
@@ -228,7 +250,16 @@ final class WatchGrantKeeper: ObservableObject {
         guard let connection, var next = record else { return }
         next.askedWith = connection.fingerprint
         next.askedAt = now()
+        // This server ends the key before by making this one, and told to end
+        // it separately it could end the new one. Another server does not hear
+        // of this, so that one has to be told.
+        let before = next.madeWith.flatMap { $0.url == connection.url ? $0 : nil }
+        let left = before == nil ? next.madeWith : nil
+        if let left { next.owe(left) }
+        next.madeWith = connection
         guard store(next) else { return }
+        // Told afterwards: the Watch need not wait for the server it has left.
+        if left != nil { refresh() }
         let moves = switchMoves
         let answer = await WatchKeyClient(connection: connection, transport: transport).make()
         // The key belongs to the switch and the connection that asked for it.
@@ -243,14 +274,19 @@ final class WatchGrantKeeper: ObservableObject {
         case .notOffered:
             notOfferedSinceLaunch.insert(connection.fingerprint)
             next.isOffered = false
+            // It made none, so only the one before can be alive.
+            next.madeWith = before
             tell(next, readsOutings: readsOutings)
+        case .refused:
+            next.madeWith = before
+            store(next)
         case .noKey:
             break
         }
     }
 
     private func endKeysOwed() async {
-        for owed in record?.endingsOwed ?? [] where !notOfferedSinceLaunch.contains(owed.fingerprint) {
+        for owed in record?.endingsOwed ?? [] where !endingNotOfferedSinceActive.contains(owed.fingerprint) {
             let answer = await WatchKeyClient(connection: owed, transport: transport).end()
             switch answer {
             case .ended:
@@ -260,6 +296,7 @@ final class WatchGrantKeeper: ObservableObject {
                 settle(owed)
             case .notOffered:
                 notOfferedSinceLaunch.insert(owed.fingerprint)
+                endingNotOfferedSinceActive.insert(owed.fingerprint)
             case .refused:
                 break
             case .noAnswer:
@@ -271,6 +308,10 @@ final class WatchGrantKeeper: ObservableObject {
     private func settle(_ owed: WatchKeyConnection) {
         guard var next = record else { return }
         next.endingsOwed.removeAll { $0 == owed }
+        if next.madeWith == owed { next.madeWith = nil }
+        // Turned on again while this waited for a signal: the key it asked for
+        // then never came, or has just been ended, so it asks now.
+        if next.isOn, owed == connection { next.askedAt = nil }
         store(next)
     }
 
@@ -359,7 +400,7 @@ final class WatchGrantKeeper: ObservableObject {
 
     private func publish() {
         guard let record else { return }
-        let shown = presence()?.isPaired == true || record.grant?.watchKey != nil || !record.endingsOwed.isEmpty
+        let shown = presence()?.isPaired == true || record.madeWith != nil || !record.endingsOwed.isEmpty
         let turningOff = !record.isOn && record.endingsOwed.contains { !notOfferedSinceLaunch.contains($0.fingerprint) }
         if isShown != shown { isShown = shown }
         if isOn != record.isOn { isOn = record.isOn }

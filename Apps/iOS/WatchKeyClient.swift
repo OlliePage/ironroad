@@ -26,7 +26,9 @@ struct WatchKeyClient: Sendable {
         case key(String)
         /// 404: a server without Watch keys, or with them switched off.
         case notOffered
-        /// Refused, busy, unreadable or no signal. Ask again later.
+        /// The full key itself is not known. Nothing was made.
+        case refused
+        /// Busy, unreadable or no signal: one may have been made. Ask again later.
         case noKey
     }
 
@@ -53,6 +55,7 @@ struct WatchKeyClient: Sendable {
                   WatchGrant.isWatchKey(reply.watchKey) else { return .noKey }
             return .key(reply.watchKey)
         case 404: return .notOffered
+        case 401: return .refused
         default: return .noKey
         }
     }
