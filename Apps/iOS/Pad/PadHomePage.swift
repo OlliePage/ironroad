@@ -285,6 +285,7 @@ struct PadHomePage: View {
             VStack(spacing: layout.spacing) {
                 banner
                 PadHomeProgressCard(home: home, viewModel: viewModel, isAcross: false, openSession: openSession)
+                HomeFadingPanel(grid: viewModel, forecast: forecast, revision: home.xpFinalizationRevision)
                 if let forecast, isConnected {
                     PadHomeForecastRow(store: forecast, isChosen: work?.isForecast == true, gap: layout.gap) { place.close() }
                 }
@@ -333,6 +334,7 @@ struct PadHomePage: View {
             VStack(spacing: layout.spacing) {
                 banner
                 PadHomeProgressCard(home: home, viewModel: viewModel, isAcross: width >= 560, openSession: openSession)
+                HomeFadingPanel(grid: viewModel, forecast: forecast, revision: home.xpFinalizationRevision, columns: width >= 560 ? 8 : 5)
                 if isConnected {
                     if forecast != nil {
                         week(layout).frame(maxHeight: .infinity)
