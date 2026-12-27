@@ -25,6 +25,7 @@ public enum ConnectionCopy {
     public static let signedIn = "Signed in with Apple."
     public static let signOut = "Sign out"
     public static let signOutHint = "Your progress stays safe. Sign in again to carry on."
+    public static let joinAsNew = "Play as a new player"
     public static let signInEndedOnWatch = "Sign in again on your iPhone."
 
     public static let promptTitle = "NOT CONNECTED"
@@ -35,11 +36,15 @@ public enum ConnectionCopy {
                                     connectProduction, connectTest, bundledConnectionUnreadable,
                                     replaceTitle, replaceAction, replaceHint, readOnlyCode,
                                     signInWaiting, signedIn,
-                                    signOut, signOutHint, signInEndedOnWatch,
+                                    signOut, signOutHint, joinAsNew, signInEndedOnWatch,
                                     promptTitle, promptAction]
 
     public static func signInReplaceHint(on device: String) -> String {
         "Someone else plays on this \(device) now. Their progress stays safe on the server."
+    }
+
+    public static func joinAsNewHint(on device: String) -> String {
+        "See what a new player sees, from the welcome to level 1. Once you are let in, this \(device) plays in the test world. To go back, choose your own server here and tap \(SettingsCopy.saveConnection)."
     }
 
     /// Only an iPhone passes its connection to a Watch.

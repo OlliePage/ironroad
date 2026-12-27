@@ -780,6 +780,7 @@
 		CB439ABC10DB5ADBF0D7AF6D /* AvatarAtlasTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F701C221DF924D9CA5C3D3 /* AvatarAtlasTests.swift */; };
 		CBA99058F44166D256D3E61F /* PhoneBagMixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB8A8C60E1AEE0586F9900A3 /* PhoneBagMixTests.swift */; };
 		CC1160EDAE68EF025EEB14FA /* ShellDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E255ACE4E3F5D9D8129B225 /* ShellDestination.swift */; };
+		CC1B03E2EBB396330228F376 /* PhoneFirstRunJoining.swift in Sources */ = {isa = PBXBuildFile; fileRef = 587BF3EF6FE96C1ED8430A87 /* PhoneFirstRunJoining.swift */; };
 		CC2A5831509284CCBD289F4B /* BodyMassHealthSyncPersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6B0A8EDA06D9EF777BE08ED /* BodyMassHealthSyncPersistence.swift */; };
 		CC2A9AFFC2611DC0C4998E8D /* LevelUpNotificationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58044FEB470C1FCC9EA0C1B4 /* LevelUpNotificationServiceTests.swift */; };
 		CC586B00D263836BE85C2213 /* SkillAssets.manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = F9B28516C8FD9DEDB71EA133 /* SkillAssets.manifest.json */; };
@@ -1321,6 +1322,7 @@
 		58114A9F88798139F7ADD068 /* PadResultSkills.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadResultSkills.swift; sourceTree = "<group>"; };
 		585DAAC97D8A5AE93E98A791 /* SkillsWidgetData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsWidgetData.swift; sourceTree = "<group>"; };
 		586A9ED966A0DA9DBB9D8A1A /* SkillGridViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillGridViewModel.swift; sourceTree = "<group>"; };
+		587BF3EF6FE96C1ED8430A87 /* PhoneFirstRunJoining.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneFirstRunJoining.swift; sourceTree = "<group>"; };
 		590DA89202D07C50AE128464 /* PhoneAdventureLogScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneAdventureLogScreen.swift; sourceTree = "<group>"; };
 		594C2D12D620F5B3B9DECB18 /* PhoneCommonDropProof.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneCommonDropProof.swift; sourceTree = "<group>"; };
 		5964D25A47F8311C2052D39D /* SignInExchange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInExchange.swift; sourceTree = "<group>"; };
@@ -2769,6 +2771,7 @@
 			isa = PBXGroup;
 			children = (
 				162BA0079F8B1E01B3E29D4A /* PhoneFirstRunHost.swift */,
+				587BF3EF6FE96C1ED8430A87 /* PhoneFirstRunJoining.swift */,
 				9E5EAD3EEC1E909601C4F5BF /* PhoneFirstRunPieces.swift */,
 				4E268A98F65D01BDF8F36041 /* PhoneFirstRunReviewScreen.swift */,
 				6772984E63F14F6E3A0960B3 /* PhoneFirstRunScreen.swift */,
@@ -4053,6 +4056,7 @@
 				DD350F91106114BFB675190F /* PhoneEquipmentViewModel.swift in Sources */,
 				3723FFDF28C3AD7E157F3571 /* PhoneFightCoordinator.swift in Sources */,
 				FA3E8CB218DB5185E808692D /* PhoneFirstRunHost.swift in Sources */,
+				CC1B03E2EBB396330228F376 /* PhoneFirstRunJoining.swift in Sources */,
 				2C2294F157103DD5C6BB94CE /* PhoneFirstRunPieces.swift in Sources */,
 				152DFB7C3C30435C67FFB5AF /* PhoneFirstRunReviewScreen.swift in Sources */,
 				FA29FA4E3F6943F4F75CB9DF /* PhoneFirstRunScreen.swift in Sources */,
