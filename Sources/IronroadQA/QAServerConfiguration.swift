@@ -176,6 +176,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// too, except when signing in is itself being tested.
     public let ownersReadKey: String?
     public let signIn: SignInMode
+    /// `WATCH_KEYS_ENABLED`, on here too unless it says otherwise.
+    public let watchKeysEnabled: Bool
     /// `POST /content` (Task 7). Optional, exactly as production's own is:
     /// `nil` when the operator has not set one, so a QA server can boot
     /// without it and serve the route as `content_publishing_unavailable`.
@@ -230,6 +232,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         notificationWriteAPIKey: String?,
         ownersReadKey: String?,
         signIn: SignInMode,
+        watchKeysEnabled: Bool,
         contentPublishAPIKey: String?,
         operatorAPIKey: String?,
         bodyMassKilograms: Double,
@@ -262,6 +265,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.notificationWriteAPIKey = notificationWriteAPIKey
         self.ownersReadKey = ownersReadKey
         self.signIn = signIn
+        self.watchKeysEnabled = watchKeysEnabled
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
         self.bodyMassKilograms = bodyMassKilograms
@@ -346,6 +350,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             contentPublishAPIKey: contentPublishAPIKey,
             operatorAPIKey: operatorAPIKey,
             signIn: signIn,
+            watchKeysEnabled: watchKeysEnabled,
             bodyMassKilograms: bodyMassKilograms(for: user),
             failedIngestRetryInterval: .seconds(failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
@@ -468,6 +473,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             notificationWriteAPIKey: base.notificationWriteAPIKey,
             ownersReadKey: base.ownersReadKey,
             signIn: base.signIn,
+            watchKeysEnabled: base.watchKeysEnabled,
             contentPublishAPIKey: base.contentPublishAPIKey,
             operatorAPIKey: base.operatorAPIKey,
             bodyMassKilograms: base.bodyMassKilograms,

@@ -98,6 +98,8 @@ public enum WebhookRouter {
         // Counts what each player's requests cost. Nil measures nothing.
         meter: UsageMeter? = nil,
         signIn: SignInRoutes = SignInRoutes(),
+        // Nothing here gives a Watch a key unless this can.
+        watchKeys: WatchKeyRoutes = WatchKeyRoutes(),
         workoutEnergyDebits: (any WorkoutEnergyDebitStore)? = nil,
         workoutEnergyDebitConstants: WorkoutEnergyDebitConstants = .default,
         // `GET /energy/workout-cost-revisions` (rules v3). A router built
@@ -228,6 +230,7 @@ public enum WebhookRouter {
         let callers = callers ?? SharedKeyCallers(authenticator: appAuthenticator)
         let players = PlayerRoutes(router: router, callers: callers, meter: meter)
         signIn.mount(on: router, players: players)
+        watchKeys.mount(on: players)
         registerXPForecastRoutes(on: players, service: xpForecast, enabled: xpForecastEnabled, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
@@ -708,7 +711,7 @@ public enum WebhookRouter {
         // Credits one workout's session drop bundle to the bag. Idempotent:
         // a repeat call answers 200 with `duplicate: true` and the same
         // items, rather than crediting twice.
-        players.post("/drops/:workoutID/open", .appWrite) { _, context, caller -> Response in
+        players.post("/drops/:workoutID/open", .appWrite, watch: .ordinary) { _, context, caller -> Response in
             guard let sessionDrops else { return sessionDropsUnavailable() }
             guard let workoutID = context.parameters.get("workoutID") else {
                 return apiError(.notFound, code: "unknown_workout", message: "No such workout.")
@@ -767,7 +770,7 @@ public enum WebhookRouter {
                 return apiError(.badRequest, code: "invalid_request", message: "The request does not match the visitor contract.")
             } catch { return eventFailure(error) }
         }
-        players.post("/events/:eventID/complete", .appWrite) { request, context, caller -> Response in
+        players.post("/events/:eventID/complete", .appWrite, watch: .ordinary) { request, context, caller -> Response in
             guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             guard let rawID = context.parameters.get("eventID"), let eventID = Int64(rawID), eventID > 0 else {
                 return apiError(.badRequest, code: "invalid_request", message: "The visitor ID is invalid.")
@@ -834,7 +837,7 @@ public enum WebhookRouter {
         // outing object, or a repeated top-level `outings` key — the same
         // fight choice-list precedent leaves those alone, since only an
         // authenticated app-write caller can send one.
-        players.post("/diaries/outings", .appWrite) { request, _, caller -> Response in
+        players.post("/diaries/outings", .appWrite, watch: .ordinary) { request, _, caller -> Response in
             guard let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
             do {
                 let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiaryOutingsBodyBytes)
@@ -863,7 +866,7 @@ public enum WebhookRouter {
             } catch { return diaryFailure(error) }
         }
 
-        players.post("/diaries/seen", .appWrite) { request, _, caller -> Response in
+        players.post("/diaries/seen", .appWrite, watch: .ordinary) { request, _, caller -> Response in
             guard let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
             do {
                 let data = try await collectDiaryBody(request, limit: WebhookRouter.maximumDiarySeenBodyBytes)
@@ -879,7 +882,7 @@ public enum WebhookRouter {
             } catch { return diaryFailure(error) }
         }
 
-        players.post("/diaries/:diary/:tier/claim", .appWrite) { request, context, caller -> Response in
+        players.post("/diaries/:diary/:tier/claim", .appWrite, watch: .ordinary) { request, context, caller -> Response in
             guard let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
             guard let diary = context.parameters.get("diary").flatMap(DiaryID.init(rawValue:)),
                   let tier = context.parameters.get("tier").flatMap(DiaryTier.init(rawValue:)) else {
@@ -1008,10 +1011,11 @@ public enum WebhookRouter {
         @Sendable func mayReadReports(_ request: Request) async -> Bool {
             let header = request.headers[.authorization]
             if appAuthenticator.verify(scope: .operator, header: header) == .authenticated { return true }
-            guard case .caller(let caller) = await callers.identify(scope: .read, cost: .ordinary, header: header) else {
+            guard case .caller(let caller) = await callers.identify(
+                scope: .read, cost: .ordinary, watch: nil, header: header) else {
                 return false
             }
-            return caller.signInID == nil
+            return caller.signInID == nil && !caller.isWatch
         }
 
         // Detection, not correction: this route changes no XP. It surfaces
@@ -1152,7 +1156,7 @@ public enum WebhookRouter {
             }
         }
 
-        players.put("/equipment/slots/:slot", .appWrite, refusal: .bare) { request, context, caller -> Response in
+        players.put("/equipment/slots/:slot", .appWrite, watch: .ordinary, refusal: .bare) { request, context, caller -> Response in
             guard let equipment else {
                 return Response(status: .serviceUnavailable)
             }
@@ -1648,7 +1652,7 @@ public enum WebhookRouter {
             }
         }
 
-        players.put("/notification-preferences", .appWrite) { request, _, caller -> Response in
+        players.put("/notification-preferences", .appWrite, watch: .ordinary) { request, _, caller -> Response in
             guard let notificationPreferences else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Notification preferences are temporarily unavailable.")
@@ -2213,7 +2217,8 @@ public enum WebhookRouter {
             }
         }
 
-        players.post("/bag/drink", .appWrite, refusal: .saying("Item write access is required.")) { request, _, caller -> Response in
+        players.post("/bag/drink", .appWrite, watch: .ordinary,
+                     refusal: .saying("Item write access is required.")) { request, _, caller -> Response in
             guard canMix, let drinking else {
                 return apiError(.serviceUnavailable, code: "drinking_unavailable", message: "Drinking is not available yet.")
             }
@@ -2258,7 +2263,7 @@ public enum WebhookRouter {
             }
         }
 
-        players.put("/bag/worn/:slot", .appWrite) { request, context, caller -> Response in
+        players.put("/bag/worn/:slot", .appWrite, watch: .ordinary) { request, context, caller -> Response in
             guard let bag else { return bagUnavailable() }
             guard let slot = context.parameters.get("slot").flatMap(WornSlot.init(rawValue:)) else {
                 return apiError(.notFound, code: "slot_not_found", message: "No such slot.")
@@ -2297,7 +2302,7 @@ public enum WebhookRouter {
         }
 
         // Saved equipment finds: reads cannot roll or grant anything. Actions
-        // use the existing phone write authority; Watch requests relay via phone.
+        // take the app-write key, or a Watch's own.
         players.get("/equipment-discoveries", .read, refusal: .saying("Read access is required.")) { request, _, caller -> Response in
             guard let equipmentDiscoveries else { return bagUnavailable() }
             let rawLimit = request.uri.queryParameters["limit"] ?? "50"
@@ -2333,7 +2338,7 @@ public enum WebhookRouter {
                 return bagUnavailable()
             }
         }
-        players.post("/equipment-discoveries/:id/action", .appWrite,
+        players.post("/equipment-discoveries/:id/action", .appWrite, watch: .ordinary,
                      refusal: .saying("Item write access is required.")) { request, context, caller -> Response in
             guard let equipmentDiscoveries else { return bagUnavailable() }
             guard let id = context.parameters.get("id"), WorkoutOutcomeIdentifiers.isValidEventID(id) else {
@@ -2400,7 +2405,7 @@ public enum WebhookRouter {
         // Rubbing lamps (`it-lamps`). The shop's idempotency contract: the
         // same `requestID` and body replays `200` with `duplicate: true`; the
         // same id under a different body is `409 lamp_request_conflict`.
-        players.post("/bag/lamps/spend", .appWrite) { request, _, caller -> Response in
+        players.post("/bag/lamps/spend", .appWrite, watch: .ordinary) { request, _, caller -> Response in
             guard let lamps else { return lampsUnavailable() }
             do {
                 let data = try await collectAppMutationBody(request)
@@ -2515,7 +2520,7 @@ public enum WebhookRouter {
             }
         }
 
-        players.post("/body-mass", .appWrite) { request, _, caller -> Response in
+        players.post("/body-mass", .appWrite, watch: .replay) { request, _, caller -> Response in
             guard let bodyMass else { return bodyMassUnavailable() }
             let receivedAt = now()
             do {
@@ -2687,7 +2692,7 @@ public enum WebhookRouter {
         // gate. Since scoring version 6 the phone sends its workouts here.
         // Only Prayer, and anything an older build left queued, still goes to
         // `/awards/derived`.
-        players.post("/activities/health", .appWrite, cost: .replay) { request, _, caller -> Response in
+        players.post("/activities/health", .appWrite, cost: .replay, watch: .replay) { request, _, caller -> Response in
             guard activityScoringEnabled, let healthActivities else {
                 return healthActivityUnavailable()
             }
@@ -2735,7 +2740,7 @@ public enum WebhookRouter {
         // Stage 4 (D4 Task 7): answers "Same activity?" for a doubtful
         // candidate. Off unless both `ACTIVITY_SCORING_ENABLED` and the store
         // are present, exactly like `/activities/health` above.
-        players.post("/activities/questions/:recordID/answer", .appWrite) { request, context, caller -> Response in
+        players.post("/activities/questions/:recordID/answer", .appWrite, watch: .replay) { request, context, caller -> Response in
             guard activityScoringEnabled, let activityAnswers else {
                 return activityAnswerUnavailable()
             }
