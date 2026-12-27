@@ -257,6 +257,54 @@ struct QADevFixtureRouteTests {
         #expect(try await Self.xpAwardCount(in: fixture.database) == 1)
     }
 
+    @Test("A workout still scores from the saved exercise list when Hevy cannot be read")
+    func aWorkoutScoresFromTheSavedList() async throws {
+        let fixture = try await Self.makeFixture()
+        let application = Application(router: fixture.router)
+
+        try await application.test(.router) { client in
+            try await Self.stashTemplateAndWorkout(client: client)
+            try await Self.fireWebhook(client: client, workoutID: Self.workoutID)
+        }
+        await fixture.runner.drain()
+        let awardsBefore = try await Self.xpAwardCount(in: fixture.database)
+
+        // With the file gone the rig's refresh throws, as Hevy's list does when it
+        // cannot be read. Two days on, every saved row is past its 24 hours.
+        try FileManager.default.removeItem(at: FixtureCodec.exerciseTemplatesURL(in: fixture.stashDirectory))
+        let second = Self.workoutJSON
+            .replacingOccurrences(of: Self.workoutID, with: "second-workout")
+            .replacingOccurrences(of: "2021-09-14", with: "2021-09-16")
+
+        try await application.test(.router) { client in
+            try await client.execute(
+                uri: "/dev/clock/advance",
+                method: .post,
+                headers: [.authorization: Self.secret, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"seconds": 172800}"#)
+            ) { response in
+                #expect(response.status == .ok)
+            }
+            try await client.execute(
+                uri: "/dev/hevy/workouts",
+                method: .post,
+                headers: [.authorization: Self.secret, .contentType: "application/json"],
+                body: ByteBuffer(string: second)
+            ) { response in
+                #expect(response.status == .ok)
+            }
+            try await Self.fireWebhook(client: client, workoutID: "second-workout")
+        }
+        await fixture.runner.drain()
+
+        let status = try await fixture.storeSet.ingestLedger.status(workoutID: "second-workout")
+        guard case .completed = status else {
+            Issue.record("expected the second workout to be completed, got \(String(describing: status))")
+            return
+        }
+        #expect(try await Self.xpAwardCount(in: fixture.database) > awardsBefore)
+    }
+
     @Test("A second webhook for the same identifier awards nothing")
     func secondWebhookForSameIdentifierAwardsNothing() async throws {
         let fixture = try await Self.makeFixture()

@@ -183,6 +183,7 @@ run_suite character-tests_bake tools/character tests_bake -q
 run_suite world-tests tools/world tests -q
 run_suite art-tests tools/art tests -q
 run_suite roadmap-tests tools/roadmap tests -q
+run_suite design-tests tools/design tests -q
 
 if [ "$all_ok" -eq 1 ]; then
     echo "python gate: $total passed"

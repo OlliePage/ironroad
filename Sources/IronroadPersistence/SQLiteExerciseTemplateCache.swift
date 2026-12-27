@@ -2,6 +2,7 @@ import IronroadServer
 import Foundation
 import GRDB
 import HevyKit
+import Logging
 
 public enum ExerciseTemplateCacheError: Error, Equatable, CustomStringConvertible {
     case malformedSecondaryMuscleGroups(templateID: String)
@@ -15,6 +16,9 @@ public enum ExerciseTemplateCacheError: Error, Equatable, CustomStringConvertibl
 }
 
 /// SQLite-backed exercise templates with a single-flight wholesale refresh.
+/// When a refresh fails and every requested template is already saved, the
+/// saved ones are returned, however old: scoring a workout must not wait on
+/// Hevy being reachable.
 public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
     public static let defaultTimeToLive: TimeInterval = 24 * 60 * 60
 
@@ -24,6 +28,7 @@ public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
         database: IronroadDatabase,
         timeToLive: TimeInterval = Self.defaultTimeToLive,
         now: @escaping @Sendable () -> Date = { Date() },
+        logger: Logger = Logger(label: "ironroad.exercise-templates"),
         refresh: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         precondition(
@@ -34,6 +39,7 @@ public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
             database: database,
             timeToLive: timeToLive,
             now: now,
+            logger: logger,
             refresh: refresh
         )
     }
@@ -49,6 +55,7 @@ private actor TemplateCacheStorage {
     private let database: IronroadDatabase
     private let timeToLive: TimeInterval
     private let now: @Sendable () -> Date
+    private let logger: Logger
     private let refresh: @Sendable () async throws -> [HevyExerciseTemplate]
     private var refreshTask: Task<Void, any Error>?
     private var refreshGeneration: UInt64 = 0
@@ -57,11 +64,13 @@ private actor TemplateCacheStorage {
         database: IronroadDatabase,
         timeToLive: TimeInterval,
         now: @escaping @Sendable () -> Date,
+        logger: Logger,
         refresh: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         self.database = database
         self.timeToLive = timeToLive
         self.now = now
+        self.logger = logger
         self.refresh = refresh
     }
 
@@ -80,7 +89,23 @@ private actor TemplateCacheStorage {
             return cached.mapValues(\.template)
         }
 
-        try await refreshOnce(observedGeneration: observedGeneration)
+        do {
+            try await refreshOnce(observedGeneration: observedGeneration)
+        } catch let cancellation as CancellationError {
+            throw cancellation
+        } catch {
+            // An ID never saved cannot be guessed: scoring without that
+            // exercise would pay too little for good, so fail and retry.
+            guard ids.allSatisfy({ cached[$0] != nil }),
+                  let oldest = cached.values.map(\.fetchedAt).min() else { throw error }
+            // Counts and age only: the IDs say what a player trains. The rows
+            // keep their old date, so the next call tries Hevy again.
+            logger.warning("Hevy's exercise list could not be read; using the saved one", metadata: [
+                "count": "\(cached.count)",
+                "oldestAgeHours": "\(Int((timestamp - oldest) / 3_600))",
+            ])
+            return cached.mapValues(\.template)
+        }
         return try await readTemplates(ids: ids, from: database).mapValues(\.template)
     }
 
