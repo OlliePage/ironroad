@@ -42,9 +42,10 @@ private final class HubServer {
     }
 }
 
-/// Opening a box through the whole hub: which request goes out, and which reads follow it.
+/// Opening a box and answering a question through the whole hub: which request goes out, and which
+/// reads follow it.
 @MainActor
-@Suite("What the hub does for a box", .serialized)
+@Suite("What the hub does for a box and a question", .serialized)
 final class WatchHubAnswersTests {
     private let server = HubServer()
     private let suite = "watch-hub-answers-\(UUID().uuidString)"
@@ -146,5 +147,28 @@ final class WatchHubAnswersTests {
         #expect(hub.boxes.next(on: "w1") == "w1")
         connect("b")
         #expect(hub.boxes.next(on: "w1") == nil)
+    }
+
+    @Test("Taken, settled elsewhere and gone all read the entry, history, skills and results again", arguments: [200, 409, 404])
+    func question(status: Int) async throws {
+        server.status = status
+        var told: [String] = [], entryReads = 0
+        hub.questions.answered = { told.append($0) }
+        await hub.questions.answer("health-a", .same, reloadEntry: { entryReads += 1 })?.value
+        #expect(server.sent == ["POST api/activities/questions/health-a/answer irw1_fixture-watch-key"])
+        #expect(server.reads == ["history": 1, "skills": 1, "results": 1])
+        #expect(entryReads == 1)
+        #expect(hub.questions.messages.isEmpty)
+        #expect(told == (status == 200 ? ["health-a"] : []))
+    }
+
+    @Test("A new connection for another account shows nothing of the answers given here before")
+    func questionsOfAnotherAccount() async throws {
+        server.isOffline = true
+        await hub.questions.answer("health-a", .same, reloadEntry: {})?.value
+        connect("a", alerts: "other-alerts")
+        #expect(hub.questions.messages.count == 1)
+        connect("b")
+        #expect(hub.questions.messages.isEmpty)
     }
 }

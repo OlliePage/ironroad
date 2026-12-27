@@ -4,14 +4,15 @@ import SwiftUI
 /// Stage 5, Task 4: the Watch's own activity receipt — the same figures the
 /// phone shows (`watchCreditsMatchThePhone`), read straight off the server's
 /// `ActivityReceiptPayload`, nothing recomputed on device. Only the phone has
-/// room for how the XP was worked out. A pending question is shown quietly
-/// (`ActivityReceiptCopy.questionWaitingOnWatch`) with no answer buttons: the
-/// small screen answers nothing, the phone does (Task 3's review-focus item 3).
+/// room for how the XP was worked out. A pending question is answered here, as
+/// it is there (`WatchActivityQuestion`).
 struct WatchActivityReceiptView: View {
     let receipt: ActivityReceiptPayload
     /// The muscle memory in the figures above the receipt. Nil in a Hevy
     /// workout, where the receipt sits after the exercises.
     var bonus: [WorkoutXPAttributionPayload]? = nil
+    /// Nil where nothing can be answered: a question is then only shown.
+    var answers: WatchQuestionAnswers? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -62,12 +63,8 @@ struct WatchActivityReceiptView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("watch-activity-receipt-sources")
 
-            if receipt.question != nil {
-                Text(ActivityReceiptCopy.questionWaitingOnWatch.message)
-                    .font(.system(size: 8, weight: .semibold))
-                    .foregroundStyle(IronroadStyle.header)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("watch-activity-receipt-question-waiting")
+            if let question = receipt.question {
+                WatchActivityQuestion(question: question, answers: answers).padding(.top, 4)
             }
         }
         .padding(7)

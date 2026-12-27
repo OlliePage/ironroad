@@ -209,6 +209,7 @@ final class WatchWorkoutHub: ObservableObject {
     /// What the player can change from this Watch, with its own key.
     let actions: WatchActions
     private(set) lazy var boxes = WatchResultBoxStore(requests: boxRequests(account: account))
+    private(set) lazy var questions = WatchQuestionStore(requests: questionRequests(account: account))
     @Published private(set) var isActive = false
     @Published private(set) var isRefreshing = false
     private let settings: ConnectionSettings
@@ -430,6 +431,7 @@ final class WatchWorkoutHub: ObservableObject {
         journey.configurationDidChange(version: version)
         quests.configurationDidChange(version: version)
         boxes.accountMayHaveChanged()
+        questions.accountMayHaveChanged()
         equipmentRequested = false
         if isActive { _ = beginRefresh() }
     }

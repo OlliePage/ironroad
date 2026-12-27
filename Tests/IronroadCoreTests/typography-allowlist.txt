@@ -213,7 +213,6 @@ Apps/iOS/WorldMap/WorldMapNodeMarker.swift: .font(
 Apps/watchOS/WatchActivityReceiptView.swift: .font(.system(size: 7, weight: .heavy))
 Apps/watchOS/WatchActivityReceiptView.swift: .font(.system(size: 8, weight: .semibold))
 Apps/watchOS/WatchActivityReceiptView.swift: .font(.system(size: 8, weight: .semibold))
-Apps/watchOS/WatchActivityReceiptView.swift: .font(.system(size: 8, weight: .semibold))
 Apps/watchOS/WatchActivityReceiptView.swift: .font(.system(size: 9, weight: .medium))
 Apps/watchOS/WatchCharacterHomeScreen.swift: .font(.footnote).foregroundStyle(WatchMasterStyle.cream)
 Apps/watchOS/WatchEnergyDetailScreen.swift: .font(.caption2).foregroundStyle(WatchMasterStyle.muted)

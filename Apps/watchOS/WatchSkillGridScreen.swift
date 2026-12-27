@@ -345,7 +345,7 @@ struct WatchWorkoutDetailScreen: View {
     private let readScope: String
     var resultID: String? = nil
     var onResult: (String) -> Void = { _ in }
-    /// Opens the boxes that wait on this entry.
+    /// Opens the boxes that wait on this entry and takes the answer to its question.
     private var hub: WatchWorkoutHub? = nil
     @Environment(\.scenePhase) private var scenePhase
 
@@ -471,7 +471,7 @@ struct WatchWorkoutDetailScreen: View {
             // every other branch below — the same place the phone's
             // `PhoneWorkoutDetailScreen` puts it.
             if let activity = detail.activity {
-                WatchActivityReceiptView(receipt: activity, bonus: detail.bonusAttributions)
+                WatchActivityReceiptView(receipt: activity, bonus: detail.bonusAttributions, answers: answers)
             } else if detail.detailsAvailable, !detail.exercises.isEmpty {
                 let activitiesByExercise = ActivityReceiptLookup.byExerciseIndex(in: detail)
                 ForEach(detail.exercises) { exercise in
@@ -495,7 +495,7 @@ struct WatchWorkoutDetailScreen: View {
                 // record came from this workout.
                 if let activities = detail.activities, !activities.isEmpty {
                     ForEach(activities, id: \.activityID) { receipt in
-                        WatchActivityReceiptView(receipt: receipt)
+                        WatchActivityReceiptView(receipt: receipt, answers: answers)
                     }
                 }
             } else {
@@ -520,6 +520,10 @@ struct WatchWorkoutDetailScreen: View {
                 seed: 1_903
             )
         }
+    }
+
+    private var answers: WatchQuestionAnswers? {
+        hub.map { .init(store: $0.questions, reloadEntry: { await viewModel.refresh() }) }
     }
 
     private var workoutMetadata: String {
