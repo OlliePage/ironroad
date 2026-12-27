@@ -12774,7 +12774,7 @@
       "status": "active",
       "size": "L",
       "summary": "A player chooses where they log. Keep your own app, as today, or log every set, run and stretch in Ironroad and see the XP land as you do it, on the iPhone, the Watch and the iPad: each rep shows what it pays, a personal best says exactly what was beaten, and a run has a pacer and the next level ahead. Levels land only once the workout is saved. The XP and the loot odds are the same either way. A friend with no Hevy Pro could then score lifts. This is the design; nothing is built.",
-      "session": "claude/unruffled-snyder-696a7e — Designing Ironroad as the main workout app: log sets here, or keep using your own app",
+      "session": "claude/unruffled-snyder-696a7e — design finished on its branch, warm-up rows and set types added; waiting for Ollie to say build",
       "depends": [
         "nt-source-neutral-outcomes",
         "pr-xp-forecast-screens"
@@ -12790,16 +12790,19 @@
       "id": "sh-ipad-on",
       "area": "shell",
       "title": "Ironroad opens full size on an iPad",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The small change that switches the iPad on: the app fills an iPad in every direction, opens in one window that can be resized, and starts dark rather than white. It goes in last, once the pages and the rules for two devices are in, so that nobody meets half an iPad app.",
-      "session": "claude/sh-ipad-on — Letting the app open full size on an iPad, last of all",
       "depends": [
         "sh-ipad-native"
       ],
-      "evidence": [],
+      "evidence": [
+        "Tests/iOSUITests/IronroadPadTests.swift",
+        "design/concepts/ipad/README.md"
+      ],
       "updated": "2026-12-27",
-      "releaseExemption": "Part of the iPad addition; the iPhone game does not wait for it."
+      "releaseExemption": "Part of the iPad addition; the iPhone game does not wait for it.",
+      "branch": "claude/sh-ipad-on"
     }
   ],
   "branches": [
