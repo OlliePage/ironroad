@@ -559,6 +559,7 @@ private actor DrivenServer {
             try Task.checkCancellation()
             return reply(200, list)
         case (_, _) where refusal != nil:
+            await pause(.save)
             return reply(refusal ?? 500, refusalBody)
         case ("PUT", _):
             let change = try APIJSONCoding.decode(XPForecastPlanUpdateRequest.self, from: request.httpBody ?? Data())
@@ -1113,6 +1114,39 @@ struct XPForecastPadPlanTests {
         await server.letGo(.save)
         #expect(await adding.value)
         #expect(plan.canSave(in: subject))
+    }
+
+    @Test("What the iPhone's list could not add is told though the window was made wide meanwhile, and no search goes with it")
+    func refusedOnceWide() {
+        let subject = store(DrivenServer()), plan = PlanPlace()
+        _ = plan.arriveOnPhone(on: nil, hasPicked: false)
+        plan.pick(for: fixedNow)
+        plan.search = "legs"
+        _ = plan.arriveOnPad(scope: nil)
+        plan.closePicker(notAdded: "Nothing was added.", in: subject)
+        #expect(subject.actionMessage == "Nothing was added." && plan.notAdded == nil)
+        _ = plan.arriveOnPhone(on: fixedNow, hasPicked: false)
+        _ = plan.arriveOnPad(scope: nil)
+        #expect(plan.search == "legs")
+    }
+
+    @Test("What the iPad's page could not add is told though the window was made narrow meanwhile, with the list over it")
+    func refusedOnceNarrow() async throws {
+        let server = DrivenServer(), subject = store(server), plan = PlanPlace()
+        await server.refuseChanges(with: 404)
+        await server.hold(.save)
+        subject.pickedRoutineIDs = ["push"]
+        _ = plan.arriveOnPad(scope: nil)
+        let adding = Task { await plan.save(.adding(routineIDs: ["push"], pastSessionIDs: []), to: fixedNow, in: subject) }
+        try await server.waitUntilHeld(.save)
+        _ = plan.arriveOnPhone(on: fixedNow, hasPicked: subject.hasPicked)
+        #expect(plan.pickerDay != nil)
+        await server.letGo(.save)
+        #expect(await adding.value == false)
+        // An alert does not show behind the list, so that goes first.
+        #expect(plan.pickerDay == nil && subject.actionMessage == nil)
+        #expect(plan.notAdded == "Nothing was added. That routine is no longer in your list.")
+        #expect(subject.pickedRoutineIDs == ["push"])
     }
 
     @Test("A day shows a routine it is given once: dimmed until the week has it, and then the real thing")

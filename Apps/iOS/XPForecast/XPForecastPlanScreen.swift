@@ -172,7 +172,7 @@ private struct XPForecastPickerSheet: ViewModifier {
     func body(content: Content) -> some View {
         content
         .sheet(item: $pickerDay, onDismiss: tellWhatWasNotAdded) { day in
-            XPForecastRoutinePicker(store: store, plan: plan, day: day.start) { plan.closePicker(notAdded: $0) }
+            XPForecastRoutinePicker(store: store, plan: plan, day: day.start) { plan.closePicker(notAdded: $0, in: store) }
                 // The sheet is outside the shell panel, so its pushed routine
                 // needs its own back button.
                 .environment(\.isPhoneShellOverlay, false)

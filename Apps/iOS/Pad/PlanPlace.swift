@@ -146,7 +146,14 @@ final class PlanPlace {
         pickerDay = PickerDay(start: day)
     }
 
-    func closePicker(notAdded: String?) {
+    /// With what to say if something was not added: once the list has gone, as
+    /// an alert does not show behind it, or at once when an iPad's window has
+    /// put its own page there in the meantime.
+    func closePicker(notAdded: String?, in store: XPForecastPhoneStore) {
+        guard pickerDay != nil else {
+            if let notAdded { store.actionMessage = notAdded }
+            return
+        }
         self.notAdded = notAdded
         isPickerDone = true
         pickerDay = nil
@@ -235,7 +242,8 @@ final class PlanPlace {
         switch drag {
         case .adding(let routines, let past):
             let refusal = await store.add(routineIDs: routines, pastSessionIDs: past, to: day)
-            if let refusal { store.actionMessage = refusal }
+            // The window may have been made narrow since, with the list over the page.
+            if let refusal { closePicker(notAdded: refusal, in: store) }
             return refusal == nil
         case .moving(let planID, _):
             await store.move(planID: planID, to: day)
