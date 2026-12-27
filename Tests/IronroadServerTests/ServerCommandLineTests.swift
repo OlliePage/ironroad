@@ -107,6 +107,28 @@ struct ServerCommandLineTests {
         ]) == .activityCorrectionApply(workoutID: "incident", exerciseIndex: 4, digest: Self.sixtyFourHex, operationID: "op"))
     }
 
+    @Test("The four repair commands work on the owner's record unless told whose")
+    func repairCommandsNameAPlayer() throws {
+        let commands: [([String], (String?) -> ServerCommand)] = [
+            (["rescore", "--to", "2", "--operation", "op"], { .rescore(version: 2, operationID: "op", userID: $0 ?? "owner") }),
+            (["reattribute", "--operation", "op", "--dry-run"],
+             { .reattribute(operationID: "op", dryRun: true, userID: $0 ?? "owner") }),
+            // This one is for everybody until somebody is named.
+            (["energy-reprice", "--operation", "op"], { .energyReprice(operationID: "op", dryRun: false, userID: $0) }),
+            (["activity-correction", "preview", "--workout", "w", "--exercise", "0"],
+             { .activityCorrectionPreview(workoutID: "w", exerciseIndex: 0, userID: $0 ?? "owner") }),
+            (["activity-correction", "apply", "--workout", "w", "--exercise", "0", "--digest", Self.sixtyFourHex, "--operation", "op"],
+             { .activityCorrectionApply(workoutID: "w", exerciseIndex: 0, digest: Self.sixtyFourHex, operationID: "op", userID: $0 ?? "owner") })
+        ]
+        for (words, command) in commands {
+            #expect(try ServerCommandLine.parse(words) == command(nil))
+            #expect(try ServerCommandLine.parse(words + ["--user", "friend-1"]) == command("friend-1"))
+            for wrong in [["--user"], ["--user", ""], ["--user", "--dry-run"], ["--user", "a", "--user", "b"]] {
+                #expect(throws: ServerCommandLine.ParseError.self, "\(words + wrong)") { try ServerCommandLine.parse(words + wrong) }
+            }
+        }
+    }
+
     @Test("No batch form, and apply always needs a digest", arguments: [
         // A batch form: a repeated flag.
         ["activity-correction", "preview", "--workout", "a", "--workout", "b", "--exercise", "4"],

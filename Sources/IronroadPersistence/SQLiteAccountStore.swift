@@ -47,6 +47,20 @@ public struct SQLiteAccountStore: Sendable {
         }
     }
 
+    public struct UnknownPlayer: Error, Sendable, Equatable {}
+
+    /// The player a repair command names. A mistyped id is refused: it would
+    /// repair nothing and still say that it had. The owner is there even in a
+    /// copy of the database that no server with accounts has started on.
+    public func player(_ id: String) async throws -> UserID {
+        guard let user = try? UserID(id) else { throw UnknownPlayer() }
+        let isKnown = try await database.writer.read { db in
+            try user == .owner || Row.fetchOne(db, sql: "SELECT 1 FROM account WHERE user_id = ?", arguments: [id]) != nil
+        }
+        guard isKnown else { throw UnknownPlayer() }
+        return user
+    }
+
     /// What `RecoveryEnergyScopeIdentity` makes of the same key on the iPhone:
     /// spaces and line ends taken off, then SHA-256 in lower-case hex.
     private static func tag(forReadKey key: String) -> String? {

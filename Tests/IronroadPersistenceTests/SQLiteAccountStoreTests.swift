@@ -29,6 +29,22 @@ struct SQLiteAccountStoreTests {
         }
     }
 
+    @Test("A repair command works on a player who is there, and on the owner in any copy")
+    func namedPlayer() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let accounts = SQLiteAccountStore(database: database)
+        #expect(try await accounts.player("owner") == .owner)
+        await #expect(throws: SQLiteAccountStore.UnknownPlayer.self) { try await accounts.player("friend-1") }
+        try await database.writer.write {
+            try $0.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES ('friend-1', ?, 1)",
+                           arguments: [String(repeating: "b", count: 64)])
+        }
+        #expect(try await accounts.player("friend-1") == UserID("friend-1"))
+        for wrong in ["friend-2", "Friend-1", "", "friend-1 "] {
+            await #expect(throws: SQLiteAccountStore.UnknownPlayer.self) { try await accounts.player(wrong) }
+        }
+    }
+
     // MARK: Tables
 
     @Test("The migration makes both tables and puts nobody in them, the owner included")

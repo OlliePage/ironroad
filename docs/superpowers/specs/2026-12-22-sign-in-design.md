@@ -569,7 +569,7 @@ hold up everyone. The copy to the test server should stay `owner` only.
 | `SQLiteMonitoringStore.swift:56` | The health report measures one player | Measure each and report the worst | 20 |
 | `SQLiteRecoveryEnergyXPStore.swift:374` | 100 rows that keep failing would hold up every other player's | Page past failures, as `SQLiteRecoveryEnergyCheck.swift:284` does | 19 |
 | `knownUsers()` in `SQLiteOperatorItemGrantStore.swift` | Finds players by scanning every table | Read `account` | 3 |
-| `rescore`, `reattribute`, `energy-reprice` and `activity-correction` | Always act on `owner` | Add `--user`, default `owner` | 20 |
+| `rescore`, `reattribute` and `activity-correction` | Always act on `owner` | Add `--user`, default `owner`. `energy-reprice` already re-prices everybody, and `--user` narrows it to one | 20 |
 | `scripts/update_push.py:36` | One player's devices in its settings | Leave; it is Ollie's own tool | – |
 
 **For every player on purpose, so leave alone:** the Energy sweeps
@@ -917,7 +917,7 @@ the three shared ones are deleted. Section 7 of the
 | 17 | The shared keys retire | See below | `IRONROAD_SHARED_KEYS=false` | Yes |
 | 18 | Safe data for a second player | Weight, custom exercise names, forecast refresh, repeated Health samples. Built as `bodyMassKilograms(for:)` and `SQLiteBodyMassProvider`, `SQLiteLiftRecordsStore.readTemplates`, `XPForecastService.refreshLibrary` and `anotherPlayerSent`. Every lift is scored against the player's weight, so the planner estimates none for a player without one and says why. `GET /body-mass` answers them 404 `body_mass_not_given`; today's phone shows that as unavailable, so step 17 or `sh-onboarding` must ask for a weight | – | No |
 | 19 | Background work for everyone | The four loops and the Energy sweep. Built as `EveryPlayer`, which puts the owner first and serves them even if the accounts cannot be read, and in `SQLiteRecoveryEnergyXPStore.finalizeExpired` | – | No |
-| 20 | Reports and commands for everyone | The health report, and `--user` on the four commands | – | No |
+| 20 | Reports and commands for everyone | The health report, and `--user` on the four commands. Built as `MonitoringEvaluator.worst`, `SQLiteAccountStore.player` and `ServerCommandLine.oneUser`. The report skips another player's Hevy, which nobody reads yet, and what their iPhone has not sent is a warning at most | – | No |
 | 21 | A different person on the same iPhone | The clean start in section 7, on the iPhone and the Watch | – | Yes |
 | 22 | Delete my account: close it | Section 8, items 1 and 3 | Behind `IRONROAD_SIGN_IN` | No |
 | 23 | Delete my account: erase the rows | Section 8, item 4 | – | No |

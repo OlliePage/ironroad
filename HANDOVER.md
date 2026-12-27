@@ -1575,8 +1575,8 @@ workout IDs; this does not add authentication or a composite-key migration.
 See [the account-isolation evidence](docs/operations/2026-09-15-workout-history-scoping.md).
 
 **Accounts are decided (decision 26) and designed** in
-`docs/superpowers/specs/2026-12-22-sign-in-design.md`. Its steps 1 to 14, 18
-and 19 are built, and sign-in is still off on the live server: `PlayerRoutes` asks who is calling on every
+`docs/superpowers/specs/2026-12-22-sign-in-design.md`. Its steps 1 to 14 and 18
+to 20 are built, and sign-in is still off on the live server: `PlayerRoutes` asks who is calling on every
 player's route, and `OPERATOR_API_KEY` opens the health report, the
 reconciliation list and `GET /operator/summary`, which the release checks use.
 So is step 5, checking Apple's signed note, in `SignInTickets.swift`,
@@ -1616,7 +1616,10 @@ build too. Signing out empties the iPhone and its Watch at once; the server is t
 then or when the app next opens (`OwedSignOut`). A personal key the server refuses
 stops every request and deletes nothing (`signInHasEnded`). **Every new request to
 our server goes through `URLSession.serverData`**, which is how the app hears of it.
-Step 20, the reports and commands for everyone, is next, and step 15 moves Ollie over.
+Step 20 makes the health report the worst of every open account
+(`MonitoringEvaluator.worst`) and gives `rescore`, `reattribute`,
+`activity-correction` and `energy-reprice` a `--user`. Step 21, a different person
+on the same iPhone, is next, and step 15 moves Ollie over.
 
 Friends see the grid and are ranked on total level. Authentication, per-user
 Hevy keys, webhook routing by secret, push tokens per user, deletion and a
