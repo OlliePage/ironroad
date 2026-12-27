@@ -12338,6 +12338,8 @@
       ],
       "evidence": [
         "design/contract/train/README.md",
+        "scripts/test.sh",
+        "tools/design/tests/test_train_contract.py",
         "tools/design/train_contract.py"
       ],
       "updated": "2026-12-27",
