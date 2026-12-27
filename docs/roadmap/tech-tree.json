@@ -12445,7 +12445,7 @@
       "id": "in-train-log",
       "area": "ingest",
       "title": "The server accepts a workout logged in Ironroad",
-      "status": "branch",
+      "status": "dark",
       "size": "L",
       "summary": "The server keeps a lifting workout made in Ironroad, scores it exactly as one from Hevy, and notices when the same workout arrives twice.",
       "depends": [
@@ -12455,11 +12455,12 @@
       "evidence": [
         "Tests/IronroadPersistenceTests/LoggedWorkoutScoringTests.swift",
         "Tests/IronroadServerTests/TrainRouteTests.swift",
-        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
+        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md",
+        "teardown 2026-12-27: freed 9.1 GB; worktree removed"
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/in-train-log"
+      "switchedOffBy": "IRONROAD_TRAIN_PARTS is empty"
     },
     {
       "id": "in-train-records",
@@ -13757,9 +13758,10 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
       ],
-      "status": "designed",
+      "status": "active",
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-set-table — What each set pays, worked out on the phone with the server's own rule"
     },
     {
       "id": "sh-train-rest-facts",
