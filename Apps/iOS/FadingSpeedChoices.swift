@@ -142,7 +142,7 @@ struct FadingOutlookCard: View {
                 context.fill(under, with: .color(IronroadStyle.decay.opacity(0.22)))
                 context.stroke(line, with: .color(Color(hex: 0xFF5A45)), lineWidth: 4)
             }
-            .frame(height: 112)
+            .frame(height: 84)
             HStack(alignment: .top, spacing: 0) {
                 ForEach(Array(zip(levels, SettingsCopy.fadingColumns).enumerated()), id: \.offset) { index, column in
                     if index > 0 { Spacer(minLength: 0) }
@@ -189,7 +189,7 @@ struct PhoneFadingSpeedScreen: View {
             .padding(.horizontal, 14)
             ScrollView {
                 FadingSpeedChoices(store: store, skills: skills)
-                    .padding(14)
+                    .padding(.horizontal, 14).padding(.top, 6).padding(.bottom, 14)
                     .frame(maxWidth: 520)
                     .frame(maxWidth: .infinity)
             }
