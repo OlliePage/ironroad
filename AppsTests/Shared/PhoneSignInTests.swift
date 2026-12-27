@@ -141,6 +141,24 @@ struct PhoneSignInTests {
         #expect(settings.availableBundledWorlds.isEmpty)
     }
 
+    @Test("Signing in to the test server, and out of it, keeps the way back to the real one", arguments: [true, false])
+    func anotherServer(remembered: Bool) async throws {
+        let phone = Phone()
+        let settings = phone.launch()
+        save(shared, in: settings)
+        // As a connection that was made before servers were remembered.
+        if !remembered { phone.keychain.items["ironroad.serverWorlds.v1"] = nil }
+        let signIn = signIn(settings, Server([.tag(Self.tag)]), on: phone)
+        #expect(await signIn.signIn(to: .dev) == .replacesSomebody)
+        #expect(signIn.replace() == .signedIn)
+        #expect(settings.configuration?.url.absoluteString == ServerWorld.dev.defaultURLString)
+        #expect(settings.fields(for: .production) == shared)
+
+        #expect(await signIn.signOut())
+        #expect(phone.launch().fields(for: .production) == shared)
+        #expect(settings.fields(for: .dev).readKey.isEmpty)
+    }
+
     @Test("The owner's own sign-in replaces the shared keys without asking")
     func ownerIsKnown() async {
         let phone = Phone()

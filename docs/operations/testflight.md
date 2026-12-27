@@ -62,6 +62,12 @@ from Apple's paginated history and retained local runs. Do not supply
   Mac whose Keychain holds a development certificate only. If the export stops with
   `Cloud signing permission error`, Apple has refused the key. Repair the key's
   access and resume; do not make a certificate for it.
+  On 27 December 2026 Apple refused the M5 Mac mini's key this way, at the export
+  of build 3611: it signs an archive, but may not use the distribution
+  certificate that Apple keeps, nor renew a store profile. Apple does not let a
+  key's role be changed, so that Mac needs a new team key with the Admin role
+  before it can release. The key on the Mac with the 1 TB drive sent build 3610
+  the same day, so release from there until then.
 
 Credentials live outside Git. The shared file
 `~/.config/appstoreconnect/testflight.json` contains `key_id`, `issuer_id` and
