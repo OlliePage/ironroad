@@ -161,6 +161,54 @@ struct PhoneResultsOnTwoDevicesTests {
         #expect(await api.outcomeRequestCount() == 1)
     }
 
+    @Test func clearingAllThenUndoingLeavesAResultNewWithItsForge() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let result = try result()
+        let (inbox, api) = try await device([result], archive: directory)
+        inbox.clearNotifications()
+        await inbox.refresh()
+        #expect(await api.markedEventIDs() == [result.id])
+        await api.setOutcome(phoneOutcomeCopy(result, seenAt: opened))
+        inbox.undoClearNotifications()
+        let relaunched = PhoneOutcomeInbox(clientProvider: { api }, notificationArchive: .init(directory: directory))
+        for device in [inbox, relaunched] {
+            await device.refresh()
+            #expect(device.unreadNotificationCount == 1 && device.pendingForgeIDs == [result.id])
+        }
+        #expect(await api.outcomeRequestCount() == 0)
+    }
+
+    @Test func aResultShownHereWhileTheListWasOnItsWayKeepsItsForge() async throws {
+        let result = try result()
+        let (inbox, api) = try await device([result])
+        await api.setUnseen(try phoneOutcomeList([], unseenCount: 0))
+        await api.holdNextList()
+        let refresh = Task { await inbox.refresh() }
+        await api.waitForListRequest()
+        await inbox.renderCanonicalForTest(result)
+        #expect(await api.markedEventIDs() == [result.id])
+        await api.setOutcome(phoneOutcomeCopy(result, seenAt: opened))
+        await api.releaseList()
+        await refresh.value
+        #expect(inbox.pendingForgeIDs == [result.id] && inbox.unreadNotificationCount == 1)
+    }
+
+    @Test func aListMadeBeforeAResultWasSeenDoesNotMakeItNewAgain() async throws {
+        let result = try result()
+        let (inbox, api) = try await device([result])
+        await api.holdNextList()
+        let refresh = Task { await inbox.refresh() }
+        await api.waitForListRequest()
+        await inbox.renderCanonicalForTest(result)
+        await api.setOutcome(phoneOutcomeCopy(result, seenAt: opened))
+        await api.releaseList()
+        await refresh.value
+        await api.setUnseen(try phoneOutcomeList([], unseenCount: 0))
+        await inbox.refresh()
+        #expect(inbox.pendingForgeIDs == [result.id] && inbox.unreadNotificationCount == 1)
+    }
+
     @Test func aBannerMadeInTheBackgroundIsNotSeen() async throws {
         let result = try result()
         let (inbox, api) = try await device([result])

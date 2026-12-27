@@ -557,10 +557,11 @@ final class PhoneOutcomeInbox: ObservableObject {
                 errorMessage = nil
                 if evaluatesLaunch { evaluateLaunch() }
                 if unseenCount == 0 { launchBacklog = false }
-                // With more to come, a missing result proves nothing.
+                // With more to come, a missing result proves nothing. Nor does
+                // one shown here while the list was on its way.
                 if !page.hasMore {
-                    await settleSeenElsewhere(held.subtracting(page.items.map(\.id)), client: client,
-                                              identity: identity, request: request)
+                    let missing = held.intersection(heldAsNew()).subtracting(page.items.map(\.id))
+                    await settleSeenElsewhere(missing, client: client, identity: identity, request: request)
                 }
             } catch {
                 guard isCurrent(identity), activeRefresh?.token == request else { return }
@@ -618,6 +619,8 @@ final class PhoneOutcomeInbox: ObservableObject {
             guard Self.sameKind(previous, outcome) else { return }
             if case .outcome(let old) = previous, case .outcome(let new) = outcome,
                new.schemaVersion < old.schemaVersion { return }
+            // Nor may a list made before the result was seen make it new again.
+            if previous.seenAt != nil, outcome.seenAt == nil { return }
         }
         let isNew = previous == nil
         let recoversFallback = (banner?.id == outcome.id && banner?.item == nil)
@@ -858,9 +861,12 @@ final class PhoneOutcomeInbox: ObservableObject {
         let restoredIDs = Set(previous.entries.map(\.id))
         next.clearedIDs.subtract(restoredIDs)
         next.readIDs.formUnion(previous.readIDs)
+        // Clearing marked these seen, and the server's answers did not reach the
+        // cleared copies. Put back unmarked, they would look like results
+        // another device has opened.
         next.entries.append(contentsOf: previous.entries.filter { old in
             !next.entries.contains(where: { $0.id == old.id })
-        })
+        }.map { canonicalByID[$0.id] ?? $0 })
         next.entries.sort { $0.finalizedAt > $1.finalizedAt }
         if saveNotificationHistory(next) { clearedSnapshot = nil; canUndoClear = false }
     }

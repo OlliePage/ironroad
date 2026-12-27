@@ -25,6 +25,11 @@ final class PhoneRandomEventStore: ObservableObject {
     @Published private(set) var completionRevision = 0
     @Published private(set) var errorMessage: String?
     @Published private(set) var capabilityUnavailable = true
+    /// When the server last said who is here and who has gone.
+    private(set) var answeredAt = Date.distantPast
+    /// The visitor whose page is open here. Once it is saying his farewell it
+    /// is left to finish, whatever another device does meanwhile.
+    @Published private var openPage: (id: Int64, saysFarewell: Bool)?
 
     var currentEvent: RandomEventPayload? {
         guard activeScope == currentScope, let payload else { return nil }
@@ -38,13 +43,45 @@ final class PhoneRandomEventStore: ObservableObject {
            event.departsAt.map({ instant < $0 }) ?? true { return event }
         let departed = payload.departed + [payload.active].compactMap { $0 }
         return departed.sorted { ($0.departsAt ?? .distantPast) > ($1.departsAt ?? .distantPast) }
-            .first { $0.seenAt == nil && visible($0, in: payload) && RandomEventFarewellPolicy.shouldPresent(
-                $0, at: instant, seen: document.seenFarewells ?? [:]) }
+            .first { ($0.seenAt == nil || $0.id == openPage?.id) && visible($0, in: payload)
+                && RandomEventFarewellPolicy.shouldPresent($0, at: instant, seen: document.seenFarewells ?? [:]) }
     }
 
     var isDepartureFarewell: Bool {
         guard let event = currentEvent, let instant = presentationNow else { return false }
+        if let openPage, openPage.id == event.id, !openPage.saysFarewell { return false }
         return event.hasDeparted(at: instant)
+    }
+
+    /// Asked at a safe moment, when no page is open: may the visitor come on
+    /// by himself? His arrival may. His farewell is said once, on whichever
+    /// device is first, so it needs an answer given after he left, and only
+    /// moments ago. Without one the server is asked. Its answer brings the
+    /// root screen back here; if none comes, the farewell waits.
+    func mayComeOn() -> Bool {
+        if openPage != nil { openPage = nil; publish() }
+        guard let event = currentEvent else { return false }
+        guard isDepartureFarewell else { return presentationStage == "arrival" }
+        // With no server there is no other device to have said it.
+        guard settings.configuration != nil else { return true }
+        if event.hasDeparted(at: payload?.serverNow ?? answeredAt),
+           now().timeIntervalSince(answeredAt) < PhoneDiaryStore.moments { return true }
+        if !awaitingAnswer { Task { [weak self] in await self?.refresh() } }
+        return false
+    }
+
+    /// Asked before a finished visit is opened again from its board: another
+    /// device may have opened the reward since the server last answered. A slow
+    /// answer is not waited for, and with none the visit held here opens.
+    func askBeforeReopening(for limit: Duration = .seconds(2)) async {
+        guard settings.configuration != nil, now().timeIntervalSince(answeredAt) >= PhoneDiaryStore.moments else { return }
+        let read = Task {
+            await refresh() // returns at once when a read is already on its way
+            while awaitingAnswer { try? await Task.sleep(for: .milliseconds(20)) }
+        }
+        let wait = Task { try? await Task.sleep(for: limit) }
+        Task { await read.value; wait.cancel() }
+        await wait.value
     }
 
     private func visible(_ event: RandomEventPayload, in payload: RandomEventsPayload) -> Bool {
@@ -65,6 +102,8 @@ final class PhoneRandomEventStore: ObservableObject {
     private var active = true
     private var refreshing = false
     private var refreshQueued = false
+    /// A read is on its way that will say who has gone.
+    private var awaitingAnswer = false
     /// Asked once a launch, so a server with the feature off is not asked for ever.
     private var askedForRoadwarden = false
     /// The rewards and farewells the server has been told of since launch.
@@ -182,17 +221,21 @@ final class PhoneRandomEventStore: ObservableObject {
               destination.map({ ShellDestination(rawValue: $0) != nil }) ?? true else { return false }
         var candidate = document
         var presentation = candidate.presentations[String(event.id)] ?? .init()
-        if presentation.returnDestinationRecorded == true { return true }
+        // The page opens next.
+        let page = (id: event.id, saysFarewell: isDepartureFarewell)
+        if presentation.returnDestinationRecorded == true { openPage = page; return true }
         presentation.returnDestination = destination
         presentation.returnDestinationRecorded = true
         candidate.presentations[String(event.id)] = presentation
-        do { try await commit(candidate, scope: scope); publish(); return true }
+        do { try await commit(candidate, scope: scope); publish(); openPage = page; return true }
         catch { errorMessage = "The return destination couldn't be saved. Try again."; return false }
     }
 
     private func performRefresh() async {
         let scope = currentScope
         var proofRetryPending = false
+        awaitingAnswer = true
+        defer { awaitingAnswer = false }
         do {
             if activeScope != scope {
                 payload = nil
@@ -202,6 +245,8 @@ final class PhoneRandomEventStore: ObservableObject {
                 askedForRoadwarden = false
                 seenSent = []
                 serverClockAnchor = nil
+                answeredAt = .distantPast
+                openPage = nil
                 let loaded = try await persistence.load(scope: scope)
                 guard permits(scope) else { return }
                 document = loaded
@@ -316,7 +361,8 @@ final class PhoneRandomEventStore: ObservableObject {
             let presentation = document.presentations[String(event.id)]
             if presentation?.stage == "finished", presentation?.skipped != true { shown.append((event.id, true)) }
         }
-        for event in payload.departed where event.seenAt == nil
+        // A visit that ran out here is still the active one until the next read.
+        for event in payload.departed + [payload.active].compactMap({ $0 }) where event.seenAt == nil
             && document.seenFarewells?[String(event.id)] != nil { shown.append((event.id, false)) }
         for mark in shown.filter({ !seenSent.contains("\($0.id):\($0.rewarded)") }).prefix(20) {
             let key = "\(mark.id):\(mark.rewarded)"
@@ -362,7 +408,14 @@ final class PhoneRandomEventStore: ObservableObject {
         }
         try await commit(candidate, scope: scope)
         guard permits(scope) else { return }
+        // He left while this device was put away with his page open. It turns
+        // to his farewell, or closes if another device has said it.
+        if let page = openPage, !page.saysFarewell, let visit = fetched.departed.first(where: { $0.id == page.id }) {
+            openPage = visit.seenAt == nil ? (id: page.id, saysFarewell: true) : nil
+        }
         payload = fetched
+        answeredAt = now()
+        awaitingAnswer = false
         serverClockAnchor = (fetched.serverNow ?? now(), ProcessInfo.processInfo.systemUptime)
         scheduleExpiry()
         capabilityUnavailable = !fetched.enabled
@@ -436,6 +489,8 @@ final class PhoneRandomEventStore: ObservableObject {
             do { try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
             catch { return }
             guard let self, self.active else { return }
+            // He leaves in front of the player, so no other device has said it yet.
+            if delay > 0 { self.openPage?.saysFarewell = true }
             self.objectWillChange.send()
             self.publish()
         }

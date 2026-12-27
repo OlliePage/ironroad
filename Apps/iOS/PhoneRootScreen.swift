@@ -714,8 +714,8 @@ struct PhoneRootScreen: View {
             keyboardVisible = false
         }
         .task(id: randomEventPresentationKey) {
-            guard canPresentRandomEvent, let eventID = randomEvents.currentEvent?.id,
-                  randomEvents.presentationStage == "arrival" || randomEvents.isDepartureFarewell else { return }
+            guard canPresentRandomEvent, randomEvents.mayComeOn(),
+                  let eventID = randomEvents.currentEvent?.id else { return }
             let token = UUID()
             let configurationVersion = settings.configurationVersion
             randomEventReservation = (token, eventID, configurationVersion)
@@ -1042,7 +1042,9 @@ struct PhoneRootScreen: View {
     }
 
     private var randomEventPresentationKey: String {
-        "\(settings.configurationVersion):\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent):\(encounterDismissalRevision)"
+        // A farewell waits on the server, so each answer is another chance.
+        let answered = randomEvents.isDepartureFarewell ? randomEvents.answeredAt.timeIntervalSinceReferenceDate : 0
+        return "\(settings.configurationVersion):\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent):\(encounterDismissalRevision):\(answered)"
     }
 
     private var canPresentDiaryCelebration: Bool {
@@ -1056,7 +1058,9 @@ struct PhoneRootScreen: View {
     }
 
     private var diaryCelebrationPresentationKey: String {
-        "\(diaries.book?.notices.map(\.taskID).joined(separator: ",") ?? ""):\(canPresentDiaryCelebration)"
+        // Moves when it becomes safe to present, and with each answer while it is.
+        let answered = canPresentDiaryCelebration ? diaries.answeredAt.timeIntervalSinceReferenceDate : 0
+        return "\(diaries.book?.notices.map(\.taskID).joined(separator: ",") ?? ""):\(answered)"
     }
 
     /// "Today" for anything without a real workout title (a correction, a
@@ -1461,6 +1465,7 @@ struct PhoneRootScreen: View {
                 guard notice.verified else { return }
                 let destination = shell.openDestination
                 Task {
+                    await randomEvents.askBeforeReopening()
                     guard await randomEvents.setReturnDestination(destination?.rawValue,
                         eventID: eventID), randomEvents.currentEvent?.id == eventID else { return }
                     eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))

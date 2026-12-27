@@ -224,6 +224,31 @@ struct PhoneDiaryStoreTests {
         #expect(store.book?.notices.count == 1)
     }
 
+    /// Opening a chest reads the book again, and the player can close the
+    /// celebration while that read is on its way.
+    @Test("A read that began before a notice was marked seen does not bring it back")
+    func anOlderReadDoesNotBringASeenNoticeBack() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let withNotice = DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: Self.book(taskDone: true).diaries, notices: [
+            .init(taskID: "t1", diary: "barbell", tier: .easy, completedAt: Date(timeIntervalSince1970: 100),
+                  message: "Done", tierMessage: nil)])
+        let gate = AsyncGate()
+        let store = PhoneDiaryStore(settings: settings, persistence: PhoneDiaryPersistence(rootOverride: root),
+                                    initialBook: withNotice, fetchDiaries: { _, _ in await gate.waitThenReturn(withNotice) },
+                                    seen: { _, _, _, ids in DiaryAcknowledgementReceipt(acknowledged: ids.count) })
+        let refreshTask = Task { await store.refresh() }
+        await gate.waitUntilFetchStarted()
+        #expect(await store.markNoticesSeen(taskIDs: ["t1"]))
+        await gate.release()
+        await refreshTask.value
+        #expect(store.book?.diaries == withNotice.diaries && store.book?.notices.isEmpty == true)
+    }
+
     /// Review finding 1: the switch must show only for a definite "diaries
     /// are on" answer (live, or a cache saved from one) — never for
     /// `.unknown` (unconfigured, never yet fetched), a transport failure, a
