@@ -3,8 +3,14 @@ import SwiftUI
 
 /// What the Energy page says when another of the player's devices keeps it.
 enum EnergyFollowingCopy {
+    /// Said only when a night is missing. Otherwise the figure is complete, and
+    /// where it came from is no use to the player.
+    static func nightMissing(asOf date: Date) -> String {
+        "\(asOf(date)). Last night's sleep hasn't arrived yet."
+    }
+
     static func asOf(_ date: Date) -> String {
-        "From your other device, \(date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))"
+        "As of \(date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))"
     }
 
     static func title(_ kind: RecoveryEnergyPastRow.Kind) -> String {

@@ -25,6 +25,10 @@ public struct RecoveryEnergyCarriedStart: Codable, Sendable, Equatable {
     /// is on but whose Health has shown it no night since the start: until one
     /// comes, standard nights count, so Energy never drains for want of data.
     public var countsMeasuredSleep: Bool
+    /// The workouts added since a reading last agreed, by the order the server
+    /// heard of them. One it heard of after a reading is not in that reading,
+    /// however early the workout was.
+    public var workoutsSince: [String: Int64] = [:]
     public let snapshotID: String
     public let balance: Int
     public let asOf: Date

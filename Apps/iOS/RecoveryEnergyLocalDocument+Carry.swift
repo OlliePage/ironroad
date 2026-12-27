@@ -86,6 +86,12 @@ extension RecoveryEnergyLocalDocument {
             removedEventIDs: counted.removedEventIDs)
     }
 
+    func followedNightIsMissing(at instant: Date, timeZone: TimeZone) -> Bool {
+        guard let start = carriedStart, start.standing == .following, start.sleepSource == .measured else { return false }
+        return !schedule.assumedNightEvents(timeZone: start.timeZone ?? timeZone, after: start.confirmedAt,
+                                            through: instant, sleepRecoveryEnabled: false, existingIDs: []).isEmpty
+    }
+
     func event(for debit: RecoveryEnergyWorkoutDebitPayload) -> RecoveryEnergyEvent? {
         if let carriedStart { return RecoveryEnergyCarryOver.event(for: debit, start: carriedStart) }
         return debit.occurredAt >= activationAt ? debit.event : nil
@@ -102,7 +108,19 @@ extension RecoveryEnergyLocalDocument {
               abs(schedule.passiveAnchor(for: start.passiveAnchor, at: reading.asOf)
                     .timeIntervalSince(reading.passiveAnchor)) < 1
         else { return false }
-        return (try? balance(at: reading.asOf)) == reading.balance
+        return (try? balance(sharedWith: reading)) == reading.balance
+    }
+
+    /// Everything here but the workouts the server heard of after `reading`.
+    private func events(sharedWith reading: RecoveryEnergyReadingPayload.Reading) -> [RecoveryEnergyEvent] {
+        guard let later = carriedStart?.workoutsSince else { return events }
+        return events.filter { (later[$0.id] ?? 0) <= reading.workoutCursor }
+    }
+
+    private func balance(sharedWith reading: RecoveryEnergyReadingPayload.Reading) throws -> Int? {
+        var shared = self
+        shared.events = events(sharedWith: reading)
+        return try shared.balance(at: reading.asOf)
     }
 
     /// The time up to which `reading` may contain sleep this ledger lacks. A
@@ -117,6 +135,7 @@ extension RecoveryEnergyLocalDocument {
         var next = self
         next.carriedStart?.confirmedAt = reading.asOf
         next.carriedStart?.confirmedSnapshotID = reading.snapshotID
+        next.carriedStart?.workoutsSince = (carriedStart?.workoutsSince ?? [:]).filter { $0.value > reading.workoutCursor }
         return next
     }
 
@@ -163,10 +182,13 @@ extension RecoveryEnergyLocalDocument {
 
         // A brand-new ledger has shown the player nothing, so nothing is kept.
         let hasShown = revision > 0 && (carriedStart != nil || !events.isEmpty)
-        let shown = hasShown ? try balance(at: start.asOf) : nil
-        var rows = pastRows ?? []
+        // A workout the reading missed is added again after this start, so it
+        // is neither a difference between the two nor a row of the past.
+        let shown = hasShown ? try balance(sharedWith: reading) : nil
+        // After a workout is priced again, the reading can be an older one.
+        var rows = (pastRows ?? []).filter { $0.at <= start.asOf }
         if hasShown {
-            rows += try RecoveryEnergyLedger.replay(events, schedule: self.schedule,
+            rows += try RecoveryEnergyLedger.replay(events(sharedWith: reading), schedule: self.schedule,
                                                     startingBalance: carriedStart?.balance).entries
                 .filter { $0.effectiveAt <= start.asOf }
                 .map { .init(id: $0.id, kind: .change, at: $0.effectiveAt, balanceBefore: $0.balanceBefore,

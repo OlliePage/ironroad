@@ -54,7 +54,7 @@ struct PhoneEnergyDetailScreen: View {
                 Circle()
                     .stroke(IronroadStyle.inset, lineWidth: 9)
                 Circle()
-                    .trim(from: 0, to: RecoveryEnergyBalanceDisplay.ringFraction(store.balance))
+                    .trim(from: 0, to: store.isKnown ? RecoveryEnergyBalanceDisplay.ringFraction(store.balance) : 0)
                     .stroke(
                         store.band.colour,
                         style: StrokeStyle(lineWidth: 9, lineCap: .square)
@@ -66,24 +66,26 @@ struct PhoneEnergyDetailScreen: View {
             .frame(width: 112, height: 112)
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(verbatim: RecoveryEnergyBalanceDisplay.text(store.balance))
+                Text(verbatim: store.isKnown ? RecoveryEnergyBalanceDisplay.text(store.balance) : "—")
                     .font(IronroadStyle.gameFont(size: 42))
                     .foregroundStyle(RecoveryEnergyBalanceDisplay.colour(store.balance, otherwise: IronroadStyle.figure))
                 Text("/100")
                     .font(IronroadStyle.gameFont(size: 17))
                     .foregroundStyle(IronroadStyle.muted)
             }
-            Text(store.band.displayName.uppercased())
-                .font(.system(size: 10, weight: .heavy))
-                .tracking(1.1)
-                .foregroundStyle(store.band.colour)
-            if let asOf = store.followedAsOf {
-                Text(EnergyFollowingCopy.asOf(asOf))
+            if store.isKnown {
+                Text(store.band.displayName.uppercased())
+                    .font(.system(size: 10, weight: .heavy))
+                    .tracking(1.1)
+                    .foregroundStyle(store.band.colour)
+            }
+            if store.followedNightIsMissing, let asOf = store.followedAsOf {
+                Text(EnergyFollowingCopy.nightMissing(asOf: asOf))
                     .ironroadText(.label, size: 11)
                     .foregroundStyle(IronroadStyle.muted)
                     .accessibilityIdentifier("phone.energy.following")
             }
-            if let headline = EnergyExplainer.forecastHeadline(balance: store.balance, published: publishedPolicy,
+            if store.isKnown, let headline = EnergyExplainer.forecastHeadline(balance: store.balance, published: publishedPolicy,
                 fallback: latestPolicy, canWrite: canWrite) {
                 Text(headline)
                     .font(.system(size: 10, weight: .heavy))

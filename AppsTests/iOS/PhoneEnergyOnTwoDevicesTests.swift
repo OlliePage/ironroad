@@ -77,8 +77,59 @@ struct PhoneEnergyOnTwoDevicesTests {
         await pair.at(15.5, pair.iPad)
         #expect(pair.iPad.store.balance == 45) // rest only: it invents no night
         #expect(pair.iPad.store.followedAsOf == pair.time(1))
+        #expect(pair.iPad.store.followedNightIsMissing)
         await pair.at(37.5, pair.iPad)
         #expect(pair.iPad.store.followedAsOf == nil)
+        #expect(!pair.iPad.store.followedNightIsMissing)
+    }
+
+    @Test("A device that is only behind catches up, and says nothing was changed for it")
+    func beingBehindIsNotDisagreeing() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        await pair.at(2, pair.iPad)
+        await pair.server.train("Run", endedAt: pair.time(5), cost: 20)
+        await pair.at(9, pair.iPhone)
+        try #require(await pair.server.uploads(atLeast: 2, from: pair.time(1)))
+        await pair.at(9.1, pair.iPad)
+        #expect(pair.iPad.store.balance == pair.iPhone.store.balance)
+        #expect(pair.iPad.store.followedAsOf == pair.time(9))
+        #expect(!pair.iPad.store.followedNightIsMissing)
+        #expect(pair.iPad.store.recentRows.filter { $0.kind != .change }.map(\.kind) == [.carriedOver])
+        #expect(pair.iPad.store.recentEntries.contains { $0.kind == .workout })
+    }
+
+    @Test("A workout that reaches the server late is counted once and changes nothing each time the page opens")
+    func aLateWorkout() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        await pair.server.train("Late", endedAt: pair.time(0.9), cost: 20)
+        for hour in [1.5, 1.6, 1.7] {
+            await pair.at(hour, pair.iPad)
+            #expect(pair.iPad.store.balance == 20)
+            #expect(pair.iPad.store.recentRows.map(\.id).filter { $0 == "workout:Late" }.count == 1)
+            #expect(pair.iPad.store.recentRows.filter { $0.kind != .change }.map(\.kind) == [.carriedOver])
+        }
+        await pair.at(2, pair.iPhone)
+        try #require(await pair.server.uploads(atLeast: 1, from: pair.time(2)))
+        await pair.at(2.1, pair.iPad)
+        #expect(pair.iPad.store.balance == pair.iPhone.store.balance)
+        #expect(pair.iPad.store.followedAsOf == pair.time(2))
+        #expect(pair.iPad.store.recentRows.filter { $0.kind != .change }.map(\.kind) == [.carriedOver])
+    }
+
+    @Test("If only that question fails, a device the server knows carries on as before")
+    func oneFailedQuestion() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        await pair.server.answerReading(with: 503)
+        await pair.server.train("Run", endedAt: pair.time(3), cost: 20, asks: true)
+        await pair.at(3.1, pair.iPhone)
+        #expect(await pair.server.answers["Run"] == 41)
+        #expect(await pair.server.uploads(atLeast: 1, from: pair.time(3.1)))
     }
 
     @Test("A take-over the server refuses leaves the device following, not guessing")
@@ -107,7 +158,7 @@ struct PhoneEnergyOnTwoDevicesTests {
         #expect(pair.iPad.store.errorMessage == nil)
     }
 
-    @Test("Until the server says whose Energy it is, a new device keeps its 100 to itself")
+    @Test("Until the server says what the player's Energy is, a new device shows none")
     func silentUntilTheServerAnswers() async throws {
         let pair = Pair()
         defer { pair.close() }
@@ -115,9 +166,12 @@ struct PhoneEnergyOnTwoDevicesTests {
         await pair.server.answerReading(with: 503)
         // Quiet for so long that an ordinary upload would be let in.
         await pair.at(40, pair.iPad)
+        #expect(!pair.iPad.store.isKnown)
         #expect(await pair.server.devicesHeard.count == 1)
         await pair.server.answerReading(with: 200)
         await pair.at(40.1, pair.iPad)
+        #expect(pair.iPad.store.isKnown)
+        #expect(pair.iPad.store.errorMessage == nil)
         #expect(pair.iPad.store.recentRows.contains { $0.kind == .carriedOver })
         await pair.at(40.2, pair.iPhone)
         #expect(pair.iPhone.store.followedAsOf == pair.time(40.1))
