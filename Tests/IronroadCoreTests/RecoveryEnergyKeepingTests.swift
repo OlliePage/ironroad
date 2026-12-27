@@ -7,7 +7,7 @@ struct RecoveryEnergyKeepingTests {
     typealias Source = RecoveryEnergySnapshotUploadPayload.SleepSource
 
     @Test("How long another device waits depends on what each knows about sleep", arguments: [
-        (.measured, .assumed, 0), (.measured, .measured, 0), (.assumed, .assumed, 8), (.assumed, .measured, 36),
+        (.measured, .assumed, 0), (.measured, .measured, 0), (.assumed, .assumed, 8), (.assumed, .measured, 8),
         (nil, .measured, 36), (nil, .assumed, 36), (.measured, nil, 36), (.assumed, nil, 36), (nil, nil, 36)
     ] as [(Source?, Source?, Double)])
     func silence(claimant: Source?, keeper: Source?, hours: Double) {

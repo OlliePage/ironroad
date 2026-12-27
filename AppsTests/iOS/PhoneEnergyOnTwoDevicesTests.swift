@@ -68,20 +68,81 @@ struct PhoneEnergyOnTwoDevicesTests {
         #expect(answers["Push"] == 41)
     }
 
-    @Test("A device that does not measure sleep waits a day and a half for one that does")
-    func aDeviceThatKnowsLessWaits() async throws {
+    @Test("A device without last night's sleep waits eight hours, then counts a standard night")
+    func aDeviceWithoutTheNight() async throws {
         let pair = Pair()
         defer { pair.close() }
         try await pair.trainOnTheIPhone()
         await pair.server.sayTheKeeperMeasuresSleep()
-        await pair.at(15.5, pair.iPad)
-        #expect(pair.iPad.store.balance == 45) // rest only: it invents no night
+        await pair.at(8.9, pair.iPad)
         #expect(pair.iPad.store.followedAsOf == pair.time(1))
+        await pair.at(15.5, pair.iPad)
+        #expect(pair.iPad.store.followedAsOf == nil)
+        #expect(pair.iPad.store.balance == 69) // five points of rest and one standard night
+    }
+
+    @Test("Until then it says that the night isn't counted yet")
+    func theNightIsMissing() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.trainOnTheIPhone()
+        await pair.at(6, pair.iPhone)
+        try #require(await pair.server.uploads(atLeast: 1, from: pair.time(6)))
+        await pair.server.sayTheKeeperMeasuresSleep()
+        await pair.at(13.5, pair.iPad) // half past seven in the morning
+        #expect(pair.iPad.store.followedAsOf == pair.time(6))
         #expect(pair.iPad.store.followedNightIsMissing)
         #expect(pair.iPad.store.sleepTitle == "In your latest reading")
-        await pair.at(37.5, pair.iPad)
-        #expect(pair.iPad.store.followedAsOf == nil)
-        #expect(!pair.iPad.store.followedNightIsMissing)
+        #expect(pair.iPad.store.balance == 44) // rest only: it invents no night
+        await pair.at(14.1, pair.iPad)
+        #expect(pair.iPad.store.followedAsOf == nil && !pair.iPad.store.followedNightIsMissing)
+        #expect(pair.iPad.sleeps == [true])
+    }
+
+    /// The iPhone measured a night once, and now reports each evening by itself
+    /// from a drawer, with none.
+    @Test("An iPhone in a drawer does not drain the iPad")
+    func aDrawerDoesNotDrainTheIPad() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.iPhone.turnSleepOn(at: pair.time(0))
+        try await pair.trainOnTheIPhone()
+        pair.iPhone.nights.value = [pair.night(from: 5, to: 13)]
+        await pair.at(14, pair.iPhone)
+        try #require(await pair.server.uploads(atLeast: 1, from: pair.time(14)))
+        #expect(await pair.server.lastSleepSource == .measured)
+        for evening in [25.0, 49, 73] {
+            await pair.at(evening, pair.iPhone)
+            try #require(await pair.server.uploads(atLeast: 1, from: pair.time(evening)))
+            await pair.at(evening + 13, pair.iPad) // eight in the morning
+            #expect(pair.iPad.store.followedAsOf == nil)
+            #expect((pair.iPad.store.balance ?? 0) >= 90)
+            try #require(await pair.server.uploads(atLeast: 1, from: pair.time(evening + 13)))
+        }
+    }
+
+    @Test("On its own, a device with sleep on and nothing in Health counts standard nights until the first real one")
+    func aloneWithNothingInHealth() async throws {
+        let pair = Pair()
+        defer { pair.close() }
+        try await pair.iPad.turnSleepOn(at: pair.time(0))
+        await pair.at(0, pair.iPad)
+        await pair.server.train("Legs", endedAt: pair.time(0.5), cost: 60)
+        await pair.at(1, pair.iPad)
+        try #require(await pair.server.uploads(atLeast: 1, from: pair.time(1)))
+        #expect(await pair.server.lastSleepSource == .assumed)
+        await pair.at(14, pair.iPad)
+        #expect(pair.iPad.sleeps == [true])
+        #expect(pair.iPad.store.sleepState == .enabledNoData)
+        // The second night is real, but 07:00 came before Health showed it.
+        pair.iPad.nights.value = [pair.night(from: 29, to: 36.5)]
+        await pair.at(38, pair.iPad)
+        #expect(pair.iPad.sleeps == [true, true])
+        pair.iPad.nights.value.append(pair.night(from: 53, to: 60.5))
+        await pair.at(62, pair.iPad)
+        #expect(pair.iPad.sleeps == [true, true, false])
+        try #require(await pair.server.uploads(atLeast: 1, from: pair.time(62)))
+        #expect(await pair.server.lastSleepSource == .measured)
     }
 
     @Test("A device that is only behind catches up, and says nothing was changed for it")
@@ -440,6 +501,7 @@ private actor TwoDeviceEnergyServer {
     var devicesHeard: [String] {
         rows.map(\.payload.storeInstanceID).reduce(into: []) { if $0.last != $1 { $0.append($1) } }
     }
+    var lastSleepSource: RecoveryEnergySnapshotUploadPayload.SleepSource? { rows.last?.payload.sleepSource }
     func itIsNow(_ date: Date) { now = date }
     func answerReading(with status: Int) { readingStatus = status }
     func refuseTakeOvers(_ refuses: Bool) { refusesTakeOvers = refuses }

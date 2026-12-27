@@ -17,6 +17,26 @@ Health. Rules a later change must keep
 - It is not live until [the evening with the iPhone switched
   off](docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md) has passed.
 
+**ONE PLAYER, TWO DEVICES, 2026-12-27 (`pl-two-devices`).** Ollie: an iPad "should work in
+complementary as well as substitution". No device is the main one, and nobody is asked
+to choose. Rules a later change must keep:
+- **Energy has one keeper**, the device whose reading the server stored last
+  (`RecoveryEnergyKeeping`). The others show its figure and send nothing. One takes over
+  at once if Apple Health has shown it a night the keeper lacks, or after 8 quiet hours.
+  A build from before this rule waits 36.
+- **A new install never starts at 100** for a player who already has Energy. It says "—"
+  until the server has answered.
+- **Standard nights count until Apple Health shows the first real one**, so an iPad with
+  no sleep data does not drain. After that only real nights count.
+- **Two copies of one outing pay once, and the fuller one decides the pay**
+  (`raiseToFullerReading`). Pay a player has seen never goes down.
+- **Only a tap sends the Roadwarden away.** A device that was never asked says nothing.
+- The server goes out before the app, after the "which device keeps Energy" check in the
+  runbook. `POST /activities/health` answers 409, not 503, for an outing another account
+  has, or the app would send it for ever.
+- Signing in on an iPad would still sign the iPhone out. That is its own card, and must
+  come before sign-in opens to players.
+
 **BUILD PLANS FOR WHAT COMES NEXT, 2026-12-25.** Eighteen plans, none built yet, are in
 `docs/superpowers/plans/2026-12-22-next-features/`: sign-in, friends, each player's
 own Hevy key, the shop, won pets, the Whetstone, later regions, wild creatures,

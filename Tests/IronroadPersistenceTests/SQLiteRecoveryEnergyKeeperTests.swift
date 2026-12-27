@@ -63,7 +63,7 @@ struct SQLiteRecoveryEnergyKeeperTests {
     }
 
     @Test("Taking over waits for the right silence", arguments: [
-        (.measured, .assumed, 0), (.measured, .measured, 0), (.assumed, .assumed, 8), (.assumed, .measured, 36), (.measured, nil, 36)
+        (.measured, .assumed, 0), (.measured, .measured, 0), (.assumed, .assumed, 8), (.assumed, .measured, 8), (.measured, nil, 36)
     ] as [(Source, Source?, Double)])
     func silence(claimant: Source, keeper: Source?, needed: Double) async throws {
         let database = try IronroadDatabase.inMemory(), first = reading(from: "phone", sleep: keeper)

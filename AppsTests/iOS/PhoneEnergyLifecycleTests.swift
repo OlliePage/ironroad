@@ -612,14 +612,21 @@ struct PhoneEnergyLifecycleTests {
         travelling.suspend()
     }
 
-    @Test("With Sleep recovery on no standard night is credited; the snapshot says measured")
-    func noStandardNightsWhileSleepOn() async throws {
+    @Test("Once Health has shown a real night no standard night is credited; the snapshot says measured", arguments: [true, false])
+    func noStandardNightsAfterARealOne(savedByThisVersion: Bool) async throws {
         let fixture = EnergyUploadFixture()
         defer { fixture.close() }
         let anchor = fixture.clock.value
         var initial = RecoveryEnergyLocalDocument(activationAt: anchor)
         initial.sleepRecoveryEnabled = true
         initial.sleepPresentationState = .enabledNoData
+        if savedByThisVersion {
+            initial.hasSeenRealNight = true
+        } else { // An older version kept only the night itself.
+            initial.events = [.init(id: SleepRecoveryReconciler.measuredNightIDPrefix + "1", kind: .sleep,
+                effectiveAt: anchor.addingTimeInterval(60), requestedDelta: 20, title: "Sleep", detail: nil,
+                sleepDurationSeconds: 28_800)]
+        }
         try await fixture.persistence.save(initial, scope: fixture.scope)
         await fixture.api.setEpochs([.init(schemaVersion: 3, effectiveFrom: anchor.addingTimeInterval(120))])
         fixture.clock.value = anchor.addingTimeInterval(2 * 86_400 + 3_600)

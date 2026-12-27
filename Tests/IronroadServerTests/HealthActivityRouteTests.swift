@@ -50,6 +50,15 @@ struct HealthActivityRouteTests {
             explanation: ActivityScoreCopy.scoredFromDistance.message, baseXP: [], duplicate: false)
     }
 
+    /// What the real store throws when another account founded an activity
+    /// from the same Health record.
+    private struct AnotherAccountsHealthActivityStore: HealthActivityStore {
+        func record(_ submission: HealthActivitySubmission, record: ActivityRecord, receivedAt: Date,
+                    for user: UserID) async throws -> HealthActivityRecordResult {
+            throw DuplicateXPAppend(workoutID: "activity-health-" + submission.submissionID, kind: .earned)
+        }
+    }
+
     private struct NoWorkoutHealthActivityStore: HealthActivityStore {
         func record(_ submission: HealthActivitySubmission, record: ActivityRecord, receivedAt: Date,
                     for user: UserID) async throws -> HealthActivityRecordResult {
@@ -224,6 +233,20 @@ struct HealthActivityRouteTests {
             let refused = try await send(outing(Self.uuid, endsLater: 60, metres: 4_000))
             #expect(refused.status == .conflict)
             #expect(try Self.decode(refused.body, as: ErrorEnvelope.self).error.code == "health_activity_conflict")
+        }
+    }
+
+    @Test("An outing another account has already recorded answers 409, so the app stops sending it")
+    func anotherAccountsOutingIsConflict() async throws {
+        let app = makeApplication(healthActivities: AnotherAccountsHealthActivityStore(), activityScoringEnabled: true)
+        try await app.test(.router) { client in
+            try await client.execute(uri: "/activities/health", method: .post,
+                                     headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                                     body: ByteBuffer(data: try APIJSONCoding.encode(Self.validSubmission))) { response in
+                #expect(response.status == .conflict)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == "health_activity_conflict")
+            }
         }
     }
 

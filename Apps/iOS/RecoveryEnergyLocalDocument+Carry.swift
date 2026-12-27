@@ -8,8 +8,13 @@ extension RecoveryEnergyLocalDocument {
     /// the instant it began; a carried one keeps the anchor it was given, or
     /// its ticks would fall at different times from the other device's.
     var passiveAnchor: Date { carriedStart?.passiveAnchor ?? activationAt }
-    /// Whether this ledger counts real nights rather than standard ones.
-    var measuresSleep: Bool { sleepRecoveryEnabled && (carriedStart?.countsMeasuredSleep ?? true) }
+    /// Whether this ledger counts real nights rather than standard ones. With
+    /// sleep on and nothing in Health yet, counting neither would drain the
+    /// player a night at a time.
+    var measuresSleep: Bool {
+        sleepRecoveryEnabled && (carriedStart?.countsMeasuredSleep ?? hasSeenRealNight
+            ?? events.contains { $0.id.hasPrefix(SleepRecoveryReconciler.measuredNightIDPrefix) })
+    }
     var isFollowing: Bool { carriedStart?.standing == .following }
     var mayAnswer: Bool { carriedStart.map { $0.standing == .keeping } ?? true }
     /// Nights still going on when the reading was taken began before it.

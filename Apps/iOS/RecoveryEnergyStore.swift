@@ -259,6 +259,7 @@ final class RecoveryEnergyStore: ObservableObject {
             var candidate = document
             candidate.sleepRecoveryEnabled = false
             candidate.carriedStart?.countsMeasuredSleep = false
+            if candidate.carriedStart == nil { candidate.hasSeenRealNight = false }
             // Nights while it was on were measured; standard nights start now,
             // or the next morning when this morning's night was measured.
             candidate.standardNightsFrom = RecoveryEnergyRefreshOrchestration.standardNightsStart(
@@ -1042,6 +1043,7 @@ final class RecoveryEnergyStore: ObservableObject {
             if reconciliation.nights.contains(where: {
                 now().timeIntervalSince($0.end) <= RecoveryEnergyRefreshOrchestration.sleepEvidenceMaximumAge
             }) || !reconciliation.upsertedEvents.isEmpty {
+                if candidate.carriedStart == nil { candidate.hasSeenRealNight = true }
                 candidate.carriedStart?.countsMeasuredSleep = true
             }
             candidate.events.removeAll { reconciliation.removedEventIDs.contains($0.id) }

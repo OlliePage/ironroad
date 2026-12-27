@@ -2772,6 +2772,12 @@ public enum WebhookRouter {
             } catch is DecodingError, StrictJSONError.invalid {
                 return apiError(.badRequest, code: "invalid_request",
                     message: "The request does not match the Health activity contract.")
+            } catch is DuplicateXPAppend {
+                // Another account already holds this Health record's ID, as when
+                // two players share one iPad. That is permanent: a 503 would
+                // have the app send it again for ever.
+                return apiError(.conflict, code: "health_activity_conflict",
+                    message: "This outing is already recorded.")
             } catch {
                 logger.error("Could not record a Health activity", metadata: ["error": .string(String(describing: error))])
                 return healthActivityUnavailable()

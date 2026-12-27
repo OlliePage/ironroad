@@ -3,24 +3,22 @@ import Foundation
 /// Which ledger keeps a player's Energy when they have more than one device.
 /// The server decides; a device uses the same rule to know when to ask.
 public enum RecoveryEnergyKeeping {
-    /// Between two devices that both assume their nights, the other waits this
-    /// long: neither has anything the keeper lacks.
+    /// A device with no night the keeper lacks waits this long. By then a night
+    /// is due: a standard one is within a few points of a real one, and waiting
+    /// for a real one that does not come costs all of it.
     public static let equalSilence: TimeInterval = 8 * 3_600
-    /// A device that knows less, or does not say, waits this long.
+    /// A build that does not say how it counts sleep waits this long.
     public static let longSilence: TimeInterval = 36 * 3_600
 
     public static func requiredSilence(
         claimant: RecoveryEnergySnapshotUploadPayload.SleepSource?,
         keeper: RecoveryEnergySnapshotUploadPayload.SleepSource?
     ) -> TimeInterval {
-        switch (claimant, keeper) {
+        guard let claimant, keeper != nil else { return longSilence }
         // A device says it measured only when Health has shown it a night the
         // keeper has not counted. Waiting would price the morning's workout
         // without it: iCloud can bring it to the keeper days late.
-        case (.measured, .assumed), (.measured, .measured): 0
-        case (.assumed, .assumed): equalSilence
-        case (.assumed, .measured), (nil, _), (_, nil): longSilence
-        }
+        return claimant == .measured ? 0 : equalSilence
     }
 
     public static func mayTakeOver(

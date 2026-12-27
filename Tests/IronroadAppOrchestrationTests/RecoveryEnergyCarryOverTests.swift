@@ -47,12 +47,12 @@ import Testing
         #expect(role(.assumed, sleepOn: true, night: false, silentFor: 8.1) == .claims)
     }
 
-    @Test func aDeviceThatKnowsMoreTakesOverAtOnceAndOneThatKnowsLessWaits() {
+    @Test func aDeviceWithLastNightsSleepTakesOverAtOnceAndOneWithoutItWaitsEightHours() {
         #expect(role(.assumed, sleepOn: true, night: true, silentFor: 0) == .claims)
         #expect(role(.measured, sleepOn: true, night: true, silentFor: 0) == .claims)
-        #expect(role(.measured, sleepOn: false, night: false, silentFor: 35.9) == .follows)
-        #expect(role(.measured, sleepOn: false, night: false, silentFor: 36.1) == .claims)
-        #expect(role(.measured, sleepOn: true, night: false, silentFor: 35.9) == .follows)
+        #expect(role(.measured, sleepOn: false, night: false, silentFor: 7.9) == .follows)
+        #expect(role(.measured, sleepOn: false, night: false, silentFor: 8.1) == .claims)
+        #expect(role(.measured, sleepOn: true, night: false, silentFor: 7.9) == .follows)
     }
 
     @Test func aNightCountsAnHourAfterWakingAndOnlyIfTheKeeperLacksIt() {
