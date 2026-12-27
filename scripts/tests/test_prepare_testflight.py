@@ -47,7 +47,8 @@ class PreparationTests(unittest.TestCase):
             ent['aps-environment'] = 'production'
         if identifier == tf.MAIN_ID:
             ent.update({'com.apple.developer.healthkit': True,
-                        'com.apple.developer.healthkit.background-delivery': True})
+                        'com.apple.developer.healthkit.background-delivery': True,
+                        'com.apple.developer.applesignin': ['Default']})
         if identifier in (tf.MAIN_ID, tf.MAIN_ID + '.skillswidget'):
             ent['com.apple.security.application-groups'] = [tf.APP_GROUP]
         if identifier in (tf.MAIN_ID + '.watch', tf.MAIN_ID + '.watch.complications'):
@@ -175,7 +176,7 @@ class PreparationTests(unittest.TestCase):
     def test_distribution_requires_shared_capabilities(self):
         app = self.package()
         for key in ('com.apple.security.application-groups', 'keychain-access-groups',
-                    'com.apple.developer.healthkit.background-delivery'):
+                    'com.apple.developer.healthkit.background-delivery', 'com.apple.developer.applesignin'):
             def bad(bundle):
                 ent = self.entitlements(bundle); ent.pop(key, None); return ent
             with self.subTest(key=key), self.assertRaises(tf.UpdateError):

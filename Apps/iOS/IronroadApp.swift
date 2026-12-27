@@ -356,6 +356,7 @@ struct IronroadApp: App {
             cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
             pauseStore: pauseReviewStore)
             .environmentObject(settings)
+            .modifier(PhoneSignInUpkeep(settings: settings, isOn: runsLiveRefreshes))
             .preferredColorScheme(.dark)
             #if DEBUG
             .task(id: settings.configurationVersion) {

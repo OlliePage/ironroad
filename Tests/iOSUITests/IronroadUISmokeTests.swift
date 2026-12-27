@@ -490,6 +490,48 @@ final class IronroadUISmokeTests: XCTestCase {
         add(shot)
     }
 
+    /// Nothing here reaches Apple or a server (`PhoneSignInReview.swift`).
+    func testSigningInWithAppleWaitsThenPlaysThenSignsOut() {
+        func capture(_ name: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = name; shot.lifetime = .keepAlways; add(shot)
+        }
+        button("phone.navigation.settings").tap()
+        button("phone.settings.connection").tap()
+        let status = app.staticTexts["phone.settings.connection.status"].firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        XCTAssertEqual(status.label, "Not connected yet.")
+        button("phone.settings.developer-disclosure").tap()
+        press("phone.settings.sign-in")
+        let words = reveal("phone.settings.sign-in.words")
+        XCTAssertTrue(words.waitForExistence(timeout: 5))
+        XCTAssertEqual(words.label, "AMBER OTTER")
+        capture("Sign in with Apple, waiting to be let in")
+
+        press("phone.settings.sign-in")
+        assertVisible("phone.home.screen")
+        button("phone.navigation.settings").tap()
+        button("phone.settings.connection").tap()
+        XCTAssertTrue(app.staticTexts["phone.settings.signed-in"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(status.label, "Connected to Ironroad.")
+        capture("Signed in with Apple")
+        // Their own keys are nobody's to read or change.
+        button("phone.settings.developer-disclosure").tap()
+        reveal("phone.settings.save")
+        XCTAssertFalse(element("phone.settings.server-url").exists)
+        XCTAssertFalse(element("phone.settings.keys-disclosure").exists)
+
+        reveal("phone.settings.sign-out", up: false)
+        press("phone.settings.sign-out")
+        assertVisible("phone.settings.sign-out.confirm")
+        capture("Asked before signing out")
+        press("phone.settings.sign-out.confirm")
+        XCTAssertTrue(app.staticTexts["phone.settings.signed-in"].firstMatch.waitForNonExistence(timeout: 5))
+        reveal("phone.settings.connection.status", up: false)
+        XCTAssertEqual(status.label, "Not connected yet.")
+        capture("Signed out")
+    }
+
     func testOneSetupCodeConnectsInOnePaste() {
         // The whole point of the code: paste once and the phone is
         // connected. Four separate pastes and then a Save is what this

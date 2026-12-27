@@ -741,6 +741,7 @@ struct PhoneRootScreen: View {
     var body: some View {
         shellPresentation
         .environment(\.openConnection, { openConnection() })
+        .environment(\.signInHasEnded, settings.signInHasEnded)
         .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices))
         // Pause restoration owns its own task: slow energy, Health or bag
         // requests must never delay protection status on launch/foreground.

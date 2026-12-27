@@ -47,6 +47,9 @@ struct SettingsScreen: View {
     /// The three keys, hidden by default. They are still three keys and
     /// still separately scoped; nobody should have to look at them.
     @State private var showsIndividualKeys = false
+    /// The fields were filled with a signed-in player's own keys, so neither
+    /// they nor the address may be seen or changed.
+    @State private var hidesFields = false
     /// Set for exactly one picker change: the one a setup code makes itself.
     /// Without it the picker's own handler refills the fields from what was
     /// remembered for that world -- which, for a world never saved before,
@@ -56,6 +59,7 @@ struct SettingsScreen: View {
     /// Settings › Connection pushed on arrival: an unconnected screen's
     /// CONNECT button opens Settings here, straight at the setup code.
     @State private var showsConnection: Bool
+    @StateObject private var signIn: PhoneSignIn
 
     init(
         settings: ConnectionSettings,
@@ -87,6 +91,7 @@ struct SettingsScreen: View {
         self.onClose = onClose
         self.onConnected = onConnected
         _showsConnection = State(initialValue: opensConnection)
+        _signIn = StateObject(wrappedValue: PhoneSignIn(settings: settings, services: .forThisLaunch))
         let world = ServerWorld.world(matching: settings.serverURLString)
             ?? ServerWorld.production
         _selectedWorldID = State(initialValue: world.id)
@@ -106,6 +111,7 @@ struct SettingsScreen: View {
             _readKey = State(initialValue: settings.readKey)
             _appWriteKey = State(initialValue: settings.appWriteKey)
             _notificationWriteKey = State(initialValue: settings.notificationWriteKey)
+            _hidesFields = State(initialValue: AccountTag.isPersonal(settings.readKey))
         }
     }
 
@@ -122,6 +128,7 @@ struct SettingsScreen: View {
         readKey = fields.readKey
         appWriteKey = fields.appWriteKey
         notificationWriteKey = fields.notificationWriteKey
+        hidesFields = AccountTag.isPersonal(readKey)
     }
 
     /// One paste connects: the code is decoded and saved at once, through
@@ -133,19 +140,7 @@ struct SettingsScreen: View {
                                          replacingConfigurationVersion: replacingConfigurationVersion) {
         case .connected(let summary, let canWrite):
             pendingReplacement = nil
-            serverURLString = settings.serverURLString
-            readKey = settings.readKey
-            appWriteKey = settings.appWriteKey
-            notificationWriteKey = settings.notificationWriteKey
-            // Follow the address to its world, so the picker agrees with the
-            // fields instead of contradicting them. The flag covers the one
-            // change this makes, so the picker's handler does not refill
-            // the fields that were just saved.
-            if let world = ServerWorld.world(matching: serverURLString),
-               world.id != selectedWorldID {
-                isApplyingSetupCode = true
-                selectedWorldID = world.id
-            }
+            showSavedConnection()
             setupCodeFailed = false
             setupCodeMessage = canWrite ? summary : summary + " " + ConnectionCopy.readOnlyCode
             setupCode = ""
@@ -161,6 +156,22 @@ struct SettingsScreen: View {
             setupCodeMessage = nil
             pendingReplacement = .init(code: pasted, configurationVersion: settings.configurationVersion,
                                        canWrite: canWrite)
+        }
+    }
+
+    private func showSavedConnection() {
+        serverURLString = settings.serverURLString
+        readKey = settings.readKey
+        appWriteKey = settings.appWriteKey
+        notificationWriteKey = settings.notificationWriteKey
+        hidesFields = AccountTag.isPersonal(readKey)
+        // Follow the address to its world, so the picker agrees with the
+        // fields instead of contradicting them. The flag covers the one
+        // change this makes, so the picker's handler does not refill
+        // the fields that were just saved.
+        if let world = ServerWorld.world(matching: serverURLString), world.id != selectedWorldID {
+            isApplyingSetupCode = true
+            selectedWorldID = world.id
         }
     }
 
@@ -304,12 +315,18 @@ struct SettingsScreen: View {
     private var connectionPage: some View {
         PhoneSettingsPage(title: "Connection", identifier: "phone.settings.connection.screen") {
                 Section {
-                    Text(ConnectionPageLayout.statusLine(
-                        connectedURLString: settings.configuration?.url.absoluteString))
+                    Text(settings.isSignedIn && settings.configuration == nil
+                        ? ConnectionCopy.signInEnded
+                        : ConnectionPageLayout.statusLine(connectedURLString: settings.configuration?.url.absoluteString))
                         .font(IronroadStyle.font(.body))
                         .accessibilityIdentifier("phone.settings.connection.status")
                 }
                 .listRowBackground(IronroadStyle.inset)
+                if settings.isSignedIn {
+                    // The server ended it, so the way back is where they look first.
+                    if settings.configuration == nil { signInSection(connectedWorld ?? .production) }
+                    PhoneSignedInSection(hasEnded: settings.configuration == nil, signIn: signIn) { selectWorld(selectedWorld) }
+                }
                 Section {
                     HStack {
                         TextField(ConnectionCopy.setupCodeField, text: $setupCode)
@@ -441,65 +458,67 @@ struct SettingsScreen: View {
                         // in link blue, so an empty field was indistinguishable
                         // from a filled one and Done refused a form that looked
                         // complete (2026-09-06).
-                        TextField("https://example.com", text: $serverURLString)
-                            .textContentType(.URL)
-                            .keyboardType(.URL)
-                            .autocorrectionDisabled()
-                            .textInputAutocapitalization(.never)
-                            .foregroundStyle(IronroadStyle.cream)
-                            .accessibilityIdentifier("phone.settings.server-url")
-                            .phoneKeyboardField("phone.settings.server-url")
+                        if !hidesFields {
+                            TextField("https://example.com", text: $serverURLString)
+                                .textContentType(.URL)
+                                .keyboardType(.URL)
+                                .autocorrectionDisabled()
+                                .textInputAutocapitalization(.never)
+                                .foregroundStyle(IronroadStyle.cream)
+                                .accessibilityIdentifier("phone.settings.server-url")
+                                .phoneKeyboardField("phone.settings.server-url")
 
-                        // Folded away, not removed. A setup code above fills
-                        // these in, and the only reasons to open this are
-                        // rotating one key on its own and reading an error about
-                        // a specific one.
-                        // An explicit button rather than a DisclosureGroup: the
-                        // group's header did not reliably toggle under UI test,
-                        // and a control whose only job is to show four fields
-                        // should not be the subtle part of the screen.
-                        Button {
-                            showsIndividualKeys.toggle()
-                        } label: {
-                            HStack {
-                                Text(showsIndividualKeys ? "Hide access details" : "Access details")
-                                Spacer()
-                                Image(
-                                    systemName: showsIndividualKeys
-                                        ? "chevron.up" : "chevron.down"
-                                )
-                                .foregroundStyle(IronroadStyle.muted)
+                            // Folded away, not removed. A setup code above fills
+                            // these in, and the only reasons to open this are
+                            // rotating one key on its own and reading an error about
+                            // a specific one.
+                            // An explicit button rather than a DisclosureGroup: the
+                            // group's header did not reliably toggle under UI test,
+                            // and a control whose only job is to show four fields
+                            // should not be the subtle part of the screen.
+                            Button {
+                                showsIndividualKeys.toggle()
+                            } label: {
+                                HStack {
+                                    Text(showsIndividualKeys ? "Hide access details" : "Access details")
+                                    Spacer()
+                                    Image(
+                                        systemName: showsIndividualKeys
+                                            ? "chevron.up" : "chevron.down"
+                                    )
+                                    .foregroundStyle(IronroadStyle.muted)
+                                }
                             }
-                        }
-                        .accessibilityIdentifier("phone.settings.keys-disclosure")
+                            .accessibilityIdentifier("phone.settings.keys-disclosure")
 
-                        if showsIndividualKeys {
-                            TextField("Access key", text: $readKey)
-                                .textContentType(.none)
-                                .privacySensitive()
-                                .autocorrectionDisabled()
-                                .textInputAutocapitalization(.never)
-                                .foregroundStyle(IronroadStyle.cream)
-                                .accessibilityIdentifier("phone.settings.read-key")
-                                .phoneKeyboardField("phone.settings.read-key")
+                            if showsIndividualKeys {
+                                TextField("Access key", text: $readKey)
+                                    .textContentType(.none)
+                                    .privacySensitive()
+                                    .autocorrectionDisabled()
+                                    .textInputAutocapitalization(.never)
+                                    .foregroundStyle(IronroadStyle.cream)
+                                    .accessibilityIdentifier("phone.settings.read-key")
+                                    .phoneKeyboardField("phone.settings.read-key")
 
-                            TextField("App write key", text: $appWriteKey)
-                                .textContentType(.none)
-                                .privacySensitive()
-                                .autocorrectionDisabled()
-                                .textInputAutocapitalization(.never)
-                                .foregroundStyle(IronroadStyle.cream)
-                                .accessibilityIdentifier("phone.settings.app-write-key")
-                                .phoneKeyboardField("phone.settings.app-write-key")
+                                TextField("App write key", text: $appWriteKey)
+                                    .textContentType(.none)
+                                    .privacySensitive()
+                                    .autocorrectionDisabled()
+                                    .textInputAutocapitalization(.never)
+                                    .foregroundStyle(IronroadStyle.cream)
+                                    .accessibilityIdentifier("phone.settings.app-write-key")
+                                    .phoneKeyboardField("phone.settings.app-write-key")
 
-                            TextField("Notification write key", text: $notificationWriteKey)
-                                .textContentType(.none)
-                                .privacySensitive()
-                                .autocorrectionDisabled()
-                                .textInputAutocapitalization(.never)
-                                .foregroundStyle(IronroadStyle.cream)
-                                .accessibilityIdentifier("phone.settings.notification-write-key")
-                                .phoneKeyboardField("phone.settings.notification-write-key")
+                                TextField("Notification write key", text: $notificationWriteKey)
+                                    .textContentType(.none)
+                                    .privacySensitive()
+                                    .autocorrectionDisabled()
+                                    .textInputAutocapitalization(.never)
+                                    .foregroundStyle(IronroadStyle.cream)
+                                    .accessibilityIdentifier("phone.settings.notification-write-key")
+                                    .phoneKeyboardField("phone.settings.notification-write-key")
+                            }
                         }
                     }
                 } footer: {
@@ -509,6 +528,7 @@ struct SettingsScreen: View {
                 }
                 .listRowBackground(IronroadStyle.inset)
             if showsDeveloperSettings {
+                if !settings.isSignedIn || connectedWorld != selectedWorld { signInSection(selectedWorld) }
                 Section {
                     // Where Save was pressed. By the address, it went in out of
                     // sight while a key was being typed.
@@ -526,6 +546,17 @@ struct SettingsScreen: View {
             }
         }
         .onChange(of: selectedWorldID) { _, newValue in worldSelectionChanged(newValue) }
+    }
+
+    /// The world this phone is signed in to or connected to, whatever the
+    /// picker shows.
+    private var connectedWorld: ServerWorld? { ServerWorld.world(matching: settings.serverURLString) }
+
+    private func signInSection(_ world: ServerWorld) -> some View {
+        PhoneSignInSection(world: world, signIn: signIn) {
+            showSavedConnection()
+            if let onConnected { onConnected() } else { closeScreen() }
+        }
     }
 
     private var connectionLayout: ConnectionPageLayout {

@@ -21,6 +21,16 @@ public enum ConnectionCopy {
     public static let replaceHint = "Your current connection stays in place until you confirm."
     public static let readOnlyCode = "This code can show your progress but cannot change anything, so lamps, drops and Health XP stay locked. Ask for a full setup code to unlock them."
 
+    public static let signInWaiting = "You are on the list. Tell Ollie these words, then tap the button again once you are let in."
+    public static let signInReplaceHint = "Someone else plays on this iPhone now. Their progress stays safe on the server."
+    public static let signedIn = "Signed in with Apple."
+    public static let signOut = "Sign out"
+    public static let signOutTitle = "Sign out of this iPhone and its Watch?"
+    public static let signOutHint = "Your progress stays safe. Sign in again to carry on."
+    /// The server ended this sign-in, or knows nothing of it.
+    public static let signInEnded = "This iPhone was signed out. Sign in again to carry on."
+    public static let signInEndedOnWatch = "Sign in again on your iPhone."
+
     public static let promptTitle = "NOT CONNECTED"
     public static let promptAction = "CONNECT"
 
@@ -28,6 +38,8 @@ public enum ConnectionCopy {
                                     connectedProduction, connectedTest, connectedOther, notConnectedYet,
                                     connectProduction, connectTest, bundledConnectionUnreadable,
                                     replaceTitle, replaceAction, replaceHint, readOnlyCode,
+                                    signInWaiting, signInReplaceHint, signedIn,
+                                    signOut, signOutTitle, signOutHint, signInEnded, signInEndedOnWatch,
                                     promptTitle, promptAction]
 
     public static func needsFullAccess(to action: String) -> String {

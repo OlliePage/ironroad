@@ -1,0 +1,158 @@
+import Combine
+import Foundation
+import IronroadCore
+
+/// What Apple hands over when a player signs in: a signed note for the server,
+/// and Apple's own name for them. Neither is ever logged.
+struct AppleNote: Sendable {
+    let identityToken: String
+    let user: String
+}
+
+/// Signs a player in to one of Ironroad's servers with Apple, and out again.
+///
+/// Holds nothing that has to outlive the screen: `ConnectionSettings` keeps the
+/// connection and any sign-out the server has not heard about, and the words
+/// of a waiting phone are kept here in `UserDefaults`.
+@MainActor
+final class PhoneSignIn: ObservableObject {
+    enum Outcome: Equatable {
+        case signedIn
+        case waiting([String])
+        /// The player closed Apple's sheet; nothing is said.
+        case cancelled
+        /// Somebody else is on this phone. `replace` goes ahead.
+        case replacesSomebody
+        case failed(String)
+    }
+
+    /// Everything this does outside the app, so that tests and the review
+    /// reach neither Apple nor a server.
+    struct Services {
+        /// Shows Apple's sheet. Throws `CancellationError` when it is closed.
+        var askApple: @MainActor (_ nonce: String) async throws -> AppleNote
+        /// True only when Apple says that this person has removed Ironroad.
+        var hasLeftApple: @MainActor (_ user: String) async -> Bool
+        var post: @Sendable (_ address: String) -> SignInExchange.Post
+    }
+
+    private struct Arrival {
+        let keys: SignInKeys
+        let appleUser: String
+        let world: ServerWorld
+        let configurationVersion: Int
+    }
+
+    private static let waitingWordsKey = "ironroad.signIn.waitingWords.v1"
+
+    @Published private(set) var isAsking = false
+    /// Let in, but somebody else's connection is in the way.
+    @Published private var arrival: Arrival?
+    var isWaitingToReplace: Bool { arrival != nil }
+
+    private let settings: ConnectionSettings
+    private let services: Services
+    private let defaults: UserDefaults
+
+    init(settings: ConnectionSettings, services: Services, defaults: UserDefaults = .standard) {
+        self.settings = settings
+        self.services = services
+        self.defaults = defaults
+    }
+
+    /// The words this phone was given for a world where it is still waiting.
+    func waitingWords(for world: ServerWorld) -> [String]? {
+        (defaults.dictionary(forKey: Self.waitingWordsKey) as? [String: [String]])?[world.id]
+    }
+
+    private func remember(waitingWords: [String]?, for world: ServerWorld) {
+        var all = defaults.dictionary(forKey: Self.waitingWordsKey) as? [String: [String]] ?? [:]
+        all[world.id] = waitingWords
+        defaults.set(all, forKey: Self.waitingWordsKey)
+    }
+
+    func signIn(to world: ServerWorld) async -> Outcome {
+        guard !isAsking else { return .cancelled }
+        isAsking = true
+        defer { isAsking = false }
+        arrival = nil
+        let exchange = exchange(world.defaultURLString)
+        do {
+            let challenge = try await exchange.challenge()
+            let note = try await services.askApple(exchange.appleNonce(for: challenge))
+            switch try await exchange.signIn(challenge, identityToken: note.identityToken) {
+            case .waiting(let words):
+                remember(waitingWords: words, for: world)
+                return .waiting(words)
+            case .signedIn(let keys):
+                remember(waitingWords: nil, for: world)
+                let arrival = Arrival(keys: keys, appleUser: note.user, world: world,
+                                      configurationVersion: settings.configurationVersion)
+                // Their own new keys change nothing they can see. The server has
+                // ended the old ones already, so there is nothing to go back to.
+                if settings.isUnconnected || settings.isSamePlayer(keys, in: world) { return connect(arrival) }
+                self.arrival = arrival
+                return .replacesSomebody
+            }
+        } catch is CancellationError {
+            return .cancelled
+        } catch {
+            return .failed((error as? SignInProblem ?? .appleFailed).message)
+        }
+    }
+
+    /// The player has said to go ahead over somebody else's connection.
+    func replace() -> Outcome {
+        guard let arrival else { return .cancelled }
+        self.arrival = nil
+        // Whatever was agreed to replace has been replaced already.
+        guard arrival.configurationVersion == settings.configurationVersion else {
+            return .failed(SignInProblem.tookTooLong.message)
+        }
+        return connect(arrival)
+    }
+
+    /// Changed their mind. The server made keys nobody will use, so they are
+    /// handed back.
+    func keepCurrentConnection() async {
+        guard let arrival else { return }
+        self.arrival = nil
+        settings.owe(OwedSignOut(address: arrival.world.defaultURLString, appWriteKey: arrival.keys.appWriteKey, reason: .player))
+        await settleOwedSignOuts()
+    }
+
+    private func connect(_ arrival: Arrival) -> Outcome {
+        settings.signIn(arrival.keys, appleUserID: arrival.appleUser, to: arrival.world)
+            ? .signedIn
+            : .failed(settings.persistenceErrorMessage ?? SignInProblem.unexpected.message)
+    }
+
+    /// Nil when the phone is signed out, whether or not the server could be
+    /// told: that is tried again whenever the app opens.
+    func signOut(because reason: OwedSignOut.Reason = .player) async -> String? {
+        guard settings.signOut(because: reason) else {
+            return settings.persistenceErrorMessage ?? SignInProblem.unexpected.message
+        }
+        await settleOwedSignOuts()
+        return nil
+    }
+
+    /// At launch and on coming to the front.
+    func keepUp() async {
+        if settings.isSignedIn, let user = settings.appleUserID, await services.hasLeftApple(user),
+           // Nobody else signed in while Apple was being asked.
+           settings.appleUserID == user {
+            _ = await signOut(because: .apple)
+        } else {
+            await settleOwedSignOuts()
+        }
+    }
+
+    private func settleOwedSignOuts() async {
+        for owed in settings.owedSignOuts where await exchange(owed.address).signOut(owed) { settings.settle(owed) }
+    }
+
+    private func exchange(_ address: String) -> SignInExchange {
+        SignInExchange(address: address, post: services.post(address))
+    }
+}

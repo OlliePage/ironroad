@@ -1,4 +1,3 @@
-import AuthenticationServices
 import IronroadCore
 import SwiftUI
 
@@ -16,31 +15,6 @@ private struct FirstRunProblem: View {
     }
 }
 
-/// Apple's own button, which its rules ask apps to use as it comes.
-private struct AppleSignInButton: UIViewRepresentable {
-    let action: () -> Void
-
-    func makeCoordinator() -> Coordinator { Coordinator(action: action) }
-
-    func makeUIView(context: Context) -> ASAuthorizationAppleIDButton {
-        let button = ASAuthorizationAppleIDButton(type: .signIn, style: .white)
-        button.cornerRadius = 8
-        button.accessibilityIdentifier = "phone.firstRun.apple"
-        button.addTarget(context.coordinator, action: #selector(Coordinator.tapped), for: .touchUpInside)
-        return button
-    }
-
-    func updateUIView(_ button: ASAuthorizationAppleIDButton, context: Context) {
-        context.coordinator.action = action
-    }
-
-    @MainActor final class Coordinator: NSObject {
-        var action: () -> Void
-        init(action: @escaping () -> Void) { self.action = action }
-        @objc func tapped() { action() }
-    }
-}
-
 struct FirstRunSignInPage: View {
     let privacyPolicy: URL?
     let signIn: () async -> String?
@@ -53,7 +27,7 @@ struct FirstRunSignInPage: View {
             FirstRunHeading(FirstRunCopy.signInTitle, size: 43)
             FirstRunLine(FirstRunCopy.signInLine, size: 23)
             FirstRunProblem(message: problem)
-            AppleSignInButton(action: ask)
+            AppleSignInButton(identifier: "phone.firstRun.apple", action: ask)
                 .frame(maxWidth: 375).frame(height: 56)
                 .padding(.top, 10)
                 .disabled(isAsking)

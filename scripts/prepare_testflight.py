@@ -178,6 +178,8 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
         if identifier == MAIN_ID and not all(ent.get(key) is True for key in (
                 'com.apple.developer.healthkit', 'com.apple.developer.healthkit.background-delivery')):
             raise UpdateError('Phone HealthKit capability missing.')
+        if identifier == MAIN_ID and ent.get('com.apple.developer.applesignin') != ['Default']:
+            raise UpdateError('Phone Sign in with Apple capability missing.')
         if identifier in (MAIN_ID, MAIN_ID + '.skillswidget') and APP_GROUP not in ent.get('com.apple.security.application-groups', []):
             raise UpdateError('Widget app group missing: ' + identifier)
         if identifier in (MAIN_ID + '.watch', MAIN_ID + '.watch.complications'):
