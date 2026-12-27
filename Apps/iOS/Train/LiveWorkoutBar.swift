@@ -46,8 +46,8 @@ struct LiveWorkoutBar: View {
                     Text(name)
                         .font(IronroadStyle.gameFont(size: isPad ? 24 : 20))
                         .foregroundStyle(IronroadStyle.figure)
-                    if let set {
-                        Text(set)
+                    if let place {
+                        Text(place)
                             .font(IronroadStyle.gameFont(size: isPad ? 20 : 17))
                             .foregroundStyle(IronroadStyle.cream)
                     }
@@ -96,7 +96,7 @@ struct LiveWorkoutBar: View {
 
     private var page: LiveWorkoutPresentation { LiveWorkoutPresentation(workout: workout, reading: nil, road: nil) }
     private var name: String { block.map { canLog ? page.name($0) : $0.title } ?? workout.title }
-    private var set: String? {
-        canLog ? page.standing?.place : workout.current == nil ? nil : block.flatMap { LiveWorkoutPresentation.place(in: $0, kind: .weighted) }
+    private var place: String? {
+        canLog ? page.nextUp?.place : workout.current == nil ? nil : block.flatMap { LiveWorkoutPresentation.place(in: $0, kind: .weighted) }
     }
 }

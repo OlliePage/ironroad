@@ -66,11 +66,7 @@ struct RoutineTitleCaseScanTests {
             line: #"Text(custom?.text ?? displayed?.title.uppercased() ?? "")"#,
             reason: "the world destination title is fixed copy; a page's own title comes in its own case"),
         Allowed(
-            path: "Apps/iOS/Train/LiveWorkoutBar.swift",
-            line: "Text(block?.title ?? workout.title)",
-            reason: "names wrap and are never cut in Train, and the bar grows with them (design/contract/train)"),
-        Allowed(
-            path: "Apps/iOS/Train/WorkoutFirstLook.swift",
+            path: "Apps/iOS/Train/LiveWorkoutScreen.swift",
             line: "Text(workout.title)",
             reason: "names wrap and are never cut in Train (design/contract/train)"),
         Allowed(

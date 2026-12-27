@@ -793,13 +793,13 @@ func log(_ entry: LiveWorkout.Entry); func undoLast(in block: UUID); func discar
   button, or
   by itself when the rest ends. After the last of all, the card says "All sets done" with FINISH, and "Add a set" stays (`SetsAllDone`).
 - `isIdleTimerDisabled` is true only while the workout is in front and the app active.
-- [ ] Failing presentation tests: the strip's opening rep for target 8, for none with last 11, for neither (8); it ends at 100 for
+- [x] Failing presentation tests: the strip's opening rep for target 8, for none with last 11, for neither (8); it ends at 100 for
   body-weight reps; "82,5" and "82.5" both give 82.5, "82.6" gives 82.5; captions for each kind; a step from 28 is 30 for `DB` and
   30.5 without; the longest title in
   `qa/fixtures/exercise-templates.json` is whole in two lines at 375 and 402 points; a first-time row says "First time" and draws
   no figure.
-- [ ] `APP LiveWorkoutPresentationTests` fails. Implement.
-- [ ] Failing `IronroadTrainTests/testASetIsOneTap` on the fixture: START; tap rep 8 three times; undo one; change one to Failure;
+- [x] `APP LiveWorkoutPresentationTests` fails. Implement.
+- [x] Failing `IronroadTrainTests/testASetIsOneTap` on the fixture: START; tap rep 8 three times; undo one; change one to Failure;
   weight 82.5 on the next; the superset pair alternates; a hold of 45 s; a distance: START NOW ends the rest, end the app and open
   it while the clock runs, DONE
   twice logs one row, with its XP; the next with 1:35 typed; shrink, open the Log, return: the table is as left. End the app and open
@@ -825,15 +825,15 @@ func log(_ entry: LiveWorkout.Entry); func undoLast(in block: UUID); func discar
   \(DeviceWords.kind) stays quiet when rest ends." (`ironroad.train.alertsOffShown`). Going to the background never asks.
 - The category must be handled first in `willPresent` (shows nothing) and in `tapRoute` (opens the workout). Today anything
   unknown is looked up as a result and opens the bell.
-- [ ] Failing tests with a scripted alert: background with 40 s left sets one for that instant; +15 first moves it; back cancels
+- [x] Failing tests with a scripted alert: background with 40 s left sets one for that instant; +15 first moves it; back cancels
   it; the last set sets none; an undo, Save and Discard cancel; no permission sets none; two rests ask once; a refusal shows the
   line once and a second store over the same defaults does not; START NOW cancels it; closed for 60 s and
   reopened, 90 s of rest shows 30 left. Routing: the category gives `.workout`, never `.outcome`.
-- [ ] `APP RestAlertTests` fails. Implement, run. Photograph the rest bar beside `01-lifting.png`. Commit.
+- [x] `APP RestAlertTests` fails. Implement, run. Photograph the rest bar beside `01-lifting.png`. Commit.
 
 ### Task 16: 1c as a whole
-- [ ] On the iPad, turn it and drag the window 1210, 834, 744, 600, 375 × 667 in the middle of a set with the weight panel open.
-  Row, panel, typed figure and rest stay. Photograph each.
+- [x] On the iPad, turn it and drag the window 1210, 834, 744, 600, 375 × 667 in the middle of a set with the weight panel open.
+  Row, panel, typed figure and rest stay. Photograph each. (Turned for real; the sizes are windows made by `TrainShellTests`, not dragged.)
 - [ ] `./scripts/test.sh --scratch-path "$S/spm" --cache-path "$S/cache"`, `make app-check`, `UI IronroadTrainTests` on both
   devices, `WATCH`. One review. Merge 1c: `canLog` is false, so START still opens the first look.
 

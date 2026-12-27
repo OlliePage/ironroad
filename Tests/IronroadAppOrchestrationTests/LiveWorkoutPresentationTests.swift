@@ -158,8 +158,8 @@ struct LiveWorkoutPresentationTests {
         let facts = blocks.map { page.facts($0) }
         #expect(facts == ["2 sets, 80 kg", "Set 2 of 3, 28 kg", "Set 1 of 3", "2 sets"])
         // Paid, still to come, and nothing yet for the one in hand but what is to come.
-        #expect(page.xp(blocks[1]) == page.toCome(blocks[1]) && page.xp(blocks[2]) == page.toCome(blocks[2]))
-        #expect(page.toCome(blocks[0]) == nil && page.xp(blocks[0]) != nil)
+        #expect(page.paidOrToCome(blocks[1]) == page.toCome(blocks[1]) && page.paidOrToCome(blocks[2]) == page.toCome(blocks[2]))
+        #expect(page.toCome(blocks[0]) == nil && page.paidOrToCome(blocks[0]) != nil)
     }
 
     @Test("The one offered next is not listed again")

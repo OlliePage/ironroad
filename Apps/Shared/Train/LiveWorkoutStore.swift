@@ -243,7 +243,7 @@ final class LiveWorkoutStore {
             askForAlerts(rest)
             return
         }
-        guard alertsAreAllowed, let next = LiveWorkoutPresentation(workout: workout, reading: nil, road: nil).standing else { return }
+        guard alertsAreAllowed, let next = LiveWorkoutPresentation(workout: workout, reading: nil, road: nil).nextUp else { return }
         services.restAlert?.set(endsAt: rest.endsAt, title: WorkoutLogCopy.restIsOver,
                                 body: [next.name, next.place].compactMap { $0 }.joined(separator: "\n"))
     }

@@ -115,7 +115,7 @@ struct LiveWorkoutPresentation {
 
     /// Where the workout stands for whoever is not on its page: the exercise
     /// the next set is of, and "Set 3 of 4". Nil once every set is done.
-    var standing: (name: String, place: String?)? {
+    var nextUp: (name: String, place: String?)? {
         guard let block = (workout.current?.block).flatMap(workout.block) else { return nil }
         return (name(block), Self.place(in: block, kind: kind(block)))
     }
@@ -154,7 +154,7 @@ struct LiveWorkoutPresentation {
 
     /// What an exercise still pays, or what it has paid once it is done or is
     /// the one in hand. Nil when nobody can say.
-    func xp(_ block: LiveWorkout.Block) -> String? {
+    func paidOrToCome(_ block: LiveWorkout.Block) -> String? {
         let isDone = block.loggedCount == block.rows.count
         guard isDone || workout.inHand == block.id && block.loggedCount > 0 else { return toCome(block) }
         let paid = block.rows.compactMap { row -> Double? in

@@ -31,7 +31,7 @@ struct PadWorkoutList: View {
         let isInHand = arrangement == .column && block.id == page.workout.inHand
         return Button { open(block.id) } label: {
             PadExerciseRow(templateID: block.templateID, name: page.name(block), facts: IronroadStyle.wordsText(page.facts(block), size: 17),
-                           xp: arrangement == .column ? page.xp(block) : page.toCome(block),
+                           xp: arrangement == .column ? page.paidOrToCome(block) : page.toCome(block),
                            isInFront: isInHand, isUpright: isUpright && arrangement == .column)
         }
         .buttonStyle(.plain)

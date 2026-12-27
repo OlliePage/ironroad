@@ -103,11 +103,10 @@ struct LiveWorkoutScreen: View {
             }
             .buttonStyle(.plain)
             .fixedSize()
-            .accessibilityIdentifier("train.finish")
             // With every set done the card has the one FINISH. The name stays where it was.
+            .accessibilityIdentifier(isAllDone ? "train.finish.away" : "train.finish")
             .opacity(isAllDone ? 0 : 1)
             .allowsHitTesting(!isAllDone)
-            .accessibilityHidden(isAllDone)
         }
     }
 

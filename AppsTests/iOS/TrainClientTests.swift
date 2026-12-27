@@ -202,16 +202,18 @@ struct TrainClientTests {
 
     // MARK: - The first look
 
-    /// Every file the app has kept, wherever that is, inside a folder named Train.
-    private static func keptFiles() -> [String] {
-        let home = URL(fileURLWithPath: NSHomeDirectory())
-        return (FileManager.default.enumerator(at: home, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? [])
-            .map(\.path).filter { $0.split(separator: "/").contains("Train") }
+    /// Every file the app has kept inside a folder named Train, wherever that is, and when it was last
+    /// written: a simulator the screen tests have run on has some of theirs already.
+    private static func keptFiles() -> [String: Date?] {
+        let home = URL(fileURLWithPath: NSHomeDirectory()), key = URLResourceKey.contentModificationDateKey
+        let files = (FileManager.default.enumerator(at: home, includingPropertiesForKeys: [key])?.allObjects as? [URL] ?? [])
+            .filter { $0.pathComponents.contains("Train") }
+        return Dictionary(files.map { ($0.path, try? $0.resourceValues(forKeys: [key]).contentModificationDate) }) { first, _ in first }
     }
 
     @Test("Until a set can be logged a workout is looked at and left, and nothing is sent or kept")
     func firstLook() async throws {
-        let account = Account(), store = store(account, canLog: false), sent = Sent()
+        let account = Account(), store = store(account, canLog: false), sent = Sent(), before = Self.keptFiles()
         let home = try home([.lift]), start = try APIJSONCoding.encode(TrainFixture.start)
         account.client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", appWriteKey: "write",
                                          transport: { request in
@@ -235,7 +237,7 @@ struct TrainClientTests {
         store.accountChanged()
         #expect(store.workout == nil)
         #expect(sent.count == 4)
-        #expect(Self.keptFiles() == [])
+        #expect(Self.keptFiles() == before)
     }
 
     @Test("Leave never throws away a workout whose sets can be logged")
