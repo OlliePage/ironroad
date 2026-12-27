@@ -12765,6 +12765,25 @@
       "releaseExemption": "An addition Ollie asked for on 26 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-in-ironroad",
+      "area": "shell",
+      "title": "Train in Ironroad",
+      "status": "active",
+      "size": "L",
+      "summary": "A player chooses where they log. Keep your own app, as today, or log every set, run and stretch in Ironroad and see the XP land as you do it, on the iPhone, the Watch and the iPad: each rep shows what it pays, a personal best says exactly what was beaten, and a run has a pacer and the next level ahead. Levels land only once the workout is saved. The XP and the loot odds are the same either way. A friend with no Hevy Pro could then score lifts. This is the design; nothing is built.",
+      "session": "claude/unruffled-snyder-696a7e — Designing Ironroad as the main workout app: log sets here, or keep using your own app",
+      "depends": [
+        "nt-source-neutral-outcomes",
+        "pr-xp-forecast-screens"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md",
+        "design/concepts/train/README.md"
+      ],
+      "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-ipad-on",
       "area": "shell",
       "title": "Ironroad opens full size on an iPad",

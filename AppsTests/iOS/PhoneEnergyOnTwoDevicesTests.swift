@@ -394,8 +394,10 @@ struct PhoneEnergyOnTwoDevicesTests {
         let first = moved.connect(readKey: "first")
         lookingForAFile.value = { _ = moved.connect(readKey: "read") }
         await pair.at(2, moved)
-        #expect(moved.store.balance == 40)
         #expect(try await moved.hasNoFile(for: first))
+        // The app opens its Energy again for every new connection.
+        await pair.at(2, moved)
+        #expect(moved.store.balance == 40)
     }
 
     @Test("A Health read that failed is not reported by a device that has stopped reading Health")
