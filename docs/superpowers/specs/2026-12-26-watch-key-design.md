@@ -224,15 +224,17 @@ POST /diaries/:diary/:tier/claim       POST /body-mass
 PUT  /notification-preferences         POST /forecast/routines/refresh
 ```
 
-`.replay`: health, the question's answer, body mass. `.hevy`: routines refresh. The iPhone's own cost for
+`.replay`: health, the question's answer, body mass, achievement outings. `.hevy`: routines refresh. The iPhone's own cost for
 each route stays as it is.
 
 `PUT /equipment/slots/:slot` is needed because the Barbell is worn and taken off only there. No body,
 reply or status of any of these changes for the iPhone.
 
 **Stricter for a Watch caller only**, all 400: an outing or achievement outing that ended more than 30 days
-ago or lasted over 48 hours; a Health outing whose method is not `performanceDistance`; a weight measured
-more than 24 hours ago.
+ago or lasted over 48 hours; a Health outing whose method is not `performanceDistance`, both as sent and as
+the server itself scores it (`method_not_allowed`); a weight measured more than 24 hours ago; more than 5
+achievement outings in one request (`too_many_outings`). *Added 27 December 2026 after review: the method as
+sent is only a label, and every stored achievement outing is judged again on each one that follows.*
 
 **Answers.** Live Watch key, shut route: 403 `key_not_allowed` (status alone on `.bare` routes). Unknown,
 ended or wrong-mode-for-good: 401. Database fault: 503. Too many: 429 with `Retry-After`. The three
