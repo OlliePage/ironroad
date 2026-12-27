@@ -36,6 +36,35 @@ struct PhoneKitCatchUpTests {
         try await bench.wait { bench.clueScrolls.bag.entries.isEmpty }
     }
 
+    /// The next pass may be half a minute away, and a page opened from inside the app comes with none.
+    @Test("Equipment opened after the Watch changed the gear reads it at once")
+    func openingEquipmentReadsIt() async throws {
+        let bench = try CatchUpBench(page: .home)
+        defer { bench.close() }
+        try await bench.finishPass(1)
+        await bench.bagAPI.succeed(CatchUpBench.bootsOn)
+        await bench.equipmentAPI.succeed(CatchUpBench.barbellOn)
+        bench.shown.page = .wornEquipment
+        try await bench.wait { !bench.bag.worn.isEmpty && bench.equipment.equippedWeapon != nil }
+        // Left and opened again, it reads again. Inventory reads for itself when it opens.
+        bench.shown.page = .inventory
+        try await bench.settle()
+        #expect(await bench.bagAPI.calls == 1)
+        bench.shown.page = .wornEquipment
+        try await bench.bagAPI.waitForCalls(2)
+        try await bench.equipmentAPI.waitForCalls(2)
+    }
+
+    @Test("With the app not on screen, opening a page reads nothing")
+    func openingWhileInactiveReadsNothing() async throws {
+        let bench = try CatchUpBench(page: .home)
+        defer { bench.close() }
+        bench.shown.page = .wornEquipment
+        try await bench.settle()
+        #expect(await bench.bagAPI.calls == 0)
+        #expect(await bench.equipmentAPI.calls == 0)
+    }
+
     @Test("Nothing is read for another page, and Equipment has no scrolls to read")
     func otherPagesReadNothing() async throws {
         let bench = try CatchUpBench(page: .home)
@@ -43,13 +72,17 @@ struct PhoneKitCatchUpTests {
         try await bench.finishPass(1)
         bench.shown.page = nil
         try await bench.finishPass(2)
+        #expect(await bench.bagAPI.calls == 0)
+        #expect(await bench.equipmentAPI.calls == 0)
         bench.shown.page = .wornEquipment
-        try await bench.finishPass(3)
         try await bench.wait { bench.bag.ready && bench.equipment.hasLoadedOnce }
+        try await bench.finishPass(3)
+        try await bench.bagAPI.waitForCalls(2)
+        try await bench.equipmentAPI.waitForCalls(2)
 
-        // One read each, for the last of the three passes alone.
-        #expect(await bench.bagAPI.calls == 1)
-        #expect(await bench.equipmentAPI.calls == 1)
+        // One read each when it opened, and one for the last of the three passes.
+        #expect(await bench.bagAPI.calls == 2)
+        #expect(await bench.equipmentAPI.calls == 2)
         #expect(await bench.questsAPI.calls == 0)
     }
 
@@ -157,6 +190,12 @@ private final class CatchUpBench {
         try await wait { shown.drawn == .some(shown.page) }
         if number == 1 { coordinator.setActive(true) } else { await fixture.clock.advance() }
         try await fixture.clock.waitForSleeps(number)
+    }
+
+    /// Once the page is on the screen, and anything it began has had its turn.
+    func settle() async throws {
+        try await wait { shown.drawn == .some(shown.page) }
+        try await Task.sleep(for: .milliseconds(300))
     }
 
     func wait(for arrived: () -> Bool) async throws {
