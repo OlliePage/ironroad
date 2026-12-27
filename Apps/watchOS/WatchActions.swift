@@ -34,7 +34,7 @@ final class WatchActions {
     let settings: ConnectionSettings
     let transport: Transport
 
-    init(settings: ConnectionSettings, transport: @escaping Transport = { try await URLSession.shared.data(for: $0) }) {
+    init(settings: ConnectionSettings, transport: @escaping Transport = { try await URLSession.shared.serverData(for: $0) }) {
         self.settings = settings
         self.transport = transport
     }

@@ -211,6 +211,7 @@ struct WatchGrantTests {
     func obstacles() {
         #expect(WatchChangesCopy.message(for: .needsFullCode)
             == "To let your Watch make changes, reconnect with a full setup code in Settings → Connection.")
+        #expect(WatchChangesCopy.message(for: .signedOut) == "To let your Watch make changes, sign in again.")
         #expect(WatchChangesCopy.message(for: .notOffered)
             == "Ironroad's server doesn't offer this yet. This iPhone will ask again.")
     }

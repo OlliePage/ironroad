@@ -88,7 +88,7 @@ final class WatchGrantKeeper: ObservableObject {
         save: @escaping (Data) -> OSStatus = {
             ConnectionSettings.storeData($0, account: WatchGrantKeeper.keychainAccount)
         },
-        transport: @escaping SkillsAPIClient.Transport = { try await URLSession.shared.data(for: $0) },
+        transport: @escaping SkillsAPIClient.Transport = { try await URLSession.shared.serverData(for: $0) },
         presence: (() -> WatchPresence?)? = nil,
         savedOutingsSwitch: @escaping (_ scope: String) async -> Bool? = { await CardioAwardStore.savedSwitch(scope: $0) },
         sendToWatch: (() -> Void)? = nil,
@@ -382,7 +382,7 @@ final class WatchGrantKeeper: ObservableObject {
     /// Why no key can be had for the present connection. What the Watch is told
     /// and what Settings says both come from here, so they never disagree.
     private func obstacle(to record: Record) -> WatchChangesObstacle? {
-        guard let connection else { return .needsFullCode }
+        guard let connection else { return settings.isSignedOut || settings.signInHasEnded ? .signedOut : .needsFullCode }
         return record.isOffered || record.askedWith != connection.fingerprint ? nil : .notOffered
     }
 

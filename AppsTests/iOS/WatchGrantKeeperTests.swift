@@ -102,6 +102,12 @@ private final class PhoneFixture {
                               notificationWriteKey: "alerts", accountTag: nil, appleUserID: nil))
     }
 
+    /// Connected by signing in with Apple, with this player's own keys.
+    func signIn(_ number: Int) {
+        #expect(settings.save(serverURLString: "https://one.invalid", readKey: "irk1_read-\(number)", appWriteKey: "irk1_full-\(number)",
+                              notificationWriteKey: "irk1_alerts-\(number)", accountTag: String(repeating: "ab", count: 32), appleUserID: "apple"))
+    }
+
     /// The app launched, or launched again with what it had saved.
     func launch() {
         let server = server, retryIsDue = retryIsDue.stream
@@ -326,6 +332,30 @@ struct WatchGrantKeeperTests {
         phone.connect(host: "two", full: "full-2")
         await phone.keeper.finishWork()
         #expect(phone.keeper.obstacle == nil && phone.grant?.changes == .on)
+    }
+
+    @Test("A sign-in that has ended, or a player who signed out: it says to sign in again, not to find a setup code")
+    func saysToSignInAgain() async throws {
+        let phone = PhoneFixture(connected: false, starts: false)
+        phone.signIn(1)
+        phone.launch()
+        await phone.keeper.finishWork()
+        #expect(phone.keeper.obstacle == nil && phone.grant?.watchKey == "irw1_fixture-1")
+
+        NotificationCenter.default.post(name: .serverRefusedKey, object: "irk1_full-1")
+        for _ in 0..<200 where !phone.settings.signInHasEnded { try await Task.sleep(for: .milliseconds(10)) }
+        await phone.keeper.finishWork()
+        #expect(phone.settings.signInHasEnded)
+        #expect(phone.keeper.obstacle == .signedOut)
+        #expect(phone.grant?.changes == .unavailable && phone.grant?.watchKey == nil)
+
+        phone.signIn(2)
+        await phone.keeper.finishWork()
+        #expect(phone.keeper.obstacle == nil && phone.grant?.changes == .on && phone.grant?.watchKey == "irw1_fixture-2")
+
+        #expect(phone.settings.signOut(because: .player))
+        await phone.keeper.finishWork()
+        #expect(phone.settings.isSignedOut && phone.keeper.obstacle == .signedOut)
     }
 
     @Test("Turned off and on again while the server gives no keys, it does not go back to its old promises")

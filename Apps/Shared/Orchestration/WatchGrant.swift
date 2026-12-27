@@ -161,6 +161,8 @@ public struct WatchGrantRequest: Codable, Sendable, Equatable {
 public enum WatchChangesObstacle: Sendable, Equatable, CaseIterable {
     /// This iPhone has a read-only setup code, or is not connected.
     case needsFullCode
+    /// The player signed out, or the server ended their sign-in. They have no setup code.
+    case signedOut
     /// The server gives no Watch keys: an older one, or switched off for now.
     case notOffered
 }
@@ -173,6 +175,7 @@ public enum WatchChangesCopy {
     public static func message(for obstacle: WatchChangesObstacle) -> String {
         switch obstacle {
         case .needsFullCode: ConnectionCopy.needsFullAccess(to: "let your Watch make changes")
+        case .signedOut: "To let your Watch make changes, sign in again."
         case .notOffered: "Ironroad's server doesn't offer this yet. This iPhone will ask again."
         }
     }

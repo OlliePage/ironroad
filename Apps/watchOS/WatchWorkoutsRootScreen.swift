@@ -27,7 +27,8 @@ struct WatchWorkoutsRootScreen: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         if settings.configuration == nil {
                             WatchWorkoutPanel(title: "YOUR TRAINING", seed: 3_721) {
-                                Text("Set up Ironroad on your iPhone. Your settings sync to this Watch automatically.")
+                                Text(settings.isSignedOut || settings.signInHasEnded ? ConnectionCopy.signInEndedOnWatch
+                                     : "Set up Ironroad on your iPhone. Your settings sync to this Watch automatically.")
                                 Button("Check setup", action: onConnect)
                                     .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
                                     .accessibilityIdentifier("watch.workouts.connect")

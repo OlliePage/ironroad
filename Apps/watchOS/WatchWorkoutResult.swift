@@ -6,7 +6,7 @@ import IronroadCore
 /// from a minute ago may be on no page the Watch reads.
 enum WatchWorkoutResult {
     static func read(_ url: URL, _ readKey: String, _ workoutID: String,
-                     send: @escaping SkillsAPIClient.Transport = { try await URLSession.shared.data(for: $0) })
+                     send: @escaping SkillsAPIClient.Transport = { try await URLSession.shared.serverData(for: $0) })
         async throws -> ProgressionInboxItem? {
         let workout = try await SkillsAPIClient(baseURL: url, readKey: readKey, transport: send).workout(id: workoutID)
         guard let eventID = workout.resultID else { return nil }
