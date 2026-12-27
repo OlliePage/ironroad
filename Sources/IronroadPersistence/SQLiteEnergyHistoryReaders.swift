@@ -193,7 +193,8 @@ func readFrozenWorkout(id: String, stored: StoredEnergyHistory, in db: Database,
         drinks: try readUsedDrinks(workoutID: id, in: db, for: user),
         activity: activity, activities: children.isEmpty ? nil : children,
         bonusAttributions: try readWorkoutBonus(id: id, activities: children, stored: stored, in: db, for: user),
-        historyAdjustments: try readHistoricalWorkoutAdjustments(id: id, stored: stored, in: db, for: user), frozenOriginal: !isCurrent, sourceRemoved: source.removed)
+        historyAdjustments: try readHistoricalWorkoutAdjustments(id: id, stored: stored, in: db, for: user), frozenOriginal: !isCurrent, sourceRemoved: source.removed,
+        badge: LogBadge(entryID: id).rawValue)
 }
 
 /// Those of `ids` whose normal detail read shows the preserved original instead

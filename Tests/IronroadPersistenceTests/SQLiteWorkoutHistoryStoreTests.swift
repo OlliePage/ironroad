@@ -131,7 +131,7 @@ struct SQLiteWorkoutHistoryStoreTests {
             detailMessage: workout.detailMessage,
             recoveryEnergyDebit: workout.recoveryEnergyDebit,
             recoveryEnergyXP: terminalOutcome, bonusAttributions: [], historyAdjustments: [],
-            frozenOriginal: false, sourceRemoved: false
+            frozenOriginal: false, sourceRemoved: false, badge: "hevy"
         )
         #expect(loaded == expected)
         #expect(loaded.recoveryEnergyDebit == debit)
@@ -187,6 +187,39 @@ struct SQLiteWorkoutHistoryStoreTests {
             .recentWorkouts(limit: 50, for: .owner)
         #expect(rows.map(\.id) == ["later-a", "later-b", "earlier"])
         #expect(rows.allSatisfy { $0.recoveryEnergyDebit == nil })
+    }
+
+    /// Every way an entry is read: one from before set details were kept, one
+    /// with its sets, and the original each is later kept as.
+    @Test("Every entry says which app it came from, on its row and its own page", arguments: [
+        ("ironroad-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", "ironroad"),
+        ("8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", "hevy"),
+        ("activity-hevy-w-4", "hevy"),
+        ("activity-health-ride", "health"),
+        ("derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", "health"),
+    ])
+    func badges(id: String, badge: String) async throws {
+        for keepsSets in [false, true] {
+            let database = try IronroadDatabase.inMemory()
+            if keepsSets {
+                try await SQLiteWorkoutScoreStore(database: database, user: .owner, pilotDropRoll: { 0.999 }).commit(
+                    workoutID: id, xpBySkill: [.chest: 100, .triceps: 33], kind: .earned, occurredAt: historyDate,
+                    rollingBests: [:], workout: historyWorkout(id: id))
+            } else {
+                try await SQLiteSkillXPStore(database: database).append(
+                    workoutID: id, xpBySkill: [.back: 250], kind: .earned, occurredAt: historyDate, for: .owner)
+            }
+            let history = SQLiteWorkoutHistoryStore(database: database)
+            #expect(try await history.recentWorkouts(limit: 10, for: .owner).map(\.badge) == [badge], "sets: \(keepsSets)")
+            #expect(try await history.workout(id: id, for: .owner)?.badge == badge, "sets: \(keepsSets)")
+
+            _ = try await database.writer.write { db in
+                try captureInitialEnergyHistory(source: .init(kind: "award", id: id, capturedAt: historyDate), in: db, for: .owner)
+            }
+            #expect(try await history.recentWorkouts(limit: 10, for: .owner).map(\.badge) == [badge], "sets: \(keepsSets), kept")
+            let original = try #require(try await history.workout(id: id, frozenOriginal: true, for: .owner))
+            #expect(original.badge == badge, "sets: \(keepsSets), kept")
+        }
     }
 
     @Test("A mismatched trace is rejected before any immutable row is written")
