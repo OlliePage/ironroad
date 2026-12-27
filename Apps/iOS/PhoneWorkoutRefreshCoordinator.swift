@@ -12,6 +12,8 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
     var onProgressionChanged: (@MainActor () -> Void)?
     /// Every pass that ran to its end, whatever it found.
     var onCycleFinished: (@MainActor () -> Void)?
+    /// The same, for the page that is open, which comes and goes.
+    let cycleFinished = PassthroughSubject<Void, Never>()
     private var seenWorkoutIDs: Set<String>?
     /// The last history read, to tell a changed one from an unchanged one.
     private var lastWorkouts: [WorkoutSummaryPayload]?
@@ -171,6 +173,7 @@ final class PhoneWorkoutRefreshCoordinator: ObservableObject {
             onProgressionChanged?()
         }
         onCycleFinished?()
+        cycleFinished.send()
     }
 
     private func refreshCharacter(owner: Int) async {
