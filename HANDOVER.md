@@ -39,6 +39,12 @@ switches of its own in `LiveWorkoutStore.swift`: `TrainBuild.isReady` (the tab, 
 permission asked for: `TrainClientTests` and `IronroadTrainTests` hold that. Whatever adds one of those asks
 `LiveWorkoutStore.canLog` first. The release that makes it true takes out `WorkoutFirstLook` and its sentence.
 
+**A WORKOUT KEPT ON THE DEVICE, 2026-12-27 (`sh-train-set-table`).** While `canLog` is false none of this runs.
+`LiveWorkoutStore.change` is the one way a workout is changed: it works out the XP, writes the draft, then moves
+what is on screen, so a closed app loses nothing. The files are in Application Support, `Ironroad/Train`, a folder
+for each player (`LiveWorkoutFiles`), and are left out of backups. A draft of a newer app or of a sort this app
+does not know is never overwritten, a damaged one is put aside, and one that will not open yet is never taken for none.
+
 **A LIFT LOGGED IN IRONROAD, 2026-12-27 (`in-train-log`).** The server can take a lifting
 workout made in the app. `IRONROAD_TRAIN_PARTS` in `fly.toml` says which parts of Train are on. It has
 named `lift` since the first look, and no app sends a workout yet. Every part is for the

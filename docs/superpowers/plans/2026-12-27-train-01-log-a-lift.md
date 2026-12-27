@@ -749,13 +749,13 @@ func log(_ entry: LiveWorkout.Entry); func undoLast(in block: UUID); func discar
   \(DeviceWords.kind)."
 - `start` takes the live payload, else the kept one. A workout already live is never replaced.
 - `accountChanged()` drops what is in memory and loads the new scope. It deletes nothing.
-- [ ] Failing tests: a new store over the same folder has the same rows, `shownXP`, rest and distance clock; each of log, undo,
+- [x] Failing tests: a new store over the same folder has the same rows, `shownXP`, rest and distance clock; each of log, undo,
   weight, kind, add,
   remove, rest, bring forward raises `revision` by one on disk; a figures failure still logs; `shownXP` holds when a first-time
   sum lowers the total, and falls to the true total after an undo; account B sees neither A's draft nor its unsent, and A does
   again; a `run` draft is still there byte for byte after `load` and a refused START; a damaged one is moved aside and START
   works; no signal starts from the kept payload; discard removes the file.
-- [ ] `APP LiveWorkoutStoreTests` fails. Implement. Run it, and `PKG PlayerFileNameScanTests`. Commit.
+- [x] `APP LiveWorkoutStoreTests` fails. Implement. Run it, and `PKG PlayerFileNameScanTests`. Commit.
 
 ### Task 14: The set table and the rep strip
 **Files:** `LiveWorkoutScreen.swift`, `SessionRoad.swift`, `LiveSetTable.swift`, `RepStrip.swift`, `WeightPanel.swift`,
