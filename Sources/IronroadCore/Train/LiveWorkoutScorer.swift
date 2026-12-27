@@ -24,18 +24,29 @@ public struct LiveWorkoutScorer: Sendable {
         /// The part of `total` that is not in the lifting award: runs, rows and
         /// rides are awards of their own.
         public let distanceXP: Double
+
+        public init(total: Double, xpBySkill: [Skill: Double], rows: [UUID: SetXP], sums: [UUID: Double], distanceXP: Double) {
+            self.total = total
+            self.xpBySkill = xpBySkill
+            self.rows = rows
+            self.sums = sums
+            self.distanceXP = distanceXP
+        }
     }
 
     /// The whole workout, with what is still to do done as planned.
     public struct Road: Codable, Sendable, Equatable {
         /// Where the line ends, never short of last time or of the figure shown.
+        /// Last time itself until the sum of a lift never done before is in,
+        /// because until then what the workout pays is not known.
         public let end: Double
         public let total: Double
         public let xpBySkill: [Skill: Double]
         /// By block: what its sets still to do would add. None for a lift never
         /// done before, or for XP that cannot be known.
         public let blocks: [UUID: Double]
-        /// The first two reached, those already passed included.
+        /// The first two reached, those already passed included. Only those
+        /// already passed while such a sum is still to come.
         public let levels: [Level]
     }
 
@@ -117,8 +128,18 @@ public struct LiveWorkoutScorer: Sendable {
         let toDo = Set(workout.blocks.flatMap(\.rows).filter { $0.loggedAt == nil }.map(\.id))
         var blocks: [UUID: Double] = [:]
         for gain in gains.known where !gain.isSum && toDo.contains(gain.row) { blocks[gain.block, default: 0] += gain.xp }
-        return Road(end: max(whole.total, workout.lastXP ?? 0, workout.shownXP), total: whole.total, xpBySkill: whole.xpBySkill,
-                    blocks: blocks, levels: levels(gains.known))
+        let isUnknown = workout.lastXP != nil && workout.blocks.contains { block in
+            isFirstTime(block) && block.rows.contains { $0.loggedAt == nil }
+        }
+        let levels = levels(gains.known)
+        return Road(end: max(isUnknown ? 0 : whole.total, workout.lastXP ?? 0, workout.shownXP), total: whole.total,
+                    xpBySkill: whole.xpBySkill, blocks: blocks,
+                    levels: isUnknown ? levels.filter { $0.at <= workout.shownXP } : levels)
+    }
+
+    private func isFirstTime(_ block: LiveWorkout.Block) -> Bool {
+        guard let exercise = exercises[block.templateID] else { return false }
+        return exercise.isFirstTime
     }
 
     // MARK: Each set in turn

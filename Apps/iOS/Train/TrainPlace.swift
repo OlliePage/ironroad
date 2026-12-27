@@ -13,11 +13,19 @@ final class TrainPlace {
         case kind(LiveWorkout.RowReference)
         case entry(LiveWorkout.RowReference, EntryField)
         case finish, discard
+
+        /// The set it is about.
+        var row: LiveWorkout.RowReference? {
+            switch self {
+            case .weight(let row), .kind(let row), .entry(let row, _): row
+            case .finish, .discard: nil
+            }
+        }
     }
 
     /// The workout is on screen, not shrunk to its bar.
     var isWorkoutOpen = false
-    var panel: Panel?
+    var panel: Panel? { didSet { if panel != oldValue { typed = nil } } }
     /// What is typed in the open panel, kept while the window changes.
     var typed: String?
     /// A narrow iPad shows the workout or its list of exercises, not both.

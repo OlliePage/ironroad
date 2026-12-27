@@ -8,7 +8,7 @@ import Testing
 @Suite("Train in the shell", .serialized)
 @MainActor
 struct TrainShellTests {
-    private struct Shell {
+    struct Shell {
         let host: WorkoutViewHost
         let place: ShellPlace
         let store: LiveWorkoutStore
@@ -33,14 +33,14 @@ struct TrainShellTests {
         })
     }
 
-    private static func store(_ client: SkillsAPIClient?) -> LiveWorkoutStore {
-        LiveWorkoutStore(.init(client: { client }, scope: { "one" }, energy: { nil }, isReady: true,
+    private static func store(_ client: SkillsAPIClient?, canLog: Bool = false) -> LiveWorkoutStore {
+        LiveWorkoutStore(.init(client: { client }, scope: { "one" }, energy: { nil }, isReady: true, canLog: canLog,
                                defaults: UserDefaults(suiteName: "train-shell-\(UUID().uuidString)")!))
     }
 
-    private static func shell(width: CGFloat, page: ShellDestination, api: PhoneOutcomeAPIFake? = nil,
-                              workout: LiveWorkout? = nil) async throws -> Shell {
-        let settings = settings(), store = store(client()), place = ShellPlace()
+    static func shell(width: CGFloat, page: ShellDestination, api: PhoneOutcomeAPIFake? = nil,
+                              workout: LiveWorkout? = nil, canLog: Bool = false, still: Date? = nil) async throws -> Shell {
+        let settings = settings(), store = store(client(), canLog: canLog), place = ShellPlace()
         await store.refreshHome()
         if let workout {
             store.adopt(home: TrainFixture.home, opened: nil, workout: workout, problem: nil)
@@ -58,7 +58,7 @@ struct TrainShellTests {
             energyStore: RecoveryEnergyStore(settings: settings, permitsRefresh: { false }), notifications: notifications,
             lampSpends: PhoneLampSpendBook(settings: settings), liveWorkout: store, runsLiveRefreshes: false,
             initialDestination: page, place: place)
-        let host = try WorkoutViewHost(root.preferredColorScheme(.dark))
+        let host = try WorkoutViewHost(root.environment(\.workoutInstant, still).preferredColorScheme(.dark))
         host.window.frame = CGRect(x: 0, y: 0, width: width, height: 800)
         try await settle()
         return Shell(host: host, place: place, store: store, inbox: inbox)
@@ -84,6 +84,31 @@ struct TrainShellTests {
         shell.place.train.isWorkoutOpen = false
         try await Self.settle()
         #expect(shell.inbox.presentedDetail == .canonical(outcome))
+    }
+
+    @Test("In the middle of a set, the weight half typed and the rest running, any window keeps all three")
+    func windows() async throws {
+        let workout = try #require(TrainBoards.scene(for: .workoutUpright)).workout
+        let shell = try await Self.shell(width: 1_210, page: .train, workout: workout, canLog: true)
+        defer { shell.host.close() }
+        shell.place.train.isWorkoutOpen = true
+        let row = try #require(workout.current)
+        // The board's rest, counted from now.
+        shell.store.change { $0.moveRest(by: Date.now.timeIntervalSince(TrainFixture.instant), now: TrainFixture.instant) }
+        shell.place.train.panel = .weight(row)
+        shell.place.train.typed = "82"
+        let kept = shell.store.workout
+        #expect((kept?.rest?.endsAt ?? .distantPast) > .now)
+        for (width, height) in [(1_210, 834), (834, 1_194), (744, 1_133), (600, 834), (375, 667), (1_210, 834)] {
+            shell.host.window.frame = CGRect(x: 0, y: 0, width: width, height: height)
+            try await Self.settle()
+            #expect(shell.place.train.isWorkoutOpen && shell.place.train.panel == .weight(row), "\(width)")
+            #expect(shell.place.train.typed == "82", "\(width)")
+            #expect(shell.store.workout == kept, "\(width)")
+            if let folder = ProcessInfo.processInfo.environment["TRAIN_PHOTOS"] {
+                try windowPicture(shell.host.window).pngData()?.write(to: URL(fileURLWithPath: "\(folder)/window-\(width).png"))
+            }
+        }
     }
 
     @Test("On a small iPad a long routine name is whole beside a clock that has gone past the hour")

@@ -158,6 +158,16 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         return next.flatMap { block in block.firstLeft.map { RowReference(block: block.id, row: $0.id) } }
     }
 
+    /// The exercise on the page: the one the next set comes from, or one just
+    /// finished, which stays until the player goes on.
+    public var inHand: UUID? {
+        guard let current, superset(of: front).contains(where: { $0.id == current.block }) else { return front }
+        return current.block
+    }
+
+    /// The exercise to go on to, when the one in hand has nothing left to do.
+    public var next: UUID? { (current?.block).flatMap { $0 == inHand ? nil : $0 } }
+
     public func block(_ id: UUID) -> Block? { blocks.first { $0.id == id } }
 
     public func row(_ reference: RowReference) -> SetRow? {
@@ -212,8 +222,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         }
         change(reference) { $0.loggedAt = instant }
         if distanceClock?.row == reference { distanceClock = nil }
-        // The next set is looked for from here. Inside one superset nothing moves.
-        if !superset(of: front).contains(where: { $0.id == reference.block }) { front = reference.block }
+        // The next set is looked for from here.
+        front = reference.block
         startRest(after: reference, at: instant)
     }
 
@@ -290,7 +300,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
             if wasDistance { $0.set = $0.set.with { $0.durationSeconds = nil } }
         }
         if rest?.after == reference { rest = nil }
-        if !superset(of: front).contains(where: { $0.id == id }) { front = id }
+        front = id
     }
 
     public mutating func addSet(to id: UUID, id rowID: UUID) {

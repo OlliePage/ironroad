@@ -112,6 +112,8 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         #if DEBUG
             guard !DeveloperLaunchMode.isIsolated else { completionHandler([]); return }
         #endif
+        // With the app in front the rest's own clock says it.
+        if notification.request.content.categoryIdentifier == RestAlert.category { completionHandler([]); return }
         if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory
             || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.bonusWeekend.rawValue
             || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
@@ -159,6 +161,8 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         switch RemoteNotificationRouting.tapRoute(
             categoryIdentifier: response.notification.request.content.categoryIdentifier, userInfo: userInfo
         ) {
+        case .workout:
+            PhoneWorkoutRouter.shared.pending = true
         case .ignoredUpdate:
             // Tapping an update opens the app normally, without a workout
             // lookup, inbox fallback or seen receipt for a nonexistent

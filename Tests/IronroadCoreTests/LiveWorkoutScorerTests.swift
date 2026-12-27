@@ -389,6 +389,26 @@ struct LiveWorkoutScorerTests {
         #expect(try Self.road(workout).end == 2_000_000)
     }
 
+    @Test("Until a lift never done before is done the road ends at last time's XP and names no level to come")
+    func roadBeforeAFirstTimeSum() throws {
+        let twenty = Double(LevelCurve.xp(forLevel: 20)), thirty = Double(LevelCurve.xp(forLevel: 30))
+        let totals = [XPForecastScoringContextPayload.Totals(skill: "chest", earned: twenty - 100, granted: 0, decayed: 0, muscleMemory: 0),
+                      .init(skill: "back", earned: thirty - 50, granted: 0, decayed: 0, muscleMemory: 0),
+                      .init(skill: "core", earned: Double(LevelCurve.xp(forLevel: 60)), granted: 0, decayed: 0, muscleMemory: 0)]
+        var workout = Self.workout([Lift("press", shares: [.chest: 1], sets: [Self.set()]), Lift("new", best: nil, shares: [.core: 1], sets: [Self.set(), Self.set()]),
+                                    Lift("row", shares: [.back: 1], sets: [Self.set()])], totals: totals, lastXP: 5_000)
+        #expect(try Self.road(workout).end == 5_000 && Self.road(workout).levels.isEmpty)
+        try Self.log(&workout, minute: 0)
+        workout.shownXP = try Self.read(workout).total
+        workout.bringForward(workout.blocks[1].id)
+        #expect(try Self.road(workout).end == 5_000 && Self.road(workout).levels.map(\.level) == [20])
+        try Self.log(&workout, minute: 1)
+        #expect(try Self.road(workout).end == 5_000)
+        // Its sum is in, so the rest can be told again.
+        try Self.log(&workout, minute: 2)
+        #expect(try Self.road(workout).levels.map(\.level) == [20, 30])
+    }
+
     @Test("Each exercise still to come has what it would add, except one never done before")
     func roadBlocks() throws {
         var workout = Self.workout([Lift("press", sets: [Self.set(), Self.set()]), Lift("new", best: nil, sets: [Self.set()]),

@@ -49,6 +49,27 @@ struct LiveWorkoutTests {
         #expect(workout.rest == nil)
     }
 
+    @Test("A finished exercise stays in hand until the player goes on, and a superset is one exercise")
+    func inHand() throws {
+        var workout = TrainSample.workout([.init("a", sets: 1, superset: 0), .init("b", sets: 1, superset: 0), .init("c", sets: 1)])
+        let ids = workout.blocks.map(\.id)
+        #expect(workout.inHand == ids[0] && workout.next == nil)
+        try workout.log(.repetitions(8), at: at(0))
+        #expect(workout.inHand == ids[1] && workout.next == nil)
+        try workout.log(.repetitions(8), at: at(1))
+        // The last one done, not the first of the pair.
+        #expect(workout.inHand == ids[1] && workout.next == ids[2])
+        workout.bringForward(ids[2])
+        #expect(workout.inHand == ids[2] && workout.next == nil)
+        // Back to one that is done: it is shown, and the way on is still there.
+        workout.bringForward(ids[0])
+        #expect(workout.inHand == ids[0] && workout.next == ids[2])
+        try workout.log(.repetitions(8), at: at(2))
+        #expect(workout.inHand == ids[2] && workout.next == nil && workout.current == nil)
+        workout.addSet(to: ids[2], id: UUID())
+        #expect(workout.inHand == ids[2] && workout.current?.block == ids[2])
+    }
+
     @Test("Two minutes when the routine gives no rest, none when it says none, and none after the last set")
     func restLength() throws {
         var workout = TrainSample.workout([.init("a", sets: 1), .init("b", sets: 1, rest: 0), .init("c", sets: 1, rest: 90)])

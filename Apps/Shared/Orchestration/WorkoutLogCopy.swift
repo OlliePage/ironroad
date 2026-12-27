@@ -20,6 +20,34 @@ public enum WorkoutLogCopy {
     public static let firstLook = "You can log your sets here in the next update. Nothing is saved yet."
     public static let leave = "Leave"
 
+    public static let finish = "Finish"
+    public static let finishAll = "FINISH"
+    public static let allSetsDone = "All sets done"
+    public static let nextExercise = "NEXT EXERCISE"
+    public static let addSet = "Add a set"
+    public static let startNow = "START NOW"
+    public static let done = "DONE"
+    public static let firstTime = "First time"
+    public static let xpWaiting = "XP waiting"
+    /// The heads of the set table.
+    public static let setHead = "Set", lastHead = "Last", xpHead = "XP"
+    public static let kilogramsHead = "kg", repsHead = "reps", secondsHead = "seconds", metresHead = "m", timeHead = "time"
+    public static let setType = "Set type"
+    public static let normalSet = "Normal set", failureSet = "Failure set", dropSet = "Drop set", removeSet = "Remove set"
+    /// Under the weight, whose own unit is beside it.
+    public static let eachHand = "each hand", added = "added", ofHelp = "of help"
+    public static let restOver = "Rest over"
+    /// The alert when a rest ends on a locked screen.
+    public static let restIsOver = "Rest is over"
+
+    public static func rest(_ clock: String) -> String { "Rest \(clock)" }
+    public static func last(_ figure: String) -> String { "Last \(figure)" }
+    /// Beside a workout's own XP, which says the unit.
+    public static func lastTotal(_ xp: String) -> String { "Last time \(xp)" }
+    public static func alertsOff(on device: String) -> String {
+        "Notifications are off, so a locked \(device) stays quiet when rest ends."
+    }
+
     /// What is wrong with the workout kept on `device` ("iPhone").
     public static func updateToFinish(on device: String) -> String { "Update Ironroad to finish the workout already on this \(device)." }
     public static func damagedAndKept(on device: String) -> String {
@@ -37,6 +65,8 @@ public enum WorkoutLogCopy {
 
     public static func lastTime(_ xp: String) -> String { "Last time \(xp) XP" }
     public static func setNumber(_ number: Int, of count: Int) -> String { "Set \(number) of \(count)" }
+    /// A run, a row or a ride is a round, and nobody calls it a set.
+    public static func round(_ number: Int, of count: Int) -> String { "\(number) of \(count)" }
 
     /// "24:10", and "1:04:10" past the hour. A clock never goes below nought.
     public static func clock(_ seconds: TimeInterval) -> String {
@@ -58,28 +88,46 @@ public enum WorkoutLogCopy {
 
     /// What one set asks for, or nil when the routine says nothing of it.
     private static func target(_ set: LoggedSet, kind: LiftEntryKind?) -> String? {
+        guard let load = load(set, kind: kind) else { return set.repetitions.map(reps) }
+        switch kind {
+        case .distance, .timed, .bodyweight: return load
+        case .weighted, .weightedBodyweight, .assisted, nil: return load + (set.repetitions.map { " × \($0)" } ?? "")
+        }
+    }
+
+    /// The one figure that says what a set is of: its weight, or its distance,
+    /// its time or its repetitions where it has no weight.
+    static func load(_ set: LoggedSet, kind: LiftEntryKind?) -> String? {
         switch kind {
         case .distance: return set.distanceMetres.map { "\(number($0)) m" } ?? set.durationSeconds.map { "\(number($0)) s" }
         case .timed: return set.durationSeconds.map { "\(number($0)) s" }
-        case .bodyweight: return set.repetitions.map { $0 == 1 ? "1 rep" : "\($0) reps" }
-        case .weighted, .weightedBodyweight, .assisted, nil: break
+        case .bodyweight: return set.repetitions.map(reps)
+        case .weighted, .weightedBodyweight, .assisted, nil: return weight(set.weightKilograms, kind: kind).map { "\($0) kg" }
         }
-        // As the set table writes them: weight added has a plus, help a minus.
-        let sign = kind == .weightedBodyweight ? "+" : kind == .assisted ? "−" : ""
-        let weight = set.weightKilograms.map { "\(sign)\(number($0)) kg" }
-        guard let repetitions = set.repetitions else { return weight }
-        return weight.map { "\($0) × \(repetitions)" } ?? (repetitions == 1 ? "1 rep" : "\(repetitions) reps")
+    }
+
+    private static func reps(_ count: Int) -> String { count == 1 ? "1 rep" : "\(count) reps" }
+
+    /// As the set table writes them: weight added has a plus, help a minus, and
+    /// nothing added or taken off is a plain body-weight set.
+    static func weight(_ kilograms: Double?, kind: LiftEntryKind?) -> String? {
+        guard let kilograms else { return nil }
+        let sign = kilograms == 0 ? "" : kind == .weightedBodyweight ? "+" : kind == .assisted ? "−" : ""
+        return sign + number(kilograms)
     }
 
     /// 80, 27.5: no figure after the point that says nothing.
-    private static func number(_ value: Double) -> String {
+    static func number(_ value: Double) -> String {
         let kept = (value * 100).rounded() / 100
         return kept == kept.rounded() ? String(Int(kept)) : String(kept)
     }
 
     static var all: [String] {
         [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp, sessionPays, firstLook, leave,
-         size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4),
+         finish, finishAll, allSetsDone, nextExercise, addSet, startNow, done, firstTime, xpWaiting, setHead, lastHead, xpHead,
+         kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
+         eachHand, added, ofHelp, restOver, restIsOver, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
+         size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),
          updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone"),
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
     }

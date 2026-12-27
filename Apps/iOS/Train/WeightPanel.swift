@@ -1,0 +1,94 @@
+import IronroadCore
+import SwiftUI
+
+/// The weight of the set in hand, changed by a step or typed. It is the same
+/// on iPhone, where it takes the place of the rest clock, and on iPad, where it
+/// is a card over its button. The strip's XP follows every change.
+struct WeightPanel: View {
+    let kilograms: Double?
+    let kind: LiftEntryKind
+    let mark: String?
+    let place: TrainPlace
+    let isCard: Bool
+    let set: (Double) -> Void
+
+    static let cardSize = CGSize(width: 402, height: 108)
+
+    var body: some View {
+        let step = LoadEntry.step(mark: mark)
+        ZStack(alignment: .top) {
+            HStack {
+                button("−\(WorkoutLogCopy.number(step))", id: "train.weight.less") { set(LoadEntry.stepped(kilograms, by: -step)) }
+                Spacer(minLength: 0)
+                button("+\(WorkoutLogCopy.number(step))", id: "train.weight.more") { set(LoadEntry.stepped(kilograms, by: step)) }
+            }
+            HStack(alignment: .lastTextBaseline, spacing: 8) {
+                TrainNumberField(place: place, shown: kilograms.map(WorkoutLogCopy.number) ?? "0", size: 46, keyboard: .decimalPad,
+                                 isTypedAtOnce: false) { LoadEntry.parse($0).map(set) }
+                    .accessibilityIdentifier("train.weight.typed")
+                Text(WorkoutLogCopy.kilogramsHead)
+                    .font(IronroadStyle.gameFont(size: 26))
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+            .frame(height: isCard ? 62 : 54)
+            .offset(y: -2)
+            if let caption {
+                Text(caption)
+                    .font(IronroadStyle.gameFont(size: 20))
+                    .foregroundStyle(IronroadStyle.muted)
+                    .padding(.top, isCard ? 50 : 48)
+            }
+        }
+        .padding(.horizontal, isCard ? 14 : 16)
+        .padding(.top, isCard ? 21 : 24)
+        .frame(maxWidth: .infinity, alignment: .top)
+        .containerIdentifier("train.panel.weight")
+    }
+
+    private var caption: String? { LoadEntry.caption(kind: kind, mark: mark) }
+
+    private func button(_ words: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(words) {
+            // What was half typed gives way to the step.
+            if place.typed != nil { place.typed = "" }
+            action()
+        }
+        .buttonStyle(TrainQuietButtonStyle(width: isCard ? 92 : 86, height: isCard ? 62 : 54, text: isCard ? 24 : 22))
+        .frame(width: isCard ? 92 : 86)
+        .accessibilityIdentifier(id)
+    }
+}
+
+/// A figure that turns into a field when it is tapped. What is typed is kept by
+/// the place, so that a window made another size does not lose it.
+struct TrainNumberField: View {
+    let place: TrainPlace
+    /// The figure as it stands, seen until something is typed.
+    let shown: String
+    let size: CGFloat
+    let keyboard: UIKeyboardType
+    /// The panel is only for typing, so the keys are there as it opens.
+    let isTypedAtOnce: Bool
+    var format: (String) -> String = { $0 }
+    let keep: (String) -> Void
+    @FocusState private var isTyping: Bool
+
+    var body: some View {
+        TextField("", text: Binding(get: { place.typed.map { $0.isEmpty ? "" : format($0) } ?? shown },
+                                    set: { if place.typed != nil { place.typed = $0 } }),
+                  prompt: Text(shown).foregroundStyle(IronroadStyle.figure.opacity(0.45)))
+            .font(IronroadStyle.gameFont(size: size))
+            .foregroundStyle(IronroadStyle.figure)
+            .tint(IronroadStyle.figure)
+            .multilineTextAlignment(.center)
+            .keyboardType(keyboard)
+            .autocorrectionDisabled()
+            .fixedSize()
+            .frame(minWidth: 44, minHeight: 44)
+            .focused($isTyping)
+            .onSubmit { place.panel = nil }
+            .onChange(of: isTyping) { _, isTyping in place.typed = isTyping ? place.typed ?? "" : nil }
+            .onChange(of: place.typed) { _, typed in if let typed { keep(typed) } }
+            .onAppear { if isTypedAtOnce || place.typed != nil { isTyping = true } }
+    }
+}

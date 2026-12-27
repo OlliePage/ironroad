@@ -152,6 +152,16 @@ enum IronroadStyle {
     /// "Power, Kinetics" none. The result is a `Text`, so it can carry its
     /// own colour and sit inside another `Text`.
     static func numberText(_ figure: String, size: CGFloat) -> Text {
+        commaText(figure, size: size, afterWords: false)
+    }
+
+    /// A line of words in the house face, "3 sets, 45 kg", with every comma
+    /// drawn: the face's own reads as a full stop there too.
+    static func wordsText(_ words: String, size: CGFloat) -> Text {
+        commaText(words, size: size, afterWords: true)
+    }
+
+    private static func commaText(_ figure: String, size: CGFloat, afterWords: Bool) -> Text {
         let characters = Array(figure)
         var text = Text(verbatim: "")
         var run = ""
@@ -159,7 +169,7 @@ enum IronroadStyle {
             let groups = character == ","
                 && index > 0 && characters[index - 1].isASCIIDigit
                 && index + 1 < characters.count && characters[index + 1].isASCIIDigit
-            if groups {
+            if groups || (afterWords && character == ",") {
                 // Word joiners either side: an image in Text is otherwise a
                 // line-break opportunity, so "+95,440 XP" could wrap after
                 // the comma instead of before "XP".
