@@ -479,6 +479,16 @@ struct Entrypoint {
         // reason the recovery `exit(74)` does: constructing the APNs pool can
         // fail, and exiting on that failure is entrypoint policy, not library
         // policy.
+        let xpForecast = XPForecastService(
+            store: SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver,
+                                         mixingEnabled: configuration.mixingEnabled),
+            templates: storeSet.stores.exerciseTemplates,
+            fetchLibrary: { try await hevy.routineLibrary(fetchedAt: $0) },
+            connection: XPForecastService.connectionTag(apiKey: configuration.hevyAPIKey),
+            configuredBodyMassKilograms: configuration.bodyMassKilograms,
+            scoringVersion: configuration.scoringVersion, outfits: configuration.outfits,
+            bonusWeekends: storeSet.bonusWeekends,
+            playerTemplates: storeSet.stores.playerTemplates)
         let apnsProviderPool: APNsProviderPool?
         let pushDeliveryService: PushDeliveryService?
         if configuration.pushEnabled {
@@ -489,7 +499,10 @@ struct Entrypoint {
                 apnsProviderPool = pool
                 pushDeliveryService = PushDeliveryService(
                     outbox: storeSet.notificationOutbox,
-                    provider: APNsPushProvider(pool: pool),
+                    provider: FadingNoticeProvider(sendingThrough: APNsPushProvider(pool: pool),
+                        notices: FadingNotices(decay: storeSet.decayDigest,
+                                               forecasts: configuration.xpForecastEnabled ? xpForecast : nil),
+                        logger: logger),
                     constants: PushDeliveryConstants(
                         batchSize: configuration.pushBatchSize,
                         pollInterval: .seconds(
@@ -537,16 +550,7 @@ struct Entrypoint {
                 fetchWorkouts: { page, size in try await hevy.workouts(page: page, pageSize: size) },
                 diariesEnabled: configuration.diariesEnabled,
                 diaryPushEnabled: configuration.diaryPushEnabled,
-                xpForecast: XPForecastService(
-                    store: SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver,
-                                                 mixingEnabled: configuration.mixingEnabled),
-                    templates: storeSet.stores.exerciseTemplates,
-                    fetchLibrary: { try await hevy.routineLibrary(fetchedAt: $0) },
-                    connection: XPForecastService.connectionTag(apiKey: configuration.hevyAPIKey),
-                    configuredBodyMassKilograms: configuration.bodyMassKilograms,
-                    scoringVersion: configuration.scoringVersion, outfits: configuration.outfits,
-                    bonusWeekends: storeSet.bonusWeekends,
-                    playerTemplates: storeSet.stores.playerTemplates),
+                xpForecast: xpForecast,
                 xpForecastEnabled: configuration.xpForecastEnabled,
                 trainParts: configuration.trainParts,
                 mixingEnabled: configuration.mixingEnabled,

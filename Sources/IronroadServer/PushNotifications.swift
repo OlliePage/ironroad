@@ -275,6 +275,8 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
     public let leaseID: UUID
     public let attempt: Int
     public let intent: PushDeliveryIntent
+    /// Whose notice it is, for wording it when it is sent.
+    public let owner: UserID?
 
     public init(
         deliveryID: String,
@@ -296,7 +298,8 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
         levelUpNotices: [LevelUpNotificationPreview] = [],
         diaryTierNotification: DiaryTierPushPayload? = nil,
         planNudge: XPForecastNudgePushPayload? = nil,
-        intent: PushDeliveryIntent = .alert
+        intent: PushDeliveryIntent = .alert,
+        owner: UserID? = nil
     ) {
         self.deliveryID = deliveryID
         self.eventID = eventID
@@ -318,6 +321,7 @@ public struct ClaimedPushDelivery: Sendable, Equatable {
         self.leaseID = leaseID
         self.attempt = attempt
         self.intent = intent
+        self.owner = owner
     }
 }
 

@@ -25,6 +25,13 @@ which skills each routine and recent workout pays, from its exercises and how lo
 waits for the TRAIN tab (`sh-train-host`). The screenshot shortcut `--ironroad-open=skills/chest` fills a skill's
 history with samples; open the page by hand to see the real "Last trained" day.
 
+**NOTICES SAY WHAT A WORKOUT SAVED, 2026-12-27 (`nt-fading-notices`).** `FadingNoticeProvider` words a notice as it is
+sent, from the day's standing, and sends it as it was queued if that cannot be worked out. The queued words stay as
+they were, because the apps make a stored weekly warning's words again and refuse any others. `GET /outcomes/:eventID/saved`
+gives a result what its workout saved, worked out from the history and never stored. It is a route of its own because
+older apps refuse a field they do not know. Look at it: `--ironroad-open=result/3/loot/saved/timed` on iPhone and iPad,
+and `--watch-master-proof skills --watch-proof-fading` on the Watch.
+
 **TRAIN ARRIVES IN PLAYABLE PARTS, 2026-12-27 (`pl-train-playable-releases`).** Ollie: "Let's try and
 deliver a slice at a time so that the user can benefit from incremental test flight upgrades… rather than it being
 waterfall where nothing is released until the very end". So the smallest part they can use goes to TestFlight as soon as

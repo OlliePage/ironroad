@@ -48,6 +48,20 @@ struct SkillsWidgetSnapshot: Codable, Equatable, Sendable {
     let totalLevel: Int
     let skills: [SkillsWidgetRow]
     let equipment: SkillsWidgetEquipment?
+    /// The player's workout that holds most of what is fading.
+    var holding: Holding?
+
+    struct Holding: Codable, Equatable, Sendable {
+        let title: String
+        let count: Int
+    }
+
+    /// Those that are fading, the soonest to drop first.
+    var fadingSkills: [SkillsWidgetRow] {
+        orderedSkills.enumerated().filter { $0.element.fading != nil }.sorted { first, second in
+            (first.element.fading?.dropsAt ?? .distantFuture, first.offset) < (second.element.fading?.dropsAt ?? .distantFuture, second.offset)
+        }.map(\.element)
+    }
 
     var isValid: Bool {
         schemaVersion == 1 && updatedAt.timeIntervalSince1970.isFinite

@@ -106,6 +106,32 @@ struct PhoneSkillsWidgetTests {
         #expect(!FileManager.default.fileExists(atPath: f.store.directory.appendingPathComponent("snapshot.json").path))
     }
 
+    @Test("The workout that holds most of what fades is saved with the skills, and goes with the account")
+    func holdingWorkout() async throws {
+        let f = try WidgetReadFixture()
+        let plain = widgetSkillsPayload()
+        let skills = f.skills(payload: .init(skills: plain.skills.map { row in
+            .init(skill: row.skill, displayName: row.displayName, level: row.level, earnedXP: row.earnedXP, grantedXP: row.grantedXP,
+                  totalXP: row.totalXP, xpToNextLevel: row.xpToNextLevel, progress: row.progress, decayed: 0, peakLevel: row.level + 1,
+                  decayStartsAt: [Skill.back, .biceps].map(\.rawValue).contains(row.skill) ? .distantPast : .distantFuture)
+        }, totalLevel: plain.totalLevel))
+        let publisher = PhoneSkillsWidgetPublisher(settings: f.settings, skills: skills,
+            equipment: PhoneEquipmentViewModel(settings: f.settings), store: f.store, reload: {})
+        await skills.refresh()
+        publisher.share(holding: [.init(id: "routine:a", title: "Push A", skills: [.chest], lastDoneAt: nil),
+                                  .init(id: "routine:b", title: "Pull B", skills: [.back, .biceps, .forearms], lastDoneAt: nil)])
+        publisher.synchronize()
+        let saved = try #require(f.store.load())
+        #expect(saved.fadingSkills.map(\.skill) == [.back, .biceps])
+        #expect(saved.holding == .init(title: "Pull B", count: 2))
+
+        f.settings.readKey = "account-b"
+        publisher.synchronize()
+        await skills.refresh()
+        publisher.synchronize()
+        #expect(try #require(f.store.load()).holding == nil)
+    }
+
     @Test("Failed generation activation revokes old data and retries without a new skills read")
     func revocationFailureRetries() async throws {
         let f = try WidgetReadFixture()
