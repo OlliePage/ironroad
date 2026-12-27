@@ -87,10 +87,8 @@ class MigrationRehearsalTests(unittest.TestCase):
             target = self.repo/name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT/name, target)
-        for name in ['Sources/IronroadQA', 'Sources/ironroad-qa-server', 'tools/design']:
+        for name in ['Sources/IronroadQA', 'Sources/ironroad-qa-server']:
             (self.repo/name).mkdir(parents=True)
-        # test.sh asks this first. The real one reads the whole design contract, which has tests of its own.
-        (self.repo/'tools/design/train_contract.py').write_text('')
         self.bin = self.base/'bin'; self.bin.mkdir()
         self.executable('swift', FAKE_SWIFT)
         self.executable('lsof', '#!/bin/sh\nexit 1\n')
