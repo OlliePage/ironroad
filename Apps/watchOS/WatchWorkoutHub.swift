@@ -215,7 +215,7 @@ final class WatchWorkoutHub: ObservableObject {
     let outings: WatchOutingStore
     /// The result of an outing just taken, for the app to open once or let go.
     @Published var outingResult: ProgressionInboxItem?
-    /// Goes up when an outing was taken, so that an open entry reads itself again.
+    /// Goes up when an outing was taken or a "Same activity?" settled, so that an open entry reads itself again.
     @Published var outingsTaken = 0
     @Published private(set) var isActive = false
     @Published private(set) var isRefreshing = false

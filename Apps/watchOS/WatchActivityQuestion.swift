@@ -18,6 +18,9 @@ struct WatchQuestionRequests {
 final class WatchQuestionStore {
     /// Told of every answer the server has taken from this Watch: a kept outing may be waiting for it.
     @ObservationIgnored var answered: (@MainActor (_ recordID: String) async -> Void)?
+    /// Told once a question no longer stands, whoever settled it: its entry may have been left and opened
+    /// again meanwhile, and would go on showing it.
+    @ObservationIgnored var settled: (@MainActor () -> Void)?
     /// Why the last answer to each question has not settled it.
     private(set) var messages: [String: String] = [:]
     private var sending: Set<String> = []
@@ -63,7 +66,10 @@ final class WatchQuestionStore {
             await requests.reread()
             await entry
             guard asked == requests.account() else { return }
-            if isSettled { sending.remove(recordID) }
+            if isSettled {
+                sending.remove(recordID)
+                settled?()
+            }
             if isTaken { await answered?(recordID) }
         }
     }

@@ -25,6 +25,7 @@ extension WatchWorkoutHub {
     func followOutings(_ settings: ConnectionSettings) -> AnyCancellable {
         outings.onNews = { [weak self] news in Task { await self?.outingsWereTaken(news) } }
         questions.answered = { [weak self] in await self?.questionAnswered(recordID: $0) }
+        questions.settled = { [weak self] in self?.outingsTaken += 1 }
         return settings.objectWillChange
             // A new connection is announced before it is in place.
             .receive(on: DispatchQueue.main)
