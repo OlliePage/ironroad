@@ -565,12 +565,17 @@ struct PhoneWorkoutRow: View {
                     .frame(width: 42, height: 42)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(workout.title)
-                        .font(IronroadStyle.gameFont(size: 20))
-                        .lineLimit(2)
-                        .foregroundStyle(IronroadStyle.figure)
-                        .shadow(color: .black, radius: 0, x: 1, y: 1)
-                        .multilineTextAlignment(.leading)
+                    HStack(alignment: .top, spacing: 8) {
+                        Text(workout.title)
+                            .font(IronroadStyle.gameFont(size: 20))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .foregroundStyle(IronroadStyle.figure)
+                            .shadow(color: .black, radius: 0, x: 1, y: 1)
+                            .multilineTextAlignment(.leading)
+                        if PhoneNewBestPresentation.approvedArtworkAvailable, workout.hasNewBest {
+                            PhoneNewBestRosette(size: 22).padding(.vertical, -1)
+                        }
+                    }
 
                     Text(PhoneLogFormat.workoutDate(workout.endedAt))
                         .font(IronroadStyle.font(.label))
@@ -578,17 +583,21 @@ struct PhoneWorkoutRow: View {
                         .foregroundStyle(IronroadStyle.header)
                         .multilineTextAlignment(.leading)
 
-                    IronroadStyle.numberText(metadata, size: 15)
-                        .foregroundStyle(IronroadStyle.muted)
-                        .multilineTextAlignment(.leading)
+                    if !metadata.isEmpty {
+                        IronroadStyle.numberText(metadata, size: 15)
+                            .foregroundStyle(IronroadStyle.muted)
+                            .multilineTextAlignment(.leading)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-                if PhoneNewBestPresentation.approvedArtworkAvailable, workout.hasNewBest { PhoneNewBestRosette() }
-                Spacer(minLength: 6)
                 PhoneXPBadge(
                     xp: workout.totalXPIncludingMuscleMemory,
                     state: workout.totalXP > 0 ? .awarded : .noAward
                 )
+                .fixedSize()
+
+                if let badge = workout.logBadge { LogBadgeMark(badge: badge) }
 
                 PhoneLinkChevron()
                     .foregroundStyle(IronroadStyle.header)
@@ -636,19 +645,16 @@ struct PhoneWorkoutRow: View {
     }
 
     var metadata: String {
-        // An entry with no Hevy workout behind it has no exercises to count, so
-        // it says which app recorded it instead. Beside the XP figure that fills
-        // the line, so how long it took goes beneath rather than after a dot.
-        let recorded = ActivityReceipts.recordingApp(entryID: workout.id).map(ActivityReceipts.recordedLine(for:))
-        let exerciseNoun = workout.exerciseCount == 1 ? "exercise" : "exercises"
-        var parts = [recorded ?? "\(workout.exerciseCount) \(exerciseNoun)"]
+        var parts = [workout.countedLine].compactMap { $0 }
         if let duration = PhoneLogFormat.workoutDuration(
             startedAt: workout.startedAt,
             endedAt: workout.endedAt
         ) {
             parts.append(duration)
         }
-        return parts.joined(separator: recorded == nil ? "  ·  " : "\n")
+        // The app's name fills the line beside the XP figure, so how long it
+        // took goes beneath rather than after a dot.
+        return parts.joined(separator: ActivityReceipts.recordingApp(entryID: workout.id) == nil ? "  ·  " : "\n")
     }
 }
 
@@ -717,6 +723,7 @@ struct PhoneWorkoutDetailScreen: View {
                             title: viewModel.detail?.title ?? summary.title,
                             metadata: workoutMetadata,
                             xp: displayTotalXP,
+                            logBadge: (viewModel.detail?.badge ?? summary.badge).flatMap(LogBadge.init(rawValue:)),
                             icon: .journal,
                             seed: 3_400
                         )
@@ -936,7 +943,8 @@ struct PhoneWorkoutDetailScreen: View {
         ) {
             parts.append(duration.uppercased())
         }
-        return parts.joined(separator: "  ·  ")
+        // The date fills an iPhone's line, and a dot would be left hanging.
+        return parts.joined(separator: look.isPad ? "  ·  " : "\n")
     }
 }
 
@@ -989,11 +997,11 @@ struct PhoneWorkoutXPContext: View {
     var body: some View {
         ForEach(bonuses) { PhoneBonusWeekendReceiptLine(bonus: $0) }
         ForEach(drinks ?? [], id: \.itemID) { PhoneWorkoutDrinkLine(drink: $0) }
-        if !look.isPad || hasReceipt { receipt }
+        if hasReceipt { receipt }
     }
 
-    /// Whether the receipt has anything in it, so that an iPad's rows leave no
-    /// gap for one that has not.
+    /// Whether the receipt has anything in it, so that a row leaves no gap for
+    /// one that has not.
     private var hasReceipt: Bool {
         guard outcome?.finalizationPolicy != .immediateNeutral else { return false }
         return debit != nil || outcome?.hasEstimatedOrProvisionalEnergyReceipt == true
@@ -1840,6 +1848,8 @@ private struct PhoneLogHeroCard: View {
     let metadata: String
     let xp: Double
     var xpState: PhoneXPBadge.State = .awarded
+    /// The app the workout came from, on a workout's own page.
+    var logBadge: LogBadge?
     let icon: PhoneLogIcon
     let seed: UInt64
     @Environment(\.logLook) private var look
@@ -1850,7 +1860,8 @@ private struct PhoneLogHeroCard: View {
 
     var body: some View {
         if look.isPad {
-            PadLogHero(icon: icon, eyebrow: eyebrow.uppercased(), title: title.uppercased(), metadata: metadata, badge: badge)
+            PadLogHero(icon: icon, eyebrow: eyebrow.uppercased(), title: title.uppercased(), metadata: metadata, badge: badge,
+                       logBadge: logBadge)
         } else {
             card
         }
@@ -1869,7 +1880,7 @@ private struct PhoneLogHeroCard: View {
                     .foregroundStyle(IronroadStyle.header)
                 Text(title.uppercased())
                     .font(IronroadStyle.gameFont(size: 22))
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
                     .multilineTextAlignment(.leading)
@@ -1877,9 +1888,13 @@ private struct PhoneLogHeroCard: View {
                     .foregroundStyle(IronroadStyle.muted)
                     .multilineTextAlignment(.leading)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-            Spacer(minLength: 6)
-            badge
+            VStack(alignment: .trailing, spacing: 4) {
+                badge
+                if let logBadge { LogBadgeMark(badge: logBadge) }
+            }
+            .fixedSize()
         }
         .padding(13)
         .frame(maxWidth: .infinity, alignment: .leading)

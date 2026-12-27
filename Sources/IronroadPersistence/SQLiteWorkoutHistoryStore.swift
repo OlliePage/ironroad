@@ -214,7 +214,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                         detailsAvailable: original.detailsAvailable, recoveryEnergyDebit: original.recoveryEnergyDebit,
                         recoveryEnergyXP: original.recoveryEnergyXP, bonusWeekend: original.bonusWeekend, comeback: original.comeback,
                         drinks: original.drinks, bonusAttributions: original.bonusAttributions,
-                        historyAdjustments: original.historyAdjustments)
+                        historyAdjustments: original.historyAdjustments, badge: original.badge)
                 }
                 let occurredAt: Double = row["occurred_at"]
                 let endedAt: Double? = row["ended_at"]
@@ -240,7 +240,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     bonusWeekend: try readBonusWeekend(workoutID: workoutID, in: db, for: user),
                     comeback: try readComeback(sourceID: workoutID, in: db, for: user),
                     drinks: try readUsedDrinks(workoutID: workoutID, in: db, for: user),
-                    bonusAttributions: try readWorkoutBonus(id: workoutID, activities: inside, stored: stored, in: db, for: user)
+                    bonusAttributions: try readWorkoutBonus(id: workoutID, activities: inside, stored: stored, in: db, for: user),
+                    badge: LogBadge(entryID: workoutID).rawValue
                 )
             }
         }
@@ -330,7 +331,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     recoveryEnergyXP: energyXP,
                     bonusWeekend: try readBonusWeekend(workoutID: workoutID, in: db, for: user),
                     comeback: try readComeback(sourceID: workoutID, in: db, for: user),
-                    drinks: try readUsedDrinks(workoutID: workoutID, in: db, for: user)
+                    drinks: try readUsedDrinks(workoutID: workoutID, in: db, for: user),
+                    badge: LogBadge(entryID: workoutID).rawValue
                 )
             }
 
@@ -379,7 +381,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 drinks: try readUsedDrinks(workoutID: workoutID, in: db, for: user),
                 activity: activity,
                 activities: activities,
-                bonusAttributions: try readWorkoutBonus(id: workoutID, activities: activities ?? [], stored: stored, in: db, for: user)
+                bonusAttributions: try readWorkoutBonus(id: workoutID, activities: activities ?? [], stored: stored, in: db, for: user),
+                badge: LogBadge(entryID: workoutID).rawValue
             )
             if !isDerivedAward {
                 try validateReconciliation(detail, constants: constants)
