@@ -3496,9 +3496,9 @@
         "docs/product/2026-12-22-privacy-audit.md",
         "docs/product/2026-12-22-privacy-policy.md"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "The audit, the draft policy and the privacy labels are done. The rest needs Ollie: a name and contact address, a page to host it on, Fly.io's data agreement, Apple's answers and each friend's written yes."
+      "updated": "2026-12-27",
+      "branch": "claude/festive-babbage-29houx",
+      "pauseReason": "The audit, the policy with Ollie's name and contact address, and the privacy labels are done. Still to do: a page to host it on, Fly.io's data agreement, Apple's answers, each friend's written yes, and a way to correct or delete one kind of information."
     },
     {
       "id": "pl-dev-server",
