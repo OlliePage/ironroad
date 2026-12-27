@@ -199,6 +199,31 @@ struct PhoneDiaryStoreTests {
         #expect(store.book == Self.book(taskDone: false))
     }
 
+    @Test("A saved book never celebrates: another device may have done it since")
+    func aSavedBookNeverCelebratesBeforeTheServerAnswers() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "read"
+        let plain = Self.book(taskDone: true)
+        let withNotice = DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: plain.diaries, notices: [
+            .init(taskID: "t1", diary: "barbell", tier: .easy, completedAt: Date(timeIntervalSince1970: 100),
+                  message: "Done", tierMessage: nil)])
+        let persistence = PhoneDiaryPersistence(rootOverride: root)
+        try await persistence.save(withNotice, scope: RecoveryEnergyScopeIdentity.make(
+            baseURL: settings.cacheBaseURL, readKey: settings.readKey))
+        let gate = AsyncGate()
+        let store = PhoneDiaryStore(settings: settings, persistence: persistence,
+                                    fetchDiaries: { _, _ in await gate.waitThenReturn(withNotice) })
+        let refreshTask = Task { await store.refresh() }
+        await gate.waitUntilFetchStarted()
+        #expect(store.book?.diaries == plain.diaries && store.book?.notices.isEmpty == true)
+        await gate.release()
+        await refreshTask.value
+        #expect(store.book?.notices.count == 1)
+    }
+
     /// Review finding 1: the switch must show only for a definite "diaries
     /// are on" answer (live, or a cache saved from one) — never for
     /// `.unknown` (unconfigured, never yet fetched), a transport failure, a

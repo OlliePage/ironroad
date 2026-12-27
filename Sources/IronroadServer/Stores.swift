@@ -249,6 +249,9 @@ public enum RecoveryEnergySnapshotStoreResult: Sendable, Equatable {
     case stored(RecoveryEnergySnapshotReceiptPayload)
     case duplicate(RecoveryEnergySnapshotReceiptPayload)
     case conflict
+    /// Another ledger keeps this player's Energy and this one may not take
+    /// over yet, or carried on from a reading that is no longer the newest.
+    case keptElsewhere
     /// A fixed, privacy-safe reason; never request content or an identifier.
     case invalid(String)
 }
@@ -256,6 +259,8 @@ public enum RecoveryEnergySnapshotStoreResult: Sendable, Equatable {
 public protocol RecoveryEnergySnapshotStore: Sendable {
     func store(_ payload: RecoveryEnergySnapshotUploadPayload, body: Data, receivedAt: Date,
                for user: UserID) async throws -> RecoveryEnergySnapshotStoreResult
+    /// Who keeps this player's Energy, and the reading to carry on from.
+    func reading(for user: UserID) async throws -> RecoveryEnergyReadingPayload
 }
 
 /// Result of the narrow, idempotent Energy-XP write boundary.
@@ -574,10 +579,12 @@ public protocol JourneyStore: Sendable {
 /// The outcome of one `POST /awards/derived` attempt, keyed on the client's
 /// `awardID`. `.duplicate` and `.recorded` both carry the affected skill's
 /// totals *after* the append, so the route can build `skillAfter` without a
-/// second read; `.conflict` writes nothing.
+/// second read, and the base XP the award was paid. A `.duplicate` of 0 is a
+/// sitting other awards already cover, or a day already at its limit; it, like
+/// `.conflict`, writes nothing.
 public enum DerivedAwardRecordResult: Sendable, Equatable {
-    case recorded(SkillTotals)
-    case duplicate(SkillTotals)
+    case recorded(SkillTotals, xp: Double)
+    case duplicate(SkillTotals, xp: Double)
     case conflict
 }
 
@@ -623,11 +630,14 @@ public extension DerivedAwardStore {
     }
 }
 
-/// The outcome of one Health activity submission, keyed on its
-/// `submissionID`. Stage 3: founds the activity and credits its XP now, but
-/// rolls no one-off reward — stage 4 settles every activity once, from
-/// order-free inputs, so the loot is the same whichever app's record
-/// arrives first (owner decision 2, 27 September 2026).
+/// The outcome of one Health activity submission. Stage 3: founds the activity
+/// and credits its XP now, but rolls no one-off reward — stage 4 settles every
+/// activity once, from order-free inputs, so the loot is the same whichever
+/// app's record arrives first (owner decision 2, 27 September 2026).
+///
+/// `duplicate` is an outing already recorded, under this `submissionID` or by
+/// another device under its own; the receipt names the one that was sent.
+/// `conflict` is a different outing under an ID already used.
 public enum HealthActivityRecordResult: Sendable, Equatable {
     case recorded(HealthActivityReceiptPayload)
     case duplicate(HealthActivityReceiptPayload)

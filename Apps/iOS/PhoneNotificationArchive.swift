@@ -10,6 +10,12 @@ final class PhoneNotificationArchive {
         var readIDs: Set<String> = []
         var clearedIDs: Set<String> = []
         var pendingAcknowledgementIDs: Set<String> = []
+        /// Results whose forge has yet to play here. Nil in a file saved before
+        /// a player could have two devices.
+        var waitingForgeIDs: Set<String>?
+        /// Unread results from such a file. Their copies never said who had seen
+        /// them, so the server's answer would prove nothing about another device.
+        var unaskedIDs: Set<String>?
     }
 
     private let directory: URL?

@@ -124,6 +124,11 @@ struct XPForecastPlanIsFull: Error {}
 /// `.server(status: 404)`, and for a routine that has, which is this.
 struct XPForecastRoutineIsGone: Error {}
 
+/// `PUT /energy/snapshots/{id}` answers 409 for a body that has changed, which
+/// stays `SkillsAPIError.conflict`, and when another of the player's devices
+/// keeps their Energy, which is this.
+struct EnergyKeptElsewhere: Error {}
+
 struct SkillsAPIClient: Sendable {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
     private let baseURL: URL
@@ -701,6 +706,7 @@ struct SkillsAPIClient: Sendable {
         case 401, 403: throw SkillsAPIError.unauthorised
         case 404 where code == "routine_not_found": throw XPForecastRoutineIsGone()
         case 409 where code == "too_many_plans": throw XPForecastPlanIsFull()
+        case 409 where code == "energy_kept_elsewhere": throw EnergyKeptElsewhere()
         case 409: throw SkillsAPIError.conflict
         case 410: throw SkillsAPIError.fightRetired
         case 412: throw SkillsAPIError.stale
@@ -716,6 +722,17 @@ struct SkillsAPIClient: Sendable {
 
     private static func wearRefusalFallback(code: String) -> String {
         code == "wrong_slot" ? "That doesn't go in that slot." : "That item can't be worn."
+    }
+
+    /// Which device keeps the player's Energy, and the reading another carries
+    /// on from. Nil from a server too old to say.
+    func recoveryEnergyReading() async throws -> RecoveryEnergyReadingPayload? {
+        do {
+            let payload = try await sendAPI(readRequest(path: ["energy", "reading"]), as: RecoveryEnergyReadingPayload.self)
+            do { return try payload.validated() } catch { throw SkillsAPIError.malformedResponse }
+        } catch SkillsAPIError.server(status: 404) {
+            return nil
+        }
     }
 
     func putRecoveryEnergySnapshot(_ payload: RecoveryEnergySnapshotUploadPayload) async throws

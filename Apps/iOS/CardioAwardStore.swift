@@ -1,6 +1,7 @@
 import Combine
 import IronroadCore
 import Foundation
+import UIKit
 
 /// Turns workouts recorded in Apple Health into derived awards on the
 /// server: reads them through `CardioHealthReading`, scores each on this
@@ -44,6 +45,9 @@ final class CardioAwardStore: ObservableObject {
         /// instead. **Assumption:** 30 to 120.
         var believableRestingHeartRateRange: ClosedRange<Double>
         var maximumSubmissionsPerPass: Int
+        /// Whether Health reaches this device over iCloud, as it does an iPad,
+        /// so a workout can arrive long before its heart rate.
+        var readsHealthOverSync: Bool
 
         init(
             lookbackDays: Double = 14,
@@ -52,7 +56,8 @@ final class CardioAwardStore: ObservableObject {
             minimumBelievableMaximumHeartRate: Double = 100,
             restingHeartRateWindowDays: Int = 14,
             believableRestingHeartRateRange: ClosedRange<Double> = 30...120,
-            maximumSubmissionsPerPass: Int = 20
+            maximumSubmissionsPerPass: Int = 20,
+            readsHealthOverSync: Bool = false
         ) {
             self.lookbackDays = lookbackDays
             self.evidenceDeadlineHours = evidenceDeadlineHours
@@ -61,9 +66,13 @@ final class CardioAwardStore: ObservableObject {
             self.restingHeartRateWindowDays = restingHeartRateWindowDays
             self.believableRestingHeartRateRange = believableRestingHeartRateRange
             self.maximumSubmissionsPerPass = maximumSubmissionsPerPass
+            self.readsHealthOverSync = readsHealthOverSync
         }
 
         static let `default` = Constants()
+        @MainActor static var forThisDevice: Constants {
+            Constants(readsHealthOverSync: UIDevice.current.userInterfaceIdiom == .pad)
+        }
     }
 
     typealias BodyMassReader = @Sendable (_ baseURL: URL, _ readKey: String) async throws -> Double?
@@ -134,7 +143,7 @@ final class CardioAwardStore: ObservableObject {
         submitHealthActivity: HealthActivitySubmitter? = nil,
         now: @escaping @Sendable () -> Date = Date.init,
         permitsRefresh: @escaping @MainActor () -> Bool = { true },
-        constants: Constants = .default,
+        constants: Constants = .forThisDevice,
         version: ScoringVersion = .current
     ) {
         self.settings = settings
@@ -224,6 +233,12 @@ final class CardioAwardStore: ObservableObject {
 
     private var permitsWork: Bool {
         !isSuspended && permitsRefresh() && !Task.isCancelled
+    }
+
+    /// Nil until this account's saved choice has been read: not read yet is not "off".
+    var settledChoice: Bool? {
+        guard permitsWork, activeScope == currentScope else { return nil }
+        return document.enabled
     }
 
     func start() async {
@@ -438,6 +453,13 @@ final class CardioAwardStore: ObservableObject {
             var candidate = document
             for workout in changes.addedWorkouts {
                 guard workout.end >= candidate.activationAt else { continue }
+                // Older history is still arriving, so the rates worked out from
+                // what was here before it are read again rather than kept a day.
+                if constants.readsHealthOverSync, let readAt = candidate.maximumHeartRateReadAt,
+                   workout.end < readAt.addingTimeInterval(-86_400) {
+                    if candidate.maximumHeartRateSource != .manual { candidate.maximumHeartRateReadAt = nil }
+                    if candidate.restingHeartRateSource != .manual { candidate.restingHeartRateReadAt = nil }
+                }
                 // Stage 3: `HealthKitWorkoutClient.stub` now also admits a
                 // workout of one of five types (yoga, Pilates, golf, tennis,
                 // badminton) the legacy `CardioActivity` table maps to
@@ -453,6 +475,7 @@ final class CardioAwardStore: ObservableObject {
                     continue
                 }
                 freshWorkoutsByID[workout.id] = workout
+                let firstSeenAt = candidate.workoutsByID[workout.id]?.firstSeenAt ?? instant
                 candidate.workoutsByID[workout.id] = CardioAwardWorkoutRecord(
                     state: .awaitingEvidence,
                     activity: workout.activity,
@@ -462,7 +485,8 @@ final class CardioAwardStore: ObservableObject {
                     skill: nil,
                     xp: nil,
                     note: nil,
-                    updatedAt: instant
+                    updatedAt: instant,
+                    firstSeenAt: firstSeenAt
                 )
             }
             for id in changes.deletedWorkoutIDs {
@@ -585,7 +609,8 @@ final class CardioAwardStore: ObservableObject {
                 if workout.activityType != nil, version.activity != nil {
                     switch try HealthActivityAdapter.outcome(
                         for: workout, maximumHeartRate: maximumHeartRate, restingHeartRate: resting,
-                        version: version, now: instant
+                        version: version, now: instant,
+                        firstSeenOverSyncAt: constants.readsHealthOverSync ? record.firstSeenAt : nil
                     ) {
                     case .submit(let submission, let activityScore):
                         let queued = try HealthActivityOutboxRequest(request: submission)
@@ -605,6 +630,12 @@ final class CardioAwardStore: ObservableObject {
                         // drop it: the next refresh reads Health again.
                         freshWorkoutsByID.removeValue(forKey: id)
                         record.note = "Waiting for heart-rate or energy data."
+                        // Rates worked out before the readings came are read
+                        // again with them, not kept for a day.
+                        if constants.readsHealthOverSync {
+                            if candidate.maximumHeartRateSource != .manual { candidate.maximumHeartRateReadAt = nil }
+                            if candidate.restingHeartRateSource != .manual { candidate.restingHeartRateReadAt = nil }
+                        }
                     case .needsMaximumHeartRate:
                         setError(missingMaximum)
                         continue

@@ -2,6 +2,18 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-27",
+      "notes": [
+        "Your Energy now shows the same figure on every device you play on.",
+        "Energy no longer restarts at 100 when you install Ironroad again or move to a new device.",
+        "Mindful minutes, weigh-ins and outings that two of your devices both read now count once.",
+        "A visitor's reward or farewell seen on one device no longer shows again on your other one.",
+        "Turning cardio off on one device no longer sends the Roadwarden away on your other one.",
+        "A result you opened on one device no longer counts as new on your other one.",
+        "With Sleep recovery on, standard nights count until Apple Health shows your first real one."
+      ]
+    },
+    {
       "date": "2026-12-26",
       "label": "Welcome",
       "notes": [

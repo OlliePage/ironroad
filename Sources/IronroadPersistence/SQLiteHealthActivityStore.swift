@@ -65,47 +65,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
         _ submission: HealthActivitySubmission, record: ActivityRecord, receivedAt: Date, for user: UserID
     ) async throws -> HealthActivityRecordResult {
         try await database.writer.write { db in
-            if let existing = try Row.fetchOne(db, sql: """
-                SELECT activity_id, activity_type, window_start, window_end, active_seconds,
-                       distance_metres, average_watts, heart_rate_base_xp, rules_version, link_state
-                FROM activity_record WHERE user_id = ? AND record_id = ?
-                """, arguments: [user.rawValue, record.recordID]) {
-                var sameBody = true
-                sameBody = sameBody && (existing["activity_type"] as String) == record.activity.rawValue
-                sameBody = sameBody && (existing["window_start"] as Double) == record.windowStart.timeIntervalSince1970
-                sameBody = sameBody && (existing["window_end"] as Double) == record.windowEnd.timeIntervalSince1970
-                sameBody = sameBody && (existing["active_seconds"] as Double?) == record.activeSeconds
-                sameBody = sameBody && (existing["distance_metres"] as Double?) == record.distanceMetres
-                sameBody = sameBody && (existing["average_watts"] as Double?) == record.averageWatts
-                sameBody = sameBody && (existing["heart_rate_base_xp"] as Double?) == record.heartRateBaseXP
-                // The phone's version, or v9 where this server counted outfits.
-                sameBody = sameBody && [submission.formulaVersion, ScoringVersion.v9.id].contains(existing["rules_version"] as Int)
-                guard sameBody else { return .conflict }
-                let activityID: String = existing["activity_id"]
-                guard let linkState = ActivityLinkState(rawValue: existing["link_state"] as String) else {
-                    throw SQLiteHealthActivityStoreError.unknownStoredActivity(activityID)
-                }
-                // Review finding 11 (PR #187, 28 Sep 2026): a still-pending
-                // record pays nothing, exactly as its first response says
-                // (`baseXP: []`, below in `.pending`). `receipt(...)` reads
-                // the *target* activity's own base XP — whichever record is
-                // actually paying it — so calling it here for a pending
-                // duplicate would report XP this record was never paid.
-                // Method/explanation still describe the activity's current
-                // score, same as the first response.
-                guard linkState != .pending else {
-                    guard let row = try Row.fetchOne(db, sql: "SELECT method, explanation FROM activity WHERE user_id = ? AND activity_id = ?",
-                                                     arguments: [user.rawValue, activityID]),
-                          let method = ActivityScoreMethod(rawValue: row["method"] as String),
-                          let explanation = ActivityScoreCopy(rawValue: row["explanation"] as String)
-                    else { throw SQLiteHealthActivityStoreError.unknownStoredActivity(activityID) }
-                    return .duplicate(HealthActivityReceiptPayload(
-                        submissionID: submission.submissionID, activityID: activityID, linkState: linkState,
-                        method: method, explanation: explanation.message, baseXP: [], duplicate: true))
-                }
-                return .duplicate(try receipt(submissionID: submission.submissionID, activityID: activityID,
-                                              linkState: linkState, duplicate: true, in: db, for: user))
-            }
+            if let repeated = try answerToARepeat(submission, record: record, receivedAt: receivedAt, in: db, for: user) { return repeated }
             let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
             let resolution = try resolveActivity(
                 ActivityAwardRequest(record: record,
@@ -142,25 +102,77 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
                 activityID = id
                 linkState = .pending
             case .duplicate:
-                // The lookup above, inside this same transaction, already
-                // ruled out an existing `record_id`.
+                // `answerToARepeat` above, inside this same transaction,
+                // already ruled out an existing `record_id`.
                 throw SQLiteHealthActivityStoreError.foundingRaced(record.recordID)
             }
             try capturePublishedActivityEnergyHistory(excluding: previouslyVisible, at: receivedAt, in: db, for: user)
-            if case .pending = resolution.kind {
-                // Awaiting "Same activity?"; this record is paid nothing.
-                guard let row = try Row.fetchOne(db, sql: "SELECT method, explanation FROM activity WHERE user_id = ? AND activity_id = ?",
-                                                 arguments: [user.rawValue, activityID]),
-                      let method = ActivityScoreMethod(rawValue: row["method"] as String),
-                      let explanation = ActivityScoreCopy(rawValue: row["explanation"] as String)
-                else { throw SQLiteHealthActivityStoreError.unknownStoredActivity(activityID) }
-                return .recorded(HealthActivityReceiptPayload(submissionID: submission.submissionID, activityID: activityID,
-                                                               linkState: linkState, method: method,
-                                                               explanation: explanation.message, baseXP: [], duplicate: false))
-            }
             return .recorded(try receipt(submissionID: submission.submissionID, activityID: activityID,
                                          linkState: linkState, duplicate: false, in: db, for: user))
         }
+    }
+
+    /// What a second copy of an outing is told: from the same device after a
+    /// lost answer, or from another one, which may know it by another ID. Nil
+    /// for an outing that has not been here before.
+    ///
+    /// Two devices can work out slightly different figures, so the first copy's
+    /// stand, unless the second read more of the outing (`raiseToFullerReading`).
+    /// The answer names the ID that was sent, because the iPhone refuses any
+    /// other and would send again for ever.
+    private func answerToARepeat(_ submission: HealthActivitySubmission, record: ActivityRecord, receivedAt: Date,
+                                 in db: Database, for user: UserID) throws -> HealthActivityRecordResult? {
+        let sql = "SELECT activity_id, link_state FROM activity_record WHERE user_id = ? AND record_id = ?"
+        var firstID = record.recordID
+        var row = try Row.fetchOne(db, sql: sql, arguments: [user.rawValue, firstID])
+        let isSameID = row != nil
+        if !isSameID, let known = try sameOuting(activity: record.activity, start: record.windowStart, end: record.windowEnd,
+                                                 distanceMetres: record.distanceMetres, for: user, in: db) {
+            firstID = known
+            row = try Row.fetchOne(db, sql: sql, arguments: [user.rawValue, firstID])
+        }
+        guard let row else { return nil }
+        let first = try readActivityRecord(recordID: firstID, in: db, for: user)
+        // One ID names one outing, so its distance may be anything. Its kind
+        // and its times may not.
+        guard first.activity == record.activity, withinSameOutingSeconds(first.windowStart, record.windowStart),
+              withinSameOutingSeconds(first.windowEnd, record.windowEnd) else { return .conflict }
+        let activityID: String = row["activity_id"]
+        guard let linkState = ActivityLinkState(rawValue: row["link_state"] as String) else {
+            throw SQLiteHealthActivityStoreError.unknownStoredActivity(activityID)
+        }
+        logRepeat(of: first, sent: record, isSameID: isSameID)
+        if let anchor = try raiseToFullerReading(firstID, with: record, at: receivedAt, in: db, for: user) {
+            try performReplay(anchor: anchor, reason: .activityRevision, now: receivedAt,
+                              in: db, for: user, bodyMassResolver: bodyMassResolver)
+        }
+        return .duplicate(try receipt(submissionID: submission.submissionID, activityID: activityID,
+                                      linkState: linkState, duplicate: true, in: db, for: user))
+    }
+
+    /// One line for every repeat: how the outing was recognised, and how far
+    /// apart the two copies are. Never whose it was, which one, or its figures.
+    private func logRepeat(of first: ActivityRecord, sent second: ActivityRecord, isSameID: Bool) {
+        // A figure beside no figure would be the figure itself.
+        func apart(_ one: Double?, _ other: Double?) -> String {
+            switch (one.flatMap { $0 > 0 ? $0 : nil }, other.flatMap { $0 > 0 ? $0 : nil }) {
+            case (nil, nil): "both_missing"
+            case (let one?, let other?): String(format: "%.3f", abs(one - other))
+            default: "one_missing"
+            }
+        }
+        let isIdentical = first.windowStart == second.windowStart && first.windowEnd == second.windowEnd
+            && first.activeSeconds == second.activeSeconds && first.distanceMetres == second.distanceMetres
+            && first.averageWatts == second.averageWatts && first.heartRateBaseXP == second.heartRateBaseXP
+        logger.info("An outing already recorded was sent again", metadata: [
+            "repeat": .string(!isSameID ? "matched_by_times" : isIdentical ? "same_id_same_figures" : "same_id_other_figures"),
+            "startSecondsApart": .string(apart(first.windowStart.timeIntervalSince1970, second.windowStart.timeIntervalSince1970)),
+            "endSecondsApart": .string(apart(first.windowEnd.timeIntervalSince1970, second.windowEnd.timeIntervalSince1970)),
+            "activeSecondsApart": .string(apart(first.activeSeconds, second.activeSeconds)),
+            "distanceMetresApart": .string(apart(first.distanceMetres, second.distanceMetres)),
+            "averageWattsApart": .string(apart(first.averageWatts, second.averageWatts)),
+            "heartRateFigure": .string(first.heartRateBaseXP == second.heartRateBaseXP ? "same" : "different"),
+        ])
     }
 
     private func receipt(submissionID: String, activityID: String, linkState: ActivityLinkState, duplicate: Bool,
@@ -170,8 +182,14 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
               let method = ActivityScoreMethod(rawValue: row["method"] as String),
               let explanation = ActivityScoreCopy(rawValue: row["explanation"] as String)
         else { throw SQLiteHealthActivityStoreError.unknownStoredActivity(activityID) }
-        let skills = try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill WHERE user_id = ? AND activity_id = ?",
-                                      arguments: [user.rawValue, activityID])
+        // Review finding 11 (PR #187, 28 Sep 2026): a record still awaiting
+        // "Same activity?" has been paid nothing. The skills below are the
+        // *target* activity's, whichever record is paying it, so reading them
+        // here would report XP this record never had. Method and explanation
+        // still describe the activity's current score.
+        let skills = linkState == .pending ? [] : try Row.fetchAll(
+            db, sql: "SELECT skill, base_xp FROM activity_award_skill WHERE user_id = ? AND activity_id = ?",
+            arguments: [user.rawValue, activityID])
         let baseXP: [WorkoutXPAttributionPayload] = try skills.map { skillRow in
             guard let skill = Skill(rawValue: skillRow["skill"] as String) else {
                 throw SQLiteHealthActivityStoreError.unknownStoredActivity(activityID)

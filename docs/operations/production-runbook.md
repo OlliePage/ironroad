@@ -897,6 +897,35 @@ from the workouts whenever a server starts. To tell the two apart, start the ima
 production runs now on another copy of the same download, with the same `boot.env`,
 and compare them.
 
+**Before the first release where one device keeps a player's Energy, and again before going
+forward after a rollback** (the older server takes a reading from any device): ask the
+downloaded copy which device that will be. The newest reading decides, so an iPad opened
+last would keep the Energy, and the iPhone's installed build would be refused until the
+iPad had been quiet for 36 hours.
+
+Use the consolidated `.rehearsal.sqlite` copy: SQLite will not open the raw download
+read-only when its `-wal` and `-shm` files are missing.
+
+```bash
+sqlite3 -readonly <copy>.rehearsal.sqlite "SELECT user_id, substr(store_instance_id, 1, 8) AS device, COUNT(*) AS readings, datetime(MAX(received_at), 'unixepoch') AS last_heard FROM recovery_energy_snapshot GROUP BY user_id, store_instance_id ORDER BY user_id, MAX(id) DESC;"
+```
+
+It passes when each player's first line is the iPhone they use and no other device was
+heard from in the last few days. If an iPad comes first, do this before the go-ahead, since
+it needs an hour:
+
+1. Close Ironroad on the iPad, and keep it closed until step 3 has passed.
+2. Open Ironroad on the iPhone once more than an hour has passed since it was last opened
+   (sooner, it sends nothing if nothing has changed). `fly logs -a ironroad --no-tail` must
+   show a new "Energy snapshot stored" line at that minute.
+3. Straight after the deploy, and before the new app reaches the iPhone, read
+   `GET /energy/reading` with the owner's read key. `keeper.storeInstanceID` must begin with
+   the iPhone's eight characters from the query. If it does not, go back to the previous
+   image and repeat from step 1. Do not open the new app on the iPhone first: it would carry
+   on from the iPad's figure and drop its own.
+
+No data needs editing.
+
 1. **PRODUCTION MUTATION:** restore the snapshot into a *new*, explicitly named
    volume. Never overwrite or detach the canonical volume for a rehearsal.
 
@@ -1660,7 +1689,9 @@ selected snapshot.
      --command 'setpriv --reuid=10001 --regid=10001 --clear-groups /app/ironroad-server account-sign-out --all --unlink'
    ```
 
-   This is safe to run while sign-in is off, when it finds nothing to do. Do not
+   Run it while sign-in is off too. It then finds nobody to sign out, but it ends
+   every Watch key, and the snapshot may have brought back the key of a lost Watch.
+   Each iPhone asks for a new one by itself. Do not
    promote the Machine if it fails. A server older than the sign-in commands does
    not have it, and has no routes to sign in with either.
 
@@ -1921,6 +1952,10 @@ from cached Energy` reports actual tier, `snapshot_age_minutes`, rolled
 `ticks` and `debits`; `Workout scored provisionally` reports a fixed reason.
 `Energy snapshot stored` reports disposition, evidence `age_seconds` and
 `cursor_gap`; `Energy snapshot rejected` reports a fixed reason.
+`Energy changed keeper` means another of a player's devices took over their
+Energy, and `Energy snapshot kept elsewhere` that a device which does not keep
+it was refused. Neither names a player or a device, and both are ordinary for
+a player with two devices.
 `Energy check applied` reports source, tier change, floored skills and floor
 credit. Sweep pass/row failures carry fixed `error_class` values, never raw
 database errors. Never add sleep facts, `storeInstanceID`, credentials or
@@ -1930,9 +1965,18 @@ snapshot staleness on the next monitor poll.
 
 ## 10. Credential rotation
 
-All three auth values must remain distinct. The Watch receives only the read
-credential; the iPhone holds read and write credentials in its device-only
-Keychain; the Hevy API key and webhook secret remain server-side.
+All three auth values must remain distinct. The Watch receives the read and
+notification-write credentials, and a narrow key of its own; the iPhone holds all
+three credentials in its device-only Keychain; the Hevy API key and webhook secret
+remain server-side.
+
+A Watch's own key (`irw1_…`) is not a secret on Fly and is never typed. The server
+makes it when the iPhone asks and keeps only its fingerprint, in `watch_key`
+([the design](../superpowers/specs/2026-12-26-watch-key-design.md)). To end one: the
+player turns off "Watch can make changes" in the iPhone's Settings, or an operator runs
+`account-sign-out`. If the iPhone is still connected and that switch is on, it asks for
+a new one. To stop them all, set `WATCH_KEYS_ENABLED` to `"false"` in `fly.toml` and
+deploy: Watches still read, and keep what they have not sent.
 
 General rules:
 
@@ -1954,7 +1998,8 @@ client cutover window:
 2. Stage the new Fly secret and deploy.
 3. Immediately save the new profile in iPhone Settings and verify automatic
    Watch adoption. URL/read/notification-write transfer; app-write stays on
-   iPhone. Do not enter credentials on Watch.
+   iPhone. Do not enter credentials on Watch. A new `APP_WRITE_API_KEY` also ends
+   the Watch's own key; the iPhone asks for another as soon as it has the new value.
 4. Prove authenticated reads and the malformed-body `400` write check.
 5. If the client cannot be updated, stage the old value again and redeploy.
 

@@ -5,6 +5,11 @@ import Hummingbird
 ///
 /// A handler is given the `Caller` and never sees a key, so no route can
 /// answer before that is settled, or check a key and lose track of whose it is.
+///
+/// Each route has one kind of key. It is shut to a Watch's own key unless its
+/// own line says `watch:`, which is also what such a request counts as. The list
+/// is in `docs/superpowers/specs/2026-12-26-watch-key-design.md`, and
+/// `WatchKeyRouteTests` holds it.
 struct PlayerRoutes {
     typealias Handler = @Sendable (Request, BasicRequestContext, Caller) async -> Response
 
@@ -31,32 +36,41 @@ struct PlayerRoutes {
     /// Counts what each player's requests cost the server. Nil measures nothing.
     var meter: UsageMeter?
 
-    func get(_ path: RouterPath, _ scope: AppAuthenticator.Scope, refusal: Refusal = .standard, _ handler: @escaping Handler) {
-        add(.get, path, scope, .ordinary, refusal, handler)
+    func get(
+        _ path: RouterPath, _ scope: AppAuthenticator.Scope, watch: WatchCost? = nil, refusal: Refusal = .standard,
+        _ handler: @escaping Handler
+    ) {
+        add(.get, path, scope, .ordinary, watch, refusal, handler)
     }
 
     func post(
-        _ path: RouterPath, _ scope: AppAuthenticator.Scope, cost: RequestCost = .ordinary, refusal: Refusal = .standard,
+        _ path: RouterPath, _ scope: AppAuthenticator.Scope, cost: RequestCost = .ordinary, watch: WatchCost? = nil,
+        refusal: Refusal = .standard, _ handler: @escaping Handler
+    ) {
+        add(.post, path, scope, cost, watch, refusal, handler)
+    }
+
+    func put(
+        _ path: RouterPath, _ scope: AppAuthenticator.Scope, watch: WatchCost? = nil, refusal: Refusal = .standard,
         _ handler: @escaping Handler
     ) {
-        add(.post, path, scope, cost, refusal, handler)
+        add(.put, path, scope, .ordinary, watch, refusal, handler)
     }
 
-    func put(_ path: RouterPath, _ scope: AppAuthenticator.Scope, refusal: Refusal = .standard, _ handler: @escaping Handler) {
-        add(.put, path, scope, .ordinary, refusal, handler)
-    }
-
-    func delete(_ path: RouterPath, _ scope: AppAuthenticator.Scope, refusal: Refusal = .standard, _ handler: @escaping Handler) {
-        add(.delete, path, scope, .ordinary, refusal, handler)
+    func delete(
+        _ path: RouterPath, _ scope: AppAuthenticator.Scope, watch: WatchCost? = nil, refusal: Refusal = .standard,
+        _ handler: @escaping Handler
+    ) {
+        add(.delete, path, scope, .ordinary, watch, refusal, handler)
     }
 
     private func add(
         _ method: HTTPRequest.Method, _ path: RouterPath, _ scope: AppAuthenticator.Scope, _ cost: RequestCost,
-        _ refusal: Refusal, _ handler: @escaping Handler
+        _ watch: WatchCost?, _ refusal: Refusal, _ handler: @escaping Handler
     ) {
         router.on(path, method: method) { [callers, meter] request, context -> Response in
             var response: Response
-            switch await callers.identify(scope: scope, cost: cost, header: request.headers[.authorization]) {
+            switch await callers.identify(scope: scope, cost: cost, watch: watch, header: request.headers[.authorization]) {
             case .caller(let caller):
                 if let meter {
                     response = await meter.request(from: caller.user, sentBytes: { $0.body.contentLength ?? 0 }) {
@@ -67,6 +81,8 @@ struct PlayerRoutes {
                 }
             case .missing, .mismatch:
                 response = refusal.answer(.unauthorized, code: "unauthorized")
+            case .notAllowed:
+                response = refusal.answer(.forbidden, code: "key_not_allowed", message: "A Watch may not do this.")
             case .unavailable:
                 response = refusal.answer(.serviceUnavailable, code: "service_unavailable",
                     message: "The service is temporarily unavailable.")

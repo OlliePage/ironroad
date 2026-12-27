@@ -12718,7 +12718,8 @@
       "size": "L",
       "summary": "The same game laid out for an iPad: one stone rail of tabs down the left, lists that stay in view beside what they open, and the four figures at the top of every page. It follows the size of the window, so turning the iPad or sharing the screen never loses your place. It is a complete Ironroad on its own, with no iPhone needed, and works alongside one just as well.",
       "depends": [
-        "sh-iphone"
+        "sh-iphone",
+        "pl-two-devices"
       ],
       "evidence": [
         "design/concepts/ipad/README.md",
@@ -12734,8 +12735,8 @@
       "title": "Ironroad on the Watch with the iPhone left behind",
       "status": "active",
       "size": "L",
-      "summary": "Set up once on the iPhone, then leave it behind. In the first release the Watch opens loot boxes, rubs lamps, changes gear and answers questions by itself, and sends in the runs, walks, hikes and rides you record in Apple's Workout app. The design, a test evening with the iPhone switched off and the Watch's own key are being written first, for Ollie to approve before any of it is built.",
-      "session": "claude/sh-watch-first — Writing the first release's design, the phone-off test plan and the Watch's own key",
+      "summary": "Set up once on the iPhone, then leave it behind. In the first release the Watch opens loot boxes, rubs lamps, changes gear and answers questions by itself, and sends in the runs, walks, hikes and rides you record in Apple's Workout app. The design, the Watch's own key and a test evening with the iPhone switched off are written; it is being built, and is not live until that evening passes.",
+      "session": "claude/sh-watch-first — Building the first release: the Watch's own key, boxes, lamps, gear and outings without the iPhone",
       "depends": [
         "sh-watch",
         "it-lamp-ritual-watch"
@@ -12743,6 +12744,22 @@
       "evidence": [],
       "updated": "2026-12-26",
       "releaseExemption": "An addition Ollie asked for on 26 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "pl-two-devices",
+      "area": "platform",
+      "title": "One player, two devices",
+      "status": "active",
+      "size": "L",
+      "summary": "An iPhone and an iPad, or two iPhones, on one account. One Energy for the player, carried on by whichever device is in use; a workout, a mindful sitting or a weigh-in read by both counts once, on the better reading; a visitor's reward is shown once. Also means a new iPhone keeps its Energy instead of starting at 100.",
+      "session": "claude/pl-two-devices — Building the server's rules, then the app's",
+      "depends": [
+        "en-multiplier-on",
+        "sh-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-12-26",
+      "releaseExemption": "Needed by the iPad, which Ollie asked for on 26 December 2026; the one-device game does not wait for it."
     }
   ],
   "branches": [

@@ -133,6 +133,9 @@ public struct ServerStores: Sendable {
     /// built without it serves the route as 503.
     public let lamps: (any LampStore)?
     public let signIns: (any SignInStore)?
+    /// `POST` and `DELETE /watch/key`, and every request made with such a key.
+    /// Without it a Watch has none, as with `WATCH_KEYS_ENABLED` off.
+    public let watchKeys: (any WatchKeyStore)?
     /// Where what each account costs is kept. Without it nothing is measured.
     public let usage: (any UsageStore)?
 
@@ -189,6 +192,7 @@ public struct ServerStores: Sendable {
         mixing: (any ItemMixStore)? = nil,
         drinking: (any ItemDrinkStore)? = nil,
         signIns: (any SignInStore)? = nil,
+        watchKeys: (any WatchKeyStore)? = nil,
         usage: (any UsageStore)? = nil
     ) {
         self.projection = projection
@@ -199,6 +203,7 @@ public struct ServerStores: Sendable {
         self.content = content
         self.lamps = lamps
         self.signIns = signIns
+        self.watchKeys = watchKeys
         self.usage = usage
         self.collectionLog = collectionLog
         self.liftRecords = liftRecords

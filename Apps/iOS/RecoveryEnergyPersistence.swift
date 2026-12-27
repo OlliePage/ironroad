@@ -3,6 +3,9 @@ import Foundation
 
 struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
     static let currentSchemaVersion = 1
+    /// A ledger that began from another device's reading. An older build would
+    /// replay it from 100 and upload that as the keeper, so it must not open it.
+    static let carriedSchemaVersion = 2
     static let currentSleepSampleModelVersion = 2
 
     var lastSnapshotUpload: LastSnapshotUpload?
@@ -53,6 +56,15 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
     /// knows, so until this is true readings go without them. Missing in
     /// documents saved before rules v3.
     var serverServesCostRevisions: Bool?
+    /// Set when this ledger carries on Energy the account already had. Missing
+    /// means it began here at 100, and nothing below differs from before.
+    var carriedStart: RecoveryEnergyCarriedStart?
+    /// Rows from before the present start, for the Energy page only.
+    var pastRows: [RecoveryEnergyPastRow]?
+    /// Health has shown this ledger a real night, so only real nights count
+    /// from then on. A ledger that carried its Energy on keeps the same fact
+    /// in `carriedStart`. Missing in documents saved before December 2026.
+    var hasSeenRealNight: Bool?
 
     var schedule: RecoveryEnergyRulesSchedule { rulesSchedule ?? .v1Only }
 
@@ -78,6 +90,9 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
         costRevisionCursor = nil
         standardNightsFrom = nil
         serverServesCostRevisions = nil
+        carriedStart = nil
+        pastRows = nil
+        hasSeenRealNight = nil
     }
 
     /// Sleep goes on: by the player's tap, or in a new document that keeps
@@ -93,7 +108,7 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
     }
 
     func validated() throws -> Self {
-        guard schemaVersion == Self.currentSchemaVersion,
+        guard schemaVersion == (carriedStart == nil ? Self.currentSchemaVersion : Self.carriedSchemaVersion),
               !storeInstanceID.isEmpty,
               revision >= 0,
               activationAt.timeIntervalSince1970.isFinite,
@@ -120,7 +135,20 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
         } catch {
             throw RecoveryEnergyPersistenceError.invalidDocument
         }
-        _ = try RecoveryEnergyLedger.replay(events, schedule: schedule)
+        if let carriedStart {
+            guard carriedStart.asOf == activationAt,
+                  carriedStart.passiveAnchor <= carriedStart.asOf,
+                  carriedStart.workoutCursor >= 0, workoutCursor >= carriedStart.workoutCursor,
+                  carriedStart.costRevisionCursor >= 0,
+                  (costRevisionCursor ?? 0) >= carriedStart.costRevisionCursor,
+                  events.allSatisfy({ $0.effectiveAt >= carriedStart.asOf }),
+                  carriedStart.standing == .keeping || (xpAttestationOutboxByWorkoutID ?? [:]).isEmpty
+            else { throw RecoveryEnergyPersistenceError.invalidDocument }
+        }
+        guard (pastRows?.count ?? 0) <= Self.maximumPastRows else {
+            throw RecoveryEnergyPersistenceError.invalidDocument
+        }
+        _ = try replay()
         let outbox = xpAttestationOutboxByWorkoutID ?? [:]
         guard outbox.count <= 1_000 else {
             throw RecoveryEnergyPersistenceError.invalidDocument
@@ -323,9 +351,10 @@ struct RecoveryEnergySnapshotUploadPolicy {
             ledgerRevision: document.revision,
             energyRulesVersion: schedule.rules(at: asOf).schemaVersion,
             balance: balance, asOf: asOf, workoutCursor: document.workoutCursor,
-            passiveAnchor: schedule.passiveAnchor(for: document.activationAt, at: asOf),
+            passiveAnchor: schedule.passiveAnchor(for: document.passiveAnchor, at: asOf),
             sleepSource: fields?.sleepSource, timeZoneIdentifier: fields.map { _ in timeZoneIdentifier },
-            costRevisionCursor: fields?.costRevisionCursor)
+            costRevisionCursor: fields?.costRevisionCursor,
+            continuesSnapshotID: document.carriedStart.flatMap { $0.standing == .claiming ? $0.confirmedSnapshotID : nil })
     }
 
     /// The v3 reading fields, or nil while the server has not shown it accepts
@@ -334,6 +363,6 @@ struct RecoveryEnergySnapshotUploadPolicy {
     static func v3Fields(of document: RecoveryEnergyLocalDocument)
         -> (sleepSource: RecoveryEnergySnapshotUploadPayload.SleepSource, costRevisionCursor: Int64)? {
         guard document.serverServesCostRevisions == true else { return nil }
-        return (document.sleepRecoveryEnabled ? .measured : .assumed, document.costRevisionCursor ?? 0)
+        return (document.measuresSleep ? .measured : .assumed, document.costRevisionCursor ?? 0)
     }
 }

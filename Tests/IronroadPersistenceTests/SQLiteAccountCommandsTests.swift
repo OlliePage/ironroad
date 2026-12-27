@@ -49,10 +49,24 @@ struct SQLiteAccountCommandsTests {
             try await signIns.signIn(fingerprint: PersonalKey.fingerprint(of: keys.read.text), scope: .read, at: now) != nil
         }
 
+        /// A key for the player's Watch, made by their open sign-in, or with a
+        /// shared key when they have none.
+        func watchKey(for user: UserID) async throws -> WatchKey {
+            let signInID = try await database.writer.read { db in
+                try String.fetchOne(db, sql: "SELECT sign_in_id FROM sign_in WHERE user_id = ? AND ended_at IS NULL", arguments: [user.rawValue])
+            }
+            return try #require(try await SQLiteWatchKeyStore(database: database).makeWatchKey(
+                for: Caller(user: user, signInID: signInID), madeBy: Data(count: 32), at: now))
+        }
+
+        func opens(_ key: WatchKey) async throws -> Bool {
+            try await SQLiteWatchKeyStore(database: database).watchKey(fingerprint: WatchKey.fingerprint(of: key.text), at: now) != nil
+        }
+
         /// Everything a command could change, to show that a refused one did not.
         func contents() throws -> [String] {
             try database.writer.read { db in
-                try ["account", "join_request", "sign_in", "access_key", "notification_preference"].flatMap {
+                try ["account", "join_request", "sign_in", "access_key", "watch_key", "notification_preference"].flatMap {
                     try Row.fetchAll(db, sql: "SELECT * FROM \($0)").map(\.description)
                 }
             }
@@ -152,8 +166,10 @@ struct SQLiteAccountCommandsTests {
         let door = try await door()
         let sam = try await door.admit("sam", as: "Sam")
         guard case .signedIn(_, _, let keys) = try await door.signIn("sam") else { Issue.record("not signed in"); return }
+        let watchKey = try await door.watchKey(for: sam)
         #expect(try door.commands.close(sam, at: Self.now).hasPrefix("Sam (\(sam)) is closed"))
         #expect(try await !door.opens(keys))
+        #expect(try await !door.opens(watchKey))
         try door.refused(.alreadyClosed(sam.rawValue)) { try $0.close(sam, at: Self.now) }
         try door.refused(.ownerStaysOpen) { try $0.close(.owner, at: Self.now) }
         try door.refused(.unknownAccount("nobody")) { try $0.close(UserID("nobody"), at: Self.now) }
@@ -198,6 +214,19 @@ struct SQLiteAccountCommandsTests {
         try door.refused(.unknownAccount("nobody")) { try $0.signOut(UserID("nobody"), at: Self.now) }
     }
 
+    /// A Watch's key can be made with a shared key, when there is no sign-in to end.
+    @Test("Signing one player out ends their Watch's key as well, signed in or not, and says so")
+    func signOutEndsWatchKey() async throws {
+        let door = try await door()
+        let sam = try await door.admit("sam", as: "Sam")
+        let (mine, theirs) = (try await door.watchKey(for: .owner), try await door.watchKey(for: sam))
+        #expect(try door.commands.signOut(.owner, at: Self.now).hasPrefix("owner was not signed in. Their Watch key was ended."))
+        #expect(try await !door.opens(mine))
+        #expect(try await door.opens(theirs))
+        #expect(try door.commands.signOut(sam, at: Self.now) == "Sam (\(sam)) is signed out. Their Watch key was ended.")
+        #expect(try await !door.opens(theirs))
+    }
+
     /// The backup was taken before Alex was closed, so it brings Alex's keys and
     /// Apple link back.
     @Test("After a restored backup is cleared no old key works, no Apple Account opens anything, and nobody's files are renamed")
@@ -234,13 +263,27 @@ struct SQLiteAccountCommandsTests {
         #expect(try await door.user("sam") == sam)
     }
 
+    @Test("Signing everyone out ends every Watch's key, one made with a shared key included, and says how many")
+    func everyWatchKey() async throws {
+        let door = try await door()
+        let sam = try await door.admit("sam", as: "Sam")
+        let keys = [try await door.watchKey(for: .owner), try await door.watchKey(for: sam)]
+        #expect(try door.commands.signOutEveryone(unlinking: false, at: Self.now)
+            .hasPrefix("1 player was signed out. 2 Watch keys were ended. "))
+        for key in keys { #expect(try await !door.opens(key)) }
+        _ = try await door.watchKey(for: .owner)
+        #expect(try door.commands.signOutEveryone(unlinking: true, at: Self.now).contains(" 1 Watch key was ended. "))
+        #expect(try door.commands.signOutEveryone(unlinking: false, at: Self.now).contains(" 0 Watch keys were ended. "))
+    }
+
     // MARK: -
 
-    @Test("A database from before sign-in is refused, and nothing is made in it")
-    func olderDatabase() async throws {
+    @Test("A database from before sign-in, or before the Watch's keys, is refused, and nothing is made in it",
+          arguments: ["v86-accounts", "v91-account-usage"])
+    func olderDatabase(last: String) async throws {
         try await AccountDataFixture.inFolder { folder in
             let path = folder.appendingPathComponent("old.sqlite").path
-            try IronroadDatabase.migrator.migrate(DatabaseQueue(path: path), upTo: "v86-accounts")
+            try IronroadDatabase.migrator.migrate(DatabaseQueue(path: path), upTo: last)
             let database = try IronroadDatabase.existing(path: path, readOnly: false)
             #expect(throws: Refusal.olderDatabase) { try SQLiteAccountCommands(database: database).refuse(words: "amber-otter") }
         }

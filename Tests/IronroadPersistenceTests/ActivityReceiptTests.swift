@@ -649,6 +649,27 @@ struct ActivityReceiptTests {
         #expect(agree(earned, bySkill(detail.attributions)))
     }
 
+    /// A fuller copy from another device is written over the first recording.
+    /// The saved entry keeps its first price, so it keeps that recording's
+    /// facts and sum, whether that copy or Hevy's row pays now.
+    @Test(arguments: [false, true]) func aSavedEntryStillExplainsItselfAfterAFullerCopy(hevyPays: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(healthRow(metres: nil), database)
+        try freeze("activity-health-a", at: t0.addingTimeInterval(4_000), database)
+        if hevyPays { try arrive(hevyRow(), database) }
+        let store = SQLiteWorkoutHistoryStore(database: database)
+        let before = try #require(try await store.workout(id: "activity-health-a", for: .owner)?.activity)
+        #expect(before.basis != nil && before.measurements?.distanceMetres == nil)
+        let fuller = healthRow(metres: 1_200).record
+        try await database.writer.write { db in
+            _ = try raiseToFullerReading("health-a", with: fuller, at: t0.addingTimeInterval(5_000), in: db, for: .owner)
+            #expect(try readActivityRecord(recordID: "health-a", in: db, for: .owner).distanceMetres == 1_200)
+        }
+        let after = try #require(try await store.workout(id: "activity-health-a", for: .owner)?.activity)
+        #expect(after.basis == before.basis && after.measurements == before.measurements)
+        #expect(after.method == before.method && after.explanation == before.explanation)
+    }
+
     /// A later rescore moves which version grades the activity, never the XP its
     /// saved entry was given, so that entry keeps its own sum.
     @Test func aSavedEntryKeepsItsSumAfterALaterRescore() async throws {

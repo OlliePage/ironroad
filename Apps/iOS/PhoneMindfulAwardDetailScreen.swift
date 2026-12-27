@@ -8,15 +8,15 @@ enum HealthAwardCopy {
     static func credited(_ kind: HealthAwardKind) -> String {
         switch kind {
         case .mindfulSession:
-            "Credited on this iPhone from a mindful session recorded in Apple Health. Your server gets its ID, finish time and XP, but not which app recorded it."
+            "Credited on this iPhone from a mindful session recorded in Apple Health. Your server gets its ID, start and finish times, the minutes credited and the XP, but not which app recorded it."
         case .mobilitySession:
-            "Credited on this iPhone from a mobility session recorded in Apple Health. Your server gets its ID, finish time and XP, but not which app recorded it."
+            "Credited on this iPhone from a mobility session recorded in Apple Health. Your server gets its ID, start and finish times, the minutes credited and the XP, but not which app recorded it."
         case .recordedWorkout:
             "Scored on this iPhone from the heart rate of a workout recorded in Apple Health. The readings stayed on the phone."
         }
     }
 
-    static let mindfulRecord = "Read from Apple Health on this iPhone. The app and device that recorded it stay here. Your server gets the ID, the finish time and the XP, which shows roughly how long it took."
+    static let mindfulRecord = "Read from Apple Health on this iPhone. The app and device that recorded it stay here. Your server gets the ID, the start and finish times, the minutes credited and the XP."
 }
 
 /// The server receipt remains useful even when this phone no longer has the

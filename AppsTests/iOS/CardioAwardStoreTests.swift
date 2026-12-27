@@ -682,6 +682,83 @@ struct CardioAwardStoreTests {
         }
     }
 
+    @Test("An iPad waits half a day from first seeing a workout for its heart rate, across a relaunch")
+    func anIPadWaitsForHealthToCatchUp() async throws {
+        let harness = Harness(constants: .init(readsHealthOverSync: true), version: .current)
+        defer { harness.tearDown() }
+        // A match two days old, and iCloud has brought only the workout.
+        let end = harness.clock.now.addingTimeInterval(-2 * 86_400)
+        let early = tennisMatch(endingAt: end, beatsPerMinute: nil)
+        harness.health.queued = [early]
+        harness.health.reread = [early]
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.activitySubmissions.bodies.isEmpty && harness.store.pendingWorkoutCount == 1)
+        harness.store.suspend()
+
+        let relaunched = CardioAwardStore(
+            settings: harness.settings, persistence: CardioAwardPersistence(rootOverride: harness.directory),
+            healthKit: harness.health, readBodyMass: { _, _ in 80 },
+            submitAward: { _, _, _, body in try harness.submissions.submit(body) },
+            submitHealthActivity: { _, _, _, body in try harness.activitySubmissions.submit(body) },
+            now: { harness.clock.now }, constants: .init(readsHealthOverSync: true), version: .current)
+        harness.clock.advance(hours: 11)
+        // Health hands the same workout over again: the wait is not started afresh.
+        harness.health.queued = [early]
+        await relaunched.start()
+        await relaunched.refresh()
+        #expect(harness.activitySubmissions.bodies.isEmpty)
+        harness.clock.advance(hours: 1)
+        await relaunched.refresh()
+        let sent = try APIJSONCoding.decode(
+            HealthActivitySubmission.self, from: try #require(harness.activitySubmissions.bodies.first))
+        #expect(sent.method == .durationEstimate)
+    }
+
+    @Test("Older workouts still arriving on an iPad have the rates read again; on an iPhone they wait a day")
+    func ratesAreReadAgainWhileHistoryArrives() async throws {
+        for overSync in [true, false] {
+            let harness = Harness(constants: .init(readsHealthOverSync: overSync), version: .current)
+            defer { harness.tearDown() }
+            harness.health.queued = [tennisMatch(endingAt: harness.clock.now.addingTimeInterval(-600))]
+            harness.health.resting = 70
+            await harness.store.start()
+            await harness.store.setEnabled(true)
+            #expect(harness.store.restingHeartRate == 70)
+            harness.health.resting = 50
+            harness.clock.advance(hours: 1)
+            harness.health.queued = [tennisMatch(
+                id: "1c9e3b60-2a7f-4d3e-9b8c-5f2a1e7d4c30", endingAt: harness.clock.now.addingTimeInterval(-3 * 86_400))]
+            await harness.store.refresh()
+            #expect(harness.store.restingHeartRate == (overSync ? 50 : 70))
+        }
+    }
+
+    @Test("A match that waited for its heart rate is scored with the rates that came with it")
+    func ratesComeWithTheHeartRate() async throws {
+        for byHand in [false, true] {
+            let harness = Harness(constants: .init(readsHealthOverSync: true), version: .current)
+            defer { harness.tearDown() }
+            let end = harness.clock.now.addingTimeInterval(-2 * 86_400)
+            harness.health.maximum = nil
+            harness.health.resting = nil
+            harness.health.queued = [tennisMatch(endingAt: end, beatsPerMinute: nil)]
+            harness.health.reread = harness.health.queued
+            await harness.store.start()
+            await harness.store.setEnabled(true)
+            if byHand { await harness.store.setRestingHeartRateOverride(70) }
+            #expect(harness.store.pendingWorkoutCount == 1 && harness.store.maximumHeartRate == 185)
+            harness.clock.advance(hours: 3)
+            harness.health.maximum = 178
+            harness.health.resting = 50
+            harness.health.reread = [tennisMatch(endingAt: end, beatsPerMinute: 140)]
+            await harness.store.refresh()
+            #expect(harness.activitySubmissions.bodies.count == 1 && harness.store.pendingWorkoutCount == 0)
+            #expect(harness.store.maximumHeartRate == 178)
+            #expect(harness.store.restingHeartRate == (byHand ? 70 : 50))
+        }
+    }
+
     @Test("An outing the server refused over a rounding is sent again once, and no other refusal is")
     func refusedOutingIsSentAgainOnce() async throws {
         // Unpaused. With times finer than the wire's milliseconds, the window

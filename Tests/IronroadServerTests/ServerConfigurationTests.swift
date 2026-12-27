@@ -889,19 +889,35 @@ struct ServerConfigurationTests {
         #expect(refused(values) == "READ_API_KEY")
     }
 
-    /// `irk1_` is what sends a key to be looked up among the players' own.
-    @Test("No configured key may begin like a player's own", arguments: [
+    /// `irk1_` is what sends a key to be looked up among the players' own, and
+    /// `irw1_` among their Watches'.
+    @Test("No configured key may begin like a player's own or a Watch's", arguments: [
         "READ_API_KEY", "APP_WRITE_API_KEY", "NOTIFICATION_WRITE_API_KEY", "CONTENT_PUBLISH_API_KEY", "OPERATOR_API_KEY",
         "HEVY_WEBHOOK_SECRET"
-    ])
-    func keyThatLooksLikeAPlayers(variable: String) {
+    ], ["irk1_", "irw1_"])
+    func keyThatLooksLikeAPlayers(variable: String, prefix: String) {
         var values = environment()
-        values[variable] = "irk1_8f2b41c07e9d4a6583ba1e7c9d05f3a26f2a9c31"
+        values[variable] = prefix + "8f2b41c07e9d4a6583ba1e7c9d05f3a26f2a9c31"
         #expect(refused(values) == variable)
         // Not even for local work, where a weak secret may be allowed.
         values["ALLOW_WEAK_WEBHOOK_SECRET"] = "1"
         let error = #expect(throws: ServerConfiguration.ConfigurationError.self) { try ServerConfiguration.fromEnvironment(values) }
         #expect(error.map { "\($0)" }?.contains("8f2b41c0") == false)
+    }
+
+    /// The one way back for every Watch at once, so a slip in it must not pass
+    /// for either answer.
+    @Test("Watch keys are on unless the setting says otherwise, and the live server has them on")
+    func watchKeys() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).watchKeysEnabled)
+        for (value, expected) in [("true", true), ("TRUE", true), ("1", true), ("false", false), ("False", false), ("0", false)] {
+            let values = environment(extra: ["WATCH_KEYS_ENABLED": value])
+            #expect(try ServerConfiguration.fromEnvironment(values).watchKeysEnabled == expected)
+        }
+        for value in ["", "off", "no", "false "] {
+            #expect(refused(environment(extra: ["WATCH_KEYS_ENABLED": value]), "\(value)") == "WATCH_KEYS_ENABLED")
+        }
+        #expect(try productionEnvironment()["WATCH_KEYS_ENABLED"] == "true")
     }
 
     @Test("Push startup obeys the disabled and enabled credential truth table")

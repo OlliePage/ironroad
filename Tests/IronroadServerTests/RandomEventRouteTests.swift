@@ -34,6 +34,12 @@ struct RandomEventRouteTests {
             completions += 1
             return .init(eventID: eventID, duplicate: false, rewardWorkoutID: request.awardID)
         }
+        private(set) var seen: [Bool] = []
+        func markSeen(eventID: Int64, rewarded: Bool, at date: Date, for user: UserID) throws -> RandomEventSeenReceipt {
+            guard eventID != 404 else { throw RandomEventStoreError.notFound }
+            seen.append(rewarded)
+            return .init(eventID: eventID, seenAt: rewarded ? date : nil)
+        }
     }
     private func application(store: any RandomEventStore) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
@@ -80,6 +86,37 @@ struct RandomEventRouteTests {
             }
         }
         #expect(await store.completions == 0)
+    }
+
+    @Test("A reward or farewell is marked seen with the write key and the one field")
+    func markingSeen() async throws {
+        let store = EventStub()
+        try await application(store: store).test(.router) { client in
+            func post(_ path: String, _ body: String?, key: String = "write-key") async throws -> (HTTPResponse.Status, Data) {
+                try await client.execute(uri: path, method: .post, headers: [.authorization: key],
+                                         body: body.map(ByteBuffer.init(string:))) { response in
+                    (response.status, Data(response.body.readableBytesView))
+                }
+            }
+            #expect(try await post("/events/7/seen", #"{"rewarded":true}"#, key: "read-key").0 == .unauthorized)
+            #expect(try await post("/events/7/seen", nil).0 == .badRequest)
+            #expect(try await post("/events/7/seen", "{}").0 == .badRequest)
+            #expect(try await post("/events/7/seen", #"{"rewarded":true,"seenAt":"2026-09-15T10:00:00Z"}"#).0 == .badRequest)
+            #expect(try await post("/events/0/seen", #"{"rewarded":true}"#).0 == .badRequest)
+            #expect(try await post("/events/visitor/seen", #"{"rewarded":true}"#).0 == .badRequest)
+            #expect(try await post("/events/404/seen", #"{"rewarded":true}"#).0 == .notFound)
+            #expect(await store.seen.isEmpty)
+
+            let reward = try await post("/events/7/seen", #"{"rewarded":true}"#)
+            #expect(reward.0 == .ok)
+            let marked = try APIJSONCoding.decode(RandomEventSeenReceipt.self, from: reward.1)
+            #expect(marked.eventID == 7 && marked.seenAt != nil)
+            // Nothing was marked, and that is an answer too.
+            let farewell = try await post("/events/8/seen", #"{"rewarded":false}"#)
+            #expect(farewell.0 == .ok)
+            #expect(try APIJSONCoding.decode(RandomEventSeenReceipt.self, from: farewell.1) == .init(eventID: 8, seenAt: nil))
+        }
+        #expect(await store.seen == [true, false])
     }
 
 }

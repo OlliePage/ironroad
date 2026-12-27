@@ -110,7 +110,7 @@ func readMuscleMemoryRows(in db: Database, for user: UserID, workoutID: String? 
         """, arguments: arguments)
 }
 
-/// Only original display facts: no questions, source-edit state or raw Health evidence.
+/// Only original display facts: no questions, source-edit state or Health samples.
 struct EnergyHistoryDisplay: Codable {
     var version = 1
     let title: String
@@ -130,6 +130,15 @@ struct EnergyHistoryDisplay: Codable {
         let hevyExerciseIndex: Int?
         /// As `readGradedLevels` gave them when the entry was saved.
         let gradedLevels: [String: GradedLevel]?
+        /// What the entry was scored from. A fuller copy of the same outing
+        /// writes over the recording, and this entry keeps its first price.
+        let measured: Measured?
+    }
+    struct Measured: Codable {
+        let activeSeconds: Double?
+        let distanceMetres: Double?
+        let averageWatts: Double?
+        let heartRateBaseXP: Double?
     }
 }
 
@@ -187,11 +196,19 @@ func readEnergyHistorySnapshot(source: EnergyHistorySource, contributions vector
         WHERE event.user_id = ? AND event.workout_id = ? AND event.kind = 'earned' AND log.scoring_version = 1
         """, arguments: [user.rawValue, source.id])
     let gradedLevels = receipt == nil ? nil : try readGradedLevels(activityID: source.id, in: db, for: user)
+    let measured = receipt == nil ? nil : try String.fetchOne(db,
+        sql: "SELECT scored_record_id FROM activity WHERE user_id = ? AND activity_id = ?",
+        arguments: [user.rawValue, source.id]).flatMap { recordID -> EnergyHistoryDisplay.Measured? in
+            // A recording that cannot be read costs the entry its sum, never the entry.
+            guard let record = try? readActivityRecord(recordID: recordID, in: db, for: user) else { return nil }
+            return .init(activeSeconds: record.activeSeconds, distanceMetres: record.distanceMetres,
+                         averageWatts: record.averageWatts, heartRateBaseXP: record.heartRateBaseXP)
+        }
     let display = EnergyHistoryDisplay(title: receipt?.title ?? (log?["title"] as String?) ?? "Workout",
         exercises: exercises, activity: receipt.map {
             .init(activityID: $0.activityID, title: $0.title, method: $0.method.rawValue, explanation: $0.explanation,
                   credited: $0.credited, parentWorkoutID: parent?.id, parentWorkoutTitle: parent?.title, hevyExerciseIndex: $0.hevyExerciseIndex,
-                  gradedLevels: gradedLevels)
+                  gradedLevels: gradedLevels, measured: measured)
         }, journeyBaseXP: base ?? fallbackBase,
         journeyMultiplierNumerator: isDerived ? 1 : energy?.multiplier.numerator,
         journeyMultiplierDenominator: isDerived ? 1 : energy?.multiplier.denominator)

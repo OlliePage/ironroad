@@ -338,7 +338,7 @@ struct ServerCompositionTests {
     private struct AcceptingDerivedAwardStore: DerivedAwardStore {
         func record(_ request: DerivedAwardRequest, source: DerivedAwardSource, receivedAt: Date,
                     for user: UserID) async throws -> DerivedAwardRecordResult {
-            .recorded(SkillTotals(skill: request.skill, earned: request.xp, granted: 0))
+            .recorded(SkillTotals(skill: request.skill, earned: request.xp, granted: 0), xp: request.xp)
         }
     }
 

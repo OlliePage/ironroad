@@ -14,6 +14,12 @@ kill_timeout = 300
   # This server's own address, exactly as `Apps/Shared/ServerWorld.swift` has it.
   # Every sign-in is tied to it.
   IRONROAD_PUBLIC_URL = "https://ironroad.fly.dev"
+  # A Watch can have a key of its own, which opens boxes, wears gear, sends
+  # finished outings and a short list of other changes with the iPhone away
+  # (docs/superpowers/specs/2026-12-26-watch-key-design.md). "false" is the way
+  # back for every Watch at once: no new keys, and the ones there are get "try
+  # later", so a Watch keeps what it has not sent and nobody seems signed out.
+  WATCH_KEYS_ENABLED = "true"
   # Ollie switched bonus weekends on on 22 December 2026: six surprise weekends
   # a year at 1.5 times the XP. They need the December release underneath,
   # which keeps a bonus weekend out of results sent to apps that cannot read one.
