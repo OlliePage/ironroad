@@ -13965,7 +13965,7 @@
       "id": "in-train-quiet-hevy",
       "area": "ingest",
       "title": "A quiet Hevy no longer holds you up",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "If Hevy does not answer, the saved exercise list is used after five seconds.",
       "depends": [
@@ -13973,11 +13973,11 @@
       ],
       "evidence": [
         "Sources/IronroadPersistence/SQLiteExerciseTemplateCache.swift",
-        "Tests/IronroadPersistenceTests/ExerciseTemplateCacheTests.swift"
+        "Tests/IronroadPersistenceTests/ExerciseTemplateCacheTests.swift",
+        "teardown 2026-12-27: freed 4.8 GB; worktree removed"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/in-train-quiet-hevy"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     }
   ],
   "branches": [
