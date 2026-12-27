@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""Play Ironroad's training against a practice server, with nobody watching.
+
+`play` does one whole workout from a routine, on the server alone: forecast, workout,
+payment, restart, repeat delivery, a day when Hevy is down, and a changed plan.
+`phone` seeds the same server and runs one screen test of the built app against it.
+
+Both make a server and a database of their own, never contact Hevy, and remove
+everything on every way out. See "Play a whole workout" in docs/operations/qa-rig.md.
+"""
+import argparse
+from datetime import datetime, timedelta, timezone
+import hmac
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import signal
+import ssl
+import subprocess
+import threading
+from urllib.parse import quote, urlencode
+import uuid
+
+from practice_world import REPOSITORY, PracticeWorld, iso, practice_library, require, setup_code
+
+ZONE = 'Europe/London'
+APP = 'uk.co.ollie.ironroad'
+
+
+# MARK: play
+
+def fully_weighted(routine: dict) -> bool:
+    return all(planned.get('weight_kg') for exercise in routine['exercises'] for planned in exercise['sets'])
+
+
+def chosen_routine(library: dict, asked: str | None) -> dict:
+    found = next((routine for routine in library['routines']
+                  if (routine['id'] == asked if asked else fully_weighted(routine))), None)
+    require(found is not None, 'no such routine in qa/practice/routines.json.')
+    return found
+
+
+def workout_from(forecast: dict, workout_id: str, ended_at: datetime) -> dict:
+    """The workout the forecast's own answer describes, set for set, so that what is
+    paid can be held against what was promised."""
+    names = dict(kind='type', weightKilograms='weight_kg', repetitions='reps',
+                 distanceMetres='distance_meters', durationSeconds='duration_seconds')
+    return dict(
+        id=workout_id, title=forecast['title'], routine_id=forecast['id'],
+        start_time=iso(ended_at - timedelta(hours=1)), end_time=iso(ended_at),
+        exercises=[dict(
+            index=exercise['index'], title=exercise['title'], exercise_template_id=exercise['templateID'],
+            sets=[dict({theirs: planned[ours] for ours, theirs in names.items() if planned.get(ours) is not None},
+                       index=planned['index']) for planned in exercise['sets']],
+        ) for exercise in forecast['exercises']])
+
+
+def lifts(exercises: list[dict]) -> list:
+    """What was lifted, in the server's own words, to compare a forecast with a workout's page."""
+    return [(exercise['templateID'], [(planned.get('weightKilograms'), planned.get('repetitions'),
+                                       planned.get('distanceMetres'), planned.get('durationSeconds'))
+                                      for planned in exercise['sets']]) for exercise in exercises]
+
+
+def play(world: PracticeWorld, routine_id: str | None) -> None:
+    library, _ = practice_library()
+    routine = chosen_routine(library, routine_id)
+
+    world.seed()
+    past = world.expect('/workouts')['workouts']
+    require(len(past) == 32, f'{len(past)} past workouts are in the Log, not 32.')
+    require(sum(skill['earnedXP'] for skill in world.expect('/skills')['skills']) > 0, 'eight weeks of training earned nothing.')
+    listed = world.expect('/forecast/routines/refresh?' + urlencode(dict(timeZone=ZONE)), 'POST', key='write')
+    found = [summary['id'] for folder in listed['folders'] for summary in folder['routines']]
+    require(sorted(found) == sorted(value['id'] for value in library['routines']), f'the server lists {found}.')
+    print(f'1. Seeded: {len(past)} past workouts scored, {len(found)} routines listed.', flush=True)
+
+    now = world.now()
+    query = urlencode(dict(plannedAt=iso(now + timedelta(seconds=60)), timeZone=ZONE, energy='normal'))
+    forecast = world.expect(f'/forecast/routines/{quote(routine["id"], safe="")}?{query}')
+    require([len(exercise['sets']) for exercise in forecast['exercises']]
+            == [len(exercise['sets']) for exercise in routine['exercises']], 'the forecast is missing sets of the routine.')
+    session = forecast.get('session')
+    require(session and session['xp'] > 0, 'the forecast promises no XP.')
+    print(f'2. Forecast for {forecast["title"]}: {session["xp"]:,.1f} XP.', flush=True)
+
+    workout = workout_from(forecast, 'done-' + uuid.uuid4().hex, now)
+    count = sum(len(exercise['sets']) for exercise in workout['exercises'])
+    print(f'3. Did it: {len(workout["exercises"])} exercises, {count} sets.', flush=True)
+
+    page = world.send(workout)
+    require(page['totalXP'] > 0, 'the workout was paid nothing.')
+    require(lifts(page['exercises']) == lifts(forecast['exercises']), 'the workout came back with different exercises or sets.')
+    paid = {share['skill'] for share in page['attributions']}
+    named = {amount['skill'] for amount in session['skills']}
+    require(paid == named, f'paid {sorted(paid)}, but the forecast named {sorted(named)}.')
+    print(f'4. Scored: every set came back, and it paid {", ".join(sorted(paid))}.', flush=True)
+
+    difference = abs(page['totalXP'] - session['xp']) / session['xp']
+    print(f'5. Forecast {session["xp"]:,.1f} XP, paid {page["totalXP"]:,.1f} XP: {difference:.3%} apart.', flush=True)
+    require(difference <= 0.01, 'the forecast and the payment differ by more than 1 per cent.')
+
+    address = '/workouts/' + workout['id']
+    skills, page = world.expect('/skills'), world.expect(address)
+    world.stop()
+    world.start()
+    require(world.expect('/skills') == skills, 'the skills changed when the server was restarted.')
+    require(world.expect(address) == page, 'the workout changed when the server was restarted.')
+    print('6. The server was stopped and started: skills and workout are unchanged.', flush=True)
+
+    ingest = world.expect('/dev/ingest/' + workout['id'], key='webhook')
+    world.fire_webhook(workout['id'])
+    # A delivery that is taken up again is marked in progress before the webhook is answered,
+    # so one unchanged reading here already means the repeat was refused.
+    world.wait_until_scored(workout['id'])
+    require(world.expect('/dev/ingest/' + workout['id'], key='webhook') == ingest, 'the repeated webhook was scored again.')
+    same = [row for row in world.expect('/workouts')['workouts'] if row['id'] == workout['id']]
+    require(len(same) == 1, f'the workout is in the Log {len(same)} times.')
+    require(world.expect('/skills') == skills, 'the repeated webhook moved the skills.')
+    print('7. The same webhook again: one workout, one payment.', flush=True)
+
+    # Each of the last two stands alone, so one that fails does not hide the other.
+    failures = []
+    for step in (play_while_hevy_is_down, change_two_sets):
+        try:
+            step(world, forecast)
+        except SystemExit as failure:
+            print(f'FAILED {step.__name__}: {failure}', flush=True)
+            failures.append(step.__name__)
+    require(not failures, 'failed: ' + ', '.join(failures))
+
+
+def play_while_hevy_is_down(world: PracticeWorld, forecast: dict) -> None:
+    world.take_hevy_down()
+    try:
+        # Two hours on, clear of the first workout: two lifts at the same time are one workout.
+        world.expect('/dev/clock/advance', 'POST', {'seconds': 7200}, key='webhook')
+        page = world.send(workout_from(forecast, 'hevy-down-' + uuid.uuid4().hex, world.now()))
+        require(page['totalXP'] > 0, 'a workout done while Hevy was down was paid nothing.')
+    finally:
+        world.put_templates()
+    print(f'8. Hevy down, two hours later: another workout scored, {page["totalXP"]:,.1f} XP.', flush=True)
+
+
+def change_two_sets(world: PracticeWorld, forecast: dict) -> None:
+    planned_at = iso(world.now() + timedelta(days=1))
+    plan = world.expect('/forecast/plans', 'POST', dict(routineID=forecast['id'], plannedAt=planned_at, timeZone=ZONE),
+                        key='write', status=201)
+    exercise = next((value for value in forecast['exercises']
+                     if sum(planned.get('weightKilograms') is not None for planned in value['sets']) > 1), None)
+    require(exercise is not None, 'no exercise of this routine has two weighted sets to change.')
+    weighted = [planned for planned in exercise['sets'] if planned.get('weightKilograms') is not None][-2:]
+    overrides = [dict(exerciseIndex=exercise['index'], setIndex=planned['index'], kind=planned['kind'],
+                      weightKilograms=planned['weightKilograms'] + 2.5 * step, repetitions=planned['repetitions'])
+                 for step, planned in enumerate(weighted, start=1)]
+    changed = dict(plannedAt=planned_at, timeZone=ZONE, refreshSource=False, overrides=overrides)
+    world.expect('/forecast/plans/' + plan['id'], 'PUT', changed, key='write')
+    kept = next((value for value in world.expect('/forecast/plans')['plans'] if value['id'] == plan['id']), None)
+    require(kept is not None and kept['overrides'] == overrides, 'the plan did not keep both changed sets.')
+    print('9. A plan with two changed sets was saved and read back.', flush=True)
+
+
+# MARK: phone
+
+def control_status(world: PracticeWorld, key: str, offered: str | None, path: str) -> int:
+    """What a screen test may do to the server from inside the Simulator."""
+    if not hmac.compare_digest((offered or '').encode(), key.encode()):
+        return 401
+    action = {'/server/stop': world.stop, '/server/start': world.start, '/hevy/down': world.take_hevy_down}.get(path)
+    if action is None:
+        return 404
+    action()
+    return 204
+
+
+class Control:
+    """The second listener, which stays up while the practice server is stopped."""
+
+    def __init__(self, world: PracticeWorld, certificate: Path, private_key: Path):
+        self.key = 'qa-control-' + uuid.uuid4().hex
+        key = self.key
+
+        class Handler(BaseHTTPRequestHandler):
+            timeout = 30
+
+            def do_POST(self) -> None:
+                try:
+                    status = control_status(world, key, self.headers.get('Authorization'), self.path)
+                except SystemExit as failure:   # A server that would not start: say so here, and to the test.
+                    print(failure, flush=True)
+                    status = 500
+                self.send_response(status)
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+
+            def log_message(self, *_: object) -> None:
+                pass
+
+        self._listener = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(certificate, private_key)
+        self._listener.socket = context.wrap_socket(self._listener.socket, server_side=True)
+        self.url = f'https://localhost:{self._listener.server_address[1]}'
+
+    def __enter__(self) -> 'Control':
+        threading.Thread(target=self._listener.serve_forever, daemon=True).start()
+        return self
+
+    def __exit__(self, *failure: object) -> None:
+        self._listener.shutdown()
+        self._listener.server_close()
+
+
+def require_one_pass(summary: dict, tree: dict, test: str) -> None:
+    """Xcode answers 0 when a test name matches nothing, so the result itself is read."""
+    counts = dict(totalTestCount=1, passedTests=1, failedTests=0, skippedTests=0, expectedFailures=0)
+    require(summary.get('result') == 'Passed' and all(summary.get(name) == count for name, count in counts.items()),
+            'exactly one test must run and pass: ' + str({name: summary.get(name) for name in counts}))
+
+    def cases(nodes: list) -> list:
+        return [case for node in nodes
+                for case in ([node] if node.get('nodeType') == 'Test Case' else []) + cases(node.get('children', []))]
+
+    ran = [case.get('nodeIdentifier') for case in cases(tree.get('testNodes', []))]
+    require(ran == [test + '()'], f'{ran} ran, not {test}.')
+
+
+def prepared_simulator(simulator: str, derived_data: Path) -> None:
+    devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', '--json']))
+    device = next((value for group in devices['devices'].values() for value in group if value['udid'] == simulator), None)
+    require(device is not None, 'there is no such Simulator.')
+    # The app on it is removed, so it must be one a slice made for itself.
+    require(device['name'].startswith(('qa-train-', 'sh-train-')),
+            'the Simulator\'s name must start with qa-train- or sh-train-.')
+    require(not (REPOSITORY / 'Secrets/worlds.json').exists(), 'Secrets/worlds.json must be absent.')
+    app = derived_data / 'Build/Products/Debug-iphonesimulator/Ironroad.app'
+    require(app.is_dir(), f'there is no built app at {app}.')
+    require(not (app / 'BundledWorlds.json').exists(), 'the built app carries the keys of a real server.')
+    if device['state'] != 'Booted':
+        subprocess.run(['xcrun', 'simctl', 'boot', simulator], check=True)
+        subprocess.run(['xcrun', 'simctl', 'bootstatus', simulator, '-b'], check=True, stdout=subprocess.DEVNULL)
+    # Quiet when it was never installed.
+    subprocess.run(['xcrun', 'simctl', 'uninstall', simulator, APP], check=True)
+
+
+def phone(world: PracticeWorld, control: Control, options: argparse.Namespace) -> None:
+    log, bundle = (options.output_prefix.resolve().with_suffix(suffix) for suffix in ('.log', '.xcresult'))
+    require(not log.exists() and not bundle.exists(), 'use a fresh --output-prefix, so earlier evidence is kept.')
+    log.parent.mkdir(parents=True, exist_ok=True)
+    derived_data = options.derived_data.resolve(strict=True)
+    prepared_simulator(options.simulator, derived_data)
+    library, _ = practice_library()
+    routine = library['routines'][0]
+    world.seed(routines=not options.no_routines)
+    print('Seeded' + (', without routines' if options.no_routines else '') + f'. Running {options.test}.', flush=True)
+
+    values = dict(SETUP_CODE=setup_code(world.url, world.credentials), CONTROL=control.url, CONTROL_KEY=control.key,
+                  ROUTINE_ID=routine['id'], ROUTINE_TITLE=routine['title'])
+    environment = {name: value for name, value in os.environ.items() if not name.startswith('TEST_RUNNER_IRONROAD_')}
+    environment.update({'TEST_RUNNER_IRONROAD_PRACTICE_' + name: value for name, value in values.items()})
+    command = ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', 'Ironroad', '-configuration', 'Debug',
+               '-destination', 'id=' + options.simulator, '-derivedDataPath', str(derived_data),
+               '-parallel-testing-enabled', 'NO', '-jobs', '2', '-resultBundlePath', str(bundle),
+               '-only-testing:IronroadUITests/' + options.test, 'test-without-building']
+    if options.packages:   # Without it Xcode downloads them again.
+        command += ['-clonedSourcePackagesDirPath', str(options.packages.resolve(strict=True))]
+    # Xcode records what the test types, the setup code with it: the log is private.
+    with os.fdopen(os.open(log, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as output:
+        try:
+            finished = subprocess.run(command, cwd=REPOSITORY, env=environment, stdout=output,
+                                      stderr=subprocess.STDOUT, timeout=1800)
+        except subprocess.TimeoutExpired:
+            raise SystemExit(f'Practice run stopped: the test was still running after half an hour. See {log}') from None
+    require(finished.returncode == 0 and bundle.is_dir(), f'the test failed. See {log} and {bundle}')
+    summary, tree = (json.loads(subprocess.check_output(
+        ['xcrun', 'xcresulttool', 'get', 'test-results', kind, '--path', str(bundle)])) for kind in ('summary', 'tests'))
+    require_one_pass(summary, tree, options.test)
+    print(f'Passed: {options.test}, one test, on the practice server. {bundle}', flush=True)
+
+
+def asked_to_stop(*_: object) -> None:
+    raise SystemExit('Practice run stopped: asked to stop.')
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest='command', required=True)
+    for name in ('play', 'phone'):
+        command = commands.add_parser(name)
+        for option in ('server', 'certificate', 'key'):
+            command.add_argument('--' + option, required=True, type=Path)
+        if name == 'play':
+            command.add_argument('--routine', help='a routine ID from qa/practice/routines.json')
+        else:
+            command.add_argument('--test', required=True, help='Class/testName in the IronroadUITests target')
+            command.add_argument('--simulator', required=True, help='UDID; its name starts with qa-train- or sh-train-')
+            command.add_argument('--derived-data', required=True, type=Path)
+            command.add_argument('--output-prefix', required=True, type=Path, help='for the log and the result bundle')
+            command.add_argument('--packages', type=Path, help='the folder of downloaded packages the build used')
+            command.add_argument('--no-routines', action='store_true', help='leave the routines out, to see the test fail')
+    options = parser.parse_args()
+
+    # Being asked to stop is one more way out, and clears up like the others.
+    signal.signal(signal.SIGTERM, asked_to_stop)
+    with PracticeWorld(options.server, options.certificate, options.key) as world:
+        if options.command == 'play':
+            play(world, options.routine)
+        else:
+            with Control(world, options.certificate, options.key) as control:
+                phone(world, control, options)
+
+
+if __name__ == '__main__':
+    main()

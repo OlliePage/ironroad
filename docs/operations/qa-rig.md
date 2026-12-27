@@ -27,7 +27,7 @@ the two entrypoints cannot drift apart. It overrides exactly three things:
    constructs a `HevyClient` or names `api.hevyapp.com`
    (`grep -rnE "HevyClient\(|api\.hevyapp\.com" Sources/IronroadQA Sources/ironroad-qa-server`
    is checked to stay empty).
-3. **Eight authenticated `/dev/*` routes** (`QADevRoutes`), mounted on top of
+3. **Twelve authenticated `/dev/*` routes** (`QADevRoutes`), mounted on top of
    the same router production builds, driving the clock and the fixture
    stash. `ProductionRouterDevRoutesTests` pins that these routes do not
    exist in the production binary at all, because `ironroad-server` never
@@ -463,8 +463,10 @@ dates and sorted keys.
 | `POST /dev/clock/set` | `{"now":"<ISO8601>"}` | `200`, same shape as `/clock` | Same failure family as `/clock/advance` |
 | `POST /dev/hevy/workouts` | A `HevyWorkout` document (the shape `capture` writes to a fixture file) | `200 {"workoutID":"<id>"}` | `400` (undecodable, or no `id`), `401`, `413` (over 1 MiB), `503` (the stash write itself failed, an unexpected I/O fault) |
 | `PUT /dev/hevy/exercise-templates` | A JSON array of `HevyExerciseTemplate` | `200 {"count":<n>}` | `400`, `401`, `413` (over 16 MiB), `503` (the stash write itself failed) |
+| `PUT /dev/hevy/routines` | `{"routines":[<HevyRoutine>],"routine_folders":[<HevyRoutineFolder>]}`, the keys of Hevy's own pages | `200 {"count":<n>}` | `400` (undecodable, or no routines), `401`, `413` (over 4 MiB), `503` (the stash write itself failed) |
 | `GET /dev/ingest/:workoutID` | — | `200 {"since":"<ISO8601>","state":"inFlight"\|"completed"\|"failed","workoutID":"<id>"}` — plus `"error":"<string>"`, sorted first, only when `state` is `"failed"` (the key is omitted, never `null`, otherwise) | `400` (defensive only — the route pattern cannot actually produce a missing `workoutID`), `404` (no such ingest record), `401`, `503` (the ledger read itself failed) |
 | `POST /dev/fights/replay` | `QAFightReplayRequest`: `{"input":<FightInput>,"plays":[<FightPlay>]}` | `200 {"log":<FightLog>,"fingerprint":"<16 hex>"}` (`QAFightReplayPayload`) | `400` (an unfinished play list, a play after the fight ended, or a body that does not decode), `401`, `413` (over 64 KiB), `500` (an unexpected engine failure, logged server-side) |
+| `POST /dev/apple/note` | `{"subject":"test.<name>","nonce":"<string>"}` | `200 {"identityToken":"<note>"}`, signed for a made-up person | `400` (bad body or subject), `401`, `413` (over 1,024 bytes), `503` (sign-in is not set up) |
 | `POST /dev/sync` | — | `200`, one fixture-backed coalesced discovery pass completed | `401` (wrong webhook secret), `503` (source scan or durable handoff failed; retry safely) |
 | `POST /dev/projection/replay` | `{"reason":"dev_replay","fromWorkoutID":"<optional existing ID>"}` | `200`, schema-1 projection audit: `runID`, `workoutsReplayed`, `levelsChanged` keyed by skill | `400` (invalid reason/anchor), `401`, `413` (over 2 KiB), `503` (unavailable or failed replay) |
 | `POST /dev/projection/revision` | `{"workoutID":"<original ID>","revisionID":"<stable ID>","kind":"updated"\|"deleted"}` | `200 {"applied":true,"run":<audit>}`; repeated/absent work gives `false` and `null` | `400` (invalid input), `401`, `409` (revision ID reused for another workout), `413` (over 2 KiB), `503` |
@@ -473,6 +475,8 @@ dates and sorted keys.
 library, never merges it — the QA server's own template cache is built with
 a zero time-to-live for exactly this reason, so a re-`PUT` takes effect on
 the very next scored workout rather than up to a simulated day later.
+`PUT /dev/hevy/routines` replaces the whole routine library in the same way; the
+forecast reads it at its next `POST /forecast/routines/refresh`.
 
 ## Replaying history and recording a weigh-in
 
@@ -1005,6 +1009,62 @@ bundle, failed profile removal or incorrect final server state fails the command
 runner's negative controls; these do not replace the actual UI/server run. See W7
 for source-specific evidence. This proof does not establish APNs delivery.
 
+## Play a whole workout
+
+`tools/qa/check_train.py` starts a practice server of its own on this Mac, with fresh
+keys and an empty database, fills it with the made-up routines of `qa/practice/` and
+eight weeks of training sent through the real webhook, and removes everything on every
+way out. It never contacts Hevy. Both commands need the certificate from
+`./scripts/make-qa-certificate.sh`.
+
+```sh
+swift build --product ironroad-qa-server
+python3 tools/qa/check_train.py play --server .build/debug/ironroad-qa-server \
+  --certificate qa/certs/localhost.crt --key qa/certs/localhost.key
+```
+
+`play` does one workout on the server alone, in under a minute. `--routine <ID>` picks
+another routine; the default is the first with a weight on every set. It prints a line
+for each step:
+
+| Step | What it proves |
+|---|---|
+| 1 | All 32 past workouts were scored and earned XP, and the planner lists all 8 routines |
+| 2 | The forecast knows every set of the routine and promises XP |
+| 3, 4 | A workout built from that forecast's own sets is paid, comes back set for set, and pays the skills the forecast named |
+| 5 | What was paid is within 1 per cent of what was promised |
+| 6 | Skills and workout are the same after the server is stopped and started |
+| 7 | The same webhook again changes nothing: one workout, one payment |
+| 8 | A workout still scores when Hevy's exercise list cannot be read |
+| 9 | A plan with two changed sets is saved and read back |
+
+Steps 8 and 9 are each tried even when the other fails.
+
+```sh
+python3 tools/qa/check_train.py phone \
+  --test IronroadPracticeRoutinesTests/testPracticeRoutinesReachThePlanner \
+  --simulator '<UDID>' --derived-data <build folder> --output-prefix <new path> \
+  --server .build/debug/ironroad-qa-server \
+  --certificate qa/certs/localhost.crt --key qa/certs/localhost.key
+```
+
+`phone` fills the same server and runs one named screen test of the built app, which
+connects through the real Settings (`Tests/iOSUITests/PracticeServer.swift`). Build it
+first with `build-for-testing`, without `Secrets/worlds.json`, and trust the certificate
+on the Simulator. The Simulator's name must start with `qa-train-` or `sh-train-`,
+because the app on it is removed. The test can stop and start the server and take
+Hevy's exercise list away through a second listener on this Mac, with a key of its own.
+Success means exactly that one test ran and passed. `--no-routines` leaves the routines
+out, to see a test fail for want of them; `--packages <folder>` reuses the packages
+the build downloaded. Xcode records the setup code as it is typed, so its log is
+private: keep the log and the result bundle on this Mac.
+
+History older than the database earns XP but no Kinetics, because a new database pays
+those only from the day it was made.
+
+No gate runs the tests in `tools/qa`. Run this one's by hand after changing it:
+`python3 -m unittest discover -s tools/qa -p 'test_check_train.py'`.
+
 ## Deliberately absent
 
 None of the following exist, and each was rejected for a stated reason —
@@ -1029,7 +1089,8 @@ not simply not yet built:
   key).
 - **Fixture data invented by an implementer.** Every file under
   `qa/fixtures/` other than `README.md` comes from a real `capture` run
-  against the owner's own Hevy account.
+  against the owner's own Hevy account. The routines in `qa/practice/` are
+  made up, and say so; nothing scores against them as an expected answer.
 - **Rendering the server's own outcome payload into real APNs JSON.**
   Production's push-notification delivery (`PushDeliveryService`,
   `APNsPushProvider`) has since landed, which is why

@@ -20,6 +20,7 @@ struct ProductionRouterDevRoutesTests {
         (.post, "/dev/clock/set"),
         (.post, "/dev/hevy/workouts"),
         (.put, "/dev/hevy/exercise-templates"),
+        (.put, "/dev/hevy/routines"),
         (.get, "/dev/ingest/x"),
         (.post, "/dev/sync"),
         (.post, "/dev/projection/replay"),

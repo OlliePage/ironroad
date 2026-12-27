@@ -641,59 +641,11 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
                       "Stats must be the page in front.")
     }
 
+    /// Connection setup shows credentials: `isConfiguringConnection` stays set
+    /// until it is over, so a failure in it attaches nothing.
     private func pointAppAtLocalServer() throws {
-        let settings = button("phone.navigation.settings")
-        guard settings.waitForExistence(timeout: 10) else {
-            throw AcceptanceFailure.requiredConnectionControlUnavailable
-        }
-        settings.tap()
-        let overview = element("phone.settings.screen")
-        guard overview.waitForExistence(timeout: 15) else {
-            throw AcceptanceFailure.requiredConnectionControlUnavailable
-        }
-        // The grouped Settings overview (13 September) keeps the connection
-        // form on its own page; a full setup code there connects and opens Home.
-        let connection = button("phone.settings.connection")
-        try revealConnectionControl(connection, in: overview)
-        connection.tap()
-        let screen = element("phone.settings.connection.screen")
-        guard screen.waitForExistence(timeout: 15) else {
-            throw AcceptanceFailure.requiredConnectionControlUnavailable
-        }
-        // Use the same initially empty setup field and Return action as the
-        // existing UI smoke test. Only disposable local credentials are used;
-        // keep the runner log private and suppress Settings attachments.
-        // The setup code sits at the top of Connection and connects on
-        // Return; a full code then moves on to Home with no Save step.
-        let code = app.textFields["phone.settings.setup-code"].firstMatch
-        try revealConnectionControl(code, in: screen)
-        code.tap()
-        code.typeText(configuration.setupCode + "\n")
-        guard element("phone.home.screen").waitForExistence(timeout: 10), !screen.isHittable else {
-            throw AcceptanceFailure.connectionProfileDidNotSave
-        }
+        try PracticeServer(setupCode: configuration.setupCode).connect(app, in: self)
         isConfiguringConnection = false
-        // Begin from a fresh start with the saved connection, on Home as before.
-        // Once Return has connected, XCTest sometimes waits a minute at every
-        // further step for an animation that has ended (iOS 27.2).
-        app.terminate()
-        app.launchArguments = ["--ironroad-home-first"]
-        app.launch()
-        // Home opens without a connection as well; the pill then offers one.
-        guard element("phone.home.screen").waitForExistence(timeout: 15),
-              !button("phone.resources.connect").exists else {
-            throw AcceptanceFailure.connectionProfileDidNotSave
-        }
-    }
-
-    private func revealConnectionControl(_ control: XCUIElement, in form: XCUIElement, scrollUp: Bool = true) throws {
-        for _ in 0..<10 {
-            if isInView(control, on: form), control.isHittable { return }
-            let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.80 : 0.45))
-            let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: scrollUp ? 0.45 : 0.80))
-            start.press(forDuration: 0.1, thenDragTo: end)
-        }
-        throw AcceptanceFailure.requiredConnectionControlUnavailable
     }
 
     private func fireStashedWorkoutWebhook() async throws {
@@ -892,7 +844,6 @@ final class IronroadWorkoutOutcomeAcceptanceTests: XCTestCase {
         case requiresCompleteLocalConfiguration
         case requiresEmptyDisposableInbox
         case requiredConnectionControlUnavailable
-        case connectionProfileDidNotSave
         case requestRejected
         case terminalOutcomeTimedOut
         case seenReceiptTimedOut

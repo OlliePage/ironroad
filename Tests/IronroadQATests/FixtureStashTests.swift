@@ -201,6 +201,25 @@ struct FixtureStashTests {
         }
     }
 
+    @Test("Stored routines read back with their folders, dated by the reader")
+    func routinesStoreAndReadBack() async throws {
+        let stash = FixtureStash(directory: temporaryStashDirectory())
+        let library = RoutineFixture(
+            routines: [HevyRoutine(id: "r1", title: "Push", folderID: 1, exercises: [
+                HevyRoutineExercise(index: 0, exerciseTemplateID: "05293BCA", supersetID: 1, restSeconds: 90,
+                                    sets: [HevyRoutineSet(index: 0, type: .normal, weightKg: 80, repRange: .init(start: 8, end: 10))])
+            ])],
+            folders: [HevyRoutineFolder(id: 1, index: 0, title: "Push Pull Legs")])
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+
+        try stash.storeRoutines(library)
+
+        let read = try await stash.routineLibrary(fetchedAt: date)
+        #expect(read == HevyRoutineLibrary(routines: library.routines, folders: library.folders, fetchedAt: date))
+        #expect(read.folders.map(\.title) == ["Push Pull Legs"])
+        #expect(read.routine(id: "r1") == library.routines[0])
+    }
+
     @Test("The closures read from the stash")
     func theClosuresReadFromTheStash() async throws {
         let stash = FixtureStash(directory: temporaryStashDirectory())

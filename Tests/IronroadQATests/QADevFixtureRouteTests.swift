@@ -320,6 +320,43 @@ struct QADevFixtureRouteTests {
         #expect(try await Self.xpAwardCount(in: fixture.database) == 0)
     }
 
+    private static func putRoutines(
+        client: any TestClientProtocol, _ body: Data, secret: String? = secret
+    ) async throws -> (status: HTTPResponse.Status, count: Int?) {
+        var headers: HTTPFields = [.contentType: "application/json"]
+        if let secret { headers[.authorization] = secret }
+        return try await client.execute(
+            uri: "/dev/hevy/routines", method: .put, headers: headers, body: ByteBuffer(data: body)
+        ) { response in
+            let payload = try? QADevJSON.decoder().decode(QAStashedRoutinesPayload.self, from: Data(buffer: response.body))
+            return (response.status, payload?.count)
+        }
+    }
+
+    @Test("The routine library is replaced whole, and an empty or unauthenticated one changes nothing")
+    func stashedRoutines() async throws {
+        let fixture = try await Self.makeFixture()
+        let file = FixtureCodec.routinesURL(in: fixture.stashDirectory)
+        let eight = RoutineFixture(routines: (1...8).map { HevyRoutine(id: "r\($0)", title: "Routine \($0)") }, folders: [])
+        let one = RoutineFixture(routines: [HevyRoutine(id: "r9", title: "Routine 9")], folders: [])
+
+        try await Application(router: fixture.router).test(.router) { client in
+            let refused = try await Self.putRoutines(client: client, FixtureCodec.encode(eight), secret: nil)
+            #expect(refused.status == .unauthorized)
+            #expect(!FileManager.default.fileExists(atPath: file.path))
+
+            let stored = try await Self.putRoutines(client: client, FixtureCodec.encode(eight))
+            #expect(stored.status == .ok && stored.count == 8)
+
+            let replaced = try await Self.putRoutines(client: client, FixtureCodec.encode(one))
+            #expect(replaced.status == .ok && replaced.count == 1)
+
+            let empty = try await Self.putRoutines(client: client, Data(#"{"routines":[],"routine_folders":[]}"#.utf8))
+            #expect(empty.status == .badRequest)
+        }
+        #expect(try FixtureCodec.decodeRoutines(Data(contentsOf: file)) == one)
+    }
+
     @Test("Fixture routes refuse a missing or wrong secret")
     func fixtureRoutesRefuseMissingOrWrongSecret() async throws {
         let fixture = try await Self.makeFixture()

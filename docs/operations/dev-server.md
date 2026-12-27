@@ -84,7 +84,7 @@ Five secrets, none shared with production, all generated fresh at deployment:
 `NOTIFICATION_WRITE_API_KEY`, `BODY_MASS_KG`. Rotate one with
 `fly secrets set NAME=value -a ironroad-dev`.
 
-The webhook secret is also what the eleven `/dev` routes require, sent verbatim
+The webhook secret is also what the twelve `/dev` routes require, sent verbatim
 in `Authorization`. A missing key and a wrong key are both a bare 401 —
 `QADevRouteAuthParityTests` proves it for every route by reading the list
 straight off the router (`Router.routes`) rather than a hand-typed copy, so a
