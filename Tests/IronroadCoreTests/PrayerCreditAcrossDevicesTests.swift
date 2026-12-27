@@ -187,20 +187,15 @@ struct PrayerCreditAcrossDevicesTests {
     func oneDeviceIsNeverCut() throws {
         var draws = SplitMix64(state: 20_261_226)
         for day in 0..<4_000 {
-            let overlapping = day.isMultiple(of: 2)
-            let (sessions, sleep) = Self.randomDay(&draws, overlapping: overlapping)
+            let (sessions, sleep) = Self.randomDay(&draws, overlapping: day.isMultiple(of: 2))
+            // Some of the day synced late, while nothing had been sent.
+            let late = sessions.filter { _ in draws.next().isMultiple(of: 2) }
             var device = Device()
-            if overlapping {
-                try device.read(sessions, sleep: sleep)
-            } else {
-                // Some of the day synced late, while nothing had been sent.
-                let late = sessions.filter { _ in draws.next().isMultiple(of: 2) }
-                try device.read(sessions.filter { session in !late.contains(session) }, sleep: sleep)
-                try device.read(late, sleep: sleep)
-            }
+            try device.read(sessions.filter { session in !late.contains(session) }, sleep: sleep)
+            try device.read(late, sleep: sleep)
+            // Sent in the order they were credited, not the order they happened.
             var paid: [PrayerCredit.Paid] = []
-            let outbox = device.outbox.sorted { $0.session.end < $1.session.end }
-            #expect(try Self.send(outbox, to: &paid) == outbox.map(\.xp), "day \(day)")
+            #expect(try Self.send(device.outbox, to: &paid) == device.outbox.map(\.xp), "day \(day)")
         }
     }
 

@@ -370,7 +370,9 @@ final class PrayerAwardStore: ObservableObject {
             && session.end > session.start
     }
 
-    /// Submit queued requests, oldest first, byte-identical every time.
+    /// Submit queued requests in the order they were credited, byte-identical
+    /// every time. The server takes out time it has already paid, so of two
+    /// sittings that overlap the one credited first must arrive first.
     private func submitOutbox() async {
         guard !document.outbox.isEmpty else { return }
         guard let read = settings.configuration,
@@ -381,12 +383,17 @@ final class PrayerAwardStore: ObservableObject {
             return
         }
 
-        let ordered = document.outbox.sorted { $0.request.occurredAt < $1.request.occurredAt }
         var encounteredFailure = false
         var hasPlainerRequest = false
-        for queued in ordered {
+        var waiting: [DateInterval] = []
+        for queued in document.outbox {
             guard permitsWork else { return }
             let awardID = queued.request.awardID
+            let sitting = queued.request.startedAt.map { DateInterval(start: $0, end: max($0, queued.request.occurredAt)) }
+            if let sitting, waiting.contains(where: { $0.intersects(sitting) }) {
+                waiting.append(sitting) // A third may have been credited around this one.
+                continue
+            }
             do {
                 let receipt = try await submitAward(read.url, read.key, write.key, queued.body)
                 guard permitsWork else { return }
@@ -415,11 +422,13 @@ final class PrayerAwardStore: ObservableObject {
                 case .stale, .server, .transport, .malformedResponse, .replayMismatch, .fightRetired,
                      .diariesDisabled:
                     encounteredFailure = true
+                    if let sitting { waiting.append(sitting) }
                     lastError = "Prayer XP is waiting to reach the server: \(error.errorDescription ?? "temporary server error")"
                 }
             } catch {
                 guard permitsWork else { return }
                 encounteredFailure = true
+                if let sitting { waiting.append(sitting) }
                 lastError = "Prayer XP is waiting to reach the server."
             }
         }

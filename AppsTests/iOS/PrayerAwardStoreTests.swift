@@ -252,7 +252,7 @@ struct PrayerAwardStoreTests {
             from: try #require(harness.submissions.bodies.first))
         #expect(request.startedAt == first.start && request.creditedMinutes == 10)
         #expect(request.localDay == PrayerCredit.dayKey(for: first.end, calendar: .current))
-        #expect(harness.store.lastAward?.xp == 4 * 136)
+        #expect(harness.store.lastAward?.xp == 544)
         // The other device had already sent all of the next one.
         harness.clock.advance(seconds: 1_200)
         harness.submissions.pay(0)
@@ -291,6 +291,34 @@ struct PrayerAwardStoreTests {
         #expect(requests.map { $0.startedAt == nil } == [false, true])
         #expect(Set(requests.map(\.awardID)).count == 1 && Set(requests.map(\.xp)).count == 1)
         #expect(harness.store.lastAward?.xp == 1_360)
+    }
+
+    @Test("Sittings that share time are sent in the order they were credited, and never past one still waiting")
+    func overlappingSittingsKeepTheirOrder() async throws {
+        let harness = Harness()
+        defer { harness.tearDown() }
+        await harness.enable()
+        harness.clock.advance(seconds: 7_200)
+        let now = harness.clock.now
+        func sitting(_ id: String, endingMinutesAgo ago: Double) -> PrayerCredit.Session {
+            mindfulSession(id: id, endingAt: now.addingTimeInterval(-ago * 60), minutes: 30)
+        }
+        let first = sitting("11111111-1111-4111-8111-111111111111", endingMinutesAgo: 0)
+        let late = sitting("22222222-2222-4222-8222-222222222222", endingMinutesAgo: 10)
+        let apart = sitting("33333333-3333-4333-8333-333333333333", endingMinutesAgo: 60)
+        func sent() throws -> [String] {
+            try harness.submissions.bodies.map { try APIJSONCoding.decode(DerivedAwardRequest.self, from: $0).awardID }
+        }
+        harness.submissions.fail(with: .server(status: 503))
+        harness.health.queued = [first]
+        await harness.store.refresh()
+        // Health brings two older ones. Of these `late` overlaps the one waiting.
+        harness.health.queued = [apart, late]
+        await harness.store.refresh()
+        #expect(try sent() == [first, first, apart].map { "derived-" + $0.id })
+        harness.submissions.fail(with: nil)
+        await harness.store.refresh()
+        #expect(try sent().suffix(3) == ([first, apart, late].map { "derived-" + $0.id })[...])
     }
 
     @Test("An overlapping batch is ordered deterministically and sleep is excluded only once")

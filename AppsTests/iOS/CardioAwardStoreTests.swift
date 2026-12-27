@@ -734,6 +734,31 @@ struct CardioAwardStoreTests {
         }
     }
 
+    @Test("A match that waited for its heart rate is scored with the rates that came with it")
+    func ratesComeWithTheHeartRate() async throws {
+        for byHand in [false, true] {
+            let harness = Harness(constants: .init(readsHealthOverSync: true), version: .current)
+            defer { harness.tearDown() }
+            let end = harness.clock.now.addingTimeInterval(-2 * 86_400)
+            harness.health.maximum = nil
+            harness.health.resting = nil
+            harness.health.queued = [tennisMatch(endingAt: end, beatsPerMinute: nil)]
+            harness.health.reread = harness.health.queued
+            await harness.store.start()
+            await harness.store.setEnabled(true)
+            if byHand { await harness.store.setRestingHeartRateOverride(70) }
+            #expect(harness.store.pendingWorkoutCount == 1 && harness.store.maximumHeartRate == 185)
+            harness.clock.advance(hours: 3)
+            harness.health.maximum = 178
+            harness.health.resting = 50
+            harness.health.reread = [tennisMatch(endingAt: end, beatsPerMinute: 140)]
+            await harness.store.refresh()
+            #expect(harness.activitySubmissions.bodies.count == 1 && harness.store.pendingWorkoutCount == 0)
+            #expect(harness.store.maximumHeartRate == 178)
+            #expect(harness.store.restingHeartRate == (byHand ? 70 : 50))
+        }
+    }
+
     @Test("An outing the server refused over a rounding is sent again once, and no other refusal is")
     func refusedOutingIsSentAgainOnce() async throws {
         // Unpaused. With times finer than the wire's milliseconds, the window

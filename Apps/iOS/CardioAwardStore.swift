@@ -630,6 +630,12 @@ final class CardioAwardStore: ObservableObject {
                         // drop it: the next refresh reads Health again.
                         freshWorkoutsByID.removeValue(forKey: id)
                         record.note = "Waiting for heart-rate or energy data."
+                        // Rates worked out before the readings came are read
+                        // again with them, not kept for a day.
+                        if constants.readsHealthOverSync {
+                            if candidate.maximumHeartRateSource != .manual { candidate.maximumHeartRateReadAt = nil }
+                            if candidate.restingHeartRateSource != .manual { candidate.restingHeartRateReadAt = nil }
+                        }
                     case .needsMaximumHeartRate:
                         setError(missingMaximum)
                         continue
