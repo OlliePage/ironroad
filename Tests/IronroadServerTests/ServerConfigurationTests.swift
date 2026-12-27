@@ -1040,13 +1040,8 @@ struct BodyMassPerUserTests {
         #expect(try configuration().bodyMassKilograms(for: .owner) == 82.5)
     }
 
-    @Test("An unknown user falls back to the configured mass, never to zero")
-    func unknownUserFallsBack() throws {
-        // A zero body mass would silently score every bodyweight exercise at
-        // no load rather than failing, so the fallback must be the configured
-        // value and never a default of 0.
-        let mass = try configuration().bodyMassKilograms(for: try UserID("second"))
-        #expect(mass == 82.5)
-        #expect(mass > 0)
+    @Test("Nobody else is given the owner's body mass, nor a zero in its place")
+    func nobodyElsesMassIsConfigured() throws {
+        #expect(try configuration().bodyMassKilograms(for: UserID("second")) == nil)
     }
 }

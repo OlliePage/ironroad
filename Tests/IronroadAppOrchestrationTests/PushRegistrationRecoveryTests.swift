@@ -83,7 +83,7 @@ struct PushRegistrationRecoveryTests {
     @Test("the reasons are spelt as the server sends them")
     func reasonSpelling() {
         #expect(PushDisabledReason.allCases.map(\.rawValue)
-            == ["apns_invalid_token", "token_reassigned", "app_request"])
+            == ["apns_invalid_token", "token_reassigned", "app_request", "signed_out"])
     }
 
     /// The coordinators' loop: ask if a question is due, and go round again

@@ -396,28 +396,32 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
             throw PushContractError.invalidRevision
         }
 
-        for (otherKey, other) in registrations[user] ?? [:]
-        where otherKey != key && other.enabled && other.environment == environment
-            && other.topic == platform.topic && other.token == token {
-            registrations[user, default: [:]][otherKey] = DevicePushRegistration(
-                installationID: other.installationID,
-                platform: other.platform,
-                environment: other.environment,
-                topic: other.topic,
-                token: other.token,
-                revision: other.revision + 1,
-                enabled: false,
-                appVersion: other.appVersion,
-                updatedAt: at,
-                timeZoneIdentifier: other.timeZoneIdentifier,
-                disabledReason: .tokenReassigned
-            )
+        for (owner, held) in registrations {
+            for (otherKey, other) in held
+            where otherKey != key && other.enabled && other.environment == environment
+                && other.topic == platform.topic && other.token == token {
+                registrations[owner, default: [:]][otherKey] = DevicePushRegistration(
+                    installationID: other.installationID,
+                    platform: other.platform,
+                    environment: other.environment,
+                    topic: other.topic,
+                    token: other.token,
+                    revision: other.revision + 1,
+                    enabled: false,
+                    appVersion: other.appVersion,
+                    updatedAt: at,
+                    timeZoneIdentifier: other.timeZoneIdentifier,
+                    disabledReason: .tokenReassigned
+                )
+            }
         }
 
         // Registering (even a token rotation) never touches the time zone,
         // matching the SQLite store's `ON CONFLICT DO UPDATE`, which omits
         // `time_zone` from its SET list: only `updateTimeZone` changes it.
-        let existing = registrations[user]?[key]
+        // An installation is one device, which passes to whoever registers it.
+        let existing = registrations.values.compactMap { $0[key] }.first
+        for owner in registrations.keys where owner != user { registrations[owner]?[key] = nil }
         let revision = (existing?.revision ?? 0) + 1
         let registration = DevicePushRegistration(
             installationID: installationID,

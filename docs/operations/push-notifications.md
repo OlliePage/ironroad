@@ -542,8 +542,10 @@ off ios 01234567-89ab-cdef-0123-456789abcdef production revision=6 reason=apns_i
 ```
 
 The time is UTC. The reason is `apns_invalid_token` (Apple rejected the token),
-`token_reassigned` (another installation registered the same token) or
-`app_request` (the app asked, because notifications are off on that device).
+`token_reassigned` (another installation registered the same token, for this
+player or another), `app_request` (the app asked, because notifications are off on
+that device) or `signed_out` (the player signed in or out; a device they still use
+registers again by itself).
 `not-recorded` means it was switched off before migration v80 began recording
 the reason. If the server has not had v80 yet, the list ends with a note that
 says so.

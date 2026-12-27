@@ -565,5 +565,6 @@ struct QAServerConfigurationTests {
             fileExists: alwaysExists
         )
         #expect(configuration.bodyMassKilograms(for: .owner) == 80)
+        #expect(try configuration.bodyMassKilograms(for: UserID("second")) == nil)
     }
 }
