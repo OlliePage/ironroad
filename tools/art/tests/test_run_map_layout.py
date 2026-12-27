@@ -69,6 +69,16 @@ def test_a_tree_may_not_hide_a_long_piece_of_road():
     assert any("hides" in fault for fault in hidden)
 
 
+def test_a_clump_may_not_end_on_the_road():
+    """A clump is several trees wide. Its middle can stand well clear while the tree at its end cuts the road in two."""
+    road, land = land_for("ring", 1, False)
+    x, y = max(road.points)  # where the ring runs straight up the page
+    grove = run_map.Piece("clump", "grove", x - 49, y, 98)
+    assert min(math.dist((grove.x, grove.y), p) for p in road.points) > run_map.HALF + run_map.TREE_CLEAR
+    found = run_map.faults(road, replace(land, trees=[*land.trees, grove]))
+    assert any("grove" in fault and "foot" in fault for fault in found)
+
+
 def test_out_and_back_is_drawn_once():
     out = [(x, 0.0) for x in range(0, 1001, 10)]
     road = run_map.road(out + out[-2::-1])

@@ -229,6 +229,14 @@ def summit(piece: Piece) -> Point:
     return min(outline(piece), key=lambda p: p[1])
 
 
+def feet(piece: Piece) -> list[Point]:
+    """Where a tree or clump meets the ground. A clump is several trees wide, so its middle alone will not do."""
+    shape = outline(piece)
+    top, bottom = min(y for _, y in shape), max(y for _, y in shape)
+    low = [p for p in shape if p[1] > bottom - 0.12 * (bottom - top)]
+    return [(piece.x, piece.y), *_edge(low)]
+
+
 def _edge(polygon: list[Point], gap: float = 9.0) -> list[Point]:
     """The outline again with no two neighbours further apart than the gap."""
     dense = []
@@ -765,10 +773,10 @@ class _Land:
         bounds = box(piece)
         if y > self.height + 26 or bounds[2] < 0 or bounds[0] > WIDTH or self.on_a_level(bounds):
             return False
-        if self.road.distance((x, y), HALF + TREE_CLEAR + 4) < HALF + TREE_CLEAR + 4:
+        if any(self.road.distance(p, HALF + TREE_CLEAR + 4) < HALF + TREE_CLEAR + 4 for p in feet(piece)):
             return False
-        feet = [(x, y), (bounds[0] + 3, y), (bounds[2] - 3, y)]
-        if any(self.in_water(p, 5) for p in feet):
+        ends = [(x, y), (bounds[0] + 3, y), (bounds[2] - 3, y)]
+        if any(self.in_water(p, 5) for p in ends):
             return False
         shape = outline(piece)
         for bridge in self.bridges:
@@ -972,7 +980,7 @@ def faults(way: Road, layout: Layout) -> list[str]:
                 break
 
     for piece in layout.trees:
-        if near.distance((piece.x, piece.y), 60) - HALF < TREE_CLEAR - 0.5:
+        if min(near.distance(p, 60) for p in feet(piece)) - HALF < TREE_CLEAR - 0.5:
             found.append(f"tree {piece.name} at {piece.x:.0f}, {piece.y:.0f} has its foot too near the road")
         shape = outline(piece)
         hidden = sum(1 for p, _ in near.within(_bounds(shape)) if _inside(p, shape)) * STEP
