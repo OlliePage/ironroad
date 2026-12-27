@@ -13919,6 +13919,7 @@
       "evidence": [
         "AppsTests/iOS/LogBadgeTests.swift",
         "Tests/IronroadCoreTests/LogBadgeTests.swift",
+        "Tests/IronroadPersistenceTests/LoggedWorkoutScoringTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteWorkoutHistoryStoreTests.swift",
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
       ],
