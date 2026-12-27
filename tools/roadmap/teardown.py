@@ -14,8 +14,8 @@ compiles those on the Mac's own disk. There its name is what ties them to it:
     ~/Library/Caches/ironroad-<node-id>    Xcode's build folder, or a folder of them
     "<node-id>" or "<node-id> <anything>"  the names of its simulators
 
---teardown clears both and --release merged|live is refused while either
-remains. In the folder only what Xcode made is deleted: test results and
+--teardown clears both and --release merged|live|done|dark is refused while
+either remains. In the folder only what Xcode made is deleted: test results and
 anything else beside it stay, and are named. A simulator goes only while it is
 shut down with none of its files open. Both stay while the item's worktree is
 held for any of the reasons below.

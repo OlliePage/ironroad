@@ -1234,6 +1234,8 @@ class ClaimTeardownWiringTests(unittest.TestCase):
                     "branch",
                     "merged",
                     "live",
+                    "done",
+                    "dark",
                     "paused",
                     "designed",
                     "open",
@@ -1391,6 +1393,20 @@ class ClaimTeardownWiringTests(unittest.TestCase):
                 self.assertEqual("git worktree list" in said, not looked_at_something)
                 self.assertEqual(f"{folder}/Worktrees/ironroad/pl-demo" in said, not looked_at_something)
                 (Path(folder) / "Scratch/ironroad/pl-demo").mkdir(parents=True, exist_ok=True)
+
+    def test_every_finished_status_is_gated(self):
+        for status in ("merged", "live", "done", "dark"):
+            with (
+                self.subTest(status),
+                patch.object(claim, "load", side_effect=self.make_tree),
+                patch.object(claim, "branch", return_value="claude/pl-demo"),
+                patch.object(claim, "save") as save,
+                patch.object(claim, "rebuild", return_value=0),
+                patch.object(teardown, "gate_status", return_value=["simulators remain"]),
+            ):
+                with self.assertRaisesRegex(SystemExit, "simulators remain"):
+                    claim.main(["pl-demo", "--release", status, "--switched-off-by", "x"])
+                save.assert_not_called()
 
     def test_live_release_is_gated_too(self):
         tree = self.make_tree()
