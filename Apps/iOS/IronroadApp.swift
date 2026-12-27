@@ -201,6 +201,8 @@ struct IronroadApp: App {
             #if DEBUG
                 if PhoneFirstRunReviewScreen.isRequested {
                     PhoneFirstRunReviewScreen().preferredColorScheme(.dark)
+                } else if PadResultProof.isRequested {
+                    PadResultProof()
                 } else if PhoneCommonDropProof.isRequested {
                     PhoneCommonDropProof()
                 } else if PhoneBonusWeekendProof.isRequested {

@@ -199,6 +199,146 @@ struct SealedRewardOpeningTests {
     }
 }
 
+/// The opening is played from the drop's own clock, so a view drawn afresh, as
+/// an iPad's is when its window is turned or resized, can only carry on with it.
+@MainActor
+@Suite("Opening a sealed drop, however often its view is drawn")
+struct SealedRewardShowTests {
+    private static let prize = "plate_gauntlets"
+
+    /// A chest whose answer brought something worth a chest.
+    private func opened(_ casket: Casket, after seconds: Double = 0) async throws -> Screen {
+        let screen = try Screen(casket, answers: [.success(answer(items: [Self.prize]))])
+        screen.whileAnswering = { $0.time += seconds }
+        let opening = try #require(screen.tap(), "The first tap must send the request.")
+        await opening.value
+        return screen
+    }
+
+    @Test("Loot starts at its answer, lid first, and its items follow once the lid is up")
+    func lootClock() async throws {
+        let screen = try await opened(.loot, after: 3)
+        #expect(screen.chest.show.isPlaying)
+        #expect(screen.clock.lidAge == 0)
+        #expect(screen.clock.itemsAge == -ChestOpeningTimeline.lidUpMS)
+        screen.time += 1
+        #expect(abs(screen.clock.lidAge - 1_000) < 0.01)
+        #expect(abs((screen.clock.itemsAge ?? 0) - 300) < 0.01)
+    }
+
+    @Test("A clue casket's lid starts at the tap and is not shut again by the answer")
+    func clueClock() async throws {
+        let screen = try Screen(.clue, answers: [.success(answer(items: [Self.prize]))])
+        screen.whileAnswering = {
+            $0.time += 3
+            #expect(abs($0.clock.lidAge - 3_000) < 0.01, "It lifts while the server is still being asked.")
+            #expect($0.clock.itemsAge == nil)
+            #expect($0.chest.show.isMoving($0.chest.reveal, at: $0.now))
+        }
+        let opening = try #require(screen.tap(), "The first tap must send the request.")
+        await opening.value
+        #expect(abs(screen.clock.lidAge - 3_000) < 0.01)
+        #expect(abs(screen.clock.itemsAge ?? 1) < 0.01, "With the lid already up, the items start at once.")
+    }
+
+    @Test("A view drawn afresh half way through carries on, and one drawn after the end has nothing to play",
+          arguments: caskets)
+    func drawnAfresh(casket: SealedRewardReveal.Casket) async throws {
+        let screen = try await opened(casket)
+        screen.chest.appeared()
+        screen.time += 0.9
+        let before = screen.clock
+        // The window crossed 700 points: a new view, the same drop.
+        screen.chest.appeared()
+        #expect(screen.clock == before)
+        #expect(screen.chest.show.isPlaying)
+
+        screen.time += 1
+        screen.chest.finishShow()
+        screen.chest.appeared()
+        #expect(!screen.chest.show.isPlaying, "Nothing plays a second time.")
+        #expect(screen.chest.freshOpenID == "w1", "It is still the drop this screen opened.")
+        #expect(!screen.chest.show.isMoving(screen.chest.reveal, at: screen.now))
+        #expect((screen.clock.itemsAge ?? 0) > 50_000 && screen.clock.lidAge > 50_000, "Everything is at rest.")
+    }
+
+    @Test("A player who left and came back finds the chest open, not opening", arguments: caskets)
+    func leftHalfWay(casket: SealedRewardReveal.Casket) async throws {
+        let screen = try await opened(casket)
+        screen.time += 0.5
+        screen.chest.leave()
+        screen.chest.appeared()
+        #expect(!screen.chest.show.isPlaying)
+        #expect(screen.chest.reveal.isShut == false)
+    }
+
+    @Test("Looking away does not shut a lid that is waiting for its answer")
+    func lookingAwayWhileItOpens() async throws {
+        let screen = try Screen(.clue, answers: [.success(answer(items: [Self.prize]))])
+        screen.whileAnswering = {
+            $0.time += 1
+            $0.chest.leave()
+            $0.chest.finishShow()
+            #expect(abs($0.clock.lidAge - 1_000) < 0.01)
+        }
+        let opening = try #require(screen.tap(), "The first tap must send the request.")
+        await opening.value
+        #expect(!screen.chest.show.isPlaying)
+        #expect((screen.clock.itemsAge ?? 0) > 50_000)
+    }
+
+    @Test("A refusal shakes the chest once, and a second try starts clean", arguments: caskets)
+    func refused(casket: SealedRewardReveal.Casket) async throws {
+        let screen = try Screen(casket, answers: [.failure(Refused()), .success(answer(items: [Self.prize]))])
+        let first = try #require(screen.tap(), "The first tap must send the request.")
+        await first.value
+        screen.time += 0.1
+        #expect(abs((screen.clock.failAge ?? 0) - 100) < 0.01)
+        #expect(screen.clock.lidAge == 0)
+        #expect(screen.chest.show.isMoving(screen.chest.reveal, at: screen.now))
+        screen.chest.appeared()
+        #expect(screen.clock.failAge != nil, "A view drawn afresh finishes the same shake.")
+        screen.time += 1
+        #expect(!screen.chest.show.isMoving(screen.chest.reveal, at: screen.now))
+
+        let second = try #require(screen.tap(), "A failed chest must accept another tap.")
+        await second.value
+        #expect(screen.chest.show.isPlaying)
+        #expect(screen.clock.failAge == nil)
+    }
+
+    @Test("Everyday items have a notice for two seconds in place of a chest, and it comes once")
+    func everydayNotice() async throws {
+        let screen = try Screen(.loot)
+        let opening = try #require(screen.tap(), "The first tap must send the request.")
+        await opening.value
+        #expect(!screen.chest.show.isPlaying)
+        #expect(screen.chest.notice?.id == "common-drop:w1")
+        #expect(screen.chest.notice?.configurationVersion == 7)
+        #expect(screen.chest.noticeEndsAt == screen.now.addingTimeInterval(SealedRewardOpening.noticeSeconds))
+
+        screen.time += 1.5
+        screen.chest.appeared()
+        #expect(screen.chest.notice != nil, "A view drawn afresh keeps what is left of it.")
+        screen.time += 0.5
+        await screen.chest.dismissNoticeInTime()
+        #expect(screen.chest.notice == nil)
+        screen.chest.appeared()
+        #expect(screen.chest.notice == nil)
+    }
+
+    @Test("Nothing is played for a drop nobody saw open", arguments: caskets, [true, false])
+    func unseen(casket: SealedRewardReveal.Casket, isDuplicate: Bool) async throws {
+        let screen = try Screen(casket, answers: [.success(answer(items: [Self.prize], duplicate: isDuplicate))])
+        screen.isOnScreen = isDuplicate
+        let opening = try #require(screen.tap(), "The first tap must send the request.")
+        await opening.value
+        #expect(!screen.chest.show.isPlaying)
+        #expect(screen.chest.notice == nil)
+        #expect((screen.clock.itemsAge ?? 0) > 50_000)
+    }
+}
+
 private struct Refused: Error {}
 
 /// A screen showing one chest, and a server that answers it as told.
@@ -211,7 +351,11 @@ private final class Screen {
         case itemLog
     }
 
-    let chest: SealedRewardOpening
+    private(set) var chest: SealedRewardOpening
+    /// Seconds since this screen was first shown. Only a test moves it.
+    var time = 0.0
+    var now: Date { Date(timeIntervalSinceReferenceDate: 1_000 + time) }
+    var clock: ChestOpeningShow.Clock { chest.show.clock(for: chest.reveal.state, at: now) }
     var account = "account-a"
     var isOnScreen = true
     var tapsAccepted: [Bool] = []
@@ -230,6 +374,7 @@ private final class Screen {
     init(_ reveal: SealedRewardReveal, answers: [Result<OpenDropsResponse, any Error>] = []) {
         chest = SealedRewardOpening(reveal)
         self.answers = answers
+        chest = SealedRewardOpening(reveal, now: { [unowned self] in now })
     }
 
     convenience init(_ casket: Casket, answers: [Result<OpenDropsResponse, any Error>] = [.success(answer())]) throws {
@@ -254,7 +399,8 @@ private final class Screen {
                 self.whenAnswered(self)
             },
             opened: { self.events.append(.opened) },
-            refreshItemLog: { self.events.append(.itemLog) }
+            refreshItemLog: { self.events.append(.itemLog) },
+            configurationVersion: { 7 }
         )
     }
 }

@@ -108,11 +108,14 @@ extension View {
     /// down. For a chest, an item or a pet, which lead nowhere further; a page
     /// that does belongs on the NavigationStack. The title keeps its own case:
     /// a drop's is the player's name for the workout.
+    ///
+    /// `hasOwnBack` is for a detail that puts Back and the title inside itself,
+    /// as an iPad's chest has them inside its frame.
     func inFrameDetail<Item, Detail: View>(
         item: Binding<Item?>, identifier: String, title: @escaping (Item) -> String,
-        @ViewBuilder detail: @escaping (Item) -> Detail
+        hasOwnBack: Bool = false, @ViewBuilder detail: @escaping (Item) -> Detail
     ) -> some View {
-        modifier(InFrameDetail(item: item, identifier: identifier, title: title, detail: detail))
+        modifier(InFrameDetail(item: item, identifier: identifier, title: title, hasOwnBack: hasOwnBack, detail: detail))
     }
 }
 
@@ -123,6 +126,7 @@ private struct InFrameDetail<Item, Detail: View>: ViewModifier {
     @Binding var item: Item?
     let identifier: String
     let title: (Item) -> String
+    let hasOwnBack: Bool
     let detail: (Item) -> Detail
 
     func body(content: Content) -> some View {
@@ -132,12 +136,14 @@ private struct InFrameDetail<Item, Detail: View>: ViewModifier {
                 .allowsHitTesting(item == nil)
             if let shown = item {
                 VStack(alignment: .leading, spacing: 4) {
-                    PhonePanelBackRow { item = nil }
-                    Text(title(shown))
-                        .font(IronroadStyle.gameFont(size: 20))
-                        .foregroundStyle(IronroadStyle.figure)
-                        .lineLimit(2).minimumScaleFactor(0.8)
-                        .padding(.horizontal, 12)
+                    if !hasOwnBack {
+                        PhonePanelBackRow { item = nil }
+                        Text(title(shown))
+                            .font(IronroadStyle.gameFont(size: 20))
+                            .foregroundStyle(IronroadStyle.figure)
+                            .lineLimit(2).minimumScaleFactor(0.8)
+                            .padding(.horizontal, 12)
+                    }
                     detail(shown)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
