@@ -14,6 +14,9 @@ private actor VisitorServer {
     var departed: [RandomEventPayload] = []
     private(set) var switched: [Bool] = []
     private(set) var seen: [String] = []
+    private(set) var reads = 0
+    private var offline = false
+    private var passed: TimeInterval = 0
     let clock: Date
 
     init(enabled: Bool = true, clock: Date) { self.enabled = enabled; self.clock = clock }
@@ -24,15 +27,23 @@ private actor VisitorServer {
     func withoutRoadwarden() { hasRoadwarden = false }
     func refuseSwitch(_ value: Bool) { refusesSwitch = value }
     func answerSeen(with status: Int?) { seenStatus = status }
+    func goOffline(_ value: Bool) { offline = value }
+    func pass(_ seconds: TimeInterval) { passed += seconds }
 
-    func visits() -> RandomEventsPayload {
-        .init(enabled: enabled, active: active, completed: completed, departed: departed, serverNow: clock)
+    private var payload: RandomEventsPayload {
+        .init(enabled: enabled, active: active, completed: completed, departed: departed,
+              serverNow: clock.addingTimeInterval(passed))
+    }
+    func visits() throws -> RandomEventsPayload {
+        reads += 1
+        if offline { throw SkillsAPIError.transport }
+        return payload
     }
     func register(_ value: Bool) throws -> RandomEventsPayload {
         if refusesSwitch { throw SkillsAPIError.transport }
         switched.append(value)
         if hasRoadwarden { enabled = value }
-        return visits()
+        return payload
     }
     func mark(_ id: Int64, _ rewarded: Bool) throws -> RandomEventSeenReceipt {
         seen.append("\(id):\(rewarded)")
@@ -57,12 +68,21 @@ private final class StillHealth: CardioHealthReading {
     func restingHeartRate(inDaysEnding end: Date, days: Int) async throws -> Double? { nil }
 }
 
+/// A device's own clock, which a test can put forward.
+private final class WallClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var ahead: TimeInterval = 0
+    var now: Date { lock.withLock { Date().addingTimeInterval(ahead) } }
+    func advance(by seconds: TimeInterval) { lock.withLock { ahead += seconds } }
+}
+
 /// One of the player's devices, with its own files.
 @MainActor
 private final class Device {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     let settings = ConnectionSettings.preview()
     let server: VisitorServer
+    let wall = WallClock()
     private(set) var cardio: CardioAwardStore
     private(set) var store: PhoneRandomEventStore
     private var scope: String { RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey) }
@@ -73,7 +93,7 @@ private final class Device {
         settings.serverURLString = "https://visitors.example.test"
         settings.readKey = "read"
         settings.appWriteKey = "write"
-        (cardio, store) = Self.open(settings, root, server)
+        (cardio, store) = Self.open(settings, root, server, wall)
         if let cardioOn {
             var document = CardioAwardLocalDocument(activationAt: server.clock)
             document.enabled = cardioOn
@@ -83,20 +103,21 @@ private final class Device {
         if let saved { try await PhoneRandomEventPersistence(rootOverride: root).save(saved, scope: scope) }
     }
 
-    private static func open(_ settings: ConnectionSettings, _ root: URL, _ server: VisitorServer)
+    private static func open(_ settings: ConnectionSettings, _ root: URL, _ server: VisitorServer, _ wall: WallClock)
         -> (CardioAwardStore, PhoneRandomEventStore) {
         let cardio = CardioAwardStore(settings: settings, persistence: .init(rootOverride: root), healthKit: StillHealth())
         return (cardio, PhoneRandomEventStore(
             settings: settings, cardioAwards: cardio, persistence: .init(rootOverride: root),
-            fetchEvents: { _, _ in await server.visits() },
+            fetchEvents: { _, _ in try await server.visits() },
             submitCompletion: { _, _, _, _ in throw SkillsAPIError.invalidRequest },
             registerCapability: { _, _, on in try await server.register(on) },
-            markSeen: { _, _, id, rewarded in try await server.mark(id, rewarded) }))
+            markSeen: { _, _, id, rewarded in try await server.mark(id, rewarded) },
+            now: { wall.now }))
     }
 
     func relaunch() async {
         store.setActive(false)
-        (cardio, store) = Self.open(settings, root, server)
+        (cardio, store) = Self.open(settings, root, server, wall)
         await cardio.start()
     }
     func refresh(_ times: Int = 1) async { for _ in 0..<times { await store.refresh() } }
@@ -123,6 +144,13 @@ struct PhoneVisitorsOnTwoDevicesTests {
         for _ in 0..<200 where await server.seen.count < count { try? await Task.sleep(for: .milliseconds(10)) }
         try? await Task.sleep(for: .milliseconds(30))
         return await server.seen
+    }
+
+    private func until(_ done: @MainActor () async -> Bool) async {
+        for _ in 0..<1_000 {
+            if await done() { return }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
     }
 
     // MARK: The Roadwarden's one switch
@@ -279,6 +307,104 @@ struct PhoneVisitorsOnTwoDevicesTests {
         let tablet = try await Device(server); defer { tablet.close() }
         await tablet.refresh()
         #expect(tablet.store.currentEvent == nil)
+    }
+
+    /// On the board, or with his own page open: either way the page turns to
+    /// his farewell at once, and the server hears of it without another read.
+    @Test func aVisitThatRunsOutHereIsReportedAtOnce() async throws {
+        for pageOpen in [false, true] {
+            let server = VisitorServer(clock: clock); await server.set(active: visit(1, leftAgo: -1))
+            let phone = try await Device(server); defer { phone.close() }
+            await phone.refresh()
+            #expect(phone.store.currentEvent?.id == 1)
+            if pageOpen { #expect(await phone.store.setReturnDestination(nil)) }
+            await until { phone.store.presentationStage == "farewell" }
+            #expect(phone.store.isDepartureFarewell)
+            #expect(await phone.store.setPresentationStage("finished"))
+            #expect(await seen(server, count: 1) == ["1:false"])
+            #expect(await server.reads == 1)
+        }
+    }
+
+    @Test func aFarewellComesOnOnlyFromAnAnswerMomentsOld() async throws {
+        let server = VisitorServer(clock: clock); await server.set(active: visit(1, leftAgo: -3_600))
+        let phone = try await Device(server); defer { phone.close() }
+        await phone.refresh()
+        #expect(phone.store.mayComeOn(), "His arrival needs no asking")
+        await server.set(active: visit(1, leftAgo: -1))
+        await phone.refresh()
+        await until { phone.store.isDepartureFarewell }
+        await server.pass(2)
+        await server.set(departed: [visit(1, leftAgo: -1)])
+        // The visits held are from before he left. The server is asked once.
+        for reads in 3...4 {
+            let last = phone.store.answeredAt
+            #expect(!phone.store.mayComeOn())
+            await until { phone.store.answeredAt != last }
+            #expect(phone.store.mayComeOn())
+            #expect(await server.reads == reads)
+            // Held back by something else on the screen, he is asked about again.
+            phone.wall.advance(by: 60)
+        }
+    }
+
+    @Test func aFarewellSaidElsewhereIsNotPlayedFromASavedVisit() async throws {
+        let server = VisitorServer(clock: clock); await server.set(active: visit(1, leftAgo: -3_600))
+        let tablet = try await Device(server); defer { tablet.close() }
+        await tablet.refresh()
+        // Two hours later he has gone, and this device opens with no connection.
+        tablet.wall.advance(by: 7_200)
+        await server.goOffline(true)
+        await tablet.relaunch()
+        await tablet.refresh()
+        #expect(tablet.store.isDepartureFarewell, "The board still has it")
+        #expect(!tablet.store.mayComeOn())
+        await until { await server.reads == 3 }
+        #expect(tablet.store.currentEvent?.id == 1)
+        await server.pass(7_200)
+        await server.set(departed: [visit(1, leftAgo: -3_600, seen: true)])
+        await server.goOffline(false)
+        await until { await tablet.refresh(); return tablet.store.currentEvent == nil }
+        #expect(tablet.store.currentEvent == nil && !tablet.store.mayComeOn())
+    }
+
+    @Test func aFarewellOnTheScreenIsLeftToFinish() async throws {
+        for finished in [true, false] {
+            let server = VisitorServer(clock: clock); await server.set(departed: [visit(1, leftAgo: 100)])
+            let tablet = try await Device(server); defer { tablet.close() }
+            await tablet.refresh()
+            #expect(tablet.store.mayComeOn())
+            #expect(await tablet.store.setReturnDestination(nil))
+            await server.set(departed: [visit(1, leftAgo: 100, seen: true)])
+            await tablet.refresh()
+            #expect(tablet.store.isDepartureFarewell && tablet.store.presentationStage == "farewell")
+            // Finished here, or closed part-way by something else: he does not return.
+            if finished { #expect(await tablet.store.setPresentationStage("finished")) }
+            #expect(!tablet.store.mayComeOn())
+            #expect(tablet.store.currentEvent == nil)
+        }
+    }
+
+    @Test func aPageLeftOpenUntilHeHasGoneWaitsToBeToldWhichFarewellItIs() async throws {
+        for saidElsewhere in [true, false] {
+            let server = VisitorServer(clock: clock); await server.set(active: visit(1, leftAgo: -3_600))
+            let tablet = try await Device(server); defer { tablet.close() }
+            await tablet.refresh()
+            #expect(await tablet.store.setReturnDestination(nil))
+            await server.set(active: visit(1, leftAgo: -2))
+            await tablet.refresh()
+            tablet.store.setActive(false)
+            try await Task.sleep(for: .milliseconds(2_300))
+            tablet.store.setActive(true)
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(tablet.store.currentEvent?.id == 1 && !tablet.store.isDepartureFarewell)
+            #expect(tablet.store.presentationStage == "arrival")
+            await server.pass(3)
+            await server.set(departed: [visit(1, leftAgo: -2, seen: saidElsewhere)])
+            await tablet.refresh()
+            #expect((tablet.store.currentEvent == nil) == saidElsewhere)
+            #expect(tablet.store.isDepartureFarewell == !saidElsewhere)
+        }
     }
 
     @Test func documentsSavedBeforeThisStillLoad() throws {

@@ -648,8 +648,8 @@ struct PhoneRootScreen: View {
             keyboardVisible = false
         }
         .task(id: randomEventPresentationKey) {
-            guard canPresentRandomEvent, let eventID = randomEvents.currentEvent?.id,
-                  randomEvents.presentationStage == "arrival" || randomEvents.isDepartureFarewell else { return }
+            guard canPresentRandomEvent, randomEvents.mayComeOn(),
+                  let eventID = randomEvents.currentEvent?.id else { return }
             let token = UUID()
             let configurationVersion = settings.configurationVersion
             randomEventReservation = (token, eventID, configurationVersion)
@@ -984,7 +984,9 @@ struct PhoneRootScreen: View {
     }
 
     private var randomEventPresentationKey: String {
-        "\(settings.configurationVersion):\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent):\(encounterDismissalRevision)"
+        // A farewell waits on the server, so each answer is another chance.
+        let answered = randomEvents.isDepartureFarewell ? randomEvents.answeredAt.timeIntervalSinceReferenceDate : 0
+        return "\(settings.configurationVersion):\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent):\(encounterDismissalRevision):\(answered)"
     }
 
     private var canPresentDiaryCelebration: Bool {
