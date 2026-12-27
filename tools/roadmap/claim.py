@@ -11,8 +11,8 @@
         for the next release, whose shipped.py run makes it live)
         (branch requires --branch or is taken from git; blocked requires --blocker)
         (paused preserves its branch and requires --reason)
-        (merged/live/done/dark is refused while the node's Scratch build output or its
-        worktree remain — see --teardown below; --keep-resources "<reason>"
+        (merged/live/done/dark is refused while the node's build output, simulators
+        or worktree remain — see --teardown below; --keep-resources "<reason>"
         bypasses that gate and records the reason as evidence instead)
     claim.py <node-id> --teardown
         deletes the node's build output under Scratch/ironroad/<id> (at any
@@ -25,6 +25,8 @@
         origin/master; appends a `teardown YYYY-MM-DD: freed N.N GB; worktree
         removed|kept (<reason>)` evidence line. Cannot be combined with
         --release on the same call. See tools/roadmap/teardown.py.
+        On the Mac's own disk it also clears ~/Library/Caches/ironroad-<id>
+        and the simulators named "<id>" or "<id> ...", unless in use.
     claim.py --new <node-id> --area <area-id> --title "..." --size S|M|L \
              [--depends a,b] --summary "..." "what you are doing"
         adds the node (status active, claimed) at the end of its area
@@ -246,6 +248,12 @@ def main(argv: list[str]) -> int:
             print(f"deleted: {p}")
         for p, msg in result.get("errors", []):
             print(f"error deleting {p}: {msg}")
+        for p in result.get("mac_folder_left", []):
+            print(f"kept (no build tool made it; move it to Scratch or delete it): {p}")
+        for name in result.get("simulators_deleted", []):
+            print(f"deleted simulator: {name}")
+        for name, reason in result.get("simulators_kept", []):
+            print(f"kept simulator {name}: {reason}")
         line = teardown.evidence_line(result, today())
         node.setdefault("evidence", []).append(line)
         node["updated"] = today()
@@ -290,6 +298,16 @@ def main(argv: list[str]) -> int:
                 print(
                     f"Neither {looked[0]} nor {looked[1]} exists. A worktree under another name was not "
                     "looked at: see `git worktree list`."
+                )
+            ids = {n["id"] for n in tree["nodes"]}
+            try:
+                unowned = [*map(str, teardown.unowned_mac_folders(ids)), *teardown.unowned_simulators(ids)]
+            except teardown.SimulatorError as error:
+                unowned = [f"(simulators not listed: {error})"]
+            if unowned:
+                print(
+                    "Named after no item, so no teardown clears them. If any is this item's, delete it once "
+                    f"nothing uses it: {', '.join(unowned)}"
                 )
         previous_branch = (
             node.get("branch") or node.get("session", "").split(" — ", 1)[0] or br

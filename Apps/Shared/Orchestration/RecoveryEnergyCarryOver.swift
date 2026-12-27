@@ -145,26 +145,31 @@ public enum RecoveryEnergyCarryOver {
     /// had ended when a measuring device took the reading is in it; one still
     /// going on is not, so it counts whole.
     public static func samplesNotInStart(
-        _ samples: [String: SleepRecoverySample], start: RecoveryEnergyCarriedStart,
-        gapBetweenSleeps: TimeInterval = 30 * 60
+        _ samples: [String: SleepRecoverySample], start: RecoveryEnergyCarriedStart
     ) -> [String: SleepRecoverySample] {
         guard start.sleepSource != .assumed else { return samples }
-        var kept: [String: SleepRecoverySample] = [:]
-        for source in Dictionary(grouping: samples.values, by: \.sourceKey).values {
-            var sleep: [SleepRecoverySample] = []
-            var end = Date.distantPast
-            func close() {
-                if end > start.asOf { for sample in sleep { kept[sample.id] = sample } }
-                sleep = []
-            }
+        let kept = sleeps(in: samples.values).filter { $0.contains { $0.end > start.asOf } }
+        return Dictionary(uniqueKeysWithValues: kept.joined().map { ($0.id, $0) })
+    }
+
+    /// Each sleep on its own, as one source recorded it: samples with no more
+    /// than `gapBetweenSleeps` between them.
+    public static func sleeps(in samples: some Sequence<SleepRecoverySample>,
+                              gapBetweenSleeps: TimeInterval = 30 * 60) -> [[SleepRecoverySample]] {
+        var sleeps: [[SleepRecoverySample]] = []
+        for source in Dictionary(grouping: samples, by: \.sourceKey).values {
+            var end: Date?
             for sample in source.sorted(by: { ($0.start, $0.id) < ($1.start, $1.id) }) {
-                if sample.start.timeIntervalSince(end) > gapBetweenSleeps { close(); end = .distantPast }
-                sleep.append(sample)
-                end = max(end, sample.end)
+                if let last = end, sample.start.timeIntervalSince(last) <= gapBetweenSleeps {
+                    sleeps[sleeps.count - 1].append(sample)
+                    end = max(last, sample.end)
+                } else {
+                    sleeps.append([sample])
+                    end = sample.end
+                }
             }
-            close()
         }
-        return kept
+        return sleeps
     }
 
     /// The Energy a workout costs a ledger that began at `start`, or nil when

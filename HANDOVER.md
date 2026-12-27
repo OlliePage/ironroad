@@ -14,8 +14,9 @@ Health. Rules a later change must keep
   before stays saved under its own ID until the server settles it.
 - "Not known" from the iPhone is never "off". A Watch told that "Recorded workouts" is
   off forgets the outings it has kept.
-- It is not live until [the evening with the iPhone switched
-  off](docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md) has passed.
+- Live since [Server v42 and build 3611](docs/operations/2026-12-27-watch-by-itself-release.md),
+  27 December. Nobody has tried it on a real Watch yet: [the evening with the iPhone switched
+  off](docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md) does that.
 
 **ONE PLAYER, TWO DEVICES, 2026-12-27 (`pl-two-devices`).** Ollie: an iPad "should work in
 complementary as well as substitution". No device is the main one, and nobody is asked
@@ -27,7 +28,9 @@ to choose. Live since Server v41 and build 3610, that day. Rules a later change 
 - **A new install never starts at 100** for a player who already has Energy. It says "—"
   until the server has answered.
 - **Standard nights count until Apple Health shows the first real one**, so an iPad with
-  no sleep data does not drain. After that only real nights count.
+  no sleep data does not drain. After that real nights count, and standard ones come back
+  when none has ended for 36 hours (`en-standard-nights-return`, not released yet). A real
+  night that turns up late takes the standard one's place.
 - **Two copies of one outing pay once, and the fuller one decides the pay**
   (`raiseToFullerReading`). Pay a player has seen never goes down.
 - **Only a tap sends the Roadwarden away.** A device that was never asked says nothing.
@@ -57,7 +60,8 @@ minutes" in `docs/operations/production-runbook.md`: two commands side by side.
 - **Reached on 27 December 2026:** 19 minutes 18 seconds from the start to the phone,
   with every test run and the server live after 13
   (`docs/operations/2026-12-27-ipad-and-two-devices-release.md`). Two days earlier it
-  took 36. Less than a minute is to spare, and the runbook has the figures.
+  took 36. Less than a minute is to spare, and the runbook has the figures. The one
+  after it took 33, with another project building on the same Mac.
 
 **VERSION 8'S RULES GO LIVE INSIDE VERSION 9, WITH THE OUTFITS, 2026-12-23
 (`pr-neglect-bonus-on`; built in `pr-hold-jump`, `in-custom-templates` and

@@ -30,9 +30,15 @@ extension RecoveryEnergyStore {
     private var sleepSpeaksForItself: Bool {
         !sleepCountsElsewhere || (sleepState != .notEnabled && sleepState != .enabledNoData)
     }
-    var sleepTitle: String { sleepSpeaksForItself ? sleepState.title : "In your latest reading" }
+    /// Health works, but has shown no night lately.
+    var sleepIsMissing: Bool { nightsAreMissing && (sleepState == .active || sleepState == .enabledNoData) }
+    var sleepTitle: String {
+        if sleepIsMissing { return "No sleep recorded lately" }
+        return sleepSpeaksForItself ? sleepState.title : "In your latest reading"
+    }
     var sleepDetail: String {
-        sleepSpeaksForItself ? sleepState.detail : "Your latest Energy reading counts real sleep. Each night counts once."
+        if sleepIsMissing { return "A standard 8-hour night counts each morning until Apple Health shows your next real one." }
+        return sleepSpeaksForItself ? sleepState.detail : "Your latest Energy reading counts real sleep. Each night counts once."
     }
     var sleepSwitchDetail: String {
         !sleepSwitchIsOn && sleepCountsElsewhere ? "Your latest Energy reading counts real sleep."

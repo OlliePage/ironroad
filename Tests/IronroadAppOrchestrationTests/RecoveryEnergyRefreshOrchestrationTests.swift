@@ -618,3 +618,60 @@ struct StandardAndMeasuredNightTests {
         #expect(RecoveryEnergyRefreshOrchestration.standardNightsStart(disabledAt: utc(23, 5, 40), events: []) == utc(23, 5, 40))
     }
 }
+
+/// A night nobody recorded, once real nights are being counted.
+@Suite("A standard night stands in for one that was never recorded")
+struct MissingNightTests {
+    private static let hour: TimeInterval = 3_600
+    /// Monday 2 November 2026, 07:00 in London.
+    private static let monday = Date(timeIntervalSince1970: 1_793_602_800)
+
+    /// Whether 07:00 on `day` (0 is Monday) is owed a standard night. Every
+    /// figure is in hours after Monday's 07:00.
+    private func isMissing(day: Double, wokeAt ends: [Double], now: Double, since: Double = -1_000) -> Bool {
+        func at(_ hours: Double) -> Date { Self.monday.addingTimeInterval(hours * Self.hour) }
+        return RecoveryEnergyRefreshOrchestration.nightIsMissing(
+            at: at(day * 24), realNightEnds: ends.map(at), since: at(since), now: at(now))
+    }
+
+    @Test("A Watch forgotten on Monday night costs nothing from Tuesday evening")
+    func thirtySixHoursAfterTheLastRealNight() {
+        #expect(!isMissing(day: 1, wokeAt: [0], now: 24.5))
+        #expect(!isMissing(day: 1, wokeAt: [0], now: 35.9))
+        #expect(isMissing(day: 1, wokeAt: [0], now: 36))
+        #expect(isMissing(day: 2, wokeAt: [0], now: 48))
+        // Monday itself was recorded.
+        #expect(!isMissing(day: 0, wokeAt: [0], now: 36))
+    }
+
+    @Test("The next real night settles it, whenever the app is next opened")
+    func aRealNightOnEitherSide() {
+        #expect(isMissing(day: 1, wokeAt: [0, 48], now: 49))
+        #expect(!isMissing(day: 2, wokeAt: [0, 48], now: 49))
+        #expect(isMissing(day: 1, wokeAt: [0, 72], now: 73) && isMissing(day: 2, wokeAt: [0, 72], now: 73))
+    }
+
+    @Test("A real night that turns up late takes the place of the standard one")
+    func aLateNight() {
+        #expect(!isMissing(day: 1, wokeAt: [0, 23.8], now: 60))
+        #expect(!isMissing(day: 1, wokeAt: [0, 28], now: 60)) // a lie-in until 11:00
+        #expect(isMissing(day: 2, wokeAt: [0, 23.8], now: 60))
+    }
+
+    @Test("Nobody who sleeps every day is given an extra night", arguments: [
+        [0.0, 29, 48, 77], // lie-ins
+        [-12.2, 12.2, 36.1, 60.3], // sleeps by day, up at about 19:00
+        [-1, 34.5, 47], // up all night, then slept the afternoon
+    ])
+    func sleepsEveryDay(ends: [Double]) {
+        for day in 0...3 {
+            #expect(!isMissing(day: Double(day), wokeAt: ends, now: ends.last! + 20), "day \(day)")
+        }
+    }
+
+    @Test("With no real night left to count from, the wait starts where the ledger does")
+    func noRealNightAtAll() {
+        #expect(!isMissing(day: 1, wokeAt: [], now: 25, since: 0))
+        #expect(isMissing(day: 1, wokeAt: [], now: 36, since: 0))
+    }
+}

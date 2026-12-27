@@ -655,7 +655,7 @@ struct PhoneEnergyLifecycleTests {
         travelling.suspend()
     }
 
-    @Test("Once Health has shown a real night no standard night is credited; the snapshot says measured", arguments: [true, false])
+    @Test("After a real night no standard one is credited until a read of Health finds one missing", arguments: [true, false])
     func noStandardNightsAfterARealOne(savedByThisVersion: Bool) async throws {
         let fixture = EnergyUploadFixture()
         defer { fixture.close() }
@@ -673,7 +673,7 @@ struct PhoneEnergyLifecycleTests {
         try await fixture.persistence.save(initial, scope: fixture.scope)
         await fixture.api.setEpochs([.init(schemaVersion: 3, effectiveFrom: anchor.addingTimeInterval(120))])
         fixture.clock.value = anchor.addingTimeInterval(2 * 86_400 + 3_600)
-        let store = fixture.store()
+        let store = fixture.store(readSleep: { _, _ in throw CocoaError(.fileReadNoPermission) })
         await store.start()
         try await fixture.api.waitForUploads(1)
         #expect(try await fixture.saved().events.filter(\.isAssumedNight).isEmpty)
@@ -787,11 +787,12 @@ private struct EnergyUploadFixture {
     /// `healthWasAsked` stands in for iOS: a simulator has never asked for sleep.
     /// Without `requestSleepAccess`, switching sleep on asks iOS itself.
     func store(timeZone: TimeZone = TimeZone(identifier: "UTC")!, healthWasAsked: Bool = true,
-               requestSleepAccess: (@MainActor () async throws -> Void)? = nil) -> RecoveryEnergyStore {
+               requestSleepAccess: (@MainActor () async throws -> Void)? = nil,
+               readSleep: (@MainActor (Data?, Date) async throws -> HealthKitSleepChanges)? = nil) -> RecoveryEnergyStore {
         let api = api, clock = clock
         return RecoveryEnergyStore(settings: settings, persistence: persistence, now: { clock.value },
             apiTransport: { try await api.send($0) }, timeZone: { timeZone }, preferences: defaults,
-            sleepAccessWasRequested: { healthWasAsked }, requestSleepAccess: requestSleepAccess)
+            sleepAccessWasRequested: { healthWasAsked }, requestSleepAccess: requestSleepAccess, readSleep: readSleep)
     }
     func energyFile(scope: String) -> URL {
         directory.appendingPathComponent("Ironroad/RecoveryEnergy")

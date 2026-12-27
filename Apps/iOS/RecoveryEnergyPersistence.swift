@@ -61,10 +61,14 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
     var carriedStart: RecoveryEnergyCarriedStart?
     /// Rows from before the present start, for the Energy page only.
     var pastRows: [RecoveryEnergyPastRow]?
-    /// Health has shown this ledger a real night, so only real nights count
-    /// from then on. A ledger that carried its Energy on keeps the same fact
-    /// in `carriedStart`. Missing in documents saved before December 2026.
+    /// Health has shown this ledger a real night, so real nights count from
+    /// then on. A ledger that carried its Energy on keeps the same fact in
+    /// `carriedStart`. Missing in documents saved before December 2026.
     var hasSeenRealNight: Bool?
+    /// The standard nights that stand in for real ones nobody recorded, by
+    /// event ID. Only these give way when the real night turns up. Missing
+    /// means none.
+    var standInNightIDs: Set<String>?
 
     var schedule: RecoveryEnergyRulesSchedule { rulesSchedule ?? .v1Only }
 
@@ -93,6 +97,7 @@ struct RecoveryEnergyLocalDocument: Codable, Sendable, Equatable {
         carriedStart = nil
         pastRows = nil
         hasSeenRealNight = nil
+        standInNightIDs = nil
     }
 
     /// Sleep goes on: by the player's tap, or in a new document that keeps

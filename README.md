@@ -797,9 +797,11 @@ requests no Health writes. The Watch reads finished workouts and cycling power, 
 outings recorded on it, and never sleep or heart rate. Raw sleep intervals, stages,
 source identifiers, sample UUIDs and the anchored-query cursor remain on that
 device and are never sent to the server or Watch. When sleep recovery is
-enabled, missing, denied, revoked, stale or late sleep data cannot cause an XP
-reduction: the workout waits for evidence and ultimately receives neutral
-`1.00x`. When the user explicitly leaves sleep recovery off, the workout and
+enabled, missing, denied, revoked, stale or late sleep data is never read as
+tiredness: the workout waits for evidence and ultimately receives neutral
+`1.00x`. When no real night has ended for about 36 hours, a standard one counts
+for each missing morning, and a waiting workout is then scored with it counted.
+When the user explicitly leaves sleep recovery off, the workout and
 passive-rest ledger is complete on its own. Passive recovery always continues.
 Disabling the connection removes the local sample index and query anchor while
 retaining already-derived Energy history.

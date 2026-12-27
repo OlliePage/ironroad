@@ -10,8 +10,8 @@ import IronroadCore
 /// also saved here against its account:
 /// - a valid Energy file always wins over the saved choice;
 /// - a new file starts with sleep on only if iOS has asked for Health on this
-///   phone. One set up from a backup has the choice but was never asked: no
-///   sleep would arrive, and while sleep is on no standard night counts either;
+///   phone. One set up from a backup has the choice but was never asked, so no
+///   sleep would arrive;
 /// - only a tap saves a choice. Opening an account never does, except that the
 ///   first one to open settles the value earlier builds kept (see below);
 /// - one account's choice never reaches another;
