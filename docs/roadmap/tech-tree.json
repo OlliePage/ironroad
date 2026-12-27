@@ -13908,18 +13908,21 @@
       "id": "sh-train-log-badge",
       "area": "shell",
       "title": "Each workout in the Log says where it came from",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A small badge for Ironroad, Hevy or Apple Health, and a workout still waiting to be sent stands at the top.",
       "depends": [
         "in-train-log"
       ],
       "evidence": [
+        "AppsTests/iOS/LogBadgeTests.swift",
+        "Tests/IronroadCoreTests/LogBadgeTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteWorkoutHistoryStoreTests.swift",
         "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-log-badge — the app each workout came from, on Home, the Log and the workout's page"
+      "branch": "claude/sh-train-log-badge"
     },
     {
       "id": "sh-train-rest-facts",
