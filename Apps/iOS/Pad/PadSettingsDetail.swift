@@ -261,7 +261,7 @@ private struct PadHeartRateCard: View {
                     .accessibilityIdentifier("\(identifier)-entry")
                     .phoneKeyboardField("\(identifier)-entry")
                 Button(SettingsCopy.use, action: use)
-                    .buttonStyle(PadSettingsButtonStyle(weight: .quiet))
+                    .buttonStyle(SettingsButtonStyle(weight: .quiet))
                     .frame(width: 64)
                     .disabled(Double(typed) == nil)
                     .accessibilityIdentifier("\(identifier)-use")
@@ -304,7 +304,7 @@ private struct PadSettingsNotifications: View {
             VStack(alignment: .leading, spacing: 14) {
                 PadSettingsWords(SettingsCopy.whyNotifications)
                 Button(SettingsCopy.enableNotifications) { Task { await notifications.requestPermissionFromUser() } }
-                    .buttonStyle(PadSettingsButtonStyle())
+                    .buttonStyle(SettingsButtonStyle())
                     .accessibilityIdentifier("phone.settings.notifications.enable")
             }
             .padSettingsCard()
@@ -328,7 +328,7 @@ private struct PadSettingsNotifications: View {
             PadSettingsLabel(SettingsCopy.workoutAlerts).padding(.bottom, 6)
             alerts.disabled(notifications.preferenceRevision == nil)
             Button(SettingsCopy.saveNotifications) { Task { await notifications.savePreferences() } }
-                .buttonStyle(PadSettingsButtonStyle())
+                .buttonStyle(SettingsButtonStyle())
                 .disabled(notifications.preferenceRevision == nil || notifications.isLoadingPreferences)
                 .accessibilityIdentifier("phone.settings.notifications.save")
                 .padding(.top, 14)
