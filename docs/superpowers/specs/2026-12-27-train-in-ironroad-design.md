@@ -211,8 +211,9 @@ A run has the same three-way switch as the iPhone (**Ollie**), at the top centre
 square corner map follows you; pressing it swaps the map to full size and the road to the corner
 (**Ollie**). The iPad needs a sharper drawing of the map than the concept uses.
 
-The iPad and Watch branches in progress elsewhere were not available to read; these boards follow
-their roadmap entries and must be checked against them before building.
+TRAIN sits between Home and Log in the lower half of the rail, the same order as the iPhone's bottom
+tabs. The rail and framed page follow the iPad app that went live on 27 December 2026. The Watch work in
+progress elsewhere could not be read; check these boards against it before building.
 
 ## What has to change in existing rules
 
