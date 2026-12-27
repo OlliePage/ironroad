@@ -105,7 +105,10 @@ Watch keeps the crown. Each figure comes from the same scoring rules the server 
 
   Facts live in the existing `content/ironroad-content.sqlite`, are checked by the existing
   `ironroad-content check`, and match on the main muscle group. No text per exercise, no AI, no new
-  database. The facts still have to be sourced and checked; the ones drawn are examples.
+  database. The two facts drawn are checked: the triceps is the largest
+  upper-arm muscle (372 cm³ against 144 cm³ each for biceps and brachialis; Holzbaur 2007, J Biomech
+  40:742, table 2), and heart rate has a fast phase of recovery in about the first minute
+  (PMC10048507, PMC5407206). The rest of the forty are not written; each needs a source like these.
 - On iPhone and iPad it is a see-through strip across the foot of the scene, like a news ticker
   (**Ollie** for the iPad; the iPhone follows it). It slides in, then stays still to be read. On the
   iPhone it sits just above the next set and takes one or two lines. The Watch does not show it: the
