@@ -23,6 +23,9 @@ final class ShellPlace {
     let kit = KitPlace()
     let settings = SettingsPlace()
     let wiki = WikiPlace()
+    /// Counts the presses of Command-R. The shell reads its own stores again;
+    /// a page with reads of its own watches this (`padRefreshes`).
+    var refreshRequests = 0
 
     init() {
         #if DEBUG

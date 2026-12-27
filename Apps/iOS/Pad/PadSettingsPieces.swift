@@ -266,14 +266,25 @@ struct PadSettingsPane<Content: View>: View {
         scroll.scrollTo(focusedField, anchor: .center)
     }
 
-    /// The top of a docked keyboard in the window's own terms: a window need
-    /// not fill the screen. A floating keyboard takes no room.
+    /// The top of a docked keyboard. A floating one takes no room.
     private static func keyboardTop(_ note: Notification) -> CGFloat? {
-        guard let onScreen = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
-              let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first
-        else { return nil }
-        let screen = (note.object as? UIScreen) ?? window.screen
-        let frame = window.convert(onScreen, from: screen.coordinateSpace)
+        guard let window = UIApplication.shared.ironroadWindow, let frame = note.keyboardFrameInWindow else { return nil }
         return frame.height > 0 && frame.maxY >= window.bounds.maxY - 1 ? frame.minY : nil
+    }
+}
+
+@MainActor
+private extension UIApplication {
+    var ironroadWindow: UIWindow? { connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first }
+}
+
+@MainActor
+extension Notification {
+    /// Where the keyboard will stand, in the window's own terms: iOS says it in
+    /// the screen's, and an iPad's window need not fill the screen.
+    var keyboardFrameInWindow: CGRect? {
+        guard let onScreen = userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+              let window = UIApplication.shared.ironroadWindow else { return nil }
+        return window.convert(onScreen, from: ((object as? UIScreen) ?? window.screen).coordinateSpace)
     }
 }

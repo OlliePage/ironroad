@@ -101,7 +101,7 @@ final class PadLogSamples {
         })
     }
 
-    func history(of record: LiftRecordPayload) -> PadLogLiftHistory.Read {
+    func history(of record: LiftRecordPayload) -> PadLiftHistory.Read {
         let server = server
         return {
             try await server.answer("history.\(record.key)", SkillLiftsPresentation.historyRows(.init(

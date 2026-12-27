@@ -1115,6 +1115,7 @@ struct PhoneRootScreen: View {
     /// Command-R: as if the player had pulled every page down.
     private func refreshNow() {
         refreshScene()
+        place.refreshRequests += 1
         guard runsLiveRefreshes else { return }
         Task {
             await workoutCoordinator.refresh()
@@ -1329,7 +1330,11 @@ struct PhoneRootScreen: View {
                     forecast: XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled ? xpForecast : nil
                 ),
                 place: place.home, plan: place.plan, isOpen: shell.openDestination == .home,
-                openLog: { openDestination(.adventureLog) }
+                openLog: { id in
+                    place.log.tab = .workouts
+                    place.log.open(.workout(id))
+                    openDestination(.adventureLog)
+                }
             )
             // The plan is changed on pages above Home, where an alert of Home's own would not show.
             .alert(xpForecast.actionMessage ?? "", isPresented: Binding(

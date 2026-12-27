@@ -37,6 +37,7 @@ struct PadSkillsPage: View {
         .onGeometryChange(for: CGSize.self, of: \.size) { measured = $0 }
         .environment(\.skillsKeepsPlace, true)
         .padPageKeys(isOpen) { keys }
+        .padRefreshes(isOpen, refreshEverything)
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("pad.skills.screen")
         // The levels are read when the page opens and when the app comes back
@@ -145,9 +146,8 @@ struct PadSkillsPage: View {
                              ledger: place.ledger(for: snapshot.skill, settings: settings),
                              award: place.award(in: opening), refresh: refreshEverything)
         case .lift(let lift):
-            PadSkillsLiftRecord(lift: place.latest(lift, of: snapshot.skill, settings: settings), skill: snapshot.skill, layout: layout,
-                                history: place.liftHistory(of: lift, skill: snapshot.skill, settings: settings),
-                                refresh: refreshEverything)
+            PadLiftRecord(record: place.latest(lift, of: snapshot.skill, settings: settings),
+                          history: place.liftHistory(of: lift, skill: snapshot.skill, settings: settings), sides: 0, top: 0)
         }
     }
 
@@ -161,7 +161,7 @@ struct PadSkillsPage: View {
         case .lift(_, let lift):
             record(.lift(lift), snapshot: snapshot, layout: layout)
                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
-        case .sets, .workout, .mindful: SkillsDestination(route: route, place: place, settings: settings)
+        case .sets, .workout, .inWorkout, .mindful: SkillsDestination(route: route, place: place, settings: settings)
         }
     }
 
@@ -229,7 +229,6 @@ struct PadSkillsPage: View {
     /// The names are the ones iPadOS lists while Command is held.
     @ViewBuilder
     private var keys: some View {
-        Button("Refresh") { Task { await refreshEverything() } }.keyboardShortcut("r")
         if isConnected {
             Button("Skill to the left") { move(.left) }.keyboardShortcut(.leftArrow, modifiers: [])
             Button("Skill to the right") { move(.right) }.keyboardShortcut(.rightArrow, modifiers: [])

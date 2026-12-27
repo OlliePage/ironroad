@@ -24,6 +24,7 @@ final class SkillsPlace {
     @ObservationIgnored private var lifts: [Skill: PhoneSkillLiftsViewModel] = [:]
     @ObservationIgnored private var liftHistories: [SkillsRoute: PadLiftHistory] = [:]
     @ObservationIgnored private var sets: [SkillsRoute: PhoneSkillSetLedgerViewModel] = [:]
+    @ObservationIgnored private var workouts: [SkillsRoute: PhoneWorkoutDetailViewModel] = [:]
     /// The player's progress as it stood when the iPad last read each history.
     @ObservationIgnored var revisionRead: [Skill: Int] = [:]
 
@@ -37,6 +38,7 @@ final class SkillsPlace {
         lifts = [:]
         liftHistories = [:]
         sets = [:]
+        workouts = [:]
         revisionRead = [:]
     }
 
@@ -117,6 +119,8 @@ final class SkillsPlace {
     }
 
     private func store(_ new: [SkillsRoute], in opening: UUID) {
+        // The pages inside a workout share its read, which lasts while it is open.
+        workouts = workouts.filter { new.contains($0.key) }
         path = new
         presentation = opening
         if let skill = new.first?.skill { lastViewed = skill }
@@ -155,10 +159,13 @@ final class SkillsPlace {
     func liftHistory(of lift: LiftRecordPayload, skill: Skill, settings: ConnectionSettings) -> PadLiftHistory {
         let route = SkillsRoute.lift(skill, lift)
         if let kept = liftHistories[route] { return kept }
+        let live: PadLiftHistory.Read = {
+            try await PhoneLiftRecordScreen.readHistory(of: lift, skill: skill, settings: settings)
+        }
         #if DEBUG
-        let model = PadLiftHistory(lift: lift, skill: skill, settings: settings, request: samples?.liftHistory)
+        let model = PadLiftHistory(read: samples?.history(of: lift, skill: skill) ?? live)
         #else
-        let model = PadLiftHistory(lift: lift, skill: skill, settings: settings)
+        let model = PadLiftHistory(read: live)
         #endif
         liftHistories[route] = model
         return model
@@ -177,6 +184,22 @@ final class SkillsPlace {
         let model = PhoneSkillSetLedgerViewModel(entry: entry, skill: skill, settings: settings,
                                                  sourceConfigurationVersion: version, preloadedWorkout: preloaded)
         sets[route] = model
+        return model
+    }
+
+    /// The workout a row opened, for its own page and the ones inside it.
+    func workout(_ destination: SkillLedgerWorkoutDestination, _ entry: SkillLedgerEntryPayload, skill: Skill,
+                 settings: ConnectionSettings) -> PhoneWorkoutDetailViewModel {
+        let route = SkillsRoute.workout(skill, entry)
+        if let kept = workouts[route] { return kept }
+        #if DEBUG
+        let sample = samples?.workout(around: entry)
+        let request = sample.map { sample in { @Sendable (_: URL, _: String, _: String) in sample } } ?? destination.detail
+        #else
+        let request = destination.detail
+        #endif
+        let model = PhoneWorkoutDetailViewModel(workoutID: destination.workoutID, settings: settings, request: request)
+        workouts[route] = model
         return model
     }
 
@@ -212,41 +235,4 @@ final class SkillsPlace {
         lastViewed = path.first?.skill
     }
     #endif
-}
-
-/// Every time a lift was done, for the record that stands beside the lifts. It
-/// outlives the column, so coming back to a lift finds its history still there.
-@MainActor
-final class PadLiftHistory: ObservableObject {
-    typealias Request = @Sendable (LiftRecordPayload, Skill) async throws -> LiftSessionsPayload
-
-    @Published private(set) var rows: [LiftHistoryRow]?
-    @Published private(set) var failed = false
-    private let lift: LiftRecordPayload
-    private let skill: Skill
-    private let settings: ConnectionSettings
-    private let request: Request?
-    private var generation = 0
-
-    init(lift: LiftRecordPayload, skill: Skill, settings: ConnectionSettings, request: Request? = nil) {
-        self.lift = lift
-        self.skill = skill
-        self.settings = settings
-        self.request = request
-    }
-
-    func refresh() async {
-        generation &+= 1
-        let owner = generation
-        failed = false
-        do {
-            let read: [LiftHistoryRow]
-            if let request { read = SkillLiftsPresentation.historyRows(try await request(lift, skill)) }
-            else { read = try await PhoneLiftRecordScreen.readHistory(of: lift, skill: skill, settings: settings) }
-            if owner == generation { rows = read }
-        } catch {
-            // Rows already shown are still true.
-            if owner == generation { failed = rows == nil }
-        }
-    }
 }

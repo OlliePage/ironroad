@@ -433,8 +433,12 @@ struct LogTabSwitch: View {
 struct LogInnerPage: View {
     let route: LogRoute
     @ObservedObject var model: PhoneWorkoutDetailViewModel
+    /// How deep the workout itself lies: one page into the Log, further into a skill.
+    var workoutDepth = PhoneShellNavigationDepth.firstPush
 
-    private var depth: Int {
+    private var depth: Int { depthInLog + workoutDepth - PhoneShellNavigationDepth.firstPush }
+
+    private var depthInLog: Int {
         switch route {
         case .workout, .lift: PhoneShellNavigationDepth.firstPush
         case .skill, .exercise(workout: _, _, under: nil): PhoneShellNavigationDepth.secondPush

@@ -106,6 +106,12 @@ extension View {
         modifier(PadPageKeys(isOpen: isOpen, keys: keys))
     }
 
+    /// What Command-R, which is the menu's, reads again on the open page
+    /// besides the shell's own stores.
+    func padRefreshes(_ isOpen: Bool, _ refresh: @escaping @MainActor () async -> Void) -> some View {
+        modifier(PadRefreshes(isOpen: isOpen, refresh: refresh))
+    }
+
     /// The pointer lights only what a tap would act on. A finger sees nothing.
     func padHover(cornerRadius: CGFloat = 7) -> some View {
         contentShape(.hoverEffect, RoundedRectangle(cornerRadius: cornerRadius))
@@ -130,6 +136,16 @@ private struct PadPageKeys<Keys: View>: ViewModifier {
                 ZStack { keys() }.frame(width: 0, height: 0).opacity(0).allowsHitTesting(false)
             }
         }
+    }
+}
+
+private struct PadRefreshes: ViewModifier {
+    let isOpen: Bool
+    let refresh: @MainActor () async -> Void
+    @Environment(ShellPlace.self) private var shell: ShellPlace?
+
+    func body(content: Content) -> some View {
+        content.onChange(of: shell?.refreshRequests) { if isOpen { Task { await refresh() } } }
     }
 }
 

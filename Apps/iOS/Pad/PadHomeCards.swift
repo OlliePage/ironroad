@@ -439,7 +439,7 @@ struct PadHomeWorkoutCard: View {
     let columns: Int
     let isChosen: Bool
     let gap: CGFloat?
-    let open: () -> Void
+    let open: (String) -> Void
     @Environment(\.padHomeIsShort) private var isShort
 
     var body: some View {
@@ -447,7 +447,7 @@ struct PadHomeWorkoutCard: View {
             PadHomeHeading(title: "Latest workout",
                            detail: history.isLoading && history.lastSuccessfulUpdate == nil ? "Syncing" : "Adventure log")
             if let workout = home.latestWorkout {
-                Button(action: open) {
+                Button { open(workout.id) } label: {
                     details(PhoneHomeLatestWorkoutCard(workout: workout))
                         .frame(maxHeight: .infinity, alignment: .top)
                         .padHomeCard(isChosen: isChosen, joins: gap, seed: 4_300)

@@ -128,7 +128,11 @@ struct PadLogPage: View {
         .id(settings.configurationVersion)
         .preferredColorScheme(.dark)
         .tint(IronroadStyle.figure)
-        .background { shortcuts }
+        .padPageKeys(isActive && !isSearching) { shortcuts }
+        .padRefreshes(isActive) {
+            let lifts = place.lifts(settings: settings)
+            if lifts.hasLoadedOnce { await lifts.refresh() }
+        }
         .modifier(LogUpkeep(place: place, viewModel: viewModel, isActive: isActive, showDrop: showDrop))
         .onChange(of: viewModel.workouts.map(\.id), initial: true) { _, _ in
             place.settle(on: viewModel.workouts)
@@ -242,18 +246,12 @@ struct PadLogPage: View {
 
     // MARK: - Keys
 
+    @ViewBuilder
     private var shortcuts: some View {
-        Group {
-            Button("") { step(-1) }.keyboardShortcut(.upArrow, modifiers: [])
-            Button("") { step(1) }.keyboardShortcut(.downArrow, modifiers: [])
-            Button("") { Task { await refreshShown() } }.keyboardShortcut("r", modifiers: .command)
-            Button("") { isSearching = true }.keyboardShortcut("f", modifiers: .command).disabled(place.tab != .lifts)
-            Button("") { escape() }.keyboardShortcut(.escape, modifiers: [])
-        }
-        .buttonStyle(.plain)
-        .opacity(0)
-        .allowsHitTesting(false)
-        .disabled(!isActive || isSearching)
+        Button("") { step(-1) }.keyboardShortcut(.upArrow, modifiers: [])
+        Button("") { step(1) }.keyboardShortcut(.downArrow, modifiers: [])
+        if place.tab == .lifts { Button("Search lifts") { isSearching = true }.keyboardShortcut("f", modifiers: .command) }
+        Button("") { escape() }.keyboardShortcut(.escape, modifiers: [])
     }
 
     private func step(_ rows: Int) {

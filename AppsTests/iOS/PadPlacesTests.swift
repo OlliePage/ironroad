@@ -19,7 +19,7 @@ struct PadPlacesTests {
 
     private static func settings() -> ConnectionSettings {
         ConnectionSettings(defaults: UserDefaults(suiteName: "pad-places-\(UUID().uuidString)")!, activatesConnectivity: false,
-                           loadsStoredValues: false)
+                           loadsStoredValues: false, bundledCredentials: { _ in nil })
     }
 
     @Test("A skill opened from the iPhone's grid starts with its adjustments folded")
@@ -56,6 +56,26 @@ struct PadPlacesTests {
         #expect(newest.reaching(Self.ledger(["b", "a"])) == newest)
         #expect(newest.reaching(nil) == newest)
         #expect(newest.reaching(Self.ledger(["z", "y"])) == newest)
+    }
+
+    @Test("The pages inside a workout share its read, which ends when it is closed")
+    func workoutPages() throws {
+        let place = SkillsPlace(), settings = Self.settings(), path = place.phonePath(in: UUID())
+        let run = SkillLedgerEntryPayload(id: "run", workoutID: "activity-1", workoutTitle: "Run", occurredAt: Date(timeIntervalSince1970: 1_791_525_600),
+                                          exerciseIndex: nil, exerciseTitle: nil, setCount: 0, xp: 90, kind: "earned",
+                                          detailsAvailable: false, parentWorkoutID: "w-1")
+        let destination = try #require(SkillLedgerWorkoutDestination(entry: run))
+        let workout = SkillsRoute.workout(.endurance, run)
+        path.wrappedValue = [.skill(.endurance), workout]
+        let read = place.workout(destination, run, skill: .endurance, settings: settings)
+        path.wrappedValue = [.skill(.endurance), workout, .inWorkout(.endurance, run, .exercise(workout: "w-1", 0, under: nil))]
+        #expect(place.workout(destination, run, skill: .endurance, settings: settings) === read)
+        #expect(place.open(in: UUID()).pushed.isEmpty, "Another opening of the tab starts at the grid")
+        path.wrappedValue = [.skill(.endurance), workout]
+        #expect(place.workout(destination, run, skill: .endurance, settings: settings) === read)
+        path.wrappedValue = [.skill(.endurance)]
+        path.wrappedValue = [.skill(.endurance), workout]
+        #expect(place.workout(destination, run, skill: .endurance, settings: settings) !== read)
     }
 
     @Test("Something of the bag's is under way only while it is open or half done")

@@ -33,7 +33,7 @@ struct PadWikiPage: View {
                 below(size)
             }
         }
-        .background { shortcuts }
+        .padPageKeys(isActive) { shortcuts }
     }
 
     private func beside(_ size: CGSize) -> some View {
@@ -137,13 +137,10 @@ struct PadWikiPage: View {
                          leading: 4)
     }
 
+    @ViewBuilder
     private var shortcuts: some View {
-        ZStack {
-            Button("") { move(-1) }.keyboardShortcut(.upArrow, modifiers: [])
-            Button("") { move(1) }.keyboardShortcut(.downArrow, modifiers: [])
-        }
-        .opacity(0)
-        .disabled(!isActive)
+        Button("") { move(-1) }.keyboardShortcut(.upArrow, modifiers: [])
+        Button("") { move(1) }.keyboardShortcut(.downArrow, modifiers: [])
     }
 
     private func move(_ steps: Int) {

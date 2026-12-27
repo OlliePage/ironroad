@@ -15,12 +15,14 @@ enum SkillsRoute: Hashable, Sendable {
     /// the workout up on another.
     case sets(Skill, SkillLedgerEntryPayload, version: Int)
     case workout(Skill, SkillLedgerEntryPayload)
+    /// A page inside that workout, such as one of its exercises.
+    case inWorkout(Skill, SkillLedgerEntryPayload, LogRoute)
     case mindful(Skill, SkillLedgerEntryPayload, version: Int)
 
     var skill: Skill {
         switch self {
         case .skill(let skill), .xpHistory(let skill), .lift(let skill, _), .sets(let skill, _, _),
-             .workout(let skill, _), .mindful(let skill, _, _): skill
+             .workout(let skill, _), .inWorkout(let skill, _, _), .mindful(let skill, _, _): skill
         }
     }
 
@@ -51,6 +53,7 @@ enum SkillsRoute: Hashable, Sendable {
         case .lift(_, let lift): ["lift", skill.rawValue, lift.key]
         case .sets(_, let entry, let version): ["sets", skill.rawValue, entry.id, "\(version)"]
         case .workout(_, let entry): ["workout", skill.rawValue, entry.id]
+        case .inWorkout(_, let entry, let page): ["workout", skill.rawValue, entry.id, "\(page)"]
         case .mindful(_, let entry, let version): ["mindful", skill.rawValue, entry.id, "\(version)"]
         }
     }

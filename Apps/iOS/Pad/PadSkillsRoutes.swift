@@ -35,7 +35,8 @@ extension SkillsRoute {
     var linkIdentifier: String {
         switch self {
         case .mindful: "phone.mindful.award.open"
-        case .sets(let skill, let entry, _), .workout(let skill, let entry): "phone.skill.\(skill.rawValue).entry.\(entry.id)"
+        case .sets(let skill, let entry, _), .workout(let skill, let entry), .inWorkout(let skill, let entry, _):
+            "phone.skill.\(skill.rawValue).entry.\(entry.id)"
         case .skill, .xpHistory, .lift: "phone.skill.\(skill.rawValue)"
         }
     }
@@ -55,8 +56,24 @@ struct SkillsDestination: View {
             PhoneSkillSetLedgerScreen(entry: entry, skill: skill, settings: settings, sourceConfigurationVersion: version,
                 viewModel: place?.setLedger(entry, skill: skill, version: version, settings: settings))
                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
-        case .workout(_, let entry):
-            if let destination = SkillLedgerWorkoutDestination(entry: entry) { workout(destination, entry) }
+        case .workout(let skill, let entry):
+            if let destination = SkillLedgerWorkoutDestination(entry: entry) {
+                let depth = PhoneShellNavigationDepth.secondPush
+                PhoneWorkoutDetailScreen(
+                    summary: WorkoutSummaryPayload(id: destination.workoutID, title: destination.title, startedAt: nil,
+                        endedAt: entry.occurredAt, exerciseCount: 0, attributions: [], detailsAvailable: true),
+                    settings: settings, xpFinalizationRevision: 0,
+                    viewModel: place?.workout(destination, entry, skill: skill, settings: settings),
+                    detailRequest: destination.detail, depth: depth)
+                    .environment(\.logLook, look(skill, entry))
+                    .phoneShellNavigationDepth(depth)
+            }
+        case .inWorkout(let skill, let entry, let page):
+            if let place, let destination = SkillLedgerWorkoutDestination(entry: entry) {
+                LogInnerPage(route: page, model: place.workout(destination, entry, skill: skill, settings: settings),
+                             workoutDepth: PhoneShellNavigationDepth.secondPush)
+                    .environment(\.logLook, look(skill, entry))
+            }
         case .mindful(_, let entry, let version):
             PhoneMindfulAwardDetailScreen(entry: entry, settings: settings, sourceConfigurationVersion: version,
                                           healthPreferences: healthPreferences)
@@ -66,27 +83,23 @@ struct SkillsDestination: View {
         }
     }
 
-    private func workout(_ destination: SkillLedgerWorkoutDestination, _ entry: SkillLedgerEntryPayload) -> some View {
-        #if DEBUG
-        let sample = place?.samples?.workout(around: entry)
-        #else
-        let sample: WorkoutDetailPayload? = nil
-        #endif
-        return PhoneWorkoutDetailScreen(
-            summary: WorkoutSummaryPayload(id: destination.workoutID, title: destination.title, startedAt: nil,
-                endedAt: entry.occurredAt, exerciseCount: 0, attributions: [], detailsAvailable: true),
-            settings: settings, xpFinalizationRevision: 0,
-            detailRequest: { url, key, _ in
-                if let sample { return sample }
-                let client = SkillsAPIClient(baseURL: url, readKey: key)
-                let detail = try await destination.load { id, original in
-                    do { return try await client.workout(id: id, frozenOriginal: original) }
-                    catch SkillsAPIError.server(status: 404) { return nil }
-                }
-                guard let detail else { throw SkillsAPIError.server(status: 404) }
-                return detail
-            }, depth: PhoneShellNavigationDepth.secondPush)
-            .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
+    private func look(_ skill: Skill, _ entry: SkillLedgerEntryPayload) -> LogLook {
+        LogLook.iPhone.with(\.opening, place == nil ? .byItself : .inSkills(skill, entry))
+    }
+}
+
+extension SkillLedgerWorkoutDestination {
+    /// The workout this row came from, or the one that took its place in Hevy.
+    var detail: @Sendable (URL, String, String) async throws -> WorkoutDetailPayload {
+        { url, key, _ in
+            let client = SkillsAPIClient(baseURL: url, readKey: key)
+            let detail = try await load { id, original in
+                do { return try await client.workout(id: id, frozenOriginal: original) }
+                catch SkillsAPIError.server(status: 404) { return nil }
+            }
+            guard let detail else { throw SkillsAPIError.server(status: 404) }
+            return detail
+        }
     }
 }
 
@@ -113,7 +126,7 @@ struct PhoneSkillsDestination: View {
             case .lift(let skill, let lift):
                 PhoneLiftRecordScreen(record: place.latest(lift, of: skill, settings: settings), skill: skill)
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
-            case .sets, .workout, .mindful:
+            case .sets, .workout, .inWorkout, .mindful:
                 SkillsDestination(route: route, place: place, settings: settings)
             }
         }

@@ -71,7 +71,7 @@ final class CardioAwardStore: ObservableObject {
 
         static let `default` = Constants()
         @MainActor static var forThisDevice: Constants {
-            Constants(readsHealthOverSync: UIDevice.current.userInterfaceIdiom == .pad)
+            Constants(readsHealthOverSync: DeviceWords.kind == "iPad")
         }
     }
 

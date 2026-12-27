@@ -26,7 +26,7 @@ final class LogPlace {
 
     @ObservationIgnored private var lifts: PhoneLogLiftsViewModel?
     @ObservationIgnored private var details: [String: PhoneWorkoutDetailViewModel] = [:]
-    @ObservationIgnored private var histories: [String: PadLogLiftHistory] = [:]
+    @ObservationIgnored private var histories: [String: PadLiftHistory] = [:]
     @ObservationIgnored private var summaries: [String: WorkoutSummaryPayload] = [:]
     @ObservationIgnored private var connection: Int?
     /// How far down each open page is, for a pane that moves to another column.
@@ -201,17 +201,17 @@ final class LogPlace {
         return model
     }
 
-    func history(of record: LiftRecordPayload, settings: ConnectionSettings) -> PadLogLiftHistory {
+    func history(of record: LiftRecordPayload, settings: ConnectionSettings) -> PadLiftHistory {
         renew(settings.configurationVersion)
         let id = "\(record.skill.rawValue).\(record.key)"
         if let kept = histories[id] { return kept }
-        let live: PadLogLiftHistory.Read = {
+        let live: PadLiftHistory.Read = {
             try await PhoneLiftRecordScreen.readHistory(of: record, skill: record.skill, settings: settings)
         }
         #if DEBUG
-        let model = PadLogLiftHistory(read: samples?.history(of: record) ?? live)
+        let model = PadLiftHistory(read: samples?.history(of: record) ?? live)
         #else
-        let model = PadLogLiftHistory(read: live)
+        let model = PadLiftHistory(read: live)
         #endif
         histories[id] = model
         return model

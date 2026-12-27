@@ -303,7 +303,6 @@ struct PadKitPage: View {
 
     private func press(_ key: PadKitKeys.Key) {
         switch key {
-        case .refresh: Task { await bag.onRefresh() }
         case .escape:
             if place.menuIndex != nil { place.menuIndex = nil }
             else if place.pendingDrop != nil { place.pendingDrop = nil }
@@ -440,28 +439,24 @@ extension View {
 
 /// The page's keys.
 private struct PadKitKeys: View {
-    enum Key { case refresh, escape, firstVerb, step(KitSelection.Step) }
+    enum Key { case escape, firstVerb, step(KitSelection.Step) }
     /// A chest or a lamp has keys of its own, and an arrow would put it away.
     let stageIsUp: Bool
     let press: (Key) -> Void
 
     var body: some View {
-        ZStack {
-            key(.refresh, "r", .command)
-            if !stageIsUp {
-                key(.escape, .escape)
-                key(.firstVerb, .return)
-                key(.step(.left), .leftArrow)
-                key(.step(.right), .rightArrow)
-                key(.step(.up), .upArrow)
-                key(.step(.down), .downArrow)
-            }
+        if !stageIsUp {
+            key(.escape, .escape)
+            key(.firstVerb, .return)
+            key(.step(.left), .leftArrow)
+            key(.step(.right), .rightArrow)
+            key(.step(.up), .upArrow)
+            key(.step(.down), .downArrow)
         }
     }
 
-    private func key(_ key: Key, _ equivalent: KeyEquivalent, _ modifiers: EventModifiers = []) -> some View {
-        Button { press(key) } label: { Color.clear }
-            .keyboardShortcut(equivalent, modifiers: modifiers)
+    private func key(_ key: Key, _ equivalent: KeyEquivalent) -> some View {
+        Button { press(key) } label: { Color.clear }.keyboardShortcut(equivalent, modifiers: [])
     }
 }
 

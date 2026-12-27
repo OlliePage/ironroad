@@ -2621,6 +2621,25 @@ native integration separately from the accepted concept artefact.
 
 ---
 
+## The iPad
+
+The design is `docs/superpowers/specs/2026-12-26-ipad-native-design.md`, with the drawings beside it in
+`design/concepts/ipad/` and the research in `2026-12-26-ipad-native-notes/`. An iPad does everything an iPhone
+does and needs no iPhone (Ollie, 26 December 2026). It is one app and one target.
+
+- **The width decides the layout, not the device.** From 700 points wide the shell is an iPad's: a rail of tabs, and
+  each page in panes side by side. Below 690 it is the iPhone's. `ShellLayout` holds the rule, `PhoneRootScreen` picks
+  the page, and the iPad's pages are in `Apps/iOS/Pad/`. For what to call the machine, use `DeviceWords`.
+- **What is open outlives the layout.** Turning the iPad or narrowing its window lays a page out afresh, so anything
+  opened, chosen or half typed is kept in `ShellPlace` and never in a view's own state. The two layouts read one path.
+- **Pages stay alive while hidden.** A page takes keys only through `padPageKeys`, which lets go when another page or
+  a card is in front. Command-R belongs to the menu; a page adds its own reads with `padRefreshes`.
+- **Two devices, one player.** The rules for Energy, Health duplicates, the forge and rewards are in
+  `two-devices.md` in the notes. Read it before anything that pays, counts or celebrates.
+- **To see one page,** start a DEBUG build with `--ironroad-ui-smoke --ironroad-open=<page>/<part>`, such as
+  `log/lifts` or `settings/body-mass/sample`. Each `*Place.swift` lists its words. Without `--ironroad-ui-smoke` a
+  local build that embeds connection details talks to the real server.
+
 ## How to work
 
 - **Ask before architectural decisions that aren't in the spec.** Propose options

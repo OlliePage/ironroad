@@ -21,8 +21,8 @@ struct SkillsSamples: Sendable {
         { _, _, skill in try await reply(Self.lifts(skill, isEmpty: answer == .empty)) }
     }
 
-    var liftHistory: PadLiftHistory.Request {
-        { lift, skill in try await reply(Self.history(lift, skill)) }
+    func history(of lift: LiftRecordPayload, skill: Skill) -> PadLiftHistory.Read {
+        { SkillLiftsPresentation.historyRows(try await reply(Self.history(lift, skill))) }
     }
 
     func workout(for entry: SkillLedgerEntryPayload, skill: Skill) -> WorkoutDetailPayload? {

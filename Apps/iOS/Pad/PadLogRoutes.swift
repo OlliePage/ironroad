@@ -5,9 +5,12 @@ import SwiftUI
 /// standing in an iPad's panes. The pages and their words are the same ones.
 struct LogLook: Equatable {
     /// What a tap on a workout, a skill, an exercise or a set does.
-    enum Opening {
-        /// The page opens its own links, as it does from Home and from a skill.
+    enum Opening: Equatable {
+        /// The page opens its own links, as it does from Home.
         case byItself
+        /// The Skills tab's stack, which keeps a list too. The workout there is
+        /// the one this row of a skill's history opened.
+        case inSkills(Skill, SkillLedgerEntryPayload)
         /// The Log's own stack, which keeps a list of what is open.
         case inStack
         /// An iPad's column beside this one, or over it.
@@ -60,6 +63,8 @@ struct PhoneLogLink<Destination: View, Label: View>: View {
     var body: some View {
         switch look.opening {
         case .byItself: NavigationLink(destination: destination, label: label).phoneLinkIndicatorHidden()
+        case .inSkills(let skill, let entry):
+            NavigationLink(value: SkillsRoute.inWorkout(skill, entry, route), label: label).phoneLinkIndicatorHidden()
         case .inStack: NavigationLink(value: route, label: label).phoneLinkIndicatorHidden()
         case .inPane: PadLogLink(route: route, bestSet: bestSet, label: label)
         }

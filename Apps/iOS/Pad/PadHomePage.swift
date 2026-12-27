@@ -10,7 +10,8 @@ struct HomePage: View {
     let plan: PlanPlace
     /// Home is the page on show, so its keys are its own.
     let isOpen: Bool
-    let openLog: () -> Void
+    /// Opens a workout, by its id, in the Log.
+    let openLog: (String) -> Void
     @Environment(\.shellLayout) private var layout
 
     private var isPad: Bool {
@@ -130,14 +131,15 @@ struct PadHomePage: View {
     let place: HomePlace
     let plan: PlanPlace
     let isOpen: Bool
-    let openLog: () -> Void
+    /// Opens a workout, by its id, in the Log.
+    let openLog: (String) -> Void
     @ObservedObject private var viewModel: SkillGridViewModel
     @ObservedObject private var settings: ConnectionSettings
     @ObservedObject private var energyStore: RecoveryEnergyStore
     @ObservedObject private var history: PhoneAdventureLogViewModel
     @ObservedObject private var syncStatus: PhoneWorkoutSyncStatusViewModel
 
-    init(home: PhoneHomeScreen, place: HomePlace, plan: PlanPlace, isOpen: Bool, openLog: @escaping () -> Void) {
+    init(home: PhoneHomeScreen, place: HomePlace, plan: PlanPlace, isOpen: Bool, openLog: @escaping (String) -> Void) {
         self.home = home
         self.place = place
         self.plan = plan
@@ -457,7 +459,6 @@ private struct PadHomeKeys: View {
 
     var body: some View {
         ZStack {
-            key("Refresh", "r", .command) { Task { await home.refreshWorkoutProgress() } }
             if !place.path.isEmpty { key("Back", "[", .command) { place.back() } }
             if let store = home.forecast {
                 switch place.path.last {

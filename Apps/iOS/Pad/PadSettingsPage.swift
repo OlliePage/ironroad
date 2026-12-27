@@ -77,17 +77,14 @@ private struct PadSettingsPanes: View {
                 .id(shown)
         }
         .coordinateSpace(.named(PadSettingsList.space))
-        .background { shortcuts }
+        .padPageKeys(isActive) { shortcuts }
         .containerIdentifier("pad.settings")
     }
 
+    @ViewBuilder
     private var shortcuts: some View {
-        ZStack {
-            Button("") { move(-1) }.keyboardShortcut(.upArrow, modifiers: [])
-            Button("") { move(1) }.keyboardShortcut(.downArrow, modifiers: [])
-        }
-        .opacity(0)
-        .disabled(!isActive)
+        Button("") { move(-1) }.keyboardShortcut(.upArrow, modifiers: [])
+        Button("") { move(1) }.keyboardShortcut(.downArrow, modifiers: [])
     }
 
     private func move(_ steps: Int) {
