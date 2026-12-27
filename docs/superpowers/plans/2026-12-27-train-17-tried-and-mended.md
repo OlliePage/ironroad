@@ -5,6 +5,9 @@
 
 **Goal:** every part of Train that a simulator cannot prove is tried by Ollie on real devices and machines, mended, and tried again.
 
+**What this slice is now.** Ollie tries every part as it is released (programme, "Releases"), so most of the table below is crossed off before this
+slice starts. This is the last look: what nobody has tried yet, the machines, and the whole app once through. The two pages shrink to match.
+
 **After it, a player can** trust all of it: the version is 1.0, and a treadmill, a bike and a Concept2 rower are known to work.
 
 **Architecture:** Ollie's part is one page to follow and one button to press. The trial record, kept since slice 6, tells Claude what
@@ -23,8 +26,8 @@ fault mended; and last `qa-train-hands-on` (depends on the first and on every me
 
 - **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. A mend that changes a screen needs a fresh
   checker's verdict on it again, never the mender's own.
-- Nothing is asked of Ollie before the building is finished (Ollie, 27 December 2026). Then: one visit, a mend, one more visit. That
-  is the plan, not a limit: a machine that fails on the second goes back to Task 4.
+- Each release's note asks Ollie to try its own lines, and nothing waits for the answer. A line passed is crossed off here with its build and date.
+  What is left makes one visit, a mend and one more visit. That is the plan, not a limit: a machine that fails on the second goes back to Task 4.
 - The machine rule is Ollie's and is not softened here. If the club has no treadmill or bike that shares its distance, show what was found
   and ask what counts, with this recommendation: prove each on one machine elsewhere, or release 1.0 with that kind of machine still
   marked "waiting". Until Ollie answers, the version stays where it is; the mends go out regardless.
@@ -133,7 +136,7 @@ Everything the slices left for a real device, and where it is tried. H = at home
 
 ### Task 1: Read this plan again against the code of that day
 
-- [ ] Copy every "Hands-on list" from plans 00 to 16 into the table above; add what is missing, drop what a simulator has since proved, and
+- [ ] Copy every "Hands-on list" from plans 00 to 16 into the table above; add what is missing, drop what a simulator or a release has since proved, and
       give each H line that needs Ollie a place on the page.
 - [ ] Check in the released build that one press of "Send trial record" on the iPhone shares two files, its own and the Watch's (slice 8 sends
       it when a workout ends and when the app opens), and that each workout in them opens with slice 6's header: build, device, system and
