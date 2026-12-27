@@ -232,6 +232,13 @@ public struct XPForecastService: Sendable {
     /// served with the problem named; a partial read is never stored.
     public func refreshLibrary(plannedAt: Date?, weekStart: Date?, weekEnd: Date?, timeZone: String,
                                energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> XPForecastRoutineLibraryPayload {
+        // There is one Hevy account to read, the owner's, until each player has
+        // their own (`pl-hevy-per-user`). Nobody else may be given its routines.
+        guard user == .owner else {
+            return try await libraryPayload(cached: try await currentLibrary(for: user), problem: .unavailable,
+                                            plannedAt: plannedAt, weekStart: weekStart, weekEnd: weekEnd,
+                                            timeZone: timeZone, energy: energy, for: user)
+        }
         let fetchedAt = now()
         do {
             let fresh = try await fetchLibrary(fetchedAt)
@@ -688,7 +695,7 @@ public struct XPForecastService: Sendable {
         let credits: [XPForecast.Credit]
         let titles: [String: String]
         let kineticsForged: [String: Int64]
-        let bodyMass: Double
+        let bodyMass: Double?
         let bonusWeekend: BonusWeekend?
         let energyMultiplier: Double
         let energyAssumption: XPForecast.Assumption
@@ -773,7 +780,7 @@ public struct XPForecastService: Sendable {
         return PlanningContext(
             state: state, standings: folded.standings, credits: folded.credits, titles: inputs.titlesByEntryID,
             kineticsForged: inputs.kineticsForgedByEntryID,
-            bodyMass: inputs.bodyMassKilograms ?? configuredBodyMassKilograms,
+            bodyMass: inputs.bodyMassKilograms ?? (user == .owner ? configuredBodyMassKilograms : nil),
             bonusWeekend: try await bonusWeekends?.live(at: asOf),
             energyMultiplier: multiplier, energyAssumption: energy == nil ? .energyUnknown : .energyAtTodaysTier,
             boosts: inputs.equippedItemIDs.sorted { $0.rawValue < $1.rawValue }.flatMap { EquipmentCatalog.item($0).xpBoosts },

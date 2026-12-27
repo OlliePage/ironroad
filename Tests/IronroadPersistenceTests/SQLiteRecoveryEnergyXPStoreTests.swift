@@ -533,6 +533,32 @@ struct SQLiteRecoveryEnergyXPStoreTests {
         #expect(applied.tier == .freshLegs)
     }
 
+    /// The sweep serves everybody, a few at a time, longest overdue first.
+    @Test("Outcomes that cannot be finished do not keep the ones behind them waiting")
+    func sweepPassesFailures() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteRecoveryEnergyXPStore(database: database)
+        for (n, id) in ["broken-1", "broken-2", "good-1", "good-2", "good-3"].enumerated() {
+            try await insertWorkout(database: database, workoutID: id, serverCommittedAt: Date(timeIntervalSince1970: 200_000 + Double(n)))
+        }
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                CREATE TRIGGER broken BEFORE UPDATE ON recovery_energy_xp_outcome WHEN OLD.workout_id LIKE 'broken%'
+                BEGIN SELECT RAISE(ABORT, 'broken'); END
+                """)
+        }
+        func waiting() async throws -> [String] {
+            try await database.writer.read {
+                try String.fetchAll($0, sql: "SELECT workout_id FROM recovery_energy_xp_outcome WHERE status = 'pending' ORDER BY workout_id")
+            }
+        }
+        let later = Date(timeIntervalSince1970: 400_000)
+        await #expect(throws: (any Error).self) { try await store.finalizeExpired(at: later, limit: 2) }
+        #expect(try await waiting() == ["broken-1", "broken-2", "good-3"])
+        await #expect(throws: (any Error).self) { try await store.finalizeExpired(at: later, limit: 2) }
+        #expect(try await waiting() == ["broken-1", "broken-2"])
+    }
+
     @Test("The timeout boundary is exact and server-owned neutral is idempotent")
     func timeoutBoundary() async throws {
         let database = try IronroadDatabase.inMemory()

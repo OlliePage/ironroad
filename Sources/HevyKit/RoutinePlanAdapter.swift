@@ -38,7 +38,9 @@ public enum RoutinePlanAdapter {
         /// `XPForecast.PlannedSession.startsAt`: nil when it is `plannedAt`.
         public let startsAt: Date?
         public let version: ScoringVersion
-        public let bodyMassKilograms: Double
+        /// Nil for a player who has given no weight. Every lift is scored
+        /// against it, so none can then be estimated.
+        public let bodyMassKilograms: Double?
         public let bonusWeekend: BonusWeekend?
         public let energyMultiplier: Double
         /// `.energyAtTodaysTier` or `.energyUnknown`: how the multiplier was chosen.
@@ -46,7 +48,7 @@ public enum RoutinePlanAdapter {
         public let equipmentBoosts: [EquipmentXPBoost]
         public let outfit: [WornOutfitPiece]
 
-        public init(sessionID: String, plannedAt: Date, version: ScoringVersion, bodyMassKilograms: Double,
+        public init(sessionID: String, plannedAt: Date, version: ScoringVersion, bodyMassKilograms: Double?,
                     energyMultiplier: Double, energyAssumption: XPForecast.Assumption,
                     equipmentBoosts: [EquipmentXPBoost] = [], outfit: [WornOutfitPiece] = [], bonusWeekend: BonusWeekend? = nil,
                     startsAt: Date? = nil) {
@@ -173,11 +175,18 @@ public enum RoutinePlanAdapter {
         }
         let activityIndices = Set(rows.map(\.sourceExerciseIndex))
 
-        let adapted = WorkoutAdapter.adapt(
-            workout: workout, templates: templates,
-            configuration: BodyweightConfiguration(bodyMassKilograms: context.bodyMassKilograms),
-            lifting: context.version.lifting, activityExerciseIndices: activityIndices
-        )
+        let adapted = if let bodyMass = context.bodyMassKilograms {
+            WorkoutAdapter.adapt(
+                workout: workout, templates: templates,
+                configuration: BodyweightConfiguration(bodyMassKilograms: bodyMass),
+                lifting: context.version.lifting, activityExerciseIndices: activityIndices
+            )
+        } else {
+            AdaptedWorkout(exercises: [], skipped: exercises.enumerated().filter { $1.sets?.isEmpty == false }.map {
+                SkippedExercise(exerciseTitle: $1.title ?? "Untitled exercise", templateID: $1.exerciseTemplateID,
+                                reason: Self.noBodyMass, sourceExerciseIndex: $0)
+            }, unmappedMuscleGroups: [])
+        }
         var unweighted: [String: [XPForecast.UnweightedSet]] = [:]
         var unweightedOrder: [String] = []
         for skipped in adapted.skipped {
@@ -282,7 +291,7 @@ public enum RoutinePlanAdapter {
             plannedAt: context.plannedAt,
             scoringVersion: context.version.id,
             exercises: adapted.exercises,
-            bodyMassKilograms: context.bodyMassKilograms,
+            bodyMassKilograms: context.bodyMassKilograms ?? Self.unusedBodyMass,
             modifiersByExerciseID: OutfitAtIngest.modifiers(
                 worn: context.outfit,
                 exercises: adapted.exercises + unweightedExercises.map { .init(id: $0.id, sets: [], attribution: $0.attribution) },
@@ -325,7 +334,7 @@ public enum RoutinePlanAdapter {
         }
         return XPForecast.PlannedSession(
             id: context.sessionID, title: title, plannedAt: context.plannedAt, scoringVersion: context.version.id,
-            exercises: [], bodyMassKilograms: context.bodyMassKilograms, activities: activities,
+            exercises: [], bodyMassKilograms: context.bodyMassKilograms ?? unusedBodyMass, activities: activities,
             energyMultiplier: context.energyMultiplier,
             coverage: .init(exerciseCount: 1, estimatedExerciseCount: activities.isEmpty ? 0 : 1, notEstimated: notEstimated),
             assumptions: assumptions, bonusWeekend: context.bonusWeekend, startsAt: context.startsAt)
@@ -363,6 +372,12 @@ public enum RoutinePlanAdapter {
         }
         return result
     }
+
+    /// The reason a lift is not estimated for a player without a weight.
+    public static let noBodyMass = "Needs your body weight first"
+    /// A session must carry a weight. This one weighs nothing up: a session
+    /// planned without the player's own has no lifts in it.
+    private static let unusedBodyMass = 1.0
 
     /// The reason an exercise with no planned sets is not estimated.
     public static let noSetsPlanned = XPForecast.NotEstimated.Kind.noSetsPlanned.shortLine

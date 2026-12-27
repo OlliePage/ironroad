@@ -43,24 +43,22 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
                 }
             }
 
-            // Apple may reassign the same active topic/token to a fresh
-            // installation identity, but only within the same account: a
-            // token belonging to a different user's device is left alone.
-            // Disable the prior owner first so the partial unique index and
-            // old delivery revisions remain safe.
+            // A token is one app on one device, so the newest registration of
+            // it wins, whoever had it before: their notices must not reach
+            // the next player's phone. Switch the old one off first, so the
+            // partial unique index and old delivery revisions stay safe.
             try db.execute(
                 sql: """
                     UPDATE device_push_registration
                     SET enabled = 0, revision = revision + 1,
                         disabled_reason = ?, updated_at = ?
-                    WHERE user_id = ? AND environment = ? AND topic = ? AND token = ?
+                    WHERE environment = ? AND topic = ? AND token = ?
                       AND enabled = 1
                       AND NOT (installation_id = ? AND platform = ?)
                     """,
                 arguments: [
                     PushDisabledReason.tokenReassigned.rawValue,
                     at.timeIntervalSince1970,
-                    user.rawValue,
                     environment.rawValue,
                     platform.topic,
                     token.bytes,
@@ -69,27 +67,32 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
                 ]
             )
 
-            // The primary key is (installation_id, platform), not the
-            // triple that includes user_id, because a physical installation
-            // can only ever be one row. Two different users registering the
-            // exact same installation identifier would collide here; that
-            // cannot happen in practice (installation_id is a per-device
-            // UUID the app generates), and closing it for real needs a
-            // migration this workstream does not carry, so it is recorded
-            // rather than fixed.
-            let nextRevision = (current?.revision ?? 0) + 1
+            // An installation is one row, which passes to whoever signs in on
+            // that device: its id outlives a change of player. What was sent
+            // there about the last player's levels names them and the device
+            // together, and would hold the row to them, so it goes. Every
+            // other delivery names only the device, and can stay.
+            try db.execute(
+                sql: """
+                    DELETE FROM level_up_push_delivery
+                    WHERE installation_id = ? AND platform = ? AND user_id <> ?
+                    """,
+                arguments: [installationID, platform.rawValue, user.rawValue]
+            )
+            // The revision carries on from the last player's. If it began
+            // again at 1, a notice still waiting from before could match it.
             try db.execute(
                 sql: """
                     INSERT INTO device_push_registration (
                         user_id, installation_id, platform, environment, topic, token,
                         revision, app_version, enabled, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, 1, ?)
                     ON CONFLICT(installation_id, platform) DO UPDATE SET
                         user_id = excluded.user_id,
                         environment = excluded.environment,
                         topic = excluded.topic,
                         token = excluded.token,
-                        revision = excluded.revision,
+                        revision = device_push_registration.revision + 1,
                         app_version = excluded.app_version,
                         enabled = 1,
                         disabled_reason = NULL,
@@ -102,7 +105,6 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
                     environment.rawValue,
                     platform.topic,
                     token.bytes,
-                    nextRevision,
                     appVersion,
                     at.timeIntervalSince1970
                 ]
@@ -171,6 +173,16 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
             }
             return .disabled
         }
+    }
+
+    /// Switches off every device the player has, whichever keys registered it.
+    /// A device in use registers again by itself after a sign-in.
+    static func switchOffAll(for user: UserID, at date: Date, in db: Database) throws {
+        try db.execute(sql: """
+            UPDATE device_push_registration
+            SET enabled = 0, revision = revision + 1, disabled_reason = ?, updated_at = ?
+            WHERE user_id = ? AND enabled = 1
+            """, arguments: [PushDisabledReason.signedOut.rawValue, date.timeIntervalSince1970, user.rawValue])
     }
 
     public func updateTimeZone(

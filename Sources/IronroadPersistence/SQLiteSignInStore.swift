@@ -60,7 +60,8 @@ public struct SQLiteSignInStore: SignInStore {
         return keys
     }
 
-    /// Ends a player's open sign-in, and with it their keys.
+    /// Ends a player's open sign-in, and with it their keys and every device's
+    /// notifications.
     ///
     /// - Parameter signInID: Ends that one or none. A sign-out that arrives late
     ///   must not end the sign-in that has taken its place.
@@ -77,9 +78,9 @@ public struct SQLiteSignInStore: SignInStore {
         let open = try String.fetchOne(db, sql: "SELECT sign_in_id FROM sign_in WHERE user_id = ? AND ended_at IS NULL",
                                        arguments: [user.rawValue])
         if let signInID, signInID != open { return false }
-        // `pl-auth` step 12 goes here: every way a sign-in begins or ends also
-        // switches off all of the player's notification registrations, even
-        // when no sign-in was open.
+        // Every way a sign-in begins or ends comes through here. The devices go
+        // off even when none was open: a shared key may have registered them.
+        try SQLiteDevicePushRegistrationStore.switchOffAll(for: user, at: date, in: db)
         guard let open else { return false }
         try db.execute(sql: "DELETE FROM access_key WHERE sign_in_id = ? AND user_id = ?", arguments: [open, user.rawValue])
         try db.execute(sql: "UPDATE sign_in SET ended_at = ?, ended_reason = ? WHERE sign_in_id = ? AND user_id = ?",
@@ -88,6 +89,12 @@ public struct SQLiteSignInStore: SignInStore {
     }
 
     // MARK: SignInStore
+
+    public func players() async throws -> [UserID] {
+        try await database.writer.read { db in
+            try String.fetchAll(db, sql: "SELECT user_id FROM account WHERE closed_at IS NULL ORDER BY joined_at, user_id").map { try UserID($0) }
+        }
+    }
 
     public func signIn(with subject: AppleSubject, onlyOwner: Bool, at date: Date) async throws -> SignInOutcome {
         try await database.writer.write { db in

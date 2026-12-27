@@ -205,10 +205,10 @@ distinct from `/sync`'s existing numeric-date JSON contract.
 
 The scoring average includes readings in the preceding seven days, excluding
 the lower boundary and including the scoring instant. If that window is empty,
-the most recent earlier reading remains the fallback; configured mass applies
-only when there is no earlier reading. Future readings do not become current
-early. The read's `asOf` describes server time and differs from the last measured
-date. Historical readings can affect all later workouts through bests and level
+the most recent earlier reading remains the fallback. With no earlier reading,
+the owner gets the configured mass, and any other player their first reading.
+Future readings do not become current early. The read's `asOf` describes server
+time and differs from the last measured date. Historical readings can affect all later workouts through bests and level
 multipliers; replay is not capped at seven days.
 
 **PRODUCTION MUTATION:** a named rescore requires the maintenance window and

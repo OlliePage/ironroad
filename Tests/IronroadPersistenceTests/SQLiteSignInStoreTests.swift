@@ -201,6 +201,14 @@ struct SQLiteSignInStoreTests {
         #expect(try await server.count("SELECT COUNT(*) FROM sign_in") == 0)
     }
 
+    @Test("The players are those whose accounts are open, and joining needs no sign-in")
+    func players() async throws {
+        let server = try server()
+        #expect(try await server.store.players() == [Self.friend, .owner])
+        try await server.run("UPDATE account SET closed_at = 2 WHERE user_id = '\(Self.friend.rawValue)'")
+        #expect(try await server.store.players() == [.owner])
+    }
+
     // MARK: Ending
 
     @Test("Ending a sign-in stops its keys at once and keeps the dates and the reason", arguments: SignInEnd.allCases)
@@ -217,6 +225,43 @@ struct SQLiteSignInStoreTests {
         // Nothing is open now, so the first end stands.
         #expect(try await !server.store.end(for: .owner, because: .closed, at: Self.day(2)))
         #expect(try await server.signIns() == [Ending(reason.rawValue, Self.day(1))])
+    }
+
+    /// A device in a drawer must not go on getting notices, whichever keys it
+    /// was registered with. One in use registers again by itself.
+    @Test("Every sign-in and every end of one switches off all of that player's devices, and nobody else's",
+          arguments: [nil] + SignInEnd.allCases)
+    func devicesGoOff(reason: SignInEnd?) async throws {
+        let server = try server()
+        let devices = SQLiteDevicePushRegistrationStore(database: server.database)
+        let phone = "11111111-1111-1111-1111-111111111111", friendsPhone = "22222222-2222-2222-2222-222222222222"
+        func register(_ id: String, _ platform: PushPlatform, _ token: String, for user: UserID, revision: Int? = nil) async throws {
+            _ = try await devices.register(installationID: id, platform: platform, environment: .production,
+                token: PushToken(hexadecimal: token), expectedRevision: revision, appVersion: "1", at: Self.now, for: user)
+        }
+        func held(_ id: String, _ platform: PushPlatform, for user: UserID) async throws -> DevicePushStatusPayload? {
+            try await devices.status(installationID: id, platform: platform, for: user)
+        }
+        // Registered with a shared key, before there was any sign-in.
+        try await register(phone, .ios, "01", for: .owner)
+        try await register(phone, .watchos, "02", for: .owner)
+        try await register(friendsPhone, .ios, "03", for: Self.friend)
+
+        if let reason {
+            #expect(try await !server.store.end(for: .owner, because: reason, at: Self.day(1)), "none was open")
+        } else {
+            _ = try await server.store.begin(for: .owner, at: Self.day(1))
+        }
+        for platform in PushPlatform.allCases {
+            #expect(try await held(phone, platform, for: .owner) == DevicePushStatusPayload(
+                enabled: false, revision: 2, environment: .production, disabledReason: .signedOut))
+        }
+        #expect(try await held(friendsPhone, .ios, for: Self.friend)?.enabled == true)
+
+        try await register(phone, .ios, "01", for: .owner, revision: 2)
+        #expect(try await held(phone, .ios, for: .owner)?.enabled == true)
+        #expect(try await !server.store.end("a sign-in that ended long ago", for: .owner, because: .signedOut, at: Self.day(2)))
+        #expect(try await held(phone, .ios, for: .owner)?.enabled == true, "a late sign-out must not reach it")
     }
 
     /// The phone may send its sign-out again long after, or after its player

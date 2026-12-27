@@ -322,12 +322,9 @@ public struct QAServerConfiguration: Sendable, Equatable {
         dataDirectory.appendingPathComponent(defaults.environmentFileName)
     }
 
-    /// Mirrors production's per-user seam (`ServerConfiguration.bodyMassKilograms(for:)`):
-    /// one account exists today, so every user resolves to the single
-    /// configured mass. The seam is kept, not collapsed, so a per-user store
-    /// can replace this lookup later without changing callers.
-    public func bodyMassKilograms(for user: UserID) -> Double {
-        bodyMassKilograms
+    /// As `ServerConfiguration.bodyMassKilograms(for:)`.
+    public func bodyMassKilograms(for user: UserID) -> Double? {
+        user == .owner ? bodyMassKilograms : nil
     }
 
     /// The `ServerSettings` `ironroad-qa-server` composes with. Built here,
@@ -350,7 +347,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             operatorAPIKey: operatorAPIKey,
             signIn: signIn,
             publicURL: publicURL,
-            bodyMassKilograms: bodyMassKilograms(for: user),
+            bodyMassKilograms: bodyMassKilograms,
             failedIngestRetryInterval: .seconds(failedIngestRetryIntervalSeconds),
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             workoutXPFinalizationPolicy: workoutXPFinalizationPolicy,

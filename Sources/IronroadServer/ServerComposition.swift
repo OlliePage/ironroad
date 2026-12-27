@@ -546,20 +546,26 @@ public struct ServerComposition {
             services.append(liftHistoryImport)
         }
 
+        // Decay, settlement and the notices are worked out for every open
+        // account in turn. What reads Hevy stays with the server's own player,
+        // whose key it is, until each has one (`pl-hevy-per-user`).
+        let signIns = stores.signIns
+        let players = EveryPlayer(
+            try currentUser.user(origin: .backgroundService),
+            open: signIns.map { store in { @Sendable () async throws -> [UserID] in try await store.players() } },
+            meter: meter
+        )
+
         // Optional so a router built without a decay store — every
         // existing composition before this workstream, and any future one
         // that has no need of Atrophy — serves exactly as it did before.
-        // Single-account only: `SkillDecayStore.evaluate` is itself
-        // user-scoped, unlike the Energy timeout sweep above, which is
-        // deliberately not.
         if let skillDecayStore = stores.skillDecay {
             let skillDecayService = SkillDecayService(
                 store: skillDecayStore,
                 digest: stores.decayDigest,
-                user: try currentUser.user(origin: .backgroundService),
+                players: players,
                 policy: settings.skillDecayPolicy,
                 now: now,
-                meter: meter,
                 logger: logger
             )
             services.append(skillDecayService)
@@ -567,20 +573,19 @@ public struct ServerComposition {
 
         // Whether or not sign-in is on: what the database holds runs out all
         // the same.
-        if let signIns = stores.signIns {
+        if let signIns {
             services.append(AccountUpkeepService(store: signIns, now: now, logger: logger))
         }
 
         if let bonusWeekends = stores.bonusWeekends {
-            services.append(BonusWeekendService(store: bonusWeekends,
-                user: try currentUser.user(origin: .backgroundService), now: now, meter: meter, logger: logger))
+            services.append(BonusWeekendService(store: bonusWeekends, players: players, now: now, logger: logger))
         }
 
         // Planner nudges need the forecast itself to be on.
         if xpForecastEnabled, let xpForecast, let xpForecastNudges {
             services.append(XPForecastNudgeService(
                 planner: XPForecastNudgePlanner(forecasts: xpForecast), store: xpForecastNudges,
-                user: try currentUser.user(origin: .backgroundService), now: now, meter: meter, logger: logger))
+                players: players, now: now, logger: logger))
         }
 
         // Both a store and a fetch closure are required, and the interval
@@ -629,10 +634,9 @@ public struct ServerComposition {
            settings.activitySettlementInterval > .zero {
             let activitySettlementService = ActivitySettlementService(
                 store: activitySettlementStore,
-                user: try currentUser.user(origin: .backgroundService),
+                players: players,
                 interval: settings.activitySettlementInterval,
                 now: now,
-                meter: meter,
                 logger: logger
             )
             services.append(activitySettlementService)
