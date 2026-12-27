@@ -396,16 +396,14 @@ final class EquipmentDiscoveryStore: ObservableObject {
             errorMessage = reason.errorDescription
             return false
         }
-        let request: EquipmentDiscoveryActionRequest
         if pending == nil, let saved = operationPersistence.load(scope: scope.scope, id: find.id) {
             pending = (find.id, saved)
         }
-        if let pending, pending.id == find.id, pending.request.choice != choice {
-            errorMessage = "A previous choice is still awaiting confirmation. Retry that choice first."
-            return false
-        }
-        let isRetry = pending?.id == find.id
-        if let pending, pending.id == find.id, pending.request.choice == choice {
+        // The other choice takes the place of one that never got its answer. The server
+        // judges each by itself, and the page may no longer offer the one before.
+        let request: EquipmentDiscoveryActionRequest
+        let isRetry = pending?.id == find.id && pending?.request.choice == choice
+        if isRetry, let pending {
             request = pending.request
         } else {
             request = .init(operationID: UUID().uuidString.lowercased(), choice: choice,

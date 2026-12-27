@@ -247,6 +247,8 @@ view for a second; until then the next visit shows it.
   action and `stale_slot` handling stay. On the Watch a 401 or 403 keeps the saved action, which today it
   would drop. When the list could not be read, say so instead of "No saved
   finds here yet."
+  *Added 27 December 2026 after review:* the saved action is for trying the same choice again. The other choice
+  is a new action that takes its place, on both devices; the server judges each by itself.
 - Shakes: `drink(_:)`, the iPhone's request and answer handling, button disabled while sending.
 - **Added 27 December 2026, from the first real run with the iPhone off:** Inventory gives anything held the
   next free space at once, in the iPhone's own order. Until then a lamp or a piece of gear had a space only

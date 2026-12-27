@@ -14,9 +14,9 @@ struct WatchEquipmentDiscoveryTests {
             operationPersistence: .init(defaults: bench.defaults))
     }
 
-    private func kept(_ find: EquipmentDiscoveryPayload) -> EquipmentDiscoveryPayload {
+    private func kept(_ find: EquipmentDiscoveryPayload, owned: Int = 1) -> EquipmentDiscoveryPayload {
         .init(id: find.id, workoutID: find.workoutID, item: find.item, rarity: find.rarity, acquiredAt: find.acquiredAt,
-              finalizedAt: find.finalizedAt, seenAt: find.acquiredAt, quantityOwned: 1,
+              finalizedAt: find.finalizedAt, seenAt: find.acquiredAt, quantityOwned: owned,
               currentSlotItemID: find.currentSlotItemID, equipmentStateToken: find.equipmentStateToken)
     }
 
@@ -62,6 +62,34 @@ struct WatchEquipmentDiscoveryTests {
         bench.giveKey("irw1_fixture-second", revision: 2)
         #expect(await page.choose(.keep) == true)
         #expect(bench.finds.count == 2 && bench.finds[0] == bench.finds[1])
+    }
+
+    @Test("A choice that settled nothing never stands in the way of the other one, also after a restart and once the item has gone",
+          arguments: [WatchGearBench.Answer.fails(.notConnectedToInternet), .fails(.timedOut),
+                      .refuses(401, code: "unauthorised", message: nil), .refuses(403, code: "forbidden", message: nil)])
+    func theOtherChoice(answer: WatchGearBench.Answer) async throws {
+        for restarts in [false, true] {
+            let bench = WatchGearBench()
+            defer { bench.clean() }
+            let find = try #require(EquipmentDiscoveryProof.finds.first)
+            // Sold on the iPhone since, so Keep is all that the page still offers.
+            bench.find = kept(find, owned: 0)
+            bench.answers = [answer, .fails(.cannotConnectToHost)]
+            var page = store(bench, find: find)
+            await page.open(id: find.id)
+            #expect(await page.choose(.equip) == false)
+            if restarts {
+                page = store(bench, find: find)
+                await page.open(id: find.id)
+            }
+            #expect(await page.choose(.keep) == false)
+            #expect(page.errorMessage == "Can't reach Ironroad. Nothing was sent; try again.", "Keep had not been tried before.")
+            #expect(await page.choose(.keep) == true)
+            #expect(page.errorMessage == nil)
+            #expect(page.selected?.seenAt != nil && page.selected?.quantityOwned == 0)
+            try #require(bench.finds.map(\.choice) == [.equip, .keep, .keep])
+            #expect(bench.finds[1] == bench.finds[2] && bench.finds[0].operationID != bench.finds[1].operationID)
+        }
     }
 
     @Test("Each try says what stopped it, and a second one never says that nothing was sent")
