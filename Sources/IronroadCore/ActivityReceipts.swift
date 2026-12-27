@@ -11,6 +11,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
     case recordedInHevy, recordedInHealth, recordedInBoth
     case hevy, appleHealth
     case revisedLinked, revisedConfirmedSame, revisedSeparated, revisedCorrection, revisedAfterDeletion
+    case revisedFullerReading
     case questionPrompt, questionDetail, answerSame, answerSeparate
     case findsPending, findsSealed, noFinds
     case time, totalTime, distance, averageSpeed, averagePace, averagePower
@@ -32,6 +33,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .revisedSeparated: "Counted on its own after you said these were separate"
         case .revisedCorrection: "Corrected once under the activity rules introduced in September 2026"
         case .revisedAfterDeletion: "Updated when you deleted an earlier recording that day"
+        case .revisedFullerReading: "Updated when a fuller Apple Health reading arrived"
         case .questionPrompt: "Same activity?"
         case .questionDetail: "Hevy and Apple Health both recorded something like this. It counts once until you choose."
         case .answerSame: "Same"
@@ -48,7 +50,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .workingTitle: "How this XP was worked out"
         case .workingTotal: "Total"
         case .energyMultiplier: "Energy multiplier"
-        case .fromHeartRate: "Scored from heart rate on your iPhone"
+        case .fromHeartRate: "Scored from heart rate in Apple Health"
         case .flexibilityCurve: "Minutes practised, on the Flexibility curve"
         case .levelsHeldBefore: "Levels are the ones you held just before this activity."
         case .neglectBonus:

@@ -85,6 +85,51 @@ struct CelebrationPresentationTests {
         }
     }
 
+    @Test("The iPhone's and the Watch's casket keeps the sizes it has always had")
+    func thePhonesCasketIsUnchanged() {
+        let layout = RewardCasketLayout(width: 326, itemCount: 5)
+        #expect(layout.metrics == .phone)
+        #expect(abs(layout.chestSize - 326 * 0.68) < 0.001)
+        #expect(layout.itemsHeight == 256 && layout.itemWidth == 104)
+        #expect(layout.itemCentre(index: 0).y == 192)
+    }
+
+    /// The panes an iPad opens a chest in: the Log's and the Inventory's on a
+    /// 13-inch iPad, the result's column, and the smallest of them on a mini.
+    @Test("An iPad's chest and everything in it stay inside the pane, and one thing alone is a large picture",
+          arguments: [(767, 620), (690, 640), (386, 460), (330, 330)] as [(Double, Double)])
+    func anIPadsChestFitsItsPane(width: Double, height: Double) {
+        for count in 0...9 {
+            let metrics = RewardCasketLayout.Metrics.pad(width: width, height: height, itemCount: count)
+            let layout = RewardCasketLayout(width: width, itemCount: count, height: height, metrics: metrics)
+            let place = RewardChestPlace.open(layout, height: height)
+            #expect(place.itemsTop >= 0)
+            #expect(place.chest.size >= RewardCasketLayout.smallestChest)
+            if count <= 6, height >= 460 {
+                #expect(place.chest.top + place.chest.size <= height + 0.001, "\(count) items at \(width)")
+            }
+            for index in 0..<count {
+                let centre = layout.itemCentre(index: index)
+                #expect(centre.x - layout.itemWidth / 2 >= -0.001 && centre.x + layout.itemWidth / 2 <= width + 0.001)
+                #expect(centre.y >= metrics.rowHeight / 2 - 0.001)
+            }
+            let shut = RewardChestPlace.shut(width: width, height: height)
+            #expect(shut.size <= width)
+            #expect(shut.top + shut.size * RewardChestPlace.shutArtTop >= -0.001)
+            #expect(shut.top + shut.size * RewardChestPlace.shutArtBottom <= height + 0.001)
+        }
+        let one = RewardCasketLayout.Metrics.pad(width: width, height: height, itemCount: 1)
+        #expect(one.artWidth > RewardCasketLayout.Metrics.phone.artWidth)
+    }
+
+    @Test("The chest goes from the middle to beneath its items and nowhere beyond")
+    func theChestMovesBetweenItsTwoPlaces() {
+        let shut = RewardChestPlace(size: 500, top: 20), open = RewardChestPlace(size: 300, top: 260)
+        #expect(RewardChestPlace.between(shut, open, -1) == shut)
+        #expect(RewardChestPlace.between(shut, open, 2) == open)
+        #expect(RewardChestPlace.between(shut, open, 0.5) == RewardChestPlace(size: 400, top: 140))
+    }
+
     @Test func lampWaitsForTheMatchingAuthoritativeResultAndDoesNotReplay() {
         let receipt = LampRitualOutcome(response: .init(requestID: "confirmed-request", itemID: "lamp_lesser",
             skill: .chest, quantity: 1, xpByLamp: [12], levelBefore: 1, levelAfter: 1, bag: .empty, duplicate: false))

@@ -30,6 +30,12 @@ public enum ConnectionCopy {
                                     replaceTitle, replaceAction, replaceHint, readOnlyCode,
                                     promptTitle, promptAction]
 
+    /// What a page says before there is a connection. An iPad has its own
+    /// Settings, so it does not send the player to the iPhone's.
+    public static func notConnected(on device: String) -> String {
+        "Ironroad isn't connected yet. Add your setup code in Settings → Connection\(device == "iPad" ? "" : " on iPhone")."
+    }
+
     public static func needsFullAccess(to action: String) -> String {
         "To \(action), reconnect with a full setup code in Settings → Connection."
     }

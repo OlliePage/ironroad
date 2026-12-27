@@ -21,6 +21,13 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
 
     var isNotConfigured: Bool { self == .notConfigured }
 
+    /// The Watch and its complications are connected from the iPhone.
+    #if os(iOS)
+    private static let notConnected = ConnectionCopy.notConnected(on: DeviceWords.kind)
+    #else
+    private static let notConnected = ConnectionCopy.notConnected(on: "iPhone")
+    #endif
+
     /// View models keep only the message text, so screens compare it to
     /// recognise the one case that deserves the connect prompt.
     static func isNotConfiguredMessage(_ message: String?) -> Bool {
@@ -30,7 +37,7 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            "Ironroad isn't connected yet. Add your setup code in Settings → Connection on iPhone."
+            Self.notConnected
         case .writeNotConfigured:
             ConnectionCopy.needsFullAccess(to: "use Energy and equipment actions")
         case .unauthorised:
@@ -123,6 +130,11 @@ struct XPForecastPlanIsFull: Error {}
 /// The forecast answers 404 for a plan that has gone, which stays
 /// `.server(status: 404)`, and for a routine that has, which is this.
 struct XPForecastRoutineIsGone: Error {}
+
+/// `PUT /energy/snapshots/{id}` answers 409 for a body that has changed, which
+/// stays `SkillsAPIError.conflict`, and when another of the player's devices
+/// keeps their Energy, which is this.
+struct EnergyKeptElsewhere: Error {}
 
 struct SkillsAPIClient: Sendable {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
@@ -701,6 +713,7 @@ struct SkillsAPIClient: Sendable {
         case 401, 403: throw SkillsAPIError.unauthorised
         case 404 where code == "routine_not_found": throw XPForecastRoutineIsGone()
         case 409 where code == "too_many_plans": throw XPForecastPlanIsFull()
+        case 409 where code == "energy_kept_elsewhere": throw EnergyKeptElsewhere()
         case 409: throw SkillsAPIError.conflict
         case 410: throw SkillsAPIError.fightRetired
         case 412: throw SkillsAPIError.stale
@@ -716,6 +729,17 @@ struct SkillsAPIClient: Sendable {
 
     private static func wearRefusalFallback(code: String) -> String {
         code == "wrong_slot" ? "That doesn't go in that slot." : "That item can't be worn."
+    }
+
+    /// Which device keeps the player's Energy, and the reading another carries
+    /// on from. Nil from a server too old to say.
+    func recoveryEnergyReading() async throws -> RecoveryEnergyReadingPayload? {
+        do {
+            let payload = try await sendAPI(readRequest(path: ["energy", "reading"]), as: RecoveryEnergyReadingPayload.self)
+            do { return try payload.validated() } catch { throw SkillsAPIError.malformedResponse }
+        } catch SkillsAPIError.server(status: 404) {
+            return nil
+        }
     }
 
     func putRecoveryEnergySnapshot(_ payload: RecoveryEnergySnapshotUploadPayload) async throws

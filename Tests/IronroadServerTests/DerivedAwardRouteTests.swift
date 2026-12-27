@@ -20,7 +20,7 @@ struct DerivedAwardRouteTests {
     private actor RecordingDerivedAwardStore: DerivedAwardStore {
         private(set) var calls: [(request: DerivedAwardRequest, source: DerivedAwardSource, user: UserID)] = []
         var result: DerivedAwardRecordResult = .recorded(
-            SkillTotals(skill: .endurance, earned: 1_250, granted: 0)
+            SkillTotals(skill: .endurance, earned: 1_250, granted: 0), xp: 1_250.5
         )
 
         func setResult(_ value: DerivedAwardRecordResult) { result = value }
@@ -83,7 +83,7 @@ struct DerivedAwardRouteTests {
     func recordedAwardReturnsSkillAfter() async throws {
         let store = RecordingDerivedAwardStore()
         await store.setResult(
-            .recorded(SkillTotals(skill: .endurance, earned: 1_250.5, granted: 0))
+            .recorded(SkillTotals(skill: .endurance, earned: 1_250.5, granted: 0), xp: 1_250.5)
         )
         try await makeApplication(derivedAwards: store).test(.router) { client in
             try await client.execute(
@@ -96,6 +96,7 @@ struct DerivedAwardRouteTests {
                 #expect(receipt.awardID == "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2")
                 #expect(receipt.source == "healthkit.workout.endurance")
                 #expect(receipt.skill == .endurance)
+                #expect(receipt.xp == 1_250.5)
                 #expect(receipt.duplicate == false)
                 #expect(receipt.skillAfter.skill == "endurance")
                 #expect(receipt.skillAfter.earnedXP == 1_250.5)
@@ -111,7 +112,7 @@ struct DerivedAwardRouteTests {
     func duplicateReturnsDuplicateTrue() async throws {
         let store = RecordingDerivedAwardStore()
         await store.setResult(
-            .duplicate(SkillTotals(skill: .endurance, earned: 1_250.5, granted: 0))
+            .duplicate(SkillTotals(skill: .endurance, earned: 1_250.5, granted: 0), xp: 1_250.5)
         )
         try await makeApplication(derivedAwards: store).test(.router) { client in
             try await client.execute(
@@ -243,10 +244,68 @@ struct DerivedAwardRouteTests {
         body(source: "healthkit.mindful-minutes", skill: "prayer", xp: "1360", formulaVersion: "7")
     }
 
+    /// The same sitting as an app that also says when it began, how much of it
+    /// counted and which day it belongs to. `fields` replaces those three.
+    private func sittingBody(
+        fields: String = #","startedAt":"2026-09-05T06:29:00Z","creditedMinutes":10,"localDay":"2026-09-05""#
+    ) -> String {
+        String(mindfulBody.dropLast()) + fields + "}"
+    }
+
+    @Test("The receipt says what was paid for a sitting, with everything else as it was sent", arguments: [
+        (1_360.0, false), (680.0, false), (0.0, true), (1_360.0, true)
+    ])
+    func receiptSaysWhatWasPaid(xp: Double, duplicate: Bool) async throws {
+        let store = RecordingDerivedAwardStore()
+        let totals = SkillTotals(skill: .prayer, earned: 5_000, granted: 0)
+        await store.setResult(duplicate ? .duplicate(totals, xp: xp) : .recorded(totals, xp: xp))
+        try await makeApplication(derivedAwards: store).test(.router) { client in
+            try await client.execute(
+                uri: "/awards/derived", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: sittingBody())
+            ) { response in
+                #expect(response.status == .ok)
+                let receipt = try Self.decode(response.body, as: DerivedAwardReceiptPayload.self)
+                #expect(receipt == DerivedAwardReceiptPayload(
+                    awardID: "derived-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", source: "healthkit.mindful-minutes",
+                    skill: .prayer, xp: xp, occurredAt: Date(timeIntervalSince1970: 1_788_590_340), formulaVersion: 7,
+                    duplicate: duplicate, skillAfter: SkillPayload(totals: totals)))
+            }
+        }
+        let sent = try #require(await store.calls.first?.request)
+        #expect(sent.startedAt == Date(timeIntervalSince1970: 1_788_589_740))
+        #expect(sent.creditedMinutes == 10)
+        #expect(sent.localDay == "2026-09-05")
+    }
+
+    @Test("Part of a sitting is refused, and so is a field nobody knows", arguments: [
+        (#","startedAt":"2026-09-05T06:29:00Z""#, "derived_award_invalid"),
+        (#","startedAt":"2026-09-05T06:29:00Z","creditedMinutes":10"#, "derived_award_invalid"),
+        (#","startedAt":"2026-09-05T06:29:00Z","creditedMinutes":10,"localDay":"today""#, "derived_award_invalid"),
+        (#","startedAt":"2026-09-05T06:29:00Z","creditedMinutes":10,"localDay":"2026-09-05","sleep":[]"#, "invalid_request")
+    ])
+    func partOfASittingIsRefused(fields: String, code: String) async throws {
+        let store = RecordingDerivedAwardStore()
+        try await makeApplication(derivedAwards: store).test(.router) { client in
+            try await client.execute(
+                uri: "/awards/derived", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: sittingBody(fields: fields))
+            ) { response in
+                #expect(response.status == .badRequest)
+                let envelope = try Self.decode(response.body, as: ErrorEnvelope.self)
+                #expect(envelope.error.code == code)
+                #expect(envelope.error.reason == (code == "derived_award_invalid" ? "sitting" : nil))
+            }
+        }
+        #expect(await store.calls.isEmpty)
+    }
+
     @Test("A recorded mindful award has the diaries judged once, for its own account, as it arrives")
     func mindfulAwardJudgesTheDiaries() async throws {
         let store = RecordingDerivedAwardStore()
-        await store.setResult(.recorded(SkillTotals(skill: .prayer, earned: 1_360, granted: 0)))
+        await store.setResult(.recorded(SkillTotals(skill: .prayer, earned: 1_360, granted: 0), xp: 1_360))
         let diaries = DiaryJudgeRecorder()
         try await makeApplication(derivedAwards: store, diaryMaterialise: { await diaries.judge($0, $1) })
             .test(.router) { client in
@@ -270,8 +329,9 @@ struct DerivedAwardRouteTests {
     func otherAwardsDoNotJudgeTheDiaries() async throws {
         let prayer = SkillTotals(skill: .prayer, earned: 1_360, granted: 0)
         let scenarios: [(String, String, DerivedAwardRecordResult)] = [
-            ("another source", Self.validBody, .recorded(SkillTotals(skill: .endurance, earned: 1_250.5, granted: 0))),
-            ("a repeat", mindfulBody, .duplicate(prayer)),
+            ("another source", Self.validBody, .recorded(SkillTotals(skill: .endurance, earned: 1_250.5, granted: 0), xp: 1_250.5)),
+            ("a repeat", mindfulBody, .duplicate(prayer, xp: 1_360)),
+            ("another device's copy", sittingBody(), .duplicate(prayer, xp: 0)),
             ("a conflict", mindfulBody, .conflict)
         ]
         for (name, body, result) in scenarios {

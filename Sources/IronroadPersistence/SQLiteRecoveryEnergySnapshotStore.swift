@@ -53,6 +53,28 @@ public struct SQLiteRecoveryEnergySnapshotStore: RecoveryEnergySnapshotStore {
                     """, arguments: [user.rawValue]) ?? 0
                 guard revisionCursor <= revisionHighWater else { return rejected("cursor ahead") }
             }
+            if let keeper = try energyKeeper(for: user, in: db), keeper.storeInstanceID != payload.storeInstanceID {
+                let silence = receivedAt.timeIntervalSince(keeper.heardFromAt)
+                if let continues = payload.continuesSnapshotID {
+                    let newest = try Double.fetchOne(db,
+                        sql: "SELECT MAX(as_of) FROM recovery_energy_snapshot WHERE user_id = ?", arguments: [user.rawValue])
+                    guard RecoveryEnergyKeeping.mayTakeOver(claimant: payload.sleepSource, keeper: keeper.sleepSource,
+                                                            keeperSilentFor: silence),
+                          let base = try energyReadingToCarryOn(for: user, in: db),
+                          base["snapshot_id"] as String == continues,
+                          let newest, payload.asOf.timeIntervalSince1970 > newest
+                    else { return keptElsewhere(claimed: true) }
+                    // Fewer workouts than its own starting point would charge some twice.
+                    guard payload.workoutCursor >= base["workout_cursor"] as Int64 else { return rejected("cursor behind") }
+                } else if silence < RecoveryEnergyKeeping.longSilence {
+                    // A build from before keepers cannot carry a reading on, so it
+                    // waits until the keeper is plainly gone.
+                    return keptElsewhere(claimed: false)
+                }
+                logger.info("Energy changed keeper", metadata: [
+                    "carried_on": .string(String(payload.continuesSnapshotID != nil)), "silent_seconds": .string(String(silence))
+                ])
+            }
             try db.execute(sql: """
                 INSERT INTO recovery_energy_snapshot (
                     user_id, snapshot_id, schema_version, store_instance_id, ledger_revision,
@@ -66,6 +88,24 @@ public struct SQLiteRecoveryEnergySnapshotStore: RecoveryEnergySnapshotStore {
             try Self.prune(for: user, receivedAt: receivedAt, in: db)
             try logAccepted("stored", payload: payload, receivedAt: receivedAt, user: user, in: db)
             return .stored(.init(snapshotID: payload.snapshotID, disposition: .stored, receivedAt: receivedAt))
+        }
+    }
+
+    public func reading(for user: UserID) async throws -> RecoveryEnergyReadingPayload {
+        try await database.writer.read { db in
+            guard let keeper = try energyKeeper(for: user, in: db),
+                  let row = try energyReadingToCarryOn(for: user, in: db) else { return .init(keeper: nil, reading: nil) }
+            let asOf = Date(timeIntervalSince1970: row["as_of"])
+            let passiveAnchor = Date(timeIntervalSince1970: row["passive_anchor"])
+            let receivedAt = Date(timeIntervalSince1970: row["received_at"])
+            let reading = RecoveryEnergyReadingPayload.Reading(
+                snapshotID: row["snapshot_id"], storeInstanceID: row["store_instance_id"],
+                energyRulesVersion: row["energy_rules_version"], balance: row["balance"], asOf: asOf,
+                workoutCursor: row["workout_cursor"], passiveAnchor: passiveAnchor, sleepSource: sleepSource(of: row),
+                timeZoneIdentifier: row["time_zone_identifier"], costRevisionCursor: row["cost_revision_cursor"],
+                receivedAt: receivedAt)
+            return .init(keeper: .init(storeInstanceID: keeper.storeInstanceID, sleepSource: keeper.sleepSource,
+                                       heardFromAt: keeper.heardFromAt), reading: reading)
         }
     }
 
@@ -108,8 +148,56 @@ public struct SQLiteRecoveryEnergySnapshotStore: RecoveryEnergySnapshotStore {
         ])
     }
 
+    private func keptElsewhere(claimed: Bool) -> RecoveryEnergySnapshotStoreResult {
+        // Expected whenever two devices are in use, so not a warning.
+        logger.info("Energy snapshot kept elsewhere", metadata: ["claimed": .string(String(claimed))])
+        return .keptElsewhere
+    }
+
     private func rejected(_ reason: String) -> RecoveryEnergySnapshotStoreResult {
         logger.warning("Energy snapshot rejected", metadata: ["reason": .string(reason)])
         return .invalid(reason)
     }
+}
+
+/// The ledger that keeps a player's Energy. Only the keeper's readings are
+/// ever stored, so the newest row names it; there is nothing else to record.
+struct EnergyKeeper {
+    let storeInstanceID: String
+    let sleepSource: RecoveryEnergySnapshotUploadPayload.SleepSource?
+    let heardFromAt: Date
+}
+
+/// Nil before a player's first reading, and on the schemas older than v69
+/// that some migration tests still score on.
+func energyKeeper(for user: UserID, in db: Database) throws -> EnergyKeeper? {
+    guard try db.tableExists("recovery_energy_snapshot"),
+          let row = try Row.fetchOne(db, sql: """
+              SELECT * FROM recovery_energy_snapshot WHERE user_id = ? ORDER BY id DESC LIMIT 1
+              """, arguments: [user.rawValue]) else { return nil }
+    return EnergyKeeper(storeInstanceID: row["store_instance_id"],
+        sleepSource: sleepSource(of: row), heardFromAt: Date(timeIntervalSince1970: row["received_at"]))
+}
+
+private func sleepSource(of row: Row) -> RecoveryEnergySnapshotUploadPayload.SleepSource? {
+    (row["sleep_source"] as String?).flatMap(RecoveryEnergySnapshotUploadPayload.SleepSource.init(rawValue:))
+}
+
+/// The reading another device carries on from: the newest that holds no
+/// workout at a price since revised, or the newest of all if every one does.
+/// Unlike `cachedEnergySnapshotRow` this has no age limit: an old reading is a
+/// poor basis for a score but still a far better start than 100.
+func energyReadingToCarryOn(for user: UserID, in db: Database) throws -> Row? {
+    try Row.fetchOne(db, sql: """
+        SELECT snapshot.*, EXISTS (
+            SELECT 1 FROM recovery_energy_debit_revision revision
+            JOIN recovery_energy_workout_debit debit
+              ON debit.user_id = revision.user_id AND debit.workout_id = revision.workout_id
+            WHERE revision.user_id = snapshot.user_id
+              AND debit.sequence <= snapshot.workout_cursor
+              AND revision.sequence > COALESCE(snapshot.cost_revision_cursor, 0)) AS holds_old_price
+        FROM recovery_energy_snapshot snapshot
+        WHERE snapshot.user_id = ?
+        ORDER BY holds_old_price, snapshot.as_of DESC, snapshot.id DESC LIMIT 1
+        """, arguments: [user.rawValue])
 }

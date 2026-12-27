@@ -111,3 +111,66 @@ public enum PrayerCredit {
         return max(0, after - before)
     }
 }
+
+// MARK: - Every device's sittings together
+
+extension PrayerCredit {
+    /// One mindful award already stored, as far as pricing the next one goes.
+    public struct Paid: Sendable, Equatable {
+        /// The time it covered, whether or not all of it was paid.
+        public let interval: DateInterval
+        /// The minutes it put towards the day's curve, or 0 when it is outside the day.
+        public let dayMinutes: Double
+        /// What it was paid, in minutes at the full rate, or 0 when it is outside the day.
+        public let dayFullRateMinutes: Double
+
+        public init(interval: DateInterval, dayMinutes: Double, dayFullRateMinutes: Double) {
+            self.interval = interval
+            self.dayMinutes = dayMinutes
+            self.dayFullRateMinutes = dayFullRateMinutes
+        }
+    }
+
+    /// What one sitting is paid, and the minutes it puts towards the day's curve.
+    public struct Payable: Sendable, Equatable {
+        public let xp: Double
+        public let minutes: Double
+
+        public init(xp: Double, minutes: Double) {
+            self.xp = xp
+            self.minutes = minutes
+        }
+    }
+
+    /// Two devices can read one sitting a moment apart. When no more than this
+    /// is new, and the device claims more, it has read one already paid for.
+    public static let leftoverSeconds: Double = 5
+
+    /// XP this close is the same figure, worked out in another order.
+    private static let xpRounding: Double = 1e-6
+
+    /// What a sitting is worth once every device's sittings are counted
+    /// together: no minute is paid twice, and the day's curve runs once for the
+    /// player. Never more than `asked`, the figure the device worked out from
+    /// the sittings it had read itself.
+    ///
+    /// The day is priced on all its minutes at once, less what they were paid
+    /// already, so the order in which sittings arrive takes nothing away.
+    public static func payable(
+        asked: Double, creditedMinutes: Double, startedAt: Date, endedAt: Date,
+        paid: [Paid], constants: CardioXP.Constants
+    ) throws -> Payable {
+        let nothing = Payable(xp: 0, minutes: 0)
+        guard endedAt > startedAt else { return nothing }
+        let uncovered = creditableMinutes(of: Session(id: "", start: startedAt, end: endedAt),
+                                          excludingSleep: [], previouslyProcessed: paid.map(\.interval))
+        guard uncovered * 60 > leftoverSeconds || creditedMinutes <= uncovered + 1e-6 else { return nothing }
+        let minutes = min(creditedMinutes, uncovered)
+        let day = try CardioXP.prayerXP(
+            mindfulMinutes: paid.reduce(minutes) { $0 + $1.dayMinutes }, constants: constants)
+        let worth = day - paid.reduce(0) { $0 + $1.dayFullRateMinutes } * constants.prayerXPPerMinute
+        // One device alone is paid the very figure it sent, never a rounding of it.
+        guard worth < asked - xpRounding else { return Payable(xp: asked, minutes: minutes) }
+        return worth > xpRounding ? Payable(xp: worth, minutes: minutes) : nothing
+    }
+}

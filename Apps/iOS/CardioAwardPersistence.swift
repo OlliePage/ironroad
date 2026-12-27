@@ -19,14 +19,16 @@ enum CardioAwardConnectionState: String, Codable, Sendable, Equatable {
         }
     }
 
-    var detail: String {
+    var detail: String { detail(on: DeviceWords.kind) }
+
+    func detail(on device: String) -> String {
         switch self {
         case .notEnabled:
             "Workouts recorded in Apple Health are not read."
         case .enabledNoData:
             "Apple Health access is on. The next workout recorded there will be scored."
         case .active:
-            "Heart-rate readings stay on this iPhone. Your server gets the type, times, distance, climb and power, plus one XP figure if heart rate is used."
+            "Heart-rate readings stay on this \(device). Your server gets the type, times, distance, climb and power, plus one XP figure if heart rate is used."
         case .needsAttention:
             "The last read from Apple Health failed. Check Health access for Ironroad in Settings."
         case .unavailable:
@@ -99,7 +101,7 @@ struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
         // Keep the shipped document key; intensityBasis identifies its scale.
         case medianIntensityPercent = "medianPercentOfMaximum"
         case maximumHeartRate, bandMinutes, intensityBasis, restingHeartRate
-        case hadSecondTry
+        case hadSecondTry, firstSeenAt
     }
 
     var state: CardioAwardWorkoutState
@@ -130,6 +132,9 @@ struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
     /// Set once a refused activity has been looked at again
     /// (`HealthActivitySecondTry`), so that a second refusal stands.
     var hadSecondTry: Bool? = nil
+    /// When this device first read the workout, which can be days after it
+    /// ended. Absent from records saved before 27 December 2026.
+    var firstSeenAt: Date? = nil
 }
 
 /// A queued `POST /awards/derived`, with the exact bytes that will be sent.
@@ -140,6 +145,8 @@ struct CardioAwardOutboxRequest: Codable, Sendable, Equatable {
     static let requiredKeys: Set<String> = [
         "awardID", "source", "skill", "xp", "occurredAt", "formulaVersion"
     ]
+    /// Sent together with a mindful sitting, or not at all.
+    static let sittingKeys: Set<String> = ["startedAt", "creditedMinutes", "localDay"]
 
     let body: Data
     let request: DerivedAwardRequest
@@ -157,7 +164,7 @@ struct CardioAwardOutboxRequest: Codable, Sendable, Equatable {
     func validated() throws -> Self {
         guard body.count <= DerivedAwardConstants.default.maximumBodyBytes,
               let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
-              Set(object.keys) == Self.requiredKeys,
+              Set(object.keys) == Self.requiredKeys || Set(object.keys) == Self.requiredKeys.union(Self.sittingKeys),
               let decoded = try? APIJSONCoding.decode(DerivedAwardRequest.self, from: body),
               decoded == request,
               DerivedAwards.isDerivedAwardID(request.awardID)

@@ -16,6 +16,7 @@ struct IronroadApp: App {
     @StateObject private var notifications: PhoneNotificationCoordinator
     @StateObject private var lampSpends: PhoneLampSpendBook
     @StateObject private var watchGrantKeeper: WatchGrantKeeper
+    @State private var keyboard = ShellKeyboard()
     private let runsLiveRefreshes: Bool
     #if DEBUG
     @State private var activityReceiptFixture = PhoneActivityReceiptDemoFixture()
@@ -208,6 +209,8 @@ struct IronroadApp: App {
             #if DEBUG
                 if PhoneFirstRunReviewScreen.isRequested {
                     PhoneFirstRunReviewScreen().preferredColorScheme(.dark)
+                } else if PadResultProof.isRequested {
+                    PadResultProof()
                 } else if PhoneCommonDropProof.isRequested {
                     PhoneCommonDropProof()
                 } else if PhoneBonusWeekendProof.isRequested {
@@ -218,6 +221,17 @@ struct IronroadApp: App {
                     PhoneBodyMassRefusedProof()
                 } else if PhonePauseCurtainProof.isRequested {
                     PhonePauseCurtainProof()
+                } else if PhoneDecayDigestProof.isRequested {
+                    PhoneDecayDigestProof()
+                } else if PadNoticesProof.isRequested {
+                    PadNoticesProof { notifications, equipment in
+                        PhoneRootScreen(viewModel: viewModel, settings: settings, energyStore: energyStore,
+                            notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: runsLiveRefreshes,
+                            cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
+                            equipment: equipment)
+                            .environment(keyboard)
+                            .environmentObject(settings)
+                    }
                 } else if RoadwardenProofConfiguration.isRequested {
                     RoadwardenProof { rootScreen }
                 } else if EquipmentArtProof.isRequested {
@@ -356,6 +370,7 @@ struct IronroadApp: App {
                 rootScreen
             #endif
         }
+        .commands { ShellCommands(keyboard: keyboard) }
     }
 
     private var rootScreen: some View {
@@ -363,6 +378,7 @@ struct IronroadApp: App {
             notifications: notifications, lampSpends: lampSpends, runsLiveRefreshes: runsLiveRefreshes,
             cardioStore: cardioStore, prayerStore: prayerStore, bodyMassHealthSync: bodyMassHealthSync,
             pauseStore: pauseReviewStore)
+            .environment(keyboard)
             .environmentObject(settings)
             .environment(\.watchGrantKeeper, watchGrantKeeper)
             .preferredColorScheme(.dark)

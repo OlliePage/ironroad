@@ -5,12 +5,18 @@ import SwiftUI
 /// The whole first run with stand-ins for Apple, Hevy and the server, for
 /// review and `IronroadFirstRunTests`. It sends nothing and asks for no
 /// permission. Launched with `--ironroad-first-run`, and
-/// `--ironroad-first-run-step=<step>` to start on one screen.
+/// `--ironroad-first-run-step=<step>` to start on one screen. Add `/done` to
+/// arrive with its part played: three sets lifted, a night slept, Hevy
+/// connected or two Health sources chosen.
+///
+/// `--ironroad-first-run-window=1133x744` draws it as a window of that size
+/// would, so one simulator can show every iPad and iPhone.
 ///
 /// The stand-ins behave as the real things would for a friend: the first
 /// sign-in waits, the second is let in, and any key connects.
 struct PhoneFirstRunReviewScreen: View {
     static let stepPrefix = "--ironroad-first-run-step="
+    static let windowPrefix = "--ironroad-first-run-window="
     static var isRequested: Bool {
         ProcessInfo.processInfo.arguments.contains(FirstRunLaunchPolicy.forceArgument)
     }
@@ -19,6 +25,22 @@ struct PhoneFirstRunReviewScreen: View {
     @State private var isFinished = false
 
     var body: some View {
+        if let window = Self.window {
+            GeometryReader { proxy in
+                run
+                    .frame(width: window.width, height: window.height)
+                    .clipped()
+                    .border(.gray)
+                    .scaleEffect(min(1, proxy.size.width / window.width, proxy.size.height / window.height))
+                    .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            }
+            .background(Color.black)
+        } else {
+            run
+        }
+    }
+
+    @ViewBuilder private var run: some View {
         if isFinished {
             Text("The game opens here")
                 .font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.cream)
@@ -26,14 +48,37 @@ struct PhoneFirstRunReviewScreen: View {
                 .background(IronroadStyle.background)
                 .accessibilityIdentifier("phone.firstRun.finished")
         } else {
-            PhoneFirstRunScreen(startingAt: Self.start, services: model.services) { isFinished = true }
+            PhoneFirstRunScreen(startingAt: Self.start, progress: Self.progress, services: model.services) {
+                isFinished = true
+            }
         }
     }
 
-    static var start: FirstRunStep {
-        ProcessInfo.processInfo.arguments.first { $0.hasPrefix(stepPrefix) }
-            .flatMap { FirstRunStep(rawValue: String($0.dropFirst(stepPrefix.count))) } ?? .gate
+    static var window: CGSize? {
+        let sides = ProcessInfo.processInfo.arguments.first { $0.hasPrefix(windowPrefix) }?
+            .dropFirst(windowPrefix.count).split(separator: "x").compactMap { Double($0) }
+        return sides.flatMap { $0.count == 2 ? CGSize(width: $0[0], height: $0[1]) : nil }
     }
+
+    private static var asked: [Substring] {
+        ProcessInfo.processInfo.arguments.first { $0.hasPrefix(stepPrefix) }?
+            .dropFirst(stepPrefix.count).split(separator: "/") ?? []
+    }
+
+    static var start: FirstRunStep { asked.first.flatMap { FirstRunStep(rawValue: String($0)) } ?? .gate }
+
+    private static var progress: FirstRunProgress {
+        var progress = FirstRunProgress()
+        guard asked.last == "done" else { return progress }
+        for _ in 0..<FirstRunLift.sets { progress.lift.lift() }
+        progress.hasSlept = true
+        progress.hevy = connection
+        progress.health.set(.activity, on: true)
+        progress.health.set(.sleep, on: true)
+        return progress
+    }
+
+    private static let connection = FirstRunHevyConnection(title: "Full Body", day: "Yesterday")
 
     @MainActor
     private final class Model {
@@ -59,7 +104,7 @@ struct PhoneFirstRunReviewScreen: View {
                 saveWeight: { _ in nil },
                 connectHevy: { [self] _ in
                     hasHevy = true
-                    return .connected(.init(title: "Full Body", day: "Yesterday"))
+                    return .connected(PhoneFirstRunReviewScreen.connection)
                 },
                 copiedKey: { "review-key" },
                 turnOnHealth: { _ in },

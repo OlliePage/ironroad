@@ -21,7 +21,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     @ObservedObject var inbox: PhoneOutcomeInbox
     let performStoredAction: (ProgressionInboxItem) -> Void
     let openAdventureLog: () -> Void
-    private let openSealedReward: SealedRewardOpener?
+    let openSealedReward: SealedRewardOpener?
     /// What became of each workout's box. The result itself only ever says "sealed".
     private let drops: WorkoutLogDrops
     /// Feeds the sealed reward's new-item banner (`it-collection-log`). Nil
@@ -29,14 +29,14 @@ struct PhoneWorkoutOutcomeScreen: View {
     /// plain reference: authoritative first-find IDs from the open response
     /// are retained with this reveal across later item-log refreshes.
     private let itemLog: PhoneItemLogStore?
-    private let historyActionLabel: String
+    let historyActionLabel: String
     private let renderIdentity: PhoneOutcomePresentationIdentity
-    private let revealImmediately: Bool
+    let revealImmediately: Bool
     /// Nil in previews/tests that construct the screen without a live
     /// connection; the sealed reward then simply opens nothing.
     private let settings: ConnectionSettings?
 
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) var dismiss
     @Environment(\.celebrationFeedback) private var feedback
     @Environment(\.scenePhase) private var scenePhase
     @State private var detailsExpanded: Bool
@@ -47,6 +47,13 @@ struct PhoneWorkoutOutcomeScreen: View {
     @State private var sealedReward: (eventID: String, opening: SealedRewardOpening)?
     @State private var rewardScreenEventID: String?
     @State private var isScreenVisible = false
+    /// Two columns, with the drop beside the result, or the iPhone's one. A
+    /// cover is laid over the shell and takes no measurements from it, so it
+    /// goes by its own width and the shell's rule. A window turned or resized
+    /// changes this and nothing else: what the screen has already played, and
+    /// what it is waiting for, stay where they are.
+    @State private var style: ShellLayout.Style = UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
+    var isWide: Bool { style == .pad }
 
     init(
         detail: PhoneOutcomeDetail,
@@ -93,30 +100,61 @@ struct PhoneWorkoutOutcomeScreen: View {
                      canonicalContent: canonical)
     }
 
-    private var revealTaskIdentity: PhoneOutcomeRenderTaskIdentity {
+    var revealTaskIdentity: PhoneOutcomeRenderTaskIdentity {
         .init(eventID: detail.id, presentation: renderIdentity, isCanonical: renderTaskIdentity.isCanonical)
     }
 
-    private var displayedPhase: Int {
+    var displayedPhase: Int {
         PhoneOutcomeRevealPolicy.displayedPhase(
             storedPhase: revealIdentity == revealTaskIdentity ? revealPhase : 0,
             revealImmediately: revealImmediately
         )
     }
 
+    /// The timed parts are still arriving, and Skip would bring them all.
+    var canSkipReveal: Bool {
+        guard case .canonical = detail, !revealImmediately else { return false }
+        return displayedPhase < PhoneOutcomeRevealPolicy.finalPhase
+    }
+
+    func skipReveal() {
+        revealIdentity = revealTaskIdentity
+        revealPhase = PhoneOutcomeRevealPolicy.finalPhase
+    }
+
+    private var forging: KineticsForgeReceipt? {
+        guard shouldForge, case .canonical(let outcome) = detail else { return nil }
+        return outcome.kinetics
+    }
+
     private var shouldForge: Bool {
         guard case .canonical(let outcome) = detail else { return false }
-        return (outcome.kinetics?.eligibleUnits ?? 0) > 0 && (outcome.seenAt == nil || inbox.pendingForgeIDs.contains(outcome.id)) && forgeFinishedID != outcome.id
+        return (outcome.kinetics?.eligibleUnits ?? 0) > 0 && inbox.pendingForgeIDs.contains(outcome.id) && forgeFinishedID != outcome.id
     }
 
     var body: some View {
         NavigationStack {
             ZStack {
-                IronroadStyle.background.ignoresSafeArea()
-                content
+                if isWide {
+                    PadGateBackdrop(isDimmed: true).ignoresSafeArea()
+                } else {
+                    IronroadStyle.background.ignoresSafeArea()
+                }
+                // One forge for every window, so that its clock and the strikes
+                // it has already struck outlive a change of width.
+                if let receipt = forging, case .canonical(let outcome) = detail {
+                    PhoneKineticsForgeView(awards: outcome.skillAwards, totalXP: outcome.totalXP,
+                        receipt: receipt, onContinue: { finishForge() },
+                        isWide: isWide, close: { dismiss() }, skip: { finishForge() })
+                } else if isWide {
+                    padContent
+                } else {
+                    content
+                }
             }
             .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
+            .toolbar(isWide ? .hidden : .automatic, for: .navigationBar)
             .navigationDestination(isPresented: rewardScreenPresented) {
                 if case .canonical(let outcome) = detail, let reveal = rewardReveal(for: outcome) {
                     rewardScreen(outcome: outcome, reveal: reveal)
@@ -131,18 +169,17 @@ struct PhoneWorkoutOutcomeScreen: View {
                         Button("Skip") { finishForge() }
                             .accessibilityIdentifier("phone.forge.skip")
                     }
-                } else if case .canonical = detail, !revealImmediately,
-                          displayedPhase < PhoneOutcomeRevealPolicy.finalPhase {
+                } else if canSkipReveal {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Skip") {
-                            revealIdentity = revealTaskIdentity
-                            revealPhase = PhoneOutcomeRevealPolicy.finalPhase
-                        }
+                        Button("Skip") { skipReveal() }
                             .fontWeight(.bold)
                             .accessibilityIdentifier("phone.outcome.skip")
                     }
                 }
             }
+        }
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width in
+            style = ShellLayout.style(shellWidth: width - 2 * ShellLayout.outerMargin, previous: style)
         }
         .preferredColorScheme(.dark)
         .task(id: renderTaskIdentity) {
@@ -199,9 +236,12 @@ struct PhoneWorkoutOutcomeScreen: View {
         .accessibilityIdentifier("phone.outcome.detail")
     }
 
+    /// Wide, the drop is beside the result and has no page to push. The player
+    /// has not left it, so a page that goes for that reason alone ends nothing.
     private var rewardScreenPresented: Binding<Bool> {
-        Binding(get: { rewardScreenEventID == detail.id },
+        Binding(get: { !isWide && rewardScreenEventID == detail.id },
                 set: {
+                    if !$0, isWide { return }
                     if !$0 { sealedReward?.opening.leave() }
                     rewardScreenEventID = $0 ? detail.id : nil
                 })
@@ -219,8 +259,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                         open: { openReward(of: outcome) },
                         newItemIDs: rewardOpening(for: outcome)?.newItemIDs ?? [],
                         takeAll: openSealedReward != nil ? { dismiss() } : nil,
-                        freshOpenID: rewardOpening(for: outcome)?.freshOpenID,
-                        configurationVersion: settings?.configurationVersion ?? 0)
+                        opening: rewardOpening(for: outcome))
                         .id(outcome.id)
                 }
                 .scrollBounceBehavior(.basedOnSize)
@@ -251,26 +290,24 @@ struct PhoneWorkoutOutcomeScreen: View {
     private var content: some View {
         switch detail {
         case .canonical(let outcome):
-            if shouldForge, let receipt = outcome.kinetics {
-                PhoneKineticsForgeView(awards: outcome.skillAwards, totalXP: outcome.totalXP,
-                    receipt: receipt, onContinue: { finishForge() })
-            } else {
-                canonical(outcome)
-            }
+            canonical(outcome)
         case .correction(let correction): correctionContent(correction)
         case .decayDigest(let digest): decayDigestContent(digest)
-        case .connectionRequired(_, let envelope):
-            fallback(
-                envelope: envelope,
-                heading: "Connect to view the full result",
-                detail: "Connect to your Ironroad server to see the full workout."
-            )
-        case .unavailable(_, let envelope):
-            fallback(
-                envelope: envelope,
-                heading: "Outcome unavailable",
-                detail: "Ironroad couldn't find this outcome on the connected server."
-            )
+        case .connectionRequired(_, let envelope), .unavailable(_, let envelope):
+            if let words = fallbackWords {
+                fallback(envelope: envelope, heading: words.heading, detail: words.detail)
+            }
+        }
+    }
+
+    /// Why there is no result to show.
+    var fallbackWords: (heading: String, detail: String)? {
+        switch detail {
+        case .connectionRequired:
+            ("Connect to view the full result", "Connect to your Ironroad server to see the full workout.")
+        case .unavailable:
+            ("Outcome unavailable", "Ironroad couldn't find this outcome on the connected server.")
+        case .canonical, .correction, .decayDigest: nil
         }
     }
 
@@ -320,7 +357,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                 presentationHeader(.correction(correction))
                 VStack(alignment: .leading, spacing: 12) {
                     progressionFacts(correction.skills, awardedSkills: [])
-                    Text("Stats as of " + correction.finalizedAt.formatted(date: .abbreviated, time: .shortened))
+                    Text(Self.statsDate(correction))
                         .font(.system(size: 12))
                         .foregroundStyle(IronroadStyle.muted)
                 }
@@ -346,8 +383,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                         .font(.system(size: 13))
                         .foregroundStyle(IronroadStyle.cream)
                     progressionFacts(digest.skills, awardedSkills: [], isForecast: true, forecastAt: digest.forecastAt)
-                    Text("Recorded " + digest.occurredAt.formatted(date: .abbreviated, time: .shortened))
-                    Text("Forecast for " + digest.forecastAt.formatted(date: .abbreviated, time: .shortened))
+                    ForEach(Self.forecastDates(digest), id: \.self) { Text($0) }
                 }
                 .font(.system(size: 12))
                 .foregroundStyle(IronroadStyle.muted)
@@ -365,29 +401,32 @@ struct PhoneWorkoutOutcomeScreen: View {
         .accessibilityIdentifier("phone.decay-digest.detail")
     }
 
-    private func rewardOpening(for outcome: WorkoutOutcomePayload) -> SealedRewardOpening? {
+    func rewardOpening(for outcome: WorkoutOutcomePayload) -> SealedRewardOpening? {
         sealedReward?.eventID == outcome.id ? sealedReward?.opening : nil
     }
 
-    private func rewardReveal(for outcome: WorkoutOutcomePayload) -> SealedRewardReveal? {
+    func rewardReveal(for outcome: WorkoutOutcomePayload) -> SealedRewardReveal? {
         (rewardOpening(for: outcome)?.reveal ?? SealedRewardReveal(reward: outcome.reward))?.asListed(in: drops)
     }
 
     /// The stored words, but for those that say a box is waiting which is open.
-    private func words(for item: ProgressionInboxItem) -> WorkoutOutcomePresentationPayload {
+    func words(for item: ProgressionInboxItem) -> WorkoutOutcomePresentationPayload {
         guard case .outcome(let outcome) = item, case .opened? = rewardReveal(for: outcome)?.state else { return item.presentation }
         return outcome.presentation.withRewardOpened
     }
 
-    private func leadsToRewardScreen(_ item: ProgressionInboxItem) -> Bool {
+    func leadsToRewardScreen(_ item: ProgressionInboxItem) -> Bool {
         guard case .outcome(let outcome) = item, outcome.id == detail.id else { return false }
         return RewardScreenFlow.resultAction(for: rewardReveal(for: outcome)) == .continueToReward
     }
 
-    private func openReward(of outcome: WorkoutOutcomePayload) {
+    func openReward(of outcome: WorkoutOutcomePayload) {
         guard let openSealedReward, let opening = rewardOpening(for: outcome)
             ?? SealedRewardReveal(reward: outcome.reward).map({ SealedRewardOpening($0) }) else { return }
         sealedReward = (outcome.id, opening)
+        // Tapped beside the result, the drop is what the player is looking at:
+        // a window made narrow while it opens goes to its page.
+        rewardScreenEventID = outcome.id
         opening.open(settings: settings, itemLog: itemLog, feedback: feedback, isOnScreen: {
             isScreenVisible && scenePhase == .active && rewardScreenEventID == outcome.id
                 && inbox.presentationIdentity == renderIdentity
@@ -462,7 +501,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func xpBySkillFold(_ outcome: WorkoutOutcomePayload) -> some View {
-        PhoneFoldSection(title: outcome.progression != nil ? "WORKOUT XP BY SKILL" : "SKILL XP",
+        PhoneFoldSection(title: Self.xpHeading(outcome),
                          isExpanded: $xpBySkillExpanded, seed: 9_300,
                          toggleIdentifier: "phone.outcome.xp-by-skill") {
             skillAwards(outcome.skillAwards)
@@ -497,7 +536,56 @@ struct PhoneWorkoutOutcomeScreen: View {
         }
     }
 
-    private static func levelIncreases(in outcome: WorkoutOutcomePayload) -> [WorkoutOutcomeSkillProgression] {
+    static func xpHeading(_ outcome: WorkoutOutcomePayload) -> String {
+        outcome.progression != nil ? "WORKOUT XP BY SKILL" : "SKILL XP"
+    }
+
+    static func levelsGained(_ row: WorkoutOutcomeSkillProgression) -> String {
+        "+\(row.levelChange) " + (row.levelChange == 1 ? "LEVEL" : "LEVELS")
+    }
+
+    static func levelLine(_ row: WorkoutOutcomeSkillProgression) -> String {
+        "Level \(row.levelBefore) → \(row.levelAfter)"
+    }
+
+    static func xpLine(_ row: WorkoutOutcomeSkillProgression, isForecast: Bool) -> String {
+        isForecast
+            ? "XP \(XPFormat.whole(row.totalXPBefore)) → \(XPFormat.whole(row.totalXPAfter))"
+            : "Total XP \(XPFormat.whole(row.totalXPBefore)) → \(XPFormat.whole(row.totalXPAfter)) (\(XPFormat.signed(row.xpChange)))"
+    }
+
+    static func statsDate(_ correction: CorrectionOutcomePayload) -> String {
+        "Stats as of " + correction.finalizedAt.formatted(date: .abbreviated, time: .shortened)
+    }
+
+    static func forecastDates(_ digest: DecayDigestOutcomePayload) -> [String] {
+        ["Recorded " + digest.occurredAt.formatted(date: .abbreviated, time: .shortened),
+         "Forecast for " + digest.forecastAt.formatted(date: .abbreviated, time: .shortened)]
+    }
+
+    static let noChanges = "Current Stats did not change."
+
+    static func shownChanges(_ skills: [WorkoutOutcomeSkillProgression],
+                             awardedSkills: Set<Skill>) -> [WorkoutOutcomeSkillProgression] {
+        skills.filter { $0.isVisibleChange || awardedSkills.contains($0.skill) }
+    }
+
+    // D1: a definite deadline, not a hedged "projected" — "NOW → FRIDAY"
+    // reads as a fact due by that day, not a maybe. Third review,
+    // should-fix: reading the device's own calendar here (as an earlier
+    // fix did) disagreed with `forecastAssumption` just above it on this
+    // same screen ("Unless you practise, by Saturday:"), which calls
+    // `DecayDigestContentV1.deadlineText`. Calling that same function
+    // here instead means every line on the receipt — this heading, the
+    // assumption line and the Watch's matching heading — always names
+    // the same day, because they all share one Europe/London-anchored
+    // computation instead of three independent readings.
+    static func changesHeading(isForecast: Bool, forecastAt: Date?) -> String {
+        guard isForecast else { return "RECORDED SKILL CHANGES" }
+        return forecastAt.map { "NOW → \(DecayDigestContentV1.deadlineText($0).uppercased())" } ?? "NOW → SOON"
+    }
+
+    static func levelIncreases(in outcome: WorkoutOutcomePayload) -> [WorkoutOutcomeSkillProgression] {
         outcome.progression?.levelIncreases ?? outcome.skillAwards.compactMap { award in
             award.levelAfter > award.levelBefore ? WorkoutOutcomeSkillProgression(skill: award.skill,
                 totalXPBefore: award.totalXPBefore, totalXPAfter: award.totalXPAfter,
@@ -529,7 +617,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                                 Text("→").font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.header)
                                 Text("\(row.levelAfter)").foregroundStyle(IronroadStyle.figure)
                             }.font(IronroadStyle.gameFont(size: 34)).monospacedDigit()
-                            Text("+\(row.levelChange) " + (row.levelChange == 1 ? "LEVEL" : "LEVELS"))
+                            Text(Self.levelsGained(row))
                                 .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.levelUp)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
@@ -569,26 +657,14 @@ struct PhoneWorkoutOutcomeScreen: View {
     private func progressionFacts(_ skills: [WorkoutOutcomeSkillProgression],
                                   awardedSkills: Set<Skill>, isForecast: Bool = false,
                                   forecastAt: Date? = nil) -> some View {
-        let rows = skills.filter { $0.isVisibleChange || awardedSkills.contains($0.skill) }
-        // D1: a definite deadline, not a hedged "projected" — "NOW → FRIDAY"
-        // reads as a fact due by that day, not a maybe. Third review,
-        // should-fix: reading the device's own calendar here (as an earlier
-        // fix did) disagreed with `forecastAssumption` just above it on this
-        // same screen ("Unless you practise, by Saturday:"), which calls
-        // `DecayDigestContentV1.deadlineText`. Calling that same function
-        // here instead means every line on the receipt — this heading, the
-        // assumption line and the Watch's matching heading — always names
-        // the same day, because they all share one Europe/London-anchored
-        // computation instead of three independent readings.
-        let forecastHeading = forecastAt.map { "NOW → \(DecayDigestContentV1.deadlineText($0).uppercased())" }
-            ?? "NOW → SOON"
+        let rows = Self.shownChanges(skills, awardedSkills: awardedSkills)
         return VStack(alignment: .leading, spacing: 10) {
-            Text(isForecast ? forecastHeading : "RECORDED SKILL CHANGES")
+            Text(Self.changesHeading(isForecast: isForecast, forecastAt: forecastAt))
                 .font(.system(size: 10, weight: .bold))
                 .tracking(1.2)
                 .foregroundStyle(IronroadStyle.header)
             if rows.isEmpty {
-                Text("Current Stats did not change.")
+                Text(Self.noChanges)
                     .font(.system(size: 13))
                     .foregroundStyle(IronroadStyle.muted)
             }
@@ -597,12 +673,10 @@ struct PhoneWorkoutOutcomeScreen: View {
                     HStack {
                         Text(row.skill.displayName).fontWeight(.semibold)
                         Spacer()
-                        Text("Level \(row.levelBefore) → \(row.levelAfter)")
+                        Text(Self.levelLine(row))
                             .foregroundStyle(row.levelChange < 0 ? IronroadStyle.decayText : IronroadStyle.cream)
                     }
-                    Text(isForecast
-                        ? "XP \(XPFormat.whole(row.totalXPBefore)) → \(XPFormat.whole(row.totalXPAfter))"
-                        : "Total XP \(XPFormat.whole(row.totalXPBefore)) → \(XPFormat.whole(row.totalXPAfter)) (\(XPFormat.signed(row.xpChange)))")
+                    Text(Self.xpLine(row, isForecast: isForecast))
                         .font(.system(size: 12))
                         .foregroundStyle(IronroadStyle.muted)
                 }

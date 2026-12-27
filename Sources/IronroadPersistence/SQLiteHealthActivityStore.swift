@@ -65,7 +65,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
         _ submission: HealthActivitySubmission, record: ActivityRecord, receivedAt: Date, for user: UserID
     ) async throws -> HealthActivityRecordResult {
         try await database.writer.write { db in
-            if let repeated = try answerToARepeat(submission, record: record, in: db, for: user) { return repeated }
+            if let repeated = try answerToARepeat(submission, record: record, receivedAt: receivedAt, in: db, for: user) { return repeated }
             let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
             let resolution = try resolveActivity(
                 ActivityAwardRequest(record: record,
@@ -117,10 +117,10 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
     /// for an outing that has not been here before.
     ///
     /// Two devices can work out slightly different figures, so the first copy's
-    /// stand and nothing is written. The answer names the ID that was sent,
-    /// because the iPhone refuses any other and would send again for ever. Any
-    /// rule for a better copy that arrives second belongs here.
-    private func answerToARepeat(_ submission: HealthActivitySubmission, record: ActivityRecord,
+    /// stand, unless the second read more of the outing (`raiseToFullerReading`).
+    /// The answer names the ID that was sent, because the iPhone refuses any
+    /// other and would send again for ever.
+    private func answerToARepeat(_ submission: HealthActivitySubmission, record: ActivityRecord, receivedAt: Date,
                                  in db: Database, for user: UserID) throws -> HealthActivityRecordResult? {
         let sql = "SELECT activity_id, link_state FROM activity_record WHERE user_id = ? AND record_id = ?"
         var firstID = record.recordID
@@ -142,6 +142,10 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
             throw SQLiteHealthActivityStoreError.unknownStoredActivity(activityID)
         }
         logRepeat(of: first, sent: record, isSameID: isSameID)
+        if let anchor = try raiseToFullerReading(firstID, with: record, at: receivedAt, in: db, for: user) {
+            try performReplay(anchor: anchor, reason: .activityRevision, now: receivedAt,
+                              in: db, for: user, bodyMassResolver: bodyMassResolver)
+        }
         return .duplicate(try receipt(submissionID: submission.submissionID, activityID: activityID,
                                       linkState: linkState, duplicate: true, in: db, for: user))
     }

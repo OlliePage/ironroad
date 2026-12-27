@@ -29,6 +29,12 @@ final class RecoveryEnergyStore: ObservableObject {
     @Published private(set) var sleepState: SleepRecoveryConnectionState = .notEnabled
     @Published private(set) var lastXPFinalization: RecoveryEnergyXPOutcomePayload?
     @Published private(set) var xpFinalizationRevision = 0
+    /// Another of the player's devices keeps their Energy, and this is how
+    /// recent its last word is. Nil on the device that keeps it.
+    @Published private(set) var followedAsOf: Date?
+    /// That device counts real sleep, and a morning has passed since.
+    @Published private(set) var followedNightIsMissing = false
+    @Published private(set) var sleepCountsElsewhere = false
 
     private struct SnapshotUploadCapture {
         let scope: String
@@ -37,6 +43,12 @@ final class RecoveryEnergyStore: ObservableObject {
         let readKey: String
         let writeKey: String
         let payload: RecoveryEnergySnapshotUploadPayload
+
+        var receipt: LastSnapshotUpload {
+            LastSnapshotUpload(storeInstanceID: payload.storeInstanceID, revision: payload.ledgerRevision,
+                               uploadedAt: payload.asOf, costRevisionCursor: payload.costRevisionCursor,
+                               sleepSource: payload.sleepSource?.rawValue)
+        }
     }
 
     private var snapshotUploadTask: Task<Void, Never>?
@@ -58,7 +70,13 @@ final class RecoveryEnergyStore: ObservableObject {
     /// Asks iOS for sleep access; injectable because a test can't answer the
     /// permission sheet.
     private let requestSleepAccess: @MainActor () async throws -> Void
+    /// Sleep in Health since an instant, looked at without keeping it;
+    /// injectable because a test simulator's Health is empty.
+    private let readSleep: @MainActor (Data?, Date) async throws -> HealthKitSleepChanges
     private var isSuspended = false
+    /// Health here holds sleep, though another device counts the nights. A
+    /// following ledger keeps no samples of its own to tell the page by.
+    private var followedSleepIsReadable = false
 
     private var document: RecoveryEnergyLocalDocument
     private var activeScope: String?
@@ -77,7 +95,8 @@ final class RecoveryEnergyStore: ObservableObject {
         timeZone: @escaping @Sendable () -> TimeZone = { TimeZone.current },
         preferences: UserDefaults = .standard,
         sleepAccessWasRequested: (@MainActor () async -> Bool)? = nil,
-        requestSleepAccess: (@MainActor () async throws -> Void)? = nil
+        requestSleepAccess: (@MainActor () async throws -> Void)? = nil,
+        readSleep: (@MainActor (Data?, Date) async throws -> HealthKitSleepChanges)? = nil
     ) {
         self.timeZone = timeZone
         self.preferences = preferences
@@ -85,6 +104,8 @@ final class RecoveryEnergyStore: ObservableObject {
             ?? { await healthKit.sleepAccessWasRequested() }
         self.requestSleepAccess = requestSleepAccess
             ?? { try await healthKit.requestSleepReadAuthorization() }
+        self.readSleep = readSleep
+            ?? { try await healthKit.changes(after: $0, since: $1) }
         let instant = now()
         self.apiTransport = apiTransport
         self.settings = settings
@@ -100,10 +121,25 @@ final class RecoveryEnergyStore: ObservableObject {
         }
     }
 
+    /// False until this account's Energy has been read or worked out.
+    var isKnown: Bool { deviceSnapshot.storeInstanceID != "uninitialised" }
     var balance: Int { deviceSnapshot.balance }
     var band: RecoveryEnergyBand { deviceSnapshot.band }
     var recentEntries: [RecoveryEnergyLedgerEntry] {
-        Array(deviceSnapshot.entries.reversed())
+        recentRows.compactMap(\.entry)
+    }
+    /// The Energy page's list, newest first: this device's changes, those it
+    /// had shown before it last carried on from another, and where it did.
+    var recentRows: [RecoveryEnergyPastRow] {
+        let present = deviceSnapshot.entries.map {
+            RecoveryEnergyPastRow(id: $0.id, kind: .change, at: $0.effectiveAt, balanceBefore: $0.balanceBefore,
+                                  balanceAfter: $0.balanceAfter, entry: $0)
+        }
+        // A workout the reading had missed was counted again after it.
+        let counted = Set(present.map(\.id))
+        let past = deviceSnapshot.storeInstanceID != document.storeInstanceID ? []
+            : (document.pastRows ?? []).filter { !counted.contains($0.id) }
+        return (past + present).suffix(RecoveryEnergyDeviceSnapshot.maximumEntryCount).reversed()
     }
 
     /// Retire a departing Journey instance. A newly selected Journey constructs
@@ -193,12 +229,8 @@ final class RecoveryEnergyStore: ObservableObject {
             do {
                 try await requestSleepAccess()
                 healthFailed = false
-                var candidate = document
                 // Nights owed while it was off are credited before Health takes over.
-                for event in pendingAssumedNights(through: now()) {
-                    candidate.events = try RecoveryEnergyLedger.inserting(
-                        event, into: candidate.events, schedule: candidate.schedule)
-                }
+                var candidate = try document.creditingOwedNights(through: now(), timeZone: timeZone())
                 candidate.turnSleepRecoveryOn()
                 try await commit(candidate)
                 recordSleepChoice(true, scope: scope)
@@ -220,19 +252,23 @@ final class RecoveryEnergyStore: ObservableObject {
                 return false
             }
         } else {
-            var candidate = document
-            candidate.sleepRecoveryEnabled = false
-            // Nights while it was on were measured; standard nights start now,
-            // or the next morning when this morning's night was measured.
-            candidate.standardNightsFrom = RecoveryEnergyRefreshOrchestration.standardNightsStart(
-                disabledAt: now(), events: candidate.events)
-            candidate.healthKitAnchor = nil
-            candidate.sleepSamplesByID = [:]
-            candidate.sleepStageBackfillPending = false
-            candidate.sleepAuthoritativeReadPending = true
-            candidate.lastSleepRefreshFailed = false
-            candidate.sleepPresentationState = .notEnabled
             do {
+                // Until Health shows a real night standard ones are owed, and
+                // one may be owed already.
+                var candidate = try document.creditingOwedNights(through: now(), timeZone: timeZone())
+                candidate.sleepRecoveryEnabled = false
+                candidate.carriedStart?.countsMeasuredSleep = false
+                if candidate.carriedStart == nil { candidate.hasSeenRealNight = false }
+                // Standard nights start now, or the next morning when this
+                // morning's night was measured.
+                candidate.standardNightsFrom = RecoveryEnergyRefreshOrchestration.standardNightsStart(
+                    disabledAt: now(), events: candidate.events)
+                candidate.healthKitAnchor = nil
+                candidate.sleepSamplesByID = [:]
+                candidate.sleepStageBackfillPending = false
+                candidate.sleepAuthoritativeReadPending = true
+                candidate.lastSleepRefreshFailed = false
+                candidate.sleepPresentationState = .notEnabled
                 try await commit(candidate)
                 recordSleepChoice(false, scope: scope)
                 await healthKit.stopObserving()
@@ -272,31 +308,43 @@ final class RecoveryEnergyStore: ObservableObject {
         )
         guard await switchScopeIfNeeded() else { return }
         guard permitsWork else { return }
-        let presentationIsDurable = await synchronizeSleepPresentationState()
-        guard permitsWork else { return }
+        guard await withdrawClaim() else { return }
         let passiveRecoveryThrough = now()
-        var passiveRecoveryIsDurable = await materialisePassiveRecovery(
-            through: passiveRecoveryThrough
+        var (passiveRecoveryIsDurable, workoutFeedIsComplete) = await catchUp(through: passiveRecoveryThrough)
+        guard permitsWork else { return }
+        // Whose Energy is it? Asked once this ledger is up to date, or a
+        // device that is only behind would look as if it disagreed.
+        let standing = await settleWhoKeepsEnergy(
+            refreshIdentity: refreshIdentity,
+            caughtUpThrough: passiveRecoveryIsDurable && workoutFeedIsComplete ? passiveRecoveryThrough : nil
         )
         guard permitsWork else { return }
-        // Revisions only ever name workouts whose debits the server has
-        // already served, so they are read once the debit feed is complete.
-        var workoutFeedIsComplete = await refreshWorkoutDebits()
-        if workoutFeedIsComplete {
-            workoutFeedIsComplete = await refreshWorkoutCostRevisions()
-        }
-        guard permitsWork else { return }
-        // A newly learnt rules switch withdraws passive ticks derived under
-        // the old rules; restore them under the new ones before any claim.
-        if passiveRecoveryIsDurable {
-            passiveRecoveryIsDurable = await materialisePassiveRecovery(through: passiveRecoveryThrough)
+        if standing.changed {
+            (passiveRecoveryIsDurable, workoutFeedIsComplete) = await catchUp(through: passiveRecoveryThrough)
             guard permitsWork else { return }
         }
+        let presentationIsDurable = await synchronizeSleepPresentationState()
+        guard permitsWork else { return }
         var healthEvidenceIsComplete = true
-        if document.sleepRecoveryEnabled {
+        if document.sleepRecoveryEnabled, !document.isFollowing {
             healthEvidenceIsComplete = await refreshHealthKit()
         }
         guard permitsWork else { return }
+        guard standing.speaks else {
+            await noticeSettledWorkouts()
+            publishCurrentDocument(at: now())
+            return
+        }
+        if document.carriedStart?.standing == .claiming {
+            // Without all of its evidence this device would hand the player a
+            // worse figure than the one it means to take over from.
+            guard presentationIsDurable, passiveRecoveryIsDurable, workoutFeedIsComplete, healthEvidenceIsComplete,
+                  await takeOver(), !refreshIdentityHasDrifted(refreshIdentity) else {
+                if permitsWork, await withdrawClaim() { _ = await materialisePassiveRecovery(through: now()) }
+                publishCurrentDocument(at: now())
+                return
+            }
+        }
         if presentationIsDurable,
            passiveRecoveryIsDurable,
            workoutFeedIsComplete,
@@ -331,25 +379,202 @@ final class RecoveryEnergyStore: ObservableObject {
         publishCurrentDocument(at: now())
     }
 
-    private func enqueueSnapshotUpload(asOf: Date) {
+    /// Brings rest and workouts up to date. The first is true when the rest is
+    /// saved, the second when every workout the server has is in.
+    private func catchUp(through instant: Date) async -> (Bool, Bool) {
+        var restIsDurable = await materialisePassiveRecovery(through: instant)
+        guard permitsWork else { return (false, false) }
+        // Revisions only ever name workouts whose debits the server has
+        // already served, so they are read once the debit feed is complete.
+        var workoutsAreIn = await refreshWorkoutDebits()
+        if workoutsAreIn { workoutsAreIn = await refreshWorkoutCostRevisions() }
+        guard permitsWork else { return (false, false) }
+        // A newly learnt rules switch withdraws passive ticks derived under
+        // the old rules; restore them under the new ones before any claim.
+        if restIsDurable { restIsDurable = await materialisePassiveRecovery(through: instant) }
+        return (restIsDurable, workoutsAreIn)
+    }
+
+    /// `speaks`: this device may send readings and answer questions about
+    /// workouts, because it keeps the Energy or may take it over. `changed`:
+    /// its ledger owes different rest or workouts from a moment ago.
+    private typealias EnergyStanding = (speaks: Bool, changed: Bool)
+
+    /// Asks the server which device keeps the player's Energy, and puts this
+    /// one in step with the answer.
+    private func settleWhoKeepsEnergy(refreshIdentity: RecoveryEnergyRefreshOrchestration.Identity,
+                                      caughtUpThrough: Date?) async -> EnergyStanding {
+        guard permitsWork, let configuration = settings.configuration else { return (false, false) }
+        let scope = currentScope
+        let version = settings.configurationVersion
+        let client = SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key, transport: apiTransport)
+        let answer: RecoveryEnergyReadingPayload
+        do {
+            // A server from before keepers takes what it is sent, as it always
+            // did, but a device that was following must not start speaking.
+            guard let heard = try await client.recoveryEnergyReading() else { return (document.mayAnswer, false) }
+            answer = heard
+        } catch {
+            // One the server has heard from goes on as it was: if another has
+            // taken over since, the server refuses what it sends.
+            return (document.mayAnswer && document.lastSnapshotUpload != nil, false)
+        }
+        do {
+            guard permitsWork, activeScope == scope, currentScope == scope, settings.configurationVersion == version else {
+                refreshOrchestration.queue(.scopeDrift)
+                return (false, false)
+            }
+            guard let keeper = answer.keeper, let reading = answer.reading,
+                  keeper.storeInstanceID != document.storeInstanceID else {
+                guard document.isFollowing else { return (true, false) }
+                // The server took this device's claim, but its answer was lost.
+                try await commit(document.keeping(asOf: answer.reading, timeZone: timeZone()))
+                return (true, true)
+            }
+            // A phone that may only read never sent a reading, so one from an
+            // install before it says nothing about its Energy.
+            guard document.carriedStart != nil || settings.writeConfiguration != nil
+                    || reading.asOf >= document.activationAt else { return (true, false) }
+            let instant = now()
+            let night = await freshNight(besides: reading, at: instant)
+            guard permitsWork else { return (false, false) }
+            let role = RecoveryEnergyCarryOver.role(ownStoreInstanceID: document.storeInstanceID, reading: answer,
+                sleepRecoveryEnabled: document.sleepRecoveryEnabled, hasFreshNight: night != nil, now: instant)
+            guard role == .claims, settings.writeConfiguration?.url == configuration.url else {
+                if document.agrees(with: reading) {
+                    let confirmed = document.confirmed(by: reading)
+                    if confirmed != document { try await commit(confirmed) }
+                    return (false, false)
+                }
+                guard await sayWhatOnlyThisDeviceKnows(refreshIdentity, through: caughtUpThrough) else { return (false, false) }
+                try await carryOn(from: reading, as: .following, holdsFreshNight: false, using: client)
+                return (false, true)
+            }
+            if document.agrees(with: reading) {
+                try await commit(document.claiming(reading, freshNight: night, timeZone: timeZone()))
+            } else {
+                guard await sayWhatOnlyThisDeviceKnows(refreshIdentity, through: caughtUpThrough) else { return (false, false) }
+                try await carryOn(from: reading, as: .claiming, holdsFreshNight: night != nil, using: client)
+            }
+            return (true, true)
+        } catch {
+            // Not saved, or the rules history could not be read. The next
+            // refresh asks again, and until then this device says nothing.
+            return (false, false)
+        }
+    }
+
+    /// This device kept the Energy until the server named another. The new
+    /// keeper's ledger starts at this one's last reading, so a workout that
+    /// began before it can only be answered from here, before this ledger goes.
+    /// False while that waits for a connection, for a day and a half at most.
+    private func sayWhatOnlyThisDeviceKnows(_ refreshIdentity: RecoveryEnergyRefreshOrchestration.Identity,
+                                            through caughtUpThrough: Date?) async -> Bool {
+        guard document.mayAnswer, let last = document.lastSnapshotUpload else { return true }
+        var isSaid = false
+        if let caughtUpThrough {
+            if document.sleepRecoveryEnabled { _ = await refreshHealthKit() }
+            isSaid = await finalizePendingWorkoutXP(refreshIdentity: refreshIdentity,
+                passiveRecoveryThrough: caughtUpThrough, startedBefore: last.uploadedAt)
+        }
+        guard permitsWork, !refreshIdentityHasDrifted(refreshIdentity) else { return false }
+        return isSaid || now().timeIntervalSince(last.uploadedAt) >= RecoveryEnergyKeeping.longSilence
+    }
+
+    /// A device that follows answers no questions about workouts, but still
+    /// notices when one has been settled, so that its XP is read again.
+    private func noticeSettledWorkouts() async {
+        guard document.isFollowing, let configuration = settings.configuration else { return }
+        let scope = currentScope
+        guard let page = try? await SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key,
+                                                    transport: apiTransport).recoveryEnergyXPChallenges(),
+              (try? page.validated()) != nil, permitsWork, activeScope == scope, currentScope == scope else { return }
+        if refreshOrchestration.observeXPChallengeWorkoutIDs(Set(page.challenges.map(\.workoutID))) {
+            signalXPHistoryRefresh()
+        }
+    }
+
+    /// When the newest night Health on this device holds, and the reading
+    /// lacks, ended. Only looked at: the device that keeps the Energy counts it.
+    private func freshNight(besides reading: RecoveryEnergyReadingPayload.Reading, at instant: Date) async -> Date? {
+        guard document.sleepRecoveryEnabled else { return nil }
+        let since = min(reading.asOf.addingTimeInterval(-RecoveryEnergyCarryOver.healthReadsBefore),
+                        instant.addingTimeInterval(-RecoveryEnergyRefreshOrchestration.sleepEvidenceMaximumAge))
+        let samples = (try? await readSleep(nil, since))?.addedSamples ?? []
+        followedSleepIsReadable = samples.contains { $0.value == .asleep }
+        return RecoveryEnergyCarryOver.freshNight(samples: samples, reading: reading,
+            sleepKnownThrough: document.sleepKnownThrough(reading), now: instant)
+    }
+
+    /// A claim lasts one refresh. Until the server accepts it this device goes
+    /// on showing what the keeper says, and the next refresh judges it afresh.
+    /// False only if that could not be saved.
+    private func withdrawClaim() async -> Bool {
+        guard document.carriedStart?.standing == .claiming else { return true }
+        return (try? await commit(document.followingAgain())) != nil
+    }
+
+    private func carryOn(from reading: RecoveryEnergyReadingPayload.Reading,
+                         as standing: RecoveryEnergyCarriedStart.Standing, holdsFreshNight: Bool,
+                         using client: SkillsAPIClient) async throws {
+        var schedule = document.schedule
+        // A device new to the account has not read the rules history yet, and
+        // under the first rules a figure below zero would be refused.
+        if document.rulesSchedule == nil || schedule.rules(at: reading.asOf).schemaVersion != reading.energyRulesVersion {
+            let page = try await client.recoveryEnergyWorkoutDebits(after: reading.workoutCursor, limit: 1)
+            schedule = page.energyRulesSchedule ?? schedule
+        }
+        try await commit(document.carriedOver(from: reading, standing: standing, holdsFreshNight: holdsFreshNight,
+                                              schedule: schedule, timeZone: timeZone()))
+    }
+
+    /// Sends the reading that takes the Energy over. True once the server has
+    /// agreed; until then nothing is answered on this device's word.
+    private func takeOver() async -> Bool {
+        let through = now()
+        guard await materialisePassiveRecovery(through: through),
+              let capture = snapshotCapture(asOf: through), capture.payload.continuesSnapshotID != nil else { return false }
+        do {
+            _ = try await SkillsAPIClient(baseURL: capture.url, readKey: capture.readKey, appWriteKey: capture.writeKey,
+                                          transport: apiTransport).putRecoveryEnergySnapshot(capture.payload)
+            guard acceptsSnapshotUpload(capture) else { return false }
+            var candidate = document
+            candidate.carriedStart?.standing = .keeping
+            candidate.lastSnapshotUpload = capture.receipt
+            try await persistence.save(candidate, scope: capture.scope)
+            guard acceptsSnapshotUpload(capture) else { return false }
+            document = candidate
+            return true
+        } catch {
+            // Another device spoke first, or the answer was lost.
+            return false
+        }
+    }
+
+    private func snapshotCapture(asOf: Date) -> SnapshotUploadCapture? {
         guard permitsWork, activeScope == currentScope,
               let read = settings.configuration, let write = settings.writeConfiguration,
               read.url == write.url,
               document.activationAt <= asOf,
               document.events.allSatisfy({ $0.effectiveAt <= asOf }),
-              RecoveryEnergySnapshotUploadPolicy.shouldUpload(last: document.lastSnapshotUpload,
-                storeInstanceID: document.storeInstanceID, revision: document.revision,
-                now: asOf, passiveIsDurable: true, hasWriteConfiguration: true,
-                costRevisionCursor: RecoveryEnergySnapshotUploadPolicy.v3Fields(of: document)?.costRevisionCursor,
-                sleepSource: RecoveryEnergySnapshotUploadPolicy.v3Fields(of: document)?.sleepSource.rawValue),
-              let balance = try? RecoveryEnergyLedger.replay(document.events, schedule: document.schedule).balance
-        else { return }
-        pendingSnapshotUpload = SnapshotUploadCapture(scope: currentScope,
+              let balance = try? document.replay().balance else { return nil }
+        return SnapshotUploadCapture(scope: currentScope,
             configurationVersion: settings.configurationVersion, url: write.url,
             readKey: read.key, writeKey: write.key,
             payload: RecoveryEnergySnapshotUploadPolicy.payload(from: document, balance: balance,
                 asOf: asOf, snapshotID: UUID().uuidString.lowercased(),
                 timeZoneIdentifier: timeZone().identifier))
+    }
+
+    private func enqueueSnapshotUpload(asOf: Date) {
+        let fields = RecoveryEnergySnapshotUploadPolicy.v3Fields(of: document)
+        guard document.mayAnswer,
+              RecoveryEnergySnapshotUploadPolicy.shouldUpload(last: document.lastSnapshotUpload,
+                storeInstanceID: document.storeInstanceID, revision: document.revision,
+                now: asOf, passiveIsDurable: true, hasWriteConfiguration: true,
+                costRevisionCursor: fields?.costRevisionCursor, sleepSource: fields?.sleepSource.rawValue),
+              let capture = snapshotCapture(asOf: asOf) else { return }
+        pendingSnapshotUpload = capture
         guard snapshotUploadTask == nil else { return }
         snapshotUploadTask = Task { @MainActor [weak self] in
             await self?.runSnapshotUploads()
@@ -365,6 +590,7 @@ final class RecoveryEnergyStore: ObservableObject {
             && settings.writeConfiguration?.key == capture.writeKey
             && document.storeInstanceID == capture.payload.storeInstanceID
             && document.revision >= capture.payload.ledgerRevision
+            && !document.isFollowing
     }
 
     private func runSnapshotUploads() async {
@@ -389,11 +615,7 @@ final class RecoveryEnergyStore: ObservableObject {
                 await acquireOperation()
                 if acceptsSnapshotUpload(capture) {
                     var candidate = document
-                    candidate.lastSnapshotUpload = LastSnapshotUpload(
-                        storeInstanceID: capture.payload.storeInstanceID,
-                        revision: capture.payload.ledgerRevision, uploadedAt: capture.payload.asOf,
-                        costRevisionCursor: capture.payload.costRevisionCursor,
-                        sleepSource: capture.payload.sleepSource?.rawValue)
+                    candidate.lastSnapshotUpload = capture.receipt
                     do {
                         try await persistence.save(candidate, scope: capture.scope)
                         if acceptsSnapshotUpload(capture) { document = candidate }
@@ -414,8 +636,21 @@ final class RecoveryEnergyStore: ObservableObject {
         // server or HealthKit events into the previously active document.
         activeScope = nil
         sleepSettingIsLoaded = false
+        followedSleepIsReadable = false
+        // Nor may the last account's Energy be shown while this one's is asked for.
+        deviceSnapshot = settings.recoveryEnergySnapshot
+        followedAsOf = nil
+        followedNightIsMissing = false
+        sleepCountsElsewhere = false
         do {
             let stored = try await persistence.load(scope: scope)
+            let opening = await openingReading(for: stored, scope: scope)
+            guard permitsWork else { return false }
+            if case .notYet = opening {
+                // Nothing is saved, so the next refresh opens it again.
+                errorMessage = "Your Energy will show once Iron Road reaches your server."
+                return false
+            }
             let sleepIsOn = await openingSleepSetting(for: stored, scope: scope)
             guard permitsWork else { return false }
             switch stored {
@@ -425,15 +660,19 @@ final class RecoveryEnergyStore: ObservableObject {
             case .missing:
                 var replacement = RecoveryEnergyLocalDocument(activationAt: now())
                 if sleepIsOn { replacement.turnSleepRecoveryOn() }
+                try carry(opening, into: &replacement)
                 try await persistence.save(replacement, scope: scope)
                 document = replacement
                 errorMessage = nil
             case .quarantined:
                 var replacement = RecoveryEnergyLocalDocument(activationAt: now())
                 if sleepIsOn { replacement.turnSleepRecoveryOn() }
+                try carry(opening, into: &replacement)
                 try await persistence.save(replacement, scope: scope)
                 document = replacement
-                errorMessage = "Energy restarted at 100 because its saved data couldn't be read. The invalid file was preserved."
+                errorMessage = replacement.carriedStart == nil
+                    ? "Energy restarted at 100 because its saved data couldn't be read. The invalid file was preserved."
+                    : "Energy's saved data couldn't be read, so it carries on from your last reading. The invalid file was preserved."
             }
             guard permitsWork else { return false }
             guard scope == currentScope else {
@@ -497,7 +736,6 @@ final class RecoveryEnergyStore: ObservableObject {
             guard permitsWork else { return false }
             activeScope = nil
             errorMessage = "Energy couldn't open its protected local store."
-            publishCurrentDocument(at: now())
             return false
         }
         guard permitsWork else { return false }
@@ -517,6 +755,34 @@ final class RecoveryEnergyStore: ObservableObject {
         }
         publishCurrentDocument(at: now())
         return true
+    }
+
+    private enum OpeningReading {
+        case startsHere
+        case notYet
+        case carriesOn(RecoveryEnergyReadingPayload.Reading, RecoveryEnergyRulesSchedule)
+    }
+
+    /// Where a device with no saved Energy begins. One that showed 100 before
+    /// asking would have to take it back.
+    private func openingReading(for stored: RecoveryEnergyPersistence.LoadResult, scope: String) async -> OpeningReading {
+        if case .loaded = stored { return .startsHere }
+        guard scope != RecoveryEnergyScopeIdentity.unconfigured, let configuration = settings.configuration else { return .startsHere }
+        let client = SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key, transport: apiTransport)
+        do {
+            guard let reading = try await client.recoveryEnergyReading()?.reading else { return .startsHere }
+            // A figure below zero means nothing without the rules history.
+            let page = try await client.recoveryEnergyWorkoutDebits(after: reading.workoutCursor, limit: 1)
+            return .carriesOn(reading, page.energyRulesSchedule ?? .v1Only)
+        } catch {
+            return .notYet
+        }
+    }
+
+    private func carry(_ opening: OpeningReading, into document: inout RecoveryEnergyLocalDocument) throws {
+        guard case .carriesOn(let reading, let schedule) = opening else { return }
+        document = try document.carriedOver(from: reading, standing: .following, holdsFreshNight: false,
+                                            schedule: schedule, timeZone: timeZone())
     }
 
     /// Which way sleep is set as this account's Energy opens. A valid file
@@ -550,24 +816,7 @@ final class RecoveryEnergyStore: ObservableObject {
     /// Ticks the schedule owes that are not in the ledger yet: passive recovery
     /// plus, while Sleep recovery is off, standard nights.
     private func pendingPassiveEvents(through instant: Date) -> [RecoveryEnergyEvent] {
-        document.schedule.passiveEvents(
-            anchor: document.activationAt,
-            after: RecoveryEnergyRefreshOrchestration.passiveWatermark(
-                events: document.events, activationAt: document.activationAt),
-            through: instant
-        ) + pendingAssumedNights(through: instant)
-    }
-
-    private func pendingAssumedNights(through instant: Date) -> [RecoveryEnergyEvent] {
-        document.schedule.assumedNightEvents(
-            timeZone: timeZone(),
-            after: RecoveryEnergyRefreshOrchestration.assumedNightWatermark(
-                events: document.events, activationAt: document.activationAt,
-                standardNightsFrom: document.standardNightsFrom),
-            through: instant,
-            sleepRecoveryEnabled: document.sleepRecoveryEnabled,
-            existingIDs: Set(document.events.map(\.id))
-        )
+        document.pendingRecovery(through: instant, timeZone: timeZone())
     }
 
     private func materialisePassiveRecovery(through instant: Date) async -> Bool {
@@ -639,12 +888,14 @@ final class RecoveryEnergyStore: ObservableObject {
                 if let schedule = page.energyRulesSchedule {
                     Self.adopt(schedule, into: &candidate)
                 }
-                for debit in page.debits where debit.occurredAt >= candidate.activationAt {
+                for debit in page.debits {
+                    guard let event = candidate.event(for: debit) else { continue }
                     candidate.events = try RecoveryEnergyLedger.inserting(
-                        debit.event,
+                        event,
                         into: candidate.events,
                         schedule: candidate.schedule
                     )
+                    candidate.carriedStart?.workoutsSince[event.id] = debit.sequence
                 }
                 candidate.workoutCursor = page.nextCursor
                 if candidate != document {
@@ -730,32 +981,25 @@ final class RecoveryEnergyStore: ObservableObject {
         }
 
         do {
-            let changes = try await healthKit.changes(
-                after: document.healthKitAnchor,
-                since: document.activationAt
-            )
+            let changes = try await readSleep(document.healthKitAnchor, document.healthReadsFrom)
             let hasUsableAsleepAdditions = RecoveryEnergyRefreshOrchestration
                 .hasUsableSleepEvidence(
                     samples: changes.addedSamples,
-                    activationAt: document.activationAt
+                    activationAt: document.healthReadsFrom
                 )
             let isAuthoritativeFullSnapshot = document.healthKitAnchor == nil
                 && hasUsableAsleepAdditions
             // Turning sleep on starts a full HealthKit read, which returns
             // nights already credited as standard nights while it was off.
-            let reconciliation = SleepRecoveryReconciler.reconcile(
-                existingSamplesByID: document.sleepSamplesByID,
+            let reconciliation = document.reconcilingSleep(
                 additions: changes.addedSamples,
                 deletedSampleIDs: Set(changes.deletedSampleIDs),
-                persistedEvents: document.events,
-                authoritativeFullSnapshot: isAuthoritativeFullSnapshot,
-                countsNightsEndingAfter: RecoveryEnergyRefreshOrchestration.measuredSleepFloor(
-                    events: document.events)
+                authoritativeFullSnapshot: isAuthoritativeFullSnapshot
             )
             let hasUsableAsleepCoverage = RecoveryEnergyRefreshOrchestration
                 .hasUsableSleepEvidence(
                     samples: Array(reconciliation.sampleIndex.values),
-                    activationAt: document.activationAt
+                    activationAt: document.healthReadsFrom
                 )
 
             var candidate = document
@@ -795,6 +1039,14 @@ final class RecoveryEnergyStore: ObservableObject {
             )
                 ? .active
                 : .enabledNoData
+            // Real nights count from the first recent one Health shows, even if
+            // that morning's standard night is already in.
+            if reconciliation.nights.contains(where: {
+                now().timeIntervalSince($0.end) <= RecoveryEnergyRefreshOrchestration.sleepEvidenceMaximumAge
+            }) || !reconciliation.upsertedEvents.isEmpty {
+                if candidate.carriedStart == nil { candidate.hasSeenRealNight = true }
+                candidate.carriedStart?.countsMeasuredSleep = true
+            }
             candidate.events.removeAll { reconciliation.removedEventIDs.contains($0.id) }
             for event in reconciliation.upsertedEvents {
                 candidate.events = try RecoveryEnergyLedger.upsertingSleepEvent(
@@ -844,10 +1096,14 @@ final class RecoveryEnergyStore: ObservableObject {
 
     /// Completes the second phase of workout scoring using only a bounded,
     /// derived pre-workout balance. Raw HealthKit data never leaves this store.
+    /// True unless an answer has to be sent again. `startedBefore` leaves out
+    /// every later workout.
+    @discardableResult
     private func finalizePendingWorkoutXP(
         refreshIdentity: RecoveryEnergyRefreshOrchestration.Identity,
-        passiveRecoveryThrough: Date
-    ) async {
+        passiveRecoveryThrough: Date,
+        startedBefore: Date? = nil
+    ) async -> Bool {
         let readConfiguration = settings.configuration
         let writeConfiguration = settings.writeConfiguration
         let URLsMatch = readConfiguration.map { read in
@@ -868,7 +1124,7 @@ final class RecoveryEnergyStore: ObservableObject {
               let writeConfiguration else {
             // A stable missing write credential deliberately leaves the claim
             // for the server's neutral deadline. It must not busy-loop locally.
-            return
+            return true
         }
 
         let client = SkillsAPIClient(
@@ -905,16 +1161,16 @@ final class RecoveryEnergyStore: ObservableObject {
                 setXPError(
                     "Energy-adjusted XP couldn't update its protected retry queue. Base XP remains safely recorded."
                 )
-                return
+                return false
             }
         }
         if observedStaleClaim {
             // Drain the newer debit high-water in a complete refresh before
             // rebuilding any stale request that was just removed.
             refreshOrchestration.queue(.staleXPClaim)
-            return
+            return false
         }
-        guard !observedFatalFailure else { return }
+        guard !observedFatalFailure else { return true }
 
         // Applying a page removes it from the pending query. The shared budget
         // also bounds a continuously advancing debit/challenge race.
@@ -924,7 +1180,7 @@ final class RecoveryEnergyStore: ObservableObject {
                 let page = try await client.recoveryEnergyXPChallenges()
                 try page.validated()
                 guard !refreshIdentityHasDrifted(refreshIdentity) else {
-                    return
+                    return false
                 }
                 let challengeWorkoutIDs = Set(page.challenges.map(\.workoutID))
                 guard !page.challenges.isEmpty else {
@@ -948,7 +1204,7 @@ final class RecoveryEnergyStore: ObservableObject {
                         signalXPHistoryRefresh()
                     }
                     clearXPError()
-                    return
+                    return true
                 }
                 if refreshOrchestration.observeXPChallengeWorkoutIDs(
                     challengeWorkoutIDs
@@ -965,9 +1221,9 @@ final class RecoveryEnergyStore: ObservableObject {
                         requiredCursor: requiredCursor
                     ) {
                 case .drainWorkoutDebits:
-                    guard await refreshWorkoutDebits() else { return }
+                    guard await refreshWorkoutDebits() else { return false }
                     guard !refreshIdentityHasDrifted(refreshIdentity) else {
-                        return
+                        return false
                     }
                     switch RecoveryEnergyRefreshOrchestration
                         .challengeCursorDisposition(
@@ -984,7 +1240,7 @@ final class RecoveryEnergyStore: ObservableObject {
                         setXPError(
                             "Energy-adjusted XP is waiting for the complete workout history. Base XP remains safely recorded."
                         )
-                        return
+                        return false
                     }
                 case .refetchChallenges:
                     continue
@@ -995,6 +1251,7 @@ final class RecoveryEnergyStore: ObservableObject {
                 var finalizedAny = false
                 var pageObservedStaleClaim = false
                 for challenge in page.challenges {
+                    if let startedBefore, challenge.startedAt.map({ $0 >= startedBefore }) ?? true { continue }
                     // An existing request may already be committed remotely.
                     // It is retried only by the bounded queue snapshot above;
                     // a newer challenge response must never replace its bytes.
@@ -1034,42 +1291,43 @@ final class RecoveryEnergyStore: ObservableObject {
                     case .stale:
                         pageObservedStaleClaim = true
                     case .fatalFailure:
-                        return
+                        return true
                     case .missing, .pending:
                         break
                     }
                 }
                 if pageObservedStaleClaim {
                     refreshOrchestration.queue(.staleXPClaim)
-                    return
+                    return false
                 }
                 if !encounteredSubmissionFailure {
                     clearXPError()
                 }
                 // If every challenge is waiting on authoritative evidence,
                 // another identical GET in this refresh cannot make progress.
-                guard finalizedAny else { return }
+                guard finalizedAny else { return !encounteredSubmissionFailure }
             } catch SkillsAPIError.stale {
                 // A debit arrived between the challenge read and the server's
                 // transaction. Re-enter the full refresh loop and drain the
                 // new cursor before retrying; a stale balance is never used.
                 refreshOrchestration.queue(.staleXPClaim)
-                return
+                return false
             } catch let error as SkillsAPIError {
                 setXPError(
                     "Energy-adjusted XP couldn't synchronize: \(error.errorDescription ?? "unknown server error")."
                 )
-                return
+                return false
             } catch {
                 setXPError(
                     "Energy-adjusted XP couldn't be finalized yet. Base XP remains safe and a refresh will retry it."
                 )
-                return
+                return false
             }
         }
         setXPError(
             "Energy-adjusted XP couldn't synchronize after several moving updates. Base XP remains safe and a later refresh will retry it."
         )
+        return false
     }
 
     /// Submits the exact durable body. Retryable failures and defensive pending
@@ -1170,7 +1428,7 @@ final class RecoveryEnergyStore: ObservableObject {
         let targetIsPresent = document.events.contains {
             $0.id == "workout:\(challenge.workoutID)"
         }
-        guard targetIsPresent,
+        guard targetIsPresent, document.mayAnswer,
               let startedAt = challenge.startedAt,
               startedAt >= document.activationAt,
               let energyRules = RecoveryEnergyRules.supported(
@@ -1183,13 +1441,13 @@ final class RecoveryEnergyStore: ObservableObject {
         }
         let sleepEvidenceIsComplete = RecoveryEnergyRefreshOrchestration
             .hasCompleteSleepEvidence(
-                sleepRecoveryEnabled: document.sleepRecoveryEnabled,
+                sleepRecoveryEnabled: document.measuresSleep,
                 lastRefreshFailed: document.lastSleepRefreshFailed,
                 stageBackfillPending: document.sleepStageBackfillPending == true,
                 authoritativeReadPending:
                     document.sleepAuthoritativeReadPending == true,
                 samples: Array(document.sleepSamplesByID.values),
-                activationAt: document.activationAt,
+                activationAt: document.healthReadsFrom,
                 workoutStartedAt: startedAt
             )
         // The challenge names the rules in force at the workout's start; a
@@ -1198,16 +1456,13 @@ final class RecoveryEnergyStore: ObservableObject {
         let passiveEvidenceIsComplete = document.schedule.rules(at: startedAt) == energyRules
             && RecoveryEnergyRefreshOrchestration.hasCompletePassiveEvidence(
                 activationAt: document.activationAt,
+                passiveAnchor: document.passiveAnchor,
                 schedule: document.schedule,
                 events: document.events,
                 workoutStartedAt: startedAt,
                 materializedThrough: passiveRecoveryThrough
             )
-        let assumedNightsAreComplete = RecoveryEnergyRefreshOrchestration.hasCompleteAssumedNights(
-            schedule: document.schedule, events: document.events, activationAt: document.activationAt,
-            standardNightsFrom: document.standardNightsFrom,
-            sleepRecoveryEnabled: document.sleepRecoveryEnabled,
-            timeZone: timeZone(), through: startedAt)
+        let assumedNightsAreComplete = document.pendingAssumedNights(through: startedAt, timeZone: timeZone()).isEmpty
         guard sleepEvidenceIsComplete, passiveEvidenceIsComplete, assumedNightsAreComplete else {
             return nil
         }
@@ -1215,7 +1470,8 @@ final class RecoveryEnergyStore: ObservableObject {
             startedAt: startedAt,
             excludingWorkoutID: challenge.workoutID,
             events: document.events,
-            schedule: document.schedule
+            schedule: document.schedule,
+            startingBalance: document.carriedStart?.balance
         ).balance
 
         let attestation = RecoveryEnergyXPAttestationPayload(
@@ -1284,10 +1540,11 @@ final class RecoveryEnergyStore: ObservableObject {
     }
 
     private func publishCurrentDocument(at instant: Date) {
-        guard permitsWork else { return }
+        // The connection may have changed while this account's file was open.
+        guard permitsWork, activeScope == currentScope else { return }
         let snapshot: RecoveryEnergySnapshot
         do {
-            snapshot = try RecoveryEnergyLedger.replay(document.events, schedule: document.schedule)
+            snapshot = try document.replay()
         } catch {
             snapshot = RecoveryEnergySnapshot(
                 balance: 100,
@@ -1312,13 +1569,17 @@ final class RecoveryEnergyStore: ObservableObject {
             refreshedAt: snapshotDate
         )
         deviceSnapshot = replica
+        followedAsOf = document.isFollowing ? document.carriedStart?.confirmedAt : nil
+        followedNightIsMissing = document.followedNightIsMissing(at: instant, timeZone: timeZone())
+        sleepCountsElsewhere = document.isFollowing && document.carriedStart?.sleepSource == .measured
         settings.publishRecoveryEnergySnapshot(replica)
     }
 
     private func synchronizeSleepPresentationState() async -> Bool {
         let resolvedState = Self.resolvedSleepState(
             for: document,
-            healthDataAvailable: healthKit.isHealthDataAvailable
+            healthDataAvailable: healthKit.isHealthDataAvailable,
+            seesSleep: followedSleepIsReadable
         )
         guard document.sleepPresentationState != resolvedState else {
             return true
@@ -1336,7 +1597,8 @@ final class RecoveryEnergyStore: ObservableObject {
 
     private static func resolvedSleepState(
         for document: RecoveryEnergyLocalDocument,
-        healthDataAvailable: Bool
+        healthDataAvailable: Bool,
+        seesSleep: Bool = false
     ) -> SleepRecoveryConnectionState {
         guard healthDataAvailable else { return .unavailable }
         guard document.sleepRecoveryEnabled else {
@@ -1345,7 +1607,7 @@ final class RecoveryEnergyStore: ObservableObject {
                 : .notEnabled
         }
         if document.lastSleepRefreshFailed { return .needsAttention }
-        return containsAsleepSample(document.sleepSamplesByID)
+        return containsAsleepSample(document.sleepSamplesByID) || (document.isFollowing && seesSleep)
             ? .active
             : .enabledNoData
     }

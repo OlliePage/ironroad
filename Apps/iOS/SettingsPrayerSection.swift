@@ -24,40 +24,37 @@ struct SettingsPrayerSection: View {
                     }
                 )
             ) {
-                SettingsPreferenceLabel(title: "Mindfulness from Health", detail: "Apple Health & Prayer XP", icon: "sparkles")
+                SettingsPreferenceLabel(title: SettingsPage.mindfulness.title, detail: SettingsCopy.mindfulnessDetail,
+                                        icon: SettingsPage.mindfulness.symbol)
             }
             .tint(IronroadStyle.phoneBronze)
             .accessibilityIdentifier("phone.settings.prayer.toggle")
 
             VStack(alignment: .leading, spacing: 6) {
                 if store.isEnabled {
-                    LabeledContent("Today") {
-                        Text(
-                            "\(Self.minutes(store.todayCreditedMinutes)) of \(Self.minutes(Self.dailyCeilingMinutes)) minutes credited"
-                        )
+                    LabeledContent(SettingsCopy.today) {
+                        Text(Self.today(store.todayCreditedMinutes))
                         .foregroundStyle(IronroadStyle.cream)
                     }
                     .accessibilityIdentifier("phone.settings.prayer.today")
 
                     if let last = store.lastAward {
-                        LabeledContent("Last recorded") {
-                            Text(
-                                "\(Skill.prayer.displayName) +\(XPFormat.whole(last.xp)) base XP · \(Self.minutes(last.sessionMinutes)) min"
-                            )
+                        LabeledContent(SettingsCopy.lastRecorded) {
+                            Text(Self.award(last))
                             .foregroundStyle(IronroadStyle.cream)
                         }
                         .accessibilityIdentifier("phone.settings.prayer.last")
                     }
 
                     if HealthKitSleepClient.isRecoveryEnabledInPreferences {
-                        Text("Minutes asleep are not credited")
+                        Text(SettingsCopy.asleepNotCredited)
                             .font(.system(size: 11))
                             .foregroundStyle(IronroadStyle.muted)
                             .accessibilityIdentifier("phone.settings.prayer.sleep-note")
                     }
                 }
-                DisclosureGroup("How Prayer XP is counted") {
-                    Text("The first 60 minutes a day count in full, the next 30 at half, nothing beyond 90. The server applies your Prayer level's multiplier.")
+                DisclosureGroup(SettingsCopy.howPrayerCounts) {
+                    Text(SettingsCopy.prayerRule)
                         .padding(.top, 4)
                 }
                 .tint(IronroadStyle.header)
@@ -70,6 +67,14 @@ struct SettingsPrayerSection: View {
         .font(IronroadStyle.font(.body))
         .foregroundStyle(IronroadStyle.muted)
         .padding(.horizontal, 14).padding(.vertical, 15)
+    }
+
+    static func today(_ credited: Double) -> String {
+        "\(minutes(credited)) of \(minutes(dailyCeilingMinutes)) minutes credited"
+    }
+
+    static func award(_ last: PrayerAwardRecordedSummary) -> String {
+        "\(Skill.prayer.displayName) +\(XPFormat.whole(last.xp)) base XP · \(minutes(last.sessionMinutes)) min"
     }
 
     /// The most minutes a day can ever show as credited: the full-rate cap

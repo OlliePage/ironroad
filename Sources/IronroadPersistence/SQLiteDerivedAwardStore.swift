@@ -9,12 +9,14 @@ import IronroadServer
 /// (`/skills` totals, the Adventure Log, Atrophy's grace, muscle memory) is
 /// already correct for it with no new query of its own (the plan's Decision
 /// 1). The one genuinely new state is `derived_award` (migration
-/// `v15-derived-awards`), which exists solely to answer the idempotency
-/// question a retried `POST /awards/derived` asks: same body, or a changed
-/// one under the same id. Decision B (stage 1): a new, non-duplicate post
-/// also opens and finishes that award's result in the same transaction —
-/// the same per-skill level-up congratulations and pushes a Hevy workout
-/// gets, under the same preference switches (`openAndFinishHealthOutcome`).
+/// `v15-derived-awards`), which answers the idempotency question a retried
+/// `POST /awards/derived` asks: same body, or a changed one under the same
+/// id. Since `v93-mindful-sitting` it also says which mindful minutes are
+/// paid for already, whichever device sent them. Decision B (stage 1): a new,
+/// non-duplicate post also opens and finishes that award's result in the same
+/// transaction — the same per-skill level-up congratulations and pushes a
+/// Hevy workout gets, under the same preference switches
+/// (`openAndFinishHealthOutcome`).
 public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     private let database: IronroadDatabase
     private let randomEventsEnabled: Bool
@@ -120,17 +122,17 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     /// replay (S1) can score this award under exactly the rules it was
     /// recorded under.
     public func record(
-        _ request: DerivedAwardRequest,
+        _ submitted: DerivedAwardRequest,
         source: DerivedAwardSource,
         receivedAt: Date,
         scoringVersion: Int,
         for user: UserID
     ) async throws -> DerivedAwardRecordResult {
-        try validate(occurredAt: request.occurredAt)
+        try validate(occurredAt: submitted.occurredAt)
         guard let version = ScoringVersion.supported(id: scoringVersion) else {
             throw Projection.Error.unsupportedScoringVersion(scoringVersion)
         }
-        try validateXPForAppend([request.skill: request.xp])
+        try validateXPForAppend([submitted.skill: submitted.xp])
         guard receivedAt.timeIntervalSince1970.isFinite else {
             throw SQLiteStoreValidationError.invalidOccurrenceDate
         }
@@ -143,16 +145,25 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                     FROM derived_award
                     WHERE user_id = ? AND award_id = ?
                     """,
-                arguments: [user.rawValue, request.awardID]
+                arguments: [user.rawValue, submitted.awardID]
             ) {
-                let sameBody = (existing["source"] as String) == source.id
-                    && (existing["skill"] as String) == request.skill.rawValue
-                    && (existing["xp"] as Double) == request.xp
+                let sameSkill = (existing["source"] as String) == source.id
+                    && (existing["skill"] as String) == submitted.skill.rawValue
+                let sameBody = sameSkill && (existing["xp"] as Double) == submitted.xp
                     && (existing["occurred_at"] as Double)
-                        == request.occurredAt.timeIntervalSince1970
-                    && (existing["formula_version"] as Int) == request.formulaVersion
-                guard sameBody else { return .conflict }
-                return .duplicate(try totals(for: request.skill, in: db, for: user))
+                        == submitted.occurredAt.timeIntervalSince1970
+                    && (existing["formula_version"] as Int) == submitted.formulaVersion
+                // Two devices price one sitting by what each has read that day.
+                // The first figure stands, and the answer says what it was.
+                let sameSitting = sameSkill && submitted.startedAt != nil
+                    && abs((existing["occurred_at"] as Double) - submitted.occurredAt.timeIntervalSince1970)
+                        <= sameOutingSeconds
+                guard sameBody || sameSitting else { return .conflict }
+                return .duplicate(try totals(for: submitted.skill, in: db, for: user), xp: existing["xp"])
+            }
+            // From here on `request` holds what is paid, not what was asked.
+            guard let request = try countedOnce(submitted, in: db, for: user) else {
+                return .duplicate(try totals(for: submitted.skill, in: db, for: user), xp: 0)
             }
             try stampBonusWeekend(workoutID: request.awardID, startedAt: nil, occurredAt: request.occurredAt, receivedAt: receivedAt, in: db, for: user)
             let beforeTotals = try readTotals(in: db, for: user)
@@ -211,8 +222,9 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 sql: """
                     INSERT INTO derived_award
                         (user_id, award_id, source, skill, xp, occurred_at,
-                         formula_version, received_at, scoring_version)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                         formula_version, received_at, scoring_version,
+                         started_at, credited_minutes, local_day)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [
                     user.rawValue,
@@ -223,7 +235,10 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                     request.occurredAt.timeIntervalSince1970,
                     request.formulaVersion,
                     receivedAt.timeIntervalSince1970,
-                    scoringVersion
+                    scoringVersion,
+                    request.startedAt?.timeIntervalSince1970,
+                    request.creditedMinutes,
+                    request.localDay
                 ]
             )
             // Decision A: the workout's draws, order and odds. Base is the
@@ -259,10 +274,59 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 },
                 in: db, for: user
             )
-            return .recorded(try totals(for: request.skill, in: db, for: user))
+            return .recorded(try totals(for: request.skill, in: db, for: user), xp: request.xp)
         }
     }
 }
+
+/// The award as it is paid beside every other device's sittings, or nil when
+/// nothing is left to pay (`PrayerCredit.payable`). One that does not describe
+/// a mindful sitting is paid what it asks.
+private func countedOnce(_ request: DerivedAwardRequest, in db: Database, for user: UserID) throws -> DerivedAwardRequest? {
+    guard request.source == mindfulSource, let startedAt = request.startedAt,
+          let creditedMinutes = request.creditedMinutes, let localDay = request.localDay else { return request }
+    guard let version = ScoringVersion.supported(id: request.formulaVersion) else {
+        throw Projection.Error.unsupportedScoringVersion(request.formulaVersion)
+    }
+    // No sitting lasts more than a day, and no clock is two days from another.
+    let margin: Double = 2 * 86_400
+    let from = startedAt.timeIntervalSince1970, until = request.occurredAt.timeIntervalSince1970
+    let paid = try Row.fetchAll(db, sql: """
+        SELECT award.xp, award.occurred_at, award.formula_version,
+               award.started_at, award.credited_minutes, award.local_day,
+               EXISTS (SELECT 1 FROM workout_log log
+                       WHERE log.user_id = award.user_id AND log.workout_id = award.award_id
+                         AND log.deleted_at IS NOT NULL) AS is_deleted
+        FROM derived_award award
+        WHERE award.user_id = ? AND award.source = ? AND award.occurred_at BETWEEN ? AND ?
+        """, arguments: [user.rawValue, mindfulSource, from - margin, until + margin]
+    ).compactMap { row -> PrayerCredit.Paid? in
+        guard let rate = ScoringVersion.supported(id: row["formula_version"])?.cardio.prayerXPPerMinute, rate > 0
+        else { return nil }
+        let end: Double = row["occurred_at"]
+        let fullRateMinutes = (row["xp"] as Double) / rate
+        // An award that kept no start covers at least the minutes it paid. When
+        // it ends with this sitting it is this sitting, sleep and half rate too.
+        let known = end - fullRateMinutes * 60
+        let start = (row["started_at"] as Double?) ?? (abs(end - until) <= sameOutingSeconds ? min(from, known) : known)
+        // A deleted sitting is not paid again, and uses up none of the day.
+        let counts = (row["local_day"] as String?) == localDay && !(row["is_deleted"] as Bool)
+        return PrayerCredit.Paid(
+            interval: DateInterval(start: Date(timeIntervalSince1970: start), end: Date(timeIntervalSince1970: end)),
+            dayMinutes: counts ? (row["credited_minutes"] as Double?) ?? fullRateMinutes : 0,
+            dayFullRateMinutes: counts ? fullRateMinutes : 0)
+    }
+    let payable = try PrayerCredit.payable(
+        asked: request.xp, creditedMinutes: creditedMinutes, startedAt: startedAt, endedAt: request.occurredAt,
+        paid: paid, constants: version.cardio)
+    guard payable.xp > 0 else { return nil }
+    return DerivedAwardRequest(
+        awardID: request.awardID, source: request.source, skill: request.skill, xp: payable.xp,
+        occurredAt: request.occurredAt, formulaVersion: request.formulaVersion,
+        startedAt: startedAt, creditedMinutes: payable.minutes, localDay: localDay)
+}
+
+private let mindfulSource = "healthkit.mindful-minutes"
 
 /// The rules `recordSessionRewards` needs beyond the context itself,
 /// bundled so a caller passes one value rather than three: `clueScrollRules`

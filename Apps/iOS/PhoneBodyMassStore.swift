@@ -63,7 +63,7 @@ final class PhoneBodyMassStore: ObservableObject {
          cache: ReadSnapshotCache<BodyMassStatePayload> = .bodyMass(),
          persistence: (any PhoneBodyMassIntentPersisting)? = nil,
          now: @escaping @Sendable () -> Date = Date.init,
-         makeReadingID: @escaping @Sendable () -> String = { BodyMassReadings.readingIDPrefix + UUID().uuidString.lowercased() },
+         makeReadingID: @escaping @Sendable () -> String = { BodyMassReadings.newReadingID() },
          clientProvider: ClientProvider? = nil) {
         self.settings = settings
         self.cache = cache
@@ -111,7 +111,8 @@ final class PhoneBodyMassStore: ObservableObject {
         }
     }
 
-    func save(kilograms: Double, measuredAt: Date, submission: PhoneBodyMassSubmissionIdentity? = nil) async {
+    func save(kilograms: Double, measuredAt: Date, submission: PhoneBodyMassSubmissionIdentity? = nil,
+              readingID: String? = nil) async {
         guard isActive, !Task.isCancelled else { return }
         configurationDidChange()
         if let submission, submission != submissionIdentity { return }
@@ -122,7 +123,7 @@ final class PhoneBodyMassStore: ObservableObject {
         guard !unreadableIntent, pending == nil else { return }
         do {
             pending = try .prepare(kilograms: kilograms, measuredAt: measuredAt,
-                                   readingID: makeReadingID(), now: now())
+                                   readingID: readingID ?? makeReadingID(), now: now())
             lastConfirmedReading = nil
             writeError = nil
             await retryPending()

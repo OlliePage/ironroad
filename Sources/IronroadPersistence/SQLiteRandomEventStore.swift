@@ -174,10 +174,29 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                                        date.timeIntervalSince1970])
             }
             try db.execute(sql: """
-                UPDATE random_event SET completed_at = ?, completed_ref = ?, claim_json = ?
+                UPDATE random_event SET completed_at = ?, completed_ref = ?, claim_json = ?, seen_at = NULL
                 WHERE id = ? AND user_id = ? AND completed_at IS NULL
                 """, arguments: [date.timeIntervalSince1970, request.awardID, canonical, eventID, user.rawValue])
             return RandomEventCompletionReceipt(eventID: eventID, duplicate: false, rewardWorkoutID: request.awardID)
+        }
+    }
+
+    /// Not behind the server's flag: a granted reward outlives it, so its mark must too.
+    public func markSeen(eventID: Int64, rewarded: Bool, at date: Date,
+                         for user: UserID) async throws -> RandomEventSeenReceipt {
+        try validateEventDate(date)
+        return try await database.writer.write { db in
+            guard let row = try Row.fetchOne(db, sql: "SELECT * FROM random_event WHERE id = ? AND user_id = ?",
+                arguments: [eventID, user.rawValue]) else { throw RandomEventStoreError.notFound }
+            let event = try readRandomEvent(row, in: db, for: user)
+            // A farewell said just before a late proof lands must not hide the reward.
+            guard rewarded ? event.completedAt != nil : event.hasDeparted(at: date) else {
+                return RandomEventSeenReceipt(eventID: eventID, seenAt: nil)
+            }
+            if let seenAt = event.seenAt { return RandomEventSeenReceipt(eventID: eventID, seenAt: seenAt) }
+            try db.execute(sql: "UPDATE random_event SET seen_at = ? WHERE id = ? AND user_id = ?",
+                arguments: [date.timeIntervalSince1970, eventID, user.rawValue])
+            return RandomEventSeenReceipt(eventID: eventID, seenAt: date)
         }
     }
 }
@@ -256,7 +275,8 @@ private func readRandomEvent(_ row: Row, in db: Database, for user: UserID) thro
         arrivedAt: frozen.arrivedAt, departsAt: frozen.departsAt, completedAt: completed,
         reward: rewards, rewardWorkoutID: row["completed_ref"],
         progress: try Int.fetchOne(db, sql: "SELECT progress FROM random_event_progress WHERE event_id = ? AND user_id = ?",
-            arguments: [row["id"] as Int64, user.rawValue]))
+            arguments: [row["id"] as Int64, user.rawValue]),
+        seenAt: (row["seen_at"] as Double?).map(Date.init(timeIntervalSince1970:)))
 }
 
 /// Runs only inside the successful derived-award transaction, after
@@ -422,7 +442,7 @@ private func judgeLiftingVisitors(workout: WorkoutDetailPayload, occurredAt: Dat
             """, arguments: [event.id, user.rawValue, max(0, judgement.progress)])
         guard judgement.satisfied else { continue }
         try db.execute(sql: """
-            UPDATE random_event SET completed_at = ?, completed_ref = ?
+            UPDATE random_event SET completed_at = ?, completed_ref = ?, seen_at = NULL
             WHERE id = ? AND user_id = ? AND completed_at IS NULL
             """, arguments: [now.timeIntervalSince1970, workout.id, event.id, user.rawValue])
         guard db.changesCount == 1 else { continue }

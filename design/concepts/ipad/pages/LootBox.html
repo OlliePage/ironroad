@@ -1,0 +1,62 @@
+<!--{"tab": "log", "title": "Adventure Log", "dot": true, "badge": "3", "label": "Log: opening a loot box", "headExtra": "<div class=\"seg lg-sw\"><a class=\"on\" href=\"Log.dc.html\">WORKOUTS</a><a href=\"Lifts.dc.html\">LIFTS</a><a href=\"Collections.dc.html\">COLLECTIONS</a></div>"}-->
+<style>
+.lg-sw{width:420px;flex:none}.lg-sw>*{flex:1 1 auto;padding:0 10px}
+.wk{display:flex;flex-direction:column;gap:10px;padding:14px 14px 14px 16px;flex:none}
+.wk .hd{display:flex;gap:12px;align-items:center}
+.wk.pick{background:#24291f}
+.slab{display:flex;align-items:center;gap:10px;min-height:50px;padding:6px 12px;border:1px solid rgba(139,106,53,.55);border-radius:5px;background:rgba(10,9,6,.45)}
+.gold{color:#F2C94C}.tight{line-height:1.12}.nw{white-space:nowrap}
+.exr.join:after,.xt.join:after{right:-39px!important;width:39px!important}
+.xps{display:grid;gap:6px}
+.xt{display:flex;align-items:center;gap:8px;height:50px;padding:0 8px;border:1px solid rgba(168,158,126,.42);border-radius:5px;background:rgba(41,46,37,.6);min-width:0}
+.xt .stack{gap:0;line-height:1.15}
+.exr{display:flex;align-items:center;gap:12px;height:70px;padding:0 12px 0 10px;border:1px solid rgba(168,158,126,.28);border-radius:6px;background:rgba(10,9,6,.35);flex:none}
+.exr.pick,.xt.pick,.setr.pick{background:#24291f}
+.sh{display:flex;justify-content:space-between;align-items:baseline}
+.sh span:first-child{color:#FFE93F}
+.setr{border:1px solid rgba(168,158,126,.28);border-radius:6px;background:rgba(10,9,6,.35);flex:none}
+.setr .top{display:flex;align-items:center;gap:12px;height:58px;padding:0 12px 0 10px}
+.num{width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(139,106,53,.55);background:#0A0906;color:#FFE93F;font-size:25px;flex:none}
+.met{padding:6px 10px;border:1px solid rgba(139,106,53,.45);border-radius:4px;background:rgba(10,9,6,.55);line-height:1.2}
+.down{transform:rotate(135deg);margin:-4px 6px 0 0}.upc{transform:rotate(-45deg);margin:5px 6px 0 0}
+.fold{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px;flex:none}
+.xr{text-align:right;line-height:1.12}
+.lst{overflow-y:clip;overflow-x:visible}
+.ihead{height:46px;display:flex;flex-direction:column;justify-content:space-between;flex:1;min-width:0;padding:4px 0 3px}
+.igrid{display:grid;gap:8px}
+.icard{position:relative;height:113px;border:1px solid #6D654E;border-radius:6px;background:rgba(59,58,49,.42);padding:5px;text-align:center;font-size:15px;line-height:1.08;color:#A89E7E;display:flex;flex-direction:column;gap:3px;min-width:0}
+.icard .art{height:68px;flex:none;display:grid;place-items:center;border-radius:4px;background:rgba(10,9,6,.7);position:relative}
+.icard .cap{flex:1;display:grid;place-items:center}
+.icard.got{border:1.5px solid #F2C94C;background:rgba(59,58,49,.95);color:#FFE93F}
+.icard.shut img{filter:brightness(0);opacity:.7}
+.pill{display:inline-block;background:#F2C94C;color:#1A1408;border-radius:10px;padding:0 7px;line-height:20px;font-size:15px}
+.icard .pill{position:absolute;right:3px;bottom:3px}
+.pcard{position:relative;border:1px solid #6D654E;border-radius:6px;background:rgba(59,58,49,.42);padding:6px;text-align:center;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:space-between;color:#A89E7E;min-width:0}
+.pcard .art{height:72px;width:100%;flex:none;display:grid;place-items:center;border-radius:4px;background:rgba(10,9,6,.7)}
+.pcard.got{border:1.5px solid #F2C94C;background:rgba(59,58,49,.95)}
+.pcard.shut .art img{filter:brightness(0);opacity:.7}
+.icard.shut .art,.pcard.shut .art{background:rgba(10,9,6,.42)}
+.dimpill{display:inline-block;background:rgba(0,0,0,.35);border-radius:11px;padding:0 9px;line-height:22px;font-size:15px}
+.icard.lit,.pcard.lit{border:2px solid #C4AD69;background:#24291f;z-index:6}
+.tip{position:absolute;z-index:5;background:url("img/stone.png"),#24291f;border:1.5px solid #C4AD69;border-radius:10px;box-shadow:0 0 0 1px #171109,0 10px 26px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;gap:12px;padding:10px 14px 18px;text-align:center}
+.tipneck{position:absolute;height:30px;background:#24291f;border-top:1.5px solid #C4AD69;border-bottom:1.5px solid #C4AD69;z-index:7}
+
+.lframe{position:relative;padding:9px;border-radius:3px;background:linear-gradient(135deg,#C79C52,#7A592E 45%,#3D3324);box-shadow:0 0 0 1px #000}
+.lframe > .lin{height:100%;background:url("img/stone.png"),#0A0906;border:1px solid #0A0805;box-shadow:inset 0 0 0 1px rgba(199,156,82,.35);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:22px 26px 24px}
+.lplate{position:absolute;z-index:2;width:24px;height:24px;border-radius:3px;border:1px solid #0A0805;background:linear-gradient(135deg,#C79C52,#7A592E 50%,#2a2015)}
+.lplate:after{content:"";position:absolute;left:7px;top:7px;width:8px;height:8px;border-radius:50%;background:#C79C52;border:1px solid #1d150b}
+.find{position:relative;z-index:1;width:176px;height:132px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;line-height:1.1}
+.find .pill{position:absolute;right:-22px;top:-4px}
+</style>
+<div class="body"><section class="col" style="width:360px;flex:none;gap:12px"><div class="col f1 lst" style="gap:12px" data-scroll><div class="card wk pick join">
+ <div class="hd">[[i NavLog 40]]<div class="f1 tight"><div class="row sb" style="gap:8px"><span class="row" style="gap:8px"><span class="n" style="font-size:21px">Pull A</span></span><span class="g" style="font-size:21px">+135,601</span></div><div class="row sb xs m" style="gap:6px"><span>TUE<span class="cm"></span> 6 OCT 2026 AT 18:00</span><span>XP</span></div><div class="sm m">5 exercises · 1 hr 5 min</div></div>[[chev]]</div>
+ <div class="slab">[[i RecoveryEnergyBoot 32]]<div class="f1 tight"><div class="xs m">ENERGY COST</div><div class="gold">-34 Energy</div></div><div class="xr"><div class="xs m">WORKOUT XP</div><div>×1.00</div></div></div><div class="xps" style="grid-template-columns:repeat(2,1fr)"><div class="xt ">[[i SkillBack 32]]<div class="f1 stack"><span class="xs">BACK</span><span class="g">+78,240</span></div></div><div class="xt ">[[i SkillBiceps 32]]<div class="f1 stack"><span class="xs">BICEPS</span><span class="g">+36,115</span></div></div><div class="xt ">[[i SkillForearms 32]]<div class="f1 stack"><span class="xs">FOREARMS</span><span class="g">+21,246</span></div></div></div></div><div class="card wk">
+ <div class="hd">[[i NavLog 40]]<div class="f1 tight"><div class="row sb" style="gap:8px"><span class="row" style="gap:8px"><span class="n" style="font-size:21px">Push A</span><img src="img/PersonalBestRosette.png" alt="" style="width:26px;height:26px"></span><span class="g" style="font-size:21px">+85,572</span></div><div class="row sb xs m" style="gap:6px"><span>MON<span class="cm"></span> 5 OCT 2026 AT 18:10</span><span>XP</span></div><div class="sm m">5 exercises · 1 hr 2 min</div></div>[[chev]]</div>
+ <div class="slab">[[i RecoveryEnergyBoot 32]]<div class="f1 tight"><div class="xs m">ENERGY COST</div><div class="gold">-31 Energy</div></div><div class="xr"><div class="xs m">WORKOUT XP</div><div>×1.00</div></div></div><div class="xps" style="grid-template-columns:repeat(2,1fr)"><div class="xt ">[[i SkillChest 32]]<div class="f1 stack"><span class="xs">CHEST</span><span class="g">+39,210</span></div></div><div class="xt ">[[i SkillShoulders 32]]<div class="f1 stack"><span class="xs">SHOULDERS</span><span class="g">+27,148</span></div></div><div class="xt ">[[i SkillTriceps 32]]<div class="f1 stack"><span class="xs">TRICEPS</span><span class="g">+19,214</span></div></div></div></div><div class="card wk">
+ <div class="hd">[[i NavLog 40]]<div class="f1 tight"><div class="row sb" style="gap:8px"><span class="row" style="gap:8px"><span class="n" style="font-size:21px">Running</span></span><span class="g" style="font-size:21px">+57,918</span></div><div class="row sb xs m" style="gap:6px"><span>SAT<span class="cm"></span> 3 OCT 2026 AT 09:30</span><span>XP</span></div><div class="sm m">Recorded in Apple Health<br>29 min</div></div>[[chev]]</div>
+ <div class="xps" style="grid-template-columns:repeat(2,1fr)"><div class="xt ">[[i SkillEndurance 32]]<div class="f1 stack"><span class="xs">ENDURANCE</span><span class="g">+46,335</span></div></div><div class="xt ">[[i SkillConditioning 32]]<div class="f1 stack"><span class="xs">CONDITIONING</span><span class="g">+11,583</span></div></div></div></div><div class="card wk">
+ <div class="hd">[[i NavLog 40]]<div class="f1 tight"><div class="row sb" style="gap:8px"><span class="row" style="gap:8px"><span class="n" style="font-size:21px">Walking</span></span><span class="g" style="font-size:21px">+1,036</span></div><div class="row sb xs m" style="gap:6px"><span>FRI<span class="cm"></span> 2 OCT 2026 AT 12:10</span><span>XP</span></div><div class="sm m">Recorded in Apple Health<br>14 min</div></div>[[chev]]</div>
+ <div class="xps" style="grid-template-columns:repeat(2,1fr)"><div class="xt ">[[i SkillEndurance 32]]<div class="f1 stack"><span class="xs">ENDURANCE</span><span class="g">+1,036</span></div></div></div></div></div></section><section class="lframe f1"><i class="lplate" style="left:0;top:0"></i><i class="lplate" style="right:0;top:0"></i><i class="lplate" style="left:0;bottom:0"></i><i class="lplate" style="right:0;bottom:0"></i><div class="lin" style="position:relative;overflow:hidden"><div class="row" style="position:absolute;left:16px;top:14px;gap:14px"><a class="ico" href="Log.dc.html"><span class="chev l"></span></a><span class="n" style="font-size:21px">Pull A</span></div><div class="t" style="letter-spacing:1px;color:#8F8468">LOOT BOX</div>
+ <div class="col" style="align-items:center;gap:6px"><div class="row" style="gap:20px;justify-content:center"><div class="find"><div style="position:relative"><img src="img/LogArt_RoadwardenLampGreater.png" alt="" style="width:84px;height:84px"></div><div class="n" style="font-size:16px">GREATER LAMP</div><div>× 1</div></div><div class="find"><div style="position:relative"><img src="img/LogArt_creatine_salts.png" alt="" style="width:84px;height:84px"></div><div class="n" style="font-size:16px">CREATINE SALTS</div><div>× 1</div></div></div><div class="row" style="gap:20px;justify-content:center"><div class="find"><div style="position:relative"><img src="img/LogArt_plate_gauntlets.png" alt="" style="width:84px;height:84px"><span class=pill>NEW</span></div><div class="n" style="font-size:16px">PLATE GAUNTLETS</div><div>× 1</div></div><div class="find"><div style="position:relative"><img src="img/LogArt_whey_lump.png" alt="" style="width:84px;height:84px"></div><div class="n" style="font-size:16px">LUMP OF WHEY</div><div>× 2</div></div><div class="find"><div style="position:relative"><img src="img/LogArt_fragment_ash_icons.png" alt="" style="width:84px;height:84px"><span class=pill>NEW</span></div><div class="n" style="font-size:16px">ASH ICON FRAGMENT</div><div>× 1</div></div></div>
+ <div style="position:relative;width:384px;height:350px;display:grid;place-items:center"><div style="position:absolute;inset:-100px;border-radius:50%;background:radial-gradient(closest-side,rgba(242,201,76,.36),rgba(242,201,76,0))"></div><img src="img/RoadwardenCasketOpenLit.png" alt="" style="position:relative;width:384px;height:384px"></div></div>
+ <div class="stack" style="align-items:center;text-align:center;gap:9px"><div style="font-size:24px;color:#F2C94C">Opened</div><div class="m" style="text-wrap:balance;max-width:620px">Added to your inventory.<br>Plate Gauntlets: +35% XP from every lift. Requires any lifting skill at level 50 to equip.</div><a class="btn" href="Log.dc.html" style="min-height:50px;padding:0 34px;font-size:22px;margin-top:7px">TAKE ALL</a></div></div></section></div>

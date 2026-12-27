@@ -196,6 +196,92 @@ struct SQLiteRandomEventStoreTests {
         #expect(try await store.events(at: next, for: .owner).active?.id == event.id)
     }
 
+    /// A visit that arrived at `now`, and a recorded run an hour later that completes it.
+    private func visitAndProof(in database: IronroadDatabase, for user: UserID = .owner,
+                       awards: (Int, Int) = (1, 2)) async throws -> (event: RandomEventPayload, proof: RandomEventCompletionRequest) {
+        let store = SQLiteRandomEventStore(database: database, enabled: true)
+        let derived = SQLiteDerivedAwardStore(database: database, randomEventsEnabled: true, randomEventRules: certainRules, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 })
+        try await store.setCapability(.init(roadwardenHealth: true), at: now, for: user)
+        _ = try await derived.record(award(awards.0, at: now), source: source, receivedAt: now, for: user)
+        let event = try #require(try await store.events(at: now, for: user).active)
+        let finish = now.addingTimeInterval(3_600)
+        _ = try await derived.record(award(awards.1, at: finish), source: source, receivedAt: finish, for: user)
+        return (event, RandomEventCompletionRequest(awardID: award(awards.1, at: finish).awardID,
+                                                    startedAt: now.addingTimeInterval(1), endedAt: finish))
+    }
+
+    @Test("A reward is marked seen once, for every device, and keeps its first time")
+    func aRewardIsMarkedSeenOnce() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteRandomEventStore(database: database, enabled: true)
+        let (event, proof) = try await visitAndProof(in: database)
+        let completed = now.addingTimeInterval(4_000), opened = now.addingTimeInterval(5_000)
+        _ = try await store.complete(eventID: event.id, request: proof, at: completed, for: .owner)
+        let unopened = try await store.events(at: completed, for: .owner)
+        #expect(unopened.completed.map(\.seenAt) == [nil])
+        // An unopened reward reads exactly as it did before there was a mark.
+        #expect(!String(decoding: try APIJSONCoding.encode(unopened), as: UTF8.self).contains("seenAt"))
+
+        // It is a reward now, so a farewell cannot mark it.
+        #expect(try await store.markSeen(eventID: event.id, rewarded: false, at: opened, for: .owner)
+            == RandomEventSeenReceipt(eventID: event.id, seenAt: nil))
+        #expect(try await store.markSeen(eventID: event.id, rewarded: true, at: opened, for: .owner)
+            == RandomEventSeenReceipt(eventID: event.id, seenAt: opened))
+        #expect(try await store.markSeen(eventID: event.id, rewarded: true, at: opened.addingTimeInterval(60), for: .owner)
+            == RandomEventSeenReceipt(eventID: event.id, seenAt: opened))
+
+        let read = try await store.events(at: opened.addingTimeInterval(120), for: .owner)
+        #expect(read.completed.map(\.seenAt) == [opened])
+        let wire = try APIJSONCoding.decode(RandomEventsPayload.self, from: APIJSONCoding.encode(read))
+        #expect(wire.completed.first?.seenAt == opened)
+
+        // The reward was granted, so it can be marked after visitors are switched off.
+        let switchedOff = SQLiteRandomEventStore(database: database, enabled: false)
+        #expect(try await switchedOff.markSeen(eventID: event.id, rewarded: true, at: opened, for: .owner).seenAt == opened)
+    }
+
+    @Test("A visit still under way has nothing to have seen")
+    func aLiveVisitIsNotMarkedSeen() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteRandomEventStore(database: database, enabled: true)
+        let (event, _) = try await visitAndProof(in: database)
+        for rewarded in [true, false] {
+            #expect(try await store.markSeen(eventID: event.id, rewarded: rewarded, at: now.addingTimeInterval(60), for: .owner)
+                == RandomEventSeenReceipt(eventID: event.id, seenAt: nil))
+        }
+        #expect(try await store.events(at: now.addingTimeInterval(120), for: .owner).active?.seenAt == nil)
+    }
+
+    @Test("A farewell already said never hides a reward that lands late")
+    func aLateRewardClearsTheFarewell() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteRandomEventStore(database: database, enabled: true)
+        let (event, proof) = try await visitAndProof(in: database)
+        let left = try #require(event.departsAt).addingTimeInterval(60)
+        #expect(try await store.markSeen(eventID: event.id, rewarded: true, at: left, for: .owner).seenAt == nil)
+        #expect(try await store.markSeen(eventID: event.id, rewarded: false, at: left, for: .owner).seenAt == left)
+        #expect(try await store.events(at: left, for: .owner).departed.map(\.seenAt) == [left])
+
+        _ = try await store.complete(eventID: event.id, request: proof, at: left.addingTimeInterval(60), for: .owner)
+        #expect(try await store.events(at: left.addingTimeInterval(60), for: .owner).completed.map(\.seenAt) == [nil])
+        let opened = left.addingTimeInterval(120)
+        #expect(try await store.markSeen(eventID: event.id, rewarded: true, at: opened, for: .owner).seenAt == opened)
+    }
+
+    @Test("Another player's visit cannot be marked, and neither can one that never was")
+    func onlyThePlayersOwnVisitIsMarked() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteRandomEventStore(database: database, enabled: true)
+        let (event, proof) = try await visitAndProof(in: database)
+        _ = try await store.complete(eventID: event.id, request: proof, at: now.addingTimeInterval(4_000), for: .owner)
+        for (id, user) in [(event.id, try UserID("another-account")), (event.id + 1, .owner)] {
+            await #expect(throws: RandomEventStoreError.notFound) {
+                try await store.markSeen(eventID: id, rewarded: true, at: now.addingTimeInterval(5_000), for: user)
+            }
+        }
+        #expect(try await store.events(at: now.addingTimeInterval(5_000), for: .owner).completed.map(\.seenAt) == [nil])
+    }
+
     @Test("A late older completion cannot award a cosmetic twice across two frozen visits")
     func lateVisitsAwardCosmeticOnce() async throws {
         let database = try IronroadDatabase.inMemory()

@@ -34,13 +34,23 @@ struct PhonePetsSection: View {
             Text(collection.collectedText).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.figure)
             ProgressView(value: Double(collection.ownedSkills.count), total: Double(collection.cards.count))
                 .tint(IronroadStyle.levelUp)
-            Text(collection.active.map { "Showing \($0.displayName) pet on the Skills screen" }
-                 ?? "Tap a pet you have found to show it on the Skills screen.")
+            Text(collection.activeLine)
                 .ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.cream)
                 .multilineTextAlignment(.center)
         }
         .accessibilityIdentifier("phone.pets.summary")
     }
+}
+
+extension PetCollection {
+    var activeLine: String {
+        active.map { "Showing \($0.displayName) pet on the Skills screen" }
+            ?? "Tap a pet you have found to show it on the Skills screen."
+    }
+}
+
+extension PetCollection.Card {
+    var statusLabel: String { isActive ? "ACTIVE" : status ?? "FOUND" }
 }
 
 enum PhonePetDate {
@@ -52,6 +62,8 @@ enum PhonePetDate {
 struct PhonePetArt: View {
     let skill: Skill
     let owned: Bool
+    /// The little pet at the foot of the picture, larger on a larger one.
+    var mark: CGFloat = 14
 
     var body: some View {
         SkillIcon(skill: skill)
@@ -59,7 +71,7 @@ struct PhonePetArt: View {
             .opacity(owned ? 1 : 0.55)
             .overlay(alignment: .bottomTrailing) {
                 if owned {
-                    PixelIcon(rows: InterfacePixelArt.pet).frame(width: 14, height: 14)
+                    PixelIcon(rows: InterfacePixelArt.pet).frame(width: mark, height: mark)
                 }
             }
     }
@@ -82,7 +94,7 @@ struct PhonePetCard: View {
             Text(card.skill.displayName)
                 .font(IronroadStyle.font(.body, size: 13)).foregroundStyle(IronroadStyle.cream)
                 .lineLimit(1).minimumScaleFactor(0.7)
-            Text(card.isActive ? "ACTIVE" : card.status ?? "FOUND")
+            Text(card.statusLabel)
                 .font(IronroadStyle.font(.label, size: 12))
                 .foregroundStyle(card.owned ? IronroadStyle.darkLabel : IronroadStyle.muted)
                 .padding(.horizontal, 6).padding(.vertical, 2)
@@ -107,26 +119,34 @@ struct PhonePetDetail: View {
     let makeActive: () -> Void
     let stopShowing: () -> Void
     let close: () -> Void
+    @Environment(\.logLook) private var look
+
+    static func toggleLabel(isActive: Bool) -> String {
+        isActive ? "Stop showing on the Skills screen" : "Show on the Skills screen"
+    }
 
     var body: some View {
-        VStack(spacing: 12) {
-            PhonePetArt(skill: card.skill, owned: true).frame(width: 110, height: 110)
+        VStack(spacing: look.size(12, 16)) {
+            PhonePetArt(skill: card.skill, owned: true, mark: look.size(14, 26))
+                .frame(width: look.size(110, 124), height: look.size(110, 124))
             if let date = card.acquiredAt {
-                Text("Found \(PhonePetDate.text(date))").ironroadText(.body, size: 15).foregroundStyle(IronroadStyle.muted)
+                Text("Found \(PhonePetDate.text(date))").ironroadText(.body, size: look.size(15, 17))
+                    .foregroundStyle(IronroadStyle.muted)
             }
             Button {
                 if isActive { stopShowing() } else { makeActive() }
                 close()
             } label: {
-                Text(isActive ? "Stop showing on the Skills screen" : "Show on the Skills screen")
-                    .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+                Text(Self.toggleLabel(isActive: isActive))
+                    .frame(maxWidth: .infinity, minHeight: look.size(44, 48)).contentShape(Rectangle())
             }
             .ironroadText(.link, size: 18)
             .foregroundStyle(IronroadStyle.darkLabel)
             .background(IronroadStyle.levelUp, in: RoundedRectangle(cornerRadius: 8))
+            .padHover(cornerRadius: 8)
             .accessibilityIdentifier("phone.pets.detail.toggle")
         }
-        .padding(20)
+        .padding(look.size(20, 0))
     }
 }
 

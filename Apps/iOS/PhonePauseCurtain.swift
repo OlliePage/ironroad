@@ -16,6 +16,7 @@ struct PhonePauseCurtain: View {
     let onResume: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.shellLayout) private var shellLayout
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var lastAnimationID: UUID?
     @State private var isRendered: Bool
@@ -72,15 +73,19 @@ struct PhonePauseCurtain: View {
                         Color.clear
                             .contentShape(Rectangle())
                             .onTapGesture { /* Block taps on the covered world. */ }
+                        if isPad {
+                            // Between closed leaves this tall, the lit world would show as a line of sparks.
+                            Color(hex: 0x120D06).frame(width: 12).opacity(1 - leadingProgress)
+                        }
                         HStack(spacing: 1.5) {
-                            VelvetPanel(progress: leadingProgress, selvedgeVariation: 1, textureHalf: 0)
-                            VelvetPanel(progress: trailingProgress, selvedgeVariation: 0.72, textureHalf: 1)
+                            VelvetPanel(progress: leadingProgress, selvedgeVariation: 1, textureHalf: 0, isPad: isPad)
+                            VelvetPanel(progress: trailingProgress, selvedgeVariation: 0.72, textureHalf: 1, isPad: isPad)
                                 .scaleEffect(x: -1, y: 1)
                         }
 
                         ScrollView(.vertical) {
                             pauseTag
-                                .frame(maxWidth: 236)
+                                .frame(maxWidth: isPad ? 300 : 236)
                                 .padding(.horizontal, 24)
                                 .padding(.vertical, 28)
                                 .frame(maxWidth: .infinity)
@@ -93,6 +98,8 @@ struct PhonePauseCurtain: View {
                     .frame(width: geometry.size.width, height: geometry.size.height)
                     .clipped()
                 }
+                // The rail hides that much of the world, so the leaves meet in the middle of the rest.
+                .padding(.leading, isPad ? ShellLayout.railWidth : 0)
                 .containerIdentifier("phone.pause-curtain")
             }
         }
@@ -103,8 +110,10 @@ struct PhonePauseCurtain: View {
         }
     }
 
+    private var isPad: Bool { shellLayout.style == .pad }
+
     private var pauseTag: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: isPad ? 14 : 10) {
             HStack {
                 eyelet
                 Spacer()
@@ -112,17 +121,17 @@ struct PhonePauseCurtain: View {
             }
 
             Text(title)
-                .font(IronroadStyle.gameFont(size: 22))
+                .font(IronroadStyle.gameFont(size: isPad ? 27 : 22))
                 .multilineTextAlignment(.center)
 
             Text(pauseDescription)
-                .font(IronroadStyle.gameFont(size: 17))
+                .font(IronroadStyle.gameFont(size: isPad ? 20 : 17))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
             if let errorMessage {
                 Text(errorMessage)
-                    .font(IronroadStyle.gameFont(size: 17))
+                    .font(IronroadStyle.gameFont(size: isPad ? 20 : 17))
                     .foregroundStyle(Color(red: 0.46, green: 0.08, blue: 0.06))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -131,9 +140,9 @@ struct PhonePauseCurtain: View {
 
             Button(action: onResume) {
                 Text(isSaving ? "Resuming…" : "Resume")
-                    .font(IronroadStyle.gameFont(size: 19))
+                    .font(IronroadStyle.gameFont(size: isPad ? 21 : 19))
                     .foregroundStyle(IronroadStyle.cream)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .frame(maxWidth: .infinity, minHeight: isPad ? 50 : 44)
                     .padding(.horizontal, 12)
                     .background {
                         RoundedRectangle(cornerRadius: 3)
@@ -150,7 +159,7 @@ struct PhonePauseCurtain: View {
             .accessibilityIdentifier("phone.pause-curtain.resume")
         }
         .foregroundStyle(IronroadStyle.darkLabel)
-        .padding(16)
+        .padding(isPad ? 22 : 16)
         .background {
             RoundedRectangle(cornerRadius: 3)
                 .fill(LinearGradient(colors: [IronroadStyle.cream, Color(red: 0.81, green: 0.75, blue: 0.61)],
@@ -178,7 +187,7 @@ struct PhonePauseCurtain: View {
     private var eyelet: some View {
         Circle().fill(IronroadStyle.phoneRail)
             .overlay { Circle().strokeBorder(IronroadStyle.phoneBronze, lineWidth: 2) }
-            .frame(width: 7, height: 7)
+            .frame(width: isPad ? 14 : 7, height: isPad ? 14 : 7)
     }
 
     @MainActor private func updatePresentation(_ next: TransitionRequest) async {
@@ -237,6 +246,7 @@ private struct VelvetPanel: View, Animatable {
     nonisolated var progress: CGFloat
     let selvedgeVariation: CGFloat
     let textureHalf: CGFloat
+    let isPad: Bool
 
     nonisolated var animatableData: CGFloat {
         get { progress }
@@ -246,15 +256,23 @@ private struct VelvetPanel: View, Animatable {
     var body: some View {
         GeometryReader { geometry in
             // Each leaf uses a different half of the same flat material source.
+            let cloth = clothSize(over: geometry.size)
             Image("PauseCurtainCelestial")
                 .resizable()
-                .frame(width: geometry.size.width * 2, height: geometry.size.height)
-                .offset(x: -geometry.size.width * textureHalf)
-                .frame(width: geometry.size.width, height: geometry.size.height, alignment: .leading)
+                .frame(width: cloth.width, height: cloth.height)
+                .offset(x: (geometry.size.width * 2 - cloth.width) / 2 - geometry.size.width * textureHalf)
+                .frame(width: geometry.size.width, height: geometry.size.height, alignment: isPad ? .topLeading : .leading)
                 .clipped()
                 // Undo the outer leaf mirror for the material only, keeping
                 // the selected celestial pattern continuous across the seam.
                 .scaleEffect(x: textureHalf == 1 ? -1 : 1, y: 1)
+                .overlay(alignment: .trailing) {
+                    // At this size the bare join between the leaves reads as a crack.
+                    if isPad {
+                        LinearGradient(colors: [Color(hex: 0x6E5226), Color(hex: 0xB08642), Color(hex: 0x3A2A12)],
+                                       startPoint: .leading, endPoint: .trailing).frame(width: 7)
+                    }
+                }
                 .layerEffect(
                     ShaderLibrary.pauseCurtainFold(
                         .float2(geometry.size), .float(Float(progress)),
@@ -263,5 +281,14 @@ private struct VelvetPanel: View, Animatable {
                     maxSampleOffset: CGSize(width: geometry.size.width, height: 0)
                 )
         }
+    }
+
+    /// The painting over both leaves. An iPhone's window is near enough its
+    /// shape to be drawn edge to edge; a wide one would flatten its stars, so
+    /// there it keeps its shape and what does not fit falls off the edge.
+    private func clothSize(over leaf: CGSize) -> CGSize {
+        guard isPad else { return CGSize(width: leaf.width * 2, height: leaf.height) }
+        let scale = max(leaf.width * 2 / 1_024, leaf.height / 1_536)
+        return CGSize(width: 1_024 * scale, height: 1_536 * scale)
     }
 }

@@ -4,6 +4,17 @@
     {
       "date": "2026-12-27",
       "notes": [
+        "Your Energy now shows the same figure on every device you play on.",
+        "Energy no longer restarts at 100 when you install Ironroad again or move to a new device.",
+        "Mindful minutes, weigh-ins and outings that two of your devices both read now count once.",
+        "A visitor's reward or farewell seen on one device no longer shows again on your other one.",
+        "Turning cardio off on one device no longer sends the Roadwarden away on your other one.",
+        "A result you opened on one device no longer counts as new on your other one.",
+        "With Sleep recovery on, standard nights count until Apple Health shows your first real one.",
+        "Changing your plan on one device no longer undoes a change you made on another.",
+        "Home shows a dash for Energy until it has been read, rather than a guess.",
+        "Home now shows the stone panel behind its cards, like your other pages.",
+        "Tapping a diary notification now opens that diary from any page.",
         "Your Watch now opens loot, rubs lamps and changes gear by itself, with your iPhone left at home.",
         "Once you allow it, your Watch sends the runs, walks, hikes, swims and rides you record on it.",
         "A new switch in your iPhone's Settings, Watch can make changes, lets you turn this off.",

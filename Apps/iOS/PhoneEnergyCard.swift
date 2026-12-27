@@ -8,7 +8,7 @@ struct PhoneEnergyCard: View {
     var publishedPolicy: WorkoutXPPolicyPayload? = nil
 
     var body: some View {
-        NavigationLink {
+        HomeLink(.energy) {
             PhoneEnergyDetailScreen(store: store, latestPolicy: latestPolicy, canWrite: canWrite, publishedPolicy: publishedPolicy)
                 .phoneShellNavigationDepth(
                     PhoneShellNavigationDepth.firstPush
@@ -20,7 +20,7 @@ struct PhoneEnergyCard: View {
                     Circle()
                         .stroke(IronroadStyle.inset, lineWidth: 6)
                     Circle()
-                        .trim(from: 0, to: RecoveryEnergyBalanceDisplay.ringFraction(store.balance))
+                        .trim(from: 0, to: store.isKnown ? RecoveryEnergyBalanceDisplay.ringFraction(store.balance) : 0)
                         .stroke(
                             store.band.colour,
                             style: StrokeStyle(lineWidth: 6, lineCap: .square)
@@ -36,7 +36,7 @@ struct PhoneEnergyCard: View {
                     SectionLabel("Energy")
 
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text(verbatim: RecoveryEnergyBalanceDisplay.text(store.balance))
+                        Text(verbatim: store.isKnown ? RecoveryEnergyBalanceDisplay.text(store.balance) : "—")
                             .font(IronroadStyle.gameFont(size: 31))
                             .foregroundStyle(RecoveryEnergyBalanceDisplay.colour(store.balance, otherwise: store.band.colour))
                             .contentTransition(.numericText())
@@ -47,9 +47,15 @@ struct PhoneEnergyCard: View {
                     // A zoomed display offers this column less than a full 100 takes.
                     .fixedSize()
 
-                    SectionLabel(store.band.displayName, colour: store.band.colour)
+                    if store.isKnown { SectionLabel(store.band.displayName, colour: store.band.colour) }
 
-                    if let headline = EnergyExplainer.forecastHeadline(balance: store.balance, published: publishedPolicy,
+                    if store.followedNightIsMissing, let asOf = store.followedAsOf {
+                        Text(EnergyFollowingCopy.asOf(asOf))
+                            .ironroadText(.label, size: 11)
+                            .foregroundStyle(IronroadStyle.muted)
+                    }
+
+                    if store.isKnown, let headline = EnergyExplainer.forecastHeadline(balance: store.balance, published: publishedPolicy,
                         fallback: latestPolicy, canWrite: canWrite) {
                         Text(headline)
                             .ironroadText(.label, size: 12)
@@ -65,15 +71,15 @@ struct PhoneEnergyCard: View {
                 Spacer(minLength: 0)
 
                 VStack(alignment: .trailing, spacing: 5) {
-                    if let latest = latestMaterialEntry {
+                    if let latest = store.latestMaterialEntry {
                         RecoveryEnergySourceIcon(kind: latest.kind)
                             .frame(width: 25, height: 25)
-                        IronroadStyle.numberText(changeText(latest), size: 14)
+                        IronroadStyle.numberText(latest.cardLine, size: 14)
                             .foregroundStyle(IronroadStyle.cream)
                             .multilineTextAlignment(.trailing)
                             .lineLimit(2)
                     } else {
-                        Text("REST RESTORES\nWORKOUTS SPEND")
+                        Text(PhoneEnergyCopy.noChangeYet)
                             .ironroadText(.label, size: 12)
                             .foregroundStyle(IronroadStyle.muted)
                             .multilineTextAlignment(.trailing)
@@ -96,32 +102,50 @@ struct PhoneEnergyCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("phone.energy.card")
-        .phoneLinkIndicatorHidden()
-    }
-
-    private var latestMaterialEntry: RecoveryEnergyLedgerEntry? {
-        store.recentEntries.first(where: { $0.kind != .passiveRest })
-            ?? store.recentEntries.first
-    }
-
-    private func changeText(_ entry: RecoveryEnergyLedgerEntry) -> String {
-        switch entry.kind {
-        case .sleep:
-            entry.isDeepSleepBonus
-                ? "\(entry.signedAppliedChange) Deep sleep bonus"
-                : entry.isAssumedNight
-                ? "\(entry.signedAppliedChange) from a standard night"
-                : "\(entry.signedAppliedChange) from sleep"
-        case .workout:
-            "\(entry.signedAppliedChange) after \(WorkoutDisplayTitle.make(entry.title))"
-        case .passiveRest:
-            "\(entry.signedAppliedChange) from rest"
-        }
     }
 
     private var xpTier: RecoveryEnergyXPTier {
         RecoveryEnergyXPCalculator.tier(for: store.balance)
     }
+}
+
+/// The words the Energy card and page share between iPhone and iPad.
+enum PhoneEnergyCopy {
+    static let noChangeYet = "REST RESTORES\nWORKOUTS SPEND"
+    static let emptyHistory = "Workouts, elapsed rest and connected sleep will appear here."
+    static let recentChanges = "RECENT CHANGES"
+    static let howItWorks = "HOW ENERGY WORKS"
+    static let sleepRecovery = "SLEEP RECOVERY"
+    static let sleepSettings = "Manage this optional connection in Settings."
+}
+
+extension RecoveryEnergyStore {
+    /// The change the card shows: the last one that was not just time passing.
+    var latestMaterialEntry: RecoveryEnergyLedgerEntry? {
+        recentEntries.first(where: { $0.kind != .passiveRest }) ?? recentEntries.first
+    }
+}
+
+extension RecoveryEnergyLedgerEntry {
+    /// "+24 from sleep", "−30 after Push A".
+    var cardLine: String {
+        switch kind {
+        case .sleep:
+            isDeepSleepBonus
+                ? "\(signedAppliedChange) Deep sleep bonus"
+                : isAssumedNight
+                ? "\(signedAppliedChange) from a standard night"
+                : "\(signedAppliedChange) from sleep"
+        case .workout:
+            "\(signedAppliedChange) after \(WorkoutDisplayTitle.make(title))"
+        case .passiveRest:
+            "\(signedAppliedChange) from rest"
+        }
+    }
+
+    /// The change's name in the list of them.
+    var rowTitle: String { kind == .workout ? WorkoutDisplayTitle.make(title) : title }
+    var rowDetail: String { detail ?? effectiveAt.formatted(.dateTime.weekday(.abbreviated).hour().minute()) }
 }
 
 #if DEBUG && canImport(PreviewsMacros)

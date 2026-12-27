@@ -1,0 +1,57 @@
+<!--{"tab": "wiki", "title": "Wiki", "dot": true, "badge": "3", "label": "Wiki: Equipment"}-->
+<style>
+.s-list{gap:0}
+.s-h{font-size:18px;line-height:24px;color:#8F8468;padding:0 4px;margin-bottom:8px}
+.s-card{padding:0;margin-bottom:14px}
+.s-row{display:flex;align-items:center;gap:13px;min-height:66px;padding:0 14px;border-top:1px solid rgba(139,106,53,.3);position:relative}
+.s-row:first-child{border-top:0}
+.s-row.pick{background:#24291f;border-radius:7px;margin:-1px;padding:0 13.5px;min-height:68px;z-index:2}
+.s-row.pick.join:after{right:-20px;width:20px}
+.s-name{font-size:20px;line-height:24px;color:#F2E6C9}.s-row.pick .s-name{color:#FFE93F}
+.s-det{font-size:15px;line-height:20px;color:#A89E7E}
+.s-foot{padding:0 4px;color:#A89E7E;font-size:16px;line-height:21px}
+.s-sw{width:54px;height:32px;border-radius:16px;background:#0A0906;border:1px solid #7E6951;position:relative;flex:none;display:block}
+.s-sw i{position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#8F8468}
+.s-swon{background:#8B6A35;border-color:#C4AD69}.s-swon i{left:25px;background:#F2E6C9}
+.s-title{font-size:26px;line-height:34px;color:#FFE93F;text-transform:uppercase}
+.s-p{line-height:1.42;margin:0}
+.s-field{height:50px;border:1px solid #8B6A35;border-radius:5px;background:#0A0906;display:flex;align-items:center;padding:0 14px;font-size:20px;color:#A89E7E}
+.s-plain{text-transform:none!important;font-size:20px!important;letter-spacing:0!important}
+.s-kv{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid rgba(139,106,53,.35)}
+
+.k-h{font-size:22px;line-height:28px;color:#B3A680;margin-top:4px}
+.k-p{margin:0;line-height:26px}
+.k-top{display:flex;align-items:center;gap:16px;padding:0 18px}
+.k-names{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 8px;padding:12px 14px}
+.k-names span{display:flex;align-items:center;gap:8px;height:36px}
+.k-lv{display:grid;grid-template-columns:22px 24px 22px;text-align:right}.k-lv b{font-weight:400}.k-lv b:nth-child(2){text-align:center}
+.k-r{display:flex;align-items:center;gap:10px;height:32px}
+</style>
+<div class="body">
+ <section class="col" style="width:330px;flex:none;gap:12px">
+  <div class="row" style="gap:14px;height:64px">[[i NavWiki 64]]<span style="font-size:24px;color:#B3A680">A guide to Ironroad</span></div>
+  <a href="Wiki.dc.html" class="card f1 k-top">[[i EquipmentWeapon 72]]<span class="f1"><span style="display:block;font-size:22px;line-height:28px;color:#F2E6C9">Power &amp; total level</span><span class="m sm" style="display:block;line-height:21px">Why the two numbers are different</span></span></a><div class="card f1 k-top">[[i SkillChest 72]]<span class="f1"><span style="display:block;font-size:22px;line-height:28px;color:#F2E6C9">Skills &amp; XP</span><span class="m sm" style="display:block;line-height:21px">Training, levels and progress</span></span></div><div class="card f1 k-top">[[i KineticCoin 72]]<span class="f1"><span style="display:block;font-size:22px;line-height:28px;color:#F2E6C9">Kinetics</span><span class="m sm" style="display:block;line-height:21px">Forging Kinetics and filling your pouch</span></span></div><a href="WikiEnergy.dc.html" class="card f1 k-top">[[i RecoveryEnergyBoot 72]]<span class="f1"><span style="display:block;font-size:22px;line-height:28px;color:#F2E6C9">Energy</span><span class="m sm" style="display:block;line-height:21px">Recovery, workout XP and Energy checks</span></span></a><a href="WikiEquipment.dc.html" class="card f1 k-top pick join" style=background:#24291f>[[i NavEquipment 72]]<span class="f1"><span style="display:block;font-size:22px;line-height:28px;color:#FFE93F">Equipment</span><span class="m sm" style="display:block;line-height:21px">Your inventory, worn items and bonuses</span></span></a>
+ </section>
+ <section class="work row f1" style="gap:22px;align-items:stretch">
+  <div class="stack f1" style="gap:20px"><span class="s-title" style="text-transform:none">Equipment</span>
+   <p class="k-p">Inventory holds the items you carry. Equipped items move out of your inventory and appear in Equipment, where you can inspect their active bonuses.</p>
+   <span class="k-h">Arrange your inventory</span>
+   <p class="k-p">Drag an item to an empty slot to move it. Drop it on another item to swap positions. Your arrangement is saved.</p>
+   <span class="k-h">Lifting outfits</span>
+   <p class="k-p">Wearing a lifting outfit raises the XP you earn from every lift. Each outfit has five pieces: head, body, legs, hands and feet. You can mix pieces from different outfits, and their boosts multiply together.</p>
+   <div class="card stack" style="gap:0;padding:6px 14px">
+    <div class="row" style="height:58px;">[[i Item_leather_jerkin 44]]<span class="f1"><span style="display:block;line-height:22px">Leather</span><span class="xs m" style="display:block;line-height:19px">from level 1</span></span><span class="n">+8% a piece</span><span class="n" style="width:140px;text-align:right">+50% for all five</span></div><div class="row" style="height:58px;border-top:1px solid rgba(139,106,53,.35)">[[i Item_strongmans_harness 44]]<span class="f1"><span style="display:block;line-height:22px">Ironbound</span><span class="xs m" style="display:block;line-height:19px">from level 20</span></span><span class="n">+20% a piece</span><span class="n" style="width:140px;text-align:right">+150% for all five</span></div><div class="row" style="height:58px;border-top:1px solid rgba(139,106,53,.35)">[[i Item_plate_cuirass 44]]<span class="f1"><span style="display:block;line-height:22px">Plate</span><span class="xs m" style="display:block;line-height:19px">from level 50</span></span><span class="n">+35% a piece</span><span class="n" style="width:140px;text-align:right">+350% for all five</span></div><div class="row" style="height:58px;border-top:1px solid rgba(139,106,53,.35)">[[i Item_blackiron_cuirass 44]]<span class="f1"><span style="display:block;line-height:22px">Blackiron</span><span class="xs m" style="display:block;line-height:19px">from level 75</span></span><span class="n">+48% a piece</span><span class="n" style="width:140px;text-align:right">+600% for all five</span></div>
+   </div>
+   <p class="k-p">Each piece asks for a level you have reached in any lifting skill. Lifts still earn XP without an outfit, but much less. What you have on when your lifts arrive is what counts.</p>
+   <p class="k-p">You find pieces by lifting: the more you lift at once, the better your chance. A lost fight never takes them.</p>
+  </div>
+  <div class="col" style="width:332px;gap:14px">
+   <div class="card stack" style="gap:12px"><span class="k-h" style="margin:0">Mixing</span>
+    <p class="k-p">Choose Use on an ingredient, then tap another item in your inventory. Each recipe uses one of each ingredient. Mixing gives no XP or Kinetics, and shakes never pause decay.</p>
+    <div><div style="border-top:1px solid rgba(139,106,53,.35);padding:13px 0"><div class="row" style="gap:10px;font-size:22px">[[i Item_creatine_shake 36]]<span class="m">+</span>[[i Item_whey_lump 36]]<span class="m">→</span>[[i Item_creatine_shake 36]]</div><div class="sm" style="line-height:20px;margin-top:4px">Creatine Shake + Lump of Whey <span style="display:inline-block;width:20px;text-align:center">→</span> Thick Creatine Shake</div></div><div style="border-top:1px solid rgba(139,106,53,.35);padding:13px 0"><div class="row" style="gap:10px;font-size:22px">[[i Item_whey_lump 36]]<span class="m">+</span>[[i Item_whey_shake 36]]<span class="m">→</span>[[i Item_whey_shake 36]]</div><div class="sm" style="line-height:20px;margin-top:4px">Lump of Whey + Whey Shake <span style="display:inline-block;width:20px;text-align:center">→</span> Thick Whey Shake</div></div><div style="border-top:1px solid rgba(139,106,53,.35);padding:13px 0"><div class="row" style="gap:10px;font-size:22px">[[i Item_creatine_salts 36]]<span class="m">+</span>[[i Item_whey_shake 36]]<span class="m">→</span>[[i Item_creatine_shake 36]]</div><div class="sm" style="line-height:20px;margin-top:4px">Creatine Salts + Whey Shake <span style="display:inline-block;width:20px;text-align:center">→</span> Creatine Shake</div></div><div style="border-top:1px solid rgba(139,106,53,.35);padding:13px 0"><div class="row" style="gap:10px;font-size:22px">[[i Item_creatine_salts 36]]<span class="m">+</span>[[i Item_whey_shake 36]]<span class="m">→</span>[[i Item_creatine_shake 36]]</div><div class="sm" style="line-height:20px;margin-top:4px">Creatine Salts + Thick Whey Shake <span style="display:inline-block;width:20px;text-align:center">→</span> Thick Creatine Shake</div></div></div></div>
+   <div class="card stack f1" style="gap:12px"><span class="k-h" style="margin:0">Drinks</span>
+    <p class="k-p">Choose Drink on a creatine shake and your next lifting XP is 10% higher. A Bonus XP Potion doubles it.</p>
+    <p class="k-p">The drink waits until that XP arrives, and only one can wait at a time. A potion also waits out a comeback bonus, so no XP is doubled twice.</p></div>
+  </div>
+ </section>
+</div>

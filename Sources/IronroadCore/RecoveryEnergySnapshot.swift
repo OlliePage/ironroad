@@ -39,6 +39,9 @@ public struct RecoveryEnergySnapshotUploadPayload: Codable, Sendable, Equatable 
     /// that contains a debit at its old price is not a valid starting point
     /// for a server replay; absent means no revision was applied.
     public let costRevisionCursor: Int64?
+    /// The reading this ledger carried on from when it took over from another
+    /// device. Sent only while taking over; absent from every older build.
+    public let continuesSnapshotID: String?
 
     public enum SleepSource: String, Codable, Sendable, Equatable {
         case measured, assumed
@@ -56,7 +59,8 @@ public struct RecoveryEnergySnapshotUploadPayload: Codable, Sendable, Equatable 
         passiveAnchor: Date,
         sleepSource: SleepSource? = nil,
         timeZoneIdentifier: String? = nil,
-        costRevisionCursor: Int64? = nil
+        costRevisionCursor: Int64? = nil,
+        continuesSnapshotID: String? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.snapshotID = snapshotID
@@ -70,11 +74,12 @@ public struct RecoveryEnergySnapshotUploadPayload: Codable, Sendable, Equatable 
         self.sleepSource = sleepSource
         self.timeZoneIdentifier = timeZoneIdentifier
         self.costRevisionCursor = costRevisionCursor
+        self.continuesSnapshotID = continuesSnapshotID
     }
 
     /// The optional fields a v3 phone adds. The upload route accepts exactly
     /// the required keys plus any of these, so older phones stay valid.
-    public static let optionalKeys: Set<String> = ["sleepSource", "timeZoneIdentifier", "costRevisionCursor"]
+    public static let optionalKeys: Set<String> = ["sleepSource", "timeZoneIdentifier", "costRevisionCursor", "continuesSnapshotID"]
 
     @discardableResult
     public func validated() throws -> Self {
@@ -86,6 +91,11 @@ public struct RecoveryEnergySnapshotUploadPayload: Codable, Sendable, Equatable 
         }
         guard let id = UUID(uuidString: snapshotID), id.uuidString.lowercased() == snapshotID else {
             throw RecoveryEnergySnapshotValidationError.invalidSnapshotID
+        }
+        if let continuesSnapshotID {
+            guard let id = UUID(uuidString: continuesSnapshotID), id.uuidString.lowercased() == continuesSnapshotID else {
+                throw RecoveryEnergySnapshotValidationError.invalidSnapshotID
+            }
         }
         guard !storeInstanceID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               storeInstanceID.utf8.count <= 256 else {

@@ -1,0 +1,34 @@
+<!--{"shell": "none", "label": "First run 11: what else counts"}-->
+<style>
+.fr{position:absolute;left:8px;top:28px;right:8px;bottom:8px;border:1.5px solid #C4AD69;border-radius:14px;background:#141109;overflow:hidden}
+.frame{position:absolute;left:-1.5px;top:-1.5px;width:800px;height:996px;padding:20px;border-radius:14px 0 0 14px;background:url("img/stone.png"),linear-gradient(135deg,#4d4b40,#37362e 45%,#2c2b24);border:1px solid #8B6A35;box-shadow:0 0 0 2px #171109,inset 0 2px 0 rgba(255,255,255,.16),inset 2px 0 0 rgba(255,255,255,.10),inset 0 -2px 0 rgba(0,0,0,.5),inset -2px 0 0 rgba(0,0,0,.4)}
+.pict{position:relative;width:100%;height:100%;border:3px solid #8B6A35;border-radius:4px;box-shadow:0 0 0 2px #171109;background:url("img/stone.png"),radial-gradient(circle at 50% 46%,#3a3428 0,#23201A 62%,#1a1813 100%);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.pict:after{content:"";position:absolute;inset:0;box-shadow:inset 0 10px 26px rgba(0,0,0,.6),inset 0 0 0 2px rgba(0,0,0,.35);pointer-events:none}
+.pict.lit{border-color:#4CE887}.pict.bad{border-color:#D8433B}
+.full{position:absolute;inset:0;width:100%;height:100%}.ir img.full{object-fit:cover}
+.words{position:absolute;left:838px;top:0;width:480px;height:993px;display:flex;flex-direction:column;text-align:center}
+.mid{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:44px;padding-bottom:44px}
+.foot{flex:none;height:370px;position:relative}
+.pips{position:absolute;left:0;right:0;top:0;display:flex;gap:10px;justify-content:center}.pips i{width:10px;height:10px;background:#55524A}.pips i.now{background:#FFE93F}
+.go{position:absolute;left:0;right:0;top:36px}.after{position:absolute;left:0;right:0;top:116px}
+.fbtn{display:flex;align-items:center;justify-content:center;height:68px;padding:0 12px;background:url("img/grain.png"),#77502B;border:2px solid;border-color:#A9794A #4A3018 #4A3018 #A9794A;border-radius:5px;box-shadow:0 0 0 2px #171109;color:#FFE93F;font-size:36px;line-height:1;white-space:nowrap}
+.fbtn.grey{background:url("img/grain.png"),#4E4E4C;border-color:#7E7E78 #2E2E2C #2E2E2C #7E7E78;color:#F2E6C9;height:84px;font-size:50px}
+.fbtn.little{height:58px;width:114px;font-size:27px;flex:none}
+.quiet{display:flex;align-items:center;justify-content:center;height:46px;font-size:29px;color:#C9BE9C;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.hd{color:#FFE93F;font-size:80px;line-height:1.08;text-shadow:3px 3px 0 #000;text-wrap:balance}
+.ln{font-size:32px;line-height:1.3;color:#F2E6C9;text-wrap:balance}.ln.soft{color:#C9BE9C}
+.pair{display:flex;flex-direction:column;align-items:center;gap:16px}
+.fcard{width:100%;background:#1D1910;border:2px solid #8B6A35;border-radius:6px;display:flex;align-items:center;gap:18px;padding:12px 16px;text-align:left}
+.parch{position:relative;background:linear-gradient(135deg,#C4BA9C,#D6CCAD 50%,#C4BA9C);border:3px solid #BAB091;outline:3px solid #47453B;box-shadow:0 0 0 5px #878270,0 0 0 6px #1C1A14,inset 1px 1px 0 rgba(255,255,255,.45),inset -1px -1px 0 rgba(0,0,0,.3);color:#1F1A14}
+.halves{width:100%;height:100%;padding:14px;display:flex;flex-direction:column;gap:14px}.half{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;border:2px solid #8B6A35;border-radius:6px;background:#1D1910}.half.on1{border-color:#4CE887}
+.quarters{width:100%;height:100%;padding:14px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:14px}.quarters .half{min-width:0;gap:0}
+.fsw{width:104px;height:56px;background:#3B3A31;border:3px solid #171109;box-shadow:0 0 0 1px #55524A;position:relative;margin-top:26px}.fsw i{position:absolute;left:5px;top:5px;width:40px;height:40px;background:#F2E6C9}.on1 .fsw{background:#1F7A43}.on1 .fsw i{left:53px}
+.kg{width:176px;height:150px;margin:9px 0;display:grid;place-items:center;font-size:84px;line-height:1;color:#FFE93F;background:url("img/grain.png"),#4E4E4C;border:5px solid #7E6951}
+</style>
+<div class="fr">
+ <div class="frame"><div class="pict"><div class="quarters"><a class="half" href="FirstRun11Chosen.dc.html"><img class="px" src="img/FrSkillEndurance.png" alt="" style="width:192px;height:192px"><div style="font-size:40px;line-height:1;margin-top:18px;white-space:nowrap">Runs and rides</div><div class="soft" style="font-size:30px;line-height:1;margin-top:10px;color:#C9BE9C;white-space:nowrap">Endurance XP</div><span class="fsw"><i></i></span></a><a class="half" href="FirstRun11Chosen.dc.html"><img class="px" src="img/FrSkillPrayer.png" alt="" style="width:192px;height:192px"><div style="font-size:40px;line-height:1;margin-top:18px;white-space:nowrap">Mindful minutes</div><div class="soft" style="font-size:30px;line-height:1;margin-top:10px;color:#C9BE9C;white-space:nowrap">Prayer XP</div><span class="fsw"><i></i></span></a><a class="half" href="FirstRun11Chosen.dc.html"><img class="px" src="img/FrSleepMoon.png" alt="" style="width:192px;height:192px"><div style="font-size:40px;line-height:1;margin-top:18px;white-space:nowrap">Sleep</div><div class="soft" style="font-size:30px;line-height:1;margin-top:10px;color:#C9BE9C;white-space:nowrap">Refills Energy</div><span class="fsw"><i></i></span></a><a class="half" href="FirstRun11Chosen.dc.html"><div style="height:192px;display:grid;place-items:center"><div class="kg">kg</div></div><div style="font-size:40px;line-height:1;margin-top:18px;white-space:nowrap">Weigh-ins</div><div class="soft" style="font-size:30px;line-height:1;margin-top:10px;color:#C9BE9C;white-space:nowrap">Updates your weight</div><span class="fsw"><i></i></span></a></div></div></div>
+ <div class="words">
+  <div class="mid" style="padding-bottom:20px"><div class="pair" style="gap:28px"><div class="hd">What else counts?</div><div class="ln " style="font-size:35px;">Pick from Apple Health.</div></div></div>
+  <div class="foot"><a class="fbtn go" href="FirstRun12.dc.html">NOT NOW</a></div>
+ </div>
+</div>

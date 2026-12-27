@@ -17,13 +17,28 @@ public enum OutfitCopy {
     /// Beside whatever puts a piece on or takes it off, and in the guide.
     public static let whatCounts = "What you have on when your lifts arrive is what counts."
 
-    /// The guide's paragraphs.
-    public static func guide(_ rules: OutfitRules = .v1) -> [String] {
-        let outfits = OutfitGrade.allCases.compactMap { grade in
+    /// One outfit in the guide's table.
+    public struct GuideRow: Equatable, Sendable, Identifiable {
+        public let grade: OutfitGrade
+        public let opensAt: String
+        public let piece: String
+        public let allFive: String
+        public var id: OutfitGrade { grade }
+    }
+
+    public static func guideRows(_ rules: OutfitRules = .v1) -> [GuideRow] {
+        OutfitGrade.allCases.compactMap { grade in
             rules.grades[grade].map {
-                "\(grade.displayName) · from level \($0.opensAtLevel): \(percent($0.pieceMultiplier)) a piece, \(percent($0.fullOutfitMultiplier)) for all five"
+                GuideRow(grade: grade, opensAt: "from level \($0.opensAtLevel)",
+                         piece: "\(percent($0.pieceMultiplier)) a piece",
+                         allFive: "\(percent($0.fullOutfitMultiplier)) for all five")
             }
         }
+    }
+
+    /// The guide's paragraphs.
+    public static func guide(_ rules: OutfitRules = .v1) -> [String] {
+        let outfits = guideRows(rules).map { "\($0.grade.displayName) · \($0.opensAt): \($0.piece), \($0.allFive)" }
         return [
             "Wearing a lifting outfit raises the XP you earn from every lift. Each outfit has five pieces: head, body, legs, hands and feet. You can mix pieces from different outfits, and their boosts multiply together.",
             outfits.joined(separator: "\n"),

@@ -17,6 +17,26 @@ Health. Rules a later change must keep
 - It is not live until [the evening with the iPhone switched
   off](docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md) has passed.
 
+**ONE PLAYER, TWO DEVICES, 2026-12-27 (`pl-two-devices`).** Ollie: an iPad "should work in
+complementary as well as substitution". No device is the main one, and nobody is asked
+to choose. Rules a later change must keep:
+- **Energy has one keeper**, the device whose reading the server stored last
+  (`RecoveryEnergyKeeping`). The others show its figure and send nothing. One takes over
+  at once if Apple Health has shown it a night the keeper lacks, or after 8 quiet hours.
+  A build from before this rule waits 36.
+- **A new install never starts at 100** for a player who already has Energy. It says "—"
+  until the server has answered.
+- **Standard nights count until Apple Health shows the first real one**, so an iPad with
+  no sleep data does not drain. After that only real nights count.
+- **Two copies of one outing pay once, and the fuller one decides the pay**
+  (`raiseToFullerReading`). Pay a player has seen never goes down.
+- **Only a tap sends the Roadwarden away.** A device that was never asked says nothing.
+- The server goes out before the app, after the "which device keeps Energy" check in the
+  runbook. `POST /activities/health` answers 409, not 503, for an outing another account
+  has, or the app would send it for ever.
+- Signing in on an iPad would still sign the iPhone out. That is its own card, and must
+  come before sign-in opens to players.
+
 **BUILD PLANS FOR WHAT COMES NEXT, 2026-12-25.** Eighteen plans, none built yet, are in
 `docs/superpowers/plans/2026-12-22-next-features/`: sign-in, friends, each player's
 own Hevy key, the shop, won pets, the Whetstone, later regions, wild creatures,
@@ -525,7 +545,8 @@ history names and opens the parent workout for a Hevy-held activity rather
 than showing it as a separate entry. The Watch shows the same credited
 figures and, for a pending question, `ActivityReceiptCopy.questionWaitingOnWatch`'s
 "Counted once. Answer Same activity? on your iPhone." with no answer
-buttons — Task 3's review-focus item 3.
+buttons — Task 3's review-focus item 3. (Since `sh-watch-first`,
+December 2026, the Watch has the two buttons itself and that line is gone.)
 
 Two review findings from PR #187 were fixed on this branch first (both
 "acceptable while off", due before the flag goes on): **finding 5**, a
@@ -2602,6 +2623,25 @@ Map-to-Bag substitution when extending these surfaces. `sh-tab-overlays` tracks
 native integration separately from the accepted concept artefact.
 
 ---
+
+## The iPad
+
+The design is `docs/superpowers/specs/2026-12-26-ipad-native-design.md`, with the drawings beside it in
+`design/concepts/ipad/` and the research in `2026-12-26-ipad-native-notes/`. An iPad does everything an iPhone
+does and needs no iPhone (Ollie, 26 December 2026). It is one app and one target.
+
+- **The width decides the layout, not the device.** From 700 points wide the shell is an iPad's: a rail of tabs, and
+  each page in panes side by side. Below 690 it is the iPhone's. `ShellLayout` holds the rule, `PhoneRootScreen` picks
+  the page, and the iPad's pages are in `Apps/iOS/Pad/`. For what to call the machine, use `DeviceWords`.
+- **What is open outlives the layout.** Turning the iPad or narrowing its window lays a page out afresh, so anything
+  opened, chosen or half typed is kept in `ShellPlace` and never in a view's own state. The two layouts read one path.
+- **Pages stay alive while hidden.** A page takes keys only through `padPageKeys`, which lets go when another page or
+  a card is in front. Command-R belongs to the menu; a page adds its own reads with `padRefreshes`.
+- **Two devices, one player.** The rules for Energy, Health duplicates, the forge and rewards are in
+  `two-devices.md` in the notes. Read it before anything that pays, counts or celebrates.
+- **To see one page,** start a DEBUG build with `--ironroad-ui-smoke --ironroad-open=<page>/<part>`, such as
+  `log/lifts` or `settings/body-mass/sample`. Each `*Place.swift` lists its words. Without `--ironroad-ui-smoke` a
+  local build that embeds connection details talks to the real server.
 
 ## How to work
 

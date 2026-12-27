@@ -1,3 +1,4 @@
+import Combine
 import IronroadCore
 import SwiftUI
 
@@ -15,9 +16,12 @@ import SwiftUI
 /// (defaults to a representative mid-fireworks instant per kind).
 /// `IRONROAD_DIARY_CELEBRATION_REVIEW_TIER` (`easy`, `medium`, `hard` or
 /// `elite`) picks which tier the `tier` kind finishes, and so which lamp.
+/// `IRONROAD_DIARY_CELEBRATION_REVIEW_STEPS` changes the window under the page
+/// and presses its buttons by the clock (`ReviewSteps`).
 struct PhoneDiaryCelebrationReviewScreen: View {
     @StateObject private var diaries: PhoneDiaryStore
     @StateObject private var queue: PhoneDiaryCelebrationQueue
+    @StateObject private var tally: ReviewTally
 
     private static var kind: String { ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_KIND"] ?? "task" }
     /// `IRONROAD_DIARY_CELEBRATION_REVIEW_MS=live` plays the celebration in
@@ -37,12 +41,16 @@ struct PhoneDiaryCelebrationReviewScreen: View {
 
     /// `IRONROAD_DIARY_CELEBRATION_REVIEW_CLAIM=succeed` (or `fail`) stands in
     /// for the diary claim, so the chest's full open (or its shake) can be
-    /// seen without a server. Review mode only.
-    private static var claimOverride: ((DiaryID, DiaryTier) async -> PhoneDiaryStore.CelebrationClaimOutcome)? {
-        switch ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_CLAIM"] {
-        case "succeed": return { _, _ in try? await Task.sleep(for: .milliseconds(300)); return .succeeded }
-        case "fail": return { _, _ in try? await Task.sleep(for: .milliseconds(300)); return .failed }
-        default: return nil
+    /// seen without a server. Review mode only. `succeed:3` answers after three
+    /// seconds, long enough to change the window while the claim is on its way.
+    private static func claimOverride(_ tally: ReviewTally) -> ((DiaryID, DiaryTier) async -> PhoneDiaryStore.CelebrationClaimOutcome)? {
+        let words = (ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_CLAIM"] ?? "").split(separator: ":")
+        guard let first = words.first, first == "succeed" || first == "fail" else { return nil }
+        let seconds = words.dropFirst().first.flatMap { Double($0) } ?? 0.3
+        return { _, _ in
+            tally.claims += 1
+            try? await Task.sleep(for: .seconds(seconds))
+            return first == "succeed" ? .succeeded : .failed
         }
     }
 
@@ -62,7 +70,10 @@ struct PhoneDiaryCelebrationReviewScreen: View {
         let store = PhoneDiaryStore(settings: .preview(), initialBook: book)
         _diaries = StateObject(wrappedValue: store)
         let queue = PhoneDiaryCelebrationQueue(diaries: store)
+        let tally = ReviewTally(queue)
+        queue.claimOverride = Self.claimOverride(tally)
         _queue = StateObject(wrappedValue: queue)
+        _tally = StateObject(wrappedValue: tally)
     }
 
     var body: some View {
@@ -72,9 +83,9 @@ struct PhoneDiaryCelebrationReviewScreen: View {
             }
             .fullScreenCover(isPresented: .constant(true)) {
                 PhoneDiaryCelebrationView(queue: queue, diaries: diaries,
-                    previewElapsedMS: Self.elapsedMS,
-                    claimOverride: Self.claimOverride, previewShowsChest: Self.showsChest,
+                    previewElapsedMS: Self.elapsedMS, previewShowsChest: Self.showsChest,
                     previewChestOpenedAgoMS: Self.chestOpenedAgoMS)
+                    .modifier(ReviewSteps(queue: queue, tally: tally))
             }
     }
 
@@ -231,5 +242,84 @@ struct PhoneDiaryCelebrationReviewScreen: View {
             notices.append(notice("\(id)-1", diary: id, tier: .easy, finishesTier: true))
         }
         return DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: diaries, notices: notices)
+    }
+}
+
+/// How often the page on show began and a claim was asked for.
+@MainActor
+private final class ReviewTally: ObservableObject {
+    @Published var starts = 0
+    @Published var claims = 0
+    private var watch: AnyCancellable?
+
+    init(_ queue: PhoneDiaryCelebrationQueue) {
+        watch = queue.$show.map(\.start).removeDuplicates().sink { [unowned self] in if $0 != nil { starts += 1 } }
+    }
+}
+
+/// Turns and narrows the window under a celebration that is playing, and presses
+/// its buttons, by the clock: `1376x1032@0,834x1210@2,390x844@3,chest@9,open@10`
+/// is a window of each size from that second on, then Continue, then Open chest.
+/// The words at the foot count how often the page began and how often it claimed,
+/// so a picture shows whether either happened twice.
+private struct ReviewSteps: ViewModifier {
+    let queue: PhoneDiaryCelebrationQueue
+    @ObservedObject var tally: ReviewTally
+    @State private var window: CGSize?
+
+    private static let steps: [(what: String, at: Double)] =
+        (ProcessInfo.processInfo.environment["IRONROAD_DIARY_CELEBRATION_REVIEW_STEPS"] ?? "")
+            .split(separator: ",").compactMap { step in
+                let parts = step.split(separator: "@")
+                guard parts.count == 2, let at = Double(parts[1]) else { return nil }
+                return (String(parts[0]), at)
+            }
+
+    func body(content: Content) -> some View {
+        if Self.steps.isEmpty {
+            content
+        } else {
+            GeometryReader { screen in
+                let size = window ?? screen.size
+                content
+                    .safeAreaPadding(.top, 24)
+                    .frame(width: size.width, height: size.height)
+                    .clipped()
+                    .scaleEffect(min(1, min(screen.size.width / size.width, screen.size.height / size.height)))
+                    .position(x: screen.size.width / 2, y: screen.size.height / 2)
+            }
+            .background(Color.black)
+            .overlay(alignment: .bottomLeading) {
+                Text("begun \(tally.starts) · claimed \(tally.claims)")
+                    .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(.white)
+                    .padding(4).background(Color.black)
+            }
+            .ignoresSafeArea()
+            .task {
+                var now = 0.0
+                for step in Self.steps {
+                    try? await Task.sleep(for: .seconds(max(0, step.at - now)))
+                    now = step.at
+                    press(step.what)
+                }
+            }
+        }
+    }
+
+    private func press(_ what: String) {
+        let sides = what.split(separator: "x").compactMap { Double($0) }
+        if sides.count == 2 {
+            withAnimation(.easeInOut(duration: 0.4)) { window = CGSize(width: sides[0], height: sides[1]) }
+        } else if what == "chest" {
+            queue.showChest()
+        } else if what == "next" {
+            queue.advance()
+        } else if what == "close" {
+            queue.closeAll()
+        } else if what == "claim", case .catchUp(let page)? = queue.currentPage {
+            queue.claimAll(page)
+        } else if what == "open", case .tier(let page)? = queue.currentPage {
+            queue.openChest(page)
+        }
     }
 }

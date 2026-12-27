@@ -425,6 +425,12 @@ step then gets six times as long before it is given up. On 23 December 2026 the 
 with the 1 TB drive ran at 0.79 GHz instead of about 4.4, and the tests inside the
 iPhone app alone took 29 to 36 minutes.
 
+Before the first release where one device keeps a player's Energy, and before going
+forward again after a rollback, ask a copy of the live data which device that will be
+("Before the first release where one device keeps a player's Energy" in section 3). Do
+it ahead of the go-ahead, on a copy fetched for it: if an iPad comes first, putting that
+right takes an hour, which the 20 minutes have no room for.
+
 Start both halves together, in two terminals on the Mac, from the same up-to-date
 `master`:
 
@@ -440,7 +446,7 @@ is over once production has changed, so its name is never used again.
 |---|---|---|
 | 0 to 8 | Snapshot, restore and download, while Fly builds the release image | Package tests, script tests, `scripts/app_check.py` and the signed archive, side by side |
 | 8 to 11 | The image migrates a copy of the live data twice, then today's server opens the result | Audit and export |
-| 11 to 14 | Log Docker out and quit it, `predeploy`, the deploy command it prints, then `predeploy` again, which also makes section 5's reads that need no key. Then section 5's reads with a key (`READ_API_KEY` until Fly holds an operator's key) | Waits for that second `predeploy`, then uploads |
+| 11 to 14 | Log Docker out and quit it, `predeploy`, the deploy command it prints, then `predeploy` again, which also makes section 5's reads that need no key. Then section 5's reads with a key (`READ_API_KEY` until Fly holds an operator's key). In the first release where one device keeps the Energy, `GET /energy/reading` comes between the deploy and the second `predeploy`, because that one starts the upload | Waits for that second `predeploy`, then uploads |
 | 14 to 20 | | Apple processes the build |
 
 These minutes are the plan. The server's half kept to it for the first time on
@@ -896,6 +902,35 @@ fault. The copy's servers get a stand-in body weight, and atrophy is worked out 
 from the workouts whenever a server starts. To tell the two apart, start the image
 production runs now on another copy of the same download, with the same `boot.env`,
 and compare them.
+
+**Before the first release where one device keeps a player's Energy, and again before going
+forward after a rollback** (the older server takes a reading from any device): ask the
+downloaded copy which device that will be. The newest reading decides, so an iPad opened
+last would keep the Energy, and the iPhone's installed build would be refused until the
+iPad had been quiet for 36 hours.
+
+Use the consolidated `.rehearsal.sqlite` copy: SQLite will not open the raw download
+read-only when its `-wal` and `-shm` files are missing.
+
+```bash
+sqlite3 -readonly <copy>.rehearsal.sqlite "SELECT user_id, substr(store_instance_id, 1, 8) AS device, COUNT(*) AS readings, datetime(MAX(received_at), 'unixepoch') AS last_heard FROM recovery_energy_snapshot GROUP BY user_id, store_instance_id ORDER BY user_id, MAX(id) DESC;"
+```
+
+It passes when each player's first line is the iPhone they use and no other device was
+heard from in the last few days. If an iPad comes first, do this before the go-ahead, since
+it needs an hour:
+
+1. Close Ironroad on the iPad, and keep it closed until step 3 has passed.
+2. Open Ironroad on the iPhone once more than an hour has passed since it was last opened
+   (sooner, it sends nothing if nothing has changed). `fly logs -a ironroad --no-tail` must
+   show a new "Energy snapshot stored" line at that minute.
+3. Straight after the deploy, and before the new app reaches the iPhone, read
+   `GET /energy/reading` with the owner's read key. `keeper.storeInstanceID` must begin with
+   the iPhone's eight characters from the query. If it does not, go back to the previous
+   image and repeat from step 1. Do not open the new app on the iPhone first: it would carry
+   on from the iPad's figure and drop its own.
+
+No data needs editing.
 
 1. **PRODUCTION MUTATION:** restore the snapshot into a *new*, explicitly named
    volume. Never overwrite or detach the canonical volume for a rehearsal.
@@ -1937,6 +1972,10 @@ cost. If the newest is under 259,200 (72 hours), the iPhone is sending readings
 and has not yet applied the new costs.
 `Energy snapshot stored` reports disposition, evidence `age_seconds` and
 `cursor_gap`; `Energy snapshot rejected` reports a fixed reason.
+`Energy changed keeper` means another of a player's devices took over their
+Energy, and `Energy snapshot kept elsewhere` that a device which does not keep
+it was refused. Neither names a player or a device, and both are ordinary for
+a player with two devices.
 `Energy check applied` reports source, tier change, floored skills and floor
 credit. Sweep pass/row failures carry fixed `error_class` values, never raw
 database errors. Never add sleep facts, `storeInstanceID`, credentials or
@@ -1964,6 +2003,10 @@ boot. No new keys are made (404) and the ones there are get "try later" (503), s
 still read, keep the outings they have not sent and can change nothing. No key is ended:
 the same ones work again once it is back on. To end them as well, run
 `account-sign-out --all`, which also signs out every player who is signed in.
+
+**Not in use yet (27 December 2026):** `WATCH_KEYS_ENABLED` is `"false"` on the live server, and no released app asks for a
+key. The iPhone's and Watch's half is on `claude/sh-watch-first`. Until it is released, what the other documents say of
+the Watch acting by itself describes that branch. Its release turns the setting on and removes this note.
 
 General rules:
 

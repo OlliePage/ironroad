@@ -18,10 +18,11 @@ struct PhoneFoldChevron: View {
 }
 
 extension View {
-    func phoneFoldSurface(seed: UInt64) -> some View {
-        padding(12)
+    func phoneFoldSurface(seed: UInt64, sides: CGFloat = 12, vertical: CGFloat = 12, cornerRadius: CGFloat = 3) -> some View {
+        padding(.horizontal, sides)
+            .padding(.vertical, vertical)
             .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark,
-                          cornerRadius: 3, seed: seed, shadow: true)
+                          cornerRadius: cornerRadius, seed: seed, shadow: true)
     }
 }
 
@@ -31,9 +32,10 @@ struct PhoneFoldSection<Content: View>: View {
     let seed: UInt64
     let toggleIdentifier: String
     @ViewBuilder let content: () -> Content
+    @Environment(\.logLook) private var look
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: look.size(10, 4)) {
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
             } label: {
@@ -43,19 +45,22 @@ struct PhoneFoldSection<Content: View>: View {
                         .foregroundStyle(IronroadStyle.cream)
                     Spacer(minLength: 4)
                     PhoneFoldChevron(isOpen: isExpanded,
-                                     colour: isExpanded ? IronroadStyle.figure : IronroadStyle.header)
+                                     colour: look.isPad ? IronroadStyle.cream
+                                         : isExpanded ? IronroadStyle.figure : IronroadStyle.header)
                 }
-                .frame(minHeight: 36)
+                .frame(minHeight: look.size(36, 46))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .padHover(cornerRadius: 3)
             .accessibilityIdentifier(toggleIdentifier)
 
             if isExpanded {
-                content()
+                content().padding(.bottom, look.size(0, 14))
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .phoneFoldSurface(seed: seed)
+        // On iPad an open fold can stand beside a card, and is as tall.
+        .frame(maxWidth: .infinity, maxHeight: look.isPad && isExpanded ? .infinity : nil, alignment: .topLeading)
+        .phoneFoldSurface(seed: seed, sides: look.size(12, 16), vertical: look.size(12, 0), cornerRadius: look.size(3, 7))
     }
 }

@@ -4,11 +4,38 @@ import SwiftUI
 struct PhoneEquipmentDiscoveryScreen: View {
     @ObservedObject var store: EquipmentDiscoveryStore
     let initialID: String
+    /// The iPad's card, with the picture beside the words. Nil is the iPhone's column.
+    var card: CGSize?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.celebrationFeedback) private var feedback
     @State private var revealed = false
 
     var body: some View {
+        Group {
+            if let card {
+                PadItemFound(store: store, size: card, revealed: revealed, done: { dismiss() })
+            } else {
+                column
+            }
+        }
+        .task(id: initialID) {
+            await store.open(id: initialID)
+        }
+        .task(id: store.selected?.id) {
+            guard let find = store.selected else { revealed = false; return }
+            // A find already chosen on, or already revealed this run, is not
+            // celebrated again.
+            let isNewFind = find.seenAt == nil && store.claimFirstReveal(of: find.id)
+            revealed = false
+            try? await Task.sleep(for: .milliseconds(90))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.38)) { revealed = true }
+            if isNewFind { feedback.celebrate(.medium) }
+        }
+        .accessibilityIdentifier("equipment.discovery.phone")
+    }
+
+    private var column: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 15) {
@@ -33,21 +60,6 @@ struct PhoneEquipmentDiscoveryScreen: View {
                 ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
             }
         }
-        .task(id: initialID) {
-            await store.open(id: initialID)
-        }
-        .task(id: store.selected?.id) {
-            guard let find = store.selected else { revealed = false; return }
-            // A find already chosen on, or already revealed this run, is not
-            // celebrated again.
-            let isNewFind = find.seenAt == nil && store.claimFirstReveal(of: find.id)
-            revealed = false
-            try? await Task.sleep(for: .milliseconds(90))
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.38)) { revealed = true }
-            if isNewFind { feedback.celebrate(.medium) }
-        }
-        .accessibilityIdentifier("equipment.discovery.phone")
     }
 
     private func detail(_ find: EquipmentDiscoveryPayload) -> some View {
@@ -126,32 +138,48 @@ struct PhoneEquipmentDiscoveryProof: View {
 struct PhoneEquipmentDiscoveryDestination: View {
     @StateObject private var store: EquipmentDiscoveryStore
     let initialID: String
+    var card: CGSize?
 
-    init(settings: ConnectionSettings, initialID: String) {
+    init(settings: ConnectionSettings, initialID: String, card: CGSize? = nil) {
         self.initialID = initialID
+        self.card = card
+        #if DEBUG
+        if PadItemFound.reviewID != nil {
+            _store = StateObject(wrappedValue: PadItemFound.reviewStore())
+            return
+        }
+        #endif
         _store = StateObject(wrappedValue: EquipmentDiscoveryStore(settings: settings))
     }
 
-    var body: some View { PhoneEquipmentDiscoveryScreen(store: store, initialID: initialID) }
+    var body: some View { PhoneEquipmentDiscoveryScreen(store: store, initialID: initialID, card: card) }
 }
 
 struct PhoneDiscoveryNoticeModifier: ViewModifier {
     @ObservedObject var settings: ConnectionSettings
     var dismissRevision: Int = 0
+    /// The shell's frame, which says whether this is an iPad's window.
+    let layout: ShellLayout
+    @Binding var presents: Bool
     @ObservedObject private var selection = EquipmentDiscoveryNotificationSelection.shared
-    @State private var presents = false
     @State private var findID: String?
 
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $presents) {
                 if let findID {
-                    PhoneEquipmentDiscoveryDestination(settings: settings, initialID: findID)
+                    PhoneEquipmentDiscoveryDestination(settings: settings, initialID: findID, card: PadItemFound.card(in: layout))
+                        .modifier(PadItemFoundSheet(card: PadItemFound.card(in: layout)))
                 }
             }
             .onChange(of: selection.findID) { _, id in present(id) }
             .onChange(of: dismissRevision) { _, _ in presents = false }
-            .task { present(selection.findID) }
+            .task {
+                present(selection.findID)
+                #if DEBUG
+                if let id = PadItemFound.reviewID { present(id) }
+                #endif
+            }
             .onChange(of: settings.configurationVersion) { _, _ in
                 presents = false
                 findID = nil

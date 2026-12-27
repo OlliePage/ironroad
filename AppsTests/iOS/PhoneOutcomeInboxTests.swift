@@ -1427,7 +1427,8 @@ actor PhoneOutcomeAPIFake: PhoneWorkoutOutcomeAPI {
         }
         if let pageAfterSeen { unseen = pageAfterSeen; self.pageAfterSeen = nil }
         if losesSeenResponse { losesSeenResponse = false; throw WorkoutOutcomeClientError.transport }
-        return phoneOutcomeCopy(outcome, seenAt: Date(timeIntervalSince1970: 2_000))
+        // No result is seen before it is finished, and a saved copy that says so is refused.
+        return phoneOutcomeCopy(outcome, seenAt: max(outcome.finalizedAt, Date(timeIntervalSince1970: 2_000)))
     }
 
     func notificationPreferences() -> NotificationPreferencesPayload {

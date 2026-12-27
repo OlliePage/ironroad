@@ -66,7 +66,8 @@ echo "Image:     $image ${platform:-(host platform)}"
 echo "Checkout:  $repository (read-only)"
 echo "Work dir:  $work_directory/$architecture"
 
-docker run --rm "${platform_arguments[@]}" \
+# macOS's own bash (3.2) calls an empty array unset, so expand it only when it is not.
+docker run --rm ${platform_arguments[@]+"${platform_arguments[@]}"} \
     --volume "$repository:/src:ro" \
     --volume "$work_directory/$architecture:/work" \
     --workdir /src \

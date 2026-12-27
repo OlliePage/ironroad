@@ -38,7 +38,11 @@ private actor PauseShellAPI: DecayPauseAPI {
     private var startedAt: Date?
     private var failsNextResume: Bool
 
-    init(failsFirstResume: Bool) { failsNextResume = failsFirstResume }
+    init(failsFirstResume: Bool) {
+        failsNextResume = failsFirstResume
+        // For a picture of the curtain, without going through Settings first.
+        if CommandLine.arguments.contains("--pause-shell-paused") { startedAt = Date() }
+    }
 
     func state() async throws -> DecayPauseStatePayload { payload() }
     func start() async throws -> DecayPauseStatePayload {

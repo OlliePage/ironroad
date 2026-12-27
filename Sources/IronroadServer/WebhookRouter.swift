@@ -789,6 +789,23 @@ public enum WebhookRouter {
             } catch { return eventFailure(error) }
         }
 
+        players.post("/events/:eventID/seen", .appWrite) { request, context, caller -> Response in
+            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            guard let rawID = context.parameters.get("eventID"), let eventID = Int64(rawID), eventID > 0 else {
+                return apiError(.badRequest, code: "invalid_request", message: "The visitor ID is invalid.")
+            }
+            do {
+                let data = try await collectDerivedAwardBody(request, constants: .default)
+                let seen = try decodeExactJSON(RandomEventSeenRequest.self, from: data, keys: ["rewarded"])
+                return try apiJSONResponse(.ok, try await randomEvents.markSeen(eventID: eventID,
+                    rewarded: seen.rewarded, at: now(), for: caller.user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the visitor contract.")
+            } catch { return eventFailure(error) }
+        }
+
         @Sendable func diaryFailure(_ error: Error) -> Response {
             switch error as? DiaryStoreError {
             case .unavailable:
@@ -1386,6 +1403,17 @@ public enum WebhookRouter {
             }
         }
 
+        players.get("/energy/reading", .read, refusal: .bare) { request, _, caller -> Response in
+            guard request.uri.queryParameters.isEmpty else { return Response(status: .badRequest) }
+            guard let energySnapshots else { return Response(status: .serviceUnavailable) }
+            do {
+                return try apiJSONResponse(.ok, try await energySnapshots.reading(for: caller.user).validated())
+            } catch {
+                logger.error("Could not read the Energy reading", metadata: ["error": .string(String(describing: error))])
+                return Response(status: .serviceUnavailable)
+            }
+        }
+
         players.put("/energy/snapshots/:snapshotID", .appWrite, refusal: .bare) { request, context, caller -> Response in
             guard let energySnapshots else { return Response(status: .serviceUnavailable) }
             let body: Data
@@ -1434,6 +1462,9 @@ public enum WebhookRouter {
                 case .conflict:
                     logger.warning("Energy snapshot rejected", metadata: ["reason": "conflict"])
                     return Response(status: .conflict)
+                case .keptElsewhere:
+                    return apiError(.conflict, code: "energy_kept_elsewhere",
+                        message: "Another device keeps this player's Energy.")
                 case .invalid:
                     return Response(status: .badRequest)
                 }
@@ -2627,7 +2658,8 @@ public enum WebhookRouter {
                 let data = try await collectDerivedAwardBody(request, constants: derivedAwardConstants)
                 let award = try decodeExactJSON(
                     DerivedAwardRequest.self, from: data,
-                    keys: ["awardID", "source", "skill", "xp", "occurredAt", "formulaVersion"]
+                    keys: ["awardID", "source", "skill", "xp", "occurredAt", "formulaVersion"],
+                    optionalKeys: ["startedAt", "creditedMinutes", "localDay"]
                 )
                 let source: DerivedAwardSource
                 do {
@@ -2640,10 +2672,10 @@ public enum WebhookRouter {
                         reason: derivedAwardInvalidReason(reason))
                 }
                 let user = caller.user
-                func receipt(duplicate: Bool, totals: SkillTotals) -> DerivedAwardReceiptPayload {
+                func receipt(duplicate: Bool, totals: SkillTotals, xp: Double) -> DerivedAwardReceiptPayload {
                     DerivedAwardReceiptPayload(
                         awardID: award.awardID, source: award.source, skill: award.skill,
-                        xp: award.xp, occurredAt: award.occurredAt,
+                        xp: xp, occurredAt: award.occurredAt,
                         formulaVersion: award.formulaVersion, duplicate: duplicate,
                         skillAfter: SkillPayload(totals: totals)
                     )
@@ -2652,14 +2684,14 @@ public enum WebhookRouter {
                     award, source: source, receivedAt: receivedAt,
                     scoringVersion: ScoringVersion.current.id, for: user
                 ) {
-                case .recorded(let totals):
+                case .recorded(let totals, let xp):
                     // A mindful sitting is the Prayer diary's evidence. The
                     // award is committed by now, and nothing the diaries do
                     // can fail it or hold up its answer.
                     if source.id == "healthkit.mindful-minutes" { await diaryMaterialise?(receivedAt, user) }
-                    return try apiJSONResponse(.ok, receipt(duplicate: false, totals: totals))
-                case .duplicate(let totals):
-                    return try apiJSONResponse(.ok, receipt(duplicate: true, totals: totals))
+                    return try apiJSONResponse(.ok, receipt(duplicate: false, totals: totals, xp: xp))
+                case .duplicate(let totals, let xp):
+                    return try apiJSONResponse(.ok, receipt(duplicate: true, totals: totals, xp: xp))
                 case .conflict:
                     return apiError(.conflict, code: "derived_award_conflict",
                         message: "This award id was already recorded with a different body.")
@@ -2740,6 +2772,12 @@ public enum WebhookRouter {
             } catch is DecodingError, StrictJSONError.invalid {
                 return apiError(.badRequest, code: "invalid_request",
                     message: "The request does not match the Health activity contract.")
+            } catch is DuplicateXPAppend {
+                // Another account already holds this Health record's ID, as when
+                // two players share one iPad. That is permanent: a 503 would
+                // have the app send it again for ever.
+                return apiError(.conflict, code: "health_activity_conflict",
+                    message: "This outing is already recorded.")
             } catch {
                 logger.error("Could not record a Health activity", metadata: ["error": .string(String(describing: error))])
                 return healthActivityUnavailable()
@@ -3197,6 +3235,8 @@ private func derivedAwardInvalidReason(_ error: DerivedAwardValidationError) -> 
     // The reason names the offending field, as every case above does; the
     // message tells the two `xp` ceilings apart.
     case .xpAboveSourceMaximum: "xp"
+    // The three fields that describe it stand or fall together.
+    case .invalidSitting: "sitting"
     }
 }
 
@@ -3220,6 +3260,8 @@ private func derivedAwardInvalidMessage(_ error: DerivedAwardValidationError) ->
         "formulaVersion must be a positive integer."
     case .xpAboveSourceMaximum:
         "xp exceeds this source's per-award ceiling under the stamped formula version."
+    case .invalidSitting:
+        "startedAt, creditedMinutes and localDay must together describe one mindful sitting, or be left out."
     }
 }
 
