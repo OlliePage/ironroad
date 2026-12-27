@@ -389,7 +389,7 @@ struct WatchHubOutingsTests {
         bench.coordinator.presentedOutcome = nil
         bench.coordinator.openArrived(item)
         #expect(bench.coordinator.presentedOutcome == nil)
-        await bench.coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true)
+        await bench.coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: false)
         #expect(bench.coordinator.presentedOutcome == nil)
         #expect(await bench.api.outcomeRequestCount() == 0)
         #expect(bench.haptics.played == [.levelUp])
@@ -426,7 +426,7 @@ struct WatchHubOutingsTests {
             installation: .init(platform: .watchos, storage: WatchMemoryInstallationStorage()),
             environmentProvider: { nil }, appVersion: "test", receiptStorage: .memory())
         coordinator.configure(clientProvider: { api }, retryImmediately: false)
-        let notice = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isForeground: true) }
+        let notice = Task { await coordinator.receive(userInfo: watchPushPayload(eventID: outcome.id), isTapped: false) }
         await api.waitUntilOutcomeHeld()
         coordinator.openArrived(.outcome(outcome))
         #expect(coordinator.presentedOutcome == nil)
