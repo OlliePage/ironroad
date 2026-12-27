@@ -343,8 +343,9 @@ struct XPForecastRevealScreen: View {
             }
         }
         .preferredColorScheme(.dark)
-        .task {
-            // From wherever it had got to, when an iPad's window changed its layout under it.
+        .task(id: training.count) {
+            // From wherever it had got to, when an iPad's window changed its layout
+            // under it, or the week was read with another day of training in it.
             while step < training.count + 2 {
                 guard (try? await Task.sleep(nanoseconds: 750_000_000)) != nil else { return }
                 withAnimation(.spring(duration: 0.35)) { step += 1 }

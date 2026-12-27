@@ -157,6 +157,7 @@ struct XPForecastPlanScreen: View {
             XPForecastSecondaryButton(title: "Save") {
                 if store.showsRevealOnSave { plan.showReveal() } else { dismiss() }
             }
+            .disabled(!plan.canSave(in: store))
             .accessibilityIdentifier("phone.forecast.plan.save")
         }
     }

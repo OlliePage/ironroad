@@ -86,7 +86,7 @@ struct PadPlanPage: View {
             } else {
                 Spacer(minLength: 0)
             }
-            PadPlanButton(title: "Save") {
+            PadPlanButton(title: "Save", enabled: plan.canSave(in: store)) {
                 if store.showsRevealOnSave { showReveal() } else { close() }
             }
             .frame(width: layout.saveWidth)

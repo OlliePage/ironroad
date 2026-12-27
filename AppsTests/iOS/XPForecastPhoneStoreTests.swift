@@ -514,6 +514,7 @@ private actor DrivenServer {
             return reply(200, try APIJSONCoding.encode(changed))
         case ("POST", _):
             plan = todaysPlan()
+            await pause(.save)
             return reply(201, try APIJSONCoding.encode(todaysPlan()))
         default:
             plan = nil
@@ -1029,6 +1030,29 @@ struct XPForecastPhoneStoreRereadTests {
         await fixture.coordinator.refresh()
         for _ in 0..<100 { await Task.yield() }
         #expect(await server.reads.count == 3)
+    }
+}
+
+/// The iPad's page keeps the routines in view beside the week, so one thing can
+/// be under way while the player does another.
+@Suite("XP forecast phone store: the iPad's page")
+@MainActor
+struct XPForecastPadPlanTests {
+    @Test("The first Save waits for what is still being added, which its forecast would play over; no later one does")
+    func firstSaveWaits() async throws {
+        let server = DrivenServer(), subject = store(server), plan = PlanPlace()
+        await subject.refreshWeek()
+        subject.hasSeenReveal = false
+        await server.hold(.save)
+        let adding = Task { await plan.save(.adding(routineIDs: ["push"], pastSessionIDs: []), to: fixedNow, in: subject) }
+        try await server.waitUntilHeld(.save)
+        #expect(!plan.canSave(in: subject))
+        subject.hasSeenReveal = true
+        #expect(plan.canSave(in: subject))
+        subject.hasSeenReveal = false
+        await server.letGo(.save)
+        #expect(await adding.value)
+        #expect(plan.canSave(in: subject))
     }
 }
 
@@ -1836,6 +1860,57 @@ final class XPForecastOtherPeriodTests: XCTestCase {
         XCTAssertNotNil(text.range(of: "power[,.]?\\s*next wednesday", options: .regularExpression), text)
         XCTAssertTrue(text.contains("36") && text.contains("37"), text)
         XCTAssertFalse(text.contains("35"), text)
+    }
+
+    /// What an iPad was still adding can reach the week while it plays out.
+    func testTheRevealPlaysOnWhenItsWeekGainsADay() async throws {
+        let week = GrowingWeek(training: ["2026-10-07"])
+        let host = try WorkoutViewHost(GrowingReveal(week: week))
+        defer { host.close() }
+        func played(_ step: Int) async throws {
+            let deadline = ContinuousClock.now + workoutTestWaitLimit
+            while week.step < step {
+                guard ContinuousClock.now < deadline else { throw WorkoutReadTestError.timedOut }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+        }
+        try await played(3)
+        week.payload = GrowingWeek.payload(training: ["2026-10-07", "2026-10-09"])
+        // Continue lights up two steps after the last of the days.
+        try await played(4)
+    }
+
+    @MainActor @Observable
+    final class GrowingWeek {
+        var payload: XPForecastPayload
+        var step = 0
+
+        init(training days: [String]) { payload = Self.payload(training: days) }
+
+        static func payload(training days: [String]) -> XPForecastPayload {
+            let still = XPForecastScenarioPayload(end: standing(500), xpEarned: 0, xpEarnedBySkill: [], atrophy: 0, atrophyBySkill: [],
+                                                  kineticsForged: 0)
+            let sessions = days.map { day in
+                XPForecastSessionPayload(
+                    planID: "plan-\(day)", routineID: "push", title: "Push A", plannedAt: date("\(day)T17:00:00Z"), day: day, xp: 900,
+                    skills: [.init(skill: "chest", xp: 900)], muscleMemoryXP: 0, powerBefore: 35, powerAfter: 35, totalLevelBefore: 500,
+                    totalLevelAfter: 500, levelUps: [], nextLevels: [], kineticsForged: 0, topSkill: "chest",
+                    coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, isComplete: true, notEstimated: []), assumptions: [],
+                    exercises: [], activities: [], scoringContext: nil)
+            }
+            return XPForecastPayload(asOf: fixedNow, from: date(thisWeek), to: date(nextWeek), timeZone: london.identifier,
+                                     periodStart: standing(500), now: standing(500), rest: still, plan: still, sessions: sessions,
+                                     actualDays: [], nextPower: nil, nextLevellingPlanID: nil, milestone: nil, assumptions: [],
+                                     kineticsBalance: 0, kineticsRemainderXP: 0)
+        }
+    }
+
+    private struct GrowingReveal: View {
+        @Bindable var week: GrowingWeek
+
+        var body: some View {
+            XPForecastRevealScreen(payload: week.payload, calendar: .init(timeZone: london), step: $week.step, finish: {})
+        }
     }
 
     /// The page it covers keeps how far it has played.

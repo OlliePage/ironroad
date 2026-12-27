@@ -151,6 +151,12 @@ final class PlanPlace {
         routinePage = nil
     }
 
+    /// The first Save plays the week out as it was saved, over everything. It
+    /// waits for what is on its way there, and for the word that it was refused.
+    func canSave(in store: XPForecastPhoneStore) -> Bool {
+        store.hasSeenReveal || (!store.isSaving && landings.isEmpty)
+    }
+
     func showReveal() {
         revealStep = 0
         showsReveal = true
