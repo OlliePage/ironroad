@@ -206,6 +206,8 @@ final class WatchWorkoutHub: ObservableObject {
     let character: WatchScopedRead<WatchCharacterPayload>
     let journey: WatchScopedRead<JourneyStatePayload>
     let quests: WatchScopedRead<QuestsPayload>
+    /// What the player can change from this Watch, with its own key.
+    let actions: WatchActions
     @Published private(set) var isActive = false
     @Published private(set) var isRefreshing = false
     private let settings: ConnectionSettings
@@ -229,6 +231,7 @@ final class WatchWorkoutHub: ObservableObject {
          character: WatchScopedRead<WatchCharacterPayload>? = nil,
          journey: WatchScopedRead<JourneyStatePayload>? = nil,
          quests: WatchScopedRead<QuestsPayload>? = nil,
+         actions: WatchActions? = nil,
          drops: @escaping @Sendable (URL, String) async throws -> SessionDropsPayload = {
              try await SkillsAPIClient(baseURL: $0, readKey: $1).drops()
          },
@@ -268,6 +271,7 @@ final class WatchWorkoutHub: ObservableObject {
             cache: .init(kind: "watch-quests", validate: WatchResourceValidation.quests),
             validate: WatchResourceValidation.quests,
             request: { try await SkillsAPIClient(baseURL: $0, readKey: $1).watchQuests() })
+        self.actions = actions ?? WatchActions(settings: settings)
         readDrops = drops
         self.sleep = sleep
         settings.$configurationVersion.dropFirst().sink { [weak self] version in
@@ -437,5 +441,32 @@ final class WatchWorkoutHub: ObservableObject {
 
     private func current(_ owner: Int) -> Bool {
         isActive && !Task.isCancelled && generation == owner
+    }
+}
+
+extension WatchWorkoutHub {
+    /// What a change made on this Watch can leave out of date. The list of boxes
+    /// is not among them, because `drops()` keeps no copy.
+    enum Reread: CaseIterable { case bag, equipment, skills, history, results, quests }
+
+    /// Reads these again after a change, also after one that got no answer: the
+    /// server may have made it. Each is asked directly and never through
+    /// `refresh()`, which can hand back a pass that began before the change. An
+    /// older answer still on its way is then dropped by the model itself.
+    func reread(_ what: Set<Reread>) async {
+        await withTaskGroup(of: Void.self) { group in
+            for model in what { group.addTask { await self.read(model) } }
+        }
+    }
+
+    private func read(_ model: Reread) async {
+        switch model {
+        case .bag: await bag.refresh()
+        case .equipment: await equipment.refresh()
+        case .skills: await skills.refresh()
+        case .history: await history.refresh()
+        case .results: await results.refresh()
+        case .quests: await quests.refresh()
+        }
     }
 }
