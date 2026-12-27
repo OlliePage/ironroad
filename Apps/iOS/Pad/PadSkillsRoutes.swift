@@ -49,6 +49,7 @@ struct SkillsDestination: View {
     let place: SkillsPlace?
     @ObservedObject var settings: ConnectionSettings
     var healthPreferences: UserDefaults = .standard
+    @Environment(\.shellLayout) private var shell
 
     var body: some View {
         switch route {
@@ -65,14 +66,14 @@ struct SkillsDestination: View {
                     settings: settings, xpFinalizationRevision: 0,
                     viewModel: place?.workout(destination, entry, skill: skill, settings: settings),
                     detailRequest: destination.detail, depth: depth)
-                    .environment(\.logLook, look(skill, entry))
+                    .modifier(look(skill, entry))
                     .phoneShellNavigationDepth(depth)
             }
         case .inWorkout(let skill, let entry, let page):
             if let place, let destination = SkillLedgerWorkoutDestination(entry: entry) {
                 LogInnerPage(route: page, model: place.workout(destination, entry, skill: skill, settings: settings),
                              workoutDepth: PhoneShellNavigationDepth.secondPush)
-                    .environment(\.logLook, look(skill, entry))
+                    .modifier(look(skill, entry))
             }
         case .mindful(_, let entry, let version):
             PhoneMindfulAwardDetailScreen(entry: entry, settings: settings, sourceConfigurationVersion: version,
@@ -83,8 +84,8 @@ struct SkillsDestination: View {
         }
     }
 
-    private func look(_ skill: Skill, _ entry: SkillLedgerEntryPayload) -> LogLook {
-        LogLook.iPhone.with(\.opening, place == nil ? .byItself : .inSkills(skill, entry))
+    private func look(_ skill: Skill, _ entry: SkillLedgerEntryPayload) -> LogLookOutsideLog {
+        LogLookOutsideLog(isPad: shell.style == .pad, opening: place == nil ? .byItself : .inSkills(skill, entry))
     }
 }
 

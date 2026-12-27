@@ -11,8 +11,7 @@ final class PlanPlace {
     /// What has opened over the chosen day.
     enum DayPage: Hashable {
         case session(planID: String)
-        /// An exercise's sets, over its session. An iPhone's plain link to them
-        /// is not kept here.
+        /// An exercise's sets, over its session.
         case sets(planID: String, exerciseID: String)
         case compare
 

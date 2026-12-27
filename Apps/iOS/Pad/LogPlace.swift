@@ -196,6 +196,12 @@ final class LogPlace {
         return model
     }
 
+    /// A workout may have changed the lifts already read. The rest are read when
+    /// they are first looked at.
+    func refreshLifts() async {
+        if let lifts, lifts.hasLoadedOnce { await lifts.refresh() }
+    }
+
     func detail(
         of id: String, settings: ConnectionSettings,
         request: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)?,

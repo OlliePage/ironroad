@@ -11,6 +11,8 @@ struct PhoneBonusWeekendBanner: View {
     /// planks would show, larger than life.
     private static let pictureWidth: CGFloat = 460
 
+    private func size(_ phone: CGFloat, _ pad: CGFloat) -> CGFloat { shellLayout.style == .pad ? pad : phone }
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             if weekend.contains(timeline.date) {
@@ -34,19 +36,19 @@ struct PhoneBonusWeekendBanner: View {
                     }
                     HStack(spacing: 14) {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text("IT’S HERE").font(IronroadStyle.font(.label, size: 11))
+                            Text("IT’S HERE").font(IronroadStyle.font(.label, size: size(11, 15)))
                                 .foregroundStyle(IronroadStyle.muted)
                             Text("BONUS WEEKEND").font(IronroadStyle.gameFont(size: 24))
                                 .foregroundStyle(IronroadStyle.header)
                             Text("Every workout earns half again")
-                                .font(IronroadStyle.font(.body, size: 13)).foregroundStyle(IronroadStyle.figure)
+                                .font(IronroadStyle.font(.body, size: size(13, 16))).foregroundStyle(IronroadStyle.figure)
                             Text("Until \(weekend.endDescription(in: .current))")
-                                .font(IronroadStyle.font(.label, size: 10)).foregroundStyle(IronroadStyle.muted)
+                                .font(IronroadStyle.font(.label, size: size(10, 15))).foregroundStyle(IronroadStyle.muted)
                         }
                         Spacer(minLength: 0)
                         VStack(spacing: 2) {
                             Text("1.5×").font(IronroadStyle.gameFont(size: 25))
-                            Text("XP").font(IronroadStyle.font(.label, size: 12))
+                            Text("XP").font(IronroadStyle.font(.label, size: size(12, 15)))
                         }
                         .foregroundStyle(IronroadStyle.header)
                         .frame(width: 66, height: 94)

@@ -207,13 +207,15 @@ struct PadLogSet: View {
     let isNewBest: Bool
     @Environment(\.logLook) private var look
     @Environment(LogPlace.self) private var place: LogPlace?
+    /// Outside the Log, where no list keeps which set is open.
+    @State private var isOpenHere = false
 
-    private var isOpen: Bool { place?.selection.openSet == set.index }
+    private var isOpen: Bool { place.map { $0.selection.openSet == set.index } ?? isOpenHere }
     private var sides: CGFloat { look.isCompact ? 8 : 10 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: look.isCompact ? 7 : 9) {
-            Button { place?.open(route) } label: { row }
+            Button { if let place { place.open(route) } else { isOpenHere.toggle() } } label: { row }
                 .buttonStyle(.plain)
                 .padHover(cornerRadius: 6)
                 .accessibilityIdentifier("pad.log.set.\(set.index)")

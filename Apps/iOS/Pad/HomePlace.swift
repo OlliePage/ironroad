@@ -165,16 +165,16 @@ private struct HomeKeepsPathKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// Whether what Home opens is listed in `HomePlace`, so that the window can
-    /// change its layout and find it again.
+    /// change its layout and find it again. Home drawn by itself, as a preview
+    /// is, has no such list.
     var homeKeepsPath: Bool {
         get { self[HomeKeepsPathKey.self] }
         set { self[HomeKeepsPathKey.self] = newValue }
     }
 }
 
-/// A link on Home's pages. On an iPad its page is listed in `HomePlace`. An
-/// iPhone's window never changes its layout, so there it is the plain link it
-/// always was, as it is where a page has no place in the list.
+/// A link on Home's pages, listed in `HomePlace` wherever the page has a place
+/// in that list.
 struct HomeLink<Destination: View, Label: View>: View {
     let route: HomeRoute?
     @ViewBuilder let destination: () -> Destination

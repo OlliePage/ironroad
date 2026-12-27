@@ -12,8 +12,8 @@ struct XPForecastSessionScreen: View {
     /// Opened from Home, not from planning the week, so `HomePlace` may keep
     /// what this opens in turn.
     private let isHomes: Bool
-    /// Opens an exercise's sets where `PlanPlace` keeps them: on an iPad, from
-    /// planning the week.
+    /// Opens an exercise's sets where `PlanPlace` keeps them, from planning the
+    /// week.
     private let openSets: ((String) -> Void)?
 
     init(store: XPForecastPhoneStore, session: XPForecastSessionPayload, isHomes: Bool = false,

@@ -243,6 +243,8 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
         }) else {
             return .openDiary(diaryID)
         }
+        // It may have begun by itself while the book was read, and plays on.
+        if currentPage?.id == built[matchIndex].id { return .openedCelebration }
         pages = built
         index = matchIndex
         show = DiaryCelebrationShow()

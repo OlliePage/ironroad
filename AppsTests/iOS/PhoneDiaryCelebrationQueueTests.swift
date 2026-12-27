@@ -151,7 +151,8 @@ struct PhoneDiaryCelebrationQueueTests {
     }
 
     /// A device that has just read the book from `server`, and its clock.
-    private static func device(_ server: DiaryServer) async -> (PhoneDiaryStore, PhoneDiaryCelebrationQueue, WallClock) {
+    private static func device(_ server: DiaryServer, health: SlowOutings? = nil) async
+        -> (PhoneDiaryStore, PhoneDiaryCelebrationQueue, WallClock) {
         let settings = ConnectionSettings.preview()
         settings.serverURLString = "https://diaries.example.test"
         settings.readKey = "read"
@@ -161,6 +162,7 @@ struct PhoneDiaryCelebrationQueueTests {
         let store = PhoneDiaryStore(settings: settings, persistence: PhoneDiaryPersistence(rootOverride: root),
                                     fetchDiaries: { _, _ in try await server.diaries() },
                                     seen: { _, _, _, ids in DiaryAcknowledgementReceipt(acknowledged: ids.count) },
+                                    healthEnabled: { health != nil }, health: health,
                                     now: { clock.now })
         await store.refresh()
         return (store, PhoneDiaryCelebrationQueue(diaries: store), clock)
@@ -270,6 +272,43 @@ struct PhoneDiaryCelebrationQueueTests {
         let push = DiaryTierPushPayload(diary: "road", tier: .easy, diaryComplete: false)
         #expect(await queue.handlePushTap(push) == .openedCelebration)
         #expect(await server.reads == 2)
+    }
+
+    /// The book is on hand before the read is over: the outings in Health are
+    /// sent next. The celebration can begin by itself meanwhile.
+    @Test("A tapped notice leaves a celebration alone that began while the book was read")
+    func aTappedNoticeDoesNotStartItAgain() async throws {
+        let server = DiaryServer(.book(Self.finishedTier(waiting: true)))
+        let health = SlowOutings()
+        let (_, queue, clock) = await Self.device(server, health: health)
+        clock.advance(by: 60)
+        await health.hold()
+        let push = DiaryTierPushPayload(diary: "road", tier: .easy, diaryComplete: false)
+        async let opened = queue.handlePushTap(push)
+        await Self.until { await health.isAsked }
+        queue.presentIfNeeded()
+        let page = try #require(queue.currentPage)
+        #expect(queue.begin(page, chest: .closed))
+        queue.showChest()
+        let playing = queue.show
+        await health.release()
+        #expect(await opened == .openedCelebration)
+        #expect(queue.currentPage?.id == page.id && queue.show == playing)
+        #expect(!queue.begin(page), "Its sound would play again")
+    }
+}
+
+/// Health, which can be slow to say what outings there were.
+private actor SlowOutings: DiaryOutingHealthReading {
+    private(set) var isAsked = false
+    private var isHeld = false
+    private var waiting: CheckedContinuation<Void, Never>?
+    func hold() { isHeld = true; isAsked = false }
+    func release() { isHeld = false; waiting?.resume(); waiting = nil }
+    func outings(since: Date, until: Date) async throws -> [DiaryOutingPayload] {
+        isAsked = true
+        if isHeld { await withCheckedContinuation { waiting = $0 } }
+        return []
     }
 }
 

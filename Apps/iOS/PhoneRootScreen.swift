@@ -661,9 +661,14 @@ struct PhoneRootScreen: View {
         // the same way the random event is; a push arriving mid-fight (say)
         // is left queued in `pendingPush` and this task re-fires on its own
         // once `diaryPushTapKey` flips safe, rather than presenting over
-        // whatever already has the screen.
+        // whatever already has the screen. A page that only keeps such things
+        // from coming up by themselves makes way: the player asked for this.
         .task(id: diaryPushTapKey) {
-            guard let push = diaryPushRouter.pendingPush, canPresentDiaryCelebration else { return }
+            guard let push = diaryPushRouter.pendingPush else { return }
+            guard canPresentDiaryCelebration else {
+                if mayLeaveForDiary { openDestination(.quests) }
+                return
+            }
             switch await diaryCelebration.handlePushTap(push, workoutName: lastWorkoutName) {
             case .openedCelebration:
                 break // the fullScreenCover above is already bound to diaryCelebration.isPresenting
@@ -683,18 +688,13 @@ struct PhoneRootScreen: View {
         }
         .task(id: bonusWeekendRouter.pending) {
             guard bonusWeekendRouter.pending else { return }
-            openDestination(.home)
+            openHomeItself()
             bonusWeekendRouter.pending = false
         }
         .task(id: forecastNudgeRouter.pending) {
             await forecastNudgeRouter.open { nudge in
                 guard XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled else { return }
-                openDestination(.home)
-                // An iPad keeps what an earlier one opened over the week.
-                if UIDevice.current.userInterfaceIdiom == .pad {
-                    place.plan.close()
-                    place.home.close()
-                }
+                openHomeItself()
                 await xpForecast.open(nudge)
             }
         }
@@ -1011,6 +1011,14 @@ struct PhoneRootScreen: View {
             destination: shell.openDestination)
     }
 
+    /// The server is asked before a reward is opened again. Meanwhile the player
+    /// may have gone to another page, or something else may have come up.
+    private func stillAwaitsVisit(on destination: ShellDestination?) -> Bool {
+        shell.openDestination == destination && scenePhase == .active && !fight.isInFight
+            && outcomeInbox.presentedDetail == nil && !outcomeInbox.isShowingInbox
+            && !diaryCelebration.isPresenting && !UIApplication.shared.eventHasSystemPresentation
+    }
+
     // Redraw the well once now and once at expiry. An unpaused world has
     // no ticking timer, and navigation remains outside this timeline.
     private var pauseTimelineDates: [Date] {
@@ -1047,14 +1055,19 @@ struct PhoneRootScreen: View {
         return "\(settings.configurationVersion):\(randomEvents.currentEvent?.id ?? -1):\(randomEvents.presentationStage):\(canPresentRandomEvent):\(encounterDismissalRevision):\(answered)"
     }
 
-    private var canPresentDiaryCelebration: Bool {
+    private var canPresentDiaryCelebration: Bool { canPresentDiaryCelebration(on: shell.openDestination) }
+
+    /// Only the page open now keeps a tapped diary notification waiting.
+    private var mayLeaveForDiary: Bool { canPresentDiaryCelebration(on: .quests) && !lampIsAlight }
+
+    private func canPresentDiaryCelebration(on page: ShellDestination?) -> Bool {
         guard runsLiveRefreshes, !diaryCelebration.isPresenting, !presentsRandomEvent,
               randomEventReservation == nil else { return false }
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
                 || outcomeInbox.banner != nil || UIApplication.shared.eventHasSystemPresentation,
-            destination: shell.openDestination)
+            destination: page)
     }
 
     private var diaryCelebrationPresentationKey: String {
@@ -1077,7 +1090,7 @@ struct PhoneRootScreen: View {
     /// event's own arrival gate (should-fix 5, coordinator review 28 Sep).
     private var diaryPushTapKey: String {
         let push = diaryPushRouter.pendingPush.map { "\($0.diary):\($0.tier):\($0.diaryComplete)" } ?? ""
-        return "\(push):\(canPresentDiaryCelebration)"
+        return "\(push):\(canPresentDiaryCelebration):\(mayLeaveForDiary)"
     }
 
     private func advanceRandomEvent() {
@@ -1199,6 +1212,13 @@ struct PhoneRootScreen: View {
         if shell.openDestination != destination { shell.select(destination) }
     }
 
+    /// Home, with nothing left open over what a tapped notification is about.
+    private func openHomeItself() {
+        openDestination(.home)
+        place.plan.close()
+        place.home.close()
+    }
+
     /// The result's sealed drop opens through the log's own idempotent route;
     /// afterwards the retained bag, the log row and the bag's clue casket
     /// reflect it, as they do after an open from the row.
@@ -1306,7 +1326,7 @@ struct PhoneRootScreen: View {
             }
             .containerBackground(.clear, for: .navigation)
             .environment(\.pageTakesKeys, pageTakesKeys)
-            .environment(\.pageIsInFront, UIDevice.current.userInterfaceIdiom != .pad || displayed == destination)
+            .environment(\.pageIsInFront, displayed == destination)
             .opacity(displayed == destination ? 1 : 0)
             .animation(nil, value: displayed)
             .allowsHitTesting(open == destination)
@@ -1466,6 +1486,7 @@ struct PhoneRootScreen: View {
                 let destination = shell.openDestination
                 Task {
                     await randomEvents.askBeforeReopening()
+                    guard stillAwaitsVisit(on: destination) else { return }
                     guard await randomEvents.setReturnDestination(destination?.rawValue,
                         eventID: eventID), randomEvents.currentEvent?.id == eventID else { return }
                     eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))

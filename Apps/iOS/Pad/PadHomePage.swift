@@ -27,15 +27,13 @@ struct HomePage: View {
                 #if DEBUG
                 .modifier(PadHomePictureSize(size: place.pictureSize))
                 #endif
-        } else if UIDevice.current.userInterfaceIdiom == .pad {
+        } else {
+            // A folding iPhone changes its layout too.
             NavigationStack(path: place.pages(with: plan)) {
                 root.navigationDestination(for: HomeRoute.self) { page($0) }
             }
             .environment(\.homeKeepsPath, true)
             .onChange(of: home.forecast?.nudgeDestination, initial: true) { place.follow(home.forecast, plan: plan) }
-        } else {
-            // An iPhone's window never changes its layout, so nothing is kept.
-            NavigationStack { root }
         }
     }
 
@@ -55,7 +53,7 @@ struct HomePage: View {
                                         canWrite: home.settings.writeConfiguration != nil,
                                         publishedPolicy: home.syncStatus.snapshot?.liveWorkoutXPPolicy)
             case .workout(let id):
-                if let workout = home.history.workouts.first(where: { $0.id == id }) {
+                KeptRow(home.history.workouts.first { $0.id == id }) { workout in
                     PhoneWorkoutDetailScreen(summary: workout, settings: home.settings,
                                              xpFinalizationRevision: home.xpFinalizationRevision, outcomeInbox: home.outcomeInbox)
                 }
@@ -64,6 +62,23 @@ struct HomePage: View {
             }
         }
         .phoneShellNavigationDepth(PhoneShellNavigationDepth.root + max(1, place.depth(of: route, plan: plan)))
+    }
+}
+
+/// A page that stays as it was opened when its row leaves the list.
+private struct KeptRow<Row, Content: View>: View {
+    let row: Row?
+    @ViewBuilder let content: (Row) -> Content
+    @State private var opened: Row?
+
+    init(_ row: Row?, @ViewBuilder content: @escaping (Row) -> Content) {
+        self.row = row
+        self.content = content
+        _opened = State(initialValue: row)
+    }
+
+    var body: some View {
+        if let row = row ?? opened { content(row) }
     }
 }
 
@@ -353,6 +368,7 @@ struct PadHomePage: View {
                         .toolbar(.hidden, for: .navigationBar)
                 }
                 .environment(\.shellPaneDepth, PhoneShellNavigationDepth.root)
+                .modifier(LogLookOutsideLog(isPad: true, opening: .byItself))
                 .id(workout.id)
             }
             .padWorkPane(padding: layout.workPadding)

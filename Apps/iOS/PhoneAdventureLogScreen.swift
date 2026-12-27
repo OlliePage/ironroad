@@ -381,6 +381,10 @@ struct LogUpkeep: ViewModifier {
                 place.collectionDetail = nil
                 if place.drop?.chest.reveal.isShut == true { place.drop = nil }
             }
+            // The lifts stay as they were read until a workout comes or goes.
+            .onChange(of: viewModel.workouts.map(\.id)) { before, _ in
+                if !before.isEmpty { Task { await place.refreshLifts() } }
+            }
             #if DEBUG
             .onChange(of: viewModel.workouts.map(\.id), initial: true) { _, _ in
                 place.openWords(workouts: viewModel.workouts)

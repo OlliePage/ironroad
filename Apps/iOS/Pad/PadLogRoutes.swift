@@ -21,6 +21,8 @@ struct LogLook: Equatable {
     var opening = Opening.byItself
     /// The width a pane leaves for what it holds.
     var width: CGFloat = 0
+    /// Either side of it, where the pane leaves no margin of its own accord.
+    var margin: CGFloat?
     var picture: CGFloat = 64
     var isCompact = false
     /// How far it is from a row here to the pane its contents stand in, or nil
@@ -51,6 +53,23 @@ extension EnvironmentValues {
     }
 }
 
+/// The Log's pages where another tab opens them. On an iPad they stand in that
+/// tab's pane, which has margins already.
+struct LogLookOutsideLog: ViewModifier {
+    let isPad: Bool
+    let opening: LogLook.Opening
+
+    func body(content: Content) -> some View {
+        if isPad {
+            GeometryReader { proxy in
+                content.environment(\.logLook, LogLook(isPad: true, opening: opening, width: proxy.size.width, margin: 0))
+            }
+        } else {
+            content.environment(\.logLook, LogLook.iPhone.with(\.opening, opening))
+        }
+    }
+}
+
 /// A link to one of the Log's pages.
 struct PhoneLogLink<Destination: View, Label: View>: View {
     let route: LogRoute
@@ -62,7 +81,14 @@ struct PhoneLogLink<Destination: View, Label: View>: View {
 
     var body: some View {
         switch look.opening {
-        case .byItself: NavigationLink(destination: destination, label: label).phoneLinkIndicatorHidden()
+        case .byItself:
+            NavigationLink {
+                // An iPad's pages have no stone of their own to cover the system's colour.
+                if look.isPad { destination().containerBackground(.clear, for: .navigation) } else { destination() }
+            } label: {
+                label()
+            }
+            .phoneLinkIndicatorHidden()
         case .inSkills(let skill, let entry):
             NavigationLink(value: SkillsRoute.inWorkout(skill, entry, route), label: label).phoneLinkIndicatorHidden()
         case .inStack: NavigationLink(value: route, label: label).phoneLinkIndicatorHidden()
@@ -143,7 +169,7 @@ struct PadLogColumn: ViewModifier {
         content
             .coordinateSpace(.named(Self.space))
             .frame(width: look.width)
-            .padding(.horizontal, Self.sides(isCompact: look.isCompact))
+            .padding(.horizontal, look.margin ?? Self.sides(isCompact: look.isCompact))
             .padding(.vertical, look.isCompact ? 12 : 16)
             .frame(maxWidth: .infinity, alignment: .leading)
     }

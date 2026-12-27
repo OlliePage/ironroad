@@ -60,11 +60,11 @@ struct SettingsScreen: View {
         _ownForm = State(initialValue: form ?? SettingsForm(settings: settings))
     }
 
-    /// An iPad asks again whenever the switches come to the front, and leaves
-    /// alone any the player has changed and not saved yet.
+    /// An iPad asks again whenever the switches come to the front. Any the
+    /// player has changed and not saved yet are left alone.
     func readAlerts() async {
         await notifications.refreshAuthorizationAndRegistration()
-        if UIDevice.current.userInterfaceIdiom == .pad, notifications.hasUnsavedPreferences { return }
+        if notifications.hasUnsavedPreferences { return }
         await notifications.loadPreferences()
     }
 

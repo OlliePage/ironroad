@@ -253,8 +253,7 @@ struct PadLogPage: View {
 
     /// The lifts, and whatever stands open beside its row.
     private func refreshBesideTheList() async {
-        let lifts = place.lifts(settings: settings)
-        if lifts.hasLoadedOnce { await lifts.refresh() }
+        await place.refreshLifts()
         await place.refreshOpen()
     }
 

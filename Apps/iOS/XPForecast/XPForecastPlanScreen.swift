@@ -217,18 +217,12 @@ struct XPForecastPlanDayPage: View {
         store.week?.sessions.first { $0.planID == planID } ?? store.session(planID: planID)
     }
 
-    /// An iPhone's window never changes its layout, so it has the plain link it
-    /// always had.
-    private func openSets(of planID: String) -> ((String) -> Void)? {
-        guard UIDevice.current.userInterfaceIdiom == .pad else { return nil }
-        return { plan.dayPage = .sets(planID: planID, exerciseID: $0) }
-    }
-
     var body: some View {
         switch page {
         case .session(let planID):
             if let session = session(planID) {
-                XPForecastSessionScreen(store: store, session: session, openSets: openSets(of: planID))
+                XPForecastSessionScreen(store: store, session: session,
+                                        openSets: { plan.dayPage = .sets(planID: planID, exerciseID: $0) })
                     .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
             }
         case .sets(let planID, let exerciseID):

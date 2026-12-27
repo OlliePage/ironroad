@@ -280,8 +280,8 @@ extension XPForecastPhoneStore {
     var isPlanned: Bool { weekModel.hasPlan || weekOffset != 0 || !plans.isEmpty }
 }
 
-/// Opens the page a tapped planner nudge names. Where the window can change
-/// its layout, `HomePlace` keeps that page with the rest instead.
+/// Opens the page a tapped planner nudge names, unless `HomePlace` keeps that
+/// page with the rest.
 private struct XPForecastNudgeDestination: ViewModifier {
     @Bindable var store: XPForecastPhoneStore
     @Environment(\.homeKeepsPath) private var homeKeepsPath
