@@ -102,7 +102,7 @@ final class SettingsForm {
         self.settings = settings
         weight = WeightEntry()
         cardio = HeartRateEntry()
-        signIn = PhoneSignIn(settings: settings, services: .forThisLaunch)
+        signIn = .forThisLaunch(settings: settings)
         chosen = page
         readSavedConnection()
     }

@@ -808,7 +808,7 @@ struct PhoneRootScreen: View {
 
     private func firstRunServices(joining world: ServerWorld?) -> FirstRunServices {
         .live(settings: settings,
-              joining: world.map { .init(world: $0, settings: settings, signIn: PhoneSignIn(settings: settings, services: .forThisLaunch)) },
+              joining: world.map { .init(world: $0, settings: settings, signIn: .forThisLaunch(settings: settings)) },
               bodyMass: bodyMass, notifications: notifications, cardio: cardioStore,
               prayer: prayerStore, energy: energyStore, bodyMassSync: bodyMassHealthSync)
     }
