@@ -758,6 +758,7 @@
 		D7400B4B56097D222182975C /* PhoneClueScrollViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ADC25B46CF8472B4AF78D0A /* PhoneClueScrollViews.swift */; };
 		D75B4CDD2B5637E8CEC34FEA /* HealthSourceNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9095C220975D8E95BE1C1255 /* HealthSourceNote.swift */; };
 		D773AEB05D550B549DBAAFF7 /* RemoteNotificationRouting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21330D8FAF15FD7840DB075C /* RemoteNotificationRouting.swift */; };
+		D79C09B718752F9FA34C2C77 /* LaunchAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 62EDF68BBE57BF982C03EC83 /* LaunchAssets.xcassets */; };
 		D7A27405C617995DDFF4753B /* CelebrationPresenterRenderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4088A092AB841048CF794053 /* CelebrationPresenterRenderTests.swift */; };
 		D7AE2B83A1A155E79270ADB7 /* XPForecastPhoneStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80500B0A9ACEA5899DDDB17A /* XPForecastPhoneStoreTests.swift */; };
 		D84F9819B8CDC8F6D0808544 /* BagInventoryProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7133DEC9EE81BFFCCA69FD39 /* BagInventoryProjection.swift */; };
@@ -1248,6 +1249,7 @@
 		61F701C221DF924D9CA5C3D3 /* AvatarAtlasTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarAtlasTests.swift; sourceTree = "<group>"; };
 		62A298EB4EC87F58942BCA4B /* IronroadWorkoutOutcomeAcceptanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadWorkoutOutcomeAcceptanceTests.swift; sourceTree = "<group>"; };
 		62CFDE504FB7B030A924BBCC /* WorkoutOutcomeClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutOutcomeClient.swift; sourceTree = "<group>"; };
+		62EDF68BBE57BF982C03EC83 /* LaunchAssets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = LaunchAssets.xcassets; sourceTree = "<group>"; };
 		634289FA319BE69B4AE297EF /* WorkoutReadModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutReadModelTests.swift; sourceTree = "<group>"; };
 		6396F6BEB667BB3FEB1114DE /* PhoneActivityReceiptDemoFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneActivityReceiptDemoFixture.swift; sourceTree = "<group>"; };
 		63FBD8173BC0796B23E6FDD9 /* XPForecastHomeBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XPForecastHomeBlock.swift; sourceTree = "<group>"; };
@@ -2366,6 +2368,7 @@
 				AC6FBF5DEE051F8218891F3B /* IronroadAppDelegate.swift */,
 				16F965C5EA8DABDDC71DBC53 /* ItemMixingReview.swift */,
 				DEAA5D8E3B0D19F8B7F71CB6 /* ItemMixIntentStorage.swift */,
+				62EDF68BBE57BF982C03EC83 /* LaunchAssets.xcassets */,
 				884B3AD2541C52A65049DB6C /* PersonalBestAssets.xcassets */,
 				6396F6BEB667BB3FEB1114DE /* PhoneActivityReceiptDemoFixture.swift */,
 				036E3C85BA6D14D86880A2F0 /* PhoneActivityReceiptView.swift */,
@@ -2944,6 +2947,7 @@
 				B939FB66E52FD8B51885DAEC /* DemoFixtures in Resources */,
 				BB3C866514E805DC951D14DC /* ExercisePictures.xcassets in Resources */,
 				9E4E51A4E3D7B8AF6EA069DC /* KineticsAssets.xcassets in Resources */,
+				D79C09B718752F9FA34C2C77 /* LaunchAssets.xcassets in Resources */,
 				79EB9E040611AEED271F56F8 /* PersonalBestAssets.xcassets in Resources */,
 				89B30B80EA4BB294DAF9C7A7 /* PrivacyInfo.xcprivacy in Resources */,
 				5E22FA63F298E8626B6FA5AC /* README.md in Resources */,
@@ -4025,7 +4029,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = uk.co.ollie.ironroad.tests;
 				PRODUCT_NAME = IronroadTests;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ironroad.app/Ironroad";
 			};
 			name = Release;
@@ -4173,7 +4177,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "uk.co.ollie.ironroad.notification-service";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -4311,7 +4315,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = uk.co.ollie.ironroad.uitests;
 				PRODUCT_NAME = IronroadUITests;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = Ironroad;
 			};
 			name = Debug;
@@ -4330,7 +4334,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = uk.co.ollie.ironroad.tests;
 				PRODUCT_NAME = IronroadTests;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ironroad.app/Ironroad";
 			};
 			name = Debug;
@@ -4349,8 +4353,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Ironroad;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your workouts, heart rate, resting heart rate, active energy, cycling power, date of birth, sleep, mindful minutes and weight from Apple Health to work out XP and Energy. Your server gets the results, a summary of each workout and your weight, but never your heart-rate readings, date of birth or sleep times.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Ironroad only reads the Health data you choose to share; it never changes your records.";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -4359,7 +4362,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = uk.co.ollie.ironroad;
 				PRODUCT_NAME = Ironroad;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -4397,7 +4400,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "uk.co.ollie.ironroad.notification-service";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -4416,8 +4419,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Ironroad;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your workouts, heart rate, resting heart rate, active energy, cycling power, date of birth, sleep, mindful minutes and weight from Apple Health to work out XP and Energy. Your server gets the results, a summary of each workout and your weight, but never your heart-rate readings, date of birth or sleep times.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Ironroad only reads the Health data you choose to share; it never changes your records.";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -4426,7 +4428,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = uk.co.ollie.ironroad;
 				PRODUCT_NAME = Ironroad;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -4444,7 +4446,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "uk.co.ollie.ironroad.notification-content";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -4462,7 +4464,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = uk.co.ollie.ironroad.uitests;
 				PRODUCT_NAME = IronroadUITests;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = Ironroad;
 			};
 			name = Release;
@@ -4503,7 +4505,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "uk.co.ollie.ironroad.notification-content";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
