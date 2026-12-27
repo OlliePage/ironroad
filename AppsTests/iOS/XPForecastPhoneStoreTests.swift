@@ -1840,10 +1840,6 @@ final class XPForecastSetPageTests: XCTestCase {
     func testSetsOpenWhilePlanningAreOpenInTheOtherLayoutToo() async throws {
         let server = DrivenServer(), subject = store(server), place = ShellPlace()
         await server.serve(try session(kilograms: 60))
-        await subject.refreshWeek()
-        place.plan.open(on: fixedNow)
-        _ = place.plan.arriveOnPad(scope: nil)
-        place.plan.dayPage = .sets(planID: "plan-today", exerciseID: "bench")
         // Home's own pages, as the app draws them.
         let fixture = WorkoutReadFixture()
         defer { fixture.removeCache() }
@@ -1853,6 +1849,12 @@ final class XPForecastSetPageTests: XCTestCase {
             syncStatus: PhoneWorkoutSyncStatusViewModel(settings: fixture.settings, cache: .syncStatus(rootURL: fixture.directory),
                                                         request: { _, _ in WorkoutSyncPayload(configured: true) }),
             unseenOutcomeCount: 0, openOutcomeInbox: {}, refreshWorkoutProgress: {}, forecast: subject)
+        // Home connects the forecast to its own account, which ends whatever was open.
+        home.syncForecast()
+        await subject.refreshWeek()
+        place.plan.open(on: fixedNow)
+        _ = place.plan.arriveOnPad(scope: nil)
+        place.plan.dayPage = .sets(planID: "plan-today", exerciseID: "bench")
         let page = HomePage(home: home, place: place.home, plan: place.plan, isOpen: true, openLog: { _ in })
         let host = try WorkoutViewHost(page.environment(place))
         defer { host.close() }

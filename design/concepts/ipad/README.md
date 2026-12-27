@@ -3,9 +3,11 @@
 **Direction settled by Ollie on 26 December 2026: an iPad is a complete Ironroad, alone or beside an iPhone.** Roadmap: `sh-ipad-native`. The design they belong to is
 [2026-12-26-ipad-native-design.md](../../../docs/superpowers/specs/2026-12-26-ipad-native-design.md).
 
+The main pages as they were built, photographed in the simulator with sample data on 27 December 2026:
+
 ![The main pages](main-pages.jpg)
 
-The finished drawings, 119 pages with working links between them, are on a private canvas:
+The drawings they were built from, 119 pages with working links between them, are on a private canvas:
 [Ironroad on iPad](https://claude.ai/artifact/YPBx41tFjRGRr81hDqJduX). This folder holds what they were drawn from, so one can be changed
 and drawn again.
 
