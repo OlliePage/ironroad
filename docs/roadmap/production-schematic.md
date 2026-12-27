@@ -65,8 +65,10 @@ alone: every mark carries its glyph and word.
 
 | Status | Means | Counts toward completion |
 |---|---|---|
-| `live` | On `master` and deployed/proven for the node's acceptance: server behaviour verified on Fly, app behaviour demonstrated on a signed physical device. Merely buildable is not device proof. | 100 % |
-| `merged` | On `master` with tests, but not yet deployed or not yet proven on a device. | 85 % |
+| `live` | In the released app or server, and players can use it today. `shipped.py` sets it after each release. It does not claim that anyone tried it by hand on a real device: a node whose test is a device check says so in its evidence. | 100 % |
+| `dark` (Switched off) | Built and released, but hidden from players. `switchedOffBy` says what keeps it off. | 85 % |
+| `merged` (Awaiting release) | On `master` with tests; players get it with the next release. | 85 % |
+| `done` (Behind the scenes) | Finished work that no release carries to players: tests, tools, plans, records, art sources. | 100 % |
 | `branch` | Built and verified on a branch that is not `master`. | 60 % |
 | `active` | Being worked in a session now; partial. The node names the session. | 40 % |
 | `paused` | Partial work is preserved on a named branch; no session currently owns it. The node records the checkpoint and next step. | 40 % |
@@ -104,7 +106,9 @@ stated in `CLAUDE.md` and `AGENTS.md`, and it is enforced by machines, not by me
 4. **Move the status when the evidence moves.** `claim.py <node-id> --release branch --evidence
    <test or file>` when the tests pass on the branch; after the actual merge,
    `--release merged` with evidence through the roadmap-only publishing path;
-   `live` when deployed or proven. A push cannot infer completion. Never before.
+   `done` instead for work no player receives, `dark` for work that ships hidden.
+   `shipped.py` moves `merged` to `live` after each release. A push cannot infer
+   completion. Never before.
 5. **Blocked nodes name the blocker.** "Ollie: choose the anchor" is a blocker. "Waiting on
    art" is not.
 6. **The graph travels with the work.** The claim and release commands rebuild both pages;

@@ -758,6 +758,7 @@ def _main(tf, resume=None, *, timeout=1800, report, after_server=False, skip_app
                                         after_server=after_server, skip_app_check=skip_app_check)
                     print(f"TestFlight ready: {result['version']} ({result['buildNumber']}); Apple build: {result['appleBuildID']}")
                     print('Server: unchanged (this command releases the apps only).')
+                    print('Then move the cards it shipped to live: python3 tools/roadmap/shipped.py --help')
                     # The release has succeeded; a failed notice is reported and recorded, never fatal.
                     try:
                         result['notice'] = announce_available(result, state_directory(tf.ROOT))
