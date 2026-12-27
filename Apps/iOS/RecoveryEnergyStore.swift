@@ -35,6 +35,8 @@ final class RecoveryEnergyStore: ObservableObject {
     /// That device counts real sleep, and a morning has passed since.
     @Published private(set) var followedNightIsMissing = false
     @Published private(set) var sleepCountsElsewhere = false
+    /// Health has shown no real night for a while, so standard ones count.
+    @Published private(set) var nightsAreMissing = false
 
     private struct SnapshotUploadCapture {
         let scope: String
@@ -257,6 +259,7 @@ final class RecoveryEnergyStore: ObservableObject {
                 // one may be owed already.
                 var candidate = try document.creditingOwedNights(through: now(), timeZone: timeZone())
                 candidate.sleepRecoveryEnabled = false
+                candidate.standInNightIDs = nil // they stay, whatever Health shows later
                 candidate.carriedStart?.countsMeasuredSleep = false
                 if candidate.carriedStart == nil { candidate.hasSeenRealNight = false }
                 // Standard nights start now, or the next morning when this
@@ -642,6 +645,7 @@ final class RecoveryEnergyStore: ObservableObject {
         followedAsOf = nil
         followedNightIsMissing = false
         sleepCountsElsewhere = false
+        nightsAreMissing = false
         do {
             let stored = try await persistence.load(scope: scope)
             guard permitsWork else { return false }
@@ -831,14 +835,7 @@ final class RecoveryEnergyStore: ObservableObject {
         guard !passiveEvents.isEmpty else { return true }
 
         do {
-            var candidate = document
-            for event in passiveEvents {
-                candidate.events = try RecoveryEnergyLedger.inserting(
-                    event,
-                    into: candidate.events,
-                    schedule: candidate.schedule
-                )
-            }
+            var candidate = try document.crediting(passiveEvents)
             candidate.lastPassiveIntervalIndex = Self.legacyPassiveIndex(in: candidate)
             try await commit(candidate)
             return true
@@ -1061,6 +1058,10 @@ final class RecoveryEnergyStore: ObservableObject {
                     in: candidate.events,
                     schedule: candidate.schedule
                 )
+            }
+            if document.countsRealNights {
+                candidate = try candidate.settlingMissingNights(after: document.newestSettledNight, now: now(),
+                                                                timeZone: timeZone())
             }
             if candidate != document {
                 try await commit(candidate)
@@ -1448,7 +1449,7 @@ final class RecoveryEnergyStore: ObservableObject {
         }
         let sleepEvidenceIsComplete = RecoveryEnergyRefreshOrchestration
             .hasCompleteSleepEvidence(
-                sleepRecoveryEnabled: document.measuresSleep,
+                sleepRecoveryEnabled: document.countsRealNights,
                 lastRefreshFailed: document.lastSleepRefreshFailed,
                 stageBackfillPending: document.sleepStageBackfillPending == true,
                 authoritativeReadPending:
@@ -1456,7 +1457,7 @@ final class RecoveryEnergyStore: ObservableObject {
                 samples: Array(document.sleepSamplesByID.values),
                 activationAt: document.healthReadsFrom,
                 workoutStartedAt: startedAt
-            )
+            ) || document.missingNightsAreSettled(around: startedAt)
         // The challenge names the rules in force at the workout's start; a
         // phone whose schedule disagrees has not seen the switch yet and
         // waits for the next debit page rather than attesting under the wrong era.
@@ -1576,6 +1577,7 @@ final class RecoveryEnergyStore: ObservableObject {
             refreshedAt: snapshotDate
         )
         deviceSnapshot = replica
+        nightsAreMissing = document.countsRealNights && !document.measuresSleep
         followedAsOf = document.isFollowing ? document.carriedStart?.confirmedAt : nil
         followedNightIsMissing = document.followedNightIsMissing(at: instant, timeZone: timeZone())
         sleepCountsElsewhere = document.isFollowing && document.carriedStart?.sleepSource == .measured

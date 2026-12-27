@@ -390,7 +390,7 @@ enum EnergyExplainer {
     }
 
     static let recoveryParagraph =
-        "Completed workouts spend Energy: 8 to 35 points, depending on how long the session lasts. Several long days without rest can take Energy below zero, down to -25. Every three complete hours restores one point, and connected Apple Health sleep can restore more from duration and continuity. With Sleep recovery off, a standard 8-hour night (+24) counts each morning. A canonical night with at least 1h 30m of automatic Deep sleep earns a separate top-up of about 10% of that night’s recovery (for example, +27 then +3)."
+        "Completed workouts spend Energy: 8 to 35 points, depending on how long the session lasts. Several long days without rest can take Energy below zero, down to -25. Every three complete hours restores one point, and connected Apple Health sleep can restore more from duration and continuity. With Sleep recovery off, or when no sleep has been recorded for about 36 hours, a standard 8-hour night (+24) counts each morning. A canonical night with at least 1h 30m of automatic Deep sleep earns a separate top-up of about 10% of that night’s recovery (for example, +27 then +3)."
 }
 
 /// One sign rule for checks and ordinary signed history adjustments.

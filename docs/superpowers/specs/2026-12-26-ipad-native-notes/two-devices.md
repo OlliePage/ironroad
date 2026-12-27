@@ -28,8 +28,19 @@ new one started at 100, so a tired player could be paid as if fresh.
   the only device that holds them stays shut for a day or more.
 - A device whose sleep switch is on but whose Health has shown it no night yet counts standard ones until the first real
   one, whether it carried its Energy on or began at 100. An iPad on its own does not drain.
-- After that first real night only real ones count, as on an iPhone today. A Watch that stops recording sleep therefore
-  costs 24 points a night. Whether standard nights should come back after 36 hours without a real one is for Ollie.
+- After that first real night, real ones count. **When none has ended for 36 hours, standard ones count again until the
+  next.** Ollie, 27 December 2026: "bring them back" (`en-standard-nights-return`). A Watch forgotten on Monday night
+  costs nothing from Tuesday evening. The rules a later change must keep:
+  - A morning is owed a standard night when no real night ended within 12 hours of its 07:00, and the real nights either
+    side of it are at least 36 hours apart (`nightIsMissing`). Until a later one comes, the far side is now. So it makes
+    no difference when the app happened to be open.
+  - Only a read of Health that worked can say a night is missing. After that, each morning's counts at 07:00, as with
+    sleep off, and the reading says `assumed`, so the server adds the same nights to its own estimate.
+  - A real night that turns up later takes the place of the standard one, so no night counts twice. Standard nights from
+    while sleep was off, or from before the first real night, are never replaced.
+  - A workout from the morning after waits, as it did before, and is answered once the night is settled.
+  - Nights missing from before an update stay missing, apart from the run that is still going on.
+  - Any sleep Health holds counts as a night, so a nap with the Watch on stands for that day's sleep.
 - Once a device has taken over, the old keeper's uploads are refused (409 `energy_kept_elsewhere`) and it follows.
 - A follower's answer about a workout is met with "pending", never an error. The keeper has seven days to answer.
 - A device that used to keep the Energy answers, before it lets go, for the workouts that began before its last reading.

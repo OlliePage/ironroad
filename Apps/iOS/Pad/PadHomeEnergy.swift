@@ -71,7 +71,7 @@ struct PadHomeEnergy: View {
 
     private var sleepColour: Color {
         switch store.sleepState {
-        case .active: IronroadStyle.progress
+        case .active: store.sleepIsMissing ? IronroadStyle.cream : IronroadStyle.progress
         case .needsAttention, .unavailable: IronroadStyle.lagging
         case .notEnabled, .enabledNoData: IronroadStyle.cream
         }

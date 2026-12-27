@@ -154,7 +154,8 @@ The product does not show a Deep percentage, trend, target streak, clinical qual
 HealthKit access is optional. If permission is denied, no supported tracker is present, the watch was not worn, or the night's data is incomplete:
 
 - passive time-based restoration still occurs;
-- while Sleep recovery is switched off (from Energy rules v3), a standard 8-hour night (+24) is credited at 07:00 local time each morning; a night with the setting on but no data is not topped up;
+- while Sleep recovery is switched off (from Energy rules v3), a standard 8-hour night (+24) is credited at 07:00 local time each morning;
+- while it is on, the same standard night counts until Apple Health shows the first real one, and again once no real one has ended for 36 hours (see 27 December 2026, below). A shorter gap is not topped up;
 - no Deep top-up is invented and no Energy is removed because data is missing;
 - missing, stale, unavailable, or incomplete recovery evidence must never be interpreted as any applied Energy tier, including Fresh legs, Low Energy, or Exhausted; after the grace window the server finalises that workout at the neutral `1.00x` fallback;
 - the app reports that no sleep contribution was available without repeatedly asking for permission;
@@ -171,8 +172,10 @@ an Energy tier. From Energy rules v3, that ledger also credits a standard
 `docs/superpowers/plans/2026-10-14-tf-energy-assumed-sleep.md`. With sleep enabled, a usable canonical asleep night must end no
 more than `20 hours` before workout start; older, awake-only, failed, or
 incomplete results keep the claim pending and can only reach the neutral
-fallback. This `20-hour` bound is an evidence-freshness safety policy, not a
-sleep recommendation or physiological score.
+fallback. A workout from a stretch with no recorded sleep is the exception: it
+waits until a standard night has been credited there, and is then claimed with
+that night counted. This `20-hour` bound is an evidence-freshness safety policy,
+not a sleep recommendation or physiological score.
 
 ### Corrections and duplicate data
 
@@ -384,6 +387,10 @@ Rules v2 cut the second day of a split routine to Exhausted x0.25 (Day 1 Upper c
 - Per-skill or per-muscle Energy remains possible future work.
 
 Plan: `docs/superpowers/plans/2026-10-14-tf-energy-assumed-sleep.md`.
+
+### Decided 27 December 2026: standard nights come back
+
+With Sleep recovery on, a night the Watch did not record used to restore nothing but the slow rest, so a Watch that had stopped recording cost about 24 points a night. Asked whether standard nights should come back after about 36 hours without a real one, Ollie said "bring them back". A real night that arrives later takes the standard one's place. The accepted cost: a night on which the player really did not sleep, and nothing was recorded, counts as a normal one. The full rules are in `docs/superpowers/specs/2026-12-26-ipad-native-notes/two-devices.md`.
 
 Mockup balances and workout costs such as `-22` or `83/100` remain illustrative. The documented `27 -> +3` Deep-top-up example and workout-XP v1 tier table are normative formula fixtures.
 
