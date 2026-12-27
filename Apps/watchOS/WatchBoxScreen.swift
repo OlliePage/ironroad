@@ -29,7 +29,7 @@ struct WatchBoxScreen: View {
         WatchMasterScreen(title: SealedRewardRevealCopy.name(shown.casket)) {
             if case .opened(let opened) = shown.state {
                 WatchBoxContents(opened: opened, casket: shown.casket, newItemIDs: boxes.newItemIDs(in: box.dropID)) { itemID in
-                    WatchBagItemScreen(bag: hub.bag, itemID: itemID, refresh: { await hub.refreshEquipment() })
+                    WatchBagItemScreen(bag: hub.bag, itemID: itemID, gear: hub.gear, refresh: { await hub.refreshEquipment() })
                 }
                 if let next = entryID.flatMap(boxes.next) {
                     Button(SealedRewardRevealCopy.openNext) { turn(to: next) }
