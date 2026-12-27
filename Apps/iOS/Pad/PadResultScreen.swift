@@ -35,7 +35,7 @@ extension PhoneWorkoutOutcomeScreen {
         let facts = PadSkillChanges(
             rows: Self.shownChanges(outcome.progression?.skills ?? [], awardedSkills: Set(outcome.skillAwards.map(\.skill))),
             showsRows: outcome.progression != nil, wallet: outcome.kinetics?.walletAfter)
-        let hasFacts = outcome.progression != nil || outcome.kinetics != nil || !outcome.bonuses.isEmpty
+        let hasFacts = outcome.progression != nil || outcome.kinetics != nil || !outcome.bonuses.isEmpty || saved(by: outcome) != nil
         return PadResultPanel(
             window: window, isQuiet: raised.isEmpty, hasDrop: reveal != nil, hasFacts: hasFacts,
             close: { dismiss() }, skip: canSkipReveal ? { skipReveal() } : nil,
@@ -47,6 +47,7 @@ extension PhoneWorkoutOutcomeScreen {
                         .layoutPriority(-1)
                         .padArrives(displayedPhase >= 1)
                 }
+                savedPanel(outcome).padArrives(displayedPhase >= 1)
                 if !outcome.skillAwards.isEmpty {
                     PadSkillXP(title: Self.xpHeading(outcome), awards: outcome.skillAwards, width: width)
                         .padArrives(displayedPhase >= 2)
@@ -62,8 +63,11 @@ extension PhoneWorkoutOutcomeScreen {
                 }
             },
             facts: { width in
-                PadDetails(title: "WORKOUT DETAILS", bonuses: outcome.bonuses, facts: facts, width: width)
-                    .padArrives(displayedPhase >= 3)
+                VStack(alignment: .leading, spacing: 18) {
+                    if let payload = saved(by: outcome) { StillFadingCard(payload: payload) }
+                    PadDetails(title: "WORKOUT DETAILS", bonuses: outcome.bonuses, facts: facts, width: width)
+                }
+                .padArrives(displayedPhase >= 3)
             },
             footer: {
                 padActions(.outcome(outcome), title: outcome.workoutTitle,
