@@ -13896,7 +13896,7 @@
       "status": "active",
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-set-table — Each set's XP is worked out on the phone and agrees with the server, except a second yoga or Pilates session in one day, which shows too much; the screens come next"
+      "session": "claude/sh-train-set-table — Every set is kept on the iPhone or iPad as it is logged, so closing the app loses nothing. The set table comes next"
     },
     {
       "id": "sh-train-log-badge",
@@ -14150,7 +14150,7 @@
       "id": "in-train-figures",
       "area": "ingest",
       "title": "Last time's XP and stretching, told right",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "What Train says a workout paid last time counts its runs in full, and a second stretch in one day shows what it will really pay.",
       "depends": [
@@ -14158,11 +14158,11 @@
       ],
       "evidence": [
         "Tests/IronroadCoreTests/TrainPayloadTests.swift",
-        "Tests/IronroadPersistenceTests/TrainServiceTests.swift"
+        "Tests/IronroadPersistenceTests/TrainServiceTests.swift",
+        "teardown 2026-12-27: freed 4.7 GB; worktree removed"
       ],
       "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/in-train-figures"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     }
   ],
   "branches": [
