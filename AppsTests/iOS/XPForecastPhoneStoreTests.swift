@@ -1103,6 +1103,33 @@ struct XPForecastPadPlanTests {
         #expect(await adding.value)
         #expect(plan.canSave(in: subject))
     }
+
+    @Test("A routine ticked while it is being saved from a drag stays ticked, and one ticked before does not", arguments: [false, true])
+    func tickedMeanwhile(isTickedFirst: Bool) async throws {
+        let server = DrivenServer(), subject = store(server)
+        await subject.refreshWeek()
+        if isTickedFirst { subject.pickedRoutineIDs = ["push"] }
+        await server.hold(.save)
+        let adding = Task { await subject.add(routineIDs: ["push"], pastSessionIDs: [], to: fixedNow) }
+        try await server.waitUntilHeld(.save)
+        subject.pickedRoutineIDs = ["push"]
+        await server.letGo(.save)
+        #expect(await adding.value == nil)
+        #expect(subject.pickedRoutineIDs == (isTickedFirst ? [] : ["push"]))
+    }
+
+    /// Left ticked, it would go into the plan again with the next thing added.
+    @Test("Only what was certainly refused stays ticked: one whose answer was lost may be in the plan", arguments: [500, 404])
+    func whatStaysTicked(status: Int) async throws {
+        let server = PlanningServer(knowsPastSessions: true), subject = planningStore(server)
+        subject.configure(connection("player-a"))
+        await server.refuse("push", with: status)
+        subject.pickedRoutineIDs = ["push", "legs"]
+        subject.pickedPastSessionIDs = [PlanningServer.swim.id]
+        await subject.add(routineIDs: ["push"], pastSessionIDs: [PlanningServer.swim.id], to: fixedNow)
+        #expect(subject.pickedPastSessionIDs.isEmpty)
+        #expect(subject.pickedRoutineIDs == (status == 404 ? ["push", "legs"] : ["legs"]))
+    }
 }
 
 @Suite("XP forecast phone store: changing the plan")

@@ -602,18 +602,21 @@ final class XPForecastPhoneStore {
     }
 
     /// The same for these alone, on a page where the list stays in view. What
-    /// was not added stays ticked, to try again, and so does anything else;
-    /// the player may be on another day by the time these are in.
+    /// was refused stays ticked, to try again, and so does anything else, even
+    /// one of these ticked since; the player may be on another day by the time
+    /// they are in. One whose answer was lost may be in the plan by now, and
+    /// would go in twice.
     @discardableResult
     func add(routineIDs: Set<String>, pastSessionIDs: Set<String>, to day: Date) async -> String? {
-        await add(routineIDs: routineIDs, pastSessionIDs: pastSessionIDs, to: day) { added in
-            pickedRoutineIDs.subtract(added.compactMap(\.routineID))
-            pickedPastSessionIDs.subtract(added.compactMap(\.pastSessionID))
+        let ticked = pickedRoutineIDs.intersection(routineIDs), tickedPast = pickedPastSessionIDs.intersection(pastSessionIDs)
+        return await add(routineIDs: routineIDs, pastSessionIDs: pastSessionIDs, to: day) { refused in
+            pickedRoutineIDs.subtract(ticked.subtracting(refused.compactMap(\.routineID)))
+            pickedPastSessionIDs.subtract(tickedPast.subtracting(refused.compactMap(\.pastSessionID)))
         }
     }
 
     private func add(routineIDs: Set<String>, pastSessionIDs: Set<String>, to day: Date,
-                     whenAnswered: (_ added: [XPForecastPlanCreateRequest]) -> Void) async -> String? {
+                     whenAnswered: (_ refused: [XPForecastPlanCreateRequest]) -> Void) async -> String? {
         guard let connection, !routineIDs.isEmpty || !pastSessionIDs.isEmpty else { return nil }
         let stamp = generation, plannedAt = plannedInstant(for: day), timeZone = timeZone.identifier
         let requests = routineIDs.sorted().map {
@@ -624,13 +627,13 @@ final class XPForecastPhoneStore {
         adds += 1
         defer { adds -= 1 }
         let client = makeClient(connection)
-        var added: [XPForecastPlanCreateRequest] = [], isCertain = true, reason: String?
+        var added = false, isCertain = true, refused: [XPForecastPlanCreateRequest] = [], reason: String?
         for request in requests {
             do {
                 _ = try await client.createXPForecastPlan(request)
-                added.append(request)
+                added = true
             } catch {
-                isCertain = isCertain && Self.isRefusal(error)
+                if Self.isRefusal(error) { refused.append(request) } else { isCertain = false }
                 reason = if case SkillsAPIError.server(status: 404) = error {
                     "That \(request.routineID == nil ? "session" : "routine") is no longer in your list."
                 } else {
@@ -639,8 +642,8 @@ final class XPForecastPhoneStore {
             }
         }
         guard stamp == generation else { return nil }
-        whenAnswered(added)
-        if !added.isEmpty {
+        whenAnswered(refused)
+        if added {
             noteChange()
             let change = planChanges
             await readWeekOnShow()
@@ -650,7 +653,7 @@ final class XPForecastPhoneStore {
             askForReread()
         }
         guard let reason, stamp == generation else { return nil }
-        let result = switch (!added.isEmpty, isCertain) {
+        let result = switch (added, isCertain) {
         case (true, true): "Not everything was added."
         case (true, false): "Some of it may not have been added."
         case (false, true): "Nothing was added."
