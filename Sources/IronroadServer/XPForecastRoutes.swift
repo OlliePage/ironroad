@@ -83,6 +83,14 @@ extension WebhookRouter {
             } catch { return failure(error, "library read") }
         }
 
+        // The player's own workouts and the skills each keeps from fading, for
+        // Home's fading panel.
+        players.get("/forecast/holding", .read) { _, _, caller -> Response in
+            guard let service else { return unavailable() }
+            do { return try apiJSONResponse(.ok, HoldingWorkoutsPayload(workouts: try await service.holdingWorkouts(for: caller.user))) }
+            catch { return failure(error, "holding workouts read") }
+        }
+
         players.post("/forecast/routines/refresh", .appWrite, watch: .hevy) { request, _, caller -> Response in
             guard let service else { return unavailable() }
             let query = ForecastQuery(request)

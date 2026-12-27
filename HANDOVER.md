@@ -18,6 +18,13 @@ four, and a strip with the day when the next drop is two days away or less. `ski
 `Apps/Shared/FadingMarks.swift` draws it on Skills, the skill page, the widgets and the Watch. To see it
 on a Watch simulator: `--watch-master-proof skills --watch-proof-fading`.
 
+**HOME SAYS WHAT IS FADING, 2026-12-27 (`sh-fading-home`).** `HomeFadingPanel` lists the fading skills and up
+to four of the player's own workouts, and marks what the picked one would hold. `GET /forecast/holding` answers
+which skills each routine and recent workout pays, from its exercises and how long they last, never from its name.
+`laterDropsAt` on `/skills` lists every later drop, which a skill's own page draws. A START button on the panel
+waits for the TRAIN tab (`sh-train-host`). The screenshot shortcut `--ironroad-open=skills/chest` fills a skill's
+history with samples; open the page by hand to see the real "Last trained" day.
+
 **TRAIN ARRIVES IN PLAYABLE PARTS, 2026-12-27 (`pl-train-playable-releases`).** Ollie: "Let's try and
 deliver a slice at a time so that the user can benefit from incremental test flight upgrades… rather than it being
 waterfall where nothing is released until the very end". So the smallest part they can use goes to TestFlight as soon as

@@ -128,7 +128,7 @@ struct PadSkillsColumn: View {
                     VStack(spacing: layout.cardGap) {
                         PadSkillHero(snapshot: snapshot, layout: layout)
                         TimelineView(.periodic(from: .now, by: 60)) { context in
-                            PhoneSkillStandingRow(snapshot: snapshot,
+                            PhoneSkillStanding(snapshot: snapshot, ledger: ledger.payload,
                                 isPaused: decayPause.presentation(at: context.date).isClosed, now: context.date)
                         }
                         boosts

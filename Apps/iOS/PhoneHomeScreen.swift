@@ -78,6 +78,7 @@ struct PhoneHomeScreen: View {
                         PhoneBonusWeekendBanner(weekend: weekend)
                     }
                     headlinePanel
+                    HomeFadingPanel(grid: viewModel, forecast: forecast, revision: xpFinalizationRevision)
                     if let forecast {
                         XPForecastHomeBlock(store: forecast)
                     }
@@ -145,6 +146,9 @@ struct PhoneHomeScreen: View {
                         Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
                             .frame(width: 26, height: 34)
                         Text("\(viewModel.headline.primaryValue)").font(IronroadStyle.gameFont(size: 40))
+                    }
+                    if let best = viewModel.bestFitnessLevel {
+                        Text("best \(best)").font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.fadedLevel)
                     }
                 }
                 .foregroundStyle(IronroadStyle.figure)

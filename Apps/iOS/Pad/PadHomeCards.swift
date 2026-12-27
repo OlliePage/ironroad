@@ -144,17 +144,26 @@ struct PadHomeProgressCard: View {
                         ForEach(HomeHeadline.primaryTitle.split(separator: " "), id: \.self) { word in
                             SectionLabel(String(word), colour: IronroadStyle.muted, size: PadPanes.Size.caption)
                         }
+                        best
                     }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     SectionLabel(HomeHeadline.primaryTitle, colour: IronroadStyle.muted, size: PadPanes.Size.caption)
                     number
+                    best
                 }
             }
         }
         .fixedSize()
         .accessibilityIdentifier("phone.home.fitness")
+    }
+
+    @ViewBuilder
+    private var best: some View {
+        if let best = viewModel.bestFitnessLevel {
+            Text("best \(best)").font(IronroadStyle.gameFont(size: PadPanes.Size.body)).foregroundStyle(IronroadStyle.fadedLevel)
+        }
     }
 
     @ViewBuilder
