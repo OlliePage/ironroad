@@ -53,6 +53,20 @@ struct RandomEventNotice {
         let days = max(0, Int(ceil(departsAt.timeIntervalSince(now) / 86_400)))
         return days < 1 ? RandomEventPresentationCopy.leavesToday : RandomEventPresentationCopy.leaves(days: days)
     }
+
+    // What a board says and shows, whichever way round it is laid out.
+
+    func status(at now: Date) -> String {
+        verified ? RandomEventPresentationCopy.verified
+            : checking ? RandomEventPresentationCopy.checking : remaining(at: now)
+    }
+    var showsProgress: Bool { !verified || visitorID != .roadwarden || bestMetres > 0 }
+    var barFraction: Double { verified ? 1 : challengeProgress.fraction }
+    var keepsakeLine: String {
+        cosmeticAlreadyOwned ? RandomEventPresentationCopy.keepsakeCollected : RandomEventPresentationCopy.possibleKeepsake
+    }
+    /// The board's one button, when there is something to go on to.
+    var boardAction: String? { isDeparture ? "Return" : verified ? "Continue" : nil }
 }
 
 extension RandomEventNotice {
@@ -144,7 +158,7 @@ struct PhoneRandomEventBoard: View {
                     .padding(16)
                     Image(artwork.road).resizable().scaledToFill()
                         .frame(height: 230).clipped()
-                    Text("There is nothing to hurry.")
+                    Text(RandomEventPresentationCopy.nothingToHurry)
                         .font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.cream)
                         .padding(20)
                 }
@@ -155,8 +169,8 @@ struct PhoneRandomEventBoard: View {
         }
         .background(IronroadStyle.background)
         .safeAreaInset(edge: .bottom) {
-            if notice?.verified == true || notice?.isDeparture == true {
-                EventAction(title: notice?.isDeparture == true ? "Return" : "Continue", identifier: "event.continue", action: continueAction)
+            if let title = notice?.boardAction {
+                EventAction(title: title, identifier: "event.continue", action: continueAction)
                     .padding(.horizontal, 16).padding(.bottom, 8)
                     .background(IronroadStyle.background)
             }
@@ -179,15 +193,7 @@ struct PhoneRandomEventBoard: View {
                 // be visible before Continue on a short phone.
                 HStack {
                     Spacer(minLength: 0)
-                    Text("COMPLETE").font(IronroadStyle.gameFont(size: 30))
-                        .accessibilityIdentifier("event.complete-stamp")
-                        .tracking(2).foregroundStyle(Color(red: 0.12, green: 0.28, blue: 0.18))
-                        .padding(.horizontal, 12).padding(.vertical, 8)
-                        .overlay(RoundedRectangle(cornerRadius: 3)
-                            .stroke(Color(red: 0.12, green: 0.28, blue: 0.18), lineWidth: 3))
-                        .rotationEffect(.degrees(-5))
-                        .scaleEffect(stampLanded ? 1 : 1.12)
-                        .opacity(stampLanded ? 1 : 0)
+                    RandomEventCompleteStamp(hasLanded: stampLanded)
                     Spacer(minLength: 0)
                 }.padding(.vertical, 16).allowsHitTesting(false)
             }
@@ -200,25 +206,27 @@ struct PhoneRandomEventBoard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }.padding(.vertical, 8)
             VStack(alignment: .leading, spacing: 8) {
-                if !notice.verified || notice.visitorID != .roadwarden || notice.bestMetres > 0 {
-                    if notice.visitorID == .roadwarden { Text("Best outing").font(IronroadStyle.font(.label)) }
+                if notice.showsProgress {
+                    if notice.visitorID == .roadwarden {
+                        Text(RandomEventPresentationCopy.bestOuting).font(IronroadStyle.font(.label))
+                    }
                     Text(notice.challengeProgress.label).font(IronroadStyle.font(.number))
                         .contentTransition(.numericText())
                 }
-                RandomEventHouseProgressBar(fraction: notice.verified ? 1 : notice.challengeProgress.fraction)
+                RandomEventHouseProgressBar(fraction: notice.barFraction)
             }
             .animation(.easeOut(duration: 0.5), value: notice.challengeProgress.fraction)
-            Text(notice.verified ? RandomEventPresentationCopy.verified :
-                 notice.checking ? RandomEventPresentationCopy.checking : notice.remaining(at: referenceDate ?? Date()))
+            Text(notice.status(at: referenceDate ?? Date()))
                 .font(IronroadStyle.font(.label))
                 .accessibilityIdentifier("event.proof-status")
             Divider().overlay(IronroadStyle.phoneBronze)
-            rewardRow(image: artwork.lamp(for: notice.lampGrade) + "Icon", title: notice.lampName, subtitle: "Guaranteed reward")
+            rewardRow(image: artwork.lamp(for: notice.lampGrade) + "Icon", title: notice.lampName,
+                      subtitle: RandomEventPresentationCopy.guaranteedReward)
             HStack(spacing: 12) {
                 ItemArtwork(itemID: notice.cosmeticItemID).frame(width: 48, height: 48)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(notice.cosmeticName).font(IronroadStyle.font(.body))
-                    Text(notice.cosmeticAlreadyOwned ? "Keepsake collected" : "Possible keepsake")
+                    Text(notice.keepsakeLine)
                         .font(IronroadStyle.font(.label))
                 }
             }
@@ -288,7 +296,7 @@ struct PhoneRandomEventEncounter: View {
                                 if stage == .challenge {
                                     Text(notice.familyLabel).font(IronroadStyle.font(.label))
                                     Text(notice.lampName).font(IronroadStyle.font(.body))
-                                    Text(notice.cosmeticAlreadyOwned ? "Keepsake collected" : notice.cosmeticName + " — possible")
+                                    Text(notice.cosmeticAlreadyOwned ? RandomEventPresentationCopy.keepsakeCollected : notice.cosmeticName + " — possible")
                                         .font(IronroadStyle.font(.label))
                                     Text(notice.remaining(at: referenceDate ?? Date())).font(IronroadStyle.font(.label))
                                 }
@@ -389,6 +397,10 @@ struct RandomEventRoadScene: View {
     var portrait: Bool
     var farewell = false
     var arrived = true
+    /// Off for the empty road between visits.
+    var showsVisitor = true
+    /// Off while the painting is out of sight, so that nothing is drawn for nobody.
+    var isMoving = true
     private var entering: Bool { !portrait && !arrived }
     var body: some View {
         if artwork.visitorID == .roadwarden {
@@ -405,14 +417,16 @@ struct RandomEventRoadScene: View {
                         .scaleEffect(1.04).offset(x: entering ? 3 : 0, y: entering ? 1 : 0)
                     LinearGradient(colors: [.black.opacity(0.08), .clear, .black.opacity(0.20)],
                                    startPoint: .top, endPoint: .bottom)
-                    RoadwardenCharacterRig(farewell: farewell, animated: arrived && !portrait)
-                        .aspectRatio(2.0 / 3.0, contentMode: .fit)
-                        .frame(height: portrait ? geometry.size.height * 1.85 : geometry.size.height * 0.98)
-                        .offset(x: arrived ? 0 : 12, y: portrait ? 0 : 4)
-                        .opacity(arrived ? 1 : 0)
+                    if showsVisitor {
+                        RoadwardenCharacterRig(farewell: farewell, animated: arrived && !portrait && isMoving)
+                            .aspectRatio(2.0 / 3.0, contentMode: .fit)
+                            .frame(height: portrait ? geometry.size.height * 1.85 : geometry.size.height * 0.98)
+                            .offset(x: arrived ? 0 : 12, y: portrait ? 0 : 4)
+                            .opacity(arrived ? 1 : 0)
+                    }
                     // Board portraits stay still; inactive scenes are paused by
                     // the particle component.
-                    RoadwardenMotes(still: portrait)
+                    RoadwardenMotes(still: portrait || !isMoving)
                 }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .top).clipped()
             }
         } else if UIImage(named: artwork.backdropSlot) != nil {
@@ -434,14 +448,7 @@ private struct EventParchment<Content: View>: View {
         VStack(alignment: .leading, spacing: 14) { content }
             .frame(maxWidth: .infinity, alignment: .leading).padding(24)
             .foregroundStyle(IronroadStyle.darkLabel)
-            .background {
-                ZStack {
-                    IronroadStyle.cream
-                    Image(artwork.parchment).resizable().scaledToFill().opacity(0.62)
-                    // Keep the ink clear against the parchment grain.
-                    Color(red: 0.94, green: 0.87, blue: 0.70).opacity(0.38)
-                }.clipped()
-            }
+            .background { ParchmentPaper(artwork: artwork).clipped() }
             .clipShape(RoundedRectangle(cornerRadius: 3))
             .overlay(RoundedRectangle(cornerRadius: 3)
                 .stroke(IronroadStyle.phoneBronze.opacity(0.8), lineWidth: 2))
@@ -454,7 +461,46 @@ private struct EventParchment<Content: View>: View {
     }
 }
 
-private struct RandomEventChallengeTick: View {
+/// The paper itself, under a notice or a diary's page.
+struct ParchmentPaper: View {
+    var artwork = RandomEventArtwork()
+    /// Keeps the sheet's worn edges in view at any shape, instead of filling and cropping.
+    var showsEdges = false
+
+    var body: some View {
+        ZStack {
+            IronroadStyle.cream
+            if showsEdges {
+                Image(artwork.parchment).resizable().opacity(0.62)
+            } else {
+                Image(artwork.parchment).resizable().scaledToFill().opacity(0.62)
+            }
+            // Keep the ink clear against the parchment grain.
+            Color(red: 0.94, green: 0.87, blue: 0.70).opacity(0.38)
+        }
+    }
+}
+
+/// "COMPLETE", stamped at a tilt over a verified notice.
+struct RandomEventCompleteStamp: View {
+    var hasLanded: Bool
+    var size: CGFloat = 30
+    var border: CGFloat = 3
+    private let ink = Color(red: 0.12, green: 0.28, blue: 0.18)
+
+    var body: some View {
+        Text(RandomEventPresentationCopy.complete).font(IronroadStyle.gameFont(size: size))
+            .accessibilityIdentifier("event.complete-stamp")
+            .tracking(2).foregroundStyle(ink)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .overlay(RoundedRectangle(cornerRadius: 3).stroke(ink, lineWidth: border))
+            .rotationEffect(.degrees(-5))
+            .scaleEffect(hasLanded ? 1 : 1.12)
+            .opacity(hasLanded ? 1 : 0)
+    }
+}
+
+struct RandomEventChallengeTick: View {
     var isComplete: Bool
     var body: some View {
         ZStack {
@@ -470,8 +516,9 @@ private struct RandomEventChallengeTick: View {
     }
 }
 
-private struct RandomEventHouseProgressBar: View {
+struct RandomEventHouseProgressBar: View {
     var fraction: Double
+    var height: CGFloat = 9
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
@@ -479,7 +526,7 @@ private struct RandomEventHouseProgressBar: View {
                 RoundedRectangle(cornerRadius: 1.5).fill(Color(red: 0.20, green: 0.34, blue: 0.24))
                     .frame(width: max(0, geometry.size.width) * min(1, max(0, fraction)))
             }.overlay(RoundedRectangle(cornerRadius: 1.5).stroke(IronroadStyle.diaryBarEmptyBorder, lineWidth: 0.75))
-        }.frame(height: 9)
+        }.frame(height: height)
     }
 }
 
@@ -488,10 +535,11 @@ private struct RandomEventHouseProgressBar: View {
 struct EventAction: View {
     var title: String
     var identifier: String
+    var size: CGFloat? = nil
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).font(IronroadStyle.font(.body)).frame(maxWidth: .infinity, minHeight: 48)
+            Text(title).font(IronroadStyle.font(.body, size: size)).frame(maxWidth: .infinity, minHeight: 48)
                 .padding(.vertical, 4).foregroundStyle(IronroadStyle.cream)
                 .background(Color(red: 0.32, green: 0.25, blue: 0.14))
                 .overlay(RoundedRectangle(cornerRadius: 3).stroke(IronroadStyle.phoneBronze, lineWidth: 2))

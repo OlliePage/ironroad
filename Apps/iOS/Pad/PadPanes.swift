@@ -104,8 +104,8 @@ extension View {
     }
 }
 
-/// Drawn by `padChosen`, or by a page itself where the chosen row scrolls and
-/// would otherwise cut its neck off at the edge of the list.
+/// The neck by itself. `padChosen` draws it; a page draws it where a scrolling
+/// list would cut it off, or where a floating card meets the row that opened it.
 struct PadNeck: View {
     let edge: Edge
     let gap: CGFloat

@@ -1209,7 +1209,10 @@ struct PhoneRootScreen: View {
 
     @ViewBuilder
     private func titleAccessory(for destination: ShellDestination) -> some View {
-        EmptyView()
+        switch destination {
+        case .quests: PadChallengesSwitch(presentation: $challengesPresentation)
+        default: EmptyView()
+        }
     }
 
     @ViewBuilder
@@ -1361,30 +1364,37 @@ struct PhoneRootScreen: View {
                 isActive: shell.openDestination == .adventureLog
             )
         case .quests:
-            PhoneNoticeBoardScreen(diaries: diaries,
-                presentation: $challengesPresentation,
-                isActive: shell.openDestination == .quests && !presentsRandomEvent && scenePhase == .active,
-                openDiaryID: $pendingDiaryPushRoute) {
-                if let notice = randomEventNotice {
-                    PhoneRandomEventBoard(notice: notice,
-                        stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board,
-                        artwork: RandomEventArtwork(visitorID: notice.visitorID)) {
-                            guard let eventID = randomEvents.currentEvent?.id else { return }
-                            if notice.isDeparture {
-                                Task { await randomEvents.setPresentationStage("finished", eventID: eventID) }
-                                return
-                            }
-                            guard notice.verified else { return }
-                            let destination = shell.openDestination
-                            Task {
-                                guard await randomEvents.setReturnDestination(destination?.rawValue,
-                                    eventID: eventID), randomEvents.currentEvent?.id == eventID else { return }
-                                eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
-                                presentsRandomEvent = true
-                            }
-                        }
-                } else {
-                    PhoneRandomEventBoard(notice: nil, continueAction: {})
+            let isActive = shell.openDestination == .quests && !presentsRandomEvent && scenePhase == .active
+            let stage = RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board
+            let continueVisit = {
+                guard let notice = randomEventNotice, let eventID = randomEvents.currentEvent?.id else { return }
+                if notice.isDeparture {
+                    Task { await randomEvents.setPresentationStage("finished", eventID: eventID) }
+                    return
+                }
+                guard notice.verified else { return }
+                let destination = shell.openDestination
+                Task {
+                    guard await randomEvents.setReturnDestination(destination?.rawValue,
+                        eventID: eventID), randomEvents.currentEvent?.id == eventID else { return }
+                    eventReturnDestination = randomEvents.returnDestination.flatMap(ShellDestination.init(rawValue:))
+                    presentsRandomEvent = true
+                }
+            }
+            if shellLayout.style == .pad {
+                PadChallengesPage(diaries: diaries, presentation: $challengesPresentation, place: place.challenges,
+                                  isActive: isActive, openDiaryID: $pendingDiaryPushRoute,
+                                  notice: randomEventNotice, stage: stage, continueVisit: continueVisit)
+            } else {
+                PhoneNoticeBoardScreen(diaries: diaries, presentation: $challengesPresentation,
+                                       place: place.challenges, isActive: isActive,
+                                       openDiaryID: $pendingDiaryPushRoute) {
+                    if let notice = randomEventNotice {
+                        PhoneRandomEventBoard(notice: notice, stage: stage,
+                            artwork: RandomEventArtwork(visitorID: notice.visitorID), continueAction: continueVisit)
+                    } else {
+                        PhoneRandomEventBoard(notice: nil, continueAction: {})
+                    }
                 }
             }
         case .inventory:

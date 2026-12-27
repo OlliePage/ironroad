@@ -441,9 +441,10 @@ private final class VisitorNoticeVisibility: ObservableObject {
 private struct VisitorNoticeHost: View {
     let diaries: PhoneDiaryStore
     @ObservedObject var visibility: VisitorNoticeVisibility
+    @State private var place = ChallengesPlace()
     var body: some View {
         PhoneNoticeBoardScreen(diaries: diaries,
-            presentation: $visibility.presentation, isActive: visibility.active) {
+            presentation: $visibility.presentation, place: place, isActive: visibility.active) {
                 Text("Visitor test destination")
             }
     }

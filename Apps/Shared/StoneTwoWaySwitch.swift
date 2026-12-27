@@ -14,6 +14,8 @@ struct StoneTwoWaySwitch<Tab: Hashable>: View {
     let label: (Tab) -> String
     let identifier: (Tab) -> String
     var seedBase: UInt64 = 2_900
+    /// A finger's height where the switch stands beside an iPad's title.
+    var tileHeight: CGFloat = 32
     /// Called on every tap, including a tap on the tab already selected, so
     /// a screen can treat tapping its own tab as "go back to this tab's
     /// top" (Challenges › Achievements, Ollie 28 Sep 2026).
@@ -30,7 +32,7 @@ struct StoneTwoWaySwitch<Tab: Hashable>: View {
                         .font(font)
                         .tracking(0.4)
                         .foregroundStyle(selection == tab ? IronroadStyle.figure : IronroadStyle.muted)
-                        .frame(maxWidth: .infinity, minHeight: 32)
+                        .frame(maxWidth: .infinity, minHeight: tileHeight)
                         .stoneSurface(
                             selection == tab ? IronroadStyle.phoneSelectedTile : IronroadStyle.phoneRail,
                             border: IronroadStyle.phoneBronze.opacity(selection == tab ? 1 : 0.55),
@@ -39,6 +41,9 @@ struct StoneTwoWaySwitch<Tab: Hashable>: View {
                         )
                 }
                 .buttonStyle(.plain)
+                #if os(iOS)
+                .hoverEffect(.highlight)
+                #endif
                 .accessibilityIdentifier(identifier(tab))
             }
         }
