@@ -140,6 +140,65 @@ struct SQLiteDevicePushRegistrationStoreTests {
         #expect(replacement.revision == 1)
     }
 
+    /// One app on one device has one token, whoever is signed in on it.
+    @Test("The newest registration of a token wins, even over another player's")
+    func tokenPassesToAnotherPlayer() async throws {
+        let friend = try UserID("friend")
+        let token = try PushToken(hexadecimal: "aabbccdd")
+        let database = try IronroadDatabase.inMemory()
+        for store in [SQLiteDevicePushRegistrationStore(database: database), InMemoryDevicePushRegistrationStore()]
+            as [any DevicePushRegistrationStore] {
+            func register(_ id: String, for user: UserID) async throws {
+                _ = try await store.register(installationID: id, platform: .ios, environment: .production, token: token,
+                    expectedRevision: nil, appVersion: "1", at: Date(timeIntervalSince1970: 100), for: user)
+            }
+            try await register(firstID, for: .owner)
+            try await register(secondID, for: friend)
+            #expect(try await store.status(installationID: firstID, platform: .ios, for: .owner) == DevicePushStatusPayload(
+                enabled: false, revision: 2, environment: .production, disabledReason: .tokenReassigned))
+            #expect(try await store.status(installationID: secondID, platform: .ios, for: friend)?.enabled == true)
+        }
+    }
+
+    /// The installation id outlives a change of player, and a level-up alert
+    /// once tied the row to the first of them for good.
+    @Test("A phone that changes hands stops getting the first player's notices and starts getting the next one's")
+    func phoneChangesHands() async throws {
+        try await AccountDataFixture.inFolder { folder in
+            let database = try IronroadDatabase(path: try await AccountDataFixture.copy(in: folder))
+            let store = SQLiteDevicePushRegistrationStore(database: database)
+            let friend = try UserID("friend"), at = AccountDataFixture.at
+            func phones(of user: UserID) async throws -> [(id: String, revision: Int)] {
+                try await database.writer.read { db in
+                    try Row.fetchAll(db, sql: """
+                        SELECT installation_id, revision FROM device_push_registration WHERE user_id = ? AND platform = 'ios'
+                        """, arguments: [user.rawValue]).map { ($0["installation_id"], $0["revision"]) }
+                }
+            }
+            let phone = try #require(try await phones(of: .owner).first)
+            let before = try AccountDataFixture.rows(of: .owner, in: database)
+            #expect(before["level_up_push_delivery"]?.contains { $0.contains(phone.id) } == true, "the fixture had no level-up alert")
+
+            guard case .updated(let taken) = try await store.register(installationID: phone.id, platform: .ios,
+                environment: .sandbox, token: PushToken(hexadecimal: "0a0b"), expectedRevision: nil, appVersion: "1",
+                at: at, for: friend) else { Issue.record("the next player could not register"); return }
+            #expect(taken.enabled && taken.revision == phone.revision + 1)
+            #expect(try await store.status(installationID: phone.id, platform: .ios, for: .owner) == nil)
+
+            // Nothing else of the first player's has gone.
+            let after = try AccountDataFixture.rows(of: .owner, in: database)
+            #expect(AccountDataFixture.differences(before, after) == ["device_push_registration", "level_up_push_delivery"])
+            #expect(after["level_up_push_delivery"]?.contains { $0.contains(phone.id) } == false)
+            #expect(try await database.writer.read { try Row.fetchAll($0, sql: "PRAGMA foreign_key_check").isEmpty })
+
+            // And back again, to the first player, on a revision never used before.
+            guard case .updated(let returned) = try await store.register(installationID: phone.id, platform: .ios,
+                environment: .sandbox, token: PushToken(hexadecimal: "0a0b"), expectedRevision: nil, appVersion: "1",
+                at: at, for: .owner) else { Issue.record("the first player could not come back"); return }
+            #expect(returned.revision == phone.revision + 2)
+        }
+    }
+
     @Test("Disable requires the exact token and revision and supports reinstall")
     func disableAndReinstall() async throws {
         let database = try IronroadDatabase.inMemory()

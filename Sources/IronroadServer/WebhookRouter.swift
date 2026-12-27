@@ -2509,6 +2509,8 @@ public enum WebhookRouter {
             do {
                 let user = caller.user
                 return try await apiJSONResponse(.ok, bodyMass.state(at: now(), for: user))
+            } catch is BodyMassNeverGiven {
+                return apiError(.notFound, code: "body_mass_not_given", message: "No weight has been recorded yet.")
             } catch {
                 logger.error("Could not read body-mass state")
                 return bodyMassUnavailable()
@@ -2721,6 +2723,10 @@ public enum WebhookRouter {
             } catch is DecodingError, StrictJSONError.invalid {
                 return apiError(.badRequest, code: "invalid_request",
                     message: "The request does not match the Health activity contract.")
+            } catch is DuplicateXPAppend {
+                // As in `/awards/derived` above: for good, so never a 503.
+                return apiError(.conflict, code: "health_activity_conflict",
+                    message: "This submission id was already recorded with a different body.")
             } catch {
                 logger.error("Could not record a Health activity", metadata: ["error": .string(String(describing: error))])
                 return healthActivityUnavailable()

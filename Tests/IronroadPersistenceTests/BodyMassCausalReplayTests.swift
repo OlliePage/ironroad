@@ -189,6 +189,31 @@ struct BodyMassCausalReplayTests {
         #expect(auditsAfter == auditsBefore)
     }
 
+    /// Everyone but the owner. Their first reading also stands for what came
+    /// before it, so an earlier one that turns up later changes all of that too.
+    @Test("Without a configured mass, workouts from before the first reading follow whichever reading is first")
+    func firstReadingReachesBack() async throws {
+        let db = try IronroadDatabase.inMemory()
+        let now = at(43)
+        let stores = SQLiteStoreSet(database: db, user: user, energyXPDeadlinePolicy: .default,
+            workoutXPFinalizationPolicy: .immediateNeutral, now: { now }, refreshExerciseTemplates: { [] })
+        let mass = stores.bodyMassProvider
+        #expect(try await mass.bodyMass(on: at(0), for: user) == nil)
+        _ = try await stores.bodyMass.record(reading(1, kg: 100, day: 20), receivedAt: at(20), for: user)
+        #expect(try await mass.bodyMass(on: at(0), for: user)?.kilograms == 100)
+        try await seedWorkouts(in: db, provider: mass)
+        let scored = try await snapshot(db)
+
+        // Taken after the first workout, and now the first reading of all.
+        _ = try await stores.bodyMass.record(reading(2, kg: 50, day: 10), receivedAt: now, for: user)
+        #expect(try await mass.bodyMass(on: at(0), for: user)?.kilograms == 50)
+        let corrected = try await snapshot(db)
+        func first(_ rows: [[SQLiteTestRowSnapshot]]) -> [String] { rows[0].map { "\($0)" }.filter { $0.contains("mass-workout-0") } }
+        #expect(!first(scored).isEmpty && first(scored) != first(corrected), "the workout before both readings was left as it was")
+        _ = try await stores.projection.replay(fromDate: nil, reason: .devReplay, now: now, for: user)
+        #expect(try await snapshot(db) == corrected)
+    }
+
     private func seedWorkouts(in db: IronroadDatabase, provider: SQLiteBodyMassProvider) async throws {
         try await db.writer.write { db in
             try db.execute(sql: """

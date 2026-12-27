@@ -340,7 +340,7 @@ struct Entrypoint {
                     templates: storeSet.stores.exerciseTemplates,
                     fetchLibrary: stash.routineLibrary,
                     connection: "qa",
-                    configuredBodyMassKilograms: configuration.bodyMassKilograms(for: user),
+                    configuredBodyMassKilograms: configuration.bodyMassKilograms,
                     scoringVersion: configuration.scoringVersion,
                     outfits: configuration.outfits,
                     now: now,

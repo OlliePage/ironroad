@@ -146,12 +146,62 @@ private struct OneBonusWeekend: BonusWeekendStore {
     func recordStart(at date: Date, for user: UserID) async throws {}
 }
 
-private func service(_ database: IronroadDatabase, source: LibrarySource, connection: String = "conn-a",
+/// There is one Hevy account and one configured weight, both the owner's.
+@Suite("The planner for a second player")
+struct XPForecastSecondPlayerTests {
+    private let friend = try! UserID("friend")
+
+    @Test("They are not given the owner's routines, and asking reads nothing from Hevy")
+    func routinesStayTheOwners() async throws {
+        let database = try await seededDatabase()
+        let source = LibrarySource(routines: [routine("push", title: "Push A", template: "BENCH", weight: 80)])
+        let forecast = service(database, source: source)
+        func refresh(for user: UserID) async throws -> XPForecastRoutineLibraryPayload {
+            try await forecast.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil, for: user)
+        }
+        #expect(try await refresh(for: .owner).problem == nil)
+        let theirs = try await refresh(for: friend)
+        #expect(theirs.problem == .unavailable)
+        #expect(!String(decoding: try APIJSONCoding.encode(theirs), as: UTF8.self).contains("Push A"))
+        #expect(await source.reads == 1)
+        #expect(try await database.writer.read {
+            try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM xp_forecast_library WHERE user_id = 'friend'")
+        } == 0)
+    }
+
+    @Test("Without a weight of their own their lifts wait for one, and the owner's is not used")
+    func noWeight() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let forecast = service(database, source: LibrarySource(routines: []), bodyMass: nil)
+        #expect(try await forecast.planningContext(asOf: now, energy: nil, for: friend).bodyMass == nil)
+        #expect(try await forecast.planningContext(asOf: now, energy: nil, for: .owner).bodyMass == 80)
+
+        let bench = routine("push", title: "Push A", template: "BENCH", weight: 80)
+        func planned(_ kilograms: Double?) -> XPForecast.PlannedSession {
+            RoutinePlanAdapter.plannedSession(routine: bench, templates: templateValues, context: .init(
+                sessionID: "s", plannedAt: now, version: .current, bodyMassKilograms: kilograms, energyMultiplier: 1,
+                energyAssumption: .energyUnknown))
+        }
+        #expect(planned(80).coverage.estimatedExerciseCount == 1)
+        let session = planned(nil)
+        #expect(session.exercises.isEmpty && session.unweightedExercises.isEmpty)
+        #expect(session.coverage.exerciseCount == 1 && session.coverage.estimatedExerciseCount == 0)
+        #expect(session.coverage.notEstimated.map(\.reason) == [RoutinePlanAdapter.noBodyMass])
+        // The planner itself still opens, plan and all.
+        try await SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in nil }).insertPlan(XPForecastPlanRecord(
+            id: "p", routineID: "push", folderTitle: nil, snapshot: bench, plannedAt: days(1), timeZone: london, overrides: [],
+            createdAt: now, updatedAt: now), for: friend)
+        let week = try await forecast.forecast(from: days(-2), to: days(5), timeZone: london, energy: nil, for: friend)
+        #expect(String(decoding: try APIJSONCoding.encode(week), as: UTF8.self).contains(RoutinePlanAdapter.noBodyMass))
+    }
+}
+
+private func service(_ database: IronroadDatabase, source: LibrarySource, connection: String = "conn-a", bodyMass: Double? = 80,
                      user: UserID = .owner, clock: TestClock = TestClock(now), version: ScoringVersion = .current,
                      outfits: OutfitLadder? = nil, bonusWeekends: (any BonusWeekendStore)? = nil,
                      mixing: Bool = false, templates: any ExerciseTemplateProviding = FixedTemplates()) -> XPForecastService {
     XPForecastService(
-        store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }, mixingEnabled: mixing),
+        store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in bodyMass }, mixingEnabled: mixing),
         templates: templates,
         fetchLibrary: { try await source.read(at: $0) },
         connection: connection, configuredBodyMassKilograms: 80, scoringVersion: version, outfits: outfits,
