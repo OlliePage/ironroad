@@ -382,14 +382,19 @@ enum ExercisePicture {
 /// exercise's name is always beside it.
 struct ExercisePictureImage: View {
     let assetName: String
+    /// `WholePixelImage.inside` where a border is drawn round it.
+    var most: CGFloat = 1.2
 
-    var body: some View { WholePixelImage(assetName: assetName, grid: 64) }
+    var body: some View { WholePixelImage(assetName: assetName, grid: 64, most: most) }
 }
 
 /// Pixel art in which every drawn pixel covers the same whole number of the
 /// screen's. Stretched to just any size some come out wider than others, which
 /// an iPad's larger pixels show. It may stand a little outside its frame.
 struct WholePixelImage: View {
+    /// For a picture in a box with a border, which it must not cross.
+    static let inside: CGFloat = 1
+
     let assetName: String
     /// How many pixels were drawn along a side, whatever the file's size.
     let grid: CGFloat

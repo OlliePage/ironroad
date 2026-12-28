@@ -12610,7 +12610,8 @@
         "sh-train-log-badge",
         "sh-train-lift-page",
         "sh-train-medals-road",
-        "sh-train-routine-road"
+        "sh-train-routine-road",
+        "sh-train-boxed-pictures"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-17-tried-and-mended.md"
@@ -14655,6 +14656,21 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-boxed-pictures",
+      "area": "shell",
+      "title": "Characters stay inside their boxes",
+      "status": "active",
+      "size": "S",
+      "summary": "Exercise pictures in a bordered box on TRAIN are drawn a size down, so nobody breaks the edge, on iPhone and iPad.",
+      "session": "claude/iron-road-testflight-feedback-1ea6fc — drawing boxed pictures a size down",
+      "depends": [
+        "sh-train-log-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "Part of an addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-routine-road",
