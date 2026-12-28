@@ -14477,6 +14477,21 @@
       "session": "claude/sh-train-machines — the Bluetooth link, the list of machines, the race on the machine's distance and the iPad"
     },
     {
+      "id": "sh-train-machines-last-reading",
+      "area": "shell",
+      "title": "A machine's last reading counts",
+      "status": "active",
+      "size": "S",
+      "summary": "The figure on the page is what the machine says now, not one message earlier, and its last metres are there at Finish.",
+      "session": "claude/sh-train-machines-last-reading — the last reading of a machine is never left behind",
+      "depends": [
+        "sh-train-machines"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-treadmill-bike",
       "area": "shell",
       "title": "Treadmill and bicycle",

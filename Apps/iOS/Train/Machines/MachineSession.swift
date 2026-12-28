@@ -254,8 +254,9 @@ final class MachineSession {
         odometer?.take(whole ?? part, at: now)
         // With no total there is nothing to wait for.
         if let all = whole ?? (odometer?.figure == nil ? part : nil) { effort?(all, now) }
-        // Once the player has been told that it shares no distance, none is begun part way.
-        // Only a message with a distance speaks, or the one before it would say the old figure in its turn.
+        // A Concept2 sends its strokes and then its metres at one moment. The first must not
+        // take the turn of the second, or the workout is a message behind all the way. And once
+        // the player has been told that it shares no distance, none is begun part way.
         guard part.metres != nil, let metres = odometer?.metres, odometer?.figure != nil, said?.signal != .notShared else { return }
         let isDue = said.map { $0.signal != .good || now.timeIntervalSince($0.at) >= Self.sayEvery } ?? true
         if isDue { tell(DistanceReading(metres: metres, at: now, signal: .good)) }
@@ -279,6 +280,8 @@ final class MachineSession {
 
     private func sayLost() {
         guard startedAt != nil, let odometer, said?.signal != .lost, said?.signal != .notShared else { return }
+        // The last of them can have come too soon after the one before to be told.
+        if let said, said.metres < odometer.metres { tell(DistanceReading(metres: odometer.metres, at: odometer.heardAt ?? clock(), signal: .good)) }
         tell(DistanceReading(metres: odometer.metres, at: odometer.heardAt ?? clock(), signal: .lost))
     }
 
