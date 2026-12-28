@@ -32,7 +32,7 @@ struct MachineOdometerTests {
             total.take(reading, at: now)
         }
         #expect(abs(total.metres - metres) < 1e-6 && total.backdateSeconds == 0)
-        #expect(total.events == [.leftover(250)] + resets.map { .reset(at: $0) })
+        #expect(total.events == [.leftover(250)] + resets.map { MachineOdometer.Event.reset(at: $0) })
     }
 
     @Test("The last person's 2,000 m are not ours, whether the monitor starts again or counts on")

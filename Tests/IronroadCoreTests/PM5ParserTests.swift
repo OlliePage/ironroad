@@ -33,11 +33,12 @@ struct PM5ParserTests {
     func lists(value: UInt8) throws {
         var general = hexBytes(Self.general), status = hexBytes(Self.status1)
         (general[8], status[16]) = (value, value)
-        let phase: MachinePhase = [0, 13].contains(value) ? .ready : [1, 4, 5].contains(value) ? .moving
-            : [10, 11, 12].contains(value) ? .finished : value < 13 ? .resting : .unknown
+        let phases: [MachinePhase: [UInt8]] = [.ready: [0, 13], .moving: [1, 4, 5], .resting: [2, 3, 6, 7, 8, 9], .finished: [10, 11, 12]]
+        let kinds: [MachineKind: [UInt8]] = [.rowing: [0, 1, 2, 3, 4, 5, 6, 7, 8, 16, 17, 18, 19, 20, 32, 224], .skiing: [128, 143, 225],
+                                             .cycling: [192, 193, 194, 207, 226]]
+        let phase = phases.first { $0.value.contains(value) }?.key ?? .unknown
+        let kind = kinds.first { $0.value.contains(value) }?.key
         #expect(try PM5Parser.read(MachinePacket(from: .pm5General, bytes: general)).phase == phase)
-        let kind: MachineKind? = value <= 8 || [16, 17, 18, 19, 20, 32, 224].contains(value) ? .rowing
-            : [128, 143, 225].contains(value) ? .skiing : [192, 193, 194, 207, 226].contains(value) ? .cycling : nil
         #expect(try PM5Parser.read(MachinePacket(from: .pm5Status1, bytes: status)).kind == kind)
     }
 

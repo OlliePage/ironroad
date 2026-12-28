@@ -128,7 +128,8 @@ and `tools/qa/practice_world.py`;
 - [ ] Claim `in-train-machine-bytes`, open the draft pull request, draw the pictures. Tasks 2 to 5 do not wait for them.
 - [ ] Before 14b: slice 13 is on master. Read `JourneyScene`, `JourneyFrame` and `WatchRunRoadPage` again as it left them.
 
-**Read again on 28 December 2026, for 14a only** (`claude/in-train-machine-bytes`, which stands on `claude/pl-train-join`):
+**Read again on 28 December 2026, for 14a only** (`claude/in-train-machine-bytes`, which stands on `claude/pl-train-join`). Tasks 2 to 5 are
+written, and their boxes stay open until their tests have run:
 
 - Medals already made the history read every kind (`readPastEfforts`), so Task 5 needed no new server code, only its tests. No migration.
   The route's tests are in `TrainRouteTests`; there is no `ActivityTrackRouteTests`.
@@ -173,21 +174,21 @@ rate (1, 0 is none); 10 effort (1); 11 seconds (2); 12 seconds left (2). Speed i
 fields; slice 15 adds two.
 `MachineMerger` gives a reading each time a part with metres arrives, adding other parts' fields if under 3 s old. **Absent is
 never zero.**
-- [x] Copy the recording from `Tests/VirtualPM5Tests/Fixtures/pm5-piece-250m.jsonl` in
+- [ ] Copy the recording from `Tests/VirtualPM5Tests/Fixtures/pm5-piece-250m.jsonl` in
   github.com/john-occasionally-blogs/VirtualPM5, with its licence. SHA-256
   `8b0ab4f2fe77d8e552bdff71c2ba2e594141bba20ceca64e8f562487cbb5034c`. The first line is a note; 457 packets follow.
-- [x] Failing `PM5ParserTests`: `50 46 00 0E 1C 00 05 00 0C 00 01 00 00 00 50 46 00 00 7C` (`0031`) is 180.00 s, 718.2 m,
+- [ ] Failing `PM5ParserTests`: `50 46 00 0E 1C 00 05 00 0C 00 01 00 00 00 50 46 00 00 7C` (`0031`) is 180.00 s, 718.2 m,
   finished. `50 46 00 EE 0F 16 FF 16 30 F7 30 00 00 00 00 00 00` (`0032`) is 4.078 m/s, 22 strokes, no heart rate, rowing. `60 EA
   00 00 C9 00 B4 00` and twelve `00` (`0033`, worked out by hand) is 201 average watts. All 154 recorded `0031` and 153 `0032`
   read, and `0031` agrees with the file's own `elapsed_s` and `distance_m`. 18 bytes of `0031` throws `.tooShort(expected: 19,
   got: 18)`.
-- [x] Failing `FitnessMachineParserTests`: `FF 0A 3A 8C 00 00 6F 00 6F 00 FE 00 FB 00 7B 00 71 1F 00` is 140 m, 500/111 m/s, 254
+- [ ] Failing `FitnessMachineParserTests`: `FF 0A 3A 8C 00 00 6F 00 6F 00 FE 00 FB 00 7B 00 71 1F 00` is 140 m, 500/111 m/s, 254
   W, average 251 W, 113 beats, 31 s, cadence nil. `00 01 00 43 00 00 00 00 00 FF` is cadence 0 and metres nil. The first with `7B
   00` cut to `7B` still gives 113 beats and 31 s. Its first 15 bytes give 140 m, 254 W, no heart rate. All 150 recorded packets
   read.
-- [x] Failing `MachineMergerTests`: the second packet above and then the first is one reading, 140 m, 254 W, cadence 0; with the
+- [ ] Failing `MachineMergerTests`: the second packet above and then the first is one reading, 140 m, 254 W, cadence 0; with the
   second 4 s older, cadence is nil; the second alone gives nothing.
-- [x] `PKG 'PM5ParserTests|FitnessMachineParserTests|MachineMergerTests'`, implement, 13 pass, commit.
+- [ ] `PKG 'PM5ParserTests|FitnessMachineParserTests|MachineMergerTests'`, implement, 13 pass, commit.
 
 ### Task 3: The running total
 **Produces:**
@@ -214,7 +215,7 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
    there. After a real gap the same limit lets the missed metres in. Measure from the last change, not the last reading: a console
    that moves in steps of a hundredth of a mile, read twice a second, would otherwise never count.
 5. No reading for 3 s is stale. No total through 5 s of movement means the machine shares no distance.
-- [x] Failing `MachineOdometerTests`: `theRecordedPiece`: the whole recording, timed by its own clock, ends at **503.0 m** from
+- [ ] Failing `MachineOdometerTests`: `theRecordedPiece`: the whole recording, timed by its own clock, ends at **503.0 m** from
   `0031` and **502** from `2AD1`; the events are leftover 250, then resets at 250, 249.8 (249 for `2AD1`) and 253.2 (253).
   `leftoverIsNotOurs`: 2,000 finished, then 0, 4, 9 gives 9. `leftoverThatClimbs`: 500 still, then 510 gives 10. `joinedPartWay`:
   moving at 1,000 m and 240 s gives 1,000, back-dated 240. `aSavedPieceIsNotTakenAgain`: the same with `notBefore` 60 s ago, then
@@ -222,7 +223,7 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
   second later, then 9,004 gives 1,004. `aWildReadingPutRight`: 1,000, 9,000, 1,005, 1,010, a second apart, gives 1,005.
   `aFigureThatMovesInSteps`: kind running, 1,000 read every half second for 5 s, then 1,016, gives 1,016 and no jump.
   `staleAfterThreeSeconds`. `survivesTheDisk`.
-- [x] `PKG MachineOdometerTests`, implement, 11 pass, commit.
+- [ ] `PKG MachineOdometerTests`, implement, 11 pass, commit.
 
 ### Task 4: The link's rules, the list's order and the raw record
 **Produces:**
@@ -249,20 +250,20 @@ at most, or "Machine".
 where the phase changes or metres fall. 2,000,000 bytes a workout, three workouts kept, sent with "Send trial record". No name or
 serial. Heart rate is blanked first: byte 6 of `0032` becomes `FF`, the common standard's becomes `00`; where its place is
 unknown, cut the packet at resistance.
-- [x] Failing `MachineLinkRulesTests`, `NearbyMachinesTests`, `MachineRawLogTests`: `aDropNeverEndsTheRow`: joined, dropped, 40
+- [ ] Failing `MachineLinkRulesTests`, `NearbyMachinesTests`, `MachineRawLogTests`: `aDropNeverEndsTheRow`: joined, dropped, 40
   minutes of ticks, linked, is joined, with no `leave`. `anUnansweredTapGoesBack` at 10 s. `radioOffThenOn` rejoins the same
   machine. `closingStopsLooking`. `rowsDoNotJump`: a stronger signal changes the order at 2 s, not at 1. `knownFirst`.
   `heartRateIsBlanked`: both formats, exact bytes. `theCapHolds`.
-- [x] `PKG 'MachineLinkRules|NearbyMachines|MachineRawLog'`, implement, 8 pass, commit.
+- [ ] `PKG 'MachineLinkRules|NearbyMachines|MachineRawLog'`, implement, 8 pass, commit.
 
 ### Task 5: Past rows in the history
-- [x] Tests in `SQLiteActivityTrackStoreTests` and `ActivityTrackRouteTests`: `GET /activities/history?kind=rowing` gives
+- [ ] Tests in `SQLiteActivityTrackStoreTests` and `ActivityTrackRouteTests`: `GET /activities/history?kind=rowing` gives
   a row with a track, a Hevy row of 5,000 m and an Apple Health row, and none of them under `running`; `kind=skiing` is still
   refused; `POST /activities/track` takes `rowing` with source `machine`. In `SQLiteHealthActivityStoreTests`: two Health rows
   sharing 95 per cent of their time under different IDs ask before the second pays; the same ID answers `duplicate`. The older
   Hevy and Health rows must fail first, because slice 7 reads only running and walking there. The others may pass at once: they
   hold slice 6's rules to rowing. Prove each by breaking its rule by hand.
-- [x] Implement, `./scripts/test.sh`, commit. Review and merge 14a, release the server. Slice 13 changes `ActivityTrackRoutes.swift`
+- [ ] Implement, `./scripts/test.sh`, commit. Review and merge 14a, release the server. Slice 13 changes `ActivityTrackRoutes.swift`
   too (who may use the track route): whichever comes second joins master and runs both slices' route tests again.
 
 ### Task 6: The river

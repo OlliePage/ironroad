@@ -10,10 +10,14 @@ struct MachineLinkRulesTests {
     /// Where these inputs lead, one second apart, and everything that was asked for on the way.
     private func run(_ inputs: [MachineLinkInput], from state: MachineLinkState = .idle, at seconds: Double = 0)
         -> (state: MachineLinkState, commands: [MachineLinkCommand]) {
-        inputs.enumerated().reduce((state, [])) { so, next in
-            let (state, commands) = MachineLinkRules.step(so.state, next.element, now: Self.start + seconds + Double(next.offset))
-            return (state, so.commands + commands)
+        var now = Self.start + seconds, state = state, commands: [MachineLinkCommand] = []
+        for input in inputs {
+            let next = MachineLinkRules.step(state, input, now: now)
+            state = next.0
+            commands += next.1
+            now += 1
         }
+        return (state, commands)
     }
 
     @Test("Opened, tapped, joined and let go, with nothing joined before the tap")
@@ -31,7 +35,7 @@ struct MachineLinkRulesTests {
     func aDropNeverEndsTheRow() {
         let lost = run([.dropped(mine)], from: .joined(mine))
         #expect(lost.commands == [.rejoin(mine), .look])
-        let waited = run(Array(repeating: .tick, count: 2_400) + [.close, .heard(other), .failed(mine), .picked(other)], from: lost.state, at: 1)
+        let waited = run(Array(repeating: MachineLinkInput.tick, count: 2_400) + [.close, .heard(other), .failed(mine), .picked(other)], from: lost.state, at: 1)
         guard case .reconnecting(mine, _) = waited.state else { Issue.record("gave up: \(waited.state)"); return }
         #expect(Set(waited.commands.map { "\($0)" }) == ["\(MachineLinkCommand.rejoin(mine))"])
         #expect(run([.heard(mine)], from: waited.state).commands == [.join(mine)])

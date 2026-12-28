@@ -59,7 +59,8 @@ struct MachineMergerTests {
         var merger = MachineMerger()
         #expect(try merger.take(FitnessMachineParser.rower(hexBytes(FitnessMachineParserTests.strokes)), at: start) == nil)
         let whole = try FitnessMachineParser.rower(hexBytes(FitnessMachineParserTests.whole))
-        let reading = try #require(merger.take(whole, at: start.addingTimeInterval(age)))
+        let merged = merger.take(whole, at: start.addingTimeInterval(age))
+        let reading = try #require(merged)
         #expect(reading.metres == 140 && reading.watts == 254 && reading.cadence == (isKept ? 0 : nil))
     }
 
