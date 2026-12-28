@@ -517,7 +517,7 @@
         <ol>
           <li><b>Claim before you build.</b> <code>python3 tools/roadmap/claim.py &lt;node-id&gt; "what you are doing"</code> marks the node <em>active</em> with your branch and rebuilds the page. Hooks refuse edits to code on a branch with no claim.</li>
           <li><b>Release when the evidence moves.</b> <code>claim.py &lt;node-id&gt; --release branch|merged|done|dark --evidence &lt;path&gt;</code>. After a release, <code>shipped.py</code> moves everything it carried to live. A merge is refused while a claim is still active; a push is refused when work changed but the graph did not.</li>
-          <li><b>Commit the graph with the work; the pages it builds stay out of Git.</b> Roadmap-only updates publish promptly to master. Installed Git hooks check pushed commits and publish after remote confirmation; Claude hooks add session checks. Hosted Actions is manual-only. Web merges or unconfigured clones need an explicit publish.</li>
+          <li><b>Commit the graph and both built pages with the work.</b> Roadmap-only updates publish promptly to master. Installed Git hooks check pushed commits and publish after remote confirmation; Claude hooks add session checks. Hosted Actions is manual-only. Web merges or unconfigured clones need an explicit publish.</li>
         </ol>
         <pre>python3 tools/roadmap/claim.py --list ready
 python3 tools/roadmap/claim.py &lt;node-id&gt; "what you are doing"
