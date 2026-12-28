@@ -250,6 +250,74 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertEqual(total, before)
     }
 
+    /// iPhone and iPad: only a tap on a count logs, and only a choice changes a set.
+    func testLookingChangesNothing() throws {
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        launch()
+        startWorkout()
+        let before = "\(total)", aim = app.buttons["train.rep.10"]
+        XCTAssertTrue(aim.waitForExistence(timeout: 10))
+        // Slowly, from one cell to another: a tap that wanders is not one.
+        let start = aim.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -170, dy: 0)))
+        waitForRows(0, "a swipe")
+        XCTAssertEqual(total, before)
+        XCTAssertLessThan(aim.frame.midX, element("train.set").frame.midX - 60, "The strip did not move")
+        // Another weight leaves it where it was swiped to.
+        let place = aim.frame.midX
+        tap("train.weight")
+        tap("train.weight.more")
+        XCTAssertEqual(aim.frame.midX, place, accuracy: 1)
+        app.buttons["train.weight"].tap()
+        XCTAssertTrue(app.buttons["train.weight.more"].waitForNonExistence(timeout: 5), "The weight did not close")
+
+        let block = app.buttons.matching(identifier: "train.block").element(boundBy: 0), mark = block.label
+        block.tap()
+        XCTAssertTrue(element("train.panel.kind").waitForExistence(timeout: 5))
+        photograph("kind-open")
+        element("train.panel.scrim").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).tap()
+        XCTAssertTrue(element("train.panel.kind").waitForNonExistence(timeout: 5), "The dark did not close the kinds")
+        XCTAssertEqual(block.label, mark)
+
+        // Another exercise and back: the half done one waits as it was.
+        log(10, rows: 1)
+        app.descendants(matching: .any).matching(identifier: "train.exercise").element(boundBy: 1).tap()
+        waitForRows(0, "another exercise")
+        XCTAssertTrue(element("train.rest-bar").exists, "The rest stopped as another exercise was opened")
+        app.descendants(matching: .any).matching(identifier: "train.exercise").element(boundBy: 0).tap()
+        waitForRows(1, "back again")
+    }
+
+    /// The exercise that comes next opens as the rest ends, with nobody touching it.
+    func testTheNextExerciseOpensByItself() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The same on both")
+        launch()
+        startWorkout()
+        for count in 1...6 { log(8, rows: count) }
+        let next = app.buttons["train.next-exercise"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(next.frame.maxY, element("train.rest-bar").frame.minY, "The rest clock covers the button")
+        photograph("next-exercise")
+        for _ in 1...7 { tap("train.rest.less") }
+        XCTAssertTrue(next.exists)
+        XCTAssertTrue(next.waitForNonExistence(timeout: 50), "The next exercise did not open as the rest ended")
+        waitForRows(0, "the next exercise")
+    }
+
+    /// iPhone and iPad.
+    func testOneMoreSetAfterTheLast() throws {
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-train-state", UIDevice.current.userInterfaceIdiom == .pad ? "PadSetsAllDone" : "SetsAllDone"]
+        app.launch()
+        waitForRows(3, "all done")
+        XCTAssertEqual(app.buttons.matching(identifier: "train.finish").count, 1, "FINISH is there twice")
+        XCTAssertFalse(element("train.rest-bar").exists)
+        tap("train.add-set")
+        XCTAssertTrue(app.buttons["train.weight"].waitForExistence(timeout: 5), "No panel for the added set")
+        XCTAssertTrue(app.buttons["train.finish"].waitForExistence(timeout: 5))
+    }
+
     /// `TrainShellTests.windows` has the sizes between; this turns the real iPad.
     func testTheWeightPanelSurvivesANarrowWindow() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
