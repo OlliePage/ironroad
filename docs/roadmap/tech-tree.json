@@ -13833,7 +13833,8 @@
         "sh-train-watch-run-adapters",
         "sh-train-watch-session",
         "sh-train-pad-rows",
-        "sh-one-routine-screen"
+        "sh-one-routine-screen",
+        "sh-train-finished-list"
       ],
       "evidence": [
         "docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md",
@@ -14578,6 +14579,22 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-finished-list",
+      "area": "shell",
+      "title": "Finished exercises stay on the list",
+      "status": "designed",
+      "size": "S",
+      "summary": "On iPhone, an exercise you have finished stays at the bottom of the workout in green, with its XP and a tick. A tap opens it again, to fix a weight or add a set. Ollie chose this on 28 December 2026.",
+      "depends": [
+        "sh-train-log-iphone"
+      ],
+      "evidence": [
+        "design/canvas/train/DoneListed.dc.html"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie chose on 28 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-pad-beside",
