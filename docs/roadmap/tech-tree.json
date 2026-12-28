@@ -14144,7 +14144,7 @@
       "id": "qa-train-first-look-contract",
       "area": "shell",
       "title": "The first look matches the agreed screens",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "The TRAIN screens Ollie sees first are photographed in the real app and compared with the boards they agreed.",
       "depends": [
@@ -14155,8 +14155,7 @@
         "tools/design/train_contract.py"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/qa-train-first-look-contract"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "in-train-quiet-hevy",
