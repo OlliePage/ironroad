@@ -25,6 +25,7 @@ struct PhoneKeepsPlayersApartTests {
             "ironroad.signIn.waitingWords.v1": "what this phone shows while it waits to be let in, before there is a player",
             "ironroad.watchGrant.phone.v1": "carries the player it was made for, and is ended for any other",
             "ironroad.watchGrant.v1": "carries the player it was made for, and is used for no other",
+            "ironroad.watchSignIn.v1": "carries the player it was made for, and is used for no other",
             "ironroad.cardioAwardsEnabled": healthSwitch, "ironroad.prayerAwardsEnabled": healthSwitch,
             "ironroad.bodyMassHealthSyncEnabled": healthSwitch,
             "ironroad.sleepRecoveryChoices.v1": "one choice for each player inside",
@@ -42,6 +43,9 @@ struct PhoneKeepsPlayersApartTests {
             "ironroad.xpForecastEnabled": "switches the part off on one phone"
         ]
     }()
+
+    /// A Watch that signs in by itself is on its way (`sign-in-every-device`). Empty this once it has joined.
+    private static let onTheirWay: Set<String> = ["ironroad.watchSignIn.v1"]
 
     /// Files that keep something and never say whose.
     private static let sharedFiles: [String: String] = [
@@ -62,13 +66,16 @@ struct PhoneKeepsPlayersApartTests {
     func names() throws {
         var found: [String: String] = [:]
         for file in try Self.code() {
-            for line in file.code.components(separatedBy: "\n") where Self.holds(line, "\"ironroad.") && !Self.namesAPlayer(line) {
+            // A queue has a name too, and keeps nothing.
+            for line in file.code.components(separatedBy: "\n")
+            where Self.holds(line, "\"ironroad.") && !Self.namesAPlayer(line) && !Self.holds(line, "DispatchQueue(label:") {
                 for match in line.matches(of: #/"(ironroad\.[^"]*)"/#) { found[String(match.1)] = file.path }
             }
         }
         let unlisted = found.filter { Self.sharedNames[$0.key] == nil }.map { "\($0.key) in \($0.value)" }.sorted()
         #expect(unlisted.isEmpty, "Name it after ConnectionSettings.accountScope, or say on the list why not:\n\(unlisted.joined(separator: "\n"))")
-        #expect(Self.sharedNames.keys.filter { found[$0] == nil }.sorted() == [], "On the list, but no longer in the code")
+        #expect(Self.sharedNames.keys.filter { found[$0] == nil && !Self.onTheirWay.contains($0) }.sorted() == [],
+                "On the list, but no longer in the code")
     }
 
     @Test("A file that keeps something says whose it is, or is on the list")
