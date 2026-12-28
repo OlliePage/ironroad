@@ -34,6 +34,11 @@ qa/data/
 qa/certs/
 .claude/settings.local.json
 
+# Built from tech-tree.json by tools/roadmap/build_tech_tree.py. Each holds the
+# whole graph on one line, so kept copies clashed on every join.
+docs/roadmap/index.html
+docs/roadmap/tech-tree.html
+
 # Python toolchain for tools/character and bytecode from every Python tool; never committed.
 .venv/
 .venv-*/
