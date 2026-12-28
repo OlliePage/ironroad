@@ -52,7 +52,7 @@ struct WatchTrainTests {
         await train.save()
         #expect(practice.sent.map(\.id) == [sentID])
         #expect(practice.sent.first?.exercises.flatMap(\.sets).count == 16)
-        #expect(practice.claims == [id] && practice.seen == ["watch-practice-result"])
+        #expect(practice.claims == [id] && practice.seen == [WatchTrainPractice.resultID])
         #expect(practice.session.started == [sentID] && practice.session.finished == 1 && practice.session.discarded == 0)
         train.leave()
         #expect(practice.claims.isEmpty && train.page == .routines && train.result == nil)
