@@ -13562,6 +13562,7 @@
       ],
       "evidence": [
         "Tests/iOSUITests/TrainRunTests.swift",
+        "docs/operations/2026-12-28-train-v54-release.md",
         "docs/superpowers/plans/2026-12-27-train-0-programme.md"
       ],
       "updated": "2026-12-28",
