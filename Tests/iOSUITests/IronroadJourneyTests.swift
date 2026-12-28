@@ -210,6 +210,18 @@ final class IronroadJourneyTests: XCTestCase {
         delete.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 20), "It is still in the Log")
         try await server.check(ironroad: 0, hevy: 0, shown: 0)
+
+        // Hevy is switched off on the server, not only on the page, and comes back on.
+        let isOff = NSPredicate(format: "label BEGINSWITH 'Off since'")
+        for off in [true, false] {
+            open("--ironroad-home-first")
+            tap("phone.navigation.settings")
+            bring("phone.settings.cardio", on: Self.settings)
+            tap("phone.settings.cardio")
+            see("phone.settings.hevy.toggle", 20)
+            XCTAssertEqual(app.staticTexts.matching(isOff).count, off ? 0 : 1, "The server did not keep the switch")
+            tap("phone.settings.hevy.toggle", until: app.staticTexts.matching(isOff).count == (off ? 1 : 0))
+        }
     }
 
     /// Rests on the real app and a real server, with short ones:
