@@ -22,6 +22,8 @@ final class ScriptedMachineLink: MachineLink {
         case ski
         /// A belt at 10 km/h, which says what it is, and one that says only its name.
         case treadmill, lfTreadmill
+        /// The first of them held at 1,240 m, for a photograph.
+        case heldTreadmill
         /// Joined by its name, and it shares nothing.
         case lfSilent
         /// A bike at 30 km/h, 90 turns a minute and 200 watts.
@@ -33,7 +35,7 @@ final class ScriptedMachineLink: MachineLink {
 
         var kind: MachineKind {
             switch self {
-            case .treadmill, .lfTreadmill, .lfSilent: .running
+            case .treadmill, .lfTreadmill, .heldTreadmill, .lfSilent: .running
             case .bike, .wattsBike, .concept2Bike: .cycling
             default: .rowing
             }
@@ -50,7 +52,7 @@ final class ScriptedMachineLink: MachineLink {
         /// What it calls itself, and whether it calls out as a Concept2.
         var name: (words: String, isConcept2: Bool) {
             switch self {
-            case .treadmill: ("Treadmill 7", false)
+            case .treadmill, .heldTreadmill: ("Treadmill 7", false)
             case .lfTreadmill, .lfSilent: ("LF 4021", false)
             case .bike: ("Bike 12", false)
             case .wattsBike: ("Wattbike 3", false)
@@ -161,6 +163,7 @@ final class ScriptedMachineLink: MachineLink {
         case .noDistance: onPacket?(Self.common(speed: Self.speed))
         case .ski: say(metres: metres, seconds: seconds, type: 128)
         case .treadmill, .lfTreadmill: onPacket?(Self.treadmill(speed: Script.treadmill.speed, metres: metres, seconds: seconds))
+        case .heldTreadmill: onPacket?(Self.treadmill(speed: Script.treadmill.speed, metres: 1_240, seconds: 480))
         case .bike: onPacket?(Self.bike(speed: Script.bike.speed, metres: metres, seconds: seconds, cadence: 90, watts: 200))
         case .wattsBike: onPacket?(Self.wattsOnly(cadence: 90, watts: 200))
         case .concept2Bike: sayBike(metres: metres, seconds: seconds, averageWatts: 200)

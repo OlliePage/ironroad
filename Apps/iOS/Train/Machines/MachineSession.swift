@@ -255,7 +255,8 @@ final class MachineSession {
         // With no total there is nothing to wait for.
         if let all = whole ?? (odometer?.figure == nil ? part : nil) { effort?(all, now) }
         // Once the player has been told that it shares no distance, none is begun part way.
-        guard let metres = odometer?.metres, odometer?.figure != nil, said?.signal != .notShared else { return }
+        // Only a message with a distance speaks, or the one before it would say the old figure in its turn.
+        guard part.metres != nil, let metres = odometer?.metres, odometer?.figure != nil, said?.signal != .notShared else { return }
         let isDue = said.map { $0.signal != .good || now.timeIntervalSince($0.at) >= Self.sayEvery } ?? true
         if isDue { tell(DistanceReading(metres: metres, at: now, signal: .good)) }
     }

@@ -17,6 +17,8 @@ final class RunProof: RunSource {
     private var signal: DistanceReading.Signal?
     private var heart: Double?
     private var before: RunHistoryItem?
+    /// The app's own list, with a machine that is not there.
+    private(set) var machine: MachineSession?
     @ObservationIgnored private var refused: [String] = []
     @ObservationIgnored private var going: Task<Void, Never>?
     @ObservationIgnored private let speed: Double
@@ -75,7 +77,7 @@ final class RunProof: RunSource {
         let swim = RunHistoryItem(id: "swim", recordID: nil, title: "Swimming", startedAt: TrainFixture.instant.addingTimeInterval(-86_400 * 7),
                                   activeSeconds: 1_680, raceSeconds: 1_740, distanceMetres: 1_200, hasTrack: false, source: "ironroad", isIndoor: true)
         return RunsToRace(activity: activity, target: .none,
-                          written: activity == .running ? WrittenRace.pastRuns(TrainFixture.instant) : activity == .swimming ? [swim] : [], now: TrainFixture.instant)
+                          written: activity == .running ? WrittenRace.pastRuns(TrainFixture.instant, isIndoor: machine != nil) : activity == .swimming ? [swim] : [], now: TrainFixture.instant)
     }
 
     private func end() {
@@ -122,12 +124,26 @@ final class RunProof: RunSource {
                         next: .init(level: 62, metres: max(10, 5_000 - metres)))
     }
 
+    private static func machine(_ script: ScriptedMachineLink.Script, isPicked: Bool) -> MachineSession {
+        let name = "ironroad-train-fixture-machines", defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        let session = MachineSession(link: ScriptedMachineLink(script), known: KnownMachines(defaults: defaults))
+        if isPicked {
+            Task {
+                while session.rows.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+                session.pick(ScriptedMachineLink.machine)
+            }
+        }
+        return session
+    }
+
     // MARK: - A board's
 
     init(_ board: TrainFixture.Board, at now: Date) {
         speed = 0
         typealias B = TrainFixture.Board
         if [B.runPickRefused].contains(board) { refused = [RunCopy.locationIsOff(on: DeviceWords.kind), RunCopy.healthIsOff] }
+        if let script = board.machineScript { machine = Self.machine(script, isPicked: [.machineNone, .machineJoined].contains(board)) }
         guard !board.setsUpRun else { return }
 
         let isWalk = [B.runDoneWalk, .runSavedWalk].contains(board), isRow = board.isRow, isRide = board.isRide
@@ -197,7 +213,16 @@ final class RunProof: RunSource {
 extension TrainFixture.Board {
     var isPad: Bool { rawValue.hasPrefix("Pad") }
     /// The page before START.
-    var setsUpRun: Bool { [.runPick, .runPickNone, .runPickRefused, .padRunPick, .exerciseSwim, .ridePick].contains(self) || picksGhost }
+    var setsUpRun: Bool { [.runPick, .runPickNone, .runPickRefused, .padRunPick, .exerciseSwim, .ridePick].contains(self) || picksGhost || machineScript != nil }
+    /// What stands beside a page that has its machine, or its list, open.
+    var machineScript: ScriptedMachineLink.Script? {
+        switch self {
+        case .machineList, .padMachineList: .treadmill
+        case .machineNone: .lfSilent
+        case .machineJoined: .heldTreadmill
+        default: nil
+        }
+    }
     /// A row by itself.
     var isRow: Bool { isTypedRow || isRowOnItsWay || isRowOfAMachine }
     /// Its distance is typed.

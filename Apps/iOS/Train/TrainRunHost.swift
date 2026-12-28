@@ -78,6 +78,8 @@ final class RunDesk {
     @ObservationIgnored var isChoosing = false
     /// So is History, in this order.
     @ObservationIgnored var history: RunHistoryList.Order?
+    /// So is the list of machines.
+    @ObservationIgnored var findsMachine = false
     /// Whether a run shows its road or its numbers. It opens on the one used last.
     var showsRoad = UserDefaults.standard.object(forKey: "ironroad.train.run-shows-road") as? Bool ?? true {
         didSet { defaults.set(showsRoad, forKey: "ironroad.train.run-shows-road") }

@@ -105,6 +105,8 @@ enum TrainFixture {
         case row = "Row", rowBehind = "RowBehind", rowPause = "RowPause", rowGhost = "RowGhost", rowPlain = "RowPlain"
         /// Whose are the metres that came after five minutes with nobody there?
         case machineWho = "MachineWho", padMachineWho = "PadMachineWho"
+        /// Before a run on a treadmill: those nearby, one that shares no distance, and one that is joined.
+        case machineList = "MachineList", padMachineList = "PadMachineList", machineNone = "MachineNone", machineJoined = "MachineJoined"
         case padRow = "PadRow", padRowPause = "PadRowPause", padRowPlain = "PadRowPlain"
         case rowDone = "RowDone", runDoneRow = "RunDoneRow", runSavedRow = "RunSavedRow", padRowDone = "PadRowDone"
         case pickNobody = "PickNobody", pickRun = "PickRun"
@@ -209,8 +211,10 @@ enum TrainFixture {
             place.run.showsRoad = (board.isRow || board == .rideClock || board.isRace) && ![.runPlain, .medalNumbers, .ridePlain, .rowPlain, .padRowPlain, .padRunPlain, .padRidePlain].contains(board)
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
             place.run.isChoosing = board == .runDoneDiscard
+            place.run.findsMachine = board.machineScript != nil
             if board.setsUpRun {
                 var aim = RunAim()
+                if board.machineScript != nil { aim.kind = .init(activity: .running, isIndoor: true) }
                 if board == .exerciseSwim {
                     aim.kind = .init(activity: .swimming, isIndoor: true)
                     (aim.choice, aim.target) = (.time, .seconds(1_200))
@@ -546,7 +550,8 @@ enum TrainFixture {
                                  skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]))
         }
         return TrainHomePayload(
-            schemaVersion: 1, parts: .init(board?.isLock == true || board?.hasHeartSwitch == true ? [.lift, .lockScreen]
+            schemaVersion: 1, parts: .init(board?.machineScript != nil ? [.lift, .run, .machines]
+                                           : board?.isLock == true || board?.hasHeartSwitch == true ? [.lift, .lockScreen]
                                            : arguments.contains("--ironroad-train-records-runs") ? [.lift, .run, .lockScreen]
                                            : board == .train || board?.isRun == true || runSpeed != nil ? [.lift, .run] : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),

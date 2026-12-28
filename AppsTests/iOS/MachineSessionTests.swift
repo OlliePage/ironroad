@@ -347,6 +347,8 @@ struct MachineSessionTests {
         gym.say()
         _ = gym.open()
         gym.look()
+        // The list keeps still for two seconds before it is put in order.
+        gym.now = gym.now.addingTimeInterval(2)
         gym.session.tick()
         #expect(gym.session.rows.map(\.digits) == ["1610", "0042"] && gym.session.rows.map(\.isKnown) == [true, false])
     }

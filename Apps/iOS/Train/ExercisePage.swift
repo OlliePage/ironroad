@@ -19,6 +19,8 @@ struct ExercisePage: View {
     var isBeside = false
     /// History is open from the first, in this order (contract).
     var history: RunHistoryList.Order?
+    /// So is the list of machines (contract).
+    var findsMachine = false
     let button: String
     let press: () -> Void
     let back: () -> Void
@@ -74,6 +76,7 @@ struct ExercisePage: View {
             if let ghosts, showsHistory { TrainRunHistoryPanel(runs: ghosts, order: history ?? .newest) { showsHistory = false } }
         }
         .onAppear { if history != nil { showsHistory = true } }
+        .onChange(of: machine != nil, initial: true) { if findsMachine, $1 { isFindingMachine = true } }
         .onChange(of: aim, initial: true) { if let runs { (runs.target, runs.isIndoor) = (aim.target, aim.kind.isIndoor) } }
         .task(id: runs?.activity) { await runs?.refresh() }
         .onChange(of: isFindingMachine) { _, isOpen in
@@ -157,7 +160,7 @@ extension ExercisePage {
     init(desk: RunDesk, source: any RunSource, isPad: Bool, isBeside: Bool = false) {
         self.init(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), runs: desk.runs, hasGhosts: desk.hasGhosts, machine: desk.machine,
                   refusals: source.refusals(for: desk.aim.kind), measures: source.measures, isPad: isPad, isBeside: isBeside,
-                  history: desk.history, button: WorkoutLogCopy.start, press: desk.start, back: desk.close)
+                  history: desk.history, findsMachine: desk.findsMachine, button: WorkoutLogCopy.start, press: desk.start, back: desk.close)
     }
 }
 
