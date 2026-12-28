@@ -137,15 +137,18 @@ struct JourneyScene: View {
     }
 
     private func draw(_ stone: JourneyFrame.Stone, _ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext) {
-        let pixel = frame.scale, width = 60 * pixel, height = 84 * pixel
+        // The far bank of the wrist's river is just under the clock, so the stone there is smaller, with its level alone on it.
+        let isSmall = frame.isOnWrist && kit.ground == .river
+        let pixel = isSmall ? 0.65 : frame.scale, width = 60 * pixel, height = 84 * pixel
         // Its foot is at the ghost's feet, and its top clear of the switch. On the wrist it is in the grass, and beside a river on the far bank.
-        let foot = (frame.isOnWrist || kit.ground == .river ? kit.ground.stoneFoot : 21.5) * pixel
+        let foot = (frame.isOnWrist || kit.ground == .river ? kit.ground.stoneFoot : 21.5) * frame.scale
         let box = whole(CGRect(x: stone.middle - width / 2, y: size.height - foot - height, width: width, height: height))
         context.draw(pixels(art.stone), in: box)
-        let level = Text(verbatim: "\(stone.level)").font(IronroadStyle.gameFont(size: 21 * pixel))
-        let place = CGPoint(x: box.midX, y: box.minY + 23 * pixel)
-        context.draw(level.foregroundStyle(.black), at: CGPoint(x: place.x + 2, y: place.y + 2))
+        let level = Text(verbatim: "\(stone.level)").font(IronroadStyle.gameFont(size: isSmall ? 16 : 21 * pixel))
+        let place = CGPoint(x: box.midX, y: box.minY + (isSmall ? 16.5 : 23 * pixel)), shadow: CGFloat = isSmall ? 1 : 2
+        context.draw(level.foregroundStyle(.black), at: CGPoint(x: place.x + shadow, y: place.y + shadow))
         context.draw(level.foregroundStyle(IronroadStyle.figure), at: place)
+        guard !isSmall else { return }
         let side = 18 * pixel * stone.skill.iconScale
         context.draw(Image(stone.skill.assetName).interpolation(.none),
                      in: CGRect(x: box.midX - side / 2, y: box.minY + 42 * pixel - side / 2, width: side, height: side))
