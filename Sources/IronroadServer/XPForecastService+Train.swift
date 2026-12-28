@@ -43,17 +43,21 @@ extension XPForecastService {
             flexibilityMinutesEarlierToday: context.flexibilityMinutesEarlierToday, totalsBefore: scoring.totalsBefore), scoring)
     }
 
-    /// The levels a routine would bring if it were done now with `overrides`.
-    func levelsInReach(_ routine: HevyRoutine, templates: [String: HevyExerciseTemplate], overrides: [RoutinePlanOverride],
-                       at instant: Date, energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> [XPForecastLevelUpPayload] {
+    /// The levels each of `routines` would bring if it were done now with its
+    /// overrides, in the same order. The player's history is read once for all.
+    func levelsInReach(_ routines: [(routine: HevyRoutine, overrides: [RoutinePlanOverride])], templates: [String: HevyExerciseTemplate],
+                       at instant: Date, energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> [[XPForecastLevelUpPayload]] {
+        guard !routines.isEmpty else { return [] }
         let context = try await planningContext(asOf: instant, energy: energy, for: user)
-        let session = RoutinePlanAdapter.plannedSession(
-            routine: routine, templates: templates, overrides: overrides,
-            context: context.adapterContext(sessionID: "today", plannedAt: instant))
-        guard let done = try XPForecast.forecast(state: context.state, sessions: [session], horizon: instant).sessions.first else {
-            return []
+        return try routines.map { routine, overrides in
+            let session = RoutinePlanAdapter.plannedSession(
+                routine: routine, templates: templates, overrides: overrides,
+                context: context.adapterContext(sessionID: "today", plannedAt: instant))
+            guard let done = try XPForecast.forecast(state: context.state, sessions: [session], horizon: instant).sessions.first else {
+                return []
+            }
+            return XPForecastLevelUpPayload.rows(before: done.before.levelsBySkill, after: done.after.levelsBySkill)
         }
-        return XPForecastLevelUpPayload.rows(before: done.before.levelsBySkill, after: done.after.levelsBySkill)
     }
 
     /// The routine of the first plan still ahead today.

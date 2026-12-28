@@ -3,9 +3,12 @@ import IronroadCore
 import Observation
 
 enum TrainBuild {
-    /// A build made before Save is finished never shows Train, whatever the
-    /// server has switched on.
-    static let isReady = false
+    /// Whether this build has a TRAIN tab at all, whatever the server has
+    /// switched on. True since the first look (`sh-train-first-look`).
+    static let isReady = true
+    /// Whether a set can be logged. Until Save is finished START only shows the
+    /// workout: nothing is kept, sent or paid, and no permission is asked for.
+    static let canLog = false
 }
 
 /// The workout in progress and what the TRAIN page shows. It has no screen:
@@ -20,6 +23,7 @@ final class LiveWorkoutStore {
         var energy: () -> RecoveryEnergyXPTier?
         var now: () -> Date = Date.init
         var isReady = TrainBuild.isReady
+        var canLog = TrainBuild.canLog
         var defaults = UserDefaults.standard
     }
 
@@ -34,6 +38,8 @@ final class LiveWorkoutStore {
     private(set) var opened: TrainStartPayload?
     /// The parts of Train the server has switched on, as last read for this account.
     private(set) var parts: TrainParts
+    /// Routines nobody has read from Hevy yet are read once without being asked for.
+    @ObservationIgnored private var hasAskedForRoutines = false
     @ObservationIgnored private var scope: String
     @ObservationIgnored private let services: Services
 
@@ -49,6 +55,10 @@ final class LiveWorkoutStore {
         services.isReady && (workout != nil || TrainPart.allCases.contains { parts[$0] })
     }
 
+    /// Everything that keeps, sends or prices a set, or asks for a permission
+    /// on the way, asks this first.
+    var canLog: Bool { services.canLog }
+
     func refreshHome() async {
         guard services.isReady else { return }
         guard let client = services.client() else {
@@ -63,6 +73,7 @@ final class LiveWorkoutStore {
             homeProblem = nil
             parts = read.parts
             services.defaults.set(try? JSONEncoder().encode(read.parts), forKey: Self.partsKey(asked))
+            if read.problem == "library_unavailable", !hasAskedForRoutines { await refreshRoutines() }
         } catch {
             guard asked == scope, !Task.isCancelled else { return }
             note(error)
@@ -73,6 +84,7 @@ final class LiveWorkoutStore {
     /// and then the page.
     func refreshRoutines() async {
         guard services.isReady else { return }
+        hasAskedForRoutines = true
         if let client = services.client() {
             // Whether or not Hevy answers, the page is read again and says what is wrong.
             _ = try? await client.xpForecastRoutines(plannedAt: nil, weekStart: nil, weekEnd: nil,
@@ -114,13 +126,22 @@ final class LiveWorkoutStore {
         }
     }
 
-    /// Starts `routineID`. A workout already going is never replaced. Once this
-    /// returns there is a workout to open; otherwise it throws.
+    /// Starts `routineID`. A workout already going is never replaced, but one only
+    /// looked at makes way for another routine's. Once this returns there is a
+    /// workout to open; otherwise it throws.
     func start(routineID: String) async throws {
-        guard workout == nil else { return }
+        func isGoing() -> Bool { workout.map { canLog || $0.routineID == routineID } ?? false }
+        guard !isGoing() else { return }
         let payload = try await payload(routineID: routineID)
-        guard workout == nil else { return }
+        guard !isGoing() else { return }
         workout = LiveWorkout(payload, id: UUID(), at: services.now())
+    }
+
+    /// Closes a workout that was only looked at. One whose sets can be logged is
+    /// never dropped this way: that is Finish's to do, or Discard's.
+    func leave() {
+        guard !canLog else { return }
+        workout = nil
     }
 
     #if DEBUG
@@ -140,6 +161,7 @@ final class LiveWorkoutStore {
         let now = services.scope()
         guard now != scope else { return }
         scope = now
+        hasAskedForRoutines = false
         workout = nil
         home = nil
         homeProblem = nil

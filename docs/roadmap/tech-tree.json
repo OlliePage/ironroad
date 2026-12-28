@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Ironroad Tech Tree",
-    "asOf": "2026-12-27",
+    "asOf": "2026-12-28",
     "master": "c0b68e2",
     "artifactUrl": "https://claude.ai/code/artifact/83226f18-9293-408c-840b-0bdaaba66308",
     "schematic": "docs/roadmap/production-schematic.md",
@@ -13874,7 +13874,7 @@
       "id": "sh-train-first-look",
       "area": "shell",
       "title": "A first look at the TRAIN tab",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "The tab opens to Ollie with their real routines, and a workout can be looked at and shrunk. Logging the sets comes next.",
       "depends": [
@@ -13882,11 +13882,11 @@
       ],
       "evidence": [
         "docs/operations/2026-12-27-train-first-look-note.md",
-        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
+        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md",
+        "teardown 2026-12-28: freed 18.7 GB; worktree removed; simulators: 2 removed, 0 kept"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-first-look"
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-set-table",
@@ -13903,7 +13903,7 @@
       "status": "active",
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-set-table — Sets can be logged on iPhone and iPad in test builds: one tap logs a set and its XP rises to the total"
+      "session": "claude/sh-train-set-table — Every set can be logged on iPhone and iPad behind the switch, with rest and its alert; ready for review"
     },
     {
       "id": "sh-train-log-badge",
@@ -14144,18 +14144,18 @@
       "id": "qa-train-first-look-contract",
       "area": "shell",
       "title": "The first look matches the agreed screens",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "The TRAIN screens Ollie sees first are photographed in the real app and compared with the boards they agreed.",
       "depends": [
         "sh-train-first-look"
       ],
       "evidence": [
+        "design/contract/train/verdicts/TrainHome.json",
         "tools/design/train_contract.py"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/qa-train-first-look-contract"
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "in-train-quiet-hevy",

@@ -910,10 +910,10 @@ there), sent by the server on every row, those read from a frozen original too, 
 
 ### Task 20: Switch it on
 Done with the first look, after 1b:
-- [ ] `project.yml` line 20: `MARKETING_VERSION: 0.2.0`, regenerate, and put right the comment at `Apps/Shared/ReleaseLog.swift`
+- [x] `project.yml` line 20: `MARKETING_VERSION: 0.2.0`, regenerate, and put right the comment at `Apps/Shared/ReleaseLog.swift`
   line 5, which says it never changes. `fly.toml`: `IRONROAD_TRAIN_PARTS = "lift"`, with the date and why. `TrainBuild.isReady =
   true`. The line for `releases.json`. HANDOVER and the runbook's switch table.
-- [ ] Before that switch: with `canLog` false no path from START writes a draft, sends anything or changes XP, tested.
+- [x] Before that switch: with `canLog` false no path from START writes a draft, sends anything or changes XP, tested.
 
 Done with the lift:
 - [ ] `TrainBuild.canLog = true`; the first look's sentence goes. The line for `releases.json`. The note to Ollie, from the hands-on list below.

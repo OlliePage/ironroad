@@ -211,6 +211,35 @@ struct PhoneShellTitle {
     var colour = IronroadStyle.figure
 }
 
+/// The words of a page's title. A page's own name is short. A routine's may not
+/// be, and is never cut: it takes a second line, and then smaller letters.
+private struct PhoneShellTitleWords: View {
+    let title: PhoneShellTitle?
+    let name: String
+    let layout: ShellLayout
+
+    /// Drawn anew at each size, because a scale factor would leave the commas large.
+    private static let sizes: [CGFloat] = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4]
+
+    var body: some View {
+        if let title {
+            ViewThatFits(in: .vertical) {
+                ForEach(Self.sizes, id: \.self) { scale in
+                    IronroadStyle.wordsText(title.text, size: ((title.size ?? layout.titleSize) * scale).rounded())
+                        .lineLimit(scale == Self.sizes.last ? 3 : nil)
+                }
+            }
+            .foregroundStyle(title.colour)
+        } else {
+            Text(name)
+                .font(IronroadStyle.gameFont(size: layout.titleSize))
+                .foregroundStyle(IronroadStyle.figure)
+                .lineLimit(1)
+                .minimumScaleFactor(layout.style == .phone ? 1 : 0.7)
+        }
+    }
+}
+
 struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
     let destination: ShellDestination?
     let tabFrames: [ShellDestination: CGRect]
@@ -264,17 +293,13 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                         .allowsHitTesting(false)
                 }
 
-                // TRAIN is full from its title to the figures, so its card stands nearer the title.
-                VStack(spacing: displayed == .train && layout.style == .phone ? 1 : 8) {
+                // TRAIN is full from its title to the figures, so its boards draw it nearer the title,
+                // and on an iPhone the title nearer the frame.
+                let isTrain = displayed == .train, isTrainOnPhone = isTrain && layout.style == .phone
+                VStack(spacing: isTrainOnPhone ? 9 : isTrain ? 4 : 8) {
                     HStack {
                         let custom = displayed.flatMap(title)
-                        let words =
-                            Text(custom?.text ?? displayed?.title.uppercased() ?? "")
-                            .font(IronroadStyle.gameFont(size: custom?.size ?? layout.titleSize))
-                            .foregroundStyle(custom?.colour ?? IronroadStyle.figure)
-                            // A page's own name is short. A routine's may not be, and is never cut.
-                            .lineLimit(custom == nil ? 1 : 3)
-                            .minimumScaleFactor(layout.style == .phone ? 1 : custom == nil ? 0.7 : 0.4)
+                        let words = PhoneShellTitleWords(title: custom, name: displayed?.title.uppercased() ?? "", layout: layout)
                         if let clockFrom = custom?.clockFrom {
                             let clock = WorkoutClock(startedAt: clockFrom).foregroundStyle(IronroadStyle.muted).fixedSize()
                             ViewThatFits(in: .horizontal) {
@@ -298,8 +323,8 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                         Spacer(minLength: 8)
                         if let displayed { trailing(displayed) }
                     }
-                    .padding(.trailing, layout.titleTrailingInset)
-                    .frame(height: layout.titleHeight)
+                    .padding(.trailing, layout.titleTrailingInset(on: displayed))
+                    .frame(height: isTrainOnPhone ? 36 : layout.titleHeight)
                     content(displayed)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .environment(\.isPhoneShellOverlay, true)
@@ -311,6 +336,8 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                             else { PhonePanelViewportFade() }
                         }
                         .environment(\.shellPageFades, footFades)
+                        // On a wide iPad its boards start the page's rows a little left of the title.
+                        .padding(.leading, isTrain ? min(0, ShellLayout.padTrainInset - layout.contentPadding) : 0)
                 }
                 .padding(.top, layout.titleTopPadding)
                 .padding([.horizontal, .bottom], layout.contentPadding)

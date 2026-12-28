@@ -197,7 +197,7 @@ public struct TrainRoutineCard: Codable, Sendable, Equatable {
     /// The skills it trains, most first.
     public let skills: [String]
     public let templateIDs: [String]
-    /// Levels it would bring today, two at most. For the suggested card only.
+    /// Levels it would bring if it were done now, two at most.
     public let inReach: [XPForecastLevelUpPayload]
 
     public init(routineID: String, title: String, folderTitle: String?, source: String, exerciseCount: Int, setCount: Int,
@@ -222,7 +222,7 @@ public struct TrainRoutineCard: Codable, Sendable, Equatable {
 public struct TrainHomePayload: Codable, Sendable, Equatable {
     public let schemaVersion: Int
     public let parts: TrainParts
-    /// Also in `routines`, without its `inReach`.
+    /// Also in `routines`.
     public let suggested: TrainRoutineCard?
     /// Most recently done first.
     public let routines: [TrainRoutineCard]

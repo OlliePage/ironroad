@@ -41,8 +41,7 @@ struct LiveWorkoutBar: View {
                 TrainExerciseArt(templateID: block?.templateID)
                     .frame(width: isPad ? 48 : 40, height: isPad ? 48 : 40)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(block?.title ?? workout.title)
-                        .font(IronroadStyle.gameFont(size: isPad ? 24 : 20))
+                    IronroadStyle.wordsText(block?.title ?? workout.title, size: isPad ? 24 : 20)
                         .foregroundStyle(IronroadStyle.figure)
                     if let set {
                         Text(set)
@@ -66,8 +65,9 @@ struct LiveWorkoutBar: View {
                     }
                 }
             }
-            .padding(.leading, isPad ? 16 : 8)
-            .padding(.trailing, isPad ? 26 : 16)
+            // 2 more than on the boards, whose insets start inside the border.
+            .padding(.leading, isPad ? 18 : 10)
+            .padding(.trailing, isPad ? 28 : 18)
             .padding(.vertical, 3)
             .frame(maxWidth: .infinity, minHeight: isPad ? 58 : 50)
             .background {

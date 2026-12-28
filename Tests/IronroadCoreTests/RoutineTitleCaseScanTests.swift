@@ -63,16 +63,8 @@ struct RoutineTitleCaseScanTests {
             reason: "exercise.title is an exercise name, not a routine"),
         Allowed(
             path: "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
-            line: #"Text(custom?.text ?? displayed?.title.uppercased() ?? "")"#,
+            line: #"let words = PhoneShellTitleWords(title: custom, name: displayed?.title.uppercased() ?? "", layout: layout)"#,
             reason: "the world destination title is fixed copy; a page's own title comes in its own case"),
-        Allowed(
-            path: "Apps/iOS/Train/LiveWorkoutBar.swift",
-            line: "Text(block?.title ?? workout.title)",
-            reason: "names wrap and are never cut in Train, and the bar grows with them (design/contract/train)"),
-        Allowed(
-            path: "Apps/iOS/Train/LiveWorkoutHost.swift",
-            line: "Text(workout.title)",
-            reason: "names wrap and are never cut in Train (design/contract/train)"),
         Allowed(
             path: "Apps/iOS/PhoneHomeScreen.swift",
             line: "Text(workout.title)",

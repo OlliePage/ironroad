@@ -96,7 +96,11 @@ kill_timeout = 300
   # The parts of Train that are switched on, with commas between: lift, run,
   # watch, lockScreen, watchRun, machines. Empty is all of them off. A lift
   # logged while "lift" was on stays in the Log when it is taken out again.
-  IRONROAD_TRAIN_PARTS = ""
+  # "lift" since 27 December 2026, when Ollie asked for Train a part at a time:
+  # app 0.2.0 shows its owner the TRAIN tab and the routines. That app cannot
+  # log a set yet, earlier ones have no such tab, and nobody but the owner sees
+  # any part on, whatever stands here.
+  IRONROAD_TRAIN_PARTS = "lift"
   # Ollie switched decay warnings on on 27 December 2026. A skill that will drop
   # a level within 48 hours is marked, and at most one notice a week names it.
   # Levels are then shown with decay worked out to the minute, and a lamp pays by
