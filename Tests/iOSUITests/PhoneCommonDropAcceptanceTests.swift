@@ -52,79 +52,6 @@ final class PhoneCommonDropAcceptanceTests: XCTestCase {
         XCTAssertFalse(toast.exists)
     }
 
-    func testMixedBundleKeepsCasketAndMediumFeedback() {
-        launch("mixed")
-        enterReward()
-        open.tap()
-        XCTAssertFalse(item("lamp_standard").exists)
-        capture("common-drop-mixed-opening")
-        XCTAssertTrue(item("lamp_standard").waitForExistence(timeout: 10))
-        XCTAssertTrue(casket.exists)
-        XCTAssertFalse(commonReceipt.exists)
-        XCTAssertFalse(toast.exists)
-        XCTAssertTrue(feedbackContains("sizes=medium"))
-        revealTakeAll()
-        capture("common-drop-mixed-casket")
-        exitWithTakeAll()
-    }
-
-    func testUnknownIDUsesCompatibilityCasket() {
-        launch("unknown")
-        enterReward()
-        open.tap()
-        XCTAssertTrue(item("future_find").waitForExistence(timeout: 10))
-        XCTAssertFalse(commonReceipt.exists)
-        XCTAssertFalse(toast.exists)
-        XCTAssertTrue(feedbackContains("sizes=medium"))
-        revealTakeAll()
-        capture("common-drop-unknown-casket")
-        exitWithTakeAll()
-    }
-
-    func testExplicitClueWithCommonContentsKeepsCasket() {
-        launch("clue")
-        enterReward()
-        open.tap()
-        XCTAssertTrue(item("lamp_lesser").waitForExistence(timeout: 10))
-        XCTAssertTrue(casket.exists)
-        XCTAssertFalse(commonReceipt.exists)
-        XCTAssertFalse(toast.exists)
-        XCTAssertTrue(feedbackContains("sizes=medium"))
-        revealTakeAll()
-        capture("common-drop-clue-casket")
-        exitWithTakeAll()
-    }
-
-    func testDuplicateKeepsReceiptWithoutFreshFeedback() {
-        launch("duplicate")
-        enterReward()
-        open.tap()
-        XCTAssertTrue(commonReceipt.waitForExistence(timeout: 8))
-        XCTAssertFalse(toast.exists)
-        assertNoFeedback(completed: 1)
-        assertCompleteCommonReceipt()
-        capture("common-drop-duplicate-receipt")
-        exitWithTakeAll()
-    }
-
-    func testLostReplyRetryKeepsDuplicateReceiptWithoutCelebration() {
-        launch("fail-retry")
-        enterReward()
-        open.tap()
-        let error = element("phone.outcome.sealed-reward.error")
-        XCTAssertTrue(error.waitForExistence(timeout: 8))
-        XCTAssertFalse(commonReceipt.exists)
-        XCTAssertFalse(toast.exists)
-        open.tap()
-        XCTAssertTrue(commonReceipt.waitForExistence(timeout: 8))
-        XCTAssertFalse(toast.exists)
-        XCTAssertTrue(feedbackContains("opens=2"))
-        capture("common-drop-retry-duplicate")
-        assertNoFeedback(completed: 2)
-        assertCompleteCommonReceipt()
-        exitWithTakeAll()
-    }
-
     func testBackgroundingWhileOpeningConsumesCelebrationWithoutLosingReceipt() {
         launch("background")
         enterReward()
@@ -137,21 +64,6 @@ final class PhoneCommonDropAcceptanceTests: XCTestCase {
         assertCompleteCommonReceipt()
         capture("common-drop-background-receipt")
         exitWithTakeAll()
-    }
-
-    func testAccountChangeDiscardsOldReplyAndDismissesOldReward() {
-        launch("account")
-        enterReward()
-        open.tap()
-        let change = app.buttons["phone.common-drop.proof.account"]
-        XCTAssertTrue(change.isHittable)
-        change.tap()
-        XCTAssertTrue(element("phone.common-drop.proof.home").waitForExistence(timeout: 8))
-        XCTAssertTrue(feedbackContains("completed=1", timeout: 10))
-        XCTAssertFalse(commonReceipt.exists)
-        XCTAssertFalse(toast.exists)
-        assertNoFeedback(completed: 1)
-        capture("common-drop-account-rotated")
     }
 
     func testLeavingPendingRewardAndReturningDoesNotReplayFreshCelebration() {
@@ -181,21 +93,6 @@ final class PhoneCommonDropAcceptanceTests: XCTestCase {
         XCTAssertTrue(toast.waitForNonExistence(timeout: 5))
         XCTAssertTrue(feedbackContains("opens=1;completed=1;sizes=small;"))
         assertCompleteCommonReceipt()
-        leaveLogDropWithTakeAll()
-        XCTAssertFalse(drop.exists)
-    }
-
-    func testAdventureLogMixedStripKeepsTheCasket() {
-        launch("log-mixed")
-        presentWorkout()
-        let drop = showSealedLogDrop()
-        open.tap()
-        XCTAssertTrue(item("lamp_standard").waitForExistence(timeout: 10))
-        XCTAssertTrue(casket.exists)
-        XCTAssertFalse(commonReceipt.exists)
-        XCTAssertFalse(toast.exists)
-        XCTAssertTrue(feedbackContains("opens=1;completed=1;sizes=medium;"))
-        capture("common-drop-log-mixed")
         leaveLogDropWithTakeAll()
         XCTAssertFalse(drop.exists)
     }

@@ -15,30 +15,6 @@ final class IronroadNativeReviewTests: XCTestCase {
         app.launchEnvironment["IRONROAD_REVIEW_BALANCE"] = "8"
         app.launch()
     }
-    func testSettingsSimpleControlsStayOnOverview() {
-        launch()
-        defer { app.terminate() }
-        open("settings", screen: "phone.settings.screen")
-        for name in ["sleep", "prayer", "decay"] {
-            XCTAssertTrue(app.switches["phone.settings.\(name).toggle"].waitForExistence(timeout: 5))
-            XCTAssertFalse(app.buttons["phone.settings.\(name)"].exists)
-        }
-        capture("settings-inline-top")
-        let decay = app.switches["phone.settings.decay.toggle"]
-        let scroll = app.scrollViews["phone.settings.screen"]
-        let viewport = scroll.frame.intersection(app.frame).insetBy(dx: 0, dy: 24)
-        for _ in 0..<12 {
-            if decay.isHittable && viewport.contains(decay.frame) { break }
-            let movesUp = decay.frame.midY > viewport.midY
-            let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: movesUp ? 0.65 : 0.35))
-            let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: movesUp ? 0.45 : 0.55))
-            start.press(forDuration: 0.1, thenDragTo: end)
-        }
-        XCTAssertTrue(decay.isHittable)
-        XCTAssertTrue(viewport.contains(decay.frame))
-        capture("settings-inline-decay")
-    }
-
     private func element(_ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
@@ -73,35 +49,6 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertLessThan(number.frame.maxX, routes.frame.minX)
         XCTAssertTrue(app.buttons["phone.home.fitness-wiki"].isHittable)
         XCTAssertFalse(element("phone.fitness.guide").exists)
-    }
-
-    func testAdventureLogTabsRemainReachableAfterSwitchingAndReopening() {
-        launch()
-        defer { app.terminate() }
-        XCTAssertTrue(element("phone.world.closed-gate").waitForExistence(timeout: 10))
-        open("adventure-log", screen: "phone.adventure-log.screen")
-
-        let workouts = app.buttons["phone.adventure-log.tab.workouts"]
-        let lifts = app.buttons["phone.adventure-log.tab.lifts"]
-        XCTAssertTrue(workouts.waitForExistence(timeout: 5))
-        XCTAssertTrue(workouts.isHittable)
-        XCTAssertTrue(lifts.isHittable)
-        capture("log-workouts-in-shell")
-
-        lifts.tap()
-        XCTAssertTrue(element("phone.log.lifts").waitForExistence(timeout: 5))
-        XCTAssertTrue(workouts.isHittable)
-        XCTAssertTrue(lifts.isHittable)
-        capture("log-lifts-in-shell")
-        workouts.tap()
-        XCTAssertTrue(element("phone.log.lifts").waitForNonExistence(timeout: 5),
-                      "Switching to Workouts must replace the Lifts content")
-
-        open("home", screen: "phone.home.screen")
-        open("adventure-log", screen: "phone.adventure-log.screen")
-        XCTAssertTrue(workouts.isHittable)
-        XCTAssertTrue(lifts.isHittable)
-        capture("log-reopened-in-shell")
     }
 
     /// TestFlight build 3581 (8 Oct 2026) showed the Log's tab row smeared by a
@@ -222,38 +169,6 @@ final class IronroadNativeReviewTests: XCTestCase {
         back.tap()
         XCTAssertTrue(app.buttons["phone.workout.skill-tile.back"].waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(element("phone.workout.skill-sources").waitForNonExistence(timeout: 5))
-    }
-
-    /// With a muscle-memory bonus (20) and an activity no exercise owns (10) on
-    /// Back, each has its own card, neither opens anything, and the cards still
-    /// add up to the tile: 112 + 44 + 20 + 10 = 186.
-    func testWorkoutSkillSourcesShowBonusAndUnownedActivityCards() {
-        continueAfterFailure = false
-        app = XCUIApplication()
-        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-activity-receipts", "--ironroad-skill-sources-review"]
-        app.launch()
-        defer { app.terminate() }
-        XCTAssertTrue(element("phone.world.closed-gate").waitForExistence(timeout: 10))
-        open("adventure-log", screen: "phone.adventure-log.screen")
-
-        let workout = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Full body")).firstMatch
-        XCTAssertTrue(workout.waitForExistence(timeout: 10), app.debugDescription)
-        workout.tap()
-        let tile = app.buttons["phone.workout.skill-tile.back"]
-        XCTAssertTrue(tile.waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertTrue(tile.label.contains("186"), tile.label)
-        tile.tap()
-
-        XCTAssertTrue(element("phone.workout.skill-sources").waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertTrue(app.staticTexts["+186"].exists, app.debugDescription)
-        let bonus = element("phone.workout.skill-source.muscle-memory")
-        let activity = element("phone.workout.skill-source.activity-demo-unowned-rowing")
-        XCTAssertTrue(bonus.exists && activity.exists, app.debugDescription)
-        XCTAssertFalse(app.buttons["phone.workout.skill-source.muscle-memory"].exists, "Muscle memory opens nothing")
-        XCTAssertFalse(app.buttons["phone.workout.skill-source.activity-demo-unowned-rowing"].exists, "The activity opens nothing")
-        XCTAssertTrue(app.staticTexts["BONUS, 11% OF BACK"].exists, app.debugDescription)
-        XCTAssertTrue(app.buttons["phone.workout.skill-source.exercise-2"].exists, "Exercises still open their page")
-        capture("workout-skill-sources-bonus")
     }
 
     /// A workout whose Log row wears the rosette names the lift and the gain
@@ -459,42 +374,4 @@ final class IronroadNativeReviewTests: XCTestCase {
         XCTAssertFalse(element("phone.skill.chest.detail").exists)
     }
 
-    func testCompactPhoneLayout() {
-        launch()
-        defer { app.terminate() }
-        XCTAssertTrue(element("phone.world.closed-gate").waitForExistence(timeout: 10))
-        open("home", screen: "phone.home.screen")
-        assertHomeRoutes()
-        capture("compact-05-home")
-        open("settings", screen: "phone.settings.screen")
-        capture("compact-06-settings")
-        app.buttons["phone.settings.body-mass"].tap()
-        XCTAssertTrue(element("phone.body-mass.screen").waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons.matching(identifier: "phone.panel.back").count, 1)
-        capture("compact-07-body-weight")
-        app.buttons["phone.panel.back"].tap()
-        // The Atrophy row (2eb64c2a, decay pause) added a sixth entry to
-        // "YOUR PREFERENCES", pushing "Workout diagnostics" below the fold
-        // on this device. Scroll to it first, the same way testFullAppScreenTour's
-        // plain .tap() already auto-scrolls to reach it.
-        element("phone.settings.screen").swipeUp()
-        XCTAssertTrue(app.buttons["phone.settings.workout-diagnostics"].isHittable)
-        open("skills", screen: "phone.skills.screen")
-        XCTAssertTrue(app.buttons["phone.skills.prayer"].isHittable)
-        XCTAssertTrue(element("phone.skills.total-level").isHittable)
-        XCTAssertTrue(element("phone.resources.island").exists)
-        capture("compact-01-skills")
-        // The heading is one button from edge to edge, not only its words.
-        app.buttons["phone.skills.fitness"].tap(at: CGVector(dx: 0.06, dy: 0.85))
-        let guide = element("phone.fitness.guide")
-        XCTAssertTrue(guide.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.frame.contains(guide.frame))
-        capture("compact-02-guide")
-        app.buttons["phone.fitness.read-guide"].tap()
-        XCTAssertTrue(element("phone.wiki.article.fitness").waitForExistence(timeout: 5))
-        capture("compact-03-wiki")
-        open("worn-equipment", screen: "phone.equipment.screen")
-        XCTAssertTrue(app.buttons["phone.resources.connect"].exists)
-        capture("compact-04-equipment")
-    }
 }

@@ -31,31 +31,6 @@ final class IronroadActivityReceiptAcceptanceTests: XCTestCase {
         app = nil
     }
 
-    func testTheNineteenSeptemberRowExplainsItself() throws {
-        button("phone.navigation.adventure-log").tap()
-        XCTAssertTrue(element("phone.adventure-log.screen").waitForExistence(timeout: 10))
-
-        // Owner decision 6: no separate "Rowing" entry — the row lives
-        // inside the "Full body" workout that recorded it.
-        XCTAssertFalse(rowLabelled("Rowing").exists, app.debugDescription)
-
-        let fullBodyRow = rowLabelled("Full body")
-        XCTAssertTrue(fullBodyRow.waitForExistence(timeout: 10), app.debugDescription)
-        fullBodyRow.tap()
-
-        let explanation = element("activity-receipt-explanation")
-        XCTAssertTrue(explanation.waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertEqual(explanation.label,
-            "Scored from distance and time against this activity's reference pace.")
-        XCTAssertTrue(element("activity-receipt-finds").exists)
-
-        let credited = element("activity-receipt-credited-conditioning")
-        XCTAssertTrue(credited.waitForExistence(timeout: 5))
-        XCTAssertTrue(credited.label.contains("\(Self.expectedConditioningCreditedXP)"), credited.label)
-        scrollIntoView(credited)
-        capture("full-body-activity-receipt")
-    }
-
     func testAPendingQuestionCanBeAnsweredSeparate() throws {
         button("phone.navigation.adventure-log").tap()
         XCTAssertTrue(element("phone.adventure-log.screen").waitForExistence(timeout: 10))

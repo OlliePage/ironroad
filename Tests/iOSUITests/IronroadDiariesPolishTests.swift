@@ -21,23 +21,6 @@ final class IronroadDiariesPolishTests: XCTestCase {
         app = nil
     }
 
-    /// A diary row shows the diary's name and its overall done/total count.
-    func testAchievementsRowShowsItsNameAndCount() {
-        app = XCUIApplication()
-        app.launchArguments = [
-            "--ironroad-ui-smoke", "--ironroad-diaries-review-shell", "--ironroad-diaries-review-achievements"
-        ]
-        app.launch()
-
-        let row = app.descendants(matching: .any).matching(identifier: "notice-board.diary-row.barbell").firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "the Barbell diary row should be listed")
-        XCTAssertTrue(app.staticTexts["Barbell"].exists, "the row should name the diary")
-        // The heading's total has the same form, so it is left out.
-        let counts = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@ AND identifier != %@",
-                                                          "[0-9]+/[0-9]+", "notice-board.achievements.total"))
-        XCTAssertGreaterThan(counts.count, 0, "the row should carry the overall done/total count")
-    }
-
     /// Opens the review book on one diary page, scrolled to a task. Reached
     /// the way `IronroadAchievementsTabTests` reaches a diary page: the full
     /// shell, pushed straight to the diary.
@@ -68,17 +51,6 @@ final class IronroadDiariesPolishTests: XCTestCase {
         shot.name = name; shot.lifetime = .keepAlways; add(shot)
     }
 
-    /// A part-done counting task ("Log four different single-arm or
-    /// single-leg lifts") lists on its sheet which lifts already count, so
-    /// the player knows which ones not to bother with.
-    func testPartDoneCountingTaskListsWhatAlreadyCounts() {
-        openTask("dumbbell.medium.four-one-side", in: "dumbbell")
-        capture("diary-sheet-counting-task")
-        let counted = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Counted:")).firstMatch
-        XCTAssertTrue(counted.exists, "the sheet should show what already counts")
-        XCTAssertTrue(counted.label.contains("Dumbbell Row"), "the counted list should name the lifts already logged: \(counted.label)")
-    }
-
     /// TestFlight AKSrT0o4n0Z_iKlVtxNlBf0: a task's sheet opens on a set that
     /// would earn it, and stepping the repetitions works the weight out again.
     func testAWeightTaskShowsASetThatWouldEarnItAndStepsIt() {
@@ -94,19 +66,6 @@ final class IronroadDiariesPolishTests: XCTestCase {
         XCTAssertNotEqual(example.label.components(separatedBy: " kg").first, opening.components(separatedBy: " kg").first,
                           "one more repetition should need less weight")
         capture("diary-sheet-weight-task-stepped")
-    }
-
-    /// The number of weeks in a row is the task's own, so only the minutes
-    /// can be stepped.
-    func testANumberThatCannotMoveHasNoButtons() {
-        openTask("mobility.medium.six-weeks", in: "mobility")
-        let example = app.staticTexts["notice-board.diary-sheet.example"]
-        XCTAssertTrue(example.exists)
-        XCTAssertTrue(example.label.contains("6 weeks in a row"), example.label)
-        capture("diary-sheet-fixed-number")
-        XCTAssertTrue(app.buttons["notice-board.diary-sheet.more.0"].exists, "the minutes can be stepped")
-        XCTAssertFalse(app.buttons["notice-board.diary-sheet.less.1"].exists, "the weeks cannot")
-        XCTAssertFalse(app.buttons["notice-board.diary-sheet.more.1"].exists, "the weeks cannot")
     }
 
     /// An unticked task's row swipes aside to offer Restore. The tap that

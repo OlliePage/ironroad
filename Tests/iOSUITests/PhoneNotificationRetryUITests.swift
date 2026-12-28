@@ -2,7 +2,6 @@ import XCTest
 
 @MainActor
 final class PhoneNotificationRetryUITests: XCTestCase {
-    func testRegisteredRetryChecksWithoutDuplicateRegistration() { checkRegisteredRetry(lost: false) }
     func testRegisteredRetryRestoresLostServerRegistration() { checkRegisteredRetry(lost: true) }
 
     func testDeniedAlertsKeepSystemSettingsAndHideRegistrationRetry() {

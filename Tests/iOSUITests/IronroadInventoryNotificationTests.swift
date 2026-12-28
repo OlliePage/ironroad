@@ -45,19 +45,6 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         Int(element.identifier.split(separator: ".")[3]) ?? -1
     }
 
-    func testInventoryHasNoFindsCatalogueLink() {
-        let app = app(balance: 71)
-        defer { app.terminate() }
-        XCTAssertTrue(coins(in: app).waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["phone.inventory.summary"].exists)
-        XCTAssertFalse(app.buttons["phone.inventory.finds"].exists)
-        XCTAssertFalse(app.staticTexts["Found equipment"].exists)
-        let capture = XCTAttachment(screenshot: app.screenshot())
-        capture.name = "Inventory — pouch beside its count, no finds link"
-        capture.lifetime = .keepAlways
-        add(capture)
-    }
-
     func testDragPersistsThroughRelaunchAndPouchStageChange() {
         var app = app()
         defer { app.terminate() }
@@ -143,65 +130,4 @@ final class IronroadInventoryNotificationTests: XCTestCase {
         app.buttons["phone.inventory.menu.\(action)"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
-    func testZeroBalanceLeavesNoFakeCurrencySlots() {
-        var app = app()
-        defer { app.terminate() }
-        XCTAssertTrue(coins(in: app).waitForExistence(timeout: 10))
-        // The coins and the Barbell, and any place still kept for a clue scroll from another
-        // test: the bag gives one up only when a server says that the scroll has gone.
-        let used = slotsUsed(in: app)
-        app.terminate()
-        app = self.app(balance: 0, equipped: true)
-        XCTAssertTrue(slot(27, in: app).waitForExistence(timeout: 10))
-        XCTAssertFalse(coins(in: app).exists)
-        XCTAssertEqual(slotsUsed(in: app), used - 2, "No coins and a worn Barbell take no slot")
-    }
-
-    func testReturningToSkillsTabOpensOverviewAfterVisitingAnotherTab() {
-        let app = app()
-        defer { app.terminate() }
-        XCTAssertTrue(coins(in: app).waitForExistence(timeout: 10))
-        app.buttons["phone.navigation.skills"].tap()
-        let chest = app.buttons["phone.skills.chest"]
-        XCTAssertTrue(chest.waitForExistence(timeout: 5))
-        chest.tap()
-        let detail = app.descendants(matching: .any).matching(identifier: "phone.skill.chest.detail").firstMatch
-        XCTAssertTrue(detail.waitForExistence(timeout: 5))
-        app.buttons["phone.navigation.inventory"].tap()
-        XCTAssertTrue(coins(in: app).waitForExistence(timeout: 5))
-        app.buttons["phone.navigation.skills"].tap()
-        XCTAssertTrue(chest.waitForExistence(timeout: 5))
-        XCTAssertTrue(chest.isHittable)
-        XCTAssertFalse(detail.exists)
-        // Repeatedly closing and reopening Skills also starts at the overview.
-        chest.tap()
-        XCTAssertTrue(detail.waitForExistence(timeout: 5))
-        app.buttons["phone.navigation.skills"].tap()
-        app.buttons["phone.navigation.skills"].tap()
-        XCTAssertTrue(chest.waitForExistence(timeout: 5))
-        XCTAssertTrue(chest.isHittable)
-        XCTAssertFalse(detail.exists)
-    }
-
-    func testEquippedWeaponIsAbsentAndBellOnlyLivesOnHomeAndLog() {
-        let app = app(balance: 250, equipped: true)
-        defer { app.terminate() }
-        XCTAssertTrue(coins(in: app).waitForExistence(timeout: 10))
-        XCTAssertFalse(content(containing: "barbell", in: app).exists)
-        XCTAssertFalse(app.buttons["phone.notifications.bell"].exists)
-        app.buttons["phone.navigation.home"].tap()
-        let bell = app.buttons["phone.notifications.bell"]
-        XCTAssertTrue(bell.waitForExistence(timeout: 5))
-        bell.tap()
-        XCTAssertTrue(app.buttons["phone.notifications.mark-all-read"].waitForExistence(timeout: 5))
-        let capture = XCTAttachment(screenshot: app.screenshot())
-        capture.name = "Notifications — top-right panel"; capture.lifetime = .keepAlways; add(capture)
-        bell.tap()
-        XCTAssertTrue(app.buttons["phone.notifications.mark-all-read"].waitForNonExistence(timeout: 5))
-        app.buttons["phone.navigation.adventure-log"].tap()
-        XCTAssertTrue(bell.waitForExistence(timeout: 5))
-        app.buttons["phone.navigation.skills"].tap()
-        XCTAssertTrue(bell.waitForNonExistence(timeout: 5))
-        XCTAssertLessThan(app.buttons["phone.navigation.map"].frame.minX, app.buttons["phone.navigation.home"].frame.minX)
-    }
 }

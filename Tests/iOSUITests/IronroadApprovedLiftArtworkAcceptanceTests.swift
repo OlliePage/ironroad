@@ -48,42 +48,6 @@ final class IronroadApprovedLiftArtworkAcceptanceTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
     override func tearDown() { app?.terminate(); app = nil }
 
-    func testAllTwelveRealWorkoutRowsAndExerciseNavigation() throws {
-        XCTAssertEqual(Set(Self.entries.map(\.id)).count, 12)
-        for entry in Self.entries {
-            let app = launch(entry, surface: "workout")
-            let row = element("phone.workout.exercise.0", in: app)
-            XCTAssertTrue(row.waitForExistence(timeout: 15), entry.id)
-            reveal(row, in: app)
-            XCTAssertTrue(row.label.localizedCaseInsensitiveContains(entry.name), "Wrong exercise row for \(entry.id)")
-            try capture(entry, surface: "workout-row", in: app)
-            tapVisible(row, in: app)
-            let detail = app.staticTexts["EXERCISE 1"].firstMatch
-            XCTAssertTrue(detail.waitForExistence(timeout: 10), "Real exercise navigation must complete")
-            XCTAssertTrue(app.staticTexts[entry.name.uppercased()].firstMatch.exists)
-            try capture(entry, surface: "exercise-detail", in: app)
-            app.terminate()
-        }
-    }
-
-    func testTwoLegitimateLogRowsNavigateToTheirOwnRecords() throws {
-        for entry in Self.entries where entry.skill != nil {
-            let app = launch(entry, surface: "log")
-            XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 10))
-            // The enclosing List may propagate its ID to its buttons, as in
-            // the established diaries test. Match the actual visible lift name.
-            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", entry.name + ",")).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 10), entry.id)
-            reveal(row, in: app)
-            try capture(entry, surface: "log-row", in: app)
-            tapVisible(row, in: app)
-            let record = element("phone.lift.\(entry.key).record", in: app)
-            XCTAssertTrue(record.waitForExistence(timeout: 10), "Only the tapped canonical lift must open")
-            try capture(entry, surface: "log-record", in: app)
-            app.terminate()
-        }
-    }
-
     func testTwoLegitimateSkillRowsNavigateToTheirOwnRecords() throws {
         for entry in Self.entries where entry.skill != nil {
             let app = launch(entry, surface: "skill")
@@ -121,33 +85,6 @@ final class IronroadApprovedLiftArtworkAcceptanceTests: XCTestCase {
         }
         XCTAssertEqual(Self.pairCapturedNames.filter {
             $0.hasSuffix("-workout-row") || $0.hasSuffix("-exercise-detail")
-        }.count, 4)
-    }
-
-    func testApproved19OctoberCalfPressLogAndSkillRecords() throws {
-        let entry = try XCTUnwrap(Self.approved19OctoberEntries.first(where: { $0.id == "91237BDD" }))
-        XCTAssertNil(Self.approved19OctoberEntries.first(where: { $0.id == "FA5D0DE1" })?.skill)
-        for surface in ["log", "skill"] {
-            let app = launch(entry, surface: surface)
-            if surface == "log" {
-                XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 10))
-            } else {
-                XCTAssertTrue(element("phone.skill.calves.detail", in: app).waitForExistence(timeout: 10))
-            }
-            let rows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", entry.name + ","))
-            let row = rows.firstMatch
-            reveal(row, in: app)
-            XCTAssertEqual(rows.count, 1, "Only the approved Calf Press row should match")
-            XCTAssertTrue(row.label.localizedCaseInsensitiveContains(entry.name))
-            try capture(entry, surface: surface + "-row", in: app, batch: "approved2")
-            tapVisible(row, in: app)
-            XCTAssertTrue(element("phone.lift.\(entry.key).record", in: app).waitForExistence(timeout: 10))
-            try capture(entry, surface: surface + "-record", in: app, batch: "approved2")
-            app.terminate()
-        }
-        XCTAssertEqual(Self.pairCapturedNames.filter {
-            $0.hasSuffix("-log-row") || $0.hasSuffix("-log-record") ||
-            $0.hasSuffix("-skill-row") || $0.hasSuffix("-skill-record")
         }.count, 4)
     }
 

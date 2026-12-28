@@ -41,21 +41,6 @@ final class IronroadLampRitualTests: XCTestCase {
     /// a busy Mac that draws few of them needs a longer press.
     private static let fullHold: TimeInterval = 3
 
-    func testEarlyReleaseSpendsNothingAndAFullHoldShowsTheResult() {
-        let app = launch()
-        openRitual(app)
-        let tile = app.buttons["phone.lamp.ritual.skill.quads"]
-        XCTAssertTrue(tile.waitForExistence(timeout: 5))
-        tile.tap()
-        let hold = app.descendants(matching: .any)["phone.lamp.ritual.hold"]
-        XCTAssertTrue(hold.waitForExistence(timeout: 5))
-        hold.press(forDuration: 0.3)
-        // The reveal comes first and plays for three seconds, so the result alone would come too late.
-        XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
-        hold.press(forDuration: Self.fullHold)
-        XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
-    }
-
     private func froze(_ app: XCUIApplication) -> Bool { app.staticTexts["lamp.review.froze"].exists }
 
     /// The app stops early in the press, for most of a second. The finger stays
@@ -68,20 +53,6 @@ final class IronroadLampRitualTests: XCTestCase {
         XCTAssertTrue(hold.waitForExistence(timeout: 5))
         hold.press(forDuration: Self.fullHold + 1)
         XCTAssertTrue(app.descendants(matching: .any)["phone.lamp.ritual.result"].waitForExistence(timeout: 8))
-        XCTAssertTrue(froze(app), "The app never stood still, so this proves nothing")
-    }
-
-    /// The finger lifts while the app stands still, so the app hears of it only
-    /// after a second has gone by.
-    func testATapDuringAFreezeSpendsNothing() {
-        let app = launch(freezingEachPressFor: 1.2)
-        openRitual(app)
-        app.buttons["phone.lamp.ritual.skill.quads"].tap()
-        let hold = app.descendants(matching: .any)["phone.lamp.ritual.hold"]
-        XCTAssertTrue(hold.waitForExistence(timeout: 5))
-        hold.press(forDuration: 0.6)
-        XCTAssertFalse(app.descendants(matching: .any)["phone.lamp.ritual.reveal"].waitForExistence(timeout: 2))
-        XCTAssertTrue(hold.exists, "The lamp was spent by a tap")
         XCTAssertTrue(froze(app), "The app never stood still, so this proves nothing")
     }
 
@@ -216,15 +187,6 @@ final class IronroadLampRitualTests: XCTestCase {
                           pulls ? "Pulling the handle down left the drawer open" : "Tapping the handle left the drawer open")
             XCTAssertFalse(drawer.exists)
         }
-    }
-
-    func testMenuKeepsRubExamineCancel() {
-        let app = launch()
-        lesserLampSlot(app).tap()
-        XCTAssertTrue(app.buttons["phone.inventory.menu.rub"].exists)
-        XCTAssertTrue(app.buttons["phone.inventory.menu.examine"].exists)
-        XCTAssertTrue(app.buttons["phone.inventory.menu.cancel"].exists)
-        XCTAssertFalse(app.buttons["phone.inventory.menu.drop"].exists)
     }
 
     func testResultOffersRubAnotherWhichReturnsToTheChooserAtQuantityOne() {

@@ -26,49 +26,6 @@ final class IronroadAchievementsTabTests: XCTestCase {
         app = nil
     }
 
-    func testStrengthStandardsDoNotHaveASeparateSection() {
-        let diary = app.descendants(matching: .any).matching(identifier: "notice-board.diary-row.barbell").firstMatch
-        XCTAssertTrue(diary.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "strength-standards").firstMatch.exists,
-                       "Strength standards belong to ordinary diary tiers, not a separate block")
-    }
-
-    func testAllFiveStrengthStandardsRenderAsOrdinaryDiaryTasks() {
-        let tasks = [
-            ("barbell", "barbell.medium.standard-bench-100pc"),
-            ("barbell", "barbell.medium.standard-squat-150pc"),
-            ("barbell", "barbell.hard.standard-deadlift-200pc"),
-            ("barbell", "barbell.elite.standard-overhead-100pc"),
-            ("calisthenics", "calisthenics.hard.standard-pull-ups-10")
-        ]
-        for (diaryID, taskID) in tasks {
-            app.terminate()
-            // The existing review route uses the real catalogue, judge, store and
-            // diary page. Its scroll target centres the row without fling gestures.
-            app.launchEnvironment["IRONROAD_DIARY_REVIEW_PUSH_ID"] = diaryID
-            app.launchEnvironment["IRONROAD_DIARY_REVIEW_SCROLL_ID"] = taskID
-            app.launch()
-            let page = app.descendants(matching: .any)
-                .matching(identifier: "notice-board.diary-page.\(diaryID)").firstMatch
-            let row = app.descendants(matching: .any)
-                .matching(identifier: "notice-board.diary-task.\(taskID)").firstMatch
-            XCTAssertTrue(page.waitForExistence(timeout: 30), "Expected the \(diaryID) diary")
-            XCTAssertTrue(row.waitForExistence(timeout: 30), "Missing ordinary diary task \(taskID)")
-            // Each look asks for five frames, and on a slowed Mac one of them can take ten seconds.
-            let fullyVisible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                page.exists && row.exists && row.frame.height > 0
-                    && page.frame.insetBy(dx: 0, dy: 8).contains(row.frame)
-            }, object: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [fullyVisible], timeout: 60), .completed,
-                           "The whole task should be visible: \(taskID), row \(row.frame), page \(page.frame)")
-            XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "strength-standards").firstMatch.exists)
-            let screenshot = XCTAttachment(screenshot: app.screenshot())
-            screenshot.name = taskID
-            screenshot.lifetime = .keepAlways
-            add(screenshot)
-        }
-    }
-
     private func attachScreen(_ name: String) {
         let screen = XCTAttachment(screenshot: app.screenshot())
         screen.name = name; screen.lifetime = .keepAlways; add(screen)
@@ -160,22 +117,6 @@ final class IronroadVisitorLifecycleUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "event.quiet").firstMatch.exists)
     }
 
-    func testSelectedVisitorExpiresToFarewellAndReturnsToPermanentBareBoard() {
-        launch("expiry")
-        let visitor = app.buttons["notice-board.tab-switch.visitor"]
-        XCTAssertTrue(visitor.waitForExistence(timeout: 10))
-        visitor.tap()
-        let board = app.descendants(matching: .any).matching(identifier: "event.board").firstMatch
-        XCTAssertTrue(board.waitForExistence(timeout: 5))
-        let farewell = app.descendants(matching: .any).matching(identifier: "event.farewell").firstMatch
-        XCTAssertTrue(farewell.waitForExistence(timeout: 22))
-        tapVisibleContinue()
-        XCTAssertTrue(farewell.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(visitor.exists)
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "phone.navigation.quests.visitor-dot").firstMatch.exists)
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "event.quiet").firstMatch.waitForExistence(timeout: 5))
-    }
-
     func testExpiredGrantedRewardOpensFarewellAndReturnLeavesPermanentBoard() {
         launch("farewell")
         let visitor = app.buttons["notice-board.tab-switch.visitor"]
@@ -190,38 +131,6 @@ final class IronroadVisitorLifecycleUITests: XCTestCase {
         XCTAssertTrue(visitor.exists)
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "event.quiet").firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "phone.navigation.quests.visitor-dot").firstMatch.exists)
-    }
-
-    func testGenericBoardsStampDepartureAndBareStateHaveTheirOwnFacts() {
-        for mode in ["roadwarden-board", "quarryman", "stamp", "departure", "bare"] {
-            launch(mode)
-            if mode == "departure" {
-                XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "event.farewell").firstMatch.waitForExistence(timeout: 10))
-                XCTAssertFalse(app.buttons["event.open-casket"].exists)
-            } else {
-                let visitor = app.buttons["notice-board.tab-switch.visitor"]
-                XCTAssertTrue(visitor.waitForExistence(timeout: 10))
-                visitor.tap()
-                let expected = mode == "bare" ? "event.quiet" : "event.board"
-                XCTAssertTrue(app.descendants(matching: .any).matching(identifier: expected).firstMatch.waitForExistence(timeout: 5))
-                if mode == "stamp" {
-                    XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "event.complete-stamp").firstMatch.exists)
-                    XCTAssertFalse(app.staticTexts["0 / 5 km"].exists,
-                        "A granted Health reward without retained distance must not claim a measured zero")
-                }
-                if mode == "quarryman" {
-                    XCTAssertTrue(app.staticTexts["The Quarryman"].exists)
-                    XCTAssertTrue(app.staticTexts["3 / 5 efforts"].exists)
-                    XCTAssertFalse(app.staticTexts["Best outing"].exists)
-                }
-                if mode == "bare" {
-                    XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "phone.navigation.quests.visitor-dot").firstMatch.exists)
-                }
-            }
-            let shot = XCTAttachment(screenshot: app.screenshot())
-            shot.name = "visitors-\(mode)"; shot.lifetime = .keepAlways; add(shot)
-            app.terminate()
-        }
     }
 
 

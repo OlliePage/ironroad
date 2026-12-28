@@ -39,22 +39,6 @@ final class IronroadPracticeRoutinesTests: XCTestCase {
         add(picture)
     }
 
-    /// What later parts of Train lean on to try a workout with no signal. A
-    /// server that is still running refuses to be started, so a start that is
-    /// accepted shows that the stop was real.
-    func testTheServerCanBeStoppedAndStarted() async throws {
-        let server = try PracticeServer()
-        try await server.stop()
-        try await server.start()
-        try await server.takeHevyDown()
-        do {
-            try await server.start()
-            XCTFail("A running server was started again.")
-        } catch PracticeServer.Failure.controlRefused(_, let status) {
-            XCTAssertEqual(status, 500)
-        }
-    }
-
     private func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }

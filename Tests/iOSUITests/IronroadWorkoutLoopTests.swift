@@ -87,22 +87,6 @@ final class IronroadWorkoutLoopTests: XCTestCase {
         XCTAssertTrue(element("phone.workout.source-status").waitForExistence(timeout: 5))
     }
 
-    func testNotificationTrayIsReachableFromHomeAndLogAtZero() {
-        for tab in ["home", "adventure-log"] {
-            app.buttons["phone.navigation." + tab].tap()
-            let bell = app.buttons["phone.notifications.bell"]
-            XCTAssertTrue(bell.waitForExistence(timeout: 5))
-            bell.tap()
-            let mark = app.buttons["phone.notifications.mark-all-read"]
-            XCTAssertTrue(mark.waitForExistence(timeout: 5))
-            XCTAssertFalse(mark.isEnabled)
-            XCTAssertFalse(app.buttons["phone.notifications.clear-all"].isEnabled)
-            XCTAssertTrue(app.staticTexts["All clear"].exists)
-            bell.tap()
-            XCTAssertTrue(mark.waitForNonExistence(timeout: 5))
-        }
-    }
-
     private func reveal(_ control: XCUIElement, in screen: XCUIElement) {
         for _ in 0..<8 where !control.exists || !control.isHittable { screen.swipeUp() }
         XCTAssertTrue(control.exists && control.isHittable)

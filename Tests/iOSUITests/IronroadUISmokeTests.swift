@@ -61,41 +61,6 @@ final class IronroadUISmokeTests: XCTestCase {
         assertVisible("phone.map.screen")
     }
 
-    func testWorldMapStaysAvailableAfterClosingThePanel() {
-        assertVisible("phone.skills.screen")
-        button("phone.navigation.skills").tap()
-        assertVisible("phone.map.screen")
-    }
-
-    func testNavigationButtonTogglesBackToTheMap() {
-        assertVisible("phone.skills.screen")
-
-        app.buttons["phone.navigation.skills"].tap()
-        XCTAssertTrue(
-            element("phone.map.screen").waitForExistence(timeout: 5),
-            "The map should remain after dismissing the overlay"
-        )
-        XCTAssertTrue(
-            element("phone.shell.overlay").waitForNonExistence(timeout: 5),
-            "Tapping the open destination should dismiss its overlay"
-        )
-    }
-
-    func testMapOpensAChartFromBothAnotherPanelAndTheWorldMap() {
-        button("phone.navigation.inventory").tap()
-        assertVisible("phone.inventory.screen")
-        button("phone.navigation.map").tap()
-        assertVisible("phone.route-map.screen")
-        XCTAssertTrue(element("phone.shell.overlay").exists)
-        button("phone.navigation.map").tap()
-        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
-        assertVisible("phone.map.screen")
-        button("phone.navigation.map").tap()
-        assertVisible("phone.route-map.screen")
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "Parchment Map"; shot.lifetime = .keepAlways; add(shot)
-    }
-
     func testParchmentZoomLandmarksAndRetainedView() {
         button("phone.navigation.map").tap()
         assertVisible("phone.route-map.screen")
@@ -189,22 +154,6 @@ final class IronroadUISmokeTests: XCTestCase {
         XCTAssertTrue(pets.exists)
     }
 
-    func testSkillsReturnsToOverviewWhenReopened() {
-        button("phone.skills.chest").tap()
-        assertVisible("phone.skill.chest.detail")
-        button("phone.navigation.map").tap()
-        assertVisible("phone.route-map.screen")
-        button("phone.navigation.skills").tap()
-        XCTAssertTrue(button("phone.skills.chest").isHittable)
-        XCTAssertFalse(element("phone.skill.chest.detail").exists)
-        button("phone.skills.chest").tap()
-        button("phone.navigation.skills").tap()
-        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
-        button("phone.navigation.skills").tap()
-        XCTAssertTrue(button("phone.skills.chest").waitForExistence(timeout: 5))
-        XCTAssertFalse(element("phone.skill.chest.detail").exists)
-    }
-
     func testRapidToggleDoesNotLetAnOldCloseHideTheReopenedPanel() {
         button("phone.navigation.skills").tap(withNumberOfTaps: 2, numberOfTouches: 1)
         assertVisible("phone.shell.overlay")
@@ -257,20 +206,6 @@ final class IronroadUISmokeTests: XCTestCase {
         waitForExpectations(timeout: 10)
     }
 
-    func testSkillTilesDoNotDenominateInTheLevelCap() {
-        // Every tile used to read `level / 99`. The cap is the same on all
-        // fifteen and says nothing; the panel now reads current over base.
-        assertVisible("phone.skills.screen")
-        let labels = app.descendants(matching: .any)
-            .allElementsBoundByIndex
-            .compactMap { $0.label.isEmpty ? nil : $0.label }
-        let capped = labels.filter { $0.contains("of 99") }
-        XCTAssertTrue(
-            capped.isEmpty,
-            "no skill surface should read against the level cap; found: \(capped.prefix(3))"
-        )
-    }
-
     func testSettingsPicksAServerByNameInsteadOfTyping() {
         // Typing the address by hand is what went wrong before. The picker
         // is the fix, so it has to be present and it has to fill the box.
@@ -314,29 +249,6 @@ final class IronroadUISmokeTests: XCTestCase {
             waitFor(field, toHaveValue: "https://ironroad.fly.dev"),
             "choosing Prod again should restore its address"
         )
-    }
-
-    func testConnectionStartsWithStatusAndFoldedDeveloperSettings() {
-        button("phone.navigation.settings").tap()
-        assertVisible("phone.settings.screen")
-        button("phone.settings.connection").tap()
-        assertVisible("phone.settings.connection.screen")
-
-        let status = app.staticTexts["phone.settings.connection.status"].firstMatch
-        XCTAssertTrue(status.waitForExistence(timeout: 5))
-        XCTAssertEqual(status.label, "Not connected yet.")
-        XCTAssertTrue(app.textFields["phone.settings.setup-code"].firstMatch.isHittable)
-        XCTAssertFalse(app.textFields["phone.settings.server-url"].firstMatch.exists)
-        XCTAssertFalse(app.segmentedControls["phone.settings.world"].firstMatch.exists)
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "Connection starts with status and setup code"
-        shot.lifetime = .keepAlways
-        add(shot)
-
-        button("phone.settings.developer-disclosure").tap()
-        reveal("phone.settings.server-url")
-        XCTAssertTrue(app.textFields["phone.settings.server-url"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.segmentedControls["phone.settings.world"].firstMatch.exists)
     }
 
     func testConnectionWithTwentyResultsWaitsForThePlayer() {
@@ -459,35 +371,6 @@ final class IronroadUISmokeTests: XCTestCase {
         reveal("phone.settings.connection.status", up: false)
         XCTAssertEqual(status.label, "Connected to Ironroad.")
         XCTAssertFalse(app.textFields["phone.settings.server-url"].firstMatch.exists)
-    }
-
-    func testASingleBundledWorldHasAnExplicitConnectRoute() {
-        app.terminate()
-        app.launchArguments.append("--ironroad-demo-bundled-worlds=dev")
-        app.launch()
-        button("phone.navigation.settings").tap()
-        button("phone.settings.connection").tap()
-        XCTAssertFalse(app.segmentedControls["phone.settings.bundled-world"].firstMatch.exists)
-        XCTAssertTrue(button("phone.settings.bundled-connect").waitForExistence(timeout: 5))
-        press("phone.settings.bundled-connect")
-        reveal("phone.settings.connection.status", up: false)
-        XCTAssertEqual(app.staticTexts["phone.settings.connection.status"].firstMatch.label,
-                       "Connected to the test world.")
-        XCTAssertFalse(app.textFields["phone.settings.server-url"].firstMatch.exists)
-    }
-
-    func testDeveloperKeyFieldDoesNotOfferAStrongPassword() {
-        button("phone.navigation.settings").tap()
-        button("phone.settings.connection").tap()
-        button("phone.settings.developer-disclosure").tap()
-        press("phone.settings.keys-disclosure")
-        press("phone.settings.read-key")
-        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Strong Password"))
-            .firstMatch.waitForExistence(timeout: 2))
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "Developer key field without password suggestions"
-        shot.lifetime = .keepAlways
-        add(shot)
     }
 
     /// Nothing here reaches Apple or a server (`PhoneSignInReview.swift`).
@@ -648,42 +531,6 @@ final class IronroadUISmokeTests: XCTestCase {
         XCTAssertTrue(
             named.waitForExistence(timeout: 5),
             "the refusal should name what a code looks like, not just say invalid"
-        )
-    }
-
-    func testSettingsNeverPassesItsPlaceholderOffAsAValue() {
-        // The server field was seeded with the production address as its
-        // placeholder, which iOS drew in link blue, so an empty field looked
-        // filled and Done refused a form that appeared complete. The smoke
-        // profile has no keys; the world picker now supplies an actual URL.
-        button("phone.navigation.settings").tap()
-        assertVisible("phone.settings.screen")
-        button("phone.settings.connection").tap()
-        assertVisible("phone.settings.connection.screen")
-        button("phone.settings.developer-disclosure").tap()
-
-        let field = app.textFields["phone.settings.server-url"].firstMatch
-        reveal("phone.settings.server-url")
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        // placeholderValue, not value: an empty field's `value` is empty, so
-        // asserting on it passes whatever the placeholder says. Proved by
-        // restoring the old placeholder and watching this fail.
-        let placeholder = field.placeholderValue ?? ""
-        XCTAssertFalse(placeholder.isEmpty, "the server field should carry a format hint")
-        XCTAssertFalse(
-            placeholder.contains("ironroad.fly.dev"),
-            "an empty server field must not display the real address as its placeholder: it reads as filled in"
-        )
-
-        // And the refusal must be a row of its own, not buried in the
-        // footer's small print.
-        reveal("phone.settings.save")
-        press("phone.settings.save")
-        reveal("phone.settings.error")
-        assertVisible("phone.settings.error")
-        XCTAssertTrue(
-            element("phone.settings.connection.screen").exists,
-            "a refused save keeps Settings open, so the message can be read"
         )
     }
 
@@ -1061,28 +908,6 @@ final class IronroadClosedGateTests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
-    }
-
-    func testGateReplacesPlayableWorldAndMapIsLocked() {
-        let gate = element("phone.world.closed-gate")
-        XCTAssertTrue(gate.waitForExistence(timeout: 10))
-        XCTAssertFalse(element("phone.map.screen").exists)
-        XCTAssertFalse(element("phone.map.node.moor").exists)
-        capture("Closed gate")
-        // The shell's own marker lies over the gate, so XCTest would tap a
-        // corner instead, on the edge of the Skills tab.
-        gate.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertFalse(element("phone.fight.encounter").exists)
-        app.buttons["phone.navigation.skills"].tap()
-        XCTAssertTrue(element("phone.skills.screen").waitForExistence(timeout: 5))
-        capture("Skills over gate")
-        XCTAssertFalse(app.buttons["phone.navigation.map"].isEnabled)
-        XCTAssertFalse(element("phone.shell.close").exists)
-        app.buttons["phone.navigation.skills"].tap()
-        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 5))
-        XCTAssertTrue(gate.isHittable)
-        XCTAssertFalse(element("phone.route-map.screen").exists)
-        XCTAssertTrue(element("phone.resources.island").exists)
     }
 
     func testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked() {

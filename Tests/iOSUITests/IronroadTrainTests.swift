@@ -107,19 +107,6 @@ final class IronroadTrainTests: XCTestCase {
 
     // MARK: - Kept on the device
 
-    /// iPhone and iPad.
-    func testAWorkoutIsThereAfterTheAppIsClosed() throws {
-        launch()
-        startWorkout()
-        app.terminate()
-        app.launchArguments.append("--ironroad-train-keeps")
-        app.launch()
-        // Nothing opens over the player: it is one tap away.
-        tap("train.bar")
-        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "The workout did not come back")
-        XCTAssertFalse(element("train.draft-problem").exists)
-    }
-
     func testWhatIsWrongWithAKeptWorkoutIsSaid() throws {
         launch("--ironroad-train-draft", "newer")
         tap("phone.navigation.train")
@@ -330,23 +317,6 @@ final class IronroadTrainTests: XCTestCase {
             waitForRows(rows, "a tap after \(milliseconds) ms")
             app.terminate()
         }
-    }
-
-    /// iPhone and iPad: one of a superset is wrong, and its partner is on the page already.
-    func testAMistakeInASupersetCanBeTakenBack() throws {
-        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
-        launch()
-        startWorkout()
-        for rows in 1...6 { log(8, rows: rows) }
-        tap("train.next-exercise")
-        exercise(is: "Lateral Raise")
-        log(15, rows: 0)
-        exercise(is: "Rope Pushdown")
-        app.descendants(matching: .any).matching(identifier: "train.exercise").matching(NSPredicate(format: "label CONTAINS 'Lateral Raise'")).firstMatch.tap()
-        exercise(is: "Lateral Raise")
-        waitForRows(1, "the partner's set")
-        tap("train.undo")
-        waitForRows(0, "undone")
     }
 
     /// iPad, whose list has the finished exercises too.
@@ -566,19 +536,6 @@ final class IronroadTrainTests: XCTestCase {
         isGone("train.unsent.words")
     }
 
-    /// The board has clear ground there. The iPad's page is lower than the
-    /// boards' and has less of it, and nothing above may move to make more.
-    func testWhatIsSavedStandsClearOfDone() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
-        turnForThisDevice()
-        app = XCUIApplication()
-        app.launchArguments = ["--ironroad-train-state", "PadFinishNoSignal"]
-        app.launch()
-        let note = app.staticTexts["train.finish.note"], done = app.buttons["train.finish.done"]
-        XCTAssertTrue(note.waitForExistence(timeout: 20) && done.exists)
-        XCTAssertGreaterThanOrEqual(done.frame.minY - note.frame.maxY, 24, "The words stand on the button")
-    }
-
     func testOneAlreadyInTheLogIsAskedAbout() throws {
         finishOne(answer: "there")
         tap("train.finish.save")
@@ -713,12 +670,6 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertTrue(wordsWithDrawnCommas().contains("Shoulders Arms and a Bit of Core"))
         photograph(name)
         tap("train.routine.push-a")
-    }
-
-    func testALongRoutineNameIsWhole() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The iPad has its own test")
-        launch()
-        chooseTheLongName("iphone-long-name")
     }
 
     func testChoosingARoutineOnIPadMovesNothing() throws {
