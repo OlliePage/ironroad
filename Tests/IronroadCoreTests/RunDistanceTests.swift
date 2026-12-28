@@ -121,6 +121,39 @@ struct RunDistanceFilterTests {
         var filter = RunDistanceFilter(metres: 900, from: Self.fix(300, 900))
         #expect(filter.take(Self.fix(360, 1_080)).metres == 1_080)
     }
+
+    /// The route is written at every fix and the run every ten seconds, so the last fix is mostly the further on.
+    @Test("Taken up again from an older save, the metres since that save still count")
+    func savedBeforeTheLastFix() {
+        var last = Self.fix(300, 900)
+        last.metres = 900
+        var filter = RunDistanceFilter(metres: 873, from: last)
+        #expect(filter.reading(at: start + 301).metres == 900)
+        #expect(filter.take(Self.fix(360, 1_080)).metres == 1_080)
+    }
+
+    /// The last fixes could not be written.
+    @Test("Taken up again from a save newer than the last fix, no stretch counts twice and nothing is taken away")
+    func savedAfterTheLastFix() {
+        var last = Self.fix(300, 900)
+        last.metres = 900
+        var filter = RunDistanceFilter(metres: 960, from: last)
+        #expect(filter.metres == 960)
+        #expect(filter.take(Self.fix(310, 930)).metres == 960)
+        #expect(filter.take(Self.fix(330, 990)).metres == 990)
+        #expect(filter.take(Self.fix(360, 1_080)).metres == 1_080)
+    }
+
+    @Test("A route from before its fixes had their metres opens, and counts on from the save")
+    func routeWithoutMetres() throws {
+        let line = #"{"at":822692800,"east":900,"north":0,"accuracy":5,"speed":3}"#
+        let last = try JSONDecoder().decode(RouteFix.self, from: Data(line.utf8))
+        #expect(last.metres == nil)
+        var filter = RunDistanceFilter(metres: 873, from: last)
+        #expect(filter.metres == 873)
+        let next = RouteFix(at: last.at + 60, east: 1_080, north: 0, accuracy: 5, speed: 3)
+        #expect(filter.take(next).metres == 1_053)
+    }
 }
 
 @Suite("XP while running")

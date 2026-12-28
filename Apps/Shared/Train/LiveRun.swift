@@ -323,6 +323,8 @@ final class LiveRun {
         if signal != reading.signal {
             signal = reading.signal
             note(.signal(.init(rawValue: reading.signal.rawValue) ?? .lost), at: reading.at)
+            // Nothing more may come before the app is closed.
+            if reading.signal == .lost { write() }
         }
         switch reading.signal {
         case .looking, .refused: return
