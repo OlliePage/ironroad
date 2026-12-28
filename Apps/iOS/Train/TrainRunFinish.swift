@@ -277,7 +277,7 @@ struct TrainRunFinish: View {
     /// Nothing measured it, so the player says.
     private func beside(_ field: Field, _ question: String, _ sizes: RunFinishSizes) -> some View {
         HStack(spacing: 10) {
-            Text(question).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.cream)
+            IronroadStyle.wordsText(question, size: sizes.saveText).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.cream)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             box(field, sizes)
@@ -289,7 +289,7 @@ struct TrainRunFinish: View {
     private func under(_ field: Field, _ question: String, _ sizes: RunFinishSizes) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             box(field, sizes, isWide: true)
-            Text(question).font(IronroadStyle.gameFont(size: sizes.figureCaption)).foregroundStyle(IronroadStyle.muted)
+            IronroadStyle.wordsText(question, size: sizes.figureCaption).font(IronroadStyle.gameFont(size: sizes.figureCaption)).foregroundStyle(IronroadStyle.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -670,7 +670,7 @@ private struct RunSameActivityQuestion: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Text(question.prompt).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.cream)
+            IronroadStyle.wordsText(question.prompt, size: 30).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.cream)
             IronroadStyle.wordsText(question.detail, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

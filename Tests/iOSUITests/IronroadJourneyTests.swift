@@ -282,7 +282,8 @@ final class IronroadJourneyTests: XCTestCase {
         tap("train.rep.10")
         read("train.road.name", "CONTAINS 'Mobility Flow'")
         tap("train.hold.type")
-        tap("train.rep.2")
+        // Ten seconds of it.
+        tap("train.rep.10")
         read("train.road.name", "CONTAINS 'Running'")
         tap("train.start-now")
         gone("train.rest-road")

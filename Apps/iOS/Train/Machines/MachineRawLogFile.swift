@@ -20,23 +20,30 @@ final class MachineRawLogFile {
 
     /// The newest first.
     var files: [URL] {
-        let all = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-        return all.filter { $0.lastPathComponent.hasPrefix(Self.start) }.map { ($0, Self.changed($0)) }.sorted { $0.1 > $1.1 }.map(\.0)
+        let all = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        return all.filter { $0.lastPathComponent.hasPrefix(Self.start) }.sorted { Self.begun($0) > Self.begun($1) }
     }
 
-    private static func changed(_ url: URL) -> Date { (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast }
+    /// The seconds since 1970 in its name, always ten digits. A name with none in it is an older build's, and counts as the oldest.
+    private static func begun(_ url: URL) -> Int {
+        let first = url.lastPathComponent.dropFirst(start.count).prefix { $0 != "-" }
+        return first.count == 10 ? Int(first) ?? 0 : 0
+    }
 
-    /// Named after the workout, as its route's file is. One taken up again goes on in the file it had.
+    /// Named after the time and the workout, as its route's file is after the workout. One taken up again goes on in the file it had.
     func begin(besideRoute file: URL) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let url = folder.appendingPathComponent(file.lastPathComponent.replacingOccurrences(of: "route-", with: Self.start))
+        let workout = file.lastPathComponent.replacingOccurrences(of: "route-", with: "")
+        let time = String(format: "%010ld", max(0, Int(Date().timeIntervalSince1970)))
+        let url = files.first { $0.lastPathComponent.hasSuffix("-" + workout) } ?? folder.appendingPathComponent("\(Self.start)\(time)-\(workout)")
         let written = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
         if written == 0 {
             FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
         }
         self.url = url
         log = MachineRawLog(bytes: written)
-        for old in files.dropFirst(Self.kept) { try? FileManager.default.removeItem(at: old) }
+        // Never this one, whatever the phone's clock said when the others were begun.
+        for old in files.filter({ $0.lastPathComponent != url.lastPathComponent }).dropFirst(Self.kept - 1) { try? FileManager.default.removeItem(at: old) }
     }
 
     func add(_ packet: MachinePacket, at seconds: Double) {

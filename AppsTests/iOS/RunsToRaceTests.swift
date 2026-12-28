@@ -82,7 +82,7 @@ struct RunsToRaceTests {
         let runs = open(activity)
         await runs.refresh()
         #expect(runs.alike.map(\.id) == ["run-4", "run-9"] && runs.offers.first?.item?.id == "run-4")
-        #expect(runs.medals?.holders.count == (activity == .cycling ? 2 : 3))
+        #expect(runs.medals?.holders.count == (activity == .cycling ? 1 : 2), "The slowest never holds one")
         runs.isIndoor = true
         #expect(runs.alike.map(\.id) == ["run-1"] && runs.offers.first?.item?.id == "run-1")
     }
