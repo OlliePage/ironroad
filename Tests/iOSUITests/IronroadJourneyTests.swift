@@ -792,7 +792,10 @@ final class IronroadJourneyTests: XCTestCase {
         for (app, off) in [("hevy", 1), ("cardio", 2), ("hevy", 1), ("cardio", 0)] {
             tap("phone.settings.\(app).toggle", until: dimmed.count == off)
             XCTAssertEqual(bright.count, 4 - off, "A workout has gone from the list")
+            photograph("sources-\(app)-\(off)")
         }
+        bring("phone.settings.cardio.maximum", on: "phone.settings.cardio.screen")
+        photograph("sources-heart-rate")
     }
 
     // MARK: - Steps
