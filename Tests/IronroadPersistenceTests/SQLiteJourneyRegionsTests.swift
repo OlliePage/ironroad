@@ -62,8 +62,8 @@ struct SQLiteJourneyRegionsTests {
     }
 
     @Test("A knock-out, an escape and a win in a den open nothing", arguments: [
-        ("anvil", SQLiteFightStoreTests.Ending.knockedOut), ("anvil", .fled), ("moor_bandit", .won)
-    ])
+        ("anvil", .knockedOut), ("anvil", .fled), ("moor_bandit", .won)
+    ] as [(String, SQLiteFightStoreTests.Ending)])
     func nothingElseOpensOne(species: String, ending: SQLiteFightStoreTests.Ending) async throws {
         let world = World(try await fundedDatabase(), tiers: true)
         try await fight(world, SpeciesID(rawValue: species), to: ending, at: 1)

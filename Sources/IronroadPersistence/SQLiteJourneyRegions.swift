@@ -68,19 +68,25 @@ struct SQLiteJourneyRegions: Sendable {
         )
     }
 
+    enum Opening {
+        case opened, notEarned
+        /// Every seed was refused. The player keeps the win that asked for the
+        /// region, and `openEarned` tries again.
+        case notMade
+    }
+
     /// Holds one rule: once the boss of the player's region is dead, the next
-    /// region is there. False when no region could be made. The player keeps
-    /// the win that asked for it, and `openEarned` tries again.
+    /// region is there.
     @discardableResult
-    func openNextIfEarned(_ db: Database, at date: Date, for user: UserID) throws -> Bool {
-        guard enabled else { return true }
+    func openNextIfEarned(_ db: Database, at date: Date, for user: UserID) throws -> Opening {
+        guard enabled else { return .notEarned }
         let road = try current(db, for: user)
         guard let boss = road.boss,
-              let win = try fightWon(db, against: boss, in: road.regionID, for: user) else { return true }
+              let win = try fightWon(db, against: boss, in: road.regionID, for: user) else { return .notEarned }
 
         let index = (road.region?.index ?? 0) + 1
         let levels = Dictionary(uniqueKeysWithValues: try readTotals(in: db, for: user).map { ($0.skill, $0.level) })
-        guard let region = try? WorldRegionOpening.region(index: index, for: user, levels: levels) else { return false }
+        guard let region = try? WorldRegionOpening.region(index: index, for: user, levels: levels) else { return .notMade }
         let document = region.document
         try db.execute(
             sql: """
@@ -95,20 +101,16 @@ struct SQLiteJourneyRegions: Sendable {
                 document.canonicalSHA256, date.timeIntervalSince1970
             ]
         )
-        return true
+        return .opened
     }
 
     /// Opens what wins from before the switch went on have earned, and anything
     /// that could not be made at the time.
     func openEarned(_ db: Database, at date: Date) throws -> (opened: Int, failed: Int) {
         guard enabled else { return (0, 0) }
-        func rows() throws -> Int { try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM journey_region") ?? 0 }
-        let before = try rows()
-        var failed = 0
-        for id in try String.fetchAll(db, sql: "SELECT DISTINCT user_id FROM fight WHERE outcome = 'won' ORDER BY user_id") {
-            if try !openNextIfEarned(db, at: date, for: UserID(id)) { failed += 1 }
-        }
-        return (try rows() - before, failed)
+        let winners = try String.fetchAll(db, sql: "SELECT DISTINCT user_id FROM fight WHERE outcome = 'won'")
+        let openings = try winners.map { try openNextIfEarned(db, at: date, for: UserID($0)) }
+        return (openings.count { $0 == .opened }, openings.count { $0 == .notMade })
     }
 
     private func text(_ json: WorldJSON?) -> String {
