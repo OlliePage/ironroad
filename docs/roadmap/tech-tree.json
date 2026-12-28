@@ -14911,6 +14911,21 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-set-pace-road",
+      "area": "shell",
+      "title": "The road keeps the pace you set",
+      "status": "active",
+      "size": "S",
+      "summary": "When a joined machine turns out to share no distance, the road goes on at the pace that was set, as its drawing says, and not at an ordinary one.",
+      "session": "claude/qa-train-compare-rides — The road keeps a set pace when the machine shares no distance",
+      "depends": [
+        "sh-train-treadmill"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "A mend of an addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-lifts-health",
       "area": "shell",
       "title": "Lifts in Apple Health",
