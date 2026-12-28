@@ -416,6 +416,8 @@ final class WatchTrain {
         switch choosing {
         case .swap(let block): store.swap(block: block, for: listing)
         case .add: store.add([listing])
+        // The iPhone's, before there is a workout. The Watch has no list for it.
+        case .only: return
         }
         self.choosing = nil
         noteHit()
