@@ -349,6 +349,9 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Reconnecting"].firstMatch.waitForExistence(timeout: 90), "It does not say that the link is gone")
         let before = metres
         photograph("row-2 the link is gone")
+        // As a player closes it, which keeps the row as it stands.
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.wait(for: .runningBackgroundSuspended, timeout: 5), "It is still in front")
         app.terminate()
         app.launch()
         XCTAssertTrue(element("train.run.distance").waitForExistence(timeout: 30), "The row did not come back")
