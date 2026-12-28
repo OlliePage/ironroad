@@ -26,6 +26,8 @@ The first needs no gym. The other two do, because nobody can test them at a desk
   Ironroad pays it once. If Hevy's came first, it asks whether to keep one or both.
 - You cannot swap an exercise or add one that is not in the routine. You can add or remove sets.
 - You cannot change a workout once it is saved. Remove it from the Log instead.
+- On iPhone a finished exercise leaves the list, so once you have started the next one you cannot go back and mend a mistake in
+  it. On iPad you can.
 - Personal records are not marked while you lift. The Log shows them afterwards, as it does now.
 - The rest clock is not on the Lock Screen, and the Watch has no TRAIN page. A workout started on your iPhone cannot be
   carried on from your iPad.
