@@ -21,7 +21,7 @@ final class LiveRun {
         var recorder: any WorkoutRecorder
         /// What measures this sort of run here. Nil when nothing does, and the distance is typed at the end.
         var distance: (_ kind: WorkoutRecordingKind, _ routeFile: URL) -> (any RaceDistanceSource)? = { _, _ in nil }
-        var heartRate: () -> (any HeartRateSource)? = { nil }
+        var heart: () -> (any HeartRateSource)? = { nil }
         /// Nil until a highest heart rate is known, and then there are no zones.
         var heartReference: () -> CardioXP.HeartRateReference? = { nil }
         /// Asks for what the first run needs, before its clock starts.
@@ -65,7 +65,7 @@ final class LiveRun {
     /// Nil when nothing measures this run: then there is a clock and no distance.
     private(set) var signal: DistanceReading.Signal?
     /// The last one. Show it only while it `isFresh`.
-    private(set) var heartRate: HeartRateReading?
+    private(set) var heart: HeartRateReading?
     /// What it pays so far, or the true figure once Finish is pressed.
     private(set) var preview = RunPreview.Answer.noDistance
     /// Runs that are saved and not with the server yet, the oldest first.
@@ -228,7 +228,7 @@ final class LiveRun {
             let readings = distance.readings()
             listening.append(Task { [weak self] in for await reading in readings { self?.hear(reading) } })
         }
-        if let heart = services.heartRate() {
+        if let heart = services.heart() {
             let readings = heart.readings()
             listening.append(Task { [weak self] in for await reading in readings { self?.hear(reading) } })
         }
@@ -247,7 +247,7 @@ final class LiveRun {
         listening.forEach { $0.cancel() }
         listening = []
         signal = nil
-        heartRate = nil
+        heart = nil
         lastDistanceAt = nil
     }
 
@@ -275,10 +275,10 @@ final class LiveRun {
     private func hear(_ reading: HeartRateReading) {
         // The time up to now belongs to the zone before it.
         tick()
-        if let last = heartRate?.at, reading.at.timeIntervalSince(last) > 15 {
+        if let last = heart?.at, reading.at.timeIntervalSince(last) > 15 {
             services.trial?.add(.gap(.heart, seconds: Int(reading.at.timeIntervalSince(last))), at: reading.at)
         }
-        heartRate = reading
+        heart = reading
     }
 
     /// Once a second. Every sum here is made from dates, so a second missed, or
@@ -294,9 +294,9 @@ final class LiveRun {
     }
 
     private func zone(_ body: RunBody, at now: Date) -> Int? {
-        guard let heartRate, heartRate.isFresh(at: now), let reference = services.heartReference() else { return nil }
+        guard let heart, heart.isFresh(at: now), let reference = services.heartReference() else { return nil }
         let version = body.figures.flatMap { ScoringVersion.supported(id: $0.scoringVersion) } ?? .current
-        return HeartZones.zone(beats: heartRate.beats, reference: reference, constants: version.cardio)
+        return HeartZones.zone(beats: heart.beats, reference: reference, constants: version.cardio)
     }
 
     private func showPreview() {

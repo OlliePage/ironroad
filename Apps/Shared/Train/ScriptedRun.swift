@@ -20,18 +20,18 @@ final class ScriptedRun {
 
     let recorder = ScriptedRecorder()
     let distance: ScriptedDistance
-    let heartRate: ScriptedHeartRate
+    let heart: ScriptedHeartRate
     private var playing: Task<Void, Never>?
 
-    init(distance: [Distance] = [], heartRate: [Heart] = []) {
+    init(distance: [Distance] = [], heart: [Heart] = []) {
         self.distance = ScriptedDistance(distance)
-        self.heartRate = ScriptedHeartRate(heartRate)
+        self.heart = ScriptedHeartRate(heart)
     }
 
     /// Says everything written up to this second and not said yet.
     func play(through second: Double, startedAt: Date) {
         distance.play(through: second, startedAt: startedAt)
-        heartRate.play(through: second, startedAt: startedAt)
+        heart.play(through: second, startedAt: startedAt)
     }
 
     /// Plays from START in real time, or `speed` times as fast.
