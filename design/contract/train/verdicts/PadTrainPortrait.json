@@ -8,9 +8,10 @@
  "checkedOn": "2026-12-28",
  "results": {
   "two-panes-upright": {
-   "verdict": "differs",
+   "verdict": "agreed",
    "note": "The app's own frame, the same on every tab: the rail is 96 wide and the page begins 14 further in, so the sets are 405 wide and not 418. The list is 258 and the tabs 86, as drawn.",
-   "asked": "At 834 wide the page keeps the rail (92) and two panes: the exercises 258 wide at the left and the sets 418 wide at the right. The rail's tabs are 86 high."
+   "asked": "At 834 wide the page keeps the rail (92) and two panes: the exercises 258 wide at the left and the sets 418 wide at the right. The rail's tabs are 86 high.",
+   "ollieSaid": "28 December 2026, asked \"Shall I accept these five Train screens as they are built?\": \"Yes, accept them\""
   },
   "exercise-list": {
    "verdict": "match",
