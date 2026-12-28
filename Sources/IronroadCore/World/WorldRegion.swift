@@ -11,11 +11,15 @@ public struct WorldRegion: Sendable, Equatable {
         public var road: WorldPoint
         /// Chart position, origin top-left, `y` down (§7).
         public var position: (x: Int, y: Int)?
+        /// What lives in a `den`, and the table a `gather` rolls on (§4.10).
+        public var speciesID: String?
+        public var gatherTableID: String?
 
         public static func == (lhs: Node, rhs: Node) -> Bool {
             lhs.ordinal == rhs.ordinal && lhs.id == rhs.id && lhs.kind == rhs.kind && lhs.depth == rhs.depth
                 && lhs.lane == rhs.lane && lhs.name == rhs.name && lhs.road == rhs.road
                 && lhs.position?.x == rhs.position?.x && lhs.position?.y == rhs.position?.y
+                && lhs.speciesID == rhs.speciesID && lhs.gatherTableID == rhs.gatherTableID
         }
     }
 
@@ -88,12 +92,15 @@ public struct WorldRegion: Sendable, Equatable {
                 .object(["from_depth": .int($0.fromDepth), "to_depth": .int($0.toDepth), "biome": .string($0.biome)])
             }),
             "nodes": .array(nodes.map { node in
-                .object([
+                var entry: [String: WorldJSON] = [
                     "id": .string(node.id), "kind": .string(node.kind), "depth": .int(node.depth),
                     "lane": .int(node.lane), "name": .string(node.name),
                     "position": node.position.map { .object(["x": .int($0.x), "y": .int($0.y)]) } ?? .null,
                     "road": .object(["x_mm": .int(node.road.x), "y_mm": .int(node.road.y), "z_mm": .int(node.road.z)]),
-                ])
+                ]
+                if let species = node.speciesID { entry["species"] = .string(species) }
+                if let table = node.gatherTableID { entry["gather_table"] = .string(table) }
+                return .object(entry)
             }),
             "legs": .array(legs.map { leg in
                 var entry: [String: WorldJSON] = [

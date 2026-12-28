@@ -208,6 +208,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
     public let roadwardenEnabled: Bool
     /// Ingredient drops, mixing and drinking: off until asked for, as in production.
     public let mixingEnabled: Bool
+    /// The next region after a beaten boss: off until asked for, as in production.
+    public let regionTiersEnabled: Bool
     /// Defaults on here as well: `ScoringVersion.current` carries activity
     /// rules, and `ServerComposition.build` refuses to boot when they are
     /// ahead of this flag.
@@ -253,6 +255,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         liftingVisitorsEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
         mixingEnabled: Bool = false,
+        regionTiersEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
         scoringVersion: ScoringVersion = .current,
         outfits: OutfitLadder? = nil,
@@ -288,6 +291,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.roadwardenEnabled = roadwardenEnabled
         self.mixingEnabled = mixingEnabled
+        self.regionTiersEnabled = regionTiersEnabled
         self.activityScoringEnabled = activityScoringEnabled
         self.scoringVersion = scoringVersion
         self.outfits = outfits
@@ -497,6 +501,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
             roadwardenEnabled: base.roadwardenEnabled,
             mixingEnabled: base.mixingEnabled,
+            regionTiersEnabled: base.regionTiersEnabled,
             activityScoringEnabled: base.activityScoringEnabled,
             scoringVersion: base.scoringVersion,
             outfits: base.outfits,

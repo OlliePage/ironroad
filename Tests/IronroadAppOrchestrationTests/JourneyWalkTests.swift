@@ -478,6 +478,59 @@ struct JourneyWalkTests {
         ])
     }
 
+    // MARK: Another region (`wd-region-tiers`)
+
+    /// What `GET /journey` says once the Anvil is beaten and a region has opened.
+    private func openedJourney(index: Int = 1) throws -> JourneyStatePayload {
+        let made = try WorldRegionOpening.region(index: index, for: .owner, levels: [:])
+        let opened = try OpenedRegion(document: made.document)
+        return JourneyStatePayload(
+            balance: 40, position: 0, regionID: opened.id, spendable: 40 / opened.movePointsPerLeg,
+            lastSpendOrdinal: 7, movePointsPerLeg: opened.movePointsPerLeg, bossDefeated: false, region: opened.payload
+        )
+    }
+
+    @Test("A region a beaten boss opened becomes a road the phone can walk, with the names the server gave it",
+          arguments: 1...6)
+    func anOpenedRegionIsWalkable(index: Int) throws {
+        let journey = try openedJourney(index: index)
+        let sent = try #require(journey.region)
+        let road = try #require(WorldMapRegion(opened: journey))
+        #expect(road.id == journey.regionID && road.name == sent.name && road.legCount == sent.stops.count)
+        let chart = ParchmentMapProjection(region: road, avatarLegIndex: 0)
+        #expect(road.nodes.map { chart.title(for: $0) } == sent.stops.map(\.name))
+        #expect(road.nodes.last?.speciesToFight(bossDefeated: false) == sent.stops.last?.speciesID)
+
+        guard case .walk(let plan) = JourneyWalkPlanner.decide(
+            tapped: try #require(road.node(atLegIndex: 2)), state: journey, region: road
+        ) else { Issue.record("the second stop should be walkable"); return }
+        #expect(plan.cost == journey.movePointsPerLeg.map { $0 * 2 })
+        #expect(WorldMapRegion(opened: state(position: 0, spendable: 1)) == nil, "the Lowlands come with the app")
+    }
+
+    @Test("While the road drawn is not the one the server has the player on, no tap is a walk")
+    func theOldRoadIsNotWalkable() throws {
+        #expect(JourneyWalkPlanner.decide(tapped: try node(1), state: try openedJourney(), region: region) == .notRevealed)
+    }
+
+    @Test("A walk in an opened region keeps what the server said the region looks like")
+    func aWalkKeepsTheRegion() async throws {
+        let journey = try openedJourney()
+        let road = try #require(WorldMapRegion(opened: journey))
+        let outcome = await JourneySpender.walk(
+            JourneyWalkPlan(fromLeg: 0, destination: try #require(road.node(atLegIndex: 1)), cost: 2),
+            state: journey, region: road, store: MemoryPendingStore(),
+            send: { sent in
+                .spent(JourneySpendResponsePayload(
+                    balance: 38, position: sent.toLeg, regionID: sent.regionID, spendable: 19,
+                    respawnLeg: nil, nodeKind: "waypoint", arrivals: []))
+            },
+            read: { journey }
+        )
+        guard case .walked(let after, _) = outcome else { Issue.record("expected a walk, got \(outcome)"); return }
+        #expect(after.position == 1 && after.region == journey.region)
+    }
+
     // MARK: Words
 
     @Test("Every line the walk can show passes the display vocabulary scan")

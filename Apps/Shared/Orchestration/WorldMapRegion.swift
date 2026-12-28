@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 
 /// One landmark on a region's route.
 ///
@@ -28,10 +29,13 @@ public struct WorldMapNode: Sendable, Equatable, Codable, Identifiable {
     /// The gather table id rolled here. Required for a gather, nil otherwise —
     /// the den precedent (`speciesID`), extended for the gathering-nodes plan.
     public let gatherTableID: String?
+    /// What a region the server made calls this stop. Nil in the Lowlands,
+    /// whose names are `ParchmentMapProjection`'s.
+    public let name: String?
 
     public init(
         id: String, kind: Kind, legIndex: Int, position: MapPoint,
-        speciesID: String? = nil, gatherTableID: String? = nil
+        speciesID: String? = nil, gatherTableID: String? = nil, name: String? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -39,6 +43,7 @@ public struct WorldMapNode: Sendable, Equatable, Codable, Identifiable {
         self.position = position
         self.speciesID = speciesID
         self.gatherTableID = gatherTableID
+        self.name = name
     }
 
     /// The species this node offers a fight with. A den's creature comes back;
@@ -86,6 +91,25 @@ public struct WorldMapRegion: Sendable, Equatable, Codable, Identifiable {
         self.name = name
         self.contentSize = contentSize
         self.nodes = nodes
+    }
+
+    /// The region the journey says the player is in, when beating a boss opened
+    /// it (`wd-region-tiers`). Nil in the Lowlands, and for a road this build
+    /// cannot draw.
+    public init?(opened journey: JourneyStatePayload) {
+        guard let opened = journey.region else { return nil }
+        self.init(
+            id: journey.regionID, name: opened.name,
+            contentSize: MapSize(width: Double(opened.width), height: Double(opened.height)),
+            nodes: opened.stops.enumerated().map { leg, stop in
+                WorldMapNode(
+                    id: stop.id, kind: WorldMapNode.Kind(rawValue: stop.kind) ?? .waypoint, legIndex: leg,
+                    position: MapPoint(x: Double(stop.x), y: Double(stop.y)),
+                    speciesID: stop.speciesID, gatherTableID: stop.gatherTableID, name: stop.name
+                )
+            }
+        )
+        guard (try? validate()) != nil else { return nil }
     }
 
     /// The span implied by the furthest authored leg.

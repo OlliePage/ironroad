@@ -156,14 +156,20 @@ def _build_skeleton(streams: Streams, params) -> tuple[list[Node], list[Leg], in
 # --------------------------------------------------------------------------
 
 
-def _campfire_gaps(region: Region, params) -> None:
+def _campfire_gaps(region: Region, params, n_legs: int) -> None:
     """Step 5, mutating node kinds in place. Walks every entrance-boss path
     (DFS, legs in creation order -- `graph.paths`, valid here because only
     road legs exist yet) tracking legs since the last campfire on that path;
     at `camp_gap_max` the current node becomes a campfire, unless it is the
     boss (`n_legs`, the path's last node), in which case the node *before* it
     does instead.
+
+    From generator 1.1.0, step 5' (§4.10): a campfire due deeper than
+    `n_legs - boss_camp_gap_min` goes to that depth instead, and the count
+    goes on from there. Every road leg joins one depth to the next, so a
+    path's node at depth `d` is `path[d]`.
     """
+    boss_gap = getattr(params, "boss_camp_gap_min", None)
     for path in graph_paths(region):
         legs_since = 0
         for i in range(1, len(path)):
@@ -173,7 +179,10 @@ def _campfire_gaps(region: Region, params) -> None:
                 continue
             legs_since += 1
             if legs_since == params.camp_gap_max:
-                if i == len(path) - 1:
+                if boss_gap is not None and i > n_legs - boss_gap:
+                    node_by_id(region, path[n_legs - boss_gap]).kind = "campfire"
+                    legs_since = i - (n_legs - boss_gap)
+                elif i == len(path) - 1:
                     prev = node_by_id(region, path[i - 1])
                     prev.kind = "campfire"
                 else:
@@ -294,6 +303,52 @@ def _band_for_depth(biome_bands: list[dict], depth: int, n_legs: int) -> dict:
     if depth == n_legs:
         return biome_bands[-1]
     raise ValueError(f"_band_for_depth: depth {depth} not covered by any band")
+
+
+# --------------------------------------------------------------------------
+# §4.10 -- dens and gathers, from generator 1.1.0.
+# --------------------------------------------------------------------------
+
+
+def _tier(params) -> int:
+    """The region's tier, which its boss's is (§4.5 step 21)."""
+    return min(3, 1 + params.region_index // 3)
+
+
+def _place_dens_and_gathers(
+    streams: Streams, region: Region, placed_forks, biome_bands: list[dict], n_legs: int, params
+) -> None:
+    """Steps 14a and 14b. Dens and gathers take turns, so a road with one
+    place left for a gather keeps it. Each takes a stop still plain: any but
+    the entrance, a fork or a rejoin, the first and the last of the road
+    included, which steps 10 and 11 never fill and no shortcut passes by."""
+    joins = {depth for a, b, _sign, _k in placed_forks for depth in (a, b)}
+    stops = [
+        n for n in sorted(region.nodes, key=lambda n: n.ordinal)
+        if n.kind == "waypoint" and n.depth >= 1 and n.depth not in joins
+    ]
+
+    def biome(node: Node) -> str:
+        return contract.BIOMES[_band_for_depth(biome_bands, node.depth, n_legs)["biome"]].id
+
+    def lives_at(node: Node) -> tuple[contract.Species, ...]:
+        return contract.eligible_species(biome(node), _tier(params), region.generator)
+
+    n_den = streams.draw("n_den", params.den_min, params.den_max)
+    n_gather = streams.draw("n_gather", params.gather_min, params.gather_max)
+    for i in range(max(n_den, n_gather)):
+        homes = [n for n in stops if n.kind == "waypoint" and lives_at(n)]
+        if i < n_den and homes:
+            node = homes[streams.draw("place_den", 0, len(homes) - 1, i)]
+            eligible = lives_at(node)
+            node.kind = "den"
+            node.species = eligible[streams.draw("den_species", 0, len(eligible) - 1, i)].id
+        plain = [n for n in stops if n.kind == "waypoint"]
+        if i < n_gather and plain:
+            node = plain[streams.draw("place_gather", 0, len(plain) - 1, i)]
+            tables = contract.gather_tables(biome(node))
+            node.kind = "gather"
+            node.gather_table = tables[streams.draw("gather_table", 0, len(tables) - 1, i)]
 
 
 # --------------------------------------------------------------------------
@@ -510,7 +565,7 @@ def _assign_names_and_ids(
         else:
             band = _band_for_depth(biome_bands, node.depth, n_legs)
             biome = contract.BIOMES[band["biome"]]
-            node.name = copy_mod.name_for(streams, node.ordinal, node.kind, biome)
+            node.name = copy_mod.name_for(streams, node.ordinal, node.kind, biome, node.gather_table)
             new_id = copy_mod.id_for(node.name, taken_node_ids)
         id_map[node.id] = new_id
         taken_node_ids.add(new_id)
@@ -540,8 +595,11 @@ def reseed(seed: int, k: int) -> int:
     return fnv1a64(stream_key_bytes(int(seed) & MASK, "reseed", (k,)))
 
 
-def generate(seed: int, levels, params=contract.PARAMS_DEFAULT) -> Region:
-    """`generate(seed, levels, params) -> region document` (§4): executes
+def generate(seed: int, levels, params=None, version: str = "1.0.0") -> Region:
+    """`generate(seed, levels, params) -> region document` (§4), by the rules
+    of generator `version` (§8.3): `params` are that version's own, and its
+    Appendix A defaults when absent. An unknown version is a `ValueError`,
+    and so are parameters another version records. Executes
     §4.0-§4.8 in the order written and validates (§12). An attempt that fails
     a MUST is discarded and retried under `reseed(seed, k)`, k = 1..7 (§4.8
     step 25, amended 2026-09-22); the first passing attempt is returned, and
@@ -549,19 +607,25 @@ def generate(seed: int, levels, params=contract.PARAMS_DEFAULT) -> Region:
     `levels` is the 15-int skill-level vector in character contract §2.1
     order (`contract.SKILL_IDS` here).
     """
+    if version not in contract.PARAMS_BY_GENERATOR:
+        raise ValueError(f"generate: no generator {version!r} (have {sorted(contract.PARAMS_BY_GENERATOR)})")
+    if params is None:
+        params = contract.PARAMS_BY_GENERATOR[version]()
+    if type(params) is not contract.PARAMS_BY_GENERATOR[version]:
+        raise ValueError(f"generate: {type(params).__name__} are not generator {version}'s parameters")
     try:
-        return _attempt(seed, levels, params)
+        return _attempt(seed, levels, params, version)
     except GenerationError as first:
         refusal = first
     for k in range(1, RESEED_ATTEMPTS):
         try:
-            return _attempt(reseed(seed, k), levels, params)
+            return _attempt(reseed(seed, k), levels, params, version)
         except GenerationError as exc:
             refusal = exc
     raise refusal
 
 
-def _attempt(seed: int, levels, params) -> Region:
+def _attempt(seed: int, levels, params, version: str = "1.0.0") -> Region:
     """One attempt of §4.0-§4.8 under `seed`; raises `GenerationError` if the
     region fails a MUST."""
     streams = Streams(seed)
@@ -570,16 +634,20 @@ def _attempt(seed: int, levels, params) -> Region:
     # §4.1 steps 1-4.
     nodes, legs, n_legs, placed_forks = _build_skeleton(streams, params)
     region = Region(
-        contract=contract.CONTRACT_VERSION, generator="1.0.0", id="", name="",
+        contract=contract.GENERATOR_CONTRACTS[version], generator=version, id="", name="",
         seed="", levels=levels, params=params, biome_bands=[], nodes=nodes, legs=legs,
     )
 
     # §4.2 steps 5-11.
-    _campfire_gaps(region, params)
+    _campfire_gaps(region, params, n_legs)
     _place_kinds(streams, region, n_legs, placed_forks, params)
 
     # §4.3 steps 12-14.
     biome_bands = _assign_biomes(streams, levels, params, n_legs)
+
+    # §4.10 steps 14a and 14b.
+    if version != "1.0.0":
+        _place_dens_and_gathers(streams, region, placed_forks, biome_bands, n_legs, params)
 
     # §4.4 steps 15-18.
     _assign_costs(streams, region, params)
@@ -877,6 +945,8 @@ def _check_graph(region: Region, params) -> list[str]:
                 failures.append(f"W-GRAPH-04: path through {path[i]!r} exceeds camp_gap_max without a campfire")
         if first_campfire_at is None or first_campfire_at > params.camp_first_max:
             failures.append("W-GRAPH-04: no campfire within camp_first_max of the entrance on some path")
+    if isinstance(params, contract.GenParams110):
+        failures += _check_dens_and_gathers(region, params, kind_counts)
 
     # W-GRAPH-05: shortcut interiors are plain waypoints, never end at the
     # boss, no shared nodes between shortcuts, cost less than the bypassed path.
@@ -909,6 +979,33 @@ def _check_graph(region: Region, params) -> list[str]:
     if not reveal_guard(region, params):
         failures.append("W-GRAPH-06: reveal guard violated")
 
+    return failures
+
+
+def _check_dens_and_gathers(region: Region, params, kind_counts: dict[str, int]) -> list[str]:
+    """What §4.10 adds to W-GRAPH-04 from generator 1.1.0: the boss's campfire
+    gap, how many dens and gathers, and that each holds something its own
+    band has. A den or gather count under its minimum is no failure: the
+    candidates ran out."""
+    failures: list[str] = []
+    n_legs = max(n.depth for n in region.nodes)
+    for kind, most in (("den", params.den_max), ("gather", params.gather_max)):
+        if kind_counts.get(kind, 0) > most:
+            failures.append(f"W-GRAPH-04: {kind} count {kind_counts[kind]} > {most}")
+    for n in region.nodes:
+        if n.kind == "campfire" and n.depth > n_legs - params.boss_camp_gap_min:
+            failures.append(f"W-GRAPH-04: campfire {n.id!r} is within boss_camp_gap_min of the boss")
+        if n.kind not in ("den", "gather"):
+            if n.species is not None or n.gather_table is not None:
+                failures.append(f"W-GRAPH-04: {n.kind} {n.id!r} holds what only a den or a gather does")
+            continue
+        band = next((b for b in region.biome_bands if b["from_depth"] <= n.depth < b["to_depth"]), None)
+        if n.kind == "den":
+            homes = () if band is None else contract.eligible_species(band["biome"], _tier(params), region.generator)
+            if n.species not in {s.id for s in homes}:
+                failures.append(f"W-GRAPH-04: den {n.id!r} holds {n.species!r}, which does not live there")
+        elif band is None or n.gather_table not in contract.gather_tables(band["biome"]):
+            failures.append(f"W-GRAPH-04: gather {n.id!r} holds {n.gather_table!r}, which its biome does not")
     return failures
 
 

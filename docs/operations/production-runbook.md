@@ -1683,6 +1683,18 @@ and deploy the same image. Workouts already paid keep what they earned.
   the comeback bonus. If you go back to it before any workout is stamped version 9
   ("Gear engine", above), set `IRONROAD_COMEBACK_BONUS` to `"false"` first.
 
+### Regions past the Lowlands: leave their switch off
+
+`IRONROAD_REGION_TIERS` is not in `fly.toml`, so it is off. With it on, beating the
+boss opens the next region (`wd-region-tiers`). Do not turn it on before the phone can
+draw a region other than the Lowlands: a player who has won could then not walk at all.
+
+- When it goes on, the server opens what earlier wins have earned as it starts, and the
+  log says how many.
+- To go back, set it to `"false"` and deploy the same image. Everybody is in the
+  Lowlands again, where they left it. The regions already opened are kept, and come
+  back with the switch. Move Points spent in them stay spent.
+
 ### Train: take the tab away with its switch
 
 `IRONROAD_TRAIN_PARTS` in `fly.toml` names the parts of Train that are on, with commas
