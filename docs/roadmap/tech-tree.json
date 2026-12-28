@@ -13721,13 +13721,14 @@
         "sh-train-watch-reasons",
         "sh-train-watch-run",
         "sh-train-watch-run-adapters",
-        "sh-train-watch-session"
+        "sh-train-watch-session",
+        "sh-train-pad-rows"
       ],
       "evidence": [
         "docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md",
         "design/concepts/train/README.md"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
@@ -14410,6 +14411,23 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-pad-rows",
+      "area": "shell",
+      "title": "iPad exercise rows as high as drawn",
+      "status": "merged",
+      "size": "S",
+      "summary": "The sharper pictures made each row of an exercise list on iPad two points higher than its board.",
+      "depends": [
+        "sh-train-hold-cards"
+      ],
+      "evidence": [
+        "AppsTests/iOS/LiveWorkoutPresentationTests.swift",
+        "teardown 2026-12-28: kept resources — The warm cache is used again by the next release's checks"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "Part of an addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-watch-run-adapters",
