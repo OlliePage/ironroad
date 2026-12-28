@@ -125,8 +125,8 @@ enum WatchRunBoards {
     /// As the server would pay it. The app's own scorer worked the figures out.
     static func result(_ body: RunBody, workoutID: String, at date: Date) throws -> ProgressionInboxItem {
         guard case .figures(let paid) = RunPreview.read(body, at: date), let player = body.figures else { throw CancellationError() }
-        let awards = Skill.allCases.compactMap { skill in
-            paid.bySkill[skill].flatMap { xp in
+        let awards = Skill.allCases.compactMap { skill -> WorkoutOutcomeSkillAward? in
+            paid.bySkill[skill].flatMap { xp -> WorkoutOutcomeSkillAward? in
                 guard xp > 0 else { return nil }
                 let before = player.totalsBefore.first { $0.skill == skill.rawValue }?.earned ?? 0
                 return WorkoutOutcomeSkillAward(skill: skill, xpAwarded: xp, totalXPBefore: before, totalXPAfter: before + xp,
