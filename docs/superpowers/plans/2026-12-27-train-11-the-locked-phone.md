@@ -170,8 +170,8 @@ public struct TrainPanelState: Codable, Hashable, Sendable {
     public struct NextSet: Codable, Hashable, Sendable {
         public enum Action: String, Codable, Sendable { case log, open }
         public let rowID: UUID; public let name: String; public let setLabel: String; public let load: String?
-        public let repetitions: Int?; public let mostRepetitions: Int; public let picture: String?; public let action: Action }
-    public struct Rest: Codable, Hashable, Sendable { public let startedAt: Date; public let endsAt: Date; public let isOver: Bool }
+        public let count: String?; public let repetitions: Int?; public let mostRepetitions: Int; public let action: Action }
+    public struct Rest: Codable, Hashable, Sendable { public let startedAt: Date; public let endsAt: Date; public let phase: Phase }
     public struct Answer: Codable, Hashable, Sendable { public let xp: Int? }
     public enum Clock: Equatable, Sendable { case none, counting(ClosedRange<Date>), over }       // over is drawn "0:00"
     public static func clock(_ rest: Rest?, isStale: Bool) -> Clock
@@ -323,6 +323,17 @@ notifications refused neither voice speaks, as the line the player was shown say
   It is switched on for everybody after it passes on Ollie's own locked iPhone, by slice 17's rule in Task 4.
 
 ### Task 7: The panel itself, and a build Apple accepts
+**Written on 28 December 2026 with a release running, so none of Tasks 7 and 8 has been compiled.** Only the Python tests of the scripts
+have run. What differs from the text below and from Task 3:
+- `Rest.isOver` became `phase`: `ahead` (a hold still goes on), `running` or `over`. Nobody says how iOS draws a range that has not begun, so
+  until the hold ends the panel has the coming rest as still words and a full bar. The stale date is then the hold's end, and the
+  system's redraw starts the clock. Look at this on a simulator with the app asleep.
+- `picture` moved from `NextSet` to `Lift`, so that "All sets done" keeps the last exercise's, and `NextSet` gained `count` for the island.
+- The figure is 64 points, 42⅔ and 21⅓ in the island, so that each drawn pixel covers a whole number of the screen's.
+- `NavTrain` moved to a catalogue of its own, `Apps/Shared/TrainIcon.xcassets`: the one it was in is 32 MB, too much for the extension.
+- The practice server still has `lift` alone; `check_train.py phone --panel` adds `lockScreen`, so the other journeys have no panel over them.
+- Look too at whether a picture of 256 dots (Plank and Push Up among them) stops the panel from starting, and at the open island's height.
+
 **Files:** `TrainPanelView.swift`, `TrainLiveActivity.swift`, `IronroadSkillsWidget.swift`, `project.yml`, the release scripts and their
 tests, `TrainPanelViewTests.swift`.
 - `@main struct IronroadWidgets: WidgetBundle { IronroadSkillsWidget(); TrainLiveActivity() }`. The views take only a state and
