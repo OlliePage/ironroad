@@ -100,6 +100,26 @@ struct WatchTrainTests {
         #expect(practice.session.started.count == 2 && practice.session.discarded == 1)
     }
 
+    @Test("A lift thrown away while Health is silent makes room for the next at once", .timeLimit(.minutes(1)))
+    func thrownAwayAtOnce() async throws {
+        let practice = WatchTrainPractice()
+        practice.healthWait = .seconds(30)
+        practice.session.hangsAtStart = true
+        defer { practice.session.hangsAtStart = false }
+        let train = practice.make()
+        await train.becameActive()
+        let first = Task { await train.start("push-a") }
+        while practice.session.started.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        let pressed = ContinuousClock.now
+        #expect(train.isStarting)
+        await train.discard()
+        await first.value
+        #expect(!train.isStarting && ContinuousClock.now - pressed < .seconds(10))
+        practice.session.hangsAtStart = false
+        await train.start("push-a")
+        #expect(train.workout != nil && practice.session.state == .running && practice.session.started.count == 2)
+    }
+
     @Test("Opened again, a lift goes on though Apple is silent about its session, and thrown away it takes none up", .timeLimit(.minutes(1)))
     func recoveryIsSilent() async throws {
         let practice = WatchTrainPractice(), train = try await begun(practice)

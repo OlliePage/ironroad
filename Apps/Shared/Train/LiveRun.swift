@@ -120,6 +120,8 @@ final class LiveRun {
     @ObservationIgnored private var scope: String
     @ObservationIgnored private(set) var revision = 0
     @ObservationIgnored private var isStarting = false
+    /// START's wait for Health, which ends with the run.
+    @ObservationIgnored private var asking: Task<Void, Never>?
     @ObservationIgnored private var distance: (any RaceDistanceSource)?
     @ObservationIgnored private var listening: [Task<Void, Never>] = []
     /// Active time when it was last written.
@@ -272,13 +274,18 @@ final class LiveRun {
         moved?(.turned)
         Task { await readFigures() }
         await distance?.start(from: 0, at: at)
-        // Finished or thrown away from here on, the recorder is told so, and lets go of its session itself.
         guard body?.runID == runID else { return true }
         let recorder = services.recorder
-        await giveHealthTime { [weak self] in
-            await recorder.start(kind: kind, workoutID: runID.uuidString.lowercased(), at: began)
-            self?.healthHasBegun(runID, began)
+        let asking = Task {
+            await giveHealthTime { [weak self] in
+                guard self?.body?.runID == runID else { return }
+                // Finished or thrown away from here on, the recorder is told so, and lets go of its session itself.
+                await recorder.start(kind: kind, workoutID: runID.uuidString.lowercased(), at: began)
+                self?.healthHasBegun(runID, began)
+            }
         }
+        self.asking = asking
+        await asking.value
         return true
     }
 
@@ -727,6 +734,7 @@ final class LiveRun {
     }
 
     private func forget() {
+        asking?.cancel()
         stopListening()
         if body?.plannedSeconds != nil { services.timeAlert?.cancel() }
         body = nil
