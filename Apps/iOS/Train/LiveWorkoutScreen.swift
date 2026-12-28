@@ -31,6 +31,10 @@ struct LiveWorkoutScreen: View {
     /// One with nothing in it yet is not done.
     private var isAllDone: Bool { workout.current == nil && !workout.blocks.isEmpty }
     private var showsRoad: Bool { place.showsRoad(workout) }
+    /// A road of either kind covers the sets.
+    private var isUnderRoad: Bool { showsRoad || !isPad && roadClock != nil }
+    /// The clock of a run or a walk that is open on its moving road.
+    private var roadClock: LiveWorkout.DistanceClock? { workout.distanceClock.flatMap { page.setRoad == nil || place.isShrunk($0) ? nil : $0 } }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -48,6 +52,8 @@ struct LiveWorkoutScreen: View {
                         exerciseList(list)
                     } else if isPad, let hold = workout.hold {
                         holding(hold, width: layout.work.width)
+                    } else if isPad, let clock = roadClock, let road = page.setRoad {
+                        SetRoadScreen(store: store, place: place, page: page, clock: clock, road: road, isPad: true, sizes: sizes) {}
                     } else {
                         work(sizes, showsHead: layout.exercises == nil)
                     }
@@ -63,11 +69,12 @@ struct LiveWorkoutScreen: View {
         .onTapGesture { place.panel = nil }
         .overlayPreferenceValue(HitPlaceKey.self) { places in plate(places) }
         // The road fades in over the sets, and only then are they gone.
-        .opacity(showsRoad ? 0 : 1)
-        .animation(showsRoad ? .linear(duration: 0.01).delay(TrainPlace.roadFadeTime) : nil, value: showsRoad)
+        .opacity(isUnderRoad ? 0 : 1)
+        .animation(isUnderRoad ? .linear(duration: 0.01).delay(TrainPlace.roadFadeTime) : nil, value: isUnderRoad)
         .overlay { recordPopUp }
         .overlay { road }
         .overlay { holdScreen }
+        .overlay { setRoadScreen }
         .overlayPreferenceValue(PanelAnchorKey.self) { anchors in panels(anchors) }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
@@ -392,7 +399,7 @@ struct LiveWorkoutScreen: View {
     /// On iPhone the weight and the typed figures take the rest clock's place.
     @ViewBuilder
     private var foot: some View {
-        if !isPad, !showsRoad, footPanel != nil {
+        if !isPad, !showsRoad, roadClock == nil, footPanel != nil {
             typing
         } else if let rest = workout.rest {
             RestClockBar(rest: rest, length: workout.restLength ?? 0, isPad: isPad, isNarrow: isPad && contentPadding < 20,
@@ -432,6 +439,21 @@ struct LiveWorkoutScreen: View {
             }
         }
         .animation(TrainPlace.roadFade(showsRoad), value: showsRoad)
+    }
+
+    /// iPhone: a run or a walk has the whole screen while its clock runs.
+    private var setRoadScreen: some View {
+        ZStack {
+            if !isPad, let clock = roadClock, let road = page.setRoad {
+                GeometryReader { proxy in
+                    SetRoadScreen(store: store, place: place, page: page, clock: clock, road: road, isPad: false, sizes: .phone,
+                                  insets: proxy.safeAreaInsets) { typing }
+                        .ignoresSafeArea()
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(TrainPlace.roadFade(roadClock != nil), value: roadClock != nil)
     }
 
     // MARK: - A hold going on

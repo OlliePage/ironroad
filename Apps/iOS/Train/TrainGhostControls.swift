@@ -117,7 +117,7 @@ struct TrainRunViewSwitch: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Button { showsRoad = true } label: { road }
+            Button { showsRoad = true } label: { RoadMark() }
                 .buttonStyle(TrainPartStyle(isChosen: showsRoad, text: 20)).frame(width: 46).accessibilityIdentifier("train.run.show-road")
             Button("12") { showsRoad = false }
                 .buttonStyle(TrainPartStyle(isChosen: !showsRoad, text: 20)).frame(width: 46).accessibilityIdentifier("train.run.show-figures")
@@ -126,8 +126,11 @@ struct TrainRunViewSwitch: View {
         .frame(height: 42)
         .background { RoundedRectangle(cornerRadius: 8).fill(IronroadStyle.background.opacity(0.85)).strokeBorder(TrainPalette.quietEdge) }
     }
+}
 
-    private var road: some View {
+/// A road between its two edges, for a button that opens one.
+struct RoadMark: View {
+    var body: some View {
         Canvas { context, _ in
             for (top, foot) in [(8.0, 2.0), (16, 22)] {
                 context.stroke(Path { $0.addLines([CGPoint(x: top, y: 1), CGPoint(x: foot, y: 19)]) }, with: .color(IronroadStyle.cream), lineWidth: 2.5)

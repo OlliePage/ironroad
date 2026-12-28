@@ -4396,7 +4396,7 @@
     {
      "id": "start-now-then-done",
      "kind": "behaviour",
-     "text": "The panel has one wide gold-edged button, \"START NOW\". Pressing it runs a clock in the same panel and the button becomes \"DONE\", which logs the time. The distance and the time can also be tapped and typed. No route, ghost or new screen opens."
+     "text": "The panel has one wide gold-edged button, \"START NOW\". Pressing it starts the clock and opens the moving road in the place of the sets, and \"DONE\" there logs the time. The distance and the time can also be tapped and typed. No ghost, race or map opens."
     },
     {
      "id": "no-rep-strip",
@@ -5368,7 +5368,7 @@
     {
      "id": "start-now",
      "kind": "behaviour",
-     "text": "The panel's one button is START NOW, gold-edged and about 354 by 66. Pressing it ends the rest and runs the clock in the same panel, and DONE then logs the time, as on the table (SetsSprint: start-now)."
+     "text": "The panel's one button is START NOW, gold-edged and about 354 by 66. Pressing it ends the rest, starts the clock and opens the moving road, and DONE there logs the time, as on the table (SetsSprint: start-now)."
     },
     {
      "id": "counted-in-words",
@@ -8368,7 +8368,7 @@
     {
      "id": "start-now",
      "kind": "behaviour",
-     "text": "Across the foot of the panel is one gold-edged bronze button, START NOW, about 354 by 66. Pressing it runs a clock in the same panel and the button becomes DONE, which logs the time as a row. No map, ghost, race or other screen opens."
+     "text": "Across the foot of the panel is one gold-edged bronze button, START NOW, about 354 by 66. Pressing it starts the clock and opens the moving road over the sets, and DONE there logs the time as a row. No ghost, race or map opens."
     },
     {
      "id": "typed-instead",

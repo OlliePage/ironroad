@@ -349,7 +349,7 @@ enum TrainBoards {
                 case .distance: .distance(metres: 400, seconds: Double(set.count))
                 default: .repetitions(set.count)
                 }
-                try? workout.log(entry, at: TrainFixture.instant.addingTimeInterval(-(board == .sprintRunning ? 80 : rested ?? 160) - Double(100 * left)))
+                try? workout.log(entry, at: TrainFixture.instant.addingTimeInterval(-([.sprintRunning, .setRoad, .padSetRoad].contains(board) ? 80 : rested ?? 160) - Double(100 * left)))
             }
         }
         if rested == nil { workout.endRest() }
@@ -462,10 +462,10 @@ enum TrainBoards {
             return Scene(workout: workout)
         case .allDone, .padAllDone:
             return Scene(workout: make(push, [started + [Done(9), Done(7)], three(10), three(8), three(15), three(12)]))
-        case .sprint, .padSprint, .sprintRunning:
+        case .sprint, .padSprint, .sprintRunning, .setRoad, .padSetRoad:
             var workout = make([], [[Done(90), Done(91), Done(92)]],
                                payload: intervals)
-            if board == .sprintRunning { workout.startClock(at: TrainFixture.instant.addingTimeInterval(-74)) }
+            if [.sprintRunning, .setRoad, .padSetRoad].contains(board) { workout.startClock(at: TrainFixture.instant.addingTimeInterval(-74)) }
             return Scene(workout: workout)
         case .shrunkOnHome, .shrunkOnLog: return Scene(workout: make(push, [started + [Done(8)]]))
         case .save, .finishEmpty, .finishDiscard, .finishNoSignal, .finishWaiting, .finishTwice, .padFinish, .padFinishDiscard,

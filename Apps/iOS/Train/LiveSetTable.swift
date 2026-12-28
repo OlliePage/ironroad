@@ -425,6 +425,40 @@ private struct DistanceCard: View {
     let page: LiveWorkoutPresentation
     let row: LiveWorkout.RowReference
     let sizes: SetTableSizes
+
+    var body: some View {
+        let isTimed = page.workout.distanceClock?.row == row || page.workout.row(row)?.set.durationSeconds != nil
+        VStack(spacing: 0) {
+            DistanceFigures(place: place, page: page, row: row, sizes: sizes)
+                .frame(maxHeight: .infinity)
+            HStack(spacing: 10) {
+                if let clock = page.workout.distanceClock, clock.row == row, page.setRoad != nil {
+                    Button { place.openSetRoad() } label: { RoadMark() }
+                        .buttonStyle(TrainQuietButtonStyle(width: sizes.button, height: sizes.button, text: sizes.buttonText))
+                        .accessibilityIdentifier("train.set-road.open")
+                }
+                Button(isTimed ? WorkoutLogCopy.done : WorkoutLogCopy.startNow) {
+                    place.panel = nil
+                    if isTimed { store.logDistance(row) } else { store.change { $0.startClock(at: store.now) } }
+                }
+                .buttonStyle(TrainStartButtonStyle(height: sizes.button, text: sizes.buttonText))
+                .modifier(TapsOnceStill())
+                .accessibilityIdentifier(isTimed ? "train.done" : "train.start-now")
+            }
+        }
+        .modifier(SetPanel(sizes: sizes))
+        .containerIdentifier("train.set")
+    }
+}
+
+/// How far and how long, in the set's card and under its road.
+struct DistanceFigures: View {
+    let place: TrainPlace
+    let page: LiveWorkoutPresentation
+    let row: LiveWorkout.RowReference
+    let sizes: SetTableSizes
+    /// Of the exercise, where nothing else on the screen says it.
+    var name: String?
     @Environment(\.workoutInstant) private var still
 
     var body: some View {
@@ -433,7 +467,13 @@ private struct DistanceCard: View {
         let last = page.last(row)?.durationSeconds.map { WorkoutLogCopy.last(WorkoutLogCopy.clock($0)) } ?? WorkoutLogCopy.timeHead
         let clock = page.workout.distanceClock.flatMap { $0.row == row ? $0 : nil }
         let isTimed = clock != nil || set?.durationSeconds != nil
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 14) {
+            if let name {
+                IronroadStyle.wordsText(name, size: sizes.name)
+                    .foregroundStyle(IronroadStyle.cream)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("train.exercise.name")
+            }
             HStack(alignment: isTimed ? .center : .lastTextBaseline, spacing: 12) {
                 if isTimed {
                     figure(.time, size: sizes.clock, colour: IronroadStyle.figure) {
@@ -460,17 +500,7 @@ private struct DistanceCard: View {
                     figure(.time, size: sizes.cardFacts, colour: IronroadStyle.muted) { Text(last) }.offset(y: sizes.factsDrop)
                 }
             }
-            .frame(maxHeight: .infinity)
-            Button(isTimed ? WorkoutLogCopy.done : WorkoutLogCopy.startNow) {
-                place.panel = nil
-                if isTimed { store.logDistance(row) } else { store.change { $0.startClock(at: store.now) } }
-            }
-            .buttonStyle(TrainStartButtonStyle(height: sizes.button, text: sizes.buttonText))
-            .modifier(TapsOnceStill())
-            .accessibilityIdentifier(isTimed ? "train.done" : "train.start-now")
         }
-        .modifier(SetPanel(sizes: sizes))
-        .containerIdentifier("train.set")
     }
 
     private func figure(_ field: TrainPlace.EntryField, size: CGFloat, colour: Color, @ViewBuilder _ words: () -> some View) -> some View {

@@ -12609,7 +12609,8 @@
         "sh-train-map",
         "sh-train-log-badge",
         "sh-train-lift-page",
-        "sh-train-medals-road"
+        "sh-train-medals-road",
+        "sh-train-routine-road"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-17-tried-and-mended.md"
@@ -14654,6 +14655,22 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-routine-road",
+      "area": "shell",
+      "title": "The road opens from a routine",
+      "status": "active",
+      "size": "M",
+      "summary": "A run or a walk inside a routine opens the moving road while its clock runs, on iPhone and iPad, and shrinks to the set's card.",
+      "session": "claude/sh-train-routine-road — opening the road for a run or walk in a routine",
+      "depends": [
+        "sh-train-log-iphone",
+        "sh-train-ghost"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "Part of an addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-treadmill",

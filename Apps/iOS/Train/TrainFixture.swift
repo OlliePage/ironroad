@@ -55,6 +55,7 @@ enum TrainFixture {
         case rushDonePlain = "RushDonePlain", rushNine = "RushNine"
         case padRush = "PadRush", padRushUp = "PadRushUp", padRushDone = "PadRushDone", padRushNarrow = "PadRushNarrow"
         case sprint = "SetsSprint", padSprint = "PadSetsSprint", sprintRunning = "SetsSprintRunning"
+        case setRoad = "SetsRoad", padSetRoad = "PadSetsRoad"
         case holdBefore = "HoldBefore", holdGetReady = "HoldGetReady", holding = "Holding", holdLonger = "HoldLonger"
         case holdFirstTime = "HoldFirstTime", holdNoPicture = "HoldNoPicture", stretch = "Stretch"
         case padHoldBefore = "PadHoldBefore", padHoldGetReady = "PadHoldGetReady", padHolding = "PadHolding", padHoldLonger = "PadHoldLonger"
@@ -204,6 +205,8 @@ enum TrainFixture {
             place.panel = scene?.panel
             place.ownExercise = board.flatMap(TrainBoards.form)
             if let workout = scene?.workout, workout.restFace == .road { place.showRoad(after: workout.rest?.after) }
+            // The board with the clock in the set's card is the road shrunk.
+            if board == .sprintRunning, let clock = scene?.workout.distanceClock { place.shrinkSetRoad(clock) }
         }
     }
 
