@@ -26,13 +26,13 @@
    "LoadDumbbell.dc.html": "eb330ab5ce7d50e9b5ebcfa00e13316950dd7197caad2e79ca17ae2d772478c4",
    "LoadMachine.dc.html": "ac2af11ce878dfc6c0d3cfbdc1020fd49db54469fc5e353bf84ad4704c6da955",
    "LockAllDone.dc.html": "10c4fb8e278178da00f530fc763d7d188211be7576066182bc56bb63cb75469c",
-   "LockBodyWeight.dc.html": "49c00f5cf16fc6e80dd498dda356867ddc0c5d19e9a43bda068b3f500dceccf0",
+   "LockBodyWeight.dc.html": "4cfcc0374584c59b179695c67a4b56febc3380275efc831b4dc5a85467c6f0fa",
    "LockHold.dc.html": "f1cf6ed4bd16e3e2d723d820fd994a76012b5a1a0c0bb8634da16d1f7aa8d971",
-   "LockLongName.dc.html": "a293042ef97a0bad3c43cb20d4f2f16ad5dd2762d64a12d2a3bcc850c798efc4",
-   "LockNoRest.dc.html": "b5330be3dae34b7bb8ed00effc26469ce8623763407adea73d5671f99f5ba2be",
-   "LockRestOver.dc.html": "7f1f3fffda3a92a84d22485830ab5a6a4133a685e557b3ea9077870bc768905e",
+   "LockLongName.dc.html": "568e4a63a5eedb66ce36d47a3d466088d5b5429b99762a384635917a45b0ecc9",
+   "LockNoRest.dc.html": "773e73e11241990fd2db8162915a8bdd2bdb3d8d6d9b6a8e0b6b08078f032cc0",
+   "LockRestOver.dc.html": "c2b67ec8d8c93fbd47527971f63e184a274d6545fc190fb90be87ed21404dedb",
    "LockScreen.dc.html": "1b9ed53649696ad636613306db0828e746979cb047286e9e7688aefb801e3db9",
-   "LockWaiting.dc.html": "15b825fc136d8f93dec631ca1e895a840ae74a665b65951405785f6ba98f33e6",
+   "LockWaiting.dc.html": "3c9fe8ba7ea37265dc7765e166ae1ae106d8b70145e95bbfc63f60478adaf60a",
    "LogDetailIronroad.dc.html": "86ab80273ac1b75b09831e3058bc41333b039e755b1f460bc2d1bf4e59396d8c",
    "LogRowIronroad.dc.html": "c603c3160a0a9301c7fe8d57cf4ee2e450cf6957a46e83ce6b5c9150eeaf2e53",
    "LogRowWaiting.dc.html": "3ba28bfd7016494d08834bf79166772e616aa8c7cbe1b4079118278915f21845",
@@ -1401,7 +1401,7 @@
    "board": "LockBodyWeight",
    "device": "iphone",
    "slice": "11a",
-   "picture": "f893ac737738deb984c140298a468f7d3b088fd7419faf60e8a29e00e0c1cd50",
+   "picture": "1ef7319bb1deeb640cf458e39c516230cf67bcf387141d2df5481a87bf968927",
    "title": "A body-weight lift on the locked iPhone",
    "figures": "Drawn at 402 by 874. Push Up, Set 2 of 3, 15 reps, 1:02 left of 1:30, +1,204 XP.",
    "must": [
@@ -1443,7 +1443,7 @@
     {
      "id": "open",
      "kind": "layout",
-     "text": "The gold button reads 'Open' and opens Ironroad at the hold. '+15 s' is there and '+1 rep' is not."
+     "text": "The gold button reads 'Open' and opens Ironroad at the hold. '+15 s' is there and '−1' and '+1' are not."
     },
     {
      "id": "length",
@@ -1456,7 +1456,7 @@
    "board": "LockLongName",
    "device": "iphone",
    "slice": "11a",
-   "picture": "5ba9386a78bc1450d5243227484486553b76249fd2bac667c8344286b4b7d345",
+   "picture": "3979c857db4989b149cbbbb8b63259ec3a6fbc8ea5f1cc995753dfe3e783a461",
    "title": "The longest name on the locked iPhone",
    "figures": "Drawn at 402 by 874. Single Leg Standing Calf Raise (Dumbbell), Set 2 of 3, 12 kg × 15, 0:41 left of 1:30, +412 XP.",
    "must": [
@@ -1486,7 +1486,7 @@
    "board": "LockNoRest",
    "device": "iphone",
    "slice": "11a",
-   "picture": "f4aa523bd7b65ceb6c94ac36abff44b27efe97a597a81f9d0b8dc75c1a0d4478",
+   "picture": "3a1c171e6c34744b05eaec62c900dbc9aea2050e63b349b2f70a7dc5a989a2e1",
    "title": "No rest on the locked iPhone",
    "figures": "Drawn at 402 by 874. Bench Press, Set 1 of 4, 80 kg × 8, nothing logged yet.",
    "must": [
@@ -1503,7 +1503,7 @@
     {
      "id": "two-buttons",
      "kind": "layout",
-     "text": "The buttons are '+1 rep' and gold 'Log set'."
+     "text": "The buttons are '−1', '+1' and gold 'Log set'."
     },
     {
      "id": "island-place",
@@ -1516,7 +1516,7 @@
    "board": "LockRestOver",
    "device": "iphone",
    "slice": "11a",
-   "picture": "d3c0d150172ec0054b71bb26edc82422176fffb6e8dba76cbdb59e0ded193fd1",
+   "picture": "b0a57100fc58af0a9e535703dd9c1605641bcd0211c063db265c4292eacac113",
    "title": "Rest over on the locked iPhone",
    "figures": "Drawn at 402 by 874. Bench Press, Set 4 of 4, 80 kg × 8, rest at 0:00, +1,747 XP for the set before.",
    "must": [
@@ -1538,7 +1538,7 @@
     {
      "id": "still-log",
      "kind": "layout",
-     "text": "All three buttons are still there: '+15 s', '+1 rep' and gold 'Log set'."
+     "text": "All four buttons are still there: '+15 s', '−1', '+1' and gold 'Log set'."
     },
     {
      "id": "answer",
@@ -1594,7 +1594,7 @@
     {
      "id": "three-buttons",
      "kind": "layout",
-     "text": "Three buttons in one row read '+15 s', '+1 rep', 'Log set'. 'Log set' is the widest and the only one in gold #FFE93F with dark text."
+     "text": "Four buttons in one row read '+15 s', '−1', '+1', 'Log set'. 'Log set' is the widest and the only one in gold #FFE93F with dark text. Ollie, 28 December 2026: yes to −1 beside +1. The board's picture is older and shows '+1 rep' alone."
     },
     {
      "id": "log-set",
@@ -1604,7 +1604,7 @@
     {
      "id": "plus-buttons",
      "kind": "behaviour",
-     "text": "'+15 s' adds 15 seconds to the clock shown; '+1 rep' turns '80 kg × 8' into '80 kg × 9'. Neither opens the app."
+     "text": "'+15 s' adds 15 seconds to the clock shown; '+1' turns '80 kg × 8' into '80 kg × 9' and '−1' turns it into '80 kg × 7', never below 1. None of them opens the app."
     },
     {
      "id": "rest-over",
@@ -1628,7 +1628,7 @@
    "board": "LockWaiting",
    "device": "iphone",
    "slice": "11a",
-   "picture": "c2de005aa3f6e0ebb323a7db803e25d7d445de8d4c8e8afb19fd19c1b426b5eb",
+   "picture": "c6616c225feb5d31aa9452a63c27e6f6bfc7be228e1c5a2adfe695658031be14",
    "title": "A first-time lift on the locked iPhone",
    "figures": "Drawn at 402 by 874. Floor Press, Set 2 of 3, 60 kg × 10, 1:12 left of 2:30.",
    "must": [

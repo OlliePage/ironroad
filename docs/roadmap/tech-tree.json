@@ -13499,7 +13499,7 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/nt-train-lock-screen — Working parts written, not compiled; the panel's other states drawn; next the panel itself"
+      "session": "claude/nt-train-lock-screen — Working parts written, not compiled; panel drawn with -1 and +1 as Ollie chose; next the panel itself"
     },
     {
       "id": "nt-train-lock-screen-run",

@@ -71,8 +71,8 @@ sheet, `design/concepts/train/09-locked-phone.png`, on the approved board's look
 - **Lifting, Lock Screen (11a):** rest at 0:00; no rest (before the first set, and between the two lifts of a
   superset); every set done; a set just logged with its XP, and with "XP waiting"; a hold, a typed distance or a lift with no weight yet
   (Open in place of Log set); a hold going on, with the next set and its rest standing still; body-weight reps; the longest name in `qa/fixtures/exercise-templates.json`, on two lines; rest over, lit up.
-- **Reps:** the board has only "+1 rep", but falling short is as common. Recommended to Ollie: a small −1 and +1 either side of the reps.
-  The board is what is built unless Ollie says yes; the code takes either (Task 4).
+- **Reps:** the board has only "+1 rep", but falling short is as common. Ollie said yes on 28 December 2026 to −1 and +1 side by side,
+  between +15 s and Log set, in place of "+1 rep".
 - **A record (11b):** the lift's name in the rosette's place.
 - **Running, Lock Screen (11b):** no ghost; no heart rate; paused; behind the ghost; no distance (time only); not updating.
 - **Dynamic Island:** compact, minimal and expanded, for lifting (11a) and for running (11b).
@@ -199,7 +199,7 @@ or 100 with no weight. `xp` is the row's figure; for `.waiting` it is the exerci
   - `fits`: a name of 100 four-byte characters with a rest and an answer encodes to 2,048 bytes or fewer and decodes equal.
 - [ ] `PKG TrainPanelStateTests`: "cannot find 'TrainPanelState' in scope". Implement, run. Put the panel's words in
   `WorkoutLogCopy`: "Rest",
-  "Log set", "Open", "+15 s", "+1 rep" and Task 8's; "All sets done", "Finish" and "XP waiting" are there. `PKG DisplayCopyRegistryTests`. Commit.
+  "Log set", "Open", "+15 s", "−1", "+1" and Task 8's; "All sets done", "Finish" and "XP waiting" are there. `PKG DisplayCopyRegistryTests`. Commit.
 
 ### Task 4: A press with nobody watching
 **Files:** `TrainPanelRule.swift`, `TrainPanelRuleTests.swift`, `TrainPanelIntents.swift`, `LiveWorkout.swift`, `LiveWorkoutStore.swift`,
