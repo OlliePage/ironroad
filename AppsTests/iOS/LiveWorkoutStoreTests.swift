@@ -117,6 +117,59 @@ struct LiveWorkoutStoreTests {
         return .init(block: block.id, row: block.rows[row].id)
     }
 
+    // MARK: - A hold
+
+    /// The hold of 45 seconds in hand, its START tapped at 18:00:00.
+    private func holding(_ device: Device) async throws -> LiveWorkoutStore {
+        let store = try await started(device), hold = try block(store, 2).id
+        store.change { $0.bringForward(hold) }
+        store.startHold()
+        #expect(store.workout?.hold?.endsAt == Self.six + 50)
+        return store
+    }
+
+    @Test("A hold that ends while the app is closed is logged as of the moment it ended, once")
+    func holdEndsWhileClosed() async throws {
+        let device = Device()
+        _ = try await holding(device)
+        #expect(try device.draft().body.hold != nil)
+        device.now = Self.six + 180
+        for _ in 0..<2 {
+            let store = device.store(), rows = try block(store, 2).rows
+            #expect(rows.map(\.set.durationSeconds) == [45] && rows[0].loggedAt == Self.six + 50)
+            #expect(store.workout?.rest?.endsAt == Self.six + 170 && store.workout?.hold == nil)
+            store.settleHold()
+        }
+    }
+
+    @Test("Fifteen seconds more, and a Stop, are on disk as they are pressed")
+    func holdLongerAndStop() async throws {
+        let device = Device(), store = try await holding(device)
+        device.now = Self.six + 40
+        store.holdLonger()
+        #expect(try device.draft().body.hold?.targetSeconds == 60)
+        // Its first end is not one any more.
+        device.now = Self.six + 52
+        store.settleHold()
+        #expect(store.workout?.hold != nil)
+        store.stopHold()
+        #expect(try device.draft().body.blocks[2].rows[0].set.durationSeconds == 47)
+        #expect(store.workout?.rest?.startedAt == Self.six + 52)
+    }
+
+    @Test("What a hold pays so far never falls, and ends as what its row is paid")
+    func holdXP() async throws {
+        let device = Device(), store = try await holding(device)
+        let soFar = (0...45).map { store.holdXP(seconds: $0) }
+        #expect(soFar[0] == nil && soFar.dropFirst().allSatisfy { $0 != nil })
+        #expect(zip(soFar.dropFirst(), soFar.dropFirst(2)).allSatisfy { ($0 ?? 0) <= ($1 ?? 0) })
+        let row = try row(store, 2, 0)
+        device.now = Self.six + 50
+        store.settleHold()
+        guard case .xp(let paid)? = store.reading?.rows[row.row] else { Issue.record("Not paid"); return }
+        #expect(abs(paid - (soFar[45] ?? 0)) < 0.5 && paid > 0)
+    }
+
     // MARK: - Closed and opened again
 
     @Test("Closed in the middle of a rest, or of a run, it comes back as it was")

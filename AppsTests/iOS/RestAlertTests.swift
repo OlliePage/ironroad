@@ -22,19 +22,22 @@ struct RestAlertTests {
     @MainActor private final class Device {
         let alert = ScriptedAlert(), defaults = UserDefaults(suiteName: "rest-\(UUID().uuidString)")!
         let files = LiveWorkoutFiles(directory: FileManager.default.temporaryDirectory.appendingPathComponent("rest-\(UUID().uuidString)"))
-        var now = six, isAllowed = true, asked = 0
+        var now = six, isAllowed = true, asked = 0, holds = 0
 
         func store() -> LiveWorkoutStore {
             let set = LoggedSet(kind: "normal", weightKilograms: 80, repetitions: 8), sprint = LoggedSet(kind: "normal", distanceMetres: 400)
             let payload = TrainStartPayload(
                 schemaVersion: 1, routineID: "push-a", title: "Push A",
                 exercises: [.init(templateID: "press", title: "Press", notes: nil, supersetID: nil, restSeconds: 90, targets: [set, set, set]),
-                            .init(templateID: "run", title: "Run", notes: nil, supersetID: nil, restSeconds: 90, targets: [sprint])],
+                            .init(templateID: "run", title: "Run", notes: nil, supersetID: nil, restSeconds: 90, targets: [sprint]),
+                            .init(templateID: "hold", title: "Hold", notes: nil, supersetID: nil, restSeconds: 90,
+                                  targets: Array(repeating: LoggedSet(kind: "normal", durationSeconds: 45), count: holds))],
                 figures: .init(player: .init(schemaVersion: 1, scoringVersion: 9, instant: six, bodyMassKilograms: 80, energyMultiplier: 1,
                                              trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: []),
                                exercises: [.init(templateID: "press", title: "Press", entryKind: .weighted, shares: [], rollingBest: nil),
                                            .init(templateID: "run", title: "Run", entryKind: .distance,
-                                                 activity: .init(type: .running, countsDistance: true), shares: [], rollingBest: nil)]),
+                                                 activity: .init(type: .running, countsDistance: true), shares: [], rollingBest: nil),
+                                           .init(templateID: "hold", title: "Hold", entryKind: .timed, shares: [], rollingBest: nil)]),
                 lastXP: nil)
             let client = SkillsAPIClient(baseURL: URL(string: "https://rest.invalid")!, readKey: "read", transport: { request in
                 (try APIJSONCoding.encode(payload), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
@@ -107,6 +110,39 @@ struct RestAlertTests {
         store.change { $0.setTime(95, .init(block: run.id, row: run.rows[0].id)) }
         store.logDistance(.init(block: run.id, row: run.rows[0].id))
         try #require(store.workout?.current == nil)
+        store.isAway = true
+        #expect(device.alert.shown == nil)
+    }
+
+    @Test("A hold left running has the alert of the rest after it, and coming back takes it away")
+    func holdLeftRunning() async throws {
+        let device = Device()
+        device.holds = 2
+        let store = try await resting(device), hold = try #require(store.workout?.blocks[2].id)
+        store.change { $0.bringForward(hold) }
+        device.now += 60
+        store.startHold()
+        #expect(store.workout?.rest == nil && device.alert.shown == nil)
+        device.now += 22
+        store.isAway = true
+        #expect(device.alert.shown == .init(endsAt: Self.six + 200, title: "Rest is over", body: "Hold\nSet 2 of 2"))
+        device.now += 68
+        store.isAway = false
+        #expect(store.workout?.blocks[2].loggedCount == 1 && device.alert.shown == nil)
+    }
+
+    @Test("The workout's last set is a hold: nothing to come back for")
+    func lastHoldLeftRunning() async throws {
+        let device = Device()
+        device.holds = 1
+        let store = try await resting(device), blocks = try #require(store.workout?.blocks)
+        for row in blocks[0].rows.dropFirst() + blocks[1].rows {
+            let block = blocks[0].rows.contains { $0.id == row.id } ? blocks[0].id : blocks[1].id
+            store.change { $0.removeSet(.init(block: block, row: row.id)) }
+        }
+        device.now += 60
+        store.startHold()
+        try #require(store.workout?.hold != nil)
         store.isAway = true
         #expect(device.alert.shown == nil)
     }

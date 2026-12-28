@@ -1,0 +1,26 @@
+{
+ "board": "5601135f239f1cecb531866550ba1e4328643baca703f83f2bf57aa08e30d2d0",
+ "source": "d76dfe08f16917a8d8a19dbd5edb0ec4d876beddd8f7eb66f505a5016e96a6ae",
+ "photo": "8f3e826b75b48523431e8d87de8181fb27dac2a8d8d47fe16121610d0214c609",
+ "commit": "c52363fa52186462fa99e2331f1d74306630b578",
+ "builtBy": "holds builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "bare-dumbbell": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "With no picture of the exercise, the Train tab's drawn dumbbell stands in the ring, 176 across."
+  },
+  "bare-name": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The whole name is there, 'Long Lever Plank with Feet on the Rings', on one line."
+  },
+  "bare-same": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Everything else matches the board PadHolding."
+  }
+ }
+}

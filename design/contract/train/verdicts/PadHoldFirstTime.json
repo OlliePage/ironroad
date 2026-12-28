@@ -1,0 +1,46 @@
+{
+ "board": "05eafbb69b86efdc62ca5c336959b0b0a050eaeac744d16bdb3ade3c6a85c857",
+ "source": "f7b0c5100f97b0b210de2de55fbbdc0217e21e1bff302aaa4736ad38f8ad6069",
+ "photo": "470b247fe045b80143d239320af2be0f1a429f36ee04b460d32e7f253b2a225c",
+ "commit": "c52363fa52186462fa99e2331f1d74306630b578",
+ "builtBy": "holds builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "first-plain": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The ring is 40% filled and has no mark across it."
+  },
+  "first-words": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Over the ring is 'Side Plank' alone, with no last time under it."
+  },
+  "first-no-xp": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Under the ring there is no icon and no figure: what a first time pays is not known until the exercise is done."
+  },
+  "time-left": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The time LEFT, '0:18', stands in yellow at 96 points at the foot of the ring, with a hard black shadow 4 points down and to the right."
+  },
+  "picture-inside": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Inside the ring is the drawn figure doing this very hold, 256 across, with the worked muscle in red."
+  },
+  "buttons": {
+   "verdict": "match",
+   "note": "As drawn. Used on both devices: HOLD LONGER took 0:08 to 0:23, Stop logged the 2 seconds held.",
+   "asked": "At the foot are two equal buttons, 341 by 76 with 16 between them: plain 'Stop' at the left, which logs the whole seconds held, and gold 'HOLD LONGER' at the right, which adds 15 seconds each time."
+  },
+  "list-stays": {
+   "verdict": "match",
+   "note": "As drawn, with the castle wall behind the page as on every page of the app.",
+   "asked": "The five exercises and Finish keep their places at the left, and the page's title and the player's figures theirs along the top. The hold's own line there is lit and reads 'Set 1 of 3', with no XP beside it. The hold stands where the sets were."
+  }
+ }
+}

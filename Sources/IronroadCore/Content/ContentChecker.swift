@@ -74,6 +74,7 @@ public enum ContentChecker {
         }
         problems += emptyDiaryProblems(document)
         problems += attributionProblems(document)
+        problems += restFactProblems(in: document)
         return problems
     }
 
@@ -823,6 +824,36 @@ public enum ContentChecker {
                 problems.append(problem("exercise_attribution", row.templateID,
                     "basis is \(row.basis) but no citation is listed for it in exercise_attribution_citation"))
             }
+        }
+        return problems
+    }
+
+    // MARK: - Rest facts
+
+    /// What two lines of the strip hold beside "Did you know?" on an iPhone.
+    private static let longestRestFact = 70
+
+    private static func restFactProblems(in document: ContentDocument) -> [ContentProblem] {
+        var problems: [ContentProblem] = []
+        var seenIDs: Set<String> = [], seenTexts: Set<String> = []
+        let citationIDs = Set(document.citations.map(\.id))
+        for row in document.restFacts {
+            func refuse(_ message: String) { problems.append(problem("rest_fact", row.id, message)) }
+            if !hasSlugShapeStartingWithLetter(row.id) { refuse("the id must be lowercase letters, digits and hyphens, starting with a letter") }
+            if !seenIDs.insert(row.id).inserted { refuse("the id is used more than once") }
+            if isBlank(row.text) {
+                refuse("text is empty")
+            } else {
+                if row.text.count > longestRestFact { refuse("the text is \(row.text.count) characters; the strip holds \(longestRestFact)") }
+                if !row.text.hasSuffix(".") { refuse("the text must end in a full stop") }
+                if !seenTexts.insert(row.text).inserted { refuse("the same text is in another row") }
+            }
+            if isBlank(row.evidence) { refuse("evidence is empty") }
+            if let muscle = row.muscle, Skill(rawValue: muscle)?.isLifting != true {
+                refuse("muscle \"\(muscle)\" must be blank or one of \(Skill.lifting.map(\.rawValue).joined(separator: ", "))")
+            }
+            if !citationIDs.contains(row.citationID) { refuse("citation_id \"\(row.citationID)\" is not in citation") }
+            problems += wordingProblems(table: "rest_fact", row: row.id, field: "text", text: row.text, context: "workoutLog")
         }
         return problems
     }

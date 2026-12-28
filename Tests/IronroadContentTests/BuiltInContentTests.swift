@@ -139,6 +139,17 @@ struct BuiltInContentTests {
         #expect(missing.isEmpty, "no attribution row for: \(missing.map { "\($0.id ?? "?") \($0.title)" })")
     }
 
+    @Test("The app's rest facts are the file's rows, in the file's order")
+    func restFactsReachTheApp() throws {
+        let url = Self.repositoryRoot.appendingPathComponent(ContentFile.defaultPath, isDirectory: false)
+        let rows = try ContentFile.read(at: url).document.restFacts
+        #expect(!rows.isEmpty)
+        #expect(RestFacts.builtIn == rows.map { RestFact(id: $0.id, muscle: $0.muscle.flatMap(Skill.init(rawValue:)), text: $0.text) })
+        for muscle in Skill.lifting.map(Optional.some) + [nil] {
+            print("rest facts, \(muscle?.rawValue ?? "any"): \(RestFacts.builtIn.filter { $0.muscle == muscle }.count)")
+        }
+    }
+
     // MARK: - The Hevy library fixture
 
     private static func hevyLibrary() throws -> [HevyLibraryTemplate] {

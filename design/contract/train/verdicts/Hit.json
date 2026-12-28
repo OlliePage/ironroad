@@ -1,10 +1,10 @@
 {
  "board": "5031e9a7c04d4bfdeae3ada3e292d33f5fdbf9019afc3a500c9143c4bfa1bb7a",
  "source": "493e55d6e9f94dfc5fc1630703febfd000be05806343f00a2306f4c34d5303bc",
- "photo": "38707200c9e49bcfc1184e284d668f2c23d9c3a9e43156ec10162cdeef4d8142",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "photo": "2a9a6cd4bfe8974dd6e80e72d4230d5f515da165802c02c92244739ea86b15dc",
+ "commit": "c52363fa52186462fa99e2331f1d74306630b578",
  "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedBy": "the lead, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "xp-plate-rises": {
@@ -56,6 +56,11 @@
    "verdict": "match",
    "note": "Used in the running app: the row, its XP and the rest went, and the total came down.",
    "asked": "Tapping the last finished row takes the set back: the row, its XP and the rest all go, and the total returns to 3,761."
+  },
+  "clock-opens-road": {
+   "verdict": "match",
+   "note": "Tapped in the running iPad app and by the rest road's own check on the iPhone: the road opens at the same time on the clock.",
+   "asked": "A tap on the clock at the foot opens the rest road."
   },
   "rest-as-main": {
    "verdict": "match",

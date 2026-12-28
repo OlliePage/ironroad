@@ -320,10 +320,14 @@ struct CurrentSetPanel: View {
     var advice: String?
 
     private var kind: LiftEntryKind { page.kind(block) }
+    /// The seconds are being typed, or the kind chosen that only the strip leads to.
+    private var isTyped: Bool { place.panel == .typedHold(row.id) || place.panel == .kind(row.id) }
 
     var body: some View {
         if kind == .distance {
             DistanceCard(store: store, place: place, page: page, row: row.id, sizes: sizes)
+        } else if kind == .timed, !isTyped {
+            HoldPanel(store: store, place: place, page: page, row: row.id, sizes: sizes)
         } else {
             VStack(spacing: 0) {
                 HStack(spacing: sizes.columnGap) {

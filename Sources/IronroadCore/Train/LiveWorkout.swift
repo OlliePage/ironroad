@@ -116,6 +116,9 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// earlier version has none.
     public private(set) var opened: UUID?
     public private(set) var distanceClock: DistanceClock?
+    /// A hold that is running. Anything else done to the workout ends it, and
+    /// logs nothing. Optional, as a draft of an earlier version has none.
+    public internal(set) var hold: HoldClock?
     /// Optional, all three, or a draft from before the rest road would not be
     /// read. No face means the road.
     public var restFace: RestFace?
@@ -126,7 +129,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     public var figures: TrainFiguresPayload
     /// The XP figure on screen, which never falls because of a sum done again.
     public var shownXP: Double
-    public var finishedAt: Date?
+    public var finishedAt: Date? { didSet { if finishedAt != nil { hold = nil } } }
 
     public init(_ start: TrainStartPayload, id: UUID, at: Date, makeID: () -> UUID = UUID.init) {
         self.id = id
@@ -199,7 +202,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         return working == 0 ? done.count : working
     }
 
-    private var lastLoggedAt: Date? { blocks.flatMap(\.rows).compactMap(\.loggedAt).max() }
+    var lastLoggedAt: Date? { blocks.flatMap(\.rows).compactMap(\.loggedAt).max() }
 
     /// The neighbouring exercises that share this one's superset number, itself
     /// included. Hevy may use a number again further down, which is another one.
@@ -230,7 +233,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         try log(entry, in: current, at: instant)
     }
 
-    private mutating func log(_ entry: Entry, in reference: RowReference, at instant: Date) throws {
+    mutating func log(_ entry: Entry, in reference: RowReference, at instant: Date) throws {
         func holds(_ seconds: Double) -> Bool { seconds >= LoggedWorkoutLimits.shortest && seconds <= LoggedWorkoutLimits.length }
         switch entry {
         case .repetitions(let count):
@@ -245,6 +248,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         }
         change(reference) { $0.loggedAt = instant }
         if distanceClock?.row == reference { distanceClock = nil }
+        hold = nil
         // The next set is looked for from here.
         front = reference.block
         opened = nil
@@ -271,6 +275,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         // not start the next one.
         if let lastLoggedAt, instant.timeIntervalSince(lastLoggedAt) < 1 { return }
         rest = nil
+        hold = nil
         // Started from the rest road, it may be the exercise after the one in hand.
         if let next { bringForward(next) }
         distanceClock = DistanceClock(row: current, startedAt: instant)
@@ -299,6 +304,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     }
 
     public mutating func setKind(_ kind: String, _ reference: RowReference) {
+        if hold?.row == reference { hold = nil }
         change(reference) { $0.set = $0.set.with { $0.kind = kind } }
     }
 
@@ -329,6 +335,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
             if wasDistance { $0.set = $0.set.with { $0.durationSeconds = nil } }
         }
         if rest?.after == reference { rest = nil }
+        hold = nil
         front = id
         opened = id
     }
@@ -349,6 +356,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         // Nothing is left to rest for once every set is done.
         if rest?.after == reference || current == nil { rest = nil }
         if distanceClock?.row == reference { distanceClock = nil }
+        if hold?.row == reference { hold = nil }
     }
 
     public mutating func bringForward(_ id: UUID) {
@@ -356,6 +364,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         front = id
         opened = id
         if distanceClock?.row.block != id { distanceClock = nil }
+        if hold?.row.block != id { hold = nil }
     }
 
     /// Below now it ends now, as any other rest does. What is put on one already

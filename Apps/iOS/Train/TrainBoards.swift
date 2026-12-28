@@ -70,6 +70,13 @@ enum TrainBoards {
     private static func plank(_ seconds: Double) -> LoggedSet { LoggedSet(kind: "normal", durationSeconds: seconds) }
     private static let plank = Lift(id: "C6C9B8A0", name: "Plank", kind: .timed, best: 110, shares: [(.core, 0.70057)],
                                     targets: [plank(45), plank(45), plank(45)], last: [plank(45), plank(45), plank(40)])
+    private static let sidePlank = Lift(id: "E3EDA509", name: "Side Plank", kind: .timed, shares: [(.core, 0.70057)],
+                                        targets: [plank(30), plank(30), plank(30)], last: [])
+    private static let noPictureHoldID = "no-picture-hold"
+    private static let ringPlank = Lift(id: noPictureHoldID, name: "Long Lever Plank with Feet on the Rings", kind: .timed, best: plank.best,
+                                        shares: plank.shares, targets: plank.targets, last: plank.last)
+    private static let hamstring = Lift(id: "527DA061", name: "Seated hamstring", kind: .timed, best: 110, shares: [(.flexibility, 0.0551)],
+                                        targets: plank.targets, last: plank.last)
     private static func sprints(_ count: Int) -> Lift {
         Lift(id: "9283BABA", name: "Sprints", kind: .distance,
              targets: Array(repeating: LoggedSet(kind: "normal", distanceMetres: 400), count: count),
@@ -78,7 +85,7 @@ enum TrainBoards {
 
     /// The boards' own figure for a set, by count from the first one drawn.
     static func drawn(_ templateID: String, _ kilograms: Double?, _ count: Int) -> Double? {
-        let templateID = templateID == noPictureID ? "07B38369" : templateID
+        let templateID = templateID == noPictureID ? "07B38369" : templateID == noPictureHoldID ? plank.id : templateID
         let strips: [(String, Double?, from: Int, [Double])] = [
             (bench.id, 40, 10, [444]), (bench.id, 60, 5, [253]), (bench.id, 80, 5, [919, 1_118, 1_323, 1_532, 1_747, 1_965, 2_188]),
             (bench.id, 82.5, 6, [1_227, 1_451, 1_680, 1_915, 2_155]),
@@ -195,7 +202,9 @@ enum TrainBoards {
             var workout = workout
             if let kilograms, let current = workout.current { workout.setWeight(kilograms, current) }
             workout.restFace = [.restTableReady, .padRestTable].contains(board) ? .table : .road
-            workout.chooseRestLine(facts: line.map { [RestFact(id: "board", muscle: nil, text: $0)] } ?? [], timeZone: .gmt)
+            // `-ironroad-train-fact <id>` puts one of the app's own facts on the strip, for its photograph.
+            let fact = RestFacts.builtIn.first { $0.id == UserDefaults.standard.string(forKey: "ironroad-train-fact") }
+            workout.chooseRestLine(facts: (fact?.text ?? line).map { [RestFact(id: "board", muscle: nil, text: $0)] } ?? [], timeZone: .gmt)
             return Scene(workout: workout)
         }
         /// `rested` is how much of the 2:30 has gone.
@@ -239,7 +248,8 @@ enum TrainBoards {
                              for board: TrainFixture.Board) -> LiveWorkout {
         typealias Board = TrainFixture.Board
         // On an iPad on its side the boards are two minutes later.
-        let gone: TimeInterval = [Board.padSet, .padCable, .padDumbbell, .padSprint, .padRestTable].contains(board) ? 1_570
+        let gone: TimeInterval = [Board.padSet, .padCable, .padDumbbell, .padSprint, .padRestTable, .padHoldBefore, .padHoldGetReady, .padHolding, .padHoldLonger,
+                                  .padHoldFirstTime, .padHoldNoPicture].contains(board) ? 1_570
             : [.allDone, .padAllDone].contains(board) ? 3_080 : board == .finishEmpty ? 180 : board.isFinish ? 3_100 : 1_450
         var workout = LiveWorkout(payload ?? Self.payload(lifts), id: UUID(), at: TrainFixture.instant.addingTimeInterval(-gone))
         var left = done.joined().count
@@ -272,6 +282,12 @@ enum TrainBoards {
             workout.setWeight(kilograms, current)
             return Scene(workout: workout, panel: .weight(current))
         }
+        /// START was tapped on the hold `ago` seconds since, with so many of its sets done.
+        func holding(_ hold: Lift, after sets: Int, tapped ago: TimeInterval) -> Scene {
+            var workout = make([bench, incline(), overhead(), hold, rope], threeDone + [Array(repeating: Done(45), count: sets)], rested: nil)
+            workout.startHold(targetSeconds: Int(hold.targets[0].durationSeconds ?? 0), at: TrainFixture.instant.addingTimeInterval(-ago))
+            return Scene(workout: workout)
+        }
         let push = [bench, incline(), overhead(), lateral(), rope]
         let threeDone = [benchDone, three(10), three(8)]
 
@@ -291,7 +307,20 @@ enum TrainBoards {
         case .loadAssist: return weighed(make([bench, incline(), overhead(), lateral(), assistedDip], threeDone + [three(15), [Done(8)]]), 17.5)
         case .dumbbell, .padDumbbell: return Scene(workout: make(push, [benchDone, [Done(10)]]))
         case .cable, .padCable: return Scene(workout: make(push, threeDone + [three(15), [Done(12)]]))
-        case .hold: return Scene(workout: make([bench, incline(), overhead(), plank, rope], threeDone + [[Done(45)]]))
+        case .hold:
+            let workout = make([bench, incline(), overhead(), plank, rope], threeDone + [[Done(45)]])
+            return Scene(workout: workout, panel: workout.current.map { .typedHold($0) })
+        case .holdBefore, .padHoldBefore:
+            return Scene(workout: make([bench, incline(), overhead(), plank, rope], threeDone + [[Done(45), Done(45)]]))
+        case .holdGetReady, .padHoldGetReady: return holding(plank, after: 2, tapped: 2)
+        case .holding, .padHolding: return holding(plank, after: 2, tapped: 33)
+        case .holdNoPicture, .padHoldNoPicture: return holding(ringPlank, after: 2, tapped: 33)
+        case .stretch: return holding(hamstring, after: 2, tapped: 33)
+        case .holdFirstTime, .padHoldFirstTime: return holding(sidePlank, after: 0, tapped: 17)
+        case .holdLonger, .padHoldLonger:
+            var scene = holding(plank, after: 2, tapped: 52)
+            scene.workout.holdLonger(now: TrainFixture.instant.addingTimeInterval(-10))
+            return scene
         case .bodyweight: return Scene(workout: make([bench, incline(), overhead(), pushUp, rope], threeDone + [[Done(15), Done(16)]]))
         case .firstTime: return Scene(workout: make([bench, floorPress, overhead(), lateral(), rope], [benchDone, [Done(10), Done(10)]]))
         case .firstTimeSum:

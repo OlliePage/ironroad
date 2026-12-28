@@ -110,6 +110,17 @@ struct ContentChangesTests {
         ])
     }
 
+    @Test("A changed rest fact says it waits for an app release, and a diary edit does not")
+    func changedRestFact() {
+        func document(_ text: String, motto: String = "On.") -> ContentDocument {
+            ContentDocument(diaries: [DiaryRow(id: "road", position: 1, name: "Road", motto: motto, icon: "road")],
+                            restFacts: [RestFactRow(id: "f", position: 1, text: text, citationID: "c", evidence: "E.")])
+        }
+        let note = "Rest facts changed. They reach players with the next app release; live diary publishing does not carry them."
+        #expect(ContentChanges.report(old: document("One."), new: document("Two."), library: Self.library).contains(note))
+        #expect(!ContentChanges.report(old: document("One."), new: document("One.", motto: "Up."), library: Self.library).contains(note))
+    }
+
     // MARK: - Items players may own
 
     private static func row(_ id: String, logGroup: String? = "workouts") -> ItemRow {

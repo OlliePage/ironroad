@@ -6633,15 +6633,17 @@
       "id": "sh-forge-again-in-log",
       "area": "shell",
       "title": "Watch the forge again from the Log",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A workout's page in the Log plays its forge again, from Workout details. It pays nothing.",
-      "session": "claude/forge-again-in-log — adding the button Ollie looked for in the Log",
       "depends": [
         "sh-forge-muscle-blows"
       ],
-      "evidence": [],
-      "updated": "2026-12-28"
+      "evidence": [
+        "Tests/iOSUITests/IronroadJourneyTests.swift"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/forge-again-in-log"
     },
     {
       "id": "sh-forge-muscle-blows",
@@ -13744,6 +13746,25 @@
       "blocker": "Ollie: do the run maps look like maps somebody drew?"
     },
     {
+      "id": "sh-train-medal-climb",
+      "area": "shell",
+      "title": "Medal artwork and the climb up the steps",
+      "status": "dark",
+      "size": "M",
+      "summary": "The gold, silver and bronze drawings, the stone steps, and the climb played when a medal is newly won. Shown on a review screen until runs are recorded.",
+      "depends": [
+        "in-train-medal-rules"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/MedalClimbTests.swift",
+        "design/concepts/train/art/medals/sheet.png",
+        "teardown 2026-12-28: freed 5.3 GB; worktree kept (no worktree at that path); simulators: 1 removed, 0 kept"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "switchedOffBy": "Runs are not recorded yet, so nothing plays it"
+    },
+    {
       "id": "sh-train-medals",
       "area": "shell",
       "title": "Medals for your fastest",
@@ -13828,18 +13849,19 @@
       "id": "sh-train-holds",
       "area": "shell",
       "title": "Timed holds with the ring",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "A plank or any timed set is held against a ring that fills.",
       "depends": [
         "sh-train-rest-road"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-12-27-train-03-rest-and-holds.md"
+        "docs/operations/2026-12-28-train-holds-note.md",
+        "docs/superpowers/plans/2026-12-27-train-03-rest-and-holds.md",
+        "teardown 2026-12-28: kept resources — the two cards under the ring are built next in the same checkout, with its build and simulators"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-holds — The clock of a hold and the ring, iPhone and iPad: written, waiting for the Mac to compile and test it"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-records",
@@ -14189,12 +14211,13 @@
         "sh-train-holds"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-12-27-train-03-rest-and-holds.md"
+        "docs/operations/2026-12-28-train-holds-note.md",
+        "docs/superpowers/plans/2026-12-27-train-03-rest-and-holds.md",
+        "teardown 2026-12-28: kept resources — the two cards under the ring are built next in the same checkout, with its build and simulators"
       ],
-      "status": "active",
+      "status": "merged",
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-rest-facts — Checked facts on the rest road's strip"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-swap",

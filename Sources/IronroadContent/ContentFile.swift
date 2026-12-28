@@ -5,17 +5,18 @@ import IronroadCore
 /// Reads and writes `content/ironroad-content.sqlite`: the spec's four
 /// diary tables (`docs/superpowers/specs/2026-09-23-content-pipeline-and-live-diaries-design.md`,
 /// section 1), the four exercise attribution tables added on 12 Oct 2026, and
-/// the three item tables (`item`, `item_move`, `gear_drop`) added on 14 Oct 2026. This is the only place that knows the file's SQL
+/// the three item tables (`item`, `item_move`, `gear_drop`) added on 14 Oct 2026,
+/// and `rest_fact` added on 28 Dec 2026. This is the only place that knows the file's SQL
 /// shape — everything else in the pipeline works with `ContentDocument`.
 public enum ContentFile {
     public static let defaultPath = "content/ironroad-content.sqlite"
 
     /// The file's own `PRAGMA user_version`: 1 had the diary and attribution
-    /// tables, 2 adds items, 3 adds mixing recipes and 4 adds the five item
-    /// columns in `itemColumns`. Separate from
+    /// tables, 2 adds items, 3 adds mixing recipes, 4 adds the five item
+    /// columns in `itemColumns` and 5 adds rest facts. Separate from
     /// `ContentDocument.currentSchemaVersion`, which is the shape a publish
     /// carries and stays 1 until items are published.
-    public static let fileVersion = 4
+    public static let fileVersion = 5
 
     /// Creates a fresh file at `url` holding the empty tables and the
     /// current `fileVersion`. Deletes and replaces anything already at
@@ -125,6 +126,7 @@ public enum ContentFile {
             try createItemTables(db)
             try createRecipeTables(db)
             try addItemColumns(db)
+            try createRestFactTable(db)
             try db.execute(sql: "PRAGMA user_version = \(fileVersion)")
         }
     }
@@ -189,6 +191,19 @@ public enum ContentFile {
             """)
     }
 
+    private static func createRestFactTable(_ db: Database) throws {
+        try db.execute(sql: """
+            CREATE TABLE rest_fact (
+                id          TEXT PRIMARY KEY,
+                position    INTEGER NOT NULL,
+                muscle      TEXT,
+                text        TEXT NOT NULL,
+                citation_id TEXT NOT NULL REFERENCES citation(id),
+                evidence    TEXT NOT NULL
+            )
+            """)
+    }
+
     /// What each item used to need in Swift, as cells: the skills it hits
     /// with, its place in the item log, its description and its rarity.
     private static let itemColumns = [
@@ -228,6 +243,7 @@ public enum ContentFile {
             if version < 2 { try createItemTables(db) }
             if version < 3 { try createRecipeTables(db) }
             try addItemColumns(db)
+            if version < 5 { try createRestFactTable(db) }
             try db.execute(sql: "PRAGMA user_version = \(fileVersion)")
             return []
         }
@@ -247,6 +263,7 @@ public enum ContentFile {
             try db.execute(sql: "DELETE FROM exercise_attribution_citation")
             try db.execute(sql: "DELETE FROM exercise_attribution_skill")
             try db.execute(sql: "DELETE FROM exercise_attribution")
+            try db.execute(sql: "DELETE FROM rest_fact")
             try db.execute(sql: "DELETE FROM citation")
             try db.execute(sql: "DELETE FROM diary_reward")
             try db.execute(sql: "DELETE FROM diary_task")
@@ -292,6 +309,11 @@ public enum ContentFile {
                 try db.execute(
                     sql: "INSERT INTO citation (id, authors, year, title, source, url) VALUES (?, ?, ?, ?, ?, ?)",
                     arguments: [row.id, row.authors, row.year, row.title, row.source, row.url])
+            }
+            for row in document.restFacts {
+                try db.execute(
+                    sql: "INSERT INTO rest_fact (id, position, muscle, text, citation_id, evidence) VALUES (?, ?, ?, ?, ?, ?)",
+                    arguments: [row.id, row.position, row.muscle, row.text, row.citationID, row.evidence])
             }
             for row in document.attribution {
                 try db.execute(
@@ -607,11 +629,20 @@ public enum ContentFile {
                 return ItemRecipe(id: id, inputs: inputs, outputID: ItemID(rawValue: requiredText(row, "output_id")),
                     outputQuantity: quantity, message: requiredText(row, "message"))
             }
+            let restFacts = try Row.fetchAll(db, sql: "SELECT * FROM rest_fact ORDER BY position, id").map { row -> RestFactRow in
+                let id = requiredText(row, "id")
+                let (position, positionProblem) = mandatoryInt(row, "position", table: "rest_fact", id: id)
+                record(positionProblem)
+                let (muscle, muscleProblem) = textCell(row, "muscle", table: "rest_fact", id: id)
+                record(muscleProblem)
+                return RestFactRow(id: id, position: position, muscle: muscle, text: requiredText(row, "text"),
+                                   citationID: requiredText(row, "citation_id"), evidence: requiredText(row, "evidence"))
+            }
             let document = ContentDocument(
                 schemaVersion: schemaVersion, diaries: diaries, movements: movements, tasks: tasks, rewards: rewards,
                 attribution: attribution, attributionSkills: attributionSkills, citations: citations,
                 attributionCitations: attributionCitations, items: items, itemMoves: itemMoves,
-                gearDrops: gearDrops, recipes: recipes)
+                gearDrops: gearDrops, recipes: recipes, restFacts: restFacts)
             return ContentReadResult(document: document, problems: problems)
         }
     }

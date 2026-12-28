@@ -23,6 +23,7 @@ public enum ContentChanges {
         return [taskLine(old: old, new: new)] + movementLines(old: old, new: new, library: library)
             + itemLines(old: old, new: new)
             + (old.recipes == new.recipes ? [] : ["Mixing recipes changed. Rebuild and deploy the server and apps; live diary publishing does not carry recipes."])
+            + (old.restFacts == new.restFacts ? [] : ["Rest facts changed. They reach players with the next app release; live diary publishing does not carry them."])
     }
 
     /// The items of the last check whose row or place in the item log is gone.

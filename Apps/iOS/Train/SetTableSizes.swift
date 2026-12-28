@@ -36,6 +36,8 @@ struct SetTableSizes {
     let button: CGFloat, buttonText: CGFloat, finishText: CGFloat, nextButton: CGFloat, nextPicture: CGFloat
     // The plate of XP that rises from a row.
     let plate: CGFloat, platePadding: CGFloat, plateCorner: CGFloat, plateText: CGFloat, plateInset: CGFloat
+    /// A hold, in the set's own panel.
+    let hold: HoldPanelSizes
 
     static let phone = SetTableSizes(
         total: 38, last: 20, road: 6, marker: 32, markerIcon: 24, markerEdge: 2, tick: CGSize(width: 2, height: 12), ringPast: 8, roadGaps: (20, 21),
@@ -49,7 +51,8 @@ struct SetTableSizes {
         cell: CGSize(width: 56, height: 82), cellGap: 5, cellCorner: 8, cellText: 32, cellXP: 16, cellFoot: 6, aimLift: 1, aimEdge: 2, stripTop: 18,
         cardPadding: EdgeInsets(top: 0, leading: 18, bottom: 20, trailing: 18), doneFoot: 20, nextPadding: EdgeInsets(top: 2, leading: 18, bottom: 14, trailing: 18), cardTitle: 34, distance: 58, clock: 66, cardFacts: 26, factsDrop: 1.6,
         button: 66, buttonText: 24, finishText: 28, nextButton: 58, nextPicture: 58,
-        plate: 42, platePadding: 15, plateCorner: 9, plateText: 32, plateInset: 68)
+        plate: 42, platePadding: 15, plateCorner: 9, plateText: 32, plateInset: 68,
+        hold: .phone)
 
     static let pad = SetTableSizes(
         total: 54, last: 26, road: 8, marker: 46, markerIcon: 34, markerEdge: 3, tick: CGSize(width: 3, height: 16), ringPast: 0, roadGaps: (12, 22),
@@ -63,7 +66,8 @@ struct SetTableSizes {
         cell: CGSize(width: 78, height: 102), cellGap: 8, cellCorner: 10, cellText: 44, cellXP: 20, cellFoot: 16, aimLift: 0, aimEdge: 3, stripTop: 26,
         cardPadding: EdgeInsets(top: 0, leading: 24, bottom: 22, trailing: 24), doneFoot: 28, nextPadding: EdgeInsets(top: 14, leading: 24, bottom: 20, trailing: 24), cardTitle: 44, distance: 78, clock: 88, cardFacts: 32, factsDrop: 3,
         button: 78, buttonText: 34, finishText: 34, nextButton: 78, nextPicture: 72,
-        plate: 60, platePadding: 20, plateCorner: 12, plateText: 46, plateInset: 101)
+        plate: 60, platePadding: 20, plateCorner: 12, plateText: 46, plateInset: 101,
+        hold: .pad)
 
     static let upright = SetTableSizes(
         total: 44, last: 21, road: 6, marker: 34, markerIcon: 25, markerEdge: 2, tick: CGSize(width: 3, height: 14), ringPast: 8, roadGaps: (12, 18),
@@ -77,7 +81,8 @@ struct SetTableSizes {
         cell: CGSize(width: 62, height: 102), cellGap: 6, cellCorner: 10, cellText: 40, cellXP: 18, cellFoot: 18, aimLift: 0, aimEdge: 3, stripTop: 24,
         cardPadding: EdgeInsets(top: 0, leading: 18, bottom: 20, trailing: 18), doneFoot: 20, nextPadding: EdgeInsets(top: 12, leading: 18, bottom: 18, trailing: 18), cardTitle: 40, distance: 66, clock: 76, cardFacts: 28, factsDrop: 2.5,
         button: 72, buttonText: 30, finishText: 30, nextButton: 68, nextPicture: 64,
-        plate: 52, platePadding: 17, plateCorner: 10, plateText: 40, plateInset: 88)
+        plate: 52, platePadding: 17, plateCorner: 10, plateText: 40, plateInset: 88,
+        hold: .upright)
 
     static let narrow = SetTableSizes(
         total: 54, last: 26, road: 8, marker: 46, markerIcon: 34, markerEdge: 3, tick: CGSize(width: 3, height: 16), ringPast: 17, roadGaps: (12, 18),
@@ -91,7 +96,8 @@ struct SetTableSizes {
         cell: CGSize(width: 66, height: 92), cellGap: 7, cellCorner: 10, cellText: 40, cellXP: 18, cellFoot: 13, aimLift: 0, aimEdge: 3, stripTop: 14,
         cardPadding: EdgeInsets(top: 0, leading: 22, bottom: 20, trailing: 22), doneFoot: 20, nextPadding: EdgeInsets(top: 10, leading: 22, bottom: 16, trailing: 22), cardTitle: 40, distance: 70, clock: 80, cardFacts: 30, factsDrop: 2.5,
         button: 72, buttonText: 30, finishText: 30, nextButton: 72, nextPicture: 72,
-        plate: 60, platePadding: 20, plateCorner: 12, plateText: 46, plateInset: 92)
+        plate: 60, platePadding: 20, plateCorner: 12, plateText: 46, plateInset: 92,
+        hold: .narrow)
 
     /// By the room the sets have and nothing else, so a window made narrow
     /// changes sizes and not places.
