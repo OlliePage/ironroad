@@ -284,7 +284,7 @@
       "id": "in-routine-library",
       "area": "ingest",
       "title": "Ironroad keeps the routine library",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Every routine and folder is copied from Hevy once and kept in Ironroad. After that Hevy only adds to it: it never undoes a change or a deletion made here, and nothing is sent back to it.",
       "depends": [
@@ -295,7 +295,8 @@
         "docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/iron-road-routine-selection-f6f763 — building the library: server first, then the apps"
     },
     {
       "id": "in-read-api",
@@ -3074,7 +3075,7 @@
       "title": "One screen for choosing a routine",
       "status": "designed",
       "size": "L",
-      "summary": "Planning the week and TRAIN open the same Your routines screen, with the same folders, search, XP and past sessions. Only the line at the top, what is already ticked and the button differ.",
+      "summary": "Planning the week and TRAIN open the same Your routines screen, with the same folders, search, XP and past sessions. Only the line at the top, what is already ticked and the button differ. Proposed beside the routines: Just one thing, for a one-off run, walk, cycle, swim, row or single exercise that is never saved as a routine.",
       "depends": [
         "in-routine-library",
         "sh-train-routines-new"
