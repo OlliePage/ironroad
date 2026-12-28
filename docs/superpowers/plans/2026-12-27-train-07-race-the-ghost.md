@@ -319,7 +319,7 @@ green. "62 in 970 m" becomes "62 waiting" in green. It is a preview; the banner 
   pick last time, fall 20 m behind, pass it once, cross a level, pause, change to 5:30, RESUME at −9 m, close and open the app,
   finish, save. Then race that saved run and see its own track followed, not its average. Once with `simctl location` for real GPS
   code.
-- [ ] Do the steps in "The contract for this slice", on iPhone 17 Pro and iPad. `make app-check-full` once, one review, the eight points
+- [ ] Do the steps in "The contract for this slice", on iPhone 17 Pro and iPad. The programme's short check, one review, the points
   of "Done".
 
 ### Task 13: Release

@@ -14,8 +14,6 @@ struct PhonePauseCurtainProof: View {
     @State private var isSaving = false
     @State private var errorMessage: String?
     @State private var selectedDestination: ShellDestination?
-    @State private var worldTaps = 0
-    @State private var reversalComplete = false
     private let arguments = ProcessInfo.processInfo.arguments
 
     init() {
@@ -36,20 +34,6 @@ struct PhonePauseCurtainProof: View {
                         .resizable().interpolation(.none).scaledToFill()
                         .frame(width: geometry.size.width, height: geometry.size.height)
                         .clipped()
-                    if arguments.contains("--pause-curtain-interaction-test") {
-                        Button {
-                            worldTaps += 1
-                        } label: {
-                            Text(worldTaps == 0 ? "The world waits" : "World taps: \(worldTaps)")
-                                .font(IronroadStyle.gameFont(size: 22))
-                                .padding(14)
-                                .foregroundStyle(IronroadStyle.cream)
-                                .background(IronroadStyle.phoneRail.opacity(0.9))
-                        }
-                        .position(x: geometry.size.width * 0.5, y: geometry.size.height * 0.9)
-                        .accessibilityIdentifier("pause-curtain.proof.world")
-                    }
-
                     PhonePauseCurtain(
                         isClosed: isClosed, animationID: animationID,
                         isWorldVisible: selectedDestination == nil,
@@ -89,17 +73,6 @@ struct PhonePauseCurtainProof: View {
         .background(IronroadStyle.background)
         .preferredColorScheme(.dark)
         .task {
-            if arguments.contains("--pause-curtain-reversal") {
-                do {
-                    try await Task.sleep(for: .seconds(1))
-                    setClosed(false)
-                    try await Task.sleep(for: .milliseconds(650))
-                    setClosed(true)
-                    try await Task.sleep(for: .seconds(2.8))
-                    reversalComplete = true
-                } catch { }
-                return
-            }
             guard arguments.contains("--pause-curtain-sequence") else { return }
             do {
                 try await Task.sleep(for: .seconds(2))
@@ -152,15 +125,6 @@ struct PhonePauseCurtainProof: View {
         HStack(spacing: 16) {
             Text("PAUSE DISPLAY FIXTURE")
                 .font(.system(size: 10, weight: .semibold))
-            if arguments.contains("--pause-curtain-interaction-test") {
-                Text("World taps: \(worldTaps)")
-                    .font(.system(size: 10))
-                    .accessibilityIdentifier("pause-curtain.proof.tap-count")
-            }
-            if reversalComplete {
-                Text("Reversal complete")
-                    .accessibilityIdentifier("pause-curtain.proof.reversal-complete")
-            }
             Spacer(minLength: 0)
             Button { setClosed(!isClosed) } label: {
                 Text(isClosed ? "Open" : "Close").frame(minHeight: 44).contentShape(Rectangle())

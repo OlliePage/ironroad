@@ -560,14 +560,14 @@ does the first one on a new builder.
 **What a release waits for.** Whatever protects the data or stops a broken app:
 
 - the package tests, the script tests, and every iPhone and Watch unit test;
-- four screen tests: the app opens, connects, moves between its screens and
-  starts a fight;
+- two journeys through the iPhone app: the welcome and a first connection, and
+  every page with Settings and a fight;
 - the migrations and the way back, tested on a copy of the live data by the
   exact images concerned, with a snapshot under 30 minutes old;
 - the checks on the live server afterwards.
 
-**What it never waits for.** These run on the branch while the work is being
-done, or after the release:
+**What it never waits for.** These run at most once a day in the background,
+or after the release:
 
 - every other screen test (`make app-check-full`, an hour or more);
 - the Linux migration gate below, which belongs to the change that adds a
@@ -576,8 +576,9 @@ done, or after the release:
 - evidence pages and roadmap releases.
 
 A failure there is fixed in the next build. It stops or undoes a release only if
-it shows lost data, a crash at launch, or an app that cannot connect. No test is
-switched off to save time.
+it shows lost data, a crash at launch, or an app that cannot connect. Screen tests
+that cost more than they find are deleted (Ollie, 28 December 2026; `CLAUDE.md`,
+"Tests: one short check, then release").
 
 For a release with no server change, `make update` is the whole of it.
 

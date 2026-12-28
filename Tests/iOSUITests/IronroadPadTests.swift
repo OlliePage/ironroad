@@ -1,11 +1,10 @@
 import XCTest
 
-/// The app on an iPad: the rail, a page beside it, and what stays open when the
-/// iPad is turned. `scripts/app_check.py --full` runs these on an iPad.
+/// The iPad as a player uses it, in two journeys. `scripts/app_check.py --full` runs the first; the second plays
+/// against a real server: `tools/qa/check_train.py phone --routine r-legs-a --test IronroadPadTests/testAWholeLift`.
 @MainActor
 final class IronroadPadTests: XCTestCase {
     private var app: XCUIApplication!
-    private var hasPressed = false
 
     override func setUpWithError() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
@@ -14,18 +13,11 @@ final class IronroadPadTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
-        guard let app else { return }
-        if (testRun?.totalFailureCount ?? 0) > 0 {
-            let shot = XCTAttachment(screenshot: app.screenshot())
-            shot.name = "Failed interaction"; shot.lifetime = .keepAlways; add(shot)
-        }
-        app.terminate()
+        app?.terminate()
         XCUIDevice.shared.orientation = .portrait
     }
 
-    private func launch(_ arguments: String...) { launch(arguments) }
-
-    private func launch(_ arguments: [String]) {
+    private func launch(_ arguments: String...) {
         app = XCUIApplication()
         app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-world"] + arguments
         app.launch()
@@ -35,220 +27,230 @@ final class IronroadPadTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    private func tab(_ name: String) -> XCUIElement { app.buttons["phone.navigation.\(name)"] }
-
-    /// The iPad's own turning may still be going on after the app's page has its new shape.
-    private func canBeTapped(_ button: XCUIElement) -> Bool {
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: button)
-        return XCTWaiter().wait(for: [ready], timeout: 10) == .completed
+    private func see(_ element: XCUIElement, _ words: String, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 20), words, line: line)
     }
 
-    private func turn(_ orientation: UIDeviceOrientation) {
+    private func isGone(_ element: XCUIElement, _ words: String, line: UInt = #line) {
+        XCTAssertTrue(element.waitForNonExistence(timeout: 20), words, line: line)
+    }
+
+    private func isTrue(_ words: String, within seconds: TimeInterval = 15, line: UInt = #line,
+                        _ condition: @escaping @MainActor () -> Bool) {
+        let isIt = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in MainActor.assumeIsolated { condition() } }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [isIt], timeout: seconds), .completed, words, line: line)
+    }
+
+    private func tap(_ identifier: String, line: UInt = #line) {
+        let button = app.buttons[identifier].firstMatch
+        see(button, identifier, line: line)
+        button.tap()
+    }
+
+    private func turn(_ orientation: UIDeviceOrientation, line: UInt = #line) {
         XCUIDevice.shared.orientation = orientation
-        let wide = orientation.isLandscape
-        let turned = XCTNSPredicateExpectation(predicate: NSPredicate { app, _ in
-            MainActor.assumeIsolated {
-                guard let frame = (app as? XCUIApplication)?.frame else { return false }
-                return (frame.width > frame.height) == wide
-            }
-        }, object: app)
-        XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 15), .completed, "The app did not turn with the iPad")
-    }
-
-    func testTheTabsStandInOneColumnBesideTheirPageHoweverTheIPadIsHeld() {
-        launch("--ironroad-demo-skills")
-        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
-            turn(orientation)
-            let rail = element("phone.navigation.rail")
-            XCTAssertTrue(rail.waitForExistence(timeout: 20))
-            let page = element("phone.shell.overlay")
-            XCTAssertTrue(page.waitForExistence(timeout: 10))
-            XCTAssertEqual(rail.frame.minX, app.frame.minX, accuracy: 8)
-            XCTAssertGreaterThanOrEqual(page.frame.minX, rail.frame.maxX - 1)
-            // The page has the width, not an iPhone's worth of it.
-            XCTAssertGreaterThan(page.frame.width, app.frame.width * 0.8)
-            let tabs = ["map", "home", "inventory", "skills", "adventure-log", "settings"].map(tab)
-            for button in tabs {
-                // The open page's outline runs over its tab, which this check takes for something in the way.
-                if button.identifier != "phone.navigation.skills" { XCTAssertTrue(canBeTapped(button), button.identifier) }
-                XCTAssertEqual(button.frame.midX, rail.frame.midX, accuracy: 2)
-            }
-            XCTAssertTrue(zip(tabs, tabs.dropFirst()).allSatisfy { $0.frame.minY != $1.frame.minY })
+        isTrue("The app did not turn with the iPad", line: line) { [app] in
+            (app!.frame.width > app!.frame.height) == orientation.isLandscape
         }
     }
 
-    /// Nothing here reaches Apple or a server (`PhoneSignInReview.swift`).
-    func testSigningInWithAppleOnAnIPadAndOut() {
-        func capture(_ name: String) {
-            let shot = XCTAttachment(screenshot: app.screenshot())
-            shot.name = name; shot.lifetime = .keepAlways; add(shot)
-        }
-        func press(_ identifier: String) {
-            let target = element(identifier)
-            // On the page's own side: the list on the left does not move.
-            let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.75))
-            let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.4))
-            for _ in 0..<6 where !(target.exists && target.isHittable) { low.press(forDuration: 0.05, thenDragTo: high) }
-            XCTAssertTrue(canBeTapped(target), identifier)
-            target.tap()
-        }
-        func openConnection() {
-            tab("settings").tap()
-            XCTAssertTrue(element("phone.settings.connection").waitForExistence(timeout: 10))
-            element("phone.settings.connection").tap()
-        }
-        launch()
-        XCTAssertTrue(tab("settings").waitForExistence(timeout: 20))
-        openConnection()
-        press("phone.settings.developer-disclosure")
-        press("phone.settings.sign-in")
-        XCTAssertTrue(element("phone.settings.sign-in.words").waitForExistence(timeout: 5))
-        capture("iPad, waiting to be let in")
-        press("phone.settings.sign-in")
-        XCTAssertTrue(element("phone.settings.sign-in").waitForNonExistence(timeout: 10))
-        openConnection()
-        XCTAssertTrue(element("phone.settings.signed-in").waitForExistence(timeout: 5))
-        XCTAssertFalse(element("phone.settings.server-url").exists)
-        press("phone.settings.sign-out")
-        capture("iPad, asked before signing out")
-        press("phone.settings.sign-out.confirm")
-        XCTAssertTrue(element("phone.settings.signed-in").waitForNonExistence(timeout: 5))
-        XCTAssertEqual(element("phone.settings.connection.status").label, "Not connected yet.")
-    }
-
-    func testEveryTabOpensItsPageAndTheMapClosesIt() {
-        launch("--ironroad-demo-skills")
-        XCTAssertTrue(element("pad.skills.screen").waitForExistence(timeout: 20))
-        for (name, screen) in [("home", "phone.home.screen"), ("adventure-log", "pad.log.page"),
-                               ("settings", "pad.settings"), ("skills", "pad.skills.screen")] {
-            tab(name).tap()
-            XCTAssertTrue(element(screen).waitForExistence(timeout: 10), screen)
-        }
-        tab("skills").tap()
-        XCTAssertTrue(element("phone.shell.overlay").waitForNonExistence(timeout: 10))
-        XCTAssertTrue(element("phone.map.screen").exists)
-    }
-
-    // MARK: Keys
-
-    /// A test can send letters and Command, but no arrow, Return or Escape: those are pressed by
-    /// hand in the Simulator. The first Command it sends after a launch goes to iPadOS, not to the app.
-    private func press(_ key: String) {
-        if !hasPressed { app.typeKey("k", modifierFlags: .command); hasPressed = true }
-        app.typeKey(key, modifierFlags: .command)
-    }
-
-    func testAKeyboardOpensTheTabs() {
-        launch("--ironroad-demo-skills")
-        XCTAssertTrue(element("pad.skills.screen").waitForExistence(timeout: 20))
-        press(",")
-        XCTAssertTrue(element("pad.settings").waitForExistence(timeout: 10))
-        press("7") // the seventh tab down the rail
-        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 10))
-    }
-
-    func testCommandFSearchesTheRoutines() {
-        launch("--ironroad-xp-forecast-demo=mid", "--ironroad-open=plan/2026-10-08")
-        XCTAssertTrue(routine("r-push-a").waitForExistence(timeout: 20))
-        press("f")
-        let search = element("phone.forecast.picker.search")
-        let isTypedIn = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: search)
-        XCTAssertEqual(XCTWaiter().wait(for: [isTypedIn], timeout: 5), .completed, "The keys did not go to the search field")
-        app.typeText("hill")
-        XCTAssertTrue(routine("r-push-a").waitForNonExistence(timeout: 5), "The search was not typed into")
-        XCTAssertTrue(routine("r-hills").exists)
-    }
-
-    // MARK: Dragging
-
-    // The sample server is told to refuse every change. Its refusal is how a
-    // test sees that letting go asked for one, since it never keeps any.
-    private static let refusingWeek = ["--ironroad-xp-forecast-demo=mid", "--ironroad-xp-forecast-refuses-changes"]
+    // MARK: - Every page, turned and dragged on
 
     private func routine(_ id: String) -> XCUIElement { element("phone.forecast.picker.routine.\(id)") }
 
-    private func drag(_ from: XCUIElement, to: XCUIElement) {
-        // Picked up as a finger does it: held until it lifts, then let go once it is over the place.
+    /// Picked up as a finger does it: held until it lifts, then let go once it is over the place.
+    private func drag(_ from: XCUIElement, to: XCUIElement, line: UInt = #line) {
+        see(from, "\(from)", line: line)
         from.press(forDuration: 1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.6)
     }
 
-    private func assertAsked(_ message: String, file: StaticString = #filePath, line: UInt = #line) {
+    /// The sample server refuses every change to the week. Its refusal shows that letting go asked for one.
+    private func wasAsked(_ words: String, line: UInt = #line) {
         let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 10), message, file: file, line: line)
+        see(alert, words, line: line)
         alert.buttons.firstMatch.tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 5), file: file, line: line)
+        isGone(alert, "The refusal stayed", line: line)
     }
 
-    private func planDay(_ day: Int) -> XCUIElement { element("phone.forecast.plan.day.\(day)") }
+    func testEveryPageOpensTurnsAndTakesADrag() {
+        // The week: today is Wednesday 7, and the page is open on Thursday 8.
+        launch("--ironroad-xp-forecast-demo=mid", "--ironroad-xp-forecast-refuses-changes",
+               "--ironroad-open=plan/2026-10-08", "--ironroad-open=log/workout/1")
+        drag(routine("r-push-a"), to: element("phone.forecast.plan.day.5"))
+        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "A day that is over took a routine")
+        drag(element("pad.plan.session.plan-03"), to: element("phone.forecast.plan.day.11"))
+        wasAsked("Letting go over Sunday did not move the session")
+        drag(routine("r-push-a"), to: element("phone.forecast.plan.day.11"))
+        wasAsked("Letting go over Sunday did not add the routine")
+        tap("pad.plan.back")
+        drag(element("phone.forecast.day.8"), to: element("phone.forecast.day.11"))
+        wasAsked("Letting go over Sunday on Home did not move the session")
 
-    private func paneShows(_ day: String) -> Bool {
-        app.staticTexts[day].waitForExistence(timeout: 5)
-    }
+        // The tabs, and a workout that stays open however the iPad is held.
+        tap("phone.navigation.adventure-log")
+        see(element("pad.log.page"), "The Log did not open")
+        let workout = app.staticTexts["PUSH A"] // as the open workout is headed, not as the list names it
+        see(workout, "The workout did not open")
+        turn(.portrait)
+        see(workout, "The workout closed as the iPad was turned")
+        // The iPad's own turning may still be going on after the page has its new shape.
+        // XCTest takes the open page's outline for something in the way of some tabs, Skills among them, so ask another.
+        let settled = app.buttons["phone.navigation.inventory"]
+        isTrue("The tabs cannot be tapped in portrait") { settled.isHittable }
+        tap("phone.navigation.skills")
+        see(element("pad.skills.screen"), "Skills did not open in portrait")
+        turn(.landscapeLeft)
+        see(element("pad.skills.screen"), "Skills closed as the iPad was turned")
+        // A keyboard opens the pages too. The first Command after a launch goes to iPadOS, not to the app.
+        app.typeKey("k", modifierFlags: .command)
+        app.typeKey(",", modifierFlags: .command)
+        see(element("pad.settings"), "Command-comma did not open Settings")
+        tap("phone.navigation.home")
+        see(element("phone.home.screen"), "Home did not open")
+        tap("phone.navigation.home")
+        isGone(element("phone.shell.overlay"), "The open page's own tab did not close it")
+        see(element("phone.map.screen"), "The map is not behind the pages")
 
-    func testAPlannedSessionIsDraggedToAnotherDay() {
-        launch(Self.refusingWeek + ["--ironroad-open=plan/2026-10-08"])
-        let session = element("pad.plan.session.plan-03")
-        XCTAssertTrue(session.waitForExistence(timeout: 20))
-        drag(session, to: planDay(11))
-        assertAsked("Letting go over Sunday did not move the session")
-        XCTAssertTrue(paneShows("SUNDAY 11"))
-    }
-
-    func testARoutineIsDraggedOntoADay() {
-        launch(Self.refusingWeek + ["--ironroad-open=plan/2026-10-08"])
-        XCTAssertTrue(routine("r-push-a").waitForExistence(timeout: 20))
-        drag(routine("r-push-a"), to: planDay(11))
-        assertAsked("Letting go over Sunday did not add the routine")
-        XCTAssertTrue(paneShows("SUNDAY 11"))
-    }
-
-    func testADayThatIsOverTakesNothing() {
-        launch(Self.refusingWeek + ["--ironroad-open=plan/2026-10-08"])
-        XCTAssertTrue(routine("r-push-a").waitForExistence(timeout: 20))
-        drag(routine("r-push-a"), to: planDay(5))
-        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "A past day asked for a change")
-        XCTAssertTrue(paneShows("THURSDAY 8"))
-    }
-
-    func testASessionIsDraggedAlongHomesWeek() {
-        launch(Self.refusingWeek + ["--ironroad-open=home"])
-        let thursday = element("phone.forecast.day.8")
-        XCTAssertTrue(thursday.waitForExistence(timeout: 20))
-        drag(thursday, to: element("phone.forecast.day.11"))
-        assertAsked("Letting go over Sunday did not move the session")
-    }
-
-    func testKitIsDraggedOnToTheBodyAndOffAgain() {
+        // Kit goes on to the body, and off it into the space it is let go over.
         launch("--ironroad-inventory-review", "--ironroad-mixing-review", "--ironroad-kit-review",
                "--ironroad-review-art-slots", "--ironroad-open=kit")
+        func held(_ id: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier ENDSWITH %@", ".content.\(id)")).firstMatch
+        }
         let cuirass = held("bag:plate_cuirass")
-        XCTAssertTrue(cuirass.waitForExistence(timeout: 20))
+        see(cuirass, "The bag did not open")
         cuirass.press(forDuration: 0.1, thenDragTo: element("phone.equipment.slot.body"))
-        XCTAssertTrue(cuirass.waitForNonExistence(timeout: 10), "The cuirass is still in the bag")
-        XCTAssertTrue(held("bag:strongmans_harness").waitForExistence(timeout: 5), "What it replaced is not in the bag")
+        isGone(cuirass, "The cuirass is still in the bag")
+        see(held("bag:strongmans_harness"), "What it replaced is not in the bag")
+        element("phone.equipment.slot.head").press(forDuration: 0.1, thenDragTo: element("phone.inventory.slot.18"))
+        see(element("phone.inventory.slot.18.content.bag:ironbound_headguard"), "The headguard did not land where it was let go")
 
-        let gap = element("phone.inventory.slot.18")
-        let there = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH 'phone.inventory.slot.18.content.'")).firstMatch
-        XCTAssertFalse(there.exists, "The slot the headguard is for is not empty")
-        element("phone.equipment.slot.head").press(forDuration: 0.1, thenDragTo: gap)
-        XCTAssertTrue(element("phone.inventory.slot.18.content.bag:ironbound_headguard").waitForExistence(timeout: 10),
-                      "The headguard did not land where it was let go")
+        // In with Apple, and out. Nothing here reaches Apple or a server.
+        launch()
+        openConnection()
+        press("phone.settings.developer-disclosure")
+        press("phone.settings.sign-in")
+        see(element("phone.settings.sign-in.words"), "Nothing says that it is waiting to be let in")
+        press("phone.settings.sign-in")
+        isGone(element("phone.settings.sign-in"), "Signing in did not finish")
+        openConnection()
+        see(element("phone.settings.signed-in"), "The player is not signed in")
+        XCTAssertFalse(element("phone.settings.server-url").exists, "The address can be changed under a signed-in player")
+        press("phone.settings.sign-out")
+        press("phone.settings.sign-out.confirm")
+        isGone(element("phone.settings.signed-in"), "The player is still signed in")
     }
 
-    private func held(_ id: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "identifier ENDSWITH %@", ".content.\(id)")).firstMatch
+    private func openConnection() {
+        tap("phone.navigation.settings")
+        see(element("phone.settings.connection"), "Settings did not open")
+        element("phone.settings.connection").tap()
     }
 
-    // MARK: Turning
+    /// Drags the page's own side, as the list on the left does not move, until the control can be tapped.
+    private func press(_ identifier: String, line: UInt = #line) {
+        let target = element(identifier)
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.75))
+        let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.4))
+        for _ in 0..<6 where !(target.exists && target.isHittable) { low.press(forDuration: 0.05, thenDragTo: high) }
+        isTrue("\(identifier) cannot be tapped", line: line) { target.exists && target.isHittable }
+        target.tap()
+    }
 
-    func testWhatIsOpenStaysOpenWhenTheIPadIsTurned() {
-        launch("--ironroad-open=log/workout/1")
-        let open = app.staticTexts["PUSH A"] // as the open workout is headed, not as the list names it
-        XCTAssertTrue(open.waitForExistence(timeout: 20))
-        turn(.portrait)
-        XCTAssertTrue(open.waitForExistence(timeout: 10))
+    // MARK: - A lift, on the practice server
+
+    /// One tap on a count logs the set in hand.
+    private func log(_ count: Int, rows: Int, line: UInt = #line) {
+        tap("train.rep.\(count)", line: line)
+        waitForRows(rows, line: line)
+    }
+
+    private func waitForRows(_ count: Int, line: UInt = #line) {
+        isTrue("There are not \(count) sets logged", line: line) { [app] in
+            app!.descendants(matching: .any).matching(identifier: "train.row.logged").count == count
+        }
+    }
+
+    func testAWholeLift() async throws {
+        let server = try PracticeServer()
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-home-first"]
+        app.launch()
+        try server.connect(app, in: self)
         turn(.landscapeLeft)
-        XCTAssertTrue(open.waitForExistence(timeout: 10))
+        tap("phone.navigation.train")
+        tap("train.routine.r-legs-a")
+        tap("train.start")
+        see(element("train.workout"), "START did not open the workout")
+
+        log(8, rows: 1)
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"] // the first rest asks for alerts
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        for row in 2...4 { log(6, rows: row) }
+        // A weight typed and not yet logged is kept as the iPad is turned.
+        tap("train.weight")
+        let weight = app.textFields["train.weight.typed"]
+        see(weight, "No weight can be typed")
+        weight.tap()
+        weight.typeText("62.5")
+        for way in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            turn(way)
+            isTrue("The typed weight was lost as the iPad was turned") { weight.exists && weight.value as? String == "62.5" }
+        }
+        log(7, rows: 5)
+
+        // Closed half-way and opened again, it goes on where it was.
+        app.terminate()
+        app.launch()
+        tap("train.bar")
+        waitForRows(5)
+        tap("train.next-exercise")
+        for round in 1...3 {
+            log(8, rows: round - 1)
+            log(12, rows: round)
+        }
+
+        // The finish counts up, and then asks for the figures of its own instant.
+        tap("train.finish")
+        see(app.buttons["train.finish.save"], "Finish did not open its page")
+        let total = Figure(words: app.staticTexts["train.finish.total"])
+        isTrue("The total did not come to rest", within: 40) { total.hasStood(for: 6) }
+        let shown = try XCTUnwrap(Int(total.last.filter(\.isNumber)))
+        tap("train.finish.save")
+        // It pours where the finish stood. A tap goes to its end, and the chest waits there or in the Log.
+        let ending = app.buttons.matching(NSPredicate(format: "identifier IN {'train.finish.chest', 'train.finish.done'}")).firstMatch
+        XCTAssertTrue(ending.waitForExistence(timeout: 50), "The pour did not end")
+        isTrue("It was not paid what was shown") { [app] in Int(app!.staticTexts["train.finish.total"].label.filter(\.isNumber)) == shown }
+        if ending.identifier == "train.finish.chest" {
+            tap("train.finish.chest")
+            tap("phone.outcome.reward-done")
+        }
+        tap("train.finish.done")
+        see(element("train.page"), "Closing the finish did not return to TRAIN")
+        XCTAssertFalse(app.buttons["train.bar"].exists, "The bar outlived its workout")
+
+        // Paid once, what was shown. Hevy's own copy of it is paid nothing and is not in the Log.
+        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+        try await server.sendHevysCopy()
+        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+        tap("phone.navigation.adventure-log")
+        let logged = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.workout.row.ironroad-'"))
+        see(logged.firstMatch, "It is not in the Log")
+        XCTAssertEqual(logged.count, 1)
+    }
+}
+
+/// A figure that counts up on the screen, and how long it has stood still.
+@MainActor
+private final class Figure {
+    private let words: XCUIElement
+    private(set) var last = ""
+    private var since = Date()
+
+    init(words: XCUIElement) { self.words = words }
+
+    func hasStood(for seconds: TimeInterval) -> Bool {
+        if words.label != last { (last, since) = (words.label, Date()) }
+        return Date().timeIntervalSince(since) >= seconds
     }
 }

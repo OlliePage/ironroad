@@ -253,8 +253,7 @@ public struct WatchHeartReference: Codable, Equatable, Sendable {      // applic
   down**, each ending with one run in the Log: 3 km scripted
   against last time, passing it once; the app killed at 1 km; the server stopped at Save; Health refused; indoors with a typed
   distance. Then the iPhone opened with "Recorded workouts" on: still one.
-- [ ] Do the steps in "The contract for this slice". Then the programme's "Done, for every slice", items 4 and 6 to 8;
-  `make app-check-full` once on the branch.
+- [ ] Do the steps in "The contract for this slice". Then the programme's "Done, for every slice", items 4 and 6 to 9.
 
 ## Server, storage and release notes
 - No migration or new route. Slice 6's track route opens to a Watch key: 16 to 17. `playerRoutes.count` is unchanged.

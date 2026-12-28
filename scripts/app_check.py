@@ -8,7 +8,7 @@ A release waits only for the first: every iPhone and Watch unit test, and the
 few screen tests in SCREENS. Ollie set the limit on 23 December 2026: a release
 takes 20 minutes at most. The other screen tests drive the app by hand one after
 another, so they run after a change or a release, never in front of one. A
-failure there is fixed in the next build. No test is switched off.
+failure there is fixed in the next build.
 
 The tests use an iPhone and a Watch simulator of their own, made here the first
 time, so they never open one that is signed in to the live server. The full run
@@ -50,16 +50,13 @@ TESTS_HANG_ON = Path('/Volumes/1TB_SSD_Storage')
 MINIMUM_FREE, MINIMUM_FREE_AGAIN = 10, 6
 # Two simulators come to 5 to 8 GiB, on the Mac's own disk wherever the apps are.
 MINIMUM_FREE_FOR_SIMULATORS = 15
-SMOKE = 'IronroadUITests/IronroadUISmokeTests/'
-CLOSED_GATE = 'IronroadUITests/IronroadClosedGateTests/'
+JOURNEYS = 'IronroadUITests/IronroadJourneyTests/'
 # What opens an iPad: tests that skip themselves on an iPhone. The others were written for one.
 PAD_SCREENS = ('IronroadUITests/IronroadPadTests', 'IronroadUITests/IronroadTrainTests')
 # The app opens, connects, moves between its screens and starts a fight.
 SCREENS = (
-    CLOSED_GATE + 'testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked',
-    SMOKE + 'testOneSetupCodeConnectsInOnePaste',
-    SMOKE + 'testPrimaryShellNavigation',
-    SMOKE + 'testDemoFightShowsTheHandAndSwapsMapForBag',
+    JOURNEYS + 'testFirstSignInAndSetUp',
+    JOURNEYS + 'testTheMapAFightAndSettings',
 )
 
 

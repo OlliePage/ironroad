@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v49, TestFlight build 3620",
-      "commit": "1160b91a1",
+      "label": "Server v50, TestFlight build 3621",
+      "commit": "98c59999a",
       "date": "2026-12-28"
     }
   },
@@ -5303,14 +5303,15 @@
       "id": "qa-short-checks",
       "area": "quality",
       "title": "Testing takes minutes, not hours",
-      "status": "active",
+      "status": "done",
       "size": "S",
       "summary": "Each piece gets one short check before release. Every screen test runs at most once a day, in the background.",
-      "session": "claude/unruffled-snyder-696a7e — cutting the repeated checks out of the plans",
       "depends": [
         "sh-train-log-iphone"
       ],
-      "evidence": [],
+      "evidence": [
+        "CLAUDE.md"
+      ],
       "updated": "2026-12-28"
     },
     {
@@ -11627,6 +11628,38 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-journeys-ipad-watch",
+      "area": "quality",
+      "title": "Four journeys check the iPad and the Watch",
+      "status": "branch",
+      "size": "M",
+      "summary": "Four screen journeys, two on iPad and two on the Watch, replace the fifty-two slow screen tests for those screens. What a journey cannot hold and matters moves to a fast test.",
+      "depends": [
+        "qa-short-checks"
+      ],
+      "evidence": [
+        "Tests/iOSUITests/IronroadPadTests.swift"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/qa-journeys-ipad-watch"
+    },
+    {
+      "id": "qa-journeys-iphone",
+      "area": "quality",
+      "title": "Eight iPhone journeys replace the old screen tests",
+      "status": "branch",
+      "size": "M",
+      "summary": "Eight walks through the iPhone app, each as a player would take it, stand in for the many slow screen tests. What only a fast check should hold moves to one, and the old tests go.",
+      "depends": [
+        "qa-short-checks"
+      ],
+      "evidence": [
+        "Tests/iOSUITests/IronroadJourneyTests.swift"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/qa-journeys-iphone"
+    },
+    {
       "id": "qa-audit-register-part-a",
       "area": "quality",
       "title": "Nine evidenced audit-register closures",
@@ -12439,6 +12472,21 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "qa-train-lift-agreed",
+      "area": "quality",
+      "title": "Ollie agrees five Train screens as built",
+      "status": "done",
+      "size": "S",
+      "summary": "Four iPad pages keep the app's own frame, and the iPhone sprint keeps its treadmill, instead of the drawings.",
+      "depends": [
+        "qa-train-design-contract"
+      ],
+      "evidence": [
+        "design/contract/train/verdicts/PadPlan.json"
+      ],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "qa-roadmap-pages-built-not-kept",
       "area": "quality",
       "title": "The two roadmap pages are built, not kept in the repository",
@@ -12479,7 +12527,7 @@
       "id": "in-train-log",
       "area": "ingest",
       "title": "The server accepts a workout logged in Ironroad",
-      "status": "dark",
+      "status": "live",
       "size": "L",
       "summary": "The server keeps a lifting workout made in Ironroad, scores it exactly as one from Hevy, and notices when the same workout arrives twice.",
       "depends": [
@@ -12494,8 +12542,7 @@
         "teardown 2026-12-27: freed 9.1 GB; worktree removed"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "switchedOffBy": "the app cannot log a set yet: TrainBuild.canLog is false"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "in-train-records",
@@ -12552,7 +12599,7 @@
       "id": "in-train-track",
       "area": "ingest",
       "title": "A run's distance over time is kept",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Every ten seconds of a run is kept, so it can be raced later. No location and no heart rate.",
       "depends": [
@@ -12561,8 +12608,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-06-record-a-run.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/in-train-track — Server half of recording a run: ask about double recordings, keep a run's distance"
     },
     {
       "id": "in-train-run-history",
@@ -13582,7 +13630,7 @@
       "id": "sh-train-log-iphone",
       "area": "shell",
       "title": "Log a lifting workout on iPhone and iPad",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "A TRAIN tab: start a routine, tap the reps, see what each set pays, rest, and save. Seen only by Ollie at first.",
       "depends": [
@@ -13594,17 +13642,19 @@
         "AppsTests/iOS/SaveWorkoutTests.swift",
         "Tests/iOSUITests/IronroadTrainTests.swift",
         "design/contract/train/verdicts/Save.json",
-        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
+        "docs/operations/2026-12-28-train-lift-release.md",
+        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md",
+        "teardown 2026-12-28: freed 0.0 GB; worktree kept (no worktree at that path)",
+        "teardown 2026-12-28: freed 29.7 GB; worktree removed; simulators: 3 removed, 0 kept"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-log-iphone"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-rest-road",
       "area": "shell",
       "title": "Rest on the road before dawn",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Between sets the traveller sits by the road as the sun comes up, with the bar for the next set beside them.",
       "depends": [
@@ -13613,8 +13663,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-03-rest-and-holds.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-rest-road — rest between sets: what is on the bar, how light it is, and the line on the strip"
     },
     {
       "id": "sh-train-holds",
@@ -13939,12 +13990,13 @@
       ],
       "evidence": [
         "Tests/iOSUITests/IronroadTrainTests.swift",
-        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
+        "docs/operations/2026-12-28-train-lift-release.md",
+        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md",
+        "teardown 2026-12-28: freed 32.2 GB; worktree removed; simulators: 2 removed, 0 kept"
       ],
-      "status": "branch",
+      "status": "live",
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-set-table"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-log-badge",

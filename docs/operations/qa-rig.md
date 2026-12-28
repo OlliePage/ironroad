@@ -794,19 +794,12 @@ makes the replay start after the uploaded snapshot without changing the
 snapshot, scoring inputs or phone's wall clock. This proof exercises the
 cached estimate; the future-dated replay cannot qualify a phone confirmation.
 
-Use `IronroadWorkoutOutcomeAcceptanceTests.testCachedEnergyReceiptAppearsAfterNormalQASend`
-with `IRONROAD_OUTCOME_ACCEPTANCE_CACHED_TITLE` set to the uniquely titled
-captured replay and the existing local connection variables. The test reads
-its stable workout ID from history, requires the same detail's
-`cachedSnapshot` / `applied` / `freshLegs` evidence, then opens its visible Log
-row. It requires a hittable “FRESH LEGS · 1.10× XP” and the estimate explanation,
-attaches the screenshot and records `CACHED_ENERGY_VISIBLE` with the exact
-workout ID and fractional wall timestamp. The external driver records wall
-time immediately before invoking `ironroad-qa send`; subtract that from the
-visible receipt timestamp. QA-clock timestamps are eligibility evidence,
-never the latency timer. Require less than 30 real seconds, matching owner
-and workout IDs, and zero pending rows. Preserve the complete command logs,
-UI result bundle and snapshot/outcome linkage in the task receipt.
+The screen test that timed this was deleted on 28 December 2026 with the other slow
+ones. To measure it again, note the wall time just before `ironroad-qa send`, open the
+workout in the Log when its row appears, and look for “FRESH LEGS · 1.10× XP” with the
+estimate's explanation. The workout's detail must say `cachedSnapshot`, `applied` and
+`freshLegs`. Require less than 30 real seconds and zero pending rows. QA-clock
+timestamps are evidence of eligibility, never the timer.
 
 Measured 5 October 2026 on source `a6c9863f` plus the Task 9 changes: **20.674244
 wall seconds**, one passing signed iPhone UI test, zero pending rows. Normal
@@ -1044,8 +1037,8 @@ Steps 8, 9 and 10 are each tried even when another fails. For step 10 and for `p
 server pays by Energy, as the live one does, after a made-up reading of how much there is.
 
 ```sh
-python3 tools/qa/check_train.py phone \
-  --test IronroadPracticeRoutinesTests/testPracticeRoutinesReachThePlanner \
+python3 tools/qa/check_train.py phone --routine r-legs-a \
+  --test IronroadJourneyTests/testALiftFromStartToPaid \
   --simulator '<UDID>' --derived-data <build folder> --output-prefix <new path> \
   --server .build/debug/ironroad-qa-server \
   --certificate qa/certs/localhost.crt --key qa/certs/localhost.key
@@ -1054,28 +1047,27 @@ python3 tools/qa/check_train.py phone \
 `phone` fills the same server and runs one named screen test of the built app, which
 connects through the real Settings (`Tests/iOSUITests/PracticeServer.swift`). Build it
 first with `build-for-testing`, without `Secrets/worlds.json`. The Simulator's name must
-start with `qa-train-`, `sh-train-` or `nt-train-`, because the app on it is removed, its keychain
+start with `qa-train-`, `sh-train-`, `nt-train-` or `qa-journeys-`, because the app on it is removed, its keychain
 emptied and the practice certificate trusted, so that every run begins as on a new phone.
 The eight weeks' results and celebrations are marked as read, or they would cover the
 first screen. Through a second listener on this Mac, with a key of its own, the test can stop
-and start the server, take Hevy's exercise list away, have Hevy send its own copy of the
+and start the server, have Hevy send its own copy of the
 routine (`/hevy/copy`), and ask that the server is right (`/check`): how many workouts have
 come into the Log from Ironroad and from Hevy, that the health report says `ok`, and that
 the skills gained the XP the app showed, to 1 XP.
 
-Three tests of `IronroadTrainTests` log a whole workout, on an iPhone or an iPad. Run each
-with `--routine r-legs-a`:
-
-| Test | What it plays |
-|---|---|
-| `testAWholeWorkout` | START, every set, Finish, Save, the result, the Log row with its badge, Hevy's copy, Remove |
-| `testAWorkoutOutlivesAClosedAppAndAStoppedServer` | The app closed half-way, the server stopped before Save and then started: one award |
-| `testAWorkoutHevyAlreadyHasIsAskedAbout` | Hevy's copy there before Save: keep one, then keep both |
+Run the iPhone's with `--routine r-legs-a`. It connects in Settings, logs every set of
+the routine, saves, and closes the result. Hevy's own copy is then
+sent and must change nothing, and deleting the workout from the Log must take its XP back.
 
 Success means exactly that one test ran and passed. `--no-routines` leaves the routines
 out, to see a test fail for want of them; `--packages <folder>` reuses the packages
 the build downloaded. Xcode records the setup code as it is typed, so its log is
 private: keep the log and the result bundle on this Mac.
+
+The iPad has a journey of its own, `IronroadPadTests/testAWholeLift`, run the same way on an
+iPad Simulator: most of Legs A with the app turned, closed and opened on the way, the result,
+Hevy's copy and the Log.
 
 History older than the database earns XP but no Kinetics, because a new database pays
 those only from the day it was made.
