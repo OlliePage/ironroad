@@ -1,0 +1,233 @@
+#if DEBUG
+import Foundation
+import IronroadCore
+
+/// The workouts on the boards (`TrainFixture`). Only what a set weighs and what
+/// each lift is measured against is written here: every XP figure is worked out
+/// by the app's own scorer, as it is for a player.
+enum TrainBoards {
+    // MARK: - The exercises
+
+    struct Lift {
+        let id: String, name: String
+        var mark: String?
+        var kind = LiftEntryKind.weighted
+        /// What its sets are measured against. Nil for one never done before.
+        var best: Double?
+        var shares: [(skill: Skill, share: Double)] = []
+        let targets: [LoggedSet]
+        /// Last time's sets, where they were not the targets.
+        var last: [LoggedSet]?
+        var superset: Int?
+        var rest = 150
+    }
+
+    static func sets(_ count: Int, _ kilograms: Double?, _ repetitions: Int, kind: String = "normal") -> [LoggedSet] {
+        Array(repeating: LoggedSet(kind: kind, weightKilograms: kilograms, repetitions: repetitions), count: count)
+    }
+
+    private static func press(_ chest: Double, _ triceps: Double, _ shoulders: Double) -> [(skill: Skill, share: Double)] {
+        [(.chest, chest), (.triceps, triceps), (.shoulders, shoulders)]
+    }
+
+    private static let bench = bench(1)
+    /// `scale` is for `PadPlan`, whose figures are a little different from the other boards'.
+    private static func bench(_ scale: Double) -> Lift {
+        let warmUps = sets(1, 40, 10, kind: "warmup") + sets(1, 60, 5, kind: "warmup")
+        return Lift(id: "79D0BB3A", name: "Bench Press", best: 101.34, shares: press(1.00023 * scale, 0.98558 * scale, 0.35733 * scale),
+                    targets: warmUps + sets(4, 80, 8), last: warmUps + sets(3, 80, 8) + sets(1, 80, 7))
+    }
+    private static func incline(_ scale: Double = 1) -> Lift {
+        Lift(id: "07B38369", name: "Incline Press", mark: "DB", best: 38.5,
+             shares: press(0.79328 * scale, 0.78166 * scale, 0.28340 * scale), targets: sets(3, 28, 10))
+    }
+    private static func overhead(_ scale: Double = 1) -> Lift {
+        Lift(id: "7B8D84E8", name: "Overhead Press", best: 59,
+             shares: [(.shoulders, 0.91344 * scale), (.triceps, 0.34291 * scale)], targets: sets(3, 45, 8))
+    }
+    private static func lateral(_ scale: Double = 1) -> Lift {
+        Lift(id: "422B08F1", name: "Lateral Raise", mark: "DB", best: 16, shares: [(.shoulders, 0.79982 * scale)], targets: sets(3, 10, 15))
+    }
+    private static let rope = Lift(id: "94B7239B", name: "Rope Pushdown", best: 40, shares: [(.triceps, 0.88475)], targets: sets(3, 27.5, 12))
+    private static let machine = Lift(id: "7EB3F7C3", name: "Chest Press Machine", best: 90, shares: press(1.09912, 1.08301, 0.39266),
+                                      targets: sets(3, 65, 10))
+    private static let weightedDip = Lift(id: "10347BAC", name: "Triceps Dip (Weighted)", kind: .weightedBodyweight, best: 116,
+                                          shares: press(0.98873, 0.97424, 0.35322), targets: sets(3, 10, 8))
+    private static let assistedDip = Lift(id: "4B4BF8C2", name: "Triceps Dip (Assisted)", kind: .assisted, best: 80,
+                                          shares: press(1.04766, 1.03231, 0.37427), targets: sets(3, 20, 8))
+    private static let floorPress = Lift(id: "D53F2886", name: "Floor Press", shares: press(1.00024, 0.98558, 0.35733),
+                                         targets: sets(3, 60, 10), last: [])
+    private static let pushUp = Lift(id: "392887AA", name: "Push Up", kind: .bodyweight, best: 125, shares: press(0.80032, 0.78860, 0.28591),
+                                     targets: sets(3, nil, 15), last: sets(2, nil, 15) + sets(1, nil, 14))
+    private static func plank(_ seconds: Double) -> LoggedSet { LoggedSet(kind: "normal", durationSeconds: seconds) }
+    private static let plank = Lift(id: "C6C9B8A0", name: "Plank", kind: .timed, best: 110, shares: [(.core, 0.70057)],
+                                    targets: [plank(45), plank(45), plank(45)], last: [plank(45), plank(45), plank(40)])
+    private static func sprints(_ count: Int) -> Lift {
+        Lift(id: "9283BABA", name: "Sprints", kind: .distance,
+             targets: Array(repeating: LoggedSet(kind: "normal", distanceMetres: 400), count: count),
+             last: [91, 92, 92, 92, 93, 94].prefix(count).map { LoggedSet(kind: "normal", durationSeconds: $0, distanceMetres: 400) })
+    }
+
+    /// The boards' own figure for a set, by count from the first one drawn.
+    static func drawn(_ templateID: String, _ kilograms: Double?, _ count: Int) -> Double? {
+        let strips: [(String, Double?, from: Int, [Double])] = [
+            (bench.id, 40, 10, [444]), (bench.id, 60, 5, [253]), (bench.id, 80, 5, [919, 1_118, 1_323, 1_532, 1_747, 1_965, 2_188]),
+            (bench.id, 82.5, 6, [1_227, 1_451, 1_680, 1_915, 2_155]),
+            ("07B38369", 28, 7, [505, 586, 668, 751, 835, 919, 1_005]), ("07B38369", 30, 8, [720, 821, 924, 1_029, 1_136]),
+            ("7B8D84E8", 45, 6, [404, 478, 1_661.0 / 3, 631, 710]), (rope.id, 27.5, 9, [262, 294, 327, 360, 393, 427, 461]),
+            (machine.id, 65, 10, [1_558]), (machine.id, 67.5, 8, [1_360, 1_551, 1_745, 1_943, 2_145]),
+            (weightedDip.id, 10, 8, [1_643]), (weightedDip.id, 12.5, 6, [1_300, 1_537, 1_781, 2_029, 2_284]),
+            (assistedDip.id, 20, 8, [1_349]), (assistedDip.id, 17.5, 6, [1_109, 1_311, 1_519, 1_731, 1_948]),
+            (pushUp.id, nil, 13, [1_350, 1_471, 1_594, 1_719, 1_846]),
+            // By fives of seconds.
+            (plank.id, nil, 7, [638, 744, 853, 965, 1_080]),
+        ]
+        guard let strip = strips.first(where: { $0.0 == templateID && $0.1 == kilograms && ($0.from..<$0.from + $0.3.count).contains(count) }) else { return nil }
+        return strip.3[count - strip.from]
+    }
+
+    // MARK: - The routines
+
+    /// Every skill has one, and those with no place on the boards are far from
+    /// their next, so that no other ring stands on the road.
+    static let levels: [(skill: Skill, level: Int, xpLeft: Int)] = {
+        // The boards' Triceps is reached by the last set of all.
+        let drawn: [(skill: Skill, level: Int, xpLeft: Int)] = TrainFixture.skills.map { $0.skill == .triceps ? ($0.skill, $0.level, 5_130) : $0 }
+            + [(.shoulders, 52, 9_000), (.core, 40, LevelCurve.xp(forLevel: 41) - LevelCurve.xp(forLevel: 40))]
+        return drawn + Skill.allCases.filter { skill in !drawn.contains { $0.skill == skill } }.map { ($0, 62, 30_000) }
+    }()
+
+    static func payload(_ lifts: [Lift], title: String = "Push A", lastXP: Double = 11_571, trainingMultiplier: Double? = nil) -> TrainStartPayload {
+        let player = TrainPlayerFigures(
+            schemaVersion: 1, scoringVersion: 9, instant: TrainFixture.instant, bodyMassKilograms: 82, energyMultiplier: 1,
+            trainingMultiplier: trainingMultiplier, comebackMultiplier: nil, drinkMultiplier: nil,
+            totalsBefore: levels.map { level in
+                .init(skill: level.skill.rawValue, earned: Double(LevelCurve.xp(forLevel: level.level + 1) - level.xpLeft),
+                      granted: 0, decayed: 0, muscleMemory: 0)
+            })
+        return TrainStartPayload(
+            schemaVersion: 1, routineID: "push-a", title: title,
+            exercises: lifts.map { .init(templateID: $0.id, title: $0.name, notes: nil, supersetID: $0.superset, restSeconds: $0.rest,
+                                         targets: $0.targets) },
+            figures: .init(player: player, exercises: lifts.map { lift in
+                .init(templateID: lift.id, title: lift.name, shortName: lift.name, mark: lift.mark, entryKind: lift.kind,
+                      activity: lift.kind == .distance ? .init(type: .running, countsDistance: true) : nil,
+                      needsWeight: lift.kind == .weighted, shares: lift.shares.map { .init(skill: $0.skill.rawValue, share: $0.share) },
+                      rollingBest: lift.best.map { .init(exerciseID: lift.id, peak: $0, referenceValue: $0,
+                                                         lastObservation: TrainFixture.instant.addingTimeInterval(-86_400)) },
+                      lastSets: lift.last ?? lift.targets)
+            }), lastXP: lastXP)
+    }
+
+    /// One exercise of every sort a player logs, for the UI tests.
+    static let everySort: TrainStartPayload = {
+        var side = lateral(), down = rope, hold = plank
+        (side.superset, down.superset) = (0, 0)
+        (side.rest, down.rest, hold.rest) = (120, 120, 120)
+        return payload([bench, side, down, hold, sprints(3)])
+    }()
+
+    static let pushA = payload([bench, incline(), overhead(), lateral(), rope])
+    static let planned = payload([bench(0.9999), incline(2_340.0 / 2_253), overhead(1_740.0 / 1_661), lateral(642.0 / 625), rope])
+
+    // MARK: - The workouts
+
+    /// A board's workout, as it stood before the tap the board is of.
+    struct Scene {
+        let workout: LiveWorkout
+        var tap: LiveWorkout.Entry?
+        /// Whether the weight of the set in hand is open, or the kind of the
+        /// second one.
+        var panel: TrainPlace.Panel?
+    }
+
+    /// One set done, at its planned weight or another.
+    private struct Done {
+        var kilograms: Double?
+        let count: Int
+        init(_ count: Int, at kilograms: Double? = nil) {
+            self.count = count
+            self.kilograms = kilograms
+        }
+    }
+
+    private static let started: [Done] = [Done(10), Done(5), Done(8), Done(8)]
+    /// Bench Press whole, 7,188 XP.
+    private static let benchDone = started + [Done(9), Done(8, at: 82.5)]
+    private static func three(_ count: Int) -> [Done] { Array(repeating: Done(count), count: 3) }
+
+    static func scene(for board: TrainFixture.Board) -> Scene? {
+        typealias Board = TrainFixture.Board
+        // On an iPad on its side the boards are two minutes later.
+        let gone: TimeInterval = [Board.padSet, .padCable, .padDumbbell, .padSprint].contains(board) ? 1_570
+            : [.allDone, .padAllDone].contains(board) ? 3_080 : 1_450
+        /// `rested` is how long ago the last set was: 54 seconds leaves 1:36 of 2:30.
+        func make(_ lifts: [Lift], _ done: [[Done]], rested: TimeInterval? = 54, payload: TrainStartPayload? = nil) -> LiveWorkout {
+            var workout = LiveWorkout(payload ?? Self.payload(lifts), id: UUID(), at: TrainFixture.instant.addingTimeInterval(-gone))
+            var left = done.joined().count
+            for (block, sets) in zip(workout.blocks, done) {
+                workout.bringForward(block.id)
+                for set in sets {
+                    left -= 1
+                    guard let current = workout.current else { continue }
+                    if let kilograms = set.kilograms { workout.setWeight(kilograms, current) }
+                    let kind = workout.figures.exercises.first { $0.templateID == block.templateID }?.entryKind
+                    let entry: LiveWorkout.Entry = switch kind {
+                    case .timed: .hold(seconds: Double(set.count))
+                    case .distance: .distance(metres: 400, seconds: Double(set.count))
+                    default: .repetitions(set.count)
+                    }
+                    try? workout.log(entry, at: TrainFixture.instant.addingTimeInterval(-(board == .sprintRunning ? 80 : rested ?? 160) - Double(100 * left)))
+                }
+            }
+            if rested == nil { workout.endRest() }
+            return workout
+        }
+        func weighed(_ workout: LiveWorkout, _ kilograms: Double) -> Scene? {
+            guard let current = workout.current else { return nil }
+            var workout = workout
+            workout.setWeight(kilograms, current)
+            return Scene(workout: workout, panel: .weight(current))
+        }
+        let push = [bench, incline(), overhead(), lateral(), rope]
+        let threeDone = [benchDone, three(10), three(8)]
+
+        switch board {
+        // With a moment asked for, the eight has just been tapped.
+        case .workout, .padSet:
+            return Scene(workout: make(push, [started], rested: nil), tap: TrainFixture.moment == nil ? nil : .repetitions(8))
+        case .workoutUpright, .workoutNarrow: return Scene(workout: make(push, [started]))
+        case .hit: return Scene(workout: make(push, [started]), tap: .repetitions(9))
+        case .kind:
+            let workout = make(push, [started + [Done(9)]])
+            return Scene(workout: workout, panel: .kind(.init(block: workout.blocks[0].id, row: workout.blocks[0].rows[1].id)))
+        case .load: return weighed(make(push, [started + [Done(9)]]), 82.5)
+        case .loadDumbbell: return weighed(make(push, [benchDone, [Done(10)]]), 30)
+        case .loadMachine: return weighed(make([bench, incline(), overhead(), lateral(), machine], threeDone + [three(15), [Done(10)]]), 67.5)
+        case .loadAdded: return weighed(make([bench, incline(), overhead(), lateral(), weightedDip], threeDone + [three(15), [Done(8)]]), 12.5)
+        case .loadAssist: return weighed(make([bench, incline(), overhead(), lateral(), assistedDip], threeDone + [three(15), [Done(8)]]), 17.5)
+        case .dumbbell, .padDumbbell: return Scene(workout: make(push, [benchDone, [Done(10)]]))
+        case .cable, .padCable: return Scene(workout: make(push, threeDone + [three(15), [Done(12)]]))
+        case .hold: return Scene(workout: make([bench, incline(), overhead(), plank, rope], threeDone + [[Done(45)]]))
+        case .bodyweight: return Scene(workout: make([bench, incline(), overhead(), pushUp, rope], threeDone + [[Done(15), Done(16)]]))
+        case .firstTime: return Scene(workout: make([bench, floorPress, overhead(), lateral(), rope], [benchDone, [Done(10), Done(10)]]))
+        case .firstTimeSum:
+            return Scene(workout: make([bench, floorPress, overhead(), lateral(), rope], [benchDone, [Done(10), Done(10)]]), tap: .repetitions(10))
+        case .lastOfExercise: return Scene(workout: make(push, [benchDone], rested: 0))
+        case .outOfOrder:
+            var workout = make(push, [benchDone, [Done(10)]])
+            workout.bringForward(workout.blocks[2].id)
+            return Scene(workout: workout)
+        case .allDone, .padAllDone:
+            return Scene(workout: make(push, [started + [Done(9), Done(7)], three(10), three(8), three(15), three(12)]))
+        case .sprint, .padSprint, .sprintRunning:
+            var workout = make([], [[Done(90), Done(91), Done(92)]],
+                               payload: payload([sprints(6)], title: "Intervals", lastXP: 14_570, trainingMultiplier: 0.48497))
+            if board == .sprintRunning { workout.startClock(at: TrainFixture.instant.addingTimeInterval(-74)) }
+            return Scene(workout: workout)
+        case .shrunkOnHome, .shrunkOnLog: return Scene(workout: make(push, [started + [Done(8)]]))
+        case .home, .noSignal, .padHome, .padPick, .padPlan, .logRow, .logDetail: return nil
+        }
+    }
+}
+#endif

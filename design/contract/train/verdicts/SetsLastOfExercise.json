@@ -1,0 +1,41 @@
+{
+ "board": "69f60cf67f79bb4ec36dcb153d96602ed6053af47ddef6953827649215c5e03b",
+ "source": "8bba7b6c7ad4471485e426dfa353eb4448c01faeb90f14bcf385f84f5f8ecda6",
+ "photo": "46e7fcae89c5c80198ca5f002c6e18c638c4d712b82df27056314a2e0f995396",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "next-card": {
+   "verdict": "match",
+   "note": "390 x 152 and its button 354 x 58, whole above the rest clock. Mended: it had been half under it.",
+   "asked": "The bronze-edged card that held the current set now holds the next exercise, 390 by 152: a 58-point drawn picture, 'Incline Press', '3 sets, 28 kg', 2,253 in grey, and a gold-edged button 354 by 58."
+  },
+  "next-words": {
+   "verdict": "match",
+   "note": "NEXT EXERCISE and no more.",
+   "asked": "The button reads exactly 'NEXT EXERCISE'. There is no 'Well done' or other message."
+  },
+  "next-opens": {
+   "verdict": "match",
+   "note": "Used in the running app: the button opened it while the rest went on, and it opened by itself as the rest ended.",
+   "asked": "The button opens the next exercise with its first set current, while the rest carries on. When the rest ends by itself the next exercise opens the same way."
+  },
+  "add-a-set": {
+   "verdict": "match",
+   "note": "Under the rows, above the card.",
+   "asked": "'Add a set' stays directly under the finished rows, above the card, so another set of this exercise is still one tap away."
+  },
+  "next-not-repeated": {
+   "verdict": "match",
+   "note": "The list starts with the one after.",
+   "asked": "The list below the card starts with the exercise after next; the one in the card is not listed again."
+  },
+  "beat-last": {
+   "verdict": "match",
+   "note": "+1 rep and +2.5 kg in green.",
+   "asked": "Sets that beat last time say '+1 rep' and '+2.5 kg' in green in the Last column."
+  }
+ }
+}

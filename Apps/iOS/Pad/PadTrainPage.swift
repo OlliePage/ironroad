@@ -7,6 +7,7 @@ struct PadTrainPage: View {
     let home: TrainHomePayload
     let chosen: TrainRoutineCard?
     let opened: TrainStartPayload?
+    let plan: LiveWorkoutPresentation?
     let isRoutineOpen: Bool
     let canLog: Bool
     let snapshots: [SkillSnapshot]
@@ -21,7 +22,7 @@ struct PadTrainPage: View {
         HStack(alignment: .top, spacing: layout.work.minX - (layout.exercises?.maxX ?? 0)) {
             Group {
                 if isRoutineOpen, let chosen {
-                    PadRoutineExercises(routine: opened?.routineID == chosen.routineID ? opened : nil, canLog: canLog,
+                    PadRoutineExercises(routine: opened?.routineID == chosen.routineID ? opened : nil, plan: plan, canLog: canLog,
                                         start: { start(chosen.routineID) })
                 } else {
                     ScrollView {
@@ -51,9 +52,11 @@ struct PadTrainPage: View {
     }
 }
 
-/// A routine's exercises down the left of its page, with START at the foot.
+/// A routine's exercises down the left of its page, each with what it would
+/// pay, then what the whole session would, with START at the foot.
 private struct PadRoutineExercises: View {
     let routine: TrainStartPayload?
+    let plan: LiveWorkoutPresentation?
     let canLog: Bool
     let start: () -> Void
 
@@ -61,14 +64,11 @@ private struct PadRoutineExercises: View {
         VStack(spacing: 12) {
             ScrollView {
                 VStack(spacing: canLog ? 8 : 0) {
-                    ForEach(Array((routine?.exercises ?? []).enumerated()), id: \.offset) { index, exercise in
-                        let kind = routine?.figures.exercises.first { $0.templateID == exercise.templateID }?.entryKind
-                        let plan = WorkoutLogCopy.plan(exercise.targets, kind: kind)
-                        if canLog {
-                            row(exercise, plan: plan, isFirst: index == 0)
-                        } else {
-                            TrainPlainExercise(templateID: exercise.templateID, title: exercise.title, plan: plan, isFirst: index == 0)
+                    if let routine {
+                        ForEach(Array(routine.exercises.enumerated()), id: \.offset) { index, exercise in
+                            row(exercise, of: routine, at: index)
                         }
+                        if let road = plan?.road { SessionPays(road: road) }
                     }
                 }
             }
@@ -80,26 +80,66 @@ private struct PadRoutineExercises: View {
         .containerIdentifier("train.routine-page")
     }
 
-    private func row(_ exercise: TrainStartPayload.Exercise, plan: String, isFirst: Bool) -> some View {
-        HStack(spacing: 10) {
-            TrainExerciseArt(templateID: exercise.templateID).frame(width: 60, height: 60)
-            VStack(alignment: .leading, spacing: 2) {
-                IronroadStyle.wordsText(exercise.title, size: 21)
-                    .foregroundStyle(isFirst ? IronroadStyle.figure : IronroadStyle.cream)
-                IronroadStyle.wordsText(plan, size: 17)
-                    .foregroundStyle(IronroadStyle.muted)
+    @ViewBuilder
+    private func row(_ exercise: TrainStartPayload.Exercise, of routine: TrainStartPayload, at index: Int) -> some View {
+        let kind = routine.figures.exercises.first { $0.templateID == exercise.templateID }?.entryKind
+        let facts = WorkoutLogCopy.plan(exercise.targets, kind: kind), block = plan?.workout.blocks[index]
+        if canLog {
+            PadExerciseRow(templateID: exercise.templateID, name: block.flatMap { plan?.name($0) } ?? exercise.title,
+                           facts: IronroadStyle.wordsText(facts, size: 17), xp: block.flatMap { plan?.toCome($0) }, isInFront: index == 0)
+        } else {
+            TrainPlainExercise(templateID: exercise.templateID, title: exercise.title, plan: facts, isFirst: index == 0)
+        }
+    }
+}
+
+/// What a routine done as planned would pay, and to which skills.
+private struct SessionPays: View {
+    let road: LiveWorkoutScorer.Road
+
+    var body: some View {
+        let skills = road.xpBySkill.filter { $0.value >= 0.5 }.sorted { ($1.value, $0.key.rawValue) < ($0.value, $1.key.rawValue) }
+        let most = skills.first?.value ?? 1
+        VStack(spacing: 8) {
+            HStack(alignment: .lastTextBaseline) {
+                Text(WorkoutLogCopy.sessionPays)
+                    .font(IronroadStyle.gameFont(size: 26))
+                    .foregroundStyle(IronroadStyle.cream)
+                Spacer(minLength: 8)
+                figure(road.total, size: 30)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(EdgeInsets(top: 7, leading: 6, bottom: 7, trailing: 12))
-        .frame(minHeight: 76)
-        .background {
-            RoundedRectangle(cornerRadius: 8).fill(isFirst ? TrainPalette.chosenRow : TrainPalette.row)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 8)
-                        .strokeBorder(isFirst ? IronroadStyle.figure : TrainPalette.edge, lineWidth: isFirst ? 2 : 1)
+            ForEach(skills, id: \.key) { skill, xp in
+                HStack(spacing: 10) {
+                    SkillIcon(skill: skill).frame(width: 38, height: 38)
+                    VStack(spacing: 4) {
+                        HStack(alignment: .lastTextBaseline) {
+                            Text(skill.displayName)
+                                .font(IronroadStyle.gameFont(size: 20))
+                                .foregroundStyle(IronroadStyle.cream)
+                            Spacer(minLength: 8)
+                            figure(xp, size: 20)
+                        }
+                        GeometryReader { proxy in
+                            Capsule().fill(TrainPalette.roadGround)
+                            Capsule().fill(IronroadStyle.figure).frame(width: proxy.size.width * xp / most)
+                        }
+                        .frame(height: 8)
+                    }
                 }
+            }
         }
+        .padding(EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 8)
+            shape.fill(TrainPalette.row).overlay { shape.strokeBorder(TrainPalette.edge) }
+        }
+        .containerIdentifier("train.session-pays")
+    }
+
+    private func figure(_ xp: Double, size: CGFloat) -> some View {
+        IronroadStyle.numberText(XPFormat.whole(xp), size: size)
+            .font(IronroadStyle.gameFont(size: size))
+            .foregroundStyle(IronroadStyle.figure)
+            .fixedSize()
     }
 }

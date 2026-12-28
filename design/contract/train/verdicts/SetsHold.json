@@ -1,0 +1,36 @@
+{
+ "board": "ee21ad5d07876defb7eae7ea6f6ba141f540d6ad69fea2cf595ce57562fee974",
+ "source": "74ab6beb1cfccd4d46a35a8d45aed4992da4e08bd84112cab080975f698ba2d9",
+ "photo": "b8cd400b2378f6edd19329465dd2e7139abd97d3ba55c6d0e467c187763b5f8e",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "seconds-head": {
+   "verdict": "match",
+   "note": "45, plain.",
+   "asked": "The heads are Set, Last, seconds and XP. Times are plain whole seconds: 45, not 0:45 and not '45 s'."
+  },
+  "strip-of-seconds": {
+   "verdict": "match",
+   "note": "35 to 55 by fives, 45 in the middle.",
+   "asked": "The strip is the same strip in steps of five seconds: five whole cells, 35 to 55, with each one's XP beneath, a cut and faded cell at each side, and 45 in the middle with a yellow edge."
+  },
+  "one-tap": {
+   "verdict": "match",
+   "note": "Used in the running app: three holds were logged by a tap each. A test holds the rest after it.",
+   "asked": "One tap on a cell logs the hold and starts the rest, exactly as with reps. A swipe never logs."
+  },
+  "no-weight-button": {
+   "verdict": "match",
+   "note": "None, and one clock.",
+   "asked": "There is no weight button and no kg column, and no second clock."
+  },
+  "coming-set": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Set 3 is a dim plain row, last 40 and 45 to do, with no XP, then 'Add a set' and the next exercise."
+  }
+ }
+}

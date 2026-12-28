@@ -215,7 +215,12 @@ struct IronroadApp: App {
             },
             scope: { settings.accountScope },
             energy: { energyStore.isKnown ? RecoveryEnergyXPCalculator.tier(for: energyStore.balance) : nil },
-            isReady: TrainBuild.isReady && !isUISmokeTest)
+            isReady: TrainBuild.isReady && !isUISmokeTest,
+            restAlert: LocalRestAlert(),
+            askForAlerts: {
+                await notifications.requestPermissionFromUser()
+                return notifications.authorizationState.permitsDelivery
+            })
         #if DEBUG
         _liveWorkout = State(initialValue: TrainFixture.makeStore() ?? LiveWorkoutStore(trainServices))
         #else

@@ -1,0 +1,56 @@
+{
+ "board": "c55656f694a457aa18dc12ef628a4183d4f778c2578b96ddde083bc14e9f43ac",
+ "source": "ad94cf2caeb3644104d3afde8509066ff6f8ebd97f22eed562cdadfa7b29ce19",
+ "photo": "f04227d5dd2d41108eed94abb5e4cbda434c75163783cf802b3a03fe38dd7fcf",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "half-sheet": {
+   "verdict": "match",
+   "note": "382 high, with the handle, title and edge as drawn.",
+   "asked": "A half-height sheet about 382 high rises from the foot, with round top corners, a 2-point bronze top edge, a small handle and 'Set type' centred at the top. It is dark brown in the app's own style, not a grey iPhone sheet or menu."
+  },
+  "five-rows": {
+   "verdict": "match",
+   "note": "The five rows in this order, 58 high.",
+   "asked": "Five rows about 58 high, in this order: W 'Warm-up set', 1 'Normal set', F 'Failure set', D 'Drop set', and a cross 'Remove set'."
+  },
+  "row-colours": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Each row starts with a small square block: W amber (#E8A33D), the number cream, F red (#E8604A), D blue (#6FB4E8), and a red cross for Remove set."
+  },
+  "current-ticked": {
+   "verdict": "match",
+   "note": "Warm-up set only. The tick was mended to its size and place.",
+   "asked": "The kind this set already has, 'Warm-up set', carries a green tick at the right. No other row has one."
+  },
+  "opens-from-block": {
+   "verdict": "match",
+   "note": "Used in the running app: the block of a finished row and of the one in hand open it; a tap on the dark closed it with nothing changed.",
+   "asked": "Tapping the small block at the start of any row, finished or current, opens the sheet for that row. Tapping the darkened area above closes it with nothing changed."
+  },
+  "choosing-applies": {
+   "verdict": "match",
+   "note": "Used in the running app: Failure set turned the block to F at once. Tests hold the XP, the numbers and Remove set.",
+   "asked": "Choosing a kind closes the sheet and at once changes the row's block, its XP, the total and the numbers of the sets after it. W and D use up no number; F does. Remove set takes the row away."
+  },
+  "workout-dimmed": {
+   "verdict": "match",
+   "note": "In place and as dark as the board.",
+   "asked": "The workout behind stays in place, darkened to about a quarter of its brightness, and unchanged."
+  },
+  "slides-up": {
+   "verdict": "match",
+   "note": "Held at 0, 130 and 260 ms: out of sight, part way, still.",
+   "asked": "The sheet slides up from the foot. Photograph at 0, 130 and 260 ms: out of sight, part way up, still."
+  },
+  "rest-as-main": {
+   "verdict": "match",
+   "note": "Laid over Main and Hit: heads, columns, rows, panel and foot agree to a point.",
+   "asked": "Everything behind the sheet matches the board Main."
+  }
+ }
+}

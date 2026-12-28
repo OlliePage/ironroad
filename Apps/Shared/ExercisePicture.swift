@@ -37,6 +37,8 @@ enum ExercisePicture {
         "392887AA": "ExercisePushUp",
         "D4A2FE7E": "ExerciseAroundTheWorld",
         "28BB4A95": "ExerciseTricepsDip",
+        "10347BAC": "ExerciseTricepsDip", // with weight added
+        "4B4BF8C2": "ExerciseTricepsDip", // with help
         "CD6DC8E5": "ExerciseBenchDip",
         // Shoulders
         "7B8D84E8": "ExerciseOverheadPressBarbell",
@@ -120,6 +122,7 @@ enum ExercisePicture {
         "a9e2f19f-312e-4c2e-b0eb-455bba1e5602": "ExerciseShoulderStretch",
         "B60A678F": "ExerciseSwimming",
         "243710DE": "ExerciseTreadmill",
+        "9283BABA": "ExerciseTreadmill", // Sprints
         "33EDD7DB": "ExerciseWalking",
 
         // Owner-accepted lift artwork, 28 Sep 2026 (batches 3–25; exclusions in approval manifest)

@@ -1,0 +1,36 @@
+{
+ "board": "1cbdf7a6ebceb33c5933b9825271d68f15f9d5b2077b82dc7de36bfc7ef44946",
+ "source": "e24458b7211a7ae062745384ec4d9a25f91c257d52c8443ec9dc321f031044a7",
+ "photo": "7d504fcf103ecd1574a6af1f89624e8a8de486b79dccf66c306a3cf8bb61ec97",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "added-words": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The panel reads '12.5 kg' in the same sizes as the others with just 'added' in grey beneath, between '−2.5' and '+2.5'."
+  },
+  "plus-sign": {
+   "verdict": "match",
+   "note": "+10 x 8, +10, +12.5 kg and +12.5.",
+   "asked": "Everywhere in the table the added weight has a plus sign: '+10 × 8' under Last, '+10' under kg, '+12.5 kg' on the weight button and '+12.5' in the dim third set. The player's own body weight is never shown."
+  },
+  "xp-counts-body": {
+   "verdict": "match",
+   "note": "1,643 and the strip's figures are the board's. Below 0 is refused.",
+   "asked": "The XP counts body weight plus the added weight (82 kg in these figures). Taking the added weight to 0 leaves a plain body-weight set; it never goes below 0."
+  },
+  "long-name-wraps": {
+   "verdict": "match",
+   "note": "Two lines 26 apart, with the room for Swap kept beside them; the table 22 lower. Mended: it had stood on one line.",
+   "asked": "'Triceps Dip (Weighted)' takes two lines, 26 points apart, and is not cut. 'Rest 2:30' stands clear beneath it, and the table moves down by 22."
+  },
+  "typing": {
+   "verdict": "match",
+   "note": "The same panel as Load, whose figure was tapped and typed in the running app.",
+   "asked": "Tapping the big figure opens the number keys."
+  }
+ }
+}

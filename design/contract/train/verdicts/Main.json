@@ -1,0 +1,56 @@
+{
+ "board": "5fb9f90c78c5f4d2bebcc1f73e787e5204a8d1a07c2a2ba9e629409d58cfea38",
+ "source": "2ee31bef99513e324e3a6aff5c3117643d8297a58cf773c65188ff9e694beb7d",
+ "photo": "16adc75792bbb9c513f6fe94bd41a979fe6aeaf2ebf76a3064329c393e10c2e3",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "current-set-panel": {
+   "verdict": "match",
+   "note": "390 x 164, in its place to a point. The weight button and its letters were mended to the board's size.",
+   "asked": "The set being done is the biggest thing on the screen: its own panel inside the table, straight under the finished rows, about 390 wide and 164 high, dark brown (#241D13) with a 2-point bronze edge (#8B6A35) and rounded corners. In it are the set number, last time's set, the weight button and the strip of reps, and nothing else."
+  },
+  "rep-strip": {
+   "verdict": "match",
+   "note": "Five whole cells, 6 to 10, each figure as drawn, 8 in the middle.",
+   "asked": "The rep strip shows five whole cells, 6 to 10, with a cut and faded cell at each side. Each cell is about 56 by 82 with the reps large (32) and that set's own XP beneath (1,118, 1,323, 1,532, 1,747, 1,965). The aim, 8, is in the middle with a 2-point yellow edge and a yellow number."
+  },
+  "strip-swipes": {
+   "verdict": "match",
+   "note": "Used in the running app: a slow drag moved the strip and logged nothing, a tap logged 10, and another weight left the strip where it was.",
+   "asked": "A sideways swipe moves the strip to other reps and settles on a whole cell, and never logs anything. One tap on a cell logs the set with those reps. Changing the weight leaves the strip where it was."
+  },
+  "strip-is-plain": {
+   "verdict": "match",
+   "note": "Reps and XP only.",
+   "asked": "A rep cell holds only its reps and its XP on a plain dark ground. There is no forge, coin, splat or other picture in or behind the strip, and nothing in it moves by itself."
+  },
+  "set-rows": {
+   "verdict": "match",
+   "note": "Rows 42 high at the board's places, 444, 253 and 1,532 twice. The ticks stood 7 to the left and were mended.",
+   "asked": "Under the heads Set, Last, kg, reps and XP, every set has its own row about 42 high, warm-ups included; no line reads '2 warm-ups'. Finished rows are dark green (#1B3421) with a green tick. Warm-ups have an amber W and grey XP; numbered sets have yellow XP."
+  },
+  "session-road": {
+   "verdict": "match",
+   "note": "Filled to the same place; the chest marker a point or two along, where these sets put the level. Mended: the marker at the end had spilled past the line.",
+   "asked": "Under the total one thin bar, 370 wide and 6 high, is filled yellow to about 30%, with a small cream mark near its right end for last time. On it sit two round 32-point markers with drawn muscle pictures: chest at about 42% and triceps at the end, both with a dull ring. No words announce a level."
+  },
+  "exercise-head": {
+   "verdict": "match",
+   "note": "The picture, name and rest at the board's places. A long name takes a second line.",
+   "asked": "Above the table: a drawn picture of the bench press, 60 by 60, then 'Bench Press' at 30 with 'Rest 2:30' beneath. A longer name runs to a second line and is never cut."
+  },
+  "whats-next": {
+   "verdict": "match",
+   "note": "Set 4 dim, Add a set, then the exercises with their XP. Used in the running app: a tap brings one forward.",
+   "asked": "Below the current set, set 4 is a dim plain row (last 80 x 7, 80 kg, 8 reps) with no XP, then 'Add a set', then the coming exercises with a 54-point drawn picture, their sets and weight, and XP in grey at the right. Tapping one brings it forward."
+  },
+  "numbers-roll-in": {
+   "verdict": "match",
+   "note": "Held at 0, 200 and 520 ms: about 150 to the right, nearly there, then still with 8 in the middle. Mended: the strip had arrived with a gap where the earlier counts belong.",
+   "asked": "When a set opens, the strip slides in from the right and settles on the aim. Photograph at 0, 200 and 520 ms: about 150 points to the right; most of the way there and slowing; still, with 8 exactly in the middle."
+  }
+ }
+}

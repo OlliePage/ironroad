@@ -46,6 +46,21 @@ switches of its own in `LiveWorkoutStore.swift`: `TrainBuild.isReady` (the tab, 
 permission asked for: `TrainClientTests` and `IronroadTrainTests` hold that. Whatever adds one of those asks
 `LiveWorkoutStore.canLog` first. The release that makes it true takes out `WorkoutFirstLook` and its sentence.
 
+**A WORKOUT KEPT ON THE DEVICE, 2026-12-27 (`sh-train-set-table`).** While `canLog` is false none of this runs.
+`LiveWorkoutStore.change` is the one way a workout is changed: it works out the XP, writes the draft, then moves
+what is on screen, so a closed app loses nothing. The files are in Application Support, `Ironroad/Train`, a folder
+for each player (`LiveWorkoutFiles`), and are left out of backups. A draft of a newer app or of a sort this app
+does not know is never overwritten, a damaged one is put aside, and one that will not open yet is never taken for none.
+With `canLog` true START opens `LiveWorkoutScreen`, one tree for iPhone and iPad; what it says is worked out by
+`LiveWorkoutPresentation`, which has no screen. `SetHitMotion` is the XP on its way, as a function of the seconds
+since the tap: the live screen and `--ironroad-train-moment <ms>` both draw from it, so a photograph is the real thing.
+`--ironroad-train-state <board>` opens every board (`TrainBoards`; names in `design/contract/train/contract.json`).
+`LiveWorkoutStore.followRest` is the one place the rest's alert is set, moved and taken away. Finish sets
+`TrainPlace.panel` to `.finish`, and nothing is drawn for that until Task 17.
+A set's strip and START NOW take no tap for 0.4 s after they appear (`TapsOnceStill`), because the next one comes up
+under the finger that logged the last. The sets that follow a weight are those that held it when its panel opened, not
+those it passes on the way. An exercise opened by hand keeps its place in front of its superset until a set is logged.
+
 **A LIFT LOGGED IN IRONROAD, 2026-12-27 (`in-train-log`).** The server can take a lifting
 workout made in the app. `IRONROAD_TRAIN_PARTS` in `fly.toml` says which parts of Train are on. It has
 named `lift` since the first look, and no app sends a workout yet. Every part is for the

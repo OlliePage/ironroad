@@ -58,4 +58,31 @@ struct LiveWorkoutDraftTests {
         other["body"] = body
         #expect(try read(other) == .damaged)
     }
+
+    /// As the first version of this app writes one, with nothing in it that may
+    /// be left out. An update must never find somebody's workout "damaged", so
+    /// what a later version adds, here or in the figures, has to be optional. Do
+    /// not change this text to make the test pass.
+    private static let firstVersion = """
+    {"schemaVersion":1,"kind":"lift","deviceID":"install","revision":7,"updatedAt":820087320,"body":{
+      "id":"6F6B0C62-2F0B-4F0C-9E53-0B8C5E5B1A01","title":"Push A","startedAt":820087200,"shownXP":812.5,
+      "blocks":[{"id":"6F6B0C62-2F0B-4F0C-9E53-0B8C5E5B1A02","templateID":"a","title":"A lift","restSeconds":120,"rows":[
+        {"id":"6F6B0C62-2F0B-4F0C-9E53-0B8C5E5B1A03","loggedAt":820087260,"set":{"kind":"normal","weightKilograms":80,"repetitions":8}},
+        {"id":"6F6B0C62-2F0B-4F0C-9E53-0B8C5E5B1A04","set":{"kind":"normal"}}]}],
+      "figures":{
+        "player":{"schemaVersion":1,"scoringVersion":9,"instant":820087200,"energyMultiplier":1,"flexibilityMinutesEarlierToday":0,
+          "totalsBefore":[{"skill":"chest","earned":60000,"granted":0,"decayed":0,"muscleMemory":0}]},
+        "exercises":[{"templateID":"a","title":"A lift","entryKind":"weighted","needsWeight":true,
+          "shares":[{"skill":"chest","share":1}],"modifiers":[],"lastSets":[]}]}}}
+    """
+
+    @Test("A draft written by the first version is read by every later one")
+    func oldDraft() throws {
+        guard case .draft(let draft) = LiveWorkoutDraft.read(Data(Self.firstVersion.utf8)) else {
+            Issue.record("The first version's draft is no longer read")
+            return
+        }
+        #expect(draft.revision == 7 && draft.body.shownXP == 812.5)
+        #expect(draft.body.blocks[0].loggedCount == 1 && draft.body.blocks[0].rows[0].set.repetitions == 8)
+    }
 }

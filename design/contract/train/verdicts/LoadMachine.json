@@ -1,0 +1,41 @@
+{
+ "board": "efecadc355547fa63db5e3402b11fc43c6d42029f4eb25e473aae79a2c088d0c",
+ "source": "ac2af11ce878dfc6c0d3cfbdc1020fd49db54469fc5e353bf84ad4704c6da955",
+ "photo": "3448997294646c00933b5e56b4e5fb913b4904509b3bcacb5633b240c506574e",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "weight-panel": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The same panel as for dumbbells, in the same place: '67.5' in yellow at 46 with 'kg' in grey, between '−2.5' and '+2.5' buttons of 86 by 54."
+  },
+  "no-words-under": {
+   "verdict": "match",
+   "note": "None, and the figure at the same height.",
+   "asked": "There are no words under the weight, because a stack is one number. The weight and buttons stay at the same height as on the other weight panels."
+  },
+  "typing": {
+   "verdict": "match",
+   "note": "The same panel as Load, whose figure was tapped and typed in the running app.",
+   "asked": "Tapping the big figure opens the number keys, so a stack that does not go up in 2.5s can be typed."
+  },
+  "long-name-wraps": {
+   "verdict": "match",
+   "note": "Two lines 26 apart, with the room for Swap kept beside them; the table 22 lower. Mended: it had stood on one line.",
+   "asked": "'Chest Press Machine' takes two lines at 30, 26 points apart, and is not cut. 'Rest 2:30' stands 5 points clear beneath it. The table moves down by 22 to make room, and nothing touches."
+  },
+  "last-exercise": {
+   "verdict": "match",
+   "note": "Nothing under Add a set.",
+   "asked": "This is the last exercise, so nothing comes after 'Add a set': no line, heading or empty box."
+  },
+  "past-last-time": {
+   "verdict": "match",
+   "note": "The fill is past the mark. The marker stands about 2 in 100 along from the drawn place, where these sets put the level.",
+   "asked": "The total has passed last time, so the yellow bar runs past the cream mark and carries on towards the triceps marker, which still has a dull ring."
+  }
+ }
+}

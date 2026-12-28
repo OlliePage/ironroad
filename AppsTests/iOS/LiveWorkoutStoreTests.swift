@@ -1,0 +1,488 @@
+import Foundation
+import IronroadCore
+import Observation
+import Testing
+
+@testable import Ironroad
+
+/// A workout on this device: every change is on disk before it is on screen,
+/// and nothing but the player ends one. No screen is involved.
+@Suite("Live workout store")
+@MainActor
+struct LiveWorkoutStoreTests {
+    nonisolated private static let six = Date(timeIntervalSince1970: 1_798_394_400)
+
+    /// One player's device: a folder, its settings, a clock and a server that answers or does not.
+    @MainActor private final class Device {
+        enum Server { case answers, noSignal, gone, broken, switchedOff }
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lift-\(UUID().uuidString)", isDirectory: true)
+        let defaults = UserDefaults(suiteName: "lift-\(UUID().uuidString)")!
+        var scope = "one", now = six, server = Server.answers, version = 9
+        /// How long the last question was given.
+        var waited: TimeInterval?
+        var files: LiveWorkoutFiles { LiveWorkoutFiles(directory: folder) }
+
+        func store(canLog: Bool = true) -> LiveWorkoutStore {
+            LiveWorkoutStore(.init(client: { self.client }, scope: { self.scope }, energy: { nil }, now: { self.now }, isReady: true,
+                                   canLog: canLog, defaults: defaults, files: files))
+        }
+
+        private var client: SkillsAPIClient {
+            let server = server, version = version
+            return SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", transport: { request in
+                let url = request.url!
+                await MainActor.run { self.waited = request.timeoutInterval }
+                func answer(_ status: Int, _ body: Data) -> (Data, URLResponse) {
+                    (body, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
+                }
+                switch server {
+                case .noSignal: throw URLError(.notConnectedToInternet)
+                case .broken: return answer(500, Data())
+                case .switchedOff: return answer(403, Data())
+                case .gone where url.path != "/train":
+                    return answer(404, Data(#"{"error":{"code":"routine_not_found","message":"No."}}"#.utf8))
+                case .answers, .gone: break
+                }
+                return answer(200, url.path == "/train" ? try APIJSONCoding.encode(LiveWorkoutStoreTests.home)
+                    : try APIJSONCoding.encode(LiveWorkoutStoreTests.start(url.lastPathComponent, version: version)))
+            })
+        }
+
+        func draft() throws -> LiveWorkoutDraft {
+            guard case .draft(let draft)? = try files.readDraft(scope: scope) else { throw CocoaError(.fileNoSuchFile) }
+            return draft
+        }
+
+        /// Where the draft is, found by looking and not by knowing the name of the folder.
+        var kept: [URL] {
+            (FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? [])
+                .filter { !$0.hasDirectoryPath }
+        }
+
+        func plant(_ data: Data) throws -> URL {
+            try files.write(LiveWorkoutDraft(deviceID: "other", revision: 7, updatedAt: now,
+                                             body: LiveWorkout(LiveWorkoutStoreTests.start("push-a"), id: UUID(), at: now)), scope: scope)
+            let url = try #require(kept.first { $0.lastPathComponent.hasPrefix("draft") })
+            try data.write(to: url)
+            return url
+        }
+    }
+
+    nonisolated private static let home = TrainHomePayload(schemaVersion: 1, parts: .init([.lift]), suggested: nil, routines: [
+        .init(routineID: "push-a", title: "Push A", folderTitle: nil, source: "hevy", exerciseCount: 4, setCount: 9, minutes: 40,
+              lastXP: nil, lastDoneAt: nil, skills: ["chest"], templateIDs: ["press"], inReach: []),
+    ])
+
+    /// A lift with a best, one never done before, a hold and a run.
+    nonisolated private static func start(_ routineID: String, version: Int = 9) -> TrainStartPayload {
+        let lift = LoggedSet(kind: "normal", weightKilograms: 80, repetitions: 8)
+        func figures(_ id: String, _ kind: LiftEntryKind, _ skill: Skill, best: Double?,
+                     activity: TrainExerciseFigures.Activity? = nil) -> TrainExerciseFigures {
+            TrainExerciseFigures(templateID: id, title: id, entryKind: kind, activity: activity,
+                                 shares: activity == nil ? [.init(skill: skill.rawValue, share: 1)] : [],
+                                 rollingBest: best.map { .init(exerciseID: id, peak: $0, referenceValue: $0, lastObservation: six.addingTimeInterval(-86_400)) })
+        }
+        return TrainStartPayload(
+            schemaVersion: 1, routineID: routineID, title: "Push A",
+            exercises: [
+                .init(templateID: "press", title: "Press", notes: nil, supersetID: nil, restSeconds: 90, targets: Array(repeating: lift, count: 3)),
+                .init(templateID: "fly", title: "Fly", notes: nil, supersetID: nil, restSeconds: nil, targets: Array(repeating: lift, count: 2)),
+                .init(templateID: "hold", title: "Hold", notes: nil, supersetID: nil, restSeconds: nil,
+                      targets: [LoggedSet(kind: "normal", durationSeconds: 45)]),
+                .init(templateID: "run", title: "Run", notes: nil, supersetID: nil, restSeconds: nil,
+                      targets: Array(repeating: LoggedSet(kind: "normal", distanceMetres: 400), count: 2)),
+            ],
+            figures: .init(player: TrainPlayerFigures(
+                schemaVersion: 1, scoringVersion: version, instant: six, bodyMassKilograms: 80, energyMultiplier: 1,
+                trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: []), exercises: [
+                    figures("press", .weighted, .chest, best: 100), figures("fly", .weighted, .chest, best: nil),
+                    figures("hold", .timed, .core, best: 80),
+                    figures("run", .distance, .quads, best: nil, activity: .init(type: .running, countsDistance: true)),
+                ]), lastXP: 4_000)
+    }
+
+    private func started(_ device: Device) async throws -> LiveWorkoutStore {
+        let store = device.store()
+        try await store.start(routineID: "push-a")
+        _ = try #require(store.workout)
+        return store
+    }
+
+    private func block(_ store: LiveWorkoutStore, _ index: Int) throws -> LiveWorkout.Block { try #require(store.workout?.blocks[index]) }
+
+    private func row(_ store: LiveWorkoutStore, _ index: Int, _ row: Int) throws -> LiveWorkout.RowReference {
+        let block = try block(store, index)
+        return .init(block: block.id, row: block.rows[row].id)
+    }
+
+    // MARK: - Closed and opened again
+
+    @Test("Closed in the middle of a rest, or of a run, it comes back as it was")
+    func closedAndOpened() async throws {
+        let device = Device(), store = try await started(device)
+        store.log(.repetitions(8))
+        device.now += 60
+        store.log(.repetitions(7))
+        let resting = try #require(store.workout)
+        #expect(resting.rest != nil && resting.shownXP > 0)
+        #expect(device.store().workout == resting)
+        #expect(device.store().reading == store.reading && device.store().road == store.road && device.store().strip == store.strip)
+
+        let run = try block(store, 3).id
+        store.change { $0.bringForward(run) }
+        store.change { $0.startClock(at: device.now + 30) }
+        let running = try #require(store.workout)
+        #expect(running.distanceClock?.startedAt == device.now + 30 && running.rest == nil)
+        #expect(device.store().workout == running)
+    }
+
+    @Test("Each change is one more on disk, and one that changes nothing is not written")
+    func revisions() async throws {
+        let device = Device(), store = try await started(device)
+        #expect(try device.draft().revision == 1)
+        let first = try row(store, 0, 0), second = try row(store, 0, 1), press = first.block, fly = try block(store, 1).id
+        let changes: [(String, () -> Void)] = [
+            ("log", { store.log(.repetitions(8)) }),
+            ("rest", { store.change { $0.moveRest(by: 15, now: device.now) } }),
+            ("undo", { store.undoLast(in: press) }),
+            ("weight", { store.change { $0.setWeight(82.5, second) } }),
+            ("kind", { store.change { $0.setKind("failure", second) } }),
+            ("add", { store.change { $0.addSet(to: press, id: UUID()) } }),
+            ("remove", { store.change { $0.removeSet(second) } }),
+            ("bring forward", { store.change { $0.bringForward(fly) } }),
+        ]
+        for (index, change) in changes.enumerated() {
+            change.1()
+            let draft = try device.draft()
+            #expect(draft.revision == index + 2 && draft.body == store.workout, "\(change.0)")
+        }
+        let last = try device.draft()
+        store.change { $0.bringForward(fly) }
+        #expect(try device.draft() == last)
+        // The next opening counts on from there, and is still the same device.
+        device.store().log(.repetitions(8))
+        #expect(try device.draft().revision == changes.count + 2)
+        #expect(try device.draft().deviceID == last.deviceID && UUID(uuidString: last.deviceID) != nil)
+    }
+
+    @Test("A set is on disk before it is on screen")
+    func diskFirst() async throws {
+        let device = Device(), store = try await started(device)
+        var onDisk: Int?
+        withObservationTracking { _ = store.workout } onChange: {
+            // Called as the value is about to move.
+            MainActor.assumeIsolated { onDisk = try? device.draft().body.blocks[0].loggedCount }
+        }
+        store.log(.repetitions(8))
+        #expect(onDisk == 1)
+    }
+
+    @Test("A set that could not be written stays on screen, and goes to disk with the next one")
+    func aFailedWrite() async throws {
+        let device = Device(), store = try await started(device)
+        let folder = try #require(device.kept.first).deletingLastPathComponent().path
+        func lock(_ isLocked: Bool) throws {
+            try FileManager.default.setAttributes([.posixPermissions: isLocked ? 0o500 : 0o700], ofItemAtPath: folder)
+        }
+        try lock(true)
+        store.log(.repetitions(8))
+        #expect(try block(store, 0).loggedCount == 1 && store.problem == .couldNotWrite)
+        #expect(try device.draft().body.blocks[0].loggedCount == 0)
+        // What cannot be taken off the disk would be back at the next opening, so it stays on screen too.
+        store.discard()
+        #expect(store.workout != nil)
+        try lock(false)
+        store.log(.repetitions(8))
+        #expect(store.problem == nil)
+        #expect(try device.draft().body == store.workout && device.draft().revision == 2)
+
+        // With no next one, coming back to the app is enough.
+        try lock(true)
+        store.log(.repetitions(8))
+        try lock(false)
+        store.load()
+        #expect(try store.problem == nil && device.draft().body == store.workout)
+    }
+
+    // MARK: - What it pays
+
+    @Test("Figures the app cannot use never stop a set")
+    func noFigures() async throws {
+        let device = Device()
+        device.version = 99
+        let store = try await started(device)
+        #expect(store.reading == nil && store.road == nil)
+        // The strip is still there to log from.
+        #expect(store.strip == Array(repeating: .waiting, count: 30))
+        store.log(.repetitions(8))
+        #expect(try device.draft().body.blocks[0].loggedCount == 1)
+    }
+
+    @Test("The strip is the set in hand's: repetitions, seconds in fives, and none for a run")
+    func strips() async throws {
+        let device = Device(), store = try await started(device)
+        #expect(store.strip.count == 30 && !store.strip.contains(.waiting))
+        let eighth = store.strip[7]
+        store.log(.repetitions(8))
+        let row = try row(store, 0, 0).row
+        #expect(store.reading?.rows[row] == eighth && store.workout?.shownXP == store.reading?.total)
+        #expect((store.road?.end ?? 0) >= (store.reading?.total ?? .infinity))
+        let hold = try block(store, 2).id, run = try block(store, 3).id
+        store.change { $0.bringForward(hold) }
+        #expect(store.strip.count == 120)
+        store.change { $0.bringForward(run) }
+        #expect(store.strip == [])
+    }
+
+    @Test("The figure on screen never falls by a sum done again, only by the player taking something back")
+    func shownXP() async throws {
+        let device = Device(), store = try await started(device)
+        let press = try block(store, 0).id, fly = try block(store, 1).id
+        func total() throws -> Double { try #require(store.reading?.total) }
+        func shown() throws -> Double { try #require(store.workout?.shownXP) }
+
+        store.log(.repetitions(8))
+        store.change { $0.bringForward(fly) }
+        store.log(.repetitions(8))
+        // The first-time lift is left, so its sum arrives; gone back to, it waits again.
+        store.change { $0.bringForward(press) }
+        let withSum = try total()
+        #expect(try shown() == withSum)
+        store.change { $0.bringForward(fly) }
+        #expect(try total() < withSum && shown() == withSum)
+        store.undoLast(in: fly)
+        #expect(try shown() == total() && total() < withSum)
+
+        // A weight or a type changed on a set still to do takes nothing back; on a logged one it does.
+        let logged = try row(store, 0, 0), toDo = try row(store, 0, 1), before = try shown()
+        store.change { $0.setWeight(60, toDo) }
+        #expect(try shown() == before)
+        store.change { $0.setWeight(60, logged) }
+        #expect(try shown() == total() && shown() < before)
+        let lighter = try shown()
+        store.change { $0.setKind("warmup", logged) }
+        #expect(try shown() == total() && shown() < lighter)
+        store.change { $0.removeSet(logged) }
+        #expect(try shown() == 0)
+    }
+
+    // MARK: - Whose it is
+
+    @Test("Each player finds only their own, and again on coming back")
+    func accounts() async throws {
+        let device = Device(), store = try await started(device)
+        store.log(.repetitions(8))
+        let mine = try #require(store.workout), unsent = Self.unsent("u1")
+        try device.files.write(unsent, scope: "one")
+        store.load()
+        #expect(store.unsent == [unsent])
+
+        device.scope = "two"
+        store.accountChanged()
+        #expect(store.workout == nil && store.unsent == [] && store.reading == nil && store.strip == [] && !store.showsTrain)
+        try await store.start(routineID: "push-a")
+        #expect(store.workout != nil && store.workout?.id != mine.id)
+
+        device.scope = "one"
+        store.accountChanged()
+        #expect(store.workout == mine && store.unsent == [unsent])
+        store.log(.repetitions(8))
+        device.scope = "two"
+        #expect(try device.draft().body.blocks[0].loggedCount == 0)
+    }
+
+    // MARK: - Files this app must leave alone
+
+    @Test("A draft of another sort, or of a newer app, is left as it is and START is refused", arguments: [
+        #"{"schemaVersion":1,"kind":"run","body":{"metres":5}}"#, #"{"schemaVersion":2,"kind":"lift"}"#,
+    ])
+    func leftAlone(text: String) async throws {
+        let device = Device(), url = try device.plant(Data(text.utf8)), store = device.store()
+        #expect(store.workout == nil && store.problem == .fromANewerApp)
+        await #expect(throws: LiveWorkoutStore.DraftProblem.fromANewerApp) { try await store.start(routineID: "push-a") }
+        store.log(.repetitions(8))
+        store.discard()
+        #expect(store.workout == nil)
+        #expect(try Data(contentsOf: url) == Data(text.utf8))
+    }
+
+    @Test("A damaged draft is put aside whole, and the next workout starts")
+    func damaged() async throws {
+        let device = Device(), half = Data(#"{"schemaVersion":1,"kind":"lift","revi"#.utf8)
+        _ = try device.plant(half)
+        let store = device.store()
+        #expect(store.problem == .damagedAndKept && store.workout == nil)
+        // Coming back to the app does not take the words away before they are read.
+        store.load()
+        #expect(store.problem == .damagedAndKept)
+        try await store.start(routineID: "push-a")
+        #expect(store.workout != nil && store.problem == nil)
+        #expect(try device.draft().body == store.workout)
+        #expect(try device.kept.contains { try Data(contentsOf: $0) == half })
+    }
+
+    @Test("A draft that cannot be read yet is not taken for none")
+    func notReadableYet() async throws {
+        let device = Device(), first = try await started(device)
+        first.log(.repetitions(8))
+        let url = try #require(device.kept.first { $0.lastPathComponent.hasPrefix("draft") }), bytes = try Data(contentsOf: url)
+        // Before the first unlock the file is there and will not open.
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: url.path)
+        #expect(throws: LiveWorkoutFiles.Problem.notReadableYet) { try device.files.readDraft(scope: "one") }
+        let store = device.store()
+        await #expect(throws: LiveWorkoutStore.DraftProblem.couldNotOpen) { try await store.start(routineID: "push-a") }
+        #expect(store.workout == nil)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        #expect(try Data(contentsOf: url) == bytes)
+        // START is what brings it back, and is not a second workout.
+        try await store.start(routineID: "pull-b")
+        #expect(store.workout == first.workout && store.problem == nil)
+    }
+
+    // MARK: - No signal
+
+    @Test("With no signal the page and a routine opened before are still there", arguments: [Device.Server.noSignal, .broken])
+    private func noSignal(server: Device.Server) async throws {
+        let device = Device(), before = device.store()
+        await before.refreshHome()
+        await before.read(routineID: "push-a")
+        device.server = server
+        let store = device.store()
+        #expect(store.home == Self.home)
+        await store.refreshHome()
+        #expect(store.home == Self.home && store.homeProblem != nil)
+        try await store.start(routineID: "push-a")
+        #expect(store.workout?.title == "Push A" && store.opened == Self.start("push-a"))
+        #expect(try device.draft().body == store.workout)
+        // One never opened here cannot be made up.
+        store.discard()
+        await #expect(throws: SkillsAPIError.self) { try await store.start(routineID: "legs") }
+        #expect(store.workout == nil)
+        device.scope = "two"
+        store.accountChanged()
+        #expect(store.home == nil)
+        await #expect(throws: SkillsAPIError.self) { try await store.start(routineID: "push-a") }
+    }
+
+    @Test("On a weak signal START soon goes by what was kept, and waits longer only with nothing kept")
+    func weakSignal() async throws {
+        let device = Device(), store = device.store()
+        await store.read(routineID: "push-a")
+        let usual = try #require(device.waited)
+        try await store.start(routineID: "push-a")
+        #expect(device.waited == 5 && usual > 5)
+        // As the app is before a set can be logged.
+        let look = device.store(canLog: false)
+        try await look.start(routineID: "push-a")
+        #expect(device.waited == usual)
+    }
+
+    @Test("A routine deleted in Hevy, or lifting switched off, is not started from what was kept",
+          arguments: [Device.Server.gone, .switchedOff])
+    private func notStartedFromKept(server: Device.Server) async throws {
+        let device = Device(), store = device.store()
+        await store.read(routineID: "push-a")
+        device.server = server
+        await #expect(throws: (any Error).self) { try await store.start(routineID: "push-a") }
+        #expect(store.workout == nil)
+    }
+
+    @Test("The ten routines opened last are kept, each once")
+    func tenNewest() {
+        let files = Device().files
+        for index in 0..<11 { files.keep(start: Self.start("r\(index)"), scope: "one") }
+        files.keep(start: Self.start("r1"), scope: "one")
+        #expect(files.keptStart(routineID: "r0", scope: "one") == nil)
+        #expect((1..<11).allSatisfy { files.keptStart(routineID: "r\($0)", scope: "one") != nil })
+        files.keep(start: Self.start("r11"), scope: "one")
+        #expect(files.keptStart(routineID: "r1", scope: "one") != nil && files.keptStart(routineID: "r2", scope: "one") == nil)
+    }
+
+    // MARK: - Ending
+
+    @Test("Discard is the end of it")
+    func discard() async throws {
+        let device = Device(), store = try await started(device)
+        store.log(.repetitions(8))
+        store.discard()
+        #expect(store.workout == nil && store.reading == nil && store.road == nil && store.strip == [])
+        #expect(try device.files.readDraft(scope: "one") == nil)
+        #expect(device.store().workout == nil)
+    }
+
+    @Test("A workout already going is never replaced, in this store or the next")
+    func neverReplaced() async throws {
+        let device = Device(), first = try await started(device)
+        first.log(.repetitions(8))
+        try await first.start(routineID: "pull-b")
+        let next = device.store()
+        try await next.start(routineID: "pull-b")
+        #expect(next.workout == first.workout)
+        #expect(try device.draft().body == first.workout)
+    }
+
+    // MARK: - Finished and not sent yet
+
+    private static func unsent(_ id: String, at start: Date = six) -> UnsentWorkout {
+        UnsentWorkout(id: id, body: Data(#"{ "id" : "as it was \#(id)" }"#.utf8), title: "Push A", startedAt: start,
+                      endedAt: start.addingTimeInterval(3_000), setCount: 12, previewXP: 4_321.5)
+    }
+
+    @Test("Unsent workouts are a file each, byte for byte, the oldest first, and keep TRAIN's tab")
+    func unsentFiles() throws {
+        let device = Device(), files = device.files
+        #expect(try files.unsent(scope: "one") == [])
+        var asked = Self.unsent("a", at: Self.six + 60)
+        let older = Self.unsent("b")
+        try files.write(asked, scope: "one")
+        try files.write(older, scope: "one")
+        #expect(try files.unsent(scope: "one") == [older, asked])
+        #expect(device.store().showsTrain)
+        asked.question = AlreadyInLogPayload(error: .init(code: "already_in_log", message: "There."), workoutID: "w", title: "Push", startedAt: Self.six)
+        try files.write(asked, scope: "one")
+        try files.removeUnsent(id: "b", scope: "one")
+        #expect(try files.unsent(scope: "one") == [asked])
+        #expect(try files.unsent(scope: "two") == [])
+        // One of a newer app is neither shown nor touched.
+        let newer = try #require(device.kept.first).deletingLastPathComponent().appendingPathComponent("unsent-new.json")
+        try Data(#"{"schemaVersion":2}"#.utf8).write(to: newer)
+        #expect(try files.unsent(scope: "one") == [asked])
+        #expect(FileManager.default.fileExists(atPath: newer.path))
+    }
+
+    @Test("None of it goes into a backup")
+    func noBackup() async throws {
+        let device = Device()
+        _ = try await started(device)
+        let folder = try #require(device.kept.first).deletingLastPathComponent()
+        #expect(try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
+        // The account's name is not the folder's.
+        #expect(folder.lastPathComponent.count == 64)
+    }
+
+    // MARK: - Before a set can be logged
+
+    @Test("Until sets can be logged nothing is read, written or changed, whatever is on the device")
+    func firstLook() async throws {
+        let device = Device()
+        _ = try await started(device)
+        try device.files.write(Self.unsent("a"), scope: "one")
+        func contents() throws -> [String: Data] {
+            try Dictionary(uniqueKeysWithValues: device.kept.map { ($0.lastPathComponent, try Data(contentsOf: $0)) })
+        }
+        let before = try contents(), store = device.store(canLog: false)
+        #expect(store.workout == nil && store.unsent == [] && store.home == nil && !store.showsTrain)
+        await store.refreshHome()
+        try await store.start(routineID: "push-a")
+        let look = try #require(store.workout)
+        store.log(.repetitions(8))
+        store.change { $0.endRest(); $0.bringForward($0.blocks[1].id) }
+        store.discard()
+        store.load()
+        #expect(store.workout == look && store.reading == nil && store.strip == [])
+        store.leave()
+        #expect(store.workout == nil)
+        #expect(try contents() == before)
+    }
+}

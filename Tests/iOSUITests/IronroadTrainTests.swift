@@ -105,6 +105,349 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
     }
 
+    // MARK: - Kept on the device
+
+    /// iPhone and iPad.
+    func testAWorkoutIsThereAfterTheAppIsClosed() throws {
+        launch()
+        startWorkout()
+        app.terminate()
+        app.launchArguments.append("--ironroad-train-keeps")
+        app.launch()
+        // Nothing opens over the player: it is one tap away.
+        tap("train.bar")
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "The workout did not come back")
+        XCTAssertFalse(element("train.draft-problem").exists)
+    }
+
+    func testWhatIsWrongWithAKeptWorkoutIsSaid() throws {
+        launch("--ironroad-train-draft", "newer")
+        tap("phone.navigation.train")
+        tap("train.start")
+        let words = app.staticTexts["train.draft-problem"]
+        XCTAssertTrue(words.waitForExistence(timeout: 10))
+        XCTAssertTrue(words.label.hasPrefix("Update Ironroad to finish the workout already on this iP"), words.label)
+        XCTAssertFalse(element("train.workout").exists, "START began a workout over one it cannot open")
+        photograph("draft-newer")
+        app.terminate()
+
+        launch("--ironroad-train-draft", "damaged")
+        tap("phone.navigation.train")
+        XCTAssertTrue(words.waitForExistence(timeout: 10))
+        photograph("draft-damaged")
+        tap("train.start")
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "A damaged workout stopped the next one")
+        XCTAssertFalse(words.exists)
+        app.terminate()
+
+        launch("--ironroad-train-draft", "unwritable")
+        startWorkout()
+        XCTAssertTrue(words.waitForExistence(timeout: 10))
+        photograph("draft-unwritable")
+    }
+
+    // MARK: - Logging
+
+    private var loggedRows: Int { app.descendants(matching: .any).matching(identifier: "train.row.logged").count }
+    private var total: String { app.staticTexts["train.total"].label }
+
+    private func waitForRows(_ count: Int, _ words: String, line: UInt = #line) {
+        let isThere = expectation(for: NSPredicate { [self] _, _ in MainActor.assumeIsolated { loggedRows == count } }, evaluatedWith: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [isThere], timeout: 10), .completed, "\(words): \(loggedRows) rows", line: line)
+    }
+
+    /// One tap on a count, and nothing else, logs the set in hand.
+    private func log(_ count: Int, rows: Int, line: UInt = #line) {
+        tap("train.rep.\(count)", line: line)
+        waitForRows(rows, "\(count) logged", line: line)
+    }
+
+    private func exercise(is name: String, line: UInt = #line) {
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            let words = app.staticTexts["train.exercise.name"], isIt = expectation(for: NSPredicate(format: "label == %@", name), evaluatedWith: words)
+            XCTAssertEqual(XCTWaiter.wait(for: [isIt], timeout: 10), .completed, "\(words.label), not \(name)", line: line)
+        }
+    }
+
+    private func reopen() {
+        app.terminate()
+        if !app.launchArguments.contains("--ironroad-train-keeps") { app.launchArguments.append("--ironroad-train-keeps") }
+        app.launch()
+        tap("train.bar")
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "The workout did not come back")
+    }
+
+    /// The whole of a routine with one exercise of every sort in it.
+    func testASetIsOneTap() throws {
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        launch()
+        startWorkout()
+
+        // Two warm-ups and a set, and the last of them taken back.
+        for count in 1...3 { log(8, rows: count) }
+        XCTAssertTrue(element("train.rest-bar").exists, "No rest began")
+        let afterTwo = "\(total)"
+        tap("train.undo")
+        waitForRows(2, "undo")
+        XCTAssertFalse(element("train.rest-bar").exists, "The rest outlived its set")
+        let isLess = expectation(for: NSPredicate { [self] _, _ in MainActor.assumeIsolated { total != afterTwo } }, evaluatedWith: nil)
+        wait(for: [isLess], timeout: 10)
+
+        // To failure, and the next one heavier.
+        let inHand = app.buttons.matching(identifier: "train.block").element(boundBy: 2)
+        inHand.tap()
+        tap("train.kind.failure")
+        XCTAssertTrue(element("train.panel.kind").waitForNonExistence(timeout: 5))
+        XCTAssertEqual(inHand.label, "F")
+        log(8, rows: 3)
+        tap("train.weight")
+        XCTAssertTrue(app.buttons["train.weight.more"].waitForExistence(timeout: 5))
+        tap("train.weight.more")
+        let heavier = expectation(for: NSPredicate(format: "label CONTAINS '82.5'"), evaluatedWith: app.buttons["train.weight"])
+        wait(for: [heavier], timeout: 5)
+        photograph("weight-open")
+        for count in 4...6 { log(8, rows: count) }
+
+        // On to the superset: a set of one, then of the other, with no rest between.
+        tap("train.next-exercise")
+        exercise(is: "Lateral Raise")
+        log(15, rows: 0)
+        exercise(is: "Rope Pushdown")
+        XCTAssertFalse(element("train.rest-bar").exists, "A rest came between the two of a superset")
+        log(12, rows: 1)
+        exercise(is: "Lateral Raise")
+        XCTAssertTrue(element("train.rest-bar").waitForExistence(timeout: 5))
+        for round in 2...3 {
+            tap("train.rep.15")
+            exercise(is: "Rope Pushdown")
+            tap("train.rep.12")
+            if round == 2 { exercise(is: "Lateral Raise") }
+        }
+
+        // A hold is logged by its seconds.
+        tap("train.next-exercise")
+        exercise(is: "Plank")
+        for count in 1...3 { log(45, rows: count) }
+
+        // A run by its clock, through a closed app.
+        tap("train.next-exercise")
+        exercise(is: "Sprints")
+        tap("train.start-now")
+        XCTAssertTrue(app.buttons["train.done"].waitForExistence(timeout: 5))
+        XCTAssertFalse(element("train.rest-bar").exists, "The rest went on under the run")
+        reopen()
+        XCTAssertTrue(app.buttons["train.done"].waitForExistence(timeout: 5), "The run's clock stopped with the app")
+        app.buttons["train.done"].doubleTap()
+        waitForRows(1, "DONE twice")
+        photograph("sprint-logged")
+        // Or by a time that is typed.
+        app.buttons["train.time"].tap()
+        let typed = app.textFields["train.typed"]
+        XCTAssertTrue(typed.waitForExistence(timeout: 5))
+        typed.typeText("135")
+        photograph("time-typed")
+        tap("train.done")
+        waitForRows(2, "1:35 typed")
+        XCTAssertTrue(app.staticTexts["1:35"].exists)
+
+        // Left for the Log and come back to, and closed and opened: all as it was.
+        let before = "\(total)"
+        if UIDevice.current.userInterfaceIdiom == .phone { tap("train.shrink") }
+        tap("phone.navigation.adventure-log")
+        tap("train.bar")
+        waitForRows(2, "back from the Log")
+        XCTAssertEqual(total, before)
+        reopen()
+        waitForRows(2, "opened again")
+        XCTAssertEqual(total, before)
+    }
+
+    /// iPhone and iPad: only a tap on a count logs, and only a choice changes a set.
+    func testLookingChangesNothing() throws {
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        launch()
+        startWorkout()
+        let before = "\(total)", aim = app.buttons["train.rep.10"]
+        XCTAssertTrue(aim.waitForExistence(timeout: 10))
+        // Slowly, from one cell to another: a tap that wanders is not one.
+        let start = aim.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -170, dy: 0)))
+        waitForRows(0, "a swipe")
+        XCTAssertEqual(total, before)
+        XCTAssertLessThan(aim.frame.midX, element("train.set").frame.midX - 60, "The strip did not move")
+        // Another weight leaves it where it was swiped to.
+        let place = aim.frame.midX
+        tap("train.weight")
+        tap("train.weight.more")
+        XCTAssertEqual(aim.frame.midX, place, accuracy: 1)
+        app.buttons["train.weight"].tap()
+        XCTAssertTrue(app.buttons["train.weight.more"].waitForNonExistence(timeout: 5), "The weight did not close")
+        // So does a tap on nothing, and the new weight stays.
+        tap("train.weight")
+        XCTAssertTrue(app.buttons["train.weight.more"].waitForExistence(timeout: 5))
+        let chosen = app.buttons["train.weight"].label
+        element("train.total").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["train.weight.more"].waitForNonExistence(timeout: 5), "A tap outside did not close the weight")
+        XCTAssertEqual(app.buttons["train.weight"].label, chosen)
+
+        let block = app.buttons.matching(identifier: "train.block").element(boundBy: 0), mark = block.label
+        block.tap()
+        XCTAssertTrue(element("train.panel.kind").waitForExistence(timeout: 5))
+        photograph("kind-open")
+        element("train.panel.scrim").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).tap()
+        XCTAssertTrue(element("train.panel.kind").waitForNonExistence(timeout: 5), "The dark did not close the kinds")
+        XCTAssertEqual(block.label, mark)
+
+        // Another exercise and back: the half done one waits as it was.
+        log(10, rows: 1)
+        app.descendants(matching: .any).matching(identifier: "train.exercise").element(boundBy: 1).tap()
+        waitForRows(0, "another exercise")
+        XCTAssertTrue(element("train.rest-bar").exists, "The rest stopped as another exercise was opened")
+        app.descendants(matching: .any).matching(identifier: "train.exercise").element(boundBy: 0).tap()
+        waitForRows(1, "back again")
+    }
+
+    /// iPhone and iPad: the next set's strip slides in under the finger that
+    /// logged the one before, and a second touch must not log that one too, at
+    /// whatever count was passing. The motion is held 200 ms after the tap, and
+    /// then when it is over.
+    func testATapOnASlidingStripLogsNothing() throws {
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        for (milliseconds, rows) in [("200", 5), ("600", 6)] {
+            app = XCUIApplication()
+            app.launchArguments = ["--ironroad-train-state", UIDevice.current.userInterfaceIdiom == .pad ? "PadSet" : "Main",
+                                   "--ironroad-train-moment", milliseconds]
+            app.launch()
+            waitForRows(5, "as it opens")
+            app.buttons["train.rep.8"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            sleep(2)
+            waitForRows(rows, "a tap after \(milliseconds) ms")
+            app.terminate()
+        }
+    }
+
+    /// iPhone and iPad: one of a superset is wrong, and its partner is on the page already.
+    func testAMistakeInASupersetCanBeTakenBack() throws {
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        launch()
+        startWorkout()
+        for rows in 1...6 { log(8, rows: rows) }
+        tap("train.next-exercise")
+        exercise(is: "Lateral Raise")
+        log(15, rows: 0)
+        exercise(is: "Rope Pushdown")
+        app.descendants(matching: .any).matching(identifier: "train.exercise").matching(NSPredicate(format: "label CONTAINS 'Lateral Raise'")).firstMatch.tap()
+        exercise(is: "Lateral Raise")
+        waitForRows(1, "the partner's set")
+        tap("train.undo")
+        waitForRows(0, "undone")
+    }
+
+    /// iPad, whose list has the finished exercises too.
+    func testAFinishedExerciseStaysOpenAfterTheRest() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "An iPhone does not list them")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        launch()
+        startWorkout()
+        for count in 1...6 { log(8, rows: count) }
+        // To the very end of it, with the kind of a set open: the page stays.
+        for _ in 1...8 { tap("train.rest.less") }
+        app.buttons.matching(identifier: "train.block").element(boundBy: 2).tap()
+        XCTAssertTrue(element("train.panel.kind").waitForExistence(timeout: 5))
+        let over = expectation(for: NSPredicate(format: "label == 'Rest over'"), evaluatedWith: app.staticTexts["train.rest"])
+        wait(for: [over], timeout: 60)
+        XCTAssertFalse(element("train.panel.kind").waitForNonExistence(timeout: 3), "The exercise changed under an open panel")
+        tap("train.kind.failure")
+        waitForRows(6, "still there")
+        tap("train.next-exercise")
+        waitForRows(0, "the next exercise")
+        app.descendants(matching: .any).matching(identifier: "train.exercise").element(boundBy: 0).tap()
+        waitForRows(6, "opened again")
+        XCTAssertFalse(app.buttons["train.next-exercise"].waitForNonExistence(timeout: 3), "It went on by itself")
+        tap("train.undo")
+        waitForRows(5, "undone")
+    }
+
+    /// The exercise that comes next opens as the rest ends, with nobody touching it.
+    func testTheNextExerciseOpensByItself() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The same on both")
+        launch()
+        startWorkout()
+        for count in 1...6 { log(8, rows: count) }
+        let next = app.buttons["train.next-exercise"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(next.frame.maxY, element("train.rest-bar").frame.minY, "The rest clock covers the button")
+        photograph("next-exercise")
+        for _ in 1...7 { tap("train.rest.less") }
+        XCTAssertTrue(next.exists)
+        XCTAssertTrue(next.waitForNonExistence(timeout: 50), "The next exercise did not open as the rest ended")
+        waitForRows(0, "the next exercise")
+    }
+
+    /// iPhone and iPad.
+    func testOneMoreSetAfterTheLast() throws {
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-train-state", UIDevice.current.userInterfaceIdiom == .pad ? "PadSetsAllDone" : "SetsAllDone"]
+        app.launch()
+        waitForRows(3, "all done")
+        XCTAssertEqual(app.buttons.matching(identifier: "train.finish").count, 1, "FINISH is there twice")
+        XCTAssertFalse(element("train.rest-bar").exists)
+        tap("train.add-set")
+        XCTAssertTrue(app.buttons["train.weight"].waitForExistence(timeout: 5), "No panel for the added set")
+        XCTAssertTrue(app.buttons["train.finish"].waitForExistence(timeout: 5))
+    }
+
+    /// `TrainShellTests.windows` has the sizes between; this turns the real iPad.
+    func testTheWeightPanelSurvivesANarrowWindow() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        launch()
+        startWorkout()
+        log(10, rows: 1)
+        tap("train.weight")
+        let field = app.textFields["train.weight.typed"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("62.5")
+        photograph("weight-typed")
+        for turn in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = turn
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            let isKept = expectation(for: NSPredicate(format: "value == '62.5'"), evaluatedWith: field)
+            wait(for: [isKept], timeout: 10)
+            waitForRows(1, "turned")
+            XCTAssertTrue(element("train.rest-bar").exists, "The rest went as the window turned")
+            photograph("weight-turned-\(turn.rawValue)")
+        }
+        log(5, rows: 2)
+        XCTAssertFalse(field.exists)
+        XCTAssertTrue(app.staticTexts["62.5"].exists)
+    }
+
+    /// The real alert on the real Lock Screen's way in: asked for by the first
+    /// rest, there when it ends, and one tap from the workout.
+    func testARestThatEndsWhileAwayBringsTheWorkoutBack() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The same on both")
+        launch("--ironroad-train-alerts")
+        startWorkout()
+        tap("train.rep.10")
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard"), allow = springboard.buttons["Allow"]
+        // Only the first run on a device is asked.
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        // From two and a half minutes to three quarters of one.
+        for _ in 1...7 { tap("train.rest.less") }
+        tap("train.shrink")
+        XCUIDevice.shared.press(.home)
+        let alert = springboard.staticTexts["Rest is over"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 60), "No alert when the rest ended")
+        photograph("rest-is-over")
+        alert.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "The alert did not open the workout")
+        XCTAssertFalse(element("phone.outcome.inbox").exists)
+    }
+
     // MARK: - Before a set can be logged
 
     private func photograph(_ name: String) {

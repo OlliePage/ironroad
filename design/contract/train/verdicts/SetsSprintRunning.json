@@ -1,0 +1,41 @@
+{
+ "board": "9b37e30e86a96c9e683350caf5134463d09a7aff18bfc0d4cb1362e346f42df1",
+ "source": "65f3de34419faea726a4a4d18c65a009199d64abd405e427c0b458db46d29a91",
+ "photo": "13d8c015fb59bdb0f7d7b25ec3293e74fda13b5d7ffefec940430e1b1016cb56",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "clock-in-card": {
+   "verdict": "match",
+   "note": "1:14 in the same card, and nothing moved.",
+   "asked": "The clock runs in the same card that held START NOW, 390 by 164 with the bronze edge. '1:14' is yellow at 66, the largest thing on the screen, at the left of the card. Nothing above or below the card moves when it starts."
+  },
+  "distance-and-last": {
+   "verdict": "match",
+   "note": "As drawn. The space between the two was mended.",
+   "asked": "At the right of the clock are '400 m' in cream and 'Last 1:32' in grey, both the same size and lined up at the right edge."
+  },
+  "done": {
+   "verdict": "match",
+   "note": "DONE, where START NOW was.",
+   "asked": "The gold-edged button, 354 by 66, now reads just 'DONE', exactly where START NOW was."
+  },
+  "done-logs": {
+   "verdict": "match",
+   "note": "Used in the running app: one row, even for two quick taps, and the rest began.",
+   "asked": "DONE stops the clock, writes the row with its time and XP, and starts the rest."
+  },
+  "clock-counts": {
+   "verdict": "match",
+   "note": "Counted from when it began, so right after a lock or a closed app; the face's figures are one width.",
+   "asked": "The clock counts up once a second without its figures moving sideways, and keeps the right time if the phone is locked."
+  },
+  "no-rest-clock": {
+   "verdict": "match",
+   "note": "None.",
+   "asked": "No rest clock shows while a sprint is running; the ground below 'Add a set' is plain."
+  }
+ }
+}
