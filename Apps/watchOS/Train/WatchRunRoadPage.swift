@@ -165,9 +165,8 @@ private struct WatchRunRoad: View {
             WatchRunDistance(distance: distance, size: 54, unit: 15, unitColour: WatchTrainColour.quiet, scale: scale)
                 .placed(scale, 12, 130, 104, 54, alignment: .leading)
             if let line = numbers.next ?? numbers.xp, !run.showsPause {
-                IronroadStyle.wordsText(line, size: scale(18)).font(IronroadStyle.gameFont(size: scale(18)))
+                WatchTrainLine(words: line, sizes: [18, 15, 12.6], scale: scale)
                     .foregroundStyle(numbers.next == nil ? WatchTrainColour.quiet : WatchTrainColour.done)
-                    .lineLimit(1).minimumScaleFactor(0.7)
                     .placed(scale, 12, 185, 104, 20, alignment: .leading)
                     .accessibilityIdentifier("watch.run.next")
             }

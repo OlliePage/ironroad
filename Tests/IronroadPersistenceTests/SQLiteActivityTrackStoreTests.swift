@@ -282,9 +282,10 @@ struct SQLiteActivityTrackStoreTests {
         let world = try World()
         try await world.run(1, hoursAgo: 1, .rowing)
         #expect(try await world.save(1, hoursAgo: 1, machine: true, activity: .rowing) == .recorded)
-        try await world.workout("gym", hoursAgo: 20, template: "0222DB42", sets: [("normal", 5_000, 1_400)])
         try await world.older(2, hoursAgo: 30, kind: .rowing)
         try await world.run(3, hoursAgo: 40)
+        // Written straight in, with none of its source, so nothing can be scored after it.
+        try await world.workout("gym", hoursAgo: 20, template: "0222DB42", sets: [("normal", 5_000, 1_400)])
 
         let rows = try await world.history(.rowing).items
         #expect(rows.map(\.id) == ["activity-health-\(Self.uuid(1))", "set-gym-0-0", "outing-\(Self.uuid(2))"])
