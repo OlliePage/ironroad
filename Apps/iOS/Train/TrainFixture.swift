@@ -151,7 +151,7 @@ enum TrainFixture {
         case .finishEmpty: 1_798_393_380
         // The Saturday the Log is drawn for, after its Push A.
         case .choice: 1_797_100_440
-        case .petResult: 1_798_396_320
+        case .petResult: 1_798_569_120
         case .some(let board) where board.isFinish: 1_798_396_320
         case .some(let board) where board.isRun: board.runInstant
         default: 1_798_394_640
