@@ -56,7 +56,8 @@ struct PhoneMorningEnergyOverlay: View {
     private static let waits: TimeInterval = 0.8
 
     var body: some View {
-        Group {
+        // Not a Group: with nothing in it, one would never start the tasks below.
+        ZStack {
             if let showing {
                 PhoneMorningEnergyNotice(moment: showing, still: held) { self.showing = nil }
                     .transition(.offset(y: -160).combined(with: .opacity))
