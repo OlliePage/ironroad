@@ -94,6 +94,15 @@ public struct RunBody: Codable, Sendable, Equatable {
     /// The run's one distance: on screen, in Health, paid and in the track.
     public var distance: Double? { typedMetres ?? metres }
 
+    /// Whether anything has said how far it went. Less than this reads 0.00 on every
+    /// page, and is what a first fix or a machine that nobody moved comes to.
+    public var isMeasured: Bool { (metres ?? 0) >= Self.leastMetres }
+    private static let leastMetres = 10.0
+
+    /// What Save waits for, whatever the workout is paid by (Ollie, 28 December 2026).
+    /// While this is false `isMeasured` is as well, so the page asks how far it was.
+    public var hasDistance: Bool { (typedMetres ?? 0) > 0 || isMeasured }
+
     /// When it ended, if Finish has been pressed, or now.
     public func end(at now: Date) -> Date { finishPressedAt ?? now }
 

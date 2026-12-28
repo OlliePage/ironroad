@@ -177,6 +177,8 @@ enum WatchRunBoards {
         case front = "WatchRunFront", far = "WatchRunFar", fireworks = "WatchRunFireworks", held = "WatchRunHeld", touched = "WatchRunTouched"
         case done = "WatchRunDone", ask = "WatchRunDoneAsk", discard = "WatchRunDiscard", saved = "WatchRunSaved", kinetics = "WatchRunKinetics", waiting = "WatchRunWaiting"
         case same = "WatchRunSame", play = "WatchRunPlay"
+        /// `needs-one` of `WatchRunDoneAsk`, whose picture is at 6.00 km: here the drum is at 0.00.
+        case askNone = "WatchRunDoneAskNone"
 
         /// Seconds from START, by which time it is drawn.
         var seconds: Double {
@@ -207,7 +209,7 @@ enum WatchRunBoards {
         while run.aim?.metres != 6_000 { run.turnAim(by: Int((6_000 - (run.aim?.metres ?? 0)) / 1_000)) }
         if page == .with { run.isChoosing = true }
         guard ![.setUp, .with].contains(page) else { return }
-        let isBlind = page == .clock || page == .ask
+        let isBlind = page == .clock || page == .ask || page == .askNone
         await run.start()
         if page == .play { return play(run, practice) }
         for second in stride(from: 5.0, through: page.seconds, by: 1) {
@@ -233,8 +235,9 @@ enum WatchRunBoards {
             if page == .pause { run.turnGhost(by: 3) }
             isPosed = practice.now + 1
         case .front, .fireworks: isPosed += 1
-        case .done, .discard, .saved, .kinetics, .waiting, .same, .ask:
+        case .done, .discard, .saved, .kinetics, .waiting, .same, .ask, .askNone:
             await run.finish()
+            if page == .askNone { run.turnTyped(by: -60) }
             run.isAskingToDiscard = page == .discard
             isPosed = practice.now
             guard [.saved, .kinetics, .waiting, .same].contains(page) else { break }
