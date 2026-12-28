@@ -938,9 +938,9 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     }
 
     private func settle() async throws {
-        // The native panel reveal takes 450 ms. Capture its settled footer,
-        // not the still-masked frame partway through that animation.
-        try await Task.sleep(for: .seconds(PhoneShellOverlayLayout.presentationAnimationDuration + 0.15))
+        // Capture the page's footer once it has slid into place and settled,
+        // not on its way there.
+        try await Task.sleep(for: .seconds(0.85))
     }
 
     private func assertRenderedTotal(_ expected: Int, in text: String) {

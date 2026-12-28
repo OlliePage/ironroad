@@ -49,6 +49,37 @@ struct PhoneShellLayoutTests {
         #expect(!path.contains(CGPoint(x: 2, y: panel.midY)))
     }
 
+    @Test("A shut page is wholly out of sight behind its tab's bar, and an open one is in its place",
+          arguments: [CGSize(width: 388, height: 775), CGSize(width: 1362, height: 985), CGSize(width: 730, height: 1086)])
+    func drawerHidesTheWholePage(_ size: CGSize) {
+        let layout = ShellLayout.make(size: size, inFight: false, showsTrain: true)
+        let wall = CGRect(x: layout.rail?.maxX ?? layout.well.minX, y: layout.well.minY,
+                          width: layout.well.maxX - (layout.rail?.maxX ?? layout.well.minX), height: layout.well.height)
+        for destination in [ShellDestination.skills, .home] {
+            let drawer = PhoneShellDrawer(layout: layout, edge: layout.sourceEdge(for: destination))
+            func page(at reveal: CGFloat) -> CGRect {
+                let offset = drawer.offset(at: reveal)
+                return layout.panel.offsetBy(dx: offset.width, dy: offset.height)
+            }
+            #expect(page(at: 1) == layout.panel)
+            #expect(wall.intersection(page(at: 0)).isEmpty, "\(destination) shows \(wall.intersection(page(at: 0)))")
+            #expect(!wall.intersection(page(at: 0.5)).isEmpty)
+        }
+    }
+
+    @Test("A press part-way through a crossing starts its own from nothing, and never shows its page and hides it again")
+    func crossingsOverlap() {
+        #expect(PhoneShellCrossing().progress(at: 0) == 1)
+        let first = PhoneShellCrossing(count: 1)
+        #expect(first.progress(at: 0) == 0)
+        #expect(first.progress(at: 0.25) == 0.25)
+        #expect(first.progress(at: 1) == 1)
+        // The second is pressed with the first a quarter of the way.
+        let steps = stride(from: 0.25, through: 2, by: 0.25).map { PhoneShellCrossing(count: 2).progress(at: $0) }
+        #expect(steps.first == 0 && steps.last == 1)
+        #expect(steps == steps.sorted())
+    }
+
     @Test("On iPad the outline leaves its tab sideways, and stays inside that tab's own tile",
           arguments: [CGSize(width: 1362, height: 985), CGSize(width: 1196, height: 787), CGSize(width: 730, height: 1086)],
           [false, true])

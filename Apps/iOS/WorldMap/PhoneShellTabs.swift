@@ -47,6 +47,8 @@ private struct PhoneShellTabButton: View {
                     if divider == .leading { bronze.frame(width: 1) } else { bronze.frame(height: 1) }
                 }
             }
+            // Lit at the press, not slowly with the button's own fade.
+            .animation(nil, value: isSelected)
         }
         .buttonStyle(.plain)
         .disabled(isLocked)
@@ -198,7 +200,9 @@ struct PadGateBackdrop: View {
                 .frame(width: window.width, height: window.height, alignment: .topLeading)
                 .clipped()
         }
-        .overlay { Color.black.opacity(isDimmed ? 0.3 : 0) }
+        .overlay {
+            Color.black.opacity(isDimmed ? 0.3 : 0).animation(PhoneShellOverlayLayout.dimming, value: isDimmed)
+        }
         .allowsHitTesting(false)
         .accessibilityIdentifier("phone.world.closed-gate")
     }
