@@ -3,7 +3,7 @@
   "releases": [
     {
       "date": "2026-12-28",
-      "label": "Server v49",
+      "label": "Server v50",
       "notes": [
         "Train can now log your sets and save the workout. It is being tried out before everyone gets it.",
         "A first look at Train, the new place for routines, is being tried out. Logging sets comes next."
