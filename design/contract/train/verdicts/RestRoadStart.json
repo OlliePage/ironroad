@@ -1,0 +1,41 @@
+{
+ "board": "171fe160a092cb2aa61a05a8814bb045a64c8423e6dd0326e7ea5cee99be8275",
+ "source": "bdbb947b751a1ebf3881ed059a699878ecc41db07e55496915859900610237d9",
+ "photo": "17697444ccbd924fc8a0c0ca971c3c6665d80aea914d75005edf36abbac1b6ae",
+ "commit": "3e6b81d2bacb75d5920503fd51b9c1ad51a6b0a3",
+ "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height",
+ "checkedBy": "a checker who built none of it; what it found was mended and looked at again",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "opens-itself": {
+   "verdict": "match",
+   "note": "Filmed in the running app on iPad: the sets, both part faded, the whole scene, and the clock went on. The practice journey sees it open on iPhone.",
+   "asked": "The scene opens by itself about 2 seconds after a set, fading in over the table. Photograph at 1.9, 2.3 and 2.8 seconds after the tap: the table; both, part faded; the whole scene. The clock does not restart."
+  },
+  "night": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The light is darkest here, just before dawn: stars out, the clouds a dull copper, the hills deep navy and the road dark brown, well under half as bright as at 'Ready'. It is still clear enough to make out the road, wall, trees, bar and figure."
+  },
+  "all-lit-alike": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The figure and the bar are dimmed just as the road around them is; neither looks pasted on in daylight colours."
+  },
+  "strip-comes-later": {
+   "verdict": "match",
+   "note": "Held by a test: 8 seconds after the start, and none in a rest under 45 seconds. Filmed on iPhone: it began eight seconds after the set, slid in from the right in 0.9 seconds and stood still.",
+   "asked": "The strip of words is not there when the road opens. Photograph a 2:30 rest 7, 8.4 and 10 seconds after it starts: no strip; the strip sliding in from the right; the strip still, across the foot of the scene. A rest shorter than 45 seconds never has one."
+  },
+  "waits-its-turn": {
+   "verdict": "match",
+   "note": "Held by tests.",
+   "asked": "It never opens over the weight panel, the set-type sheet or a record pop-up, and not after the last set of the workout. If the table was chosen during the last rest, the table stays."
+  },
+  "rest-as-mid": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Everything else matches the board RestRoadMid."
+  }
+ }
+}

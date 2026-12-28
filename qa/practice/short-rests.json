@@ -1,0 +1,100 @@
+{
+  "routine_folders": [
+    {
+      "id": 1,
+      "index": 0,
+      "title": "Short rests"
+    }
+  ],
+  "routines": [
+    {
+      "created_at": "2026-08-01T18:00:00Z",
+      "exercises": [
+        {
+          "exercise_template_id": "79D0BB3A",
+          "index": 0,
+          "rest_seconds": 20,
+          "sets": [
+            {
+              "index": 0,
+              "type": "normal",
+              "reps": 8,
+              "weight_kg": 80
+            },
+            {
+              "index": 1,
+              "type": "normal",
+              "reps": 8,
+              "weight_kg": 80
+            },
+            {
+              "index": 2,
+              "type": "normal",
+              "reps": 8,
+              "weight_kg": 80
+            }
+          ],
+          "title": "Bench Press (Barbell)"
+        },
+        {
+          "exercise_template_id": "07B38369",
+          "index": 1,
+          "notes": "Elbows in. Slow on the way down.",
+          "rest_seconds": 60,
+          "sets": [
+            {
+              "index": 0,
+              "type": "normal",
+              "reps": 10,
+              "weight_kg": 28
+            },
+            {
+              "index": 1,
+              "type": "normal",
+              "reps": 10,
+              "weight_kg": 28
+            }
+          ],
+          "title": "Incline Bench Press (Dumbbell)"
+        },
+        {
+          "exercise_template_id": "MOBILE01",
+          "index": 2,
+          "rest_seconds": 20,
+          "sets": [
+            {
+              "index": 0,
+              "type": "normal",
+              "duration_seconds": 10
+            }
+          ],
+          "title": "Mobility Flow"
+        },
+        {
+          "exercise_template_id": "AC1BB830",
+          "index": 3,
+          "rest_seconds": 20,
+          "sets": [
+            {
+              "index": 0,
+              "type": "normal",
+              "distance_meters": 100,
+              "duration_seconds": 20
+            },
+            {
+              "index": 1,
+              "type": "normal",
+              "distance_meters": 100,
+              "duration_seconds": 20
+            }
+          ],
+          "title": "Running"
+        }
+      ],
+      "folder_id": 1,
+      "id": "r-short-rests",
+      "title": "Short rests",
+      "updated_at": "2026-09-28T18:00:00Z"
+    }
+  ]
+}

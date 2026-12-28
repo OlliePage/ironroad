@@ -25,7 +25,8 @@ struct LiveWorkoutStoreTests {
 
         func store(canLog: Bool = true) -> LiveWorkoutStore {
             LiveWorkoutStore(.init(client: { self.client }, scope: { self.scope }, energy: { nil }, now: { self.now }, isReady: true,
-                                   canLog: canLog, defaults: defaults, files: files))
+                                   canLog: canLog, defaults: defaults, files: files,
+                                   restFacts: [.init(id: "one", muscle: nil, text: "One."), .init(id: "chest", muscle: .chest, text: "Chest.")]))
         }
 
         private var client: SkillsAPIClient {
@@ -135,6 +136,20 @@ struct LiveWorkoutStoreTests {
         let running = try #require(store.workout)
         #expect(running.distanceClock?.startedAt == device.now + 30 && running.rest == nil)
         #expect(device.store().workout == running)
+    }
+
+    @Test("The line of a rest is the same after the app was closed, and the next rest has another")
+    func restLine() async throws {
+        let device = Device(), store = try await started(device)
+        store.log(.repetitions(8))
+        let line = try #require(store.workout?.restLine)
+        #expect(device.store().workout?.restLine == line)
+        // More time is the same rest, with the same line.
+        store.change { $0.moveRest(by: 15, now: device.now) }
+        #expect(store.workout?.restLine == line)
+        device.now += 60
+        store.log(.repetitions(8))
+        #expect(try #require(store.workout?.restLine).id != line.id)
     }
 
     @Test("Each change is one more on disk, and one that changes nothing is not written")

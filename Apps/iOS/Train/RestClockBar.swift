@@ -13,6 +13,8 @@ struct RestClockBar: View {
     let isNarrow: Bool
     /// Said once, ever: why a locked phone will be quiet.
     let notice: String?
+    /// The clock was tapped: back to the road.
+    let openRoad: () -> Void
     let move: (TimeInterval) -> Void
     @Environment(\.workoutInstant) private var still
 
@@ -40,12 +42,14 @@ struct RestClockBar: View {
                 }
                 HStack(spacing: 8) {
                     button("−15", id: "train.rest.less", by: -15)
-                    Text(left > 0 ? WorkoutLogCopy.clock(left) : WorkoutLogCopy.restOver)
-                        .font(IronroadStyle.gameFont(size: left > 0 ? isPad ? 88 : 58 : isPad ? 56 : 36))
+                    Text(left > 0 ? WorkoutLogCopy.clock(left) : WorkoutLogCopy.ready)
+                        .font(IronroadStyle.gameFont(size: isPad ? 88 : 58))
                         .foregroundStyle(IronroadStyle.figure)
                         .fixedSize()
                         .frame(maxWidth: .infinity)
                         .frame(height: isPad ? 76 : 52)
+                        .contentShape(Rectangle())
+                        .onTapGesture(perform: openRoad)
                         .accessibilityIdentifier("train.rest")
                     button("+15", id: "train.rest.more", by: 15)
                 }

@@ -1,0 +1,46 @@
+{
+ "board": "e5410e4493763ac1e337b02001594aba7fd55d780420e15a3d7678e7ea30563e",
+ "source": "bdbb947b751a1ebf3881ed059a699878ecc41db07e55496915859900610237d9",
+ "photo": "083ffe67d402797174576439da4c2934d61240ef73a22d8147ffacbf40a0b005",
+ "commit": "3e6b81d2bacb75d5920503fd51b9c1ad51a6b0a3",
+ "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height",
+ "checkedBy": "the lead alone, who changed nothing on this screen",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "figure-stretches": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The figure stands in the middle of the road, about 92 by 168, with one arm drawn across the chest in a stretch. It is not sitting, and the stone seat is not drawn under it."
+  },
+  "clear-road": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "No bar, plates or dumbbells lie on the road."
+  },
+  "distance-panel": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The panel below is the same framed box, with '400 m' large and yellow at the left, 'Last 1:32' in grey at the right, and no rep strip or weight button."
+  },
+  "start-now": {
+   "verdict": "match",
+   "note": "Used by the practice journey: it ended the rest and ran the clock, and DONE logged it. The button stands 2 lower than drawn.",
+   "asked": "The panel's one button is START NOW, gold-edged and about 354 by 66. Pressing it ends the rest and runs the clock in the same panel, and DONE then logs the time, as on the table (SetsSprint: start-now)."
+  },
+  "counted-in-words": {
+   "verdict": "match",
+   "note": "As drawn, but the runner is the app's own picture of Sprints, on a treadmill, as on the table.",
+   "asked": "Above the panel are the drawn runner, 'Sprints' and '4 of 6'."
+  },
+  "running-fact": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The strip suits the exercise: 'Did you know? Your heart rate falls fastest in the first minute of rest.'"
+  },
+  "rest-as-mid": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Everything else matches the board RestRoadMid, lighter because only 0:40 is left."
+  }
+ }
+}
