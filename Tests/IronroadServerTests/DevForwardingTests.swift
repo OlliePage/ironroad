@@ -54,7 +54,7 @@ struct DevForwardingTests {
         #expect(config.devPathPrefix == "/dev")
     }
 
-    @Test("Nothing set is off, and nothing is said", arguments: [[:], ["DEV_SERVER_URL": " ", "DEV_SERVER_KEY": "\n"]])
+    @Test("Nothing set is off, and nothing is said", arguments: [[:], ["DEV_SERVER_URL": " ", "DEV_SERVER_KEY": "\n"]] as [[String: String]])
     func offByDefault(environment: [String: String]) {
         let logs = LogCapture()
         #expect(DevServerConfiguration.atBoot(environment, logger: logs.logger) == nil)
@@ -69,7 +69,7 @@ struct DevForwardingTests {
         ["DEV_SERVER_URL": "https://dev.example.com/?key=made-up-key", "DEV_SERVER_KEY": "made-up-key"],
         ["DEV_SERVER_URL": "https://dev.example.com:99999", "DEV_SERVER_KEY": "made-up-key"],
         ["DEV_SERVER_URL": "https://dev.example.com", "DEV_SERVER_KEY": "made-up\r\nkey"]
-    ])
+    ] as [[String: String]])
     func mangledIsOffAndSaysSo(environment: [String: String]) throws {
         let logs = LogCapture()
         #expect(DevServerConfiguration.atBoot(environment, logger: logs.logger) == nil)
@@ -162,34 +162,34 @@ struct DevForwardingTests {
             logger: logger)
     }
 
-    private func deliver(_ id: String, to ingest: WebhookIngestService) async -> WebhookIngestService.Outcome {
-        await ingest.receive(authorizationHeader: secret, body: Data(#"{"workoutId":"\#(id)"}"#.utf8))
+    private func deliver(_ id: String, to service: WebhookIngestService) async -> WebhookIngestService.Outcome {
+        await service.receive(authorizationHeader: secret, body: Data(#"{"workoutId":"\#(id)"}"#.utf8))
     }
 
     @Test("A scored workout is copied after its ledger row is complete, from the one body that Hevy sent")
     func afterTheLedger() async throws {
         let hevy = Hevy(), ledger = InMemoryIngestLedger(), dev = DevEnd()
-        let ingest = ingest(hevy: hevy, ledger: ledger, runner: ImmediateBackgroundRunner()) { request in
+        let service = ingest(hevy: hevy, ledger: ledger, runner: ImmediateBackgroundRunner()) { request in
             await dev.called(request, row: try await ledger.status(workoutID: "4821"))
             return 200
         }
-        #expect(await deliver("4821", to: ingest) == .accepted(workoutID: "4821"))
+        #expect(await deliver("4821", to: service) == .accepted(workoutID: "4821"))
         #expect(await dev.paths == ["/dev/hevy/workouts", "/webhooks/hevy"])
         #expect(await dev.rows.allSatisfy { if case .completed = $0 { true } else { false } })
         #expect(await hevy.calls == ["4821"])
         // Hevy sends some twice.
-        #expect(await deliver("4821", to: ingest) == .duplicate(workoutID: "4821"))
+        #expect(await deliver("4821", to: service) == .duplicate(workoutID: "4821"))
         #expect(await dev.paths.count == 2)
     }
 
     @Test("A workout that could not be scored is not copied")
     func notWhenItFailed() async throws {
         let hevy = Hevy(), ledger = InMemoryIngestLedger(), dev = DevEnd()
-        let ingest = ingest(hevy: hevy, ledger: ledger, runner: ImmediateBackgroundRunner()) { request in
+        let service = ingest(hevy: hevy, ledger: ledger, runner: ImmediateBackgroundRunner()) { request in
             await dev.called(request, row: nil)
             return 200
         }
-        _ = await deliver("broken", to: ingest)
+        _ = await deliver("broken", to: service)
         guard case .failed = try await ledger.status(workoutID: "broken") else {
             Issue.record("the row should say that it failed")
             return
@@ -202,7 +202,7 @@ struct DevForwardingTests {
     @Test("A dev server that hangs, refuses or fails changes nothing here, and cannot hold up a shutdown past its limit", arguments: Fault.allCases)
     func noFaultReachesProduction(fault: Fault) async throws {
         let hevy = Hevy(), ledger = InMemoryIngestLedger(), runner = DetachedBackgroundRunner(), logs = LogCapture()
-        let ingest = ingest(hevy: hevy, ledger: ledger, runner: runner, timeLimit: .milliseconds(200), logger: logs.logger) { request in
+        let service = ingest(hevy: hevy, ledger: ledger, runner: runner, timeLimit: .milliseconds(200), logger: logs.logger) { request in
             switch fault {
             case .hangs: try await Task.sleep(for: .seconds(600))
             case .refuses: return 401
@@ -211,7 +211,7 @@ struct DevForwardingTests {
             }
             return 200
         }
-        #expect(await deliver("4821", to: ingest) == .accepted(workoutID: "4821"))
+        #expect(await deliver("4821", to: service) == .accepted(workoutID: "4821"))
         // What `ironroad-server` waits for when it is told to stop.
         #expect(await runner.drain(timeout: .seconds(60)))
         guard case .completed = try await ledger.status(workoutID: "4821") else {

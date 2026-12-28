@@ -104,6 +104,11 @@ struct DevForwardingRoundTripTests {
                 await dev.runner.drain()
             }
             #expect(await hevy.calls == ["down", "bench-day"])
+            // Complete in all three, so that nothing copied is never a workout that failed.
+            guard case .completed = try await liveStores.ingestLedger.status(workoutID: "bench-day") else {
+                Issue.record("the workout's row should say that it is complete")
+                return
+            }
             guard whose == .theOwners else {
                 #expect(await wire.paths.isEmpty)
                 return
