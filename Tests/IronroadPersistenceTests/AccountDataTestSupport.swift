@@ -19,6 +19,11 @@ enum AccountDataFixture {
     static let at = Date(timeIntervalSince1970: 1_800_000_000)
     static func day(_ offset: Double) -> Date { at.addingTimeInterval(offset * 86_400) }
 
+    /// The `n`th id made up for a player. No two players share one.
+    static func uuid(_ n: Int, of user: UserID) -> String {
+        HealthSessionTestSupport.uuid((users.firstIndex(of: user)! + 1) * 1_000 + n).uuidString.lowercased()
+    }
+
     static func token(_ user: UserID) -> Data { Data("push-token-of-\(user)".utf8) }
     static func hevyKeyFingerprint(_ user: UserID) -> String { "hevy-key-fingerprint-of-\(user)" }
 
@@ -31,7 +36,7 @@ enum AccountDataFixture {
     // MARK: Files
 
     /// Playing two accounts takes seconds, so it is done once and copied.
-    private static let played = Task { () async throws -> (file: Data, emptyTables: Set<String>) in
+    private static let played = Task { () async throws -> (file: Data, unfilled: Data, emptyTables: Set<String>) in
         try await inFolder { folder in
             let path = folder.appendingPathComponent("played.sqlite").path
             let database = try IronroadDatabase(path: path)
@@ -42,19 +47,23 @@ enum AccountDataFixture {
                     try users.contains { try rowCount(table, for: $0, in: db) == 0 }
                 })
             }
+            try await database.writer.writeWithoutTransaction { _ = try $0.checkpoint(.truncate) }
+            let unfilled = try Data(contentsOf: URL(fileURLWithPath: path))
             try fillEmptyTables(database)
             try await database.writer.writeWithoutTransaction { _ = try $0.checkpoint(.truncate) }
             try database.writer.close()
-            return (try Data(contentsOf: URL(fileURLWithPath: path)), empty)
+            return (try Data(contentsOf: URL(fileURLWithPath: path)), unfilled, empty)
         }
     }
 
     static func tablesLeftEmptyByPlaying() async throws -> Set<String> { try await played.value.emptyTables }
 
-    /// A fresh copy of the two accounts, as a file nothing has open.
-    static func copy(in folder: URL) async throws -> String {
+    /// A fresh copy of the two accounts, as a file nothing has open. Without the
+    /// made-up rows it holds only what a server can read back.
+    static func copy(in folder: URL, filled: Bool = true) async throws -> String {
         let path = folder.appendingPathComponent("server.sqlite").path
-        try await played.value.file.write(to: URL(fileURLWithPath: path))
+        let played = try await played.value
+        try (filled ? played.file : played.unfilled).write(to: URL(fileURLWithPath: path))
         return path
     }
 
@@ -94,8 +103,7 @@ enum AccountDataFixture {
             deliveryCreationEnabled: true, decayDigestEnabled: true, randomEventsEnabled: true, randomEventRules: certain,
             liftingVisitorsEnabled: true, projectionBodyMassResolver: { _, _, _ in 80 }, diariesEnabled: true,
             diaryPushEnabled: true, refreshExerciseTemplates: { templates })
-        let index = users.firstIndex(of: user)! + 1
-        func uuid(_ n: Int) -> String { HealthSessionTestSupport.uuid(index * 1_000 + n).uuidString.lowercased() }
+        func uuid(_ n: Int) -> String { Self.uuid(n, of: user) }
 
         for platform in PushPlatform.allCases {
             _ = try await set.devicePushRegistrations.register(
@@ -296,16 +304,18 @@ enum AccountDataFixture {
     /// Parents go first and children copy their key columns, so foreign keys
     /// hold. Checks and triggers are off while it writes, because the values
     /// mean nothing.
-    private static func fillEmptyTables(_ database: IronroadDatabase) throws {
+    static func fillEmptyTables(_ database: IronroadDatabase, for players: [UserID] = users) throws {
         try database.writer.write { db in
             try db.execute(sql: "PRAGMA ignore_check_constraints = ON")
             let triggers = try Row.fetchAll(db, sql: "SELECT name, sql FROM sqlite_master WHERE type = 'trigger'")
             for trigger in triggers { try db.execute(sql: "DROP TRIGGER \((trigger["name"] as String).quotedDatabaseIdentifier)") }
             let accountTables = Set(AccountTableManifest.accountTables)
             for table in try AccountTableManifest.deletionOrder(in: db).reversed() {
-                for (index, user) in users.enumerated() where try rowCount(table, for: user, in: db) == 0 {
+                let rowID = try db.primaryKey(table).rowIDColumn
+                for (index, user) in users.enumerated() where try players.contains(user) && rowCount(table, for: user, in: db) == 0 {
                     var values: [String: DatabaseValue] = [:]
-                    for column in try db.columns(in: table) {
+                    // SQLite numbers the rows itself, past any that are there.
+                    for column in try db.columns(in: table) where column.name != rowID {
                         values[column.name] = switch column.type.uppercased() {
                         case "INTEGER": (index + 1).databaseValue
                         case "DOUBLE", "REAL": (Double(index + 1) + 0.25).databaseValue
