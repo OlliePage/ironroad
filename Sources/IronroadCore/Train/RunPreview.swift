@@ -4,7 +4,7 @@ public struct RunPreviewFigures: Sendable, Equatable {
     public struct NextLevel: Sendable, Equatable {
         public let skill: Skill
         public let level: Int
-        /// At the pace of the run so far.
+        /// At the pace, or the watts, of the run so far.
         public let metresAway: Double
     }
 
@@ -32,9 +32,10 @@ public enum RunPreview {
     /// (`RunBody.keep`). From Finish on it is the true one.
     public static func read(_ body: RunBody, at now: Date) -> Answer {
         let isFinished = body.finishPressedAt != nil
-        // One with no distance is paid by its time, once that is all there is to know.
-        guard isFinished || body.distance != nil else { return .noDistance }
-        let metres = isFinished ? body.paidDistance ?? 0 : body.distance ?? 0
+        // One with no distance is paid by its time, once that is all there is to
+        // know. A ride indoors needs none, once anything has said its watts.
+        guard isFinished || body.distance != nil || body.isPaidByPower && body.averageWatts != nil else { return .noDistance }
+        let metres = body.distance ?? 0
         guard let player = body.figures, let version = ScoringVersion.supported(id: player.scoringVersion) else { return .waiting }
         let seconds = body.clock.activeSeconds(at: body.end(at: now))
         let paid: Paid
@@ -71,17 +72,21 @@ public enum RunPreview {
     private static func pay(_ body: RunBody, metres: Double, seconds: Double, player: TrainPlayerFigures,
                             version: ScoringVersion) throws -> Paid? {
         func score(_ metres: Double, _ seconds: Double) throws -> ActivityScore? {
-            let score = try ActivityScoring.score(ActivityEvidence(activity: body.activity, source: .health, activeSeconds: seconds,
-                                                                   distanceMetres: metres), version: version)
-            return score.method == .performanceDistance || body.finishPressedAt != nil && score.method == .durationEstimate ? score : nil
+            let score = try ActivityScoring.score(body.evidence(metres: metres, activeSeconds: seconds), version: version)
+            return switch score.method {
+            case .performanceDistance, .performancePower: score
+            // By its time, with nothing better to go by.
+            case .durationEstimate where body.isPaidByPower || body.finishPressedAt != nil: score
+            default: nil
+            }
         }
-        guard seconds > 0, metres > 0 || body.finishPressedAt != nil else {
+        guard seconds > 0, metres > 0 || body.isPaidByPower || body.finishPressedAt != nil else {
             return body.finishPressedAt == nil ? Paid(xp: [:], lead: body.lead ?? .endurance) : nil
         }
         guard let now = try score(metres, seconds) else { return nil }
         var base = now.skillShares
         // A run that is planned longer than ten minutes trains Endurance from its first step.
-        if body.finishPressedAt == nil, let planned = body.wholeMetres(metres: metres, seconds: seconds), planned > metres,
+        if body.finishPressedAt == nil, metres > 0, let planned = body.wholeMetres(metres: metres, seconds: seconds), planned > metres,
            let whole = try score(planned, seconds * planned / metres), whole.baseXP > 0 {
             base = whole.skillShares.mapValues { $0 * now.baseXP / whole.baseXP }
         }
@@ -102,7 +107,9 @@ public enum RunPreview {
                                   version: ScoringVersion) -> RunPreviewFigures.NextLevel? {
         let step = 100.0
         // The first metres are too few to foretell anything by.
-        guard metres >= 50, let after = try? pay(body, metres: metres + step, seconds: seconds * (metres + step) / metres, player: player, version: version),
+        // Of a ride with no watts nobody can say where it brings a level, for its XP goes by time alone.
+        guard metres >= 50, !body.isPaidByPower || seconds >= 60 && body.averageWatts != nil,
+              let after = try? pay(body, metres: metres + step, seconds: seconds * (metres + step) / metres, player: player, version: version),
               after.lead == paid.lead else { return nil }
         return paid.xp.compactMap { skill, xp -> RunPreviewFigures.NextLevel? in
             let row = player.totalsBefore.first { $0.skill == skill.rawValue }

@@ -37,6 +37,7 @@ public enum RunCopy {
 
     // On the way.
     public static let kilometresHead = "km", metresHead = "m", minutesHead = "min", rowPace = "Pace /500 m", swimPace = "Pace /100 m", strokes = "Strokes /min", time = "Time", pausedHead = "Paused", pace = "Pace /km", average = "Average"
+    public static let rpm = "Rpm"
     /// Over a pace, or under it.
     public static func head(_ unit: PaceUnit) -> String {
         switch unit {
@@ -55,16 +56,22 @@ public enum RunCopy {
     public static func done(_ time: String) -> String { "\(time) done" }
     public static let keepGoing = "Keep going, or press FINISH."
     public static func xp(_ figure: String) -> String { "\(figure) XP" }
-    /// "62 in 820 m": the next level, and how much further it is. In metres however far, so that it counts down.
-    public static func next(level: Int, metres: Double) -> String {
+    /// "62 in 820 m": the next level, and how much further it is. In metres however far, so that it counts down. A ride is told "62 in 0.7 km".
+    public static func next(level: Int, metres: Double, _ activity: ActivityType = .running) -> String {
+        if activity == .cycling {
+            let tenths = Int(max(1, (metres / 100 - 1e-6).rounded(.up)))
+            return "\(level) in \(tenths / 10).\(tenths % 10) km"
+        }
         // Clocks and places are a hair out, and 820 m is not 830.
-        "\(level) in \(XPFormat.whole(max(1, (metres / 10 - 1e-6).rounded(.up)) * 10)) m"
+        return "\(level) in \(XPFormat.whole(max(1, (metres / 10 - 1e-6).rounded(.up)) * 10)) m"
     }
     /// A level this run has reached. It is given once the run is saved.
     public static func waiting(level: Int) -> String { "\(level) waiting" }
 
     // The finish.
     public static let xpWaiting = WorkoutLogCopy.xpWaiting, lastTime = "Last time", howFarDidYouGo = "How far did you go?"
+    /// What a bike's own screen shows at the end, if it shows it.
+    public static let averageWatts = "Average watts, if shown", wattsHead = "W"
     public static func ahead(_ metres: Int) -> String { metres == 0 ? "0 m" : (metres > 0 ? "+" : "−") + "\(XPFormat.whole(metres)) m" }
     /// Both times of a run that was paused.
     public static func bothTimes(_ activity: ActivityType, active: String, all: String) -> String {
@@ -98,11 +105,13 @@ public enum RunCopy {
     public static func kinetics(_ count: Int64) -> String { count == 1 ? "1 Kinetic" : "\(CountFormat.whole(count)) Kinetics" }
     public static func towards(_ xp: String) -> String { "\(xp) / \(XPFormat.whole(Kinetics.xpPerCoin)) XP" }
 
-    /// Seconds for a kilometre, "5:35".
-    static func pace(_ seconds: Double) -> String { WorkoutLogCopy.clock(seconds.rounded()) }
-
-    /// "4.18". Cut and not rounded, so that 5.00 is never shown before it is run.
-    static func distance(_ metres: Double) -> String {
+    /// "4.18", "13.9" of a ride, or "3,483" metres of a row. Cut and not rounded, so that 5.00 is never shown before it is run.
+    static func distance(_ metres: Double, _ activity: ActivityType = .running) -> String {
+        if activity == .rowing { return wholeMetres(metres) }
+        if activity == .cycling {
+            let tenths = Int((max(0, metres) / 100 + 1e-6).rounded(.down))
+            return "\(tenths / 10).\(tenths % 10)"
+        }
         let hundredths = Int((max(0, metres) / 10 + 1e-6).rounded(.down)), rest = hundredths % 100
         return "\(hundredths / 100).\(rest < 10 ? "0" : "")\(rest)"
     }
@@ -120,7 +129,8 @@ public enum RunCopy {
             next(level: 62, metres: 820), next(level: 62, metres: 1_240), waiting(level: 62), xpWaiting, lastTime, howFarDidYouGo, ahead(58), ahead(-1_200), ahead(0),
             bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking), discard(.rowing), discard(.cycling), discard(.swimming), bothTimes(.rowing, active: "33:48", all: "35:48"),
             bothTimes(.cycling, active: "33:48", all: "35:48"), bothTimes(.swimming, active: "33:48", all: "35:48"), swimPace, PaceUnit.kilometresPerHour.unit,
-            runGold, walkGold, outdoors, indoors, evenPace, ghost, eachKilometre, each500, towardsFaster, zone(4), minutes(1_408), checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), pace(335), distance(4_180)] + RunPanelCopy.all + RaceWords.all + ExercisePageCopy.all
+            rpm, next(level: 62, metres: 700, .cycling), distance(13_900, .cycling), distance(3_483, .rowing), averageWatts, wattsHead,
+            runGold, walkGold, outdoors, indoors, evenPace, ghost, eachKilometre, each500, towardsFaster, zone(4), minutes(1_408), checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), distance(4_180)] + RunPanelCopy.all + RaceWords.all + ExercisePageCopy.all
     }
 
     public static func registerDisplayStrings() { DisplayCopyRegistry.register(context: "trainRun") { all } }

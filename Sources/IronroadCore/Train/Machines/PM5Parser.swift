@@ -1,4 +1,5 @@
-/// Reads the messages of a Concept2 monitor.
+/// Reads the messages of a Concept2 monitor, and hands any other machine's to
+/// the reader of the common standard.
 ///
 /// The layouts and the lists of states and types are from "Concept2 Performance
 /// Monitor CSAFE Communication Definition", revision 0.34 of 17 July 2025, the
@@ -28,6 +29,8 @@ public enum PM5Parser {
         case .rowerData:
             // The monitor speaks the common standard too.
             return try FitnessMachineParser.rower(bytes)
+        case .treadmillData: return try FitnessMachineParser.treadmill(bytes)
+        case .bikeData: return try FitnessMachineParser.indoorBike(bytes)
         }
     }
 

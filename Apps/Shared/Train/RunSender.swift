@@ -81,7 +81,7 @@ final class RunSender {
         let body = run.body, end = body.end(at: services.now()), route = services.files.routeFile(body.runID, scope: scope)
         let figures = RecordedFigures(
             workoutID: body.runID.uuidString.lowercased(), kind: body.kind, clock: body.clock, metres: body.distance, track: body.track,
-            routeFile: FileManager.default.fileExists(atPath: route.path) ? route : nil)
+            routeFile: FileManager.default.fileExists(atPath: route.path) ? route : nil, power: body.power?.samples(to: end) ?? [])
         let recorder = services.recorder
         let answer = await Self.first(within: services.healthWait) { await recorder.finish(figures, at: end) } ?? .noAnswer
         note(.health, { switch answer { case .saved: .ok; case .refused: .refused; case .noAnswer: .noAnswer } }(), of: body)
@@ -208,11 +208,12 @@ final class RunSender {
     static func submission(_ body: RunBody, _ answer: WorkoutRecorderSave) -> HealthActivitySubmission {
         let (id, start, end) = window(body, answer), active = min(body.clock.activeSeconds(at: end), end.timeIntervalSince(start))
         let version = body.figures.flatMap { ScoringVersion.supported(id: $0.scoringVersion) } ?? .current
-        let score = try? ActivityScoring.score(ActivityEvidence(activity: body.activity, source: .health, activeSeconds: active,
-                                                                distanceMetres: body.paidDistance), version: version)
+        // A ride indoors is sent with its watts and no distance, for it is paid by nothing else.
+        let evidence = body.evidence(metres: body.distance, activeSeconds: active)
+        let score = try? ActivityScoring.score(evidence, version: version)
         return HealthActivitySubmission(
             submissionID: ActivityAwards.healthRecordID(workoutUUID: id), workoutUUID: id, sourceRevision: 1, activity: body.activity,
-            startedAt: start, endedAt: end, activeSeconds: active, distanceMetres: body.paidDistance, averageWatts: nil,
+            startedAt: start, endedAt: end, activeSeconds: active, distanceMetres: evidence.distanceMetres, averageWatts: evidence.averageWatts,
             method: score?.method ?? .durationEstimate, heartRateBaseXP: nil, formulaVersion: body.figures?.scoringVersion ?? version.id)
     }
 
@@ -236,13 +237,14 @@ final class RunSender {
         let (id, start, end) = window(body, answer), active = min(body.clock.activeSeconds(at: end), end.timeIntervalSince(start))
         guard active > 0 else { return nil }
         return DiaryOutingPayload(id: id, kind: kind, startedAt: start, endedAt: end, durationSeconds: active,
-                                  distanceMetres: body.paidDistance, ascentMetres: nil)
+                                  distanceMetres: body.distance.flatMap { $0 > 0 ? $0 : nil }, ascentMetres: nil)
     }
 
     private static func outingKind(_ kind: WorkoutRecordingKind) -> DiaryOutingKind? {
         switch kind.activity {
         case .running: .running
         case .walking: .walking
+        // The metres of a gym bike are none of the road's.
         case .cycling: kind.isIndoor ? .indoorCycling : .cycling
         case .swimming: .swimming
         case .rowing: .rowing

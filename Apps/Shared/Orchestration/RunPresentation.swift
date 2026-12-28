@@ -282,7 +282,9 @@ public struct RunNumbers: Equatable, Sendable {
     }
 
     public struct Split: Equatable, Sendable {
+        /// The one it ended at: every one of a run, and every fifth of a ride.
         public let kilometre: Int
+        /// The pace, or the speed.
         public let time: String
         /// Longer when faster, 0.2 to 1.
         public let length: Double
@@ -317,14 +319,15 @@ public struct RunNumbers: Equatable, Sendable {
     /// "Paused 0:48". Nil while it goes.
     public let paused: String?
     public let pace: String?
-    /// "Pace /km", or as the outing is told.
+    /// "Pace /km", or "km/h": as the outing is told.
     public let paceHead: String
     public let isFast: Bool
     public let average: String?
     /// "/km", or "/500", beside a pace on the wrist.
     public let paceMark: String
-    /// Strokes a minute, for a row on a machine that says.
+    /// Strokes a minute of a row, or turns of a ride's pedals, from a machine that says.
     public let cadence: String?
+    public let cadenceHead: String
     /// "+14 m" over "Last time". Nil with nobody to race.
     public let gap: Gap?
     public let xp: String?
@@ -338,14 +341,16 @@ public struct RunNumbers: Equatable, Sendable {
         let body = reading.body, active = body.clock.activeSeconds(at: reading.now)
         // "Run" on a treadmill too, and a machine by its own name.
         title = body.isIndoor && [.rowing, .cycling].contains(body.activity) ? body.kind.name : body.kind.family
-        let unit = JourneyKit.kit(for: body.activity).pace, isRow = unit == .per500Metres
+        let kit = JourneyKit.kit(for: body.activity), unit = kit.pace, isRow = body.activity == .rowing
         distanceHead = isRow ? RunCopy.metresHead : RunCopy.kilometresHead
         paceHead = RunCopy.head(unit)
         paceMark = isRow ? RunCopy.each500 : RunCopy.eachKilometre
         lookingWords = body.distanceSource == .machine ? MachineCopy.joining : RunCopy.lookingForYou
         isReconnecting = reading.isReconnecting
+        let perMinute = isRow ? reading.cadence : body.clock.isPaused ? nil : body.turns?.perMinute(at: reading.now)
         cadence = body.distanceSource != .machine || !reading.isMeasured ? nil
-            : reading.isReconnecting ? RunCopy.noPace : reading.cadence.map { String(Int($0.rounded())) }
+            : reading.isReconnecting ? RunCopy.noPace : perMinute.map { String(Int($0.rounded())) }
+        cadenceHead = isRow ? RunCopy.strokes : RunCopy.rpm
         clock = WorkoutLogCopy.clock(active)
         planned = body.plannedMetres.map { body.activity.isToldInMetres ? RunCopy.metres($0) : RunCopy.kilometres($0 / 1_000) }
         let time = body.target.seconds
@@ -355,7 +360,7 @@ public struct RunNumbers: Equatable, Sendable {
         let metres = reading.isMeasured ? body.metres : nil
         isLooking = reading.isMeasured && metres == nil
         line = metres == nil && time != nil ? body.reached(at: reading.now) : nil
-        distance = metres.map { isRow ? RunCopy.wholeMetres($0) : RunCopy.distance($0) }
+        distance = metres.map { RunCopy.distance($0, body.activity) }
         // As long to settle as the pace has.
         let own: Double? = metres.flatMap { $0 >= 50 && active >= 15 ? active / $0 * 1_000 : nil }
         average = metres == nil ? nil : own.map(unit.figure) ?? RunCopy.noPace
@@ -368,7 +373,7 @@ public struct RunNumbers: Equatable, Sendable {
                 return Gap(words: RaceWords.gap(metres), name: race.isCutOff ? MachineCopy.reconnecting : ghost.name, isInFront: metres.rounded() >= 0)
             }()
         } else { nil }
-        isFast = if let now = body.pace.pace, let own = usual { now.rounded() <= own.rounded() } else { false }
+        isFast = if let now = body.pace.pace, let own = usual { unit.isAsQuick(now, as: own) } else { false }
         xp = metres == nil ? nil : reading.worth.map { RunCopy.xp(XPFormat.whole($0.total)) } ?? RunCopy.xpWaiting
         next = metres.flatMap { Self.level(reading, at: $0) }
 
@@ -381,12 +386,11 @@ public struct RunNumbers: Equatable, Sendable {
         } else {
             (beats, zones) = (nil, [])
         }
-        // On foot a kilometre is long enough to look at. On a bike it is two minutes, and a row is told by them only
-        // on a machine (`RowPlain`).
-        splits = metres == nil || unit != .perKilometre && body.distanceSource != .machine ? [] : body.splits.map { split in
-            let reference = usual ?? split.seconds
-            return Split(kilometre: split.kilometre, time: unit.figure(split.seconds),
-                         length: min(1, max(0.2, 0.62 + (reference - split.seconds) * 0.026)), isFast: split.seconds.rounded() <= reference.rounded())
+        // As the outing is told: a run's by the kilometre, a ride's by every five, and a row's only on a machine (`RowPlain`).
+        splits = metres == nil || isRow && body.distanceSource != .machine ? [] : body.splits.map { split in
+            let each = split.seconds * 1_000 / kit.splitMetres, reference = usual ?? each
+            return Split(kilometre: split.kilometre, time: unit.figure(each),
+                         length: min(1, max(0.2, 0.62 + (reference - each) * 0.026)), isFast: unit.isAsQuick(each, as: reference))
         }
     }
 }
@@ -401,7 +405,7 @@ extension RunNumbers {
             // One just reached is told first, whatever comes after it.
             if isBeyond || metres - reached.atMetres < 100 { return RunCopy.waiting(level: reached.level) }
         }
-        return next.map { RunCopy.next(level: $0.level, metres: $0.metres) }
+        return next.map { RunCopy.next(level: $0.level, metres: $0.metres, reading.body.activity) }
     }
 }
 
@@ -439,6 +443,8 @@ public struct RunFinish: Equatable, Sendable {
     public let bothTimes: String?
     /// Nothing measured it, so the player says how far it was.
     public let asksHowFar: Bool
+    /// Of a ride indoors that no machine told the watts of: there is room for the average the bike's screen shows.
+    public let asksWatts: Bool
     /// What the field shows until something is typed.
     public let suggested: String?
     /// Beside the field. A row and a swim are told in metres.
@@ -453,8 +459,10 @@ public struct RunFinish: Equatable, Sendable {
 
     /// As the field has it. No comma, which some keyboards have for a point.
     public static func typed(_ metres: Double, _ activity: ActivityType) -> String {
-        activity.isToldInMetres ? "\(Int(metres.rounded()))" : RunCopy.distance(metres)
+        activity.isToldInMetres ? "\(Int(metres.rounded()))" : RunCopy.distance(metres, activity)
     }
+    /// Nil for what nobody holds, and for an empty field.
+    public static func watts(_ typed: String) -> Double? { Double(typed).flatMap { RunBody.wattsAnybodyHolds.contains($0) ? $0 : nil } }
     /// Metres. Nil for what is no distance, or is further than anybody goes.
     public static func metres(_ typed: String, _ activity: ActivityType) -> Double? {
         DistanceEntry.metres(typed).map { activity.isToldInMetres ? $0 : $0 * 1_000 }.flatMap { $0 <= 1_000_000 ? $0 : nil }
@@ -468,14 +476,14 @@ public struct RunFinish: Equatable, Sendable {
         let active = body.clock.activeSeconds(at: end), all = body.clock.raceSeconds(at: end)
         name = body.kind.name
         asksHowFar = body.metres == nil
+        asksWatts = body.isPaidByPower && body.power?.averageWatts == nil
         suggested = body.metres == nil ? body.plannedMetres.map { Self.typed($0, body.activity) } : nil
         unit = body.activity.isToldInMetres ? RunCopy.metresHead : RunCopy.kilometresHead
         let metres = body.distance
         canSave = active >= 1
         var figures: [Figure] = []
         if let metres, body.metres != nil {
-            let unit = JourneyKit.kit(for: body.activity).pace
-            figures.append(.distance(unit == .per500Metres ? RunCopy.wholeMetres(metres) : RunCopy.distance(metres), per: unit))
+            figures.append(.distance(RunCopy.distance(metres, body.activity), per: JourneyKit.kit(for: body.activity).pace))
         }
         figures.append(.time(WorkoutLogCopy.clock(active)))
         if let metres, metres > 0 {

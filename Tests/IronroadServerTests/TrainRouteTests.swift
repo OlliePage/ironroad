@@ -449,6 +449,28 @@ struct TrainRouteTests {
         }
     }
 
+    @Test("An indoor ride is paid without a distance, its track is taken all the same, and an app from before rides still reads the list")
+    func rideTrack() async throws {
+        try await withServer(parts: [.run]) { server in
+            let ride = HealthActivitySubmission(
+                submissionID: "health-\(Self.runID)", workoutUUID: Self.runID, sourceRevision: 1, activity: .cycling,
+                startedAt: Self.at(0), endedAt: Self.at(30), activeSeconds: 1_800, distanceMetres: nil, averageWatts: 201,
+                method: .performancePower, heartRateBaseXP: nil, formulaVersion: 6)
+            let track = ActivityTrackSubmission(
+                recordID: ride.submissionID, runID: Self.runID, activity: .cycling, startedAt: ride.startedAt, endedAt: ride.endedAt,
+                activeSeconds: 1_800, distanceMetres: 13_900, isIndoor: true, distanceSource: .machine,
+                metres: (1...180).map { Double($0) * 13_900 / 180 })
+            #expect(try await server.ask(.post, "/activities/health", APIJSONCoding.encode(ride)).status == .ok)
+            #expect(try await server.ask(.post, "/activities/track", APIJSONCoding.encode(track)).status == .created)
+            let body = try await server.ask(.get, "/activities/history?kind=cycling").body
+            let item = try #require(try APIJSONCoding.decode(RunHistoryPayload.self, from: body).items.first)
+            #expect(item.isIndoor == true && item.distanceMetres == 13_900 && item.hasTrack)
+
+            struct Older: Decodable { let items: [Item]; struct Item: Decodable { let id: String; let distanceMetres: Double; let hasTrack: Bool } }
+            #expect(try APIJSONCoding.decode(Older.self, from: body).items.map(\.distanceMetres) == [13_900])
+        }
+    }
+
     /// A run of 5 km that began so many minutes after 18:00.
     private static func run(_ number: Int, from start: Double, seconds: Double) throws -> Data {
         let id = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3b\(number)"

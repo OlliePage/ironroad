@@ -155,6 +155,37 @@ struct MachineOdometerTests {
         #expect(total.metres == 1_017)
     }
 
+    @Test("What the belt counts while the player is paused is not theirs")
+    func theBeltRunsOnWhilePaused() {
+        var total = Self.joined(kind: .running)
+        total.setAside(true)
+        for second in 1...20 { total.take(Self.moving(1_000 + Double(second) * 4), at: Self.start + Double(second)) }
+        #expect(total.metres == 1_000)
+        total.setAside(false)
+        total.take(Self.moving(1_090), at: Self.start + 23)
+        #expect(total.metres == 1_010 && total.events == [.adopted(1_000)])
+        // Stopped at the console while it is set aside, it begins again from 0 and nothing is counted twice.
+        total.setAside(true)
+        total.take(Self.moving(4), at: Self.start + 30)
+        total.setAside(false)
+        total.take(Self.moving(10), at: Self.start + 32)
+        #expect(total.metres == 1_016 && total.events.last == .reset(at: 1_090))
+    }
+
+    @Test("A total that moves a hundred metres at a time is counted, and a bike begun again at its console goes on")
+    func bigStepsAndAReset() {
+        var belt = Self.joined(kind: .running)
+        for second in 1...35 { belt.take(Self.moving(1_000), at: Self.start + Double(second)) }
+        #expect(belt.metres == 1_000)
+        belt.take(Self.moving(1_100), at: Self.start + 36)
+        #expect(belt.metres == 1_100 && belt.events == [.adopted(1_000)])
+
+        var bike = Self.joined(kind: .cycling)
+        bike.take(MachineReading(metres: 0, metresPerSecond: 0), at: Self.start + 60)
+        bike.take(Self.moving(18), at: Self.start + 62)
+        #expect(bike.metres == 1_018 && bike.events.last == .reset(at: 1_000))
+    }
+
     @Test("Three seconds of silence is stale, and five of movement with no total is a machine that shares none")
     func staleAfterThreeSeconds() {
         var total = Self.joined()

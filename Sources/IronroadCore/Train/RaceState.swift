@@ -127,7 +127,7 @@ public struct RaceState: Codable, Sendable, Equatable {
         self.activity = activity
         self.plannedMetres = plannedMetres
         race = GhostRace(ghost: ghost)
-        stones = LevelStones(levels: levels)
+        stones = LevelStones(levels: levels, stretch: JourneyKit.kit(for: activity).splitMetres)
         race(medals: medals)
     }
 
@@ -243,7 +243,7 @@ public struct RaceState: Codable, Sendable, Equatable {
         guard isMeasured, let ghost = race.metres(atRaceSeconds: raceSeconds, you: you) else { return nil }
         guard let slide, raceSeconds < slide.raceSeconds + Self.slideSeconds else { return you - ghost }
         let left = 1 - max(0, raceSeconds - slide.raceSeconds) / Self.slideSeconds
-        return GhostScale.between(slide.fromGap, you - ghost, part: 1 - left * left * left)
+        return GhostScale.between(slide.fromGap / kit.metresToOne, (you - ghost) / kit.metresToOne, part: 1 - left * left * left) * kit.metresToOne
     }
 
     public func instant(atRaceSeconds seconds: Double) -> RaceInstant {
@@ -278,7 +278,7 @@ public struct RaceState: Codable, Sendable, Equatable {
     /// The strip under the road, from the same metres as the picture. The flag
     /// stands where the run says (`RunBody.flagMetres`): with a time set it moves with your pace.
     public func strip(_ instant: RaceInstant, flagMetres: Double?) -> RunStrip {
-        RunStrip(you: instant.you, ghosts: instant.ghosts, plannedMetres: flagMetres, stones: stones)
+        RunStrip(you: instant.you, ghosts: instant.ghosts, plannedMetres: flagMetres, stones: stones, every: kit.splitMetres)
     }
 }
 

@@ -116,21 +116,24 @@ final class RunDesk {
         (aim, hasRead) = (.kept(in: defaults), true)
     }
 
-    /// Only somebody on foot, or on a rowing machine that is joined, can be raced yet, and only by what measures it.
+    /// Only what is drawn on its way can be raced, and only by what measures it: what goes along, or a rowing machine that is joined.
     var hasGhosts: Bool {
         guard runs != nil else { return false }
         if aim.kind.isOnRowingMachine { return machine?.isHeld == true }
-        return source?.measures == true && aim.kind.isMeasured && [.running, .walking].contains(aim.kind.activity)
+        return source?.measures == true && aim.kind.isMeasured && aim.kind.hasRoad
     }
-    var runs: RunsToRace? { runs(for: aim.kind.activity) }
+    var runs: RunsToRace? { runs(for: aim.kind) }
 
     /// Offered before a row on a machine, where the server has it switched on.
     var machine: MachineSession? { offersMachines && aim.kind.isOnRowingMachine ? source?.machine : nil }
 
-    func runs(for activity: ActivityType) -> RunsToRace? {
-        if let kept = toRace[activity] { return kept }
-        toRace[activity] = source?.runsToRace(activity)
-        return toRace[activity]
+    func runs(for kind: WorkoutRecordingKind) -> RunsToRace? {
+        if let kept = toRace[kind.activity] { return kept }
+        let made = source?.runsToRace(kind.activity)
+        // Taken up after the app was closed, no page before START has said where it is.
+        made?.isIndoor = kind.isIndoor
+        toRace[kind.activity] = made
+        return made
     }
 
     func close() {
@@ -221,7 +224,7 @@ struct TrainRunHost: ViewModifier {
             case .finish(let saved): finish(source, read(.now), saved)
             case .going, .paused:
                 if last.body.race != nil {
-                    TrainRunRacePages(read: read, isPad: isPad, runs: desk.runs(for: last.body.activity),
+                    TrainRunRacePages(read: read, isPad: isPad, runs: desk.runs(for: last.body.kind),
                                       showsRoad: Binding(get: { desk.showsRoad }, set: { desk.showsRoad = $0 }), actions: source.actions, race: source.race)
                 } else if isPad {
                     PadTrainRun(isPaused: stage == .paused, read: read, actions: source.actions)

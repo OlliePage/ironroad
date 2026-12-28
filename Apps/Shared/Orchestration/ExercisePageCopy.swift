@@ -5,7 +5,10 @@ import IronroadCore
 public enum ExercisePageCopy {
     /// "Your iPhone measures the distance.", or who does where it cannot.
     public static func measuring(_ kind: WorkoutRecordingKind, on device: String, measures: Bool) -> String {
-        measures && kind.isMeasured ? "Your \(device) measures the distance." : "Your \(device) times the \(RunCopy.outing(kind.activity)). Enter the distance when you finish."
+        if measures, kind.isMeasured { return "Your \(device) measures the distance." }
+        // A gym's bike is paid by its watts, so they are worth a look before getting off.
+        let asked = kind.isIndoor && kind.activity == .cycling ? "distance and watts" : "distance"
+        return "Your \(device) times the \(RunCopy.outing(kind.activity)). Enter the \(asked) when you finish."
     }
 
     /// "Last time, 21 December: 1,200 m in 28 min".
