@@ -14418,6 +14418,22 @@
       "session": "claude/sh-train-watch-beside — What the iPhone shows of the Watch's heart rate, and the Watch's page while it helps"
     },
     {
+      "id": "sh-train-watch-correct",
+      "area": "shell",
+      "title": "Put a finished set right on the Watch",
+      "status": "active",
+      "size": "S",
+      "summary": "On the Watch, a set of an exercise you have finished is changed where it stands. It is not logged again, no rest starts, and your place in the workout stays. The set logged last keeps Undo, and a done set taken out by mistake can be put back on iPhone, iPad and Watch.",
+      "session": "claude/sh-train-watch-correct — A finished set is changed where it stands on the Watch, by the iPhone's own rule",
+      "depends": [
+        "sh-train-finished-list",
+        "sh-train-watch-lifting"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition to Train; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-watch-run",
       "area": "shell",
       "title": "Run from the Watch",
