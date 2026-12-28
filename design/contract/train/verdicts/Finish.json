@@ -1,0 +1,61 @@
+{
+ "board": "a0a7a00282dd78713c29c26fedf6558174f38f0fbaaba309a3e0c523e5cfe0b4",
+ "source": "e51b7dbbff66af538817056e1f702f71b78259cd3aeae80116ac0f4128017d8d",
+ "photo": "021fde838ff029cff910466ae0e6d001ebce23c145d415b9b6659230d298a8a3",
+ "commit": "3153eb70f531698e7c9bf3dbb84ab3e17ffc7d39",
+ "builtBy": "finish builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-as-save": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Heading line, total and skill rows stand where they stood before saving (Save: total-biggest, skill-rows), and the total reads 12,450 in full again."
+  },
+  "more-than-last": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The caption reads 'XP, 879 more than last time'. When the workout earned less it says only 'XP' and never mentions less."
+  },
+  "levels-green": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Skills that went up show the new level in green #4CE887 (Chest 56, Triceps 51); one that did not stays gold (Shoulders 54). All gains are gold."
+  },
+  "bars-after": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The bars stand where the new XP leaves them: Chest and Triceps near the left after their new level, Shoulders about half full."
+  },
+  "prizes": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Three small prizes share one row under the skills: the best, the Kinetics and the sets that beat last time, each with its art above its words. A prize that was not won is left out, with no gap."
+  },
+  "prize-art": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The prizes use the drawn blue rosette, the drawn Kinetics coins and the drawn log book, each about 50 points, with no plain symbols."
+  },
+  "prize-words": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The words are '104 kg' in gold with 'best one-rep max' and then the exercise's name, 'Bench Press', in cream on its own line or lines and whole; '3 Kinetics' with 'struck'; and '4 sets' with 'beat last time'. A long name wraps above the chest without touching it."
+  },
+  "chest": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The game's drawn wooden chest, about 132 wide, stands centred between the prizes and the button."
+  },
+  "open-chest": {
+   "verdict": "match",
+   "note": "Opened in place on the practice server; the page then offers DONE.",
+   "asked": "OPEN THE CHEST is the one button at the foot and opens the chest page the game already has. With no chest to open, the chest is absent and the button is 'Done'."
+  },
+  "once": {
+   "verdict": "match",
+   "note": "No banner after the workout, or at the next opening, on the practice server on iPhone.",
+   "asked": "After closing this page no banner or level notice for the same workout appears, now or at the next opening."
+  }
+ }
+}

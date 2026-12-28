@@ -8565,7 +8565,7 @@
     {
      "id": "banner-place",
      "kind": "layout",
-     "text": "The banner is 600 x 104 at 526, 94: as wide as the skill rows, clear of the pill of figures above it by about 12 points. It hides the total completely and covers no skill row and none of the exercises."
+     "text": "The banner is as wide as the skill rows and 104 high, clear of the pill of figures above it by about 12 points. It hides the total completely and covers no skill row and none of the exercises."
     },
     {
      "id": "banner-words",
@@ -8621,7 +8621,7 @@
     {
      "id": "prizes-and-chest",
      "kind": "layout",
-     "text": "Under the skills, in the right-hand part of the page, the three prizes and the chest share one row starting at 558. The prizes take 438 of its 600 points, each with a 58 point drawing, and the chest stands at the right end, its wood about 150 wide and level with the prizes."
+     "text": "Under the skills, in the right-hand part of the page, the three prizes and the chest share one row, just clear of the last bar. Each prize has its drawing above its words, and the chest stands at the right end, its wood about 150 wide and level with the prizes."
     },
     {
      "id": "chest-clear",
@@ -8636,7 +8636,7 @@
     {
      "id": "one-button",
      "kind": "layout",
-     "text": "'OPEN THE CHEST' is 600 x 76 at 526, 712, its foot level with the lowest buttons of PadFinish. With no chest it says 'DONE', and the prizes spread over the whole 600."
+     "text": "'OPEN THE CHEST' is 600 x 76, as wide as the skill rows, at the foot of the app's own page. With no chest it says 'DONE', and the prizes spread over the whole 600."
     },
     {
      "id": "purse",
@@ -8657,7 +8657,7 @@
     {
      "id": "one-column-with-rail",
      "kind": "layout",
-     "text": "The rail stays, 92 wide, as on PadTrainNarrow, and everything else is one column 600 wide. The list of exercises is not shown at this width."
+     "text": "The rail stays, the app's own, as on PadTrainNarrow, and everything else is one column as wide as the app's own page allows (about 590). The list of exercises is not shown at this width."
     },
     {
      "id": "order-down-the-page",
@@ -8672,7 +8672,7 @@
     {
      "id": "prizes",
      "kind": "layout",
-     "text": "The three prizes share the full width, one third each, with drawings at 66 and the figure at 26. The words are those of PadRushDone."
+     "text": "The three prizes share the full width, one third each, each with its drawing above its words. The words are those of PadRushDone."
     },
     {
      "id": "big-chest",
@@ -8682,7 +8682,7 @@
     {
      "id": "one-button",
      "kind": "words",
-     "text": "'OPEN THE CHEST' is the one button, 600 x 76, about 30 above the foot of the framed page. With no chest it says 'DONE'."
+     "text": "'OPEN THE CHEST' is the one button, as wide as the column and 76 high, clear of the foot of the framed page. With no chest it says 'DONE'."
     }
    ],
    "clock": "18:32"

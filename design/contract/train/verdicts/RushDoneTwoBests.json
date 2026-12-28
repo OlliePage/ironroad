@@ -1,0 +1,26 @@
+{
+ "board": "22673238907618548425d127da7f450107441262882bbc67b7923557d82caeab",
+ "source": "2375f6c82685a02050a92d5220c2d976f2a08f089d61ed4471175dcc187bc60a",
+ "photo": "2551bf1d29d736a1d020d30d168fad238a4b4f92ac147798d115961972f489d7",
+ "commit": "3153eb70f531698e7c9bf3dbb84ab3e17ffc7d39",
+ "builtBy": "finish builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "two-new-bests": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Under the one rosette it says '2 new bests' in yellow, 20 points, on one line and nothing else: no weight, no kind of record and no lift's name."
+  },
+  "one-rosette": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "There is one rosette, 50 points, however many bests there are. The number says how many."
+  },
+  "rest-as-rushdone": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Everything else is as on RushDone and in the same places, the chest and OPEN THE CHEST included. The three gold lines of the prizes stand level."
+  }
+ }
+}
