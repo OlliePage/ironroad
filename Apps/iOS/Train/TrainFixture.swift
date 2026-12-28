@@ -190,8 +190,13 @@ enum TrainFixture {
     @MainActor
     static func arrange(_ place: TrainPlace) {
         if let board, board.isRun {
-            place.run.source = board.isRowOnItsWay ? WrittenRow(board, at: instant, moment: moment ?? 0)
-                : board.isRace ? WrittenRace(board, at: instant, moment: moment) : RunProof(board, at: instant)
+            if board.isRowOnItsWay {
+                place.run.source = WrittenRow(board, at: instant, moment: moment ?? 0)
+            } else if board.isRace {
+                place.run.source = WrittenRace(board, at: instant, moment: moment)
+            } else {
+                place.run.source = RunProof(board, at: instant)
+            }
             // The boards of the numbers are the slice before the road's.
             place.run.showsRoad = (board.isRow || board.isRace) && ![.runPlain, .medalNumbers, .rowPlain, .padRowPlain].contains(board)
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
