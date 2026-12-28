@@ -15,7 +15,7 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 | `09-race-your-medals`, `09b-medals-paused-finished-rowing`, `09c-medals-watch-and-ipad` | Gold, silver and bronze for the three fastest at each distance, and each as an extra ghost, on iPhone, Watch and iPad | Asked for by Ollie on 28 December 2026; look proposed. [Scope](../../../docs/superpowers/specs/2026-12-28-medal-ghosts-design.md) |
 | `09d-winning-a-medal` | Climbing the steps at the finish: a new bronze, bronze to silver, and gold | Asked for by Ollie on 28 December 2026; look proposed |
 | `09e-medals-missing` | Choosing a ghost with two medals, one, none at this distance, none at all, and on a first ever run | Asked for by Ollie on 28 December 2026; look proposed |
-| `09f-kinetics-at-the-finish` | XP forged into Kinetics after a run, a run too short to forge one, and the Watch | Asked for by Ollie on 28 December 2026; look proposed. The forge art is the app's own |
+| `09f-kinetics-at-the-finish` | The approved "blow for every muscle" forge between a run's XP and its chest, and a run too short to forge a Kinetic | The forge is approved (card `sh-forge-muscle-blows`); its place in a run's finish is proposed |
 | `03-before-and-after` | One log for every app, Home, Train tab, swap, Lock Screen | Proposed |
 | `03b-finish-and-level-up` | Save, XP pouring in, level landing, everything collected | Asked for by Ollie; look proposed |
 | `RushDone`, `RushDoneTwoBests`, `RushDonePlain`, `RushNine` (in [the contract](../../contract/train/README.md)) | The collected page with a long lift name, with two bests, with nothing but Kinetics, and with nine skills and a treadmill | Drawn on 28 December 2026 for what the first sheet left out; proposed |

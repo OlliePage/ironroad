@@ -138,22 +138,27 @@ there hops down one step as you land, and the old bronze steps off. So the playe
 **Ollie:** "XP gained in the session builds up to unlock different kinetics. Then… effort is forged into kinetics, and then kinetics are the currency.
 Right now, on the finishing screen, it just shows me all the XP gained, and it just says 'Open the chest.'"
 
-The finish of a run, walk, row or ride never showed them, on any board. The lifting finish shows a small "3 Kinetics" and no forging. The order is now
-**medal, XP, forge, chest**, and the forge is the one the app already plays after a Hevy workout, in the top of the screen where the medal was won:
+The finish of a run, walk, row or ride never showed them, on any board. The order is now **medal, XP, forge, chest**.
 
-- Gold squares rise from the workout's XP and melt on the anvil. In a card below, a bar fills to 4,000 once for each Kinetic, so the player sees what makes one.
-- Three hammer blows. The third strikes the coin, and "9 Kinetics" counts up. One coin for each flies down to the card, which counts them in.
-- The card stays beside the chest: "9 Kinetics", and what is left over, "1,920 / 4,000 XP". About 5 s, and a tap skips it.
+**The forge is the one Ollie approved on 28 December 2026: "a blow for every muscle"** (canvas "Kinetic forge concepts", card `sh-forge-muscle-blows`). Another
+session is building it. It replaces the three-blow forge, and an earlier draft of this section that drew the old one. Nothing here designs, copies or changes a forge:
+
+1. The XP pours into the skills, as before. The card under them says "Next Kinetic" and shows what was carried over, "1,500 / 4,000 XP". The button is "Forge your effort".
+2. The approved forge plays, full screen. For a run its blows are Conditioning, Calves, Quads, Hamstrings, then Endurance, the largest, last. About 10 s for five skills. Skip is its own.
+   It starts at the first blow, because the finish has just counted the XP.
+3. "View rewards" returns to the finish. The card now says "9 Kinetics", "1,920 / 4,000 XP", beside the chest, and the button is "Open the chest". With no chest, the card takes the full width.
+
 - **The rule is unchanged:** 4,000 XP makes one Kinetic, the rest carries over, and forging takes nothing from the skills. Every figure is the server's receipt
-  (`KineticsForgeReceipt`), so the leftover from last time is counted. No new rule, no new data.
-- **None forged** (`KinShort`): no hammer. The card says "Next Kinetic" and its bar fills to where it now stands. **No chest:** the card takes the full width.
-  More than nine or so: the coins fly closer together, never for longer than a second.
-- **Nothing eligible** (a result with no receipt): no card.
-- **Watch** (`KinWatch`): one screen after the XP, the coin, "9 Kinetics" and the same bar. **iPad:** as on the iPhone, in the place the map has. Not drawn.
-- **It plays once.** A workout forged here is not forged again when its result is opened in the Log.
+  (`KineticsForgeReceipt`). No new rule, no new data.
+- **None forged** (`KinShort`): the same forge says "Effort carried forward" and how much is left to go. The card keeps "Next Kinetic" with its bar further along.
+- **Nothing eligible** (a result with no receipt): no forge and no card.
+- **Watch** (`KinWatch`): one screen after the XP, the coin, "9 Kinetics" and the same bar. No forge. **iPad:** the forge's own iPad layout.
+- **It plays once.** A workout forged here is not forged again when its result is opened in the Log, as today (`pendingForgeIDs`).
 
-The forge belongs to slice 6, whose finish is the first to need it, and does not wait for medals. Lifting keeps the small "3 Kinetics" it already has. Giving it this forge
-as well would make every finish the same, and is a separate small change.
+**What this asks of the forge**, sent to its session on 28 December: to be shown from any finish with a receipt and a list of skills; to know Endurance, Conditioning and Calves
+as well as the nine lifting skills; and to be able to start at the first blow. If the built forge differs from the canvas, the built one is right and these boards are out of date.
+
+This belongs to slice 6 and does not wait for medals. The lifting finish shows a small "3 Kinetics" and no forge. That is left alone here.
 
 ## Small rules during a workout
 
@@ -182,7 +187,7 @@ as well would make every finish the same, and is a separate small change.
 | Step | What a player gets | With |
 |---|---|---|
 | 0. Three changes to slice 7 before it is built | Nothing new. It saves building twice: `JourneyFrame` takes a list of ghosts, the stone uses the ghosts' scale, and "Your best" follows rule 1, so 6 km set offers "Your best 6 km" and not "Your best 5 km" | `sh-train-ghost` |
-| 0b. Kinetics at the finish | The forge and the card after a run or walk; then rows and rides, which share the page | `sh-train-run-recorder` (slice 6), or straight after it |
+| 0b. Kinetics at the finish | The approved forge, and the card, after a run or walk; then rows and rides, which share the page | `sh-train-run-recorder` (slice 6), once `sh-forge-muscle-blows` is merged |
 | 1. Medals, and winning them | Medals in the Log (swims, rides and rows too) and History, and the climb at the finish of a run saved in Ironroad | `sh-train-medals`, straight after the ghost |
 | 2. Medals on the road | The switches, road, strip, chart, numbers and pause on iPhone, for runs and walks | `sh-train-medals` |
 | 3. Watch, rowing, iPad and bicycle, map | The same there | Inside slices 13, 14, 15 and 16. Each is a small addition to a screen that is being built anyway |
