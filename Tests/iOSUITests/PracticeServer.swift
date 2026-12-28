@@ -36,8 +36,6 @@ struct PracticeServer {
 
     func stop() async throws { try await ask("/server/stop") }
     func start() async throws { try await ask("/server/start") }
-    /// Hevy's exercise list cannot be read from here on, as on a day when Hevy is down.
-    func takeHevyDown() async throws { try await ask("/hevy/down") }
 
     /// Hevy hands over its own copy of the routine, done since the test began.
     func sendHevysCopy() async throws { try await ask("/hevy/copy") }
@@ -67,7 +65,7 @@ struct PracticeServer {
     /// already be running. Nothing is photographed while the code is on screen,
     /// and Xcode's own log of what was typed must stay private.
     @MainActor
-    func connect(_ app: XCUIApplication, in test: XCTestCase) throws {
+    func connect(_ app: XCUIApplication, in test: XCTestCase? = nil) throws {
         let screen = Screen(app: app)
         let settings = screen.button("phone.navigation.settings")
         guard settings.waitForExistence(timeout: 10) else { throw Failure.connectionControlUnavailable }
@@ -104,10 +102,6 @@ struct PracticeServer {
         // Home opens without a connection as well; the pill then offers one.
         guard screen.element("phone.home.screen").waitForExistence(timeout: 15),
               !screen.button("phone.resources.connect").exists else { throw Failure.connectionWasNotSaved }
-        let picture = XCTAttachment(screenshot: app.screenshot())
-        picture.name = "Home, connected to the practice server"
-        picture.lifetime = .keepAlways
-        test.add(picture)
     }
 
     /// The few steps connecting takes, kept apart from any one test's helpers.
