@@ -5350,7 +5350,7 @@
       "id": "qa-workout-to-world",
       "area": "quality",
       "title": "Real workout to visible game reward",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "Capture one signed-phone path: real workout -> correct XP/MP receipt -> route spend -> encounter -> fight loot -> equip -> visibly changed map avatar -> death/pile recovery or Flee. Reconcile ledger, spend log, fight record and bag; fighting itself grants no workout XP or movement currency.",
       "depends": [
@@ -5366,8 +5366,9 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-08",
-      "releaseRequired": true
+      "updated": "2026-12-28",
+      "releaseRequired": true,
+      "session": "claude/qa-workout-to-world — one real workout of each kind, from the server's practice copy to every page that shows its reward"
     },
     {
       "id": "qa-session-recovery",
