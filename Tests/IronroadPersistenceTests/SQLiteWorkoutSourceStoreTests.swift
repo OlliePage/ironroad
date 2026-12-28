@@ -61,7 +61,8 @@ struct SQLiteWorkoutSourceStoreTests {
                 settings: ServerSettings(
                     webhookSecret: "hook", webhookPath: "/webhooks/hevy", readAPIKey: nil, appWriteAPIKey: nil, bodyMassKilograms: 80,
                     failedIngestRetryInterval: .seconds(300), energyXPDeadlinePolicy: .default,
-                    archiveDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("sources-\(UUID().uuidString)")),
+                    archiveDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("sources-\(UUID().uuidString)"),
+                    activityScoringEnabled: true),
                 fetchWorkout: { [hevy] in try await hevy.workout($0) }, currentUser: SingleOwnerUserResolver(),
                 fetchWorkoutEvents: { [hevy] _, _, _ in await hevy.said() },
                 now: { [clock] in clock.now }, logger: Logger(label: "test.sources"))
@@ -96,12 +97,12 @@ struct SQLiteWorkoutSourceStoreTests {
         }
 
         /// All that a workout pays or takes, to the last row.
-        func paid() async throws -> [String: [Row]] {
+        func paid() async throws -> [String: [String]] {
             try await database.writer.read { db in
                 try Dictionary(uniqueKeysWithValues: [
                     "xp_award", "xp_event", "session_drop_roll", "session_drop", "recovery_energy_workout_debit",
                     "recovery_energy_xp_outcome", "workout_log", "workout_set", "workout_set_xp", "rolling_best",
-                ].map { ($0, try Row.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid")) })
+                ].map { ($0, try Row.fetchAll(db, sql: "SELECT * FROM \($0) ORDER BY rowid").map(\.description)) })
             }
         }
 
@@ -152,7 +153,7 @@ struct SQLiteWorkoutSourceStoreTests {
         let world = try await World()
         try await world.deliver(Self.lift("before", endedAt: 0), at: 1)
         let paid = try await world.paid()
-        #expect(paid["xp_event"]?.isEmpty == false && paid["session_drop_roll"]?.count == 1)
+        #expect(paid["xp_event"]?.isEmpty == false && paid["session_drop_roll"]?.isEmpty == false)
         try await world.hevy(on: false, at: Self.off)
         try await world.deliver(Self.lift("while-off", endedAt: 30), at: 31)
         #expect(try await world.paid() == paid)

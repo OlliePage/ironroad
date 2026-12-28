@@ -26,7 +26,7 @@ struct EveryWorkoutCounts: View {
             if let log { WorkoutSourceList(log: log, health: health, hevy: hevy, now: now) }
             if logsHere {
                 heading(WorkoutLogCopy.logHere, below: 28)
-                WorkoutSourceCard(badge: .ironroad, name: "Ironroad", words: WorkoutLogCopy.paysAsYouGo)
+                WorkoutSourceCard(badge: .ironroad, name: "Ironroad", brings: WorkoutLogCopy.paysAsYouGo)
             }
             heading(WorkoutLogCopy.bringInTheRest, below: 18)
             let cards = isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: 14)) : AnyLayout(VStackLayout(spacing: 10))
@@ -39,8 +39,8 @@ struct EveryWorkoutCounts: View {
         .task { await hevy?.refresh() }
     }
 
-    private func heading(_ words: String, below room: CGFloat) -> some View {
-        Text(words)
+    private func heading(_ name: String, below room: CGFloat) -> some View {
+        Text(name)
             .font(IronroadStyle.gameFont(size: 26))
             .foregroundStyle(IronroadStyle.figure)
             .frame(height: 26)
@@ -111,8 +111,8 @@ private struct WorkoutSourceLine: View {
             TrainExerciseArt(templateID: row.workout.pictureTemplateID).frame(width: 54, height: 54)
             VStack(alignment: .leading, spacing: 0) {
                 IronroadStyle.wordsText(row.workout.title, size: 24).foregroundStyle(IronroadStyle.cream)
-                Text(WorkoutLogCopy.day(row.workout.endedAt, now: now))
-                    .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.muted)
+                IronroadStyle.numberText(WorkoutLogCopy.dayDone(row.workout.endedAt, now: now), size: 17)
+                    .foregroundStyle(IronroadStyle.muted)
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -132,7 +132,7 @@ private struct WorkoutSourceLine: View {
 private struct HealthWorkoutsCard: View {
     @ObservedObject var store: CardioAwardStore
 
-    private var words: String {
+    private var brings: String {
         switch store.state {
         case .needsAttention, .unavailable: store.state.title
         default: store.enabled ? WorkoutLogCopy.healthBrings : WorkoutLogCopy.healthIsOff
@@ -140,7 +140,7 @@ private struct HealthWorkoutsCard: View {
     }
 
     var body: some View {
-        WorkoutSourceCard(badge: .health, name: WorkoutLogCopy.appleHealth, words: words, identifier: "phone.settings.cardio.toggle",
+        WorkoutSourceCard(badge: .health, name: WorkoutLogCopy.appleHealth, brings: brings, identifier: "phone.settings.cardio.toggle",
                           isOn: Binding(get: { store.enabled }, set: { on in Task { await store.setEnabled(on) } }))
     }
 }
@@ -151,14 +151,14 @@ private struct HevyWorkoutsCard: View {
     /// For as long as this page is open.
     @State private var cameBackOn = false
 
-    private func words(isOn: Bool) -> String {
+    private func brings(isOn: Bool) -> String {
         if !isOn { return WorkoutLogCopy.hevyIsOff(since: store.offSince, now: now) }
         return cameBackOn ? WorkoutLogCopy.hevyCameBackOn : WorkoutLogCopy.hevyBrings
     }
 
     var body: some View {
         if let isOn = store.isOn {
-            WorkoutSourceCard(badge: .hevy, name: "Hevy", words: words(isOn: isOn), problem: store.errorMessage,
+            WorkoutSourceCard(badge: .hevy, name: "Hevy", brings: brings(isOn: isOn), problem: store.errorMessage,
                               identifier: "phone.settings.hevy.toggle",
                               isOn: Binding(get: { store.isOn ?? isOn }, set: { on in
                                   Task { if await store.set(on) { cameBackOn = on } }
@@ -171,7 +171,7 @@ private struct HevyWorkoutsCard: View {
 private struct WorkoutSourceCard: View {
     let badge: LogBadge
     let name: String
-    let words: String
+    let brings: String
     var problem: String?
     var identifier = ""
     var isOn: Binding<Bool>?
@@ -199,7 +199,7 @@ private struct WorkoutSourceCard: View {
             LogBadgeMark(badge: badge, size: 50)
             VStack(alignment: .leading, spacing: 1) {
                 Text(name).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.cream)
-                IronroadStyle.wordsText(words, size: 17).foregroundStyle(IronroadStyle.muted)
+                IronroadStyle.wordsText(brings, size: 17).foregroundStyle(IronroadStyle.muted)
                 if let problem {
                     IronroadStyle.wordsText(problem, size: 17).foregroundStyle(IronroadStyle.decayText)
                 }

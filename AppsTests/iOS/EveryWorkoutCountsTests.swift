@@ -105,7 +105,7 @@ struct EveryWorkoutCountsTests {
     @Test("The words of a switch that is off, and the days of the list")
     func words() {
         func day(_ days: Double) -> String {
-            WorkoutLogCopy.day(Self.friday.addingTimeInterval(-days * 86_400), now: Self.friday, calendar: Self.london)
+            WorkoutLogCopy.dayDone(Self.friday.addingTimeInterval(-days * 86_400), now: Self.friday, calendar: Self.london)
         }
         #expect([day(-0.1), day(0), day(1), day(6)] == ["Today", "Today", "Thursday", "Saturday"])
         #expect(day(7).contains("25") && day(7).contains("2026"), "a week ago is a date, or it would read as today")

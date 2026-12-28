@@ -210,7 +210,9 @@ struct SQLiteActivityTrackStoreTests {
         let world = try World()
         try await world.run(1, hoursAgo: 1)
         try await world.run(2, hoursAgo: 1, later: 20)
-        let before = try await world.everything(except: ["activity_track"]), totals = try await skillTotals(world.database)
+        // Later migrations are already in the list of those that have run, so its order changes.
+        let others = ["activity_track", "grdb_migrations"]
+        let before = try await world.everything(except: Set(others)), totals = try await skillTotals(world.database)
         #expect(totals.values.contains { $0 > 0 })
         try await world.database.writer.write { db in
             try db.execute(sql: "DROP TABLE activity_track; DELETE FROM grdb_migrations WHERE identifier = 'v97-activity-track'")
@@ -218,7 +220,7 @@ struct SQLiteActivityTrackStoreTests {
         try IronroadDatabase.migrator.migrate(world.database.writer)
         let after = try await world.everything()
         #expect(after["activity_track"] == [])
-        #expect(after.filter { $0.key != "activity_track" } == before)
+        #expect(after.filter { !others.contains($0.key) } == before)
         #expect(try await skillTotals(world.database) == totals)
     }
 }
