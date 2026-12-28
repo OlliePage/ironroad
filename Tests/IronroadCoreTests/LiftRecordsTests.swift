@@ -131,6 +131,23 @@ struct LiftRecordsTests {
         #expect(older.standingRecords == nil && older.sessions == 1)
     }
 
+    @Test("A dip with help has three records of its own once the player has been weighed")
+    func recordsBesideTheBody() throws {
+        let sets = [set("w1", 1, "DIP", 0, 0, kg: 20, reps: 8), set("w2", 2, "DIP", 0, 0, kg: 17.5, reps: 8), set("w2", 2, "BB", 1, 0, kg: 80, reps: 8)]
+        func records(_ body: Double?) -> [WorkoutRecordPayload] {
+            LiftRecords.workoutRecords(templates: templates, observations: sets, history: noHistory, bodyKilograms: body)["w2"] ?? []
+        }
+        let found = records(82)
+        // 82 kg less the help, by 38/30, less 82: from 3.5 kg of help once to 0.3 kg.
+        #expect(found.map(\.knownKind) == [.oneRepMax, .heaviestWeight] && found.map(\.figure) == [-0.3, -17.5] && found.map(\.previousFigure) == [-3.5, -20])
+        #expect(found.allSatisfy { $0.weightKilograms == 17.5 && $0.load == .assisted && $0.templateID == "DIP" } && records(nil).isEmpty)
+        let marks = LiftRecords.marks(templateIDs: ["DIP", "BB"], templates: templates, observations: sets, history: noHistory, bodyKilograms: 82)
+        #expect(marks["DIP"]?.oneRepMaxKilograms == -0.3 && marks["DIP"]?.bodyKilograms == 82 && marks["BB"]?.bodyKilograms == nil)
+        let page = LiftRecords.skillLifts(skill: .chest, templates: templates, observations: sets, history: noHistory, recordHistory: noHistory,
+                                          bodyKilograms: 82).lifts.first { $0.key == "chest dip" }
+        #expect(page?.standingRecords?.map(\.figure) == [-0.3, -17.5] && page?.standingRecords?.map(\.weightKilograms) == [17.5, 17.5])
+    }
+
     @Test("A single rep's best e1RM is the weight itself, not Epley-adjusted (review fix)")
     func bestEstimateForASingle() {
         let observations = [set("w1", 1, "BB", 0, 0, kg: 100, reps: 1)]

@@ -1059,14 +1059,24 @@ struct PhoneSettingsPage<Content: View>: View {
             ScrollViewReader { scroll in
                 Form {
                     if isTitleLarge {
-                        IronroadStyle.numberText(title.uppercased(), size: 36)
+                        // The board has 36 across the whole screen. Inside Settings there are 312 points,
+                        // and one size less keeps the longest title on its one line.
+                        IronroadStyle.numberText(title.uppercased(), size: 35)
                             .foregroundStyle(IronroadStyle.figure)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
+                            .padding(.bottom, 18)
                             .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
                     }
                     content()
+                    #if DEBUG
+                    if TrainFixture.showsFoot {
+                        Color.clear.frame(height: 1).id("settings.foot")
+                            .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+                    }
+                    #endif
                 }
+                    .task { await showFoot(scroll) }
                     .font(IronroadStyle.font(.body, size: 17))
                     .foregroundStyle(IronroadStyle.cream)
                     .listSectionSpacing(14)
@@ -1103,6 +1113,15 @@ struct PhoneSettingsPage<Content: View>: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             keyboardFrame = .null
         }
+    }
+
+    /// For a photograph of the page's end, which `--ironroad-train-foot` asks for.
+    private func showFoot(_ scroll: ScrollViewProxy) async {
+        #if DEBUG
+        guard TrainFixture.showsFoot else { return }
+        try? await Task.sleep(for: .seconds(1))
+        scroll.scrollTo("settings.foot", anchor: .bottom)
+        #endif
     }
 }
 

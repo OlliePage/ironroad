@@ -59,6 +59,17 @@ struct ExerciseListPresentationTests {
         #expect(!ExerciseListPresentation(choice: .swap(workout.blocks[0].id), workout: workout, exercises: all).canRemove)
     }
 
+    @Test("A swap offers four at the most, and a finished exercise says its sets")
+    func fourAtMost() throws {
+        var workout = try Self.workout(["bench", "row"])
+        func list() -> ExerciseListPresentation {
+            ExerciseListPresentation(choice: .swap(workout.blocks[0].id), workout: workout, exercises: ["bench", "a", "b", "c", "d", "e", "f"].map { Self.listing($0) })
+        }
+        #expect(list().alike.map(\.id) == ["a", "b", "c", "d"] && list().matching("", skill: nil).count == 6 && list().leavingLine == "Set 1 of 3")
+        for _ in 0..<3 { try workout.log(.repetitions(8), at: Self.now) }
+        #expect(list().leavingLine == "3 sets" && !list().canRemove)
+    }
+
     @Test("One with sets still to do is not added again, and one that is done can be")
     func alreadyHere() throws {
         var workout = try Self.workout(["bench"])
