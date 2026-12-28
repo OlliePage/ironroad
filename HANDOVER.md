@@ -57,6 +57,7 @@ The rules of a source that is off, which a later change must keep:
 - The server keeps the switch (`hevy_source_change`) and each workout it left out (`hevy_workout_left_out`), so the search for
   missed workouts neither brings one back nor calls it missing. The Apple Health switch is still each device's own, and turning it on reads the
   last 14 days again; what was already counted is not paid twice.
+- **What Ironroad saved to Apple Health itself** (a lift, a run) is never paid from there or asked about: `HealthWorkoutMapping` leaves it out on every device.
 - `GET` and `PUT /workout-sources` are for every player, but only the owner's Hevy is read, so only the owner sees its switch.
 
 **A WORKOUT KEPT ON THE DEVICE, 2026-12-27 (`sh-train-set-table`).**
