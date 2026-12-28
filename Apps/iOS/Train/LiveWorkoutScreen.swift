@@ -108,8 +108,9 @@ struct LiveWorkoutScreen: View {
         }
     }
 
-    /// Nothing opens over a panel, nor over a finished exercise the player has open again.
-    private var isRoadBlocked: Bool { place.panel != nil || workout.reopened != nil }
+    /// Nothing opens over a panel, nor over a finished exercise the player has open again, nor over an Undo.
+    private var isRoadBlocked: Bool { place.panel != nil || isKeptToSets }
+    private var isKeptToSets: Bool { workout.reopened != nil || store.removed != nil }
 
     /// What the road opens or closes by, but for the time.
     private struct RoadTurn: Equatable {
@@ -124,7 +125,7 @@ struct LiveWorkoutScreen: View {
     private func followRest() async {
         func follow() {
             let waits = store.roadWaitsUntil.map { $0 > store.now } ?? false
-            place.followRest(workout, now: store.now, isPad: isPad, isBlocked: waits || workout.reopened != nil)
+            place.followRest(workout, now: store.now, isPad: isPad, isBlocked: waits || isKeptToSets)
         }
         follow()
         guard moment == nil, let rest = workout.rest else { return }
@@ -252,6 +253,7 @@ struct LiveWorkoutScreen: View {
                 .onChange(of: fitted.row) { reader.scrollTo(fitted.row < sizes.row ? Self.topID : shownID, anchor: fitted.row < sizes.row ? .top : nil) }
                 .onChange(of: workout.inHand) { reader.scrollTo(Self.topID, anchor: .top) }
             }
+            .overlay(alignment: .bottom) { setRemoved.padding(.horizontal, 10).padding(.bottom, 10) }
             // The iPad's shell stands still under a keyboard, so the sets make way themselves.
             .padding(.bottom, isPad ? keyboardRoom : 0)
             if isPad, showsHead, !isAllDone {
@@ -263,6 +265,15 @@ struct LiveWorkoutScreen: View {
             }
         }
         .padKeyboardRoom($keyboardRoom)
+    }
+
+    /// A set that was done has just been taken out, and here is the way back,
+    /// in the strip a routine's own Undo has.
+    private var setRemoved: some View {
+        NoticeStrip(notice: store.removed.map { removed in
+            .init(id: removed.set.set.id, words: WorkoutLogCopy.setRemoved, undo: { store.putBackSet() },
+                  identifier: "train.set.removed", undoIdentifier: "train.set.put-back")
+        })
     }
 
     /// The finished sets over the one in hand.
@@ -611,7 +622,7 @@ struct LiveWorkoutScreen: View {
                 store.change { $0.setKind(kind, row) }
             }, remove: {
                 place.panel = nil
-                store.change { $0.removeSet(row) }
+                store.removeSet(row)
             }))
         // The strip is in the set's own place.
         case .typedHold, .discard, .swap, .addExercises, .folders, .hevysVersion:

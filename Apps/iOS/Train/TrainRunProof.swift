@@ -134,20 +134,28 @@ final class RunProof: RunSource {
         let activity: ActivityType = isRide ? .cycling : isRow ? .rowing : isWalk ? .walking : .running
         let isTyped = board.isTypedRow || [B.runClock, .runDoneAsk, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow, .padRunTallHeart,
                                            .padRunNarrowHeart, .padRunHeld, .padRunDoneAsk, .rideClock, .rideDoneAsk].contains(board)
-        let isDone = board.endsRun, seconds: Double = isRide ? (isDone ? 2_372 : 1_665) : isWalk ? 3_010 : isDone ? (isRow ? 1_360 : 2_008) : 1_408
+        let isDone = board.endsRun
+        // To the end where it is one, and how far that is.
+        let whole: (metres: Double, seconds: Double) = switch activity {
+        case .cycling: (20_000, 2_372)
+        case .rowing: (5_000, 1_360)
+        case .walking: (4_400, 3_010)
+        default: (6_000, 2_008)
+        }
+        let seconds: Double = isDone || isWalk ? whole.seconds : isRide ? 1_665 : 1_408
+        let isShort = isRow || [B.runDoneAsk, .padRunDoneAsk].contains(board), planned: Double = isRide ? 20_000 : isShort ? 5_000 : 6_000
+        let measures: ActivityDistanceSource = isTyped ? .typed : isRow || isRide ? .machine : .gps
         let hold: Double = [B.runHeld, .padRunHeld].contains(board) ? 48 : 0
         let start = now.addingTimeInterval(-seconds - hold)
         var made = RunBody(runID: UUID(uuidString: "00000000-0000-0000-0000-000000000006")!, activity: activity, isIndoor: isRow || isRide,
-                           plannedMetres: isRide ? 20_000 : isRow || [B.runDoneAsk, .padRunDoneAsk].contains(board) ? 5_000 : 6_000, startedAt: start,
-                           distanceSource: isTyped ? .typed : isRow || isRide ? .machine : .gps, figures: RunBoards.figures(activity))
+                           plannedMetres: planned, startedAt: start, distanceSource: measures, figures: RunBoards.figures(activity))
         if board == .runLooking {
             made = RunBody(runID: made.runID, activity: activity, isIndoor: false, plannedMetres: 6_000, startedAt: now.addingTimeInterval(-9),
                            distanceSource: .gps, figures: made.figures)
         } else if isTyped {
             // The finish types the distance that was set.
         } else {
-            let whole: [(Double, Double)]? = isRide ? [(20_000, 2_372)] : isWalk ? [(4_400, 3_010)] : isRow ? [(5_000, 1_360)] : isDone ? [(6_000, 2_008)] : nil
-            for (metres, second) in whole ?? RunBoards.track {
+            for (metres, second) in isDone || isWalk ? [(whole.metres, whole.seconds)] : RunBoards.track {
                 made.reach(metres, at: start.addingTimeInterval(second))
             }
         }

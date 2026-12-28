@@ -117,7 +117,7 @@ struct LiveWorkoutPresentation {
 
     /// "80 × 8", "15", "45" or "400 m 1:31".
     private static func lastWords(_ set: LoggedSet, kind: LiftEntryKind) -> String? {
-        let load = kind == .distance ? set.distanceMetres.map { "\(WorkoutLogCopy.number($0)) m" }
+        let load = kind == .distance ? set.distanceMetres.map(WorkoutLogCopy.metres)
             : set.weightKilograms == 0 && kind != .weighted ? nil : load(set, kind: kind)
         let parts = [load, count(set, kind: kind)].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: kind == .distance ? " " : " × ")
