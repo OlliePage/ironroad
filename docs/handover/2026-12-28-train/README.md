@@ -8,6 +8,15 @@ Read this, then `docs/superpowers/plans/2026-12-27-train-0-programme.md`. Ollie 
 and the cards are moved. Skip "First thing to do" and "When it is on TestFlight": both are finished and kept only as history.
 Start at "Built, merged, and still owed something".
 
+## Update, 28 December, 21:20: what Ollie decided this evening
+
+- **The run map is decided.** Ollie answered "Yes" that the maps look drawn, and "One per skill" for the red mountains. The rule is in
+  slice 16's plan under "Held", and wins over any line here that calls the map open. Pull request 563 is building it.
+- **The private roadmap page shows the progress graph** after every ordinary build of the page, once a branch has joined master.
+- **54 old branches and 15 folders were removed from the M5 Mac mini**, with Ollie's yes. All of it is in
+  `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/branch-tidy-2026-12-28/`.
+- The session that wrote this note builds nothing more. The open pull requests belong to the sessions that opened them.
+
 ## First thing to do: finish the release
 
 The server is live as **v53**, commit `9caa1934e`, since 16:19 (migrations v98 and v99). Runs, the Lock Screen and
