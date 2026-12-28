@@ -349,7 +349,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     func testTheLiftPageHasItsRecordsInPlaceOfItsOneBest() async throws {
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
         for (lift, has, hasNot) in [
-            (LiftPageBoards.closeGrip, ["records", "104 kg", "85 kg", "most reps", "720 kg", "close grip", "press"], ["best e1rm", "second time"]),
+            (LiftPageBoards.pushdown, ["records", "52 kg", "42.5 kg", "most reps", "360 kg", "reverse grip", "pushdown"], ["best e1rm", "second time"]),
             (LiftPageBoards.once, ["records start the second time"], ["best e1rm", "biggest set"]),
             (LiftHistoryReviewSamples.record, ["best e1rm", "27.9 kg"], ["records", "biggest set"]),
         ] {

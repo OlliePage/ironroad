@@ -15,7 +15,7 @@ struct MedalClimbReview: View {
     }
 
     /// Seconds a kilometre over 6 km, the newest of them last. Today's is 5:35.
-    private static let paces: [String: [Double]] = [
+    nonisolated private static let paces: [String: [Double]] = [
         "bronze": [321, 330, 337, 350, 351, 352, 353, 354, 340],
         "silver": [333, 336, 350, 351, 352, 353, 354, 355, 338],
         "gold": [336, 341, 350, 351, 352, 353, 354, 355, 338],
@@ -24,7 +24,7 @@ struct MedalClimbReview: View {
         "half": [321, 330, 337, 350, 351, 352, 353, 354, 340],
     ]
 
-    static func win(_ name: String) -> MedalWin? {
+    nonisolated static func win(_ name: String) -> MedalWin? {
         let metres = name == "half" ? 21_097.5 : 6_000
         let runs = ((paces[name] ?? []) + [335]).enumerated().map { day, pace in
             MedalEffort(id: "\(day)", workoutID: "\(day)", startedAt: Date(timeIntervalSince1970: Double(day) * 86_400),
