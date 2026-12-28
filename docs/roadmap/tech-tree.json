@@ -16,9 +16,9 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v48, TestFlight build 3619",
-      "commit": "224de75ac",
-      "date": "2026-12-27"
+      "label": "Server v49, TestFlight build 3620",
+      "commit": "1160b91a1",
+      "date": "2026-12-28"
     }
   },
   "statuses": [
@@ -13892,7 +13892,7 @@
       "id": "sh-train-first-look",
       "area": "shell",
       "title": "A first look at the TRAIN tab",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "The tab opens to Ollie with their real routines, and a workout can be looked at and shrunk. Logging the sets comes next.",
       "depends": [
@@ -14197,7 +14197,7 @@
       "id": "in-train-figures",
       "area": "ingest",
       "title": "Last time's XP and stretching, told right",
-      "status": "dark",
+      "status": "live",
       "size": "S",
       "summary": "What Train says a workout paid last time counts its runs in full, and a second stretch in one day shows what it will really pay.",
       "depends": [
@@ -14208,9 +14208,8 @@
         "Tests/IronroadPersistenceTests/TrainServiceTests.swift",
         "teardown 2026-12-27: freed 4.7 GB; worktree removed"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "switchedOffBy": "no player sees TRAIN until the first look: TrainBuild.isReady is false and IRONROAD_TRAIN_PARTS is empty"
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     }
   ],
   "branches": [
