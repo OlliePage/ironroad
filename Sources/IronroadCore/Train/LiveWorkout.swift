@@ -88,6 +88,16 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         public internal(set) var row: UUID?
     }
 
+    /// A logged set that was taken out, as it was, and where it stood.
+    public struct RemovedSet: Sendable, Equatable {
+        public let block: UUID
+        public let set: SetRow
+        /// The sets that stood before it, by which its place is found again.
+        let before: Set<UUID>
+
+        public var reference: RowReference { RowReference(block: block, row: set.id) }
+    }
+
     public struct Rest: Codable, Sendable, Equatable {
         /// The set it follows, so undoing that set ends it.
         public let after: RowReference
@@ -243,6 +253,19 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
 
     var lastLoggedAt: Date? { blocks.flatMap(\.rows).compactMap(\.loggedAt).max() }
 
+    /// The set logged last of all, whichever exercise it is in.
+    public var newestLogged: RowReference? {
+        var newest: (row: RowReference, at: Date)?
+        for block in blocks {
+            for row in block.rows {
+                guard let at = row.loggedAt else { continue }
+                if let newest, newest.at > at { continue }
+                newest = (RowReference(block: block.id, row: row.id), at)
+            }
+        }
+        return newest?.row
+    }
+
     /// The neighbouring exercises that share this one's superset number, itself
     /// included. Hevy may use a number again further down, which is another one.
     public func superset(of id: UUID?) -> [Block] {
@@ -381,12 +404,17 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         }
     }
 
-    /// Takes back that exercise's last logged set, and the rest it began. The
-    /// set keeps its figures, ready to be logged again.
+    /// Takes back that exercise's last logged set.
     public mutating func undoLast(in id: UUID) {
         guard let row = block(id)?.rows.last(where: { $0.loggedAt != nil }) else { return }
-        let reference = RowReference(block: id, row: row.id)
-        let wasDistance = block(id).map(isDistance) ?? false
+        undo(RowReference(block: id, row: row.id))
+    }
+
+    /// Takes back a logged set, and the rest it began, and the workout goes on
+    /// from it. The set keeps its figures, ready to be logged again.
+    public mutating func undo(_ reference: RowReference) {
+        guard row(reference)?.loggedAt != nil else { return }
+        let id = reference.block, wasDistance = block(id).map(isDistance) ?? false
         change(reference) {
             $0.loggedAt = nil
             // A time on a distance still to do means a typed one.
@@ -410,14 +438,28 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         if reopened?.block == id { reopened?.row = nil }
     }
 
-    public mutating func removeSet(_ reference: RowReference) {
-        guard let block = blocks.firstIndex(where: { $0.id == reference.block }) else { return }
-        blocks[block].rows.removeAll { $0.id == reference.row }
+    /// Takes a set out. Of a logged one it gives what `putBack` needs.
+    @discardableResult
+    public mutating func removeSet(_ reference: RowReference) -> RemovedSet? {
+        guard let block = blocks.firstIndex(where: { $0.id == reference.block }),
+              let place = blocks[block].rows.firstIndex(where: { $0.id == reference.row }) else { return nil }
+        let set = blocks[block].rows.remove(at: place)
         // Nothing is left to rest for once every set is done.
         if rest?.after == reference || current == nil { rest = nil }
         if distanceClock?.row == reference { distanceClock = nil }
         if hold?.row == reference { hold = nil }
         if correcting == reference { reopened?.row = nil }
+        guard set.loggedAt != nil else { return nil }
+        return RemovedSet(block: reference.block, set: set, before: Set(blocks[block].rows[..<place].map(\.id)))
+    }
+
+    /// The same set in its place again, with its figures and its time. It was
+    /// done when it was done: no rest follows it, and nothing else moves.
+    public mutating func putBack(_ removed: RemovedSet) {
+        guard let block = blocks.firstIndex(where: { $0.id == removed.block }), row(removed.reference) == nil,
+              blocks[block].rows.count < LoggedWorkoutLimits.setsPerExercise else { return }
+        let place = blocks[block].rows.lastIndex { removed.before.contains($0.id) }.map { $0 + 1 } ?? 0
+        blocks[block].rows.insert(removed.set, at: place)
     }
 
     /// The player goes to an exercise. The workout goes on from there, unless it

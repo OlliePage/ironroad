@@ -20,7 +20,7 @@ struct ExercisePage: View {
     /// History is open from the first, in this order (contract).
     var history: RunHistoryList.Order?
     /// What it is for, over its name.
-    var purpose = WorkoutLogCopy.trainNow
+    var purpose: String = WorkoutLogCopy.trainNow
     /// What it would add to the week. Nil where it is done now.
     var worth: Worth?
     let button: String

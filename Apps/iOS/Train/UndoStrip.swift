@@ -21,7 +21,7 @@ struct NoticeStrip: View {
         let id: AnyHashable
         let words: String
         let undo: (() -> Void)?
-        var identifier = "train.routine.notice"
+        var identifier = "train.routine.notice", undoIdentifier = "train.routine.undo"
     }
 
     let notice: Notice?
@@ -40,7 +40,7 @@ struct NoticeStrip: View {
                         Button(WorkoutLogCopy.undo, action: undo)
                             .buttonStyle(TrainQuietButtonStyle(width: 76, height: 40, text: 20, colour: IronroadStyle.figure))
                             .frame(width: 76)
-                            .accessibilityIdentifier("train.routine.undo")
+                            .accessibilityIdentifier(notice.undoIdentifier)
                     }
                 }
                 .padding(EdgeInsets(top: 8, leading: 18, bottom: 8, trailing: 8))

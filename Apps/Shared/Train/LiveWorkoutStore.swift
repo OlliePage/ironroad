@@ -42,6 +42,8 @@ final class LiveWorkoutStore {
         var figuresWait: Duration = .seconds(5)
         /// How long the finish waits for the workout's result before it says that it is on its way.
         var resultWait: Duration = .seconds(20)
+        /// How long a set taken out can be put back: as long as any other Undo stays.
+        var undoWait: Duration = .seconds(6)
         /// Where it is written down when things happened, and never what was lifted.
         var trial: TrialRecordFile?
     }
@@ -90,6 +92,11 @@ final class LiveWorkoutStore {
         var endsAt: Date { startsAt.addingTimeInterval(RecordPopUpTimeline.length) }
     }
 
+    struct Removed: Equatable {
+        let set: LiveWorkout.RemovedSet
+        let until: Date
+    }
+
     /// What the finish shows. It stands still from Finish until the player goes
     /// on, or leaves it.
     struct Finish: Equatable {
@@ -107,6 +114,9 @@ final class LiveWorkoutStore {
     /// (`LiveWorkoutScorer.strip`). Empty for a run, a row or a ride.
     private(set) var strip: [SetXP] = []
     private(set) var hit: Hit?
+    /// A logged set the player has just taken out, for as long as it can be put back.
+    private(set) var removed: Removed?
+    @ObservationIgnored private var fading: Task<Void, Never>?
     /// The one that shows is first. Another waits for it.
     private(set) var announcements: [RecordAnnouncement] = []
     /// The rest road stays shut until the last record has been read.
@@ -250,8 +260,9 @@ final class LiveWorkoutStore {
 
     // MARK: - The workout
 
-    /// The one way a workout is changed: worked out, written, then shown.
-    func change(_ body: (inout LiveWorkout) throws -> Void) rethrows {
+    /// The one way a workout is changed: worked out, written, then shown. What
+    /// is no news was done before, and has had its XP and its record shown.
+    func change(isNews: Bool = true, _ body: (inout LiveWorkout) throws -> Void) rethrows {
         guard canLog, let before = workout else { return }
         var after = before
         try body(&after)
@@ -263,14 +274,16 @@ final class LiveWorkoutStore {
         if let total = reading?.total {
             after.shownXP = Self.takesBack(before, after) ? total : max(after.shownXP, total)
         }
-        announce(before, &after)
+        if isNews { announce(before, &after) }
         write(after)
         // A press that could not be kept is taken back (`perform`).
         if !isPressed || problem != .couldNotWrite {
             note(TrialEvent.made(from: isPressed ? .lockScreen : Self.here, before, after, at: now), of: after)
         }
-        hit = Self.hit(before, after, road: road, at: now)
+        if isNews { hit = Self.hit(before, after, road: road, at: now) }
         workout = after
+        // Nowhere to put it back.
+        if let removed, after.block(removed.set.block) == nil { forgetRemoved() }
         showFigures(after, scorer, reading)
         followRest()
         onWrite?()
@@ -280,6 +293,34 @@ final class LiveWorkoutStore {
     func log(_ entry: LiveWorkout.Entry) { try? change { try $0.log(entry, at: now) } }
 
     func undoLast(in block: UUID) { change { $0.undoLast(in: block) } }
+
+    func undo(_ row: LiveWorkout.RowReference) { change { $0.undo(row) } }
+
+    /// Takes a set out at once. One that was done can be put back for a while.
+    func removeSet(_ row: LiveWorkout.RowReference) {
+        var taken: LiveWorkout.RemovedSet?
+        change { taken = $0.removeSet(row) }
+        guard let taken else { return }
+        let removed = Removed(set: taken, until: now.addingTimeInterval(services.undoWait / .seconds(1)))
+        self.removed = removed
+        fading?.cancel()
+        fading = Task { [weak self, wait = services.undoWait] in
+            do { try await Task.sleep(for: wait) } catch { return }
+            if self?.removed == removed { self?.forgetRemoved() }
+        }
+    }
+
+    /// The set as it was. It is not logged again: nothing begins, and nothing is said of it.
+    func putBackSet() {
+        guard let removed else { return }
+        forgetRemoved()
+        change(isNews: false) { $0.putBack(removed.set) }
+    }
+
+    func forgetRemoved() {
+        fading?.cancel()
+        if removed != nil { removed = nil }
+    }
 
     /// What a set of a finished exercise should have said. It changes where it
     /// stands (`LiveWorkout.putRight`): only `log` ever logs one.
@@ -410,6 +451,7 @@ final class LiveWorkoutStore {
         road = nil
         strip = []
         hit = nil
+        forgetRemoved()
         endAnnouncements()
         finishFigures = nil
         followRest()
@@ -449,6 +491,7 @@ final class LiveWorkoutStore {
             note([(at: now, event: .session(.finished))], of: workout)
             self.workout = workout
             hit = nil
+            forgetRemoved()
             endAnnouncements()
             showFigures(workout)
             followRest()

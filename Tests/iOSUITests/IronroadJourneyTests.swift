@@ -168,6 +168,11 @@ final class IronroadJourneyTests: XCTestCase {
             rows(are: 4)
             log(count, rows: 5)
         }
+        // Taken out by mistake and put back, it is the same set, and paid once too.
+        tap("train.block")
+        tap("train.kind.remove")
+        tap("train.set.put-back")
+        rows(are: 5)
         tap("train.finish")
         see("train.finish.save")
         let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))

@@ -59,7 +59,8 @@ final class TrainPlace {
     /// The run planned for today that it opened on Exercises for, by its plan.
     private var openedFor: String?
     /// Folders the player has opened or folded here since the app was opened.
-    private var openedFolders: Set<String> = [], foldedFolders: Set<String> = []
+    private var openedFolders: Set<String> = []
+    private var foldedFolders: Set<String> = []
     /// The list of every exercise there is stands over it.
     var isEveryExerciseOpen = false
 
