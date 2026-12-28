@@ -37,7 +37,7 @@ extension WebhookRouter {
         @Sendable func refuse(_ status: HTTPResponse.Status, _ code: String, _ message: String) -> Refused {
             Refused(response: apiError(status, code: code, message: message))
         }
-        @Sendable func body<Value: Decodable>(_ type: Value.Type, _ keys: Set<String>, of request: Request) async throws -> Value {
+        @Sendable func body<Value: Decodable & Sendable>(_ type: Value.Type, _ keys: Set<String>, of request: Request) async throws -> Value {
             guard let buffer = try? await request.body.collect(upTo: maximumFriendBodyBytes) else {
                 throw refuse(.contentTooLarge, "payload_too_large", "The request is too large.")
             }
