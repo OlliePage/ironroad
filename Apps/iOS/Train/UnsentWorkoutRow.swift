@@ -38,7 +38,7 @@ struct UnsentWorkoutRow: View {
             HStack(alignment: look.isPad ? .center : .top, spacing: 10) {
                 PhoneLogIcon.journal.frame(width: look.isPad ? 40 : 42, height: look.isPad ? 40 : 42)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(unsent.title)
+                    IronroadStyle.wordsText(unsent.title, size: look.isPad ? 21 : 20)
                         .font(IronroadStyle.gameFont(size: look.isPad ? 21 : 20))
                         .foregroundStyle(IronroadStyle.figure)
                         .shadow(color: .black, radius: 0, x: 1, y: 1)

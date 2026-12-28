@@ -65,16 +65,14 @@ struct FinishWorkoutScreen: View {
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.finish.page" : "train.finish.shrunk")
         .task(id: store.isSaved) {
-            // A board is held at its moment, and says for itself whether it has waited.
-            guard moment == nil else { return }
+            #if DEBUG
+            if TrainFixture.showsWaited { return hasWaited = true }
+            #endif
             hasWaited = false
-            guard store.isSaved else { return }
+            guard store.isSaved, moment == nil else { return }
             do { try await Task.sleep(for: store.resultWait) } catch { return }
             hasWaited = true
         }
-        #if DEBUG
-        .onAppear { if TrainFixture.showsWaited { hasWaited = true } }
-        #endif
     }
 
     // MARK: - What it is worth
@@ -445,7 +443,7 @@ struct AlreadyInLogQuestion: View {
             HStack(spacing: isCard ? 16 : 14) {
                 PhoneLogIcon.journal.frame(width: isCard ? 60 : 50, height: isCard ? 60 : 50)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(there.title)
+                    IronroadStyle.wordsText(there.title, size: isCard ? 26 : 24)
                         .font(IronroadStyle.gameFont(size: isCard ? 26 : 24))
                         .foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("train.there.title")
