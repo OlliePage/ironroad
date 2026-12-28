@@ -91,8 +91,12 @@ extension PhoneKineticsForgeView {
     private func padWords(layout: ForgeSceneLayout) -> some View {
         VStack(spacing: 0) {
             VStack(spacing: 12) {
-                IronroadStyle.wordsText(headline, size: 36).foregroundStyle(IronroadStyle.cream)
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                // Not shrunk to fit: the drawn comma would keep its full size.
+                ViewThatFits(in: .horizontal) {
+                    IronroadStyle.wordsText(headline, size: 36).lineLimit(1)
+                    IronroadStyle.wordsText(headline, size: 29).lineLimit(1)
+                }
+                .foregroundStyle(IronroadStyle.cream)
                 Text(forge.phase == .forging ? "At the forge" : "Workout complete")
                     .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.muted)
             }
@@ -162,7 +166,7 @@ private extension ForgeSceneLayout {
     /// The skill hangs clear of Close.
     var places: ForgePlaces {
         let top = (Self.barHeight + 62 * scale - contact.y) / scale
-        return ForgePlaces(skill: CGPoint(x: -95, y: max(-358, top)), lastSkill: CGPoint(x: -79, y: max(-354, top)))
+        return ForgePlaces(skillSpot: CGPoint(x: -95, y: max(-358, top)), lastSkillSpot: CGPoint(x: -79, y: max(-354, top)))
     }
 }
 

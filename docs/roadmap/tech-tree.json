@@ -10733,11 +10733,12 @@
         "in-train-track"
       ],
       "evidence": [
+        "Apps/iOS/Pad/PadResultForge.swift",
         "docs/operations/production-runbook.md"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "One day's release; the iPhone game does not wait for it.",
-      "branch": "claude/release-v51-label"
+      "branch": "claude/forge-commas"
     },
     {
       "id": "sh-welcome-frames",
