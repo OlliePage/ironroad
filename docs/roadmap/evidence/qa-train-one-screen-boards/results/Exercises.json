@@ -1,0 +1,18 @@
+{
+  "five": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Five rows of one height, 66, in that order (ExercisesList, WorkoutRecordingKind.exercises)."
+  },
+  "kinds": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. The words are as drawn (WorkoutRecordingKind.choice)."
+  },
+  "all": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Last, with the list mark and the › (ExercisesList.every)."
+  },
+  "nothing-else": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. With Exercises open ChooserScreen draws no box, no search and no button."
+  }
+}

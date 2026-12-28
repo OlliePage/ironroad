@@ -13777,7 +13777,7 @@
     {
      "id": "one",
      "kind": "behaviour",
-     "text": "Only one is ticked at a time: pressing another row moves the tick, the box and the reason's row with it. Pressing a row never starts a workout."
+     "text": "Only one is ticked at a time: pressing another row moves the tick there, and the box says what that one brings. The reason stays on the row it is of. Pressing a row never starts a workout."
     },
     {
      "id": "week",
@@ -14117,7 +14117,7 @@
     {
      "id": "two-buttons",
      "kind": "layout",
-     "text": "Two buttons of the same size stay at the foot: \"Keep mine\", plain, at the left and \"Use Hevy's\", with the gold border, at the right. There is no third."
+     "text": "Two buttons of the same size and the same look, brown with a gold border and 60 high, stay at the foot: \"Keep mine\" at the left and \"Use Hevy's\" at the right. There is no third."
     },
     {
      "id": "no-changes",

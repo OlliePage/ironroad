@@ -1,0 +1,22 @@
+{
+  "heading": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. MOVE TO A FOLDER in small letters over the name (RoutineFolderPicker)."
+  },
+  "rows": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Drawn folder, name in cream, the count in muted letters (RoutineFolderPicker.row)."
+  },
+  "where": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. No folder is last, with the gold border and the tick when it is there."
+  },
+  "no-button": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. None. A press moves it."
+  },
+  "moves": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. A press moves it and goes back to the page. The server leaves out a folder with nothing in it."
+  }
+}

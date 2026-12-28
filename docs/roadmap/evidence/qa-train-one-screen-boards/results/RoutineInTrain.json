@@ -1,0 +1,14 @@
+{
+  "facts": {
+    "verdict": "differs",
+    "note": "Code only, no picture yet. The XP is written without \"≈\" (CountingXP), as on the agreed RoutinePage."
+  },
+  "skills": {
+    "verdict": "differs",
+    "note": "Code only, no picture yet. Up to four skills, each with its icon, its XP and a bar, and no names (RoutineSummary), as on the agreed RoutinePage. Drawn are three icons with their names."
+  },
+  "button": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. START from TRAIN and \"Add to Monday\" from the week, on one RoutinePage (TrainPlace.button)."
+  }
+}

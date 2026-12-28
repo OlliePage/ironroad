@@ -1,0 +1,10 @@
+{
+  "same": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. One ExercisesList for both ways in (PlanExercises, TrainChooser)."
+  },
+  "heading": {
+    "verdict": "differs",
+    "note": "Code only, no picture yet. HOME stands above it in gold, as on PlanRoutines, and the arrow is cream. Nothing is at its right."
+  }
+}

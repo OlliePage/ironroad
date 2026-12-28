@@ -1,0 +1,6 @@
+{
+  "week-foot": {
+    "verdict": "differs",
+    "note": "Code only, no picture yet. The app writes \"Power 40 › 40\", drawn \"Power 40\", and has a Save button under it that is not drawn (XPForecastPlanScreen)."
+  }
+}

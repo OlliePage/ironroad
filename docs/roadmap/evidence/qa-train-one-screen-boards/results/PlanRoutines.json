@@ -1,0 +1,38 @@
+{
+  "heading": {
+    "verdict": "differs",
+    "note": "Code only, no picture yet. An iPhone's shell still writes HOME in gold on a line of its own above ADD TO MONDAY 28 (PhoneRootScreen.title is nil for Home, so PhoneShellTitleWords writes the tab's name). The arrow is cream (RoutineBackButton), drawn gold. New routine and the one way back are as drawn."
+  },
+  "switch": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Two equal halves, 46 high, brown #77502B with gold words and dark with muted ones (ChooserSwitch)."
+  },
+  "in-reach": {
+    "verdict": "differs",
+    "note": "Code only, no picture yet. Planning has no In reach: ChooserModel.inReach is empty unless isTraining. The line says \"+ 1 not estimated\" instead. TRAIN has it."
+  },
+  "search": {
+    "verdict": "differs",
+    "note": "Code only, no picture yet. The field says \"Search routines and past sessions\" (ChooserCopy.search), drawn \"Routines and past sessions\". The glass, the round arrow and the time are there."
+  },
+  "not-known": {
+    "verdict": "differs",
+    "note": "Code only, no picture yet. The app says \"7 exercises · not estimated\" and \"8 exercises · 4 not estimated\" (ChooserText.meta), drawn \"0 of 7 estimated\" and \"4 of 8 estimated\". The orange, the list mark and \"?\" are as drawn."
+  },
+  "ticked": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Gold border, #3A2F1A ground, gold box with a dark tick; the others #4A3D2A and an empty box (ChooserRow)."
+  },
+  "several": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Planning's tick is symmetricDifference and xp is the sum of what is ticked (ChooserModel.tick, ChooserModelTests)."
+  },
+  "adds": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. addPicked puts every one on the day and close goes back to the week, with what to say if one was refused (PlanChooser)."
+  },
+  "typing": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. ChooserScreen takes the box, the switch and the button away while the field has the keyboard, and a tick puts the keyboard away."
+  }
+}
