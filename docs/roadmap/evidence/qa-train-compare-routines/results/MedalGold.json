@@ -1,0 +1,26 @@
+{
+  "words": {
+    "verdict": "match",
+    "note": "Read. \"Gold, 6 km\" is in MedalClimbTests. \"Up from silver last time\" comes from the line of code that makes \"Up from bronze last time\", which is tested there."
+  },
+  "feel": {
+    "verdict": "match",
+    "note": "Read, not photographed in motion. 4.89 s, with three jumps and the fireworks. MedalClimbTests."
+  },
+  "steps": {
+    "verdict": "match",
+    "note": "Seen beside the board. Three steps in that order, each with its coin and the board's own pace, before the hills at dusk, the wall and the grass."
+  },
+  "page-dimmed": {
+    "verdict": "match",
+    "note": "Seen. Dark but there: the total, \"XP waiting\" and the five skills, none paid, and no button. The example's total is 36,426, as on RunSavedRun, and the board's 36,420."
+  },
+  "sharp": {
+    "verdict": "match",
+    "note": "Measured in the photograph: each pixel of the medal is 9 of the screen's, across and down. The figures and coins have hard edges."
+  },
+  "you-stand": {
+    "verdict": "match",
+    "note": "Seen. You on the highest step with the rays behind and fireworks at both sides, silver and bronze each a step lower."
+  }
+}

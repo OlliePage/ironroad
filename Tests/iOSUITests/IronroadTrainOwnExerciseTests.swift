@@ -24,8 +24,7 @@ final class IronroadTrainOwnExerciseTests: XCTestCase {
 
         // What was searched for and is nowhere becomes its name.
         tap("phone.navigation.train")
-        tap("train.routines.open")
-        tap("train.routines.new")
+        tap("chooser.new")
         openTheList()
         find("zercher carry")
         XCTAssertFalse(element("train.list.exercise").exists, "There is one already")

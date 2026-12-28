@@ -1,0 +1,26 @@
+{
+  "words": {
+    "verdict": "match",
+    "note": "Read. MedalClimbTests has both lines."
+  },
+  "feel": {
+    "verdict": "match",
+    "note": "Read, not photographed in motion. 4.0 s. A light tap at each landing and a firmer one with the medal. MedalClimbTests."
+  },
+  "steps": {
+    "verdict": "match",
+    "note": "Seen beside the board. Three steps in that order, each with its coin and the board's own pace, before the hills at dusk, the wall and the grass."
+  },
+  "page-dimmed": {
+    "verdict": "match",
+    "note": "Seen. Dark but there: the total, \"XP waiting\" and the five skills, none paid, and no button. The example's total is 36,426, as on RunSavedRun, and the board's 36,420."
+  },
+  "you-stand": {
+    "verdict": "match",
+    "note": "Seen. You on the middle step, bronze tinted on the lowest, gold on the highest."
+  },
+  "sharp": {
+    "verdict": "match",
+    "note": "Measured in the photograph. The medal is in its last turn at this moment, so three of its columns are 8 of the screen's pixels and the rest 9. Down, all are 9. At rest all are 9, as on MedalBronze and MedalGold. The figures and coins have hard edges."
+  }
+}

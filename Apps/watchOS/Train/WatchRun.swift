@@ -143,9 +143,11 @@ final class WatchRun {
 
     private func place(_ what: String, _ activity: ActivityType) -> String { "ironroad.watch.run.\(what).\(activity.rawValue)" }
 
-    func open(_ activity: ActivityType) {
+    /// As it was last time, or as it is `planned` for today.
+    func open(_ activity: ActivityType, planned: PlannedExercisePayload? = nil) {
         var aim = RunAim.kept(in: services.defaults)
-        aim.kind = .init(activity: activity, isIndoor: services.defaults.bool(forKey: place("indoors", activity)))
+        aim.kind = planned?.kind ?? .init(activity: activity, isIndoor: services.defaults.bool(forKey: place("indoors", activity)))
+        if let planned { aim.target = planned.target }
         self.aim = aim
         (isChoosing, startProblem) = (false, nil)
         let races = runsToRace(activity)
@@ -317,8 +319,9 @@ final class WatchRun {
         sendRecord()
     }
 
+    /// With no distance as well, as on the iPhone: it is paid by its time then. By the rule that lights the button.
     func save() async {
-        guard !isSaving, live.isFinishing, (live.body?.distance ?? 0) > 0 else { return }
+        guard !isSaving, live.isFinishing, let reading = self.reading(at: now), RunFinish(reading).canSave else { return }
         isSaving = true
         forgetFinish()
         await live.save()

@@ -201,7 +201,8 @@ struct LiveWorkoutPresentationTests {
             UIHostingController(rootView: list).sizeThatFits(in: CGSize(width: width, height: 2_000)).height
         }
         let heights = [height(list(.column), 320), height(list(.column, isUpright: true), 258), height(list(.pairs), 602)]
-        for (height, drawn) in zip(heights, [CGFloat(5 * 76 + 4 * 8), 5 * 84 + 4 * 8, 74 + 8 + 74]) { #expect(abs(height - drawn) < 0.1, "\(heights)") }
+        let drawn: [CGFloat] = [5 * 76 + 4 * 8, 5 * 84 + 4 * 8, 74 + 8 + 74]
+        for (found, board) in zip(heights, drawn) { #expect(abs(found - board) < 0.1, "\(heights)") }
         let host = try WorkoutViewHost(list(.pairs).frame(width: 602).background(.black).preferredColorScheme(.dark))
         defer { host.close() }
         host.window.frame = CGRect(x: 0, y: 0, width: 744, height: 400)
@@ -216,10 +217,11 @@ struct LiveWorkoutPresentationTests {
     }
 
     /// Its keyboard leaves less room than the set is high.
-    @Test("Typing a sprint's distance on iPad, the set's figure is whole under the table's heads")
-    func typedFigureIsWhole() async throws {
+    /// Of a sprint that is the figure. Of a lift it is the weight's button and, over the keys, the XP of the counts.
+    @Test("Typing on iPad, what is typed is whole under the table's heads", arguments: [TrainFixture.Board.padSprint, .padSet])
+    func typedFigureIsWhole(board: TrainFixture.Board) async throws {
         let store = Self.store(), place = TrainPlace(), sizes = SetTableSizes.pad
-        store.adopt(home: TrainFixture.home, routine: nil, workout: try #require(TrainBoards.scene(for: .padSprint)).workout, problem: nil)
+        store.adopt(home: TrainFixture.home, routine: nil, workout: try #require(TrainBoards.scene(for: board)).workout, problem: nil)
         let workout = try #require(store.workout), row = try #require(workout.current)
         let host = try WorkoutViewHost(LiveWorkoutScreen(store: store, place: place, workout: workout, isInFront: true,
                                                          isPad: true, contentPadding: 14).background(.black).preferredColorScheme(.dark)
@@ -228,7 +230,8 @@ struct LiveWorkoutPresentationTests {
         defer { host.close() }
         host.window.frame = CGRect(x: 0, y: 0, width: 1_084, height: 800)
         try await Task.sleep(for: .milliseconds(700))
-        place.panel = .entry(row, .distance)
+        let isWeight = board == .padSet
+        place.panel = isWeight ? .weight(row) : .entry(row, .distance)
         try await Task.sleep(for: .milliseconds(700))
         @MainActor
         func all(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap { all($0) } }
@@ -239,8 +242,12 @@ struct LiveWorkoutPresentationTests {
         ])
         try await Task.sleep(for: .milliseconds(900))
         #expect(abs(sets.bounds.height - room) < 1, "\(sets.bounds)")
-        // Three finished sets are over it, and nothing of its own.
-        #expect(abs(sets.contentOffset.y - 3 * (sizes.row + sizes.rowGap)) < 1, "\(sets.contentOffset)")
+        // The finished sets are over it: three, and nothing of its own, or four and the panel's edge.
+        let own = sets.contentOffset.y - (isWeight ? 4 : 3) * (sizes.row + sizes.rowGap)
+        #expect(abs(own - (isWeight ? 12 : 0)) < 1, "\(sets.contentOffset)")
+        guard isWeight else { return }
+        #expect(own < sizes.panelPadding.top && own + room > sizes.panel - sizes.panelPadding.bottom - sizes.cellFoot)
+        #expect(sizes.typingWeight(in: 150) == nil && sizes.typingWeight(in: 300) == nil, "with less room the counts are kept, and with more there is nothing to do")
     }
 
     private static func page(_ board: TrainFixture.Board, hasList: Bool = true) throws -> WorkoutViewHost {

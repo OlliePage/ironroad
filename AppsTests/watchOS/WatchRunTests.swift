@@ -80,13 +80,45 @@ struct WatchRunTests {
         #expect(run.page == .finish && run.live.asksHowFar)
         #expect(run.live.body?.typedMetres == 5_000, "it opens at the distance that was set")
         run.turnTyped(by: -60)
-        await run.save()
-        #expect(run.live.isFinishing, "nothing to save without a distance")
+        #expect(run.live.isFinishing && run.live.body?.typedMetres == nil)
         run.turnTyped(by: 50)
         practice.result = nil
         await save(run, practice)
         let sent = try #require(try practice.runs.submissions().first), track = try #require(try practice.runs.sentTracks().first)
         #expect(sent.distanceMetres == 5_000 && track.distanceMetres == 5_000 && track.metres.isEmpty && track.distanceSource == .typed)
+    }
+
+    /// The Watch begins only runs and walks itself, but the rule is one for all.
+    @Test("With no distance at all it is saved all the same, once, and is paid by its time",
+          arguments: [ActivityType.running, .walking, .rowing, .cycling], [nil, 0] as [Double?])
+    func noDistance(activity: ActivityType, measured: Double?) async throws {
+        let practice = WatchTrainPractice()
+        practice.session.isRefused = measured == nil
+        practice.result = nil
+        let (_, run) = try await opened(practice)
+        #expect(await run.live.start(.init(activity: activity, isIndoor: true), target: .none))
+        await go(run, practice, 30, metres: measured.map { still in { (_: Double) in still } })
+        await run.finish()
+        let finish = RunFinish(try #require(run.reading(at: practice.now)))
+        #expect((run.live.body?.distance ?? 0) == 0 && finish.canSave)
+        await save(run, practice)
+        #expect(run.live.body == nil && run.live.unsent.isEmpty)
+        let sent = try practice.runs.submissions(), track = try #require(try practice.runs.sentTracks().first), one = try #require(sent.first)
+        #expect(sent.count == 1 && one.distanceMetres == nil && one.averageWatts == nil && one.method == .durationEstimate)
+        #expect(abs((one.activeSeconds ?? 0) - 30) < 1)
+        // The server's own rules for both.
+        #expect(throws: Never.self) { try HealthActivities.validate(one, now: practice.now) }
+        #expect(track.distanceMetres == 0 && track.metres.isEmpty && track.validate() == nil)
+    }
+
+    @Test("A finish pressed at once has no time to pay by, and is not saved")
+    func noTime() async throws {
+        let practice = WatchTrainPractice()
+        practice.session.isRefused = true
+        let (_, run) = try await started(practice)
+        await run.finish()
+        await run.save()
+        #expect(run.live.isFinishing && run.live.unsent.isEmpty)
     }
 
     /// A result that never comes does not hold the test up.
@@ -160,8 +192,10 @@ struct WatchRunTests {
         if canRecover { await go(run, practice, 20, metres: { $0 * 3 }) }
         await run.finish()
         #expect(run.live.asksHowFar == !canRecover)
-        // It is kept every ten seconds, and the wrist's last reading before that was at 90.
-        #expect(run.live.body?.distance == (canRecover ? 540 : 270))
+        // It is kept every ten seconds. The last time was at 100, and the wrist's reading of that
+        // same second is either in it already or was the one at 90.
+        let kept = try #require(run.live.body?.distance)
+        #expect(canRecover ? kept == 540 : kept == 270 || kept == 300)
     }
 
     // MARK: - Saving
@@ -343,6 +377,23 @@ struct WatchRunTests {
         // A walk has its own.
         again.open(.walking)
         #expect(again.aim?.kind == .init(activity: .walking, isIndoor: false))
+    }
+
+    @Test("A run planned for today opens as it was planned, and the usual run is kept for the next one")
+    func planned() async throws {
+        let practice = WatchTrainPractice(), run = PlannedExercisePayload(kind: .init(activity: .running, isIndoor: true), target: .seconds(900))
+        practice.planned = [.init(planID: "r", routineID: nil, title: run.title, xp: 3_070, plannedAt: practice.now.addingTimeInterval(3_600), exercise: run)]
+        let (train, watch) = try await opened(practice)
+        train.openRun(.running)
+        #expect(watch.aim?.kind == run.kind && watch.aim?.target == .seconds(900) && watch.runsToRace(.running).target == .seconds(900))
+        watch.close()
+        train.openRun(.walking)
+        #expect(watch.aim?.kind == .init(activity: .walking, isIndoor: false) && watch.aim?.words == "3 km", "a walk is not planned")
+        watch.close()
+        // Tomorrow the same list says nothing of the day.
+        practice.now += 86_400
+        train.openRun(.running)
+        #expect(watch.aim?.kind.isIndoor == false && watch.aim?.words == "5 km")
     }
 
     @Test("On a treadmill you race your last treadmill run, and outdoors your last run outdoors")

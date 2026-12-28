@@ -46,7 +46,7 @@ final class TrainRunTests: XCTestCase {
         app.launch()
         if !element("train.page").waitForExistence(timeout: 20) { tap("phone.navigation.train") }
         photograph("01 Train")
-        tap("train.exercises.open")
+        tap("chooser.exercises")
         photograph("01b Exercises")
         tap("train.exercises.\(exercise)")
         see("train.run.setup")
@@ -290,7 +290,7 @@ final class TrainRunTests: XCTestCase {
         app.launch()
         try server.connect(app)
         tap("phone.navigation.train")
-        tap("train.exercises.open")
+        tap("chooser.exercises")
         tap("train.exercises.running.outdoor")
         tap("train.run.start")
         allow()
@@ -337,6 +337,71 @@ final class TrainRunTests: XCTestCase {
         photograph("real-5 paid")
         print("The run was paid \(total ?? 0) XP")
         XCTAssertGreaterThan(total ?? 0, 0)
+    }
+
+    /// A treadmill run by time, put in today from the week, is what TRAIN then opens at, already
+    /// set. Taken out again, TRAIN opens on the routines, and on a lift planned the same way. Run as the one before, on an iPhone.
+    func testARunPlannedForTodayIsWhatTrainOpensAt() throws {
+        let server = try PracticeServer()
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-home-first"]
+        app.launch()
+        try server.connect(app)
+        func plan(_ identifier: String) {
+            see(identifier)
+            app.bringIntoView(identifier)
+            tap(identifier)
+        }
+        plan("phone.home.forecast.toggle")
+        plan("phone.home.forecast.set-up")
+        plan("phone.forecast.plan.add")
+        tap("chooser.exercises")
+        photograph("plan-1 Exercises")
+        tap("train.exercises.running.indoor")
+        tap("train.target.time")
+        let minutes = element("train.target.figure").label
+        XCTAssertTrue(element("train.run.worth").waitForExistence(timeout: 20), "It does not say what it would pay")
+        photograph("plan-2 the run")
+        tap("train.run.start")
+        see("phone.forecast.plan.change")
+        photograph("plan-3 its day")
+
+        tap("phone.navigation.train")
+        see("train.exercises.planned")
+        photograph("plan-4 TRAIN")
+        tap("train.exercises.running.indoor")
+        see("train.run.setup")
+        XCTAssertEqual(element("train.target.figure").label, minutes)
+        tap("train.run.close")
+
+        // Home is as it was left, at the week.
+        tap("phone.navigation.home")
+        plan("phone.forecast.plan.change")
+        tap("train.run.remove")
+        XCTAssertTrue(element("phone.forecast.plan.change").waitForNonExistence(timeout: 20), "It is still in the day")
+        tap("phone.navigation.train")
+        see("chooser.press")
+
+        // One lift from the list of every exercise goes in at once, and START is on it.
+        tap("phone.navigation.home")
+        plan("phone.forecast.plan.add")
+        tap("chooser.exercises")
+        plan("train.exercises.all")
+        see("train.list.search")
+        element("train.list.search").tap()
+        element("train.list.search").typeText("Bench\n")
+        photograph("plan-5 every exercise")
+        // There are several, and any will do.
+        see("train.list.exercise")
+        element("train.list.exercise").tap()
+        see("phone.forecast.plan.remove")
+        photograph("plan-6 the lift in its day")
+        tap("phone.navigation.train")
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chooser.row.plan.'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "TRAIN does not have the lift")
+        see("chooser.reason")
+        photograph("plan-7 TRAIN has the lift")
+        XCTAssertTrue(app.buttons["chooser.press"].isEnabled)
     }
 
     /// On a machine that is not there (`ScriptedMachineLink`), rowed by itself at 4 m/s. Its link goes a minute after
@@ -422,7 +487,7 @@ final class TrainRunTests: XCTestCase {
         app.launchArguments = ["--ironroad-home-first", "--ironroad-machine=\(script)"]
         app.launch()
         tap("phone.navigation.train")
-        tap("train.exercises.open")
+        tap("chooser.exercises")
         tap("train.exercises.\(exercise)")
         tap("train.run.machine")
         let machine = app.buttons["train.machines.row"].firstMatch
