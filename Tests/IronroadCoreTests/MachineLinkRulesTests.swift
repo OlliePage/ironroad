@@ -166,7 +166,8 @@ struct MachineRawLogTests {
     @Test("A workout's file never passes its size, also when the app was opened again part way")
     func theCapHolds() throws {
         var log = MachineRawLog()
-        let size = try #require(log.line(general(metres: 0), at: 0)).count
+        let first = log.line(general(metres: 0), at: 0)
+        let size = try #require(first).count
         var full = MachineRawLog(bytes: MachineRawLog.mostBytes - size)
         #expect(full.line(general(metres: 0), at: 0) != nil)
         #expect(full.line(general(metres: 1), at: 1) == nil)
