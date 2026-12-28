@@ -272,7 +272,10 @@ public enum NearbyParcel {                                         // CryptoKit'
   - `NearbyRadio` stands between the rules and Bluetooth, with `BluetoothHost` (iPhone), `BluetoothSeeker` (iPad) and a scripted one in the tests.
   - The iPad says `.helping` only once a reading has come, and `.lost` after 20 seconds without one, so it falls back to its own end-of-rest alert.
     Its state is said again every five minutes, for a long set. The iPhone asks a silent Watch again once a minute at most.
+  - An iPad out of reach keeps the Watch for two minutes. The iPhone then ends that workout with its own ID, and asks again when the iPad is back.
   - The switch counts only on the iPhone where it was turned on. It is `NearbyHeart`; its row stands under the Lock Screen's.
+  - **For Task 5:** the row is hidden while `NearbyHeart.isShown` is false. Make it true in the change that shows the reading on the iPad, make the
+    iPad's link with `PadBesideLink.make(settings:)`, and add the line to What's new.
 - [ASSUMPTION] An iPhone woken by Bluetooth in the background may open the Watch app (`startWatchApp`). No simulator has Bluetooth, so the
   hands-on list proves it. If it may not, the row's second line says "Keep Ironroad open on your iPhone."
 - [ ] Failing `NearbyParcelTests`: a message of 1,024 bytes in pieces of 180 joins again; out of order too; a piece lost gives nothing and

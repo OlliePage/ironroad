@@ -14,6 +14,8 @@ import Observation
 final class NearbyRelay {
     /// The Watch lets go by itself after as long.
     static let silence: TimeInterval = 15 * 60
+    /// An iPad out of reach may only be round the corner. After this long the Watch is let go.
+    static let outOfReach: TimeInterval = 2 * 60
     /// A Watch that did not answer, or was lost, is asked again this seldom.
     static let askAgain: TimeInterval = 60
 
@@ -28,6 +30,8 @@ final class NearbyRelay {
         var state: BesideState
         var heardAt: Date
         var askedAt: Date
+        /// Since when it is out of reach.
+        var leftAt: Date?
     }
 
     private let watch: any BesideLink
@@ -83,8 +87,8 @@ final class NearbyRelay {
         case .piece(let peer, let piece):
             if let message = peers[peer]?.joiner.take(piece, now: now()), let state = BesideState(message) { take(state, from: peer) }
         case .left(let peer):
-            // The Watch goes on. The iPad may only be round the corner.
             peers[peer] = nil
+            if guest?.peer == peer { guest?.leftAt = now() }
         }
     }
 
@@ -94,7 +98,7 @@ final class NearbyRelay {
         if var guest {
             if guest.state.workoutID == state.workoutID {
                 guard state.revision > guest.state.revision else { return }
-                (guest.peer, guest.state, guest.heardAt) = (peer, state, now())
+                (guest.peer, guest.state, guest.heardAt, guest.leftAt) = (peer, state, now(), nil)
                 let isSilent = watch.state == .none || watch.state == .lost
                 let asks = isSilent && now().timeIntervalSince(guest.askedAt) >= Self.askAgain
                 if asks { guest.askedAt = now() }
@@ -125,6 +129,8 @@ final class NearbyRelay {
     }
 
     private func pass(_ reading: HeartRateReading) {
+        // In a pocket the app may sleep between two readings, and its clock with it.
+        tick()
         guard let guest, !hasOwnWorkout(), reading.isFresh(at: now()),
               let pulse = BesidePulse(workoutID: guest.state.workoutID, beatsPerMinute: Int(reading.beats.rounded()), at: reading.at).data else { return }
         say(pulse, to: guest.peer)
@@ -138,9 +144,12 @@ final class NearbyRelay {
 
     // MARK: - The end of it
 
-    /// An iPad that has said nothing for so long has gone home.
+    /// An iPad that has said nothing for so long, or is out of reach, has gone home.
     func tick() {
-        if let guest, now().timeIntervalSince(guest.heardAt) >= Self.silence { letGo() }
+        guard let guest else { return }
+        let isSilent = now().timeIntervalSince(guest.heardAt) >= Self.silence
+        let isGone = guest.leftAt.map { now().timeIntervalSince($0) >= Self.outOfReach } ?? false
+        if isSilent || isGone { letGo() }
     }
 
     private func finish() {

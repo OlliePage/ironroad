@@ -19,7 +19,7 @@ protocol NearbyRadio: AnyObject {
     func stop()
     /// Takes the place of whatever still waits for that peer: only the newest counts.
     func send(_ pieces: [Data], to peer: UUID)
-    /// Not one of ours. It is let go, and left alone until the next start.
+    /// Not one of ours. It is let go, and left alone for some minutes.
     func dismiss(_ peer: UUID)
 }
 
@@ -202,6 +202,14 @@ final class BluetoothSeeker: NSObject, NearbyRadio {
     func dismiss(_ peer: UUID) {
         dismissed.insert(peer)
         drop(peer)
+        look()
+        // It may have been ours, before its key had come.
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(300))
+            guard let self else { return }
+            dismissed.remove(peer)
+            look()
+        }
     }
 
     private func close() {

@@ -87,7 +87,7 @@ final class NearbyBench {
 
     /// An iPad of the player's own, with a lift under way that the Watch helps with.
     func helped() async -> Pad {
-        let pad = pad(key)
+        let pad = self.pad(key)
         await pad.link.ask(lift())
         pad.radio.meet(iPhone)
         await until { !self.watch.asked.isEmpty }

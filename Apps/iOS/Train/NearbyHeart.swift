@@ -49,7 +49,11 @@ final class NearbyHeart {
         guard isShown, UIDevice.current.userInterfaceIdiom == .phone else { return nil }
         let services = Services(player: { settings.accountScope }, partIsOn: { store.parts[.watch] },
                                 hasWatch: { settings.watchPresence?.isPaired == true },
-                                hasOwnWorkout: { store.workout != nil || run?.body != nil })
+                                hasOwnWorkout: {
+                                    // As the link judges it: it takes no other workout while this iPhone has one,
+                                    // or has one kept that is not taken up yet.
+                                    store.workout != nil || run?.body != nil || WorkoutInHand(store: store, run: run).standing != .none
+                                })
         return NearbyHeart(services, watch: watch, radio: BluetoothHost())
     }
 

@@ -23,7 +23,7 @@ struct IronroadApp: App {
     private let lockScreenPanel: TrainPanelHost
     /// The Watch as a helper. Nil where there can be none.
     private let watchBeside: WatchBeside?
-    /// Nil on an iPad, which only listens.
+    /// Passes the Watch's heart rate to the player's own iPad. Nil on an iPad, and until `NearbyHeart.isShown`.
     private let nearbyHeart: NearbyHeart?
     @State private var keyboard = ShellKeyboard()
     private let runsLiveRefreshes: Bool
@@ -446,9 +446,9 @@ struct IronroadApp: App {
             .environment(\.watchGrantKeeper, watchGrantKeeper)
             .environment(\.lockScreenPanel, lockScreenPanel)
             .environment(\.watchBeside, watchBeside)
-            .modifier(NearbyHeartUpkeep(heart: nearbyHeart, settings: settings))
             .modifier(PhoneSignInUpkeep(settings: settings, isOn: runsLiveRefreshes))
             .modifier(RunUpkeep(run: liveRun, settings: settings))
+            .modifier(NearbyHeartUpkeep(heart: nearbyHeart, settings: settings))
             .preferredColorScheme(.dark)
             #if DEBUG
             .task(id: settings.configurationVersion) {
