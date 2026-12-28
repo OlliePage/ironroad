@@ -35,6 +35,8 @@ final class WatchTrainPractice {
     private(set) var sleeps: [(until: Date, wake: CheckedContinuation<Void, any Error>)] = []
     /// Longer for a photograph, which must not lose its Undo.
     var undoWait: Duration = .seconds(6)
+    /// How long Health is given, at START and at the end.
+    var healthWait: Duration = .seconds(10)
     let session = ScriptedWatchSession()
     let alert = Alert()
     let files: LiveWorkoutFiles
@@ -73,7 +75,7 @@ final class WatchTrainPractice {
             release: { [weak self] in self?.claims.remove($0) },
             find: { [weak self] _ in self?.result },
             markSeen: { [weak self] in self?.seen.append($0.id) },
-            obstacle: { [weak self] in self?.obstacle }))
+            obstacle: { [weak self] in self?.obstacle }, healthWait: healthWait))
         train.run = makeRun(client, trial) { [weak store] in store?.workout != nil }
         return train
     }
@@ -106,7 +108,7 @@ final class WatchTrainPractice {
             heart: { WatchHeartRateSource(session: session) },
             heartReference: { [weak self] in self?.heartReference?.scale },
             claim: { [weak self] in self?.claims.insert($0) }, release: { [weak self] in self?.claims.remove($0) },
-            recorded: RecordedRuns(defaults: defaults), trial: trial, followsTime: WatchTrainProof.runState == .play))
+            recorded: RecordedRuns(defaults: defaults), trial: trial, healthWait: healthWait, followsTime: WatchTrainProof.runState == .play))
         place.run = run
         return run
     }
