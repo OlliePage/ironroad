@@ -51,11 +51,11 @@ struct WatchTrialRecordSendingTests {
         #expect(posted == 1)
         let copy = try #require(kept.first)
         // The system names its own place for the file.
-        WatchTrialRecordSending.failed(URL(fileURLWithPath: "/elsewhere").appendingPathComponent(copy.lastPathComponent), in: copies)
+        WatchTrialRecordSending.forget(URL(fileURLWithPath: "/elsewhere").appendingPathComponent(copy.lastPathComponent), in: copies)
         sending.send()
         #expect(posted == 2)
         // An older one that failed says nothing about this one.
-        WatchTrialRecordSending.failed(copy, in: copies)
+        WatchTrialRecordSending.forget(copy, in: copies)
         sending.send()
         #expect(posted == 2)
     }

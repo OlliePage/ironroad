@@ -21,9 +21,8 @@ final class WatchTrainPractice {
     var result: ProgressionInboxItem?
     var scope = "practice"
     var heartReference = WatchHeartReference(maximum: 190, resting: 55)
-    /// The trial record as each sending took it to the iPhone, which can be out of the question.
+    /// The trial record as each sending took it to the iPhone.
     private(set) var records: [String] = []
-    var canSendRecords = true
     /// What the server says and has heard of a run.
     let runs = WatchRunServer()
     private(set) var sent: [LoggedWorkoutSubmission] = []
@@ -77,8 +76,7 @@ final class WatchTrainPractice {
     private func makeRun(_ client: SkillsAPIClient) -> WatchRun {
         let session = session, trial = TrialRecordFile(directory: folder)
         let record = WatchTrialRecordSending(trial, folder: folder.appendingPathComponent("records", isDirectory: true)) { [weak self] copy in
-            guard let self, canSendRecords else { return false }
-            records.append((try? String(contentsOf: copy, encoding: .utf8)) ?? "")
+            self?.records.append((try? String(contentsOf: copy, encoding: .utf8)) ?? "")
             return true
         }
         final class Place { weak var run: WatchRun? }

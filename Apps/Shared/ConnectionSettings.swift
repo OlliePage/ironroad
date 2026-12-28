@@ -2211,7 +2211,7 @@ extension ConnectionSettings: WCSessionDelegate {
     #if os(watchOS)
         nonisolated func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: (any Error)?) {
             guard error != nil, fileTransfer.file.metadata?[Self.trialRecordKey] != nil else { return }
-            WatchTrialRecordSending.failed(fileTransfer.file.fileURL)
+            WatchTrialRecordSending.forget(fileTransfer.file.fileURL)
         }
     #endif
 

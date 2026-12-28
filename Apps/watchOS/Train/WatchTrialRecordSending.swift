@@ -29,12 +29,12 @@ final class WatchTrialRecordSending {
         // A name of its own, so that one that fails is never taken for one that came after it.
         let copy = copies.appendingPathComponent(UUID().uuidString + ".txt")
         guard (try? TrialRecordFile.write(data, to: copy)) != nil else { return }
-        guard post(copy) else { return Self.failed(copy, in: copies) }
-        before.forEach { Self.failed($0, in: copies) }
+        guard post(copy) else { return Self.forget(copy, in: copies) }
+        before.forEach { Self.forget($0, in: copies) }
     }
 
-    /// Forgotten, so that the record goes again the next time.
-    nonisolated static func failed(_ copy: URL, in folder: URL = WatchTrialRecordSending.folder) {
+    /// Without its copy, the record goes again the next time.
+    nonisolated static func forget(_ copy: URL, in folder: URL = WatchTrialRecordSending.folder) {
         try? FileManager.default.removeItem(at: folder.appendingPathComponent(copy.lastPathComponent))
     }
 }
