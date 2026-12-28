@@ -22,7 +22,7 @@ struct MachineListPanel: View {
             IronroadStyle.wordsText(MachineCopy.title, size: 30).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
                 .padding(.top, isCard ? 18 : 12)
             if session.blockedBy == nil {
-                line(MachineCopy.hint, IronroadStyle.muted, id: "train.machines.hint").padding(.top, 4)
+                line(MachineCopy.hint(session.wanted), IronroadStyle.muted, id: "train.machines.hint").padding(.top, 4)
             }
             VStack(alignment: .leading, spacing: 10) {
                 if let note = session.noteWords { line(note, IronroadStyle.lagging, id: "train.machines.note") }
@@ -57,7 +57,7 @@ struct MachineListPanel: View {
                 .accessibilityIdentifier("train.machines.settings")
             }
         } else if session.rows.isEmpty {
-            line(session.hasFoundNothing ? MachineCopy.nothingYet : MachineCopy.looking, IronroadStyle.cream, id: "train.machines.looking")
+            line(session.hasFoundNothing ? MachineCopy.nothingYet(session.wanted) : MachineCopy.looking, IronroadStyle.cream, id: "train.machines.looking")
         } else {
             ScrollView {
                 VStack(spacing: 8) { ForEach(session.rows) { row($0) } }
@@ -103,10 +103,12 @@ struct MachineListPanel: View {
     }
 }
 
-/// On the page before a row: the machine, or the way to one, and whose metres
+/// On the page before START: the machine, or the way to one, and whose metres
 /// are on it already.
 struct TrainMachineLine: View {
     let session: MachineSession
+    /// The sort that this exercise is done on.
+    let kind: MachineKind
     let isPad: Bool
     let open: () -> Void
 
@@ -149,7 +151,7 @@ struct TrainMachineLine: View {
         case .joining: (MachineCopy.joining, IronroadStyle.muted)
         case .joined: (MachineCopy.joined, IronroadStyle.progress)
         case .reconnecting: (MachineCopy.reconnecting, IronroadStyle.lagging)
-        case .idle, .looking, .blocked: session.noteWords.map { ($0, IronroadStyle.lagging) } ?? (MachineCopy.joinDetail, IronroadStyle.muted)
+        case .idle, .looking, .blocked: session.noteWords.map { ($0, IronroadStyle.lagging) } ?? (MachineCopy.joinDetail(kind), IronroadStyle.muted)
         }
     }
 

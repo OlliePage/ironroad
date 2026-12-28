@@ -351,6 +351,8 @@ public struct TrainService: Sendable {
         let (player, scoring) = try await forecasts.scoringFigures(for: ids, templates: templates, startedAt: startedAt, at: instant,
                                                                    energy: energy, for: user)
         let marks = try await records?.recordMarks(templateIDs: Set(ids), historyEnabled: historyEnabled, for: user) ?? [:]
+        let past = try await records?.pastSets(templateIDs: Set(ids.filter { OfferedSets.kind(templates[$0]) == .weighted }),
+                                               historyEnabled: historyEnabled, for: user) ?? [:]
         return TrainFiguresPayload(player: player, exercises: ids.map { id in
             // An exercise nobody can look up is kept, with nothing to score it by.
             let template = templates[id]
@@ -364,8 +366,22 @@ public struct TrainService: Sendable {
                 rollingBest: scoring.rollingBests.first { $0.exerciseID == id },
                 modifiers: scoring.modifiers.filter { $0.exerciseID == id },
                 lastSets: last[id]?.sets ?? [], lastDoneAt: last[id]?.doneAt, restSeconds: rests[id],
-                marks: marks[id].map { TrainRecordMarks(standing: $0) })
+                marks: Self.marks(standing: marks[id], history: past[id].map { sessions in
+                    LiftHistoryFacts.facts(sessions, now: startedAt ?? instant,
+                                           countsTonnes: Self.isTypedWhole(id, title: template?.title, mark: movement?.mark))
+                }))
         })
+    }
+
+    private static func marks(standing: LiftRecordMarks?, history: [LiftHistoryFact]?) -> TrainRecordMarks? {
+        standing == nil && history == nil ? nil : TrainRecordMarks(standing: standing, history: history)
+    }
+
+    /// Whether the weight typed is all that is lifted. Of a pair of dumbbells it
+    /// is one of them, and of an exercise the player made nobody can say.
+    private static func isTypedWhole(_ id: String, title: String?, mark: String?) -> Bool {
+        if OwnExerciseID.isOwn(id) { return false }
+        return LiftKit.of(templateID: id, title: title ?? id, mark: mark, entryKind: .weighted) != .dumbbells || LiftKit.isOneDumbbell(templateID: id)
     }
 
     // MARK: Every exercise

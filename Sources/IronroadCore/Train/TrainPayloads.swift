@@ -65,12 +65,18 @@ public struct TrainPlayerFigures: Codable, Sendable, Equatable {
     }
 }
 
-/// The records a set could beat.
+/// The records a set could beat, and what a rest may say of the lift's past.
 public struct TrainRecordMarks: Codable, Sendable, Equatable {
     /// Nil from a server that did not know them yet.
     public let standing: LiftRecordMarks?
+    /// Of this exercise alone, in the order to say them (`LiftHistoryFacts`), and
+    /// true on the day of the player's `instant`. Nil from an older server.
+    public let history: [LiftHistoryFact]?
 
-    public init(standing: LiftRecordMarks?) { self.standing = standing }
+    public init(standing: LiftRecordMarks?, history: [LiftHistoryFact]? = nil) {
+        self.standing = standing
+        self.history = history
+    }
 }
 
 public struct TrainExerciseFigures: Codable, Sendable, Equatable {

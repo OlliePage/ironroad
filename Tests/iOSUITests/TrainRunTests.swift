@@ -78,7 +78,8 @@ final class TrainRunTests: XCTestCase {
         openRun()
         if !element("train.target.figure").exists { tap("train.target.distance") }
         let far = element("train.target.figure")
-        while !far.label.hasPrefix("5 ") { app.buttons[(Double(far.label.prefix { $0 != " " }) ?? 0) < 5 ? "train.target.more" : "train.target.less"].tap() }
+        for _ in 0..<40 where !far.label.hasPrefix("5 ") { app.buttons[(Double(far.label.prefix { $0 != " " }) ?? 0) < 5 ? "train.target.more" : "train.target.less"].tap() }
+        XCTAssertTrue(far.label.hasPrefix("5 "), "Set to \(far.label)")
         photograph("02 How far")
         tap("train.run.start")
         see("train.run.looking")
@@ -117,7 +118,14 @@ final class TrainRunTests: XCTestCase {
     func testMedalsRunAlongAndOneIsWon() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
         openRun("running.outdoor", "--ironroad-train-medal", "silver")
-        while !element("train.run.medal.gold.off").waitForExistence(timeout: 2) || !app.buttons["train.run.medal.gold.off"].isHittable { app.swipeUp() }
+        // All of it stands over START without scrolling, with a pace open as well.
+        tap("train.run.with.setPace")
+        see("train.run.pace.faster")
+        let medal = element("train.run.medal.gold.off")
+        XCTAssertTrue(medal.waitForExistence(timeout: 10))
+        XCTAssertLessThanOrEqual(medal.frame.maxY, app.buttons["train.run.start"].frame.minY, "The medals are under START")
+        photograph("19 A pace open")
+        tap("train.run.with.lastTime")
         photograph("20 Medals off")
         tap("train.run.medal.gold.off")
         tap("train.run.medal.bronze.off")
@@ -129,6 +137,11 @@ final class TrainRunTests: XCTestCase {
         see("train.run.road")
         sleep(8)
         photograph("22 On the road")
+        // The same run on its map, with the same three ways to look at it.
+        tap("train.view.map")
+        see("train.run.map")
+        sleep(3)
+        photograph("22 On the map")
         tap("train.run.show-figures")
         see("train.run.medal-gap.gold")
         XCTAssertFalse(element("train.run.medal-gap.silver").exists, "Silver was not switched on")
@@ -439,8 +452,32 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(element("train.run.finish").waitForNonExistence(timeout: 10), "The row is still there")
     }
 
-    /// From the list of ten to the river, on a machine that is joined.
-    private func startRow(on script: String, beforeStart: () -> Void = {}) throws {
+    /// A belt at 10 km/h. Run as the two before it.
+    func testATreadmillRunIsKeptAndPaid() async throws {
+        try startRow(on: "treadmill", "running.indoor")
+        reach(0.05)
+        photograph("treadmill-1 on the road")
+        tap("train.run.pause")
+        see("train.run.resume")
+        let held = element("train.run.distance").label
+        // The belt runs on without the player.
+        sleep(5)
+        XCTAssertEqual(element("train.run.distance").label, held)
+        photograph("treadmill-2 held")
+        tap("train.run.resume")
+        reach((Double(held) ?? 0) + 0.02)
+        tap("train.run.finish")
+        see("train.finish.save")
+        XCTAssertFalse(app.textFields["train.run.typed"].exists, "The machine said how far, and it asks")
+        photograph("treadmill-3 finish")
+        tap("train.finish.save")
+        let paid = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'XP'"), object: element("train.finish.caption"))
+        XCTAssertEqual(XCTWaiter.wait(for: [paid], timeout: 90), .completed, "It was not paid")
+        photograph("treadmill-4 paid")
+    }
+
+    /// From the list of ten to the road or the river, on a machine that is joined.
+    private func startRow(on script: String, _ exercise: String = "rowing.indoor", beforeStart: () -> Void = {}) throws {
         let server = try PracticeServer()
         app = XCUIApplication()
         app.launchArguments = ["--ironroad-home-first"]
@@ -451,7 +488,7 @@ final class TrainRunTests: XCTestCase {
         app.launch()
         tap("phone.navigation.train")
         tap("chooser.exercises")
-        tap("train.exercises.rowing.indoor")
+        tap("train.exercises.\(exercise)")
         tap("train.run.machine")
         let machine = app.buttons["train.machines.row"].firstMatch
         XCTAssertTrue(machine.waitForExistence(timeout: 20), "No machine is in the list")

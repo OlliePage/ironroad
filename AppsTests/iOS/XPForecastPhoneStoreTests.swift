@@ -1536,6 +1536,31 @@ struct XPForecastPhoneStoreChangeTests {
         #expect(!subject.isUpdating(planID: "plan-today"))
     }
 
+    /// Its workout comes in while the Update is out, so nothing read from then on has the session.
+    @Test("A session that is done by then is waited for only until all on show has been read again")
+    func updateOfASessionThatHasGone() async throws {
+        let server = DrivenServer()
+        let subject = store(server)
+        await subject.refreshWeek()
+        await subject.refreshMonth()
+        await server.hold(.save)
+        let updating = Task { await subject.refreshSource(planID: "plan-today") }
+        try await server.waitUntilHeld(.save)
+        await server.finishWorkout()
+        await server.holdNext()
+        await server.letGo(.save)
+        try await server.waitForReads(3)
+        await server.holdNext()
+        await server.release(3)
+        // The week has been read again without it, and the month on show is still the old one.
+        try await server.waitForReads(4)
+        #expect(subject.isUpdating(planID: "plan-today"))
+        await server.release(4)
+        await updating.value
+        #expect(!subject.isUpdating(planID: "plan-today") && !subject.holds(planID: "plan-today"))
+        #expect(subject.session(planID: "plan-today")?.xp == 900)
+    }
+
     /// The server may have the routine's new version, and the phone cannot tell.
     @Test("An Update whose answer never came leaves nothing with the old places to change")
     func updateWithNoAnswer() async throws {

@@ -121,7 +121,7 @@ final class IronroadTrainTests: XCTestCase {
         waitForRows(6, "still there")
         tap("train.next-exercise")
         waitForRows(0, "the next exercise")
-        app.descendants(matching: .any).matching(identifier: "train.exercise").element(boundBy: 0).tap()
+        app.descendants(matching: .any)["train.exercise.finished"].firstMatch.tap()
         waitForRows(6, "opened again")
         XCTAssertFalse(app.buttons["train.next-exercise"].waitForNonExistence(timeout: 3), "It went on by itself")
         app.buttons.matching(identifier: "train.correct").element(boundBy: 5).tap()

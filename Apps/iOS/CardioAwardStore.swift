@@ -241,6 +241,10 @@ final class CardioAwardStore: ObservableObject {
         return document.enabled
     }
 
+    /// For reading Health on this player's behalf. `enabled` will not do: it is
+    /// the last player's until this one's choice has been read.
+    var isOnForThisPlayer: Bool { settledChoice == true }
+
     func start() async {
         guard permitsWork else { return }
         guard !hasStarted else {

@@ -229,7 +229,7 @@ struct PhoneRootScreen: View {
         #endif
         _clueScrolls = StateObject(wrappedValue: clueStore)
         let sharedDiaries = diaries ?? PhoneDiaryStore(
-            settings: settings, healthEnabled: { sharedCardioStore.enabled }
+            settings: settings, healthEnabled: { sharedCardioStore.isOnForThisPlayer }
         )
         _diaries = StateObject(wrappedValue: sharedDiaries)
         _diaryCelebration = StateObject(wrappedValue: PhoneDiaryCelebrationQueue(diaries: sharedDiaries))

@@ -44,6 +44,16 @@ protocol RaceDistanceSource: AnyObject {
     /// A heart rate that comes with the distance, and strokes a minute.
     var beats: HeartRateReading? { get }
     var cadence: Double? { get }
+    /// Tells of the effort too: a bike's watts and turns. Ask before `start`.
+    func onEffort(_ hear: @escaping (MachineReading, Date) -> Void)
+
+    /// The player pressed something, so whoever goes on is them (`MachineTurn`).
+    func pressed(at: Date)
+    /// Whoever goes on now may be somebody else.
+    var isInDoubt: Bool { get }
+    /// Metres that wait for the player's word. Nil when there is nothing to ask.
+    var unclaimed: Double? { get }
+    func settle(isOurs: Bool, at: Date)
 }
 
 extension RaceDistanceSource {
@@ -52,6 +62,11 @@ extension RaceDistanceSource {
     var newest: DistanceReading? { nil }
     var beats: HeartRateReading? { nil }
     var cadence: Double? { nil }
+    func onEffort(_ hear: @escaping (MachineReading, Date) -> Void) {}
+    func pressed(at: Date) {}
+    var isInDoubt: Bool { false }
+    var unclaimed: Double? { nil }
+    func settle(isOurs: Bool, at: Date) {}
 }
 
 @MainActor

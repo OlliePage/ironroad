@@ -362,6 +362,24 @@ struct WatchRunTests {
         #expect(watch.aim?.kind.isIndoor == false && watch.aim?.words == "5 km")
     }
 
+    @Test("On a treadmill you race your last treadmill run, and outdoors your last run outdoors")
+    func likeWithLike() async throws {
+        let practice = WatchTrainPractice(), (_, run) = try await opened(practice), outdoors = WatchRunServer.past[0]
+        let belt = RunHistoryItem(id: "belt", recordID: nil, title: "Treadmill run", startedAt: outdoors.startedAt.addingTimeInterval(86_400), activeSeconds: 1_900,
+                                  raceSeconds: 1_900, distanceMetres: 5_000, hasTrack: false, source: "ironroad", isIndoor: true)
+        practice.runs.history = [belt] + WatchRunServer.past
+        await run.readRuns()
+        run.open(.running)
+        run.choose(.lastTime)
+        #expect(run.runsToRace(.running).ghost?.secondsPerKilometre == outdoors.secondsPerKilometre)
+        run.setIndoors(true)
+        #expect(run.runsToRace(.running).ghost?.secondsPerKilometre == 380)
+        await run.start()
+        await settle()
+        // The finish sets it beside the same one.
+        #expect(run.reading(at: practice.now)?.before?.id == "belt")
+    }
+
     @Test("Over the drum it goes from a distance to a time to no target, and the crown turns whichever it is")
     func target() async throws {
         let practice = WatchTrainPractice(), (_, run) = try await opened(practice)
