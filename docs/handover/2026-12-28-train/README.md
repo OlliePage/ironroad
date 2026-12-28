@@ -7,18 +7,35 @@ Read this, then `docs/superpowers/plans/2026-12-27-train-0-programme.md`. Ollie 
 The server is live as **v53**, commit `9caa1934e`, since 16:19 (migrations v98 and v99). Runs, the Lock Screen and
 Watch lifting are on for the owner only.
 
-The app was still being released when this was written, from master `f62b5b58b` (same server inputs):
+**The app is not on TestFlight.** The release of `f62b5b58b` stopped at 17:16 on 28 December. Nothing was uploaded and nothing is running.
+Mend these two, then release from merged master:
 
-- Log: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/release-train-all/release4.log`
-- It uploads by itself if its tests pass. If it stopped, read the last `[ERROR]` in the newest
-  `Scratch/ironroad/testflight/runs/*/upload.log`.
-- At 17:11 `LiveRunTests` line 196 failed on rounding alone (-9.000000000000028 against -9). A script of the lead session
-  resumes the run by itself, twice at most, if that is the only failure. Its logs are `release5-1.log` and `release5-2.log`
-  beside the first. The test is mended on master for later releases.
-- Resume an unchanged run from `Worktrees/ironroad/release-app`:
-  `python3 scripts/prepare_testflight.py upload --resume <run folder>`. A code change needs a merge, then `make update-after-server`.
-- Earlier attempts stopped on: a Python lane that ran out of time while the 2 TB drive was on slow USB; the drive being
-  unplugged; and two outdated or misreading tests, mended in PR 535.
+1. `IronroadJourneyTests.testTheMapAFightAndSettings` (line 791, iPhone, `--ironroad-train-state Choice`): the Hevy switch
+   `phone.settings.hevy.toggle` never appeared in Settings, Choose what counts. `HevyWorkoutsCard` in
+   `Apps/iOS/EveryWorkoutCountsPage.swift` draws it only when `PhoneHevySwitchStore.isOn` is not nil, which needs an answer from
+   `workoutSources()`. **Not yet known** whether only the practice data lacks that answer (`Apps/iOS/Train/TrainFixture.swift`, `.choice`;
+   the iPad's `PadSettingsSamples.swift` gives the store a practice server, `PhoneRootScreen.swift:212` does not) or the real app is
+   missing the switch too. Prove which first; do not just change the test.
+2. `LiveWorkoutPresentationTests.nameBesideSwap` (line 109, the `LoadAdded` page): "Triceps Dip (Weighted)" was read on one
+   line, and the test wants two. It passed in the 15:20 release, before the drawn bar and Swap were joined. Compare the page with
+   `design/contract/train/source/LoadAdded.dc.html`, then mend whichever is wrong.
+
+`LiveRunTests` line 196 also failed, on rounding alone (-9.000000000000028 against -9). That is mended on master, not yet run.
+Every other package and server test passed in the 16:53 attempt. The app's screen tests after `testTheMapAFightAndSettings` may not have run.
+
+### If you are on another computer
+
+- Everything needed to build is on `master`. The worktrees, build folders and logs named below exist only on the M5 Mac mini.
+  A pushed branch or master holds all of this session's work; nothing has to be copied from that Mac.
+- Copy `memory/*.md` from this folder into your own project memory folder, so the notes load by themselves. On a laptop, follow
+  "Laptop exception" in `CLAUDE.md`: no external drive is needed.
+- **Release from the M5 Mac mini.** It holds the signing key, the App Store Connect key and the receipt proving which server is live
+  (`.git/ironroad-rehearsals/v53`). `make update-after-server` waits for that receipt and would not find it elsewhere.
+  Do the mends anywhere, merge them, then run `make update-after-server` on the M5 in
+  `/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/release-app` after
+  `git merge --ff-only refs/remotes/origin/master`. It stops if a server file changed: then the server goes out first.
+- Logs on the M5: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/release-train-all/` and
+  `Scratch/ironroad/testflight/runs/20261228T170151Z-56f364f2/upload.log`.
 
 When it is on TestFlight:
 
@@ -26,7 +43,7 @@ When it is on TestFlight:
 2. Write the release record and Ollie's note in `docs/operations/` (copy `2026-12-28-train-holds-release.md` and `-note.md`).
    One record can cover two releases: build 3632 (lifts in Apple Health: app `0856d4764`, server v52 `34d117c88`,
    not yet recorded) and this one.
-3. `python3 tools/roadmap/shipped.py --app-commit f62b5b58b --server-commit 9caa1934e --label "Server v53, TestFlight build N" --dry-run`.
+3. `python3 tools/roadmap/shipped.py --app-commit <released commit> --server-commit 9caa1934e --label "Server v53, TestFlight build N" --dry-run`.
    Do not let it move an uncompared card (below) to live: `train_contract.py check` would then stop the next release.
 4. Tell the session "Menu bar open animation" (`local_497abd3e-c9d9-4734-b844-96abf5ea5b08`) the build number. PR 531,
    card `sh-drawer-quick-press`, is in it.
@@ -98,7 +115,7 @@ Worktrees, under `/Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/`:
 
 | Folder | Branch | State |
 |---|---|---|
-| `ironroad/release-app` | `claude/release-app` | the running app release: do not touch until it ends |
+| `ironroad/release-app` | `claude/release-app` | the app release starts from here; nothing is running |
 | `ironroad/release-finish` | detached at `9caa1934e` | the server release; undo from here |
 | `ironroad/train-all` | `claude/train-all` | this handover and two test mends |
 | `ironroad/finish-record` | `claude/holds-record` | merged; free for the release record |

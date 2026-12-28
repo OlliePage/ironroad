@@ -14024,6 +14024,7 @@
       "evidence": [
         "AppsTests/iOS/LiveRunTests.swift",
         "Tests/IronroadServerTests/ServerConfigurationTests.swift",
+        "docs/handover/2026-12-28-train/README.md",
         "docs/superpowers/plans/2026-12-27-train-06-record-a-run.md",
         "teardown 2026-12-28: kept resources — Joined and released together from claude/train-all; cleared after the release"
       ],
