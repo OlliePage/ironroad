@@ -31,8 +31,12 @@ final class WorkoutOutbox {
     @ObservationIgnored private var sending: Task<Void, Never>?
     @ObservationIgnored private var scope = ""
     @ObservationIgnored private let services: LiveWorkoutStore.Services
+    @ObservationIgnored private let toHealth: LiftsToHealth?
 
-    init(_ services: LiveWorkoutStore.Services) { self.services = services }
+    init(_ services: LiveWorkoutStore.Services, toHealth: LiftsToHealth?) {
+        self.services = services
+        self.toHealth = toHealth
+    }
 
     /// Reads what `scope`'s player has waiting. A folder that will not open yet
     /// leaves what is known as it is.
@@ -76,6 +80,8 @@ final class WorkoutOutbox {
             guard await send(next, by: client) || asked != scope else { break }
         }
         for unsent in workouts where unsent.isWaiting && answers[unsent.id] == nil { answers[unsent.id] = .waitingForSignal }
+        // By itself: the finish waits for the XP and not for Health.
+        if let toHealth { Task { [scope] in await toHealth.save(scope: scope) } }
     }
 
     /// False when the next one would fare no better.
@@ -84,6 +90,8 @@ final class WorkoutOutbox {
         var kept = unsent, saved: Saved, goesOn = true
         do {
             let receipt = try await client.saveLoggedWorkout(body: unsent.body)
+            // Before it leaves the outbox, so that closing the app here loses nothing.
+            toHealth?.add(unsent, scope: asked)
             // Left on the disk it would only be sent again, and paid no second time.
             try? services.files.removeUnsent(id: unsent.id, scope: asked)
             if asked == scope {
