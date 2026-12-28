@@ -13487,7 +13487,7 @@
       "id": "nt-train-lock-screen",
       "area": "outcomes",
       "title": "Rest and log from the Lock Screen",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "One panel on the locked phone shows the rest and logs the set, and tells you when rest is over.",
       "depends": [
@@ -13497,8 +13497,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-11-the-locked-phone.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/nt-train-lock-screen — Building the Lock Screen panel's working parts"
     },
     {
       "id": "nt-train-lock-screen-run",
