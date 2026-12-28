@@ -160,7 +160,7 @@ struct HoldingWorkoutPage: View {
         guard let sets = anyDetail?.exercises.flatMap(\.sets), !sets.isEmpty else { return " " }
         let metres = sets.compactMap(\.distanceMetres).reduce(0, +), seconds = sets.compactMap(\.durationSeconds).reduce(0, +)
         guard sets.allSatisfy({ $0.repetitions == nil && $0.repRangeStart == nil }), metres > 0 || seconds >= 300 else {
-            return WorkoutLogCopy.size(sets: sets.count, minutes: nil)
+            return WorkoutLogCopy.size(sets: XPForecastText.setCount(sets), minutes: nil)
         }
         return [metres > 0 ? Self.kilometres(metres) : nil, seconds > 0 ? "about \(Int((seconds / 60).rounded())) min" : nil]
             .compactMap(\.self).joined(separator: ", ")
@@ -402,7 +402,7 @@ struct HoldingWorkoutPage: View {
             if let metres = only.distanceMetres, metres > 0 { return kilometres(metres) }
             if only.repetitions == nil, let seconds = only.durationSeconds, seconds >= 300 { return "\(Int((seconds / 60).rounded())) min" }
         }
-        return WorkoutLogCopy.size(sets: sets.count, minutes: nil)
+        return WorkoutLogCopy.size(sets: XPForecastText.setCount(sets), minutes: nil)
     }
 
     // MARK: The buttons

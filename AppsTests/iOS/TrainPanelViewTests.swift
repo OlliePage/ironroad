@@ -90,7 +90,9 @@ struct TrainPanelViewTests {
             let view = TrainPanelLiftView(lift: lift, clock: TrainPanelState.clock(lift.rest, isStale: false))
             let needed = Self.size(view.panel(isClose: true), width: width - 2 * TrainPanelLiftView.margin)
             #expect(needed.height <= view.height && view.height <= 160, "\(name) needs \(needed.height)")
-            #expect(Self.size(view, width: width).width <= width, "\(name) is too wide")
+            let whole = Self.size(view, width: width).width
+            // Words that shrink to fit are rounded up to the next dot, a third of a point.
+            #expect(whole <= width + 0.5, "\(name) is \(whole) wide")
         }
     }
 

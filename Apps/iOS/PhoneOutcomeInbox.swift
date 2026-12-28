@@ -746,6 +746,8 @@ final class PhoneOutcomeInbox: ObservableObject {
         guard let held else { return }
         // Opened somewhere by now, so nothing of it is owed here any more.
         if held.seenAt != nil { setForge(held.id, waits: false) }
+        // Its whole page was the finish, so the bell does not count it as news.
+        if renderedEventIDs.contains(held.id) { markRead(held.id) }
         // One already shown raises none.
         if held.workoutOutcome?.isTooLateToAnnounce != true { enqueue(.init(item: held)) }
     }
@@ -1162,11 +1164,15 @@ final class PhoneOutcomeInbox: ObservableObject {
             accept(item, automaticallyPresent: false)
             // A page already open here is left to finish, and so is a pour.
             if presentedDetail?.id != id, claimedResult?.outcome.id != id { setForge(id, waits: false) }
-            var next = notificationHistory
-            if next.entries.contains(where: { $0.id == id }), next.readIDs.insert(id).inserted {
-                saveNotificationHistory(next)
-            }
+            markRead(id)
         }
+    }
+
+    /// It stays in the bell, and is no longer counted there.
+    private func markRead(_ eventID: String) {
+        var next = notificationHistory
+        guard next.entries.contains(where: { $0.id == eventID }), next.readIDs.insert(eventID).inserted else { return }
+        saveNotificationHistory(next)
     }
 
     private func loadReceipts() -> Bool {
