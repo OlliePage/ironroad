@@ -161,7 +161,11 @@ final class WatchTrainPractice {
         if path == ["train", "figures"] {
             let ids = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "ids" }?.value?.split(separator: ",").map(String.init)
             let asked = exercises.filter { ids?.contains($0.id) == true }
-            return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: player, exercises: asked.map(figures))))
+            // The finish asks for all of the workout's own, and one left out has no XP there.
+            let own = start("push-a").figures.exercises.filter { lift in
+                ids?.contains(lift.templateID) == true && !asked.contains { $0.id == lift.templateID }
+            }
+            return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: player, exercises: asked.map(figures) + own)))
         }
         if let answer = try runs.respond(request.httpMethod ?? "GET", path, request.httpBody ?? Data()) { return reply(answer.status, answer.body) }
         return reply(404)
@@ -311,7 +315,7 @@ enum WatchTrainProof {
         case play, undo, weight, ready, hold, holding, distance, running, bodyweight, waiting, twice, empty
 
         /// The boards of a workout whose sixteen sets are all done.
-        var isWhole: Bool { [.actions, .discard, .save, .saved, .waiting, .twice].contains(self) }
+        var isWhole: Bool { [.discard, .save, .saved, .waiting, .twice].contains(self) }
     }
 
     private static let asked: String? = {
@@ -401,7 +405,7 @@ enum WatchTrainProof {
             practice.now += 47
         default:
             // The boards of a whole workout, and of the workout's own page, count one set of nine. Those of one set have it still to come.
-            if state.isWhole || state == .overview { train.turn(by: 1) }
+            if state.isWhole || state == .overview || state == .actions { train.turn(by: 1) }
             await set()
             guard !state.isWhole else {
                 while train.workout?.setsDone ?? 16 < 15 { await set() }
@@ -429,10 +433,9 @@ enum WatchTrainProof {
         let strike = train.strike, record = train.record.map { WatchTrain.Record(line: $0.line, since: practice.now.addingTimeInterval(-2.95)) }
         if state == .overview || state == .actions {
             train.showOverview()
-            if state == .actions { for _ in 0..<100 where train.store.finish == nil { try? await Task.sleep(for: .milliseconds(10)) }; train.keepGoing() }
             if let started = train.workout?.startedAt { practice.now = started + 1_122 }
         }
-        if state.isWhole || state == .empty, state != .actions {
+        if state.isWhole || state == .empty {
             await train.beginFinish()
             practice.answer = state == .waiting ? .noSignal : state == .twice ? .alreadyInLog : .pending
             if state == .saved { practice.result = try? WatchTrainPractice.outcome(workoutID: "practice", at: practice.now) }
