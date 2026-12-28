@@ -68,7 +68,7 @@ struct RoutineName: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("train.routine.rename")
             if isPad {
-                if store.page?.isHevys == true { HevyMark() }
+                if store.page?.isFromHevy == true { HevyMark() }
                 Spacer(minLength: 0)
             }
         }
@@ -138,7 +138,7 @@ private struct RoutineSummary: View {
         VStack(spacing: 6) {
             HStack(spacing: 10) {
                 RoutineSize(page: page, size: 20)
-                if showsBadge, page.isHevys { HevyMark() }
+                if showsBadge, page.isFromHevy { HevyMark() }
                 Spacer(minLength: 0)
                 if plan.total >= 0.5 {
                     CountingXP(xp: plan.total, isPartial: plan.isPartial, unit: " XP", size: 32)

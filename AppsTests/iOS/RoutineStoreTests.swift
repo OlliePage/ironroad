@@ -133,6 +133,19 @@ struct RoutineStoreTests {
         #expect(device.sent.last?.baseRevision == 1 && device.sent.last?.routine.exercises[0].restSeconds == 105)
     }
 
+    @Test("One from Hevy keeps its badge once it is changed, and a ready-made one never has it")
+    func badge() {
+        for (id, isFromHevy) in [("push-a", true), (StarterRoutines.all[0].id, false)] {
+            let store = Device().store(), routines = store.routines
+            routines.open(id)
+            routines.show(TrainStartPayload(schemaVersion: 1, routineID: id, title: "Push", exercises: Self.start.exercises,
+                                            figures: Self.start.figures, lastXP: nil), for: id)
+            #expect(routines.page?.isFromHevy == isFromHevy)
+            routines.rename("Mine")
+            #expect(routines.page?.document.isOwn == true && routines.page?.isFromHevy == isFromHevy)
+        }
+    }
+
     @Test("A change with no signal outlives the app, is what START begins, and goes when the signal is back")
     func noSignal() async throws {
         let device = Device(), (store, before) = try await opened(device), fly = before.exercises[1]
