@@ -77,6 +77,7 @@ struct PhoneRootScreen: View {
     private let runsLiveRefreshes: Bool
     private let runsPauseRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.lockScreenPanel) private var lockScreenPanel
     /// Missing from the review fixtures, which take no keyboard.
     @Environment(ShellKeyboard.self) private var keyboard: ShellKeyboard?
     @State private var firstRunHidesGame = false
@@ -584,14 +585,18 @@ struct PhoneRootScreen: View {
         .task { widgetPublisher.synchronize() }
         .onChange(of: xpForecast.holding, initial: true) { _, workouts in widgetPublisher.share(holding: workouts) }
         .onOpenURL { url in
-            PhoneSkillsWidgetRoute.open(url, shell: &shell) {
-                shrinkWorkout()
+            @MainActor func closeWhatIsOver() {
                 fitnessGuideSource = nil
                 outcomeInbox.presentedDetail = nil
                 outcomeInbox.isShowingInbox = false
                 presentsRandomEvent = false
                 announcesRandomEvent = false
                 randomEventReservation = nil
+            }
+            if PhoneWorkoutRouter.shared.open(url) { return closeWhatIsOver() }
+            PhoneSkillsWidgetRoute.open(url, shell: &shell) {
+                shrinkWorkout()
+                closeWhatIsOver()
                 widgetDefersRandomEvent = true
                 widgetPresentationRevision &+= 1
             }
@@ -1564,7 +1569,8 @@ struct PhoneRootScreen: View {
                 cardioStore: cardioStore,
                 prayerStore: prayerStore,
                 decayPauseStore: decayPause,
-                fadingSpeedStore: fadingSpeed
+                fadingSpeedStore: fadingSpeed,
+                lockScreenPanel: lockScreenPanel
             )
             if shellLayout.style == .pad {
                 PadSettingsPage(screen: screen, form: form, presentation: settingsPresentationID,

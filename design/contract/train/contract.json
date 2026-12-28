@@ -25,7 +25,14 @@
    "LoadAssist.dc.html": "fdd519d5bb36dccad6897159b48799351a9f29fbcb518a3de06e2a79ed693961",
    "LoadDumbbell.dc.html": "eb330ab5ce7d50e9b5ebcfa00e13316950dd7197caad2e79ca17ae2d772478c4",
    "LoadMachine.dc.html": "ac2af11ce878dfc6c0d3cfbdc1020fd49db54469fc5e353bf84ad4704c6da955",
+   "LockAllDone.dc.html": "10c4fb8e278178da00f530fc763d7d188211be7576066182bc56bb63cb75469c",
+   "LockBodyWeight.dc.html": "4cfcc0374584c59b179695c67a4b56febc3380275efc831b4dc5a85467c6f0fa",
+   "LockHold.dc.html": "f1cf6ed4bd16e3e2d723d820fd994a76012b5a1a0c0bb8634da16d1f7aa8d971",
+   "LockLongName.dc.html": "568e4a63a5eedb66ce36d47a3d466088d5b5429b99762a384635917a45b0ecc9",
+   "LockNoRest.dc.html": "773e73e11241990fd2db8162915a8bdd2bdb3d8d6d9b6a8e0b6b08078f032cc0",
+   "LockRestOver.dc.html": "c2b67ec8d8c93fbd47527971f63e184a274d6545fc190fb90be87ed21404dedb",
    "LockScreen.dc.html": "1b9ed53649696ad636613306db0828e746979cb047286e9e7688aefb801e3db9",
+   "LockWaiting.dc.html": "3c9fe8ba7ea37265dc7765e166ae1ae106d8b70145e95bbfc63f60478adaf60a",
    "LogDetailIronroad.dc.html": "86ab80273ac1b75b09831e3058bc41333b039e755b1f460bc2d1bf4e59396d8c",
    "LogRowIronroad.dc.html": "c603c3160a0a9301c7fe8d57cf4ee2e450cf6957a46e83ce6b5c9150eeaf2e53",
    "LogRowWaiting.dc.html": "3ba28bfd7016494d08834bf79166772e616aa8c7cbe1b4079118278915f21845",
@@ -1461,6 +1468,186 @@
     }
    ]
   },
+  "LockAllDone": {
+   "board": "LockAllDone",
+   "device": "iphone",
+   "slice": "11a",
+   "picture": "c2ff24144c94a10a7f24f62d47dea3f6a07d65e87c84c23e6b4fb67465d68dd2",
+   "title": "Every set done, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. The last set was Rope Pushdown, +360 XP.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+    },
+    {
+     "id": "done-words",
+     "kind": "words",
+     "text": "'All sets done' in bold white, with '+360 XP' in yellow beneath."
+    },
+    {
+     "id": "finish",
+     "kind": "layout",
+     "text": "One gold button, 'Finish', which opens Ironroad. No clock and no bar."
+    }
+   ]
+  },
+  "LockBodyWeight": {
+   "board": "LockBodyWeight",
+   "device": "iphone",
+   "slice": "11a",
+   "picture": "1ef7319bb1deeb640cf458e39c516230cf67bcf387141d2df5481a87bf968927",
+   "title": "A body-weight lift on the locked iPhone",
+   "figures": "Drawn at 402 by 874. Push Up, Set 2 of 3, 15 reps, 1:02 left of 1:30, +1,204 XP.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+    },
+    {
+     "id": "rest-clock",
+     "kind": "words",
+     "text": "'Rest' stands small over the clock at the right, which reads '1:02' in orange."
+    },
+    {
+     "id": "reps",
+     "kind": "words",
+     "text": "With no weight the bold line reads '15 reps'."
+    }
+   ]
+  },
+  "LockHold": {
+   "board": "LockHold",
+   "device": "iphone",
+   "slice": "11a",
+   "picture": "514b533edc0b86cd1676b34fba5d9f953518fb681b2236ad67dc302fbffd399b",
+   "title": "A hold next, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. Plank, Set 3 of 3 for 0:45, 0:52 left of 1:30, +853 XP.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+    },
+    {
+     "id": "rest-clock",
+     "kind": "words",
+     "text": "'Rest' stands small over the clock at the right, which reads '0:52' in orange."
+    },
+    {
+     "id": "open",
+     "kind": "layout",
+     "text": "The gold button reads 'Open' and opens Ironroad at the hold. '+15 s' is there and '−1' and '+1' are not."
+    },
+    {
+     "id": "length",
+     "kind": "words",
+     "text": "'0:45' stands in bold white where a weight would."
+    }
+   ]
+  },
+  "LockLongName": {
+   "board": "LockLongName",
+   "device": "iphone",
+   "slice": "11a",
+   "picture": "3979c857db4989b149cbbbb8b63259ec3a6fbc8ea5f1cc995753dfe3e783a461",
+   "title": "The longest name on the locked iPhone",
+   "figures": "Drawn at 402 by 874. Single Leg Standing Calf Raise (Dumbbell), Set 2 of 3, 12 kg × 15, 0:41 left of 1:30, +412 XP.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+    },
+    {
+     "id": "rest-clock",
+     "kind": "words",
+     "text": "'Rest' stands small over the clock at the right, which reads '0:41' in orange."
+    },
+    {
+     "id": "whole-name",
+     "kind": "layout",
+     "text": "The whole name is there on two lines, with the set beneath, and nothing is cut off or touches the clock."
+    },
+    {
+     "id": "plain-picture",
+     "kind": "art",
+     "text": "No picture of this exercise has been drawn, so the Train tab's dumbbell stands at the left."
+    }
+   ]
+  },
+  "LockNoRest": {
+   "board": "LockNoRest",
+   "device": "iphone",
+   "slice": "11a",
+   "picture": "3a1c171e6c34744b05eaec62c900dbc9aea2050e63b349b2f70a7dc5a989a2e1",
+   "title": "No rest on the locked iPhone",
+   "figures": "Drawn at 402 by 874. Bench Press, Set 1 of 4, 80 kg × 8, nothing logged yet.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+    },
+    {
+     "id": "no-clock",
+     "kind": "layout",
+     "text": "There is no clock, no bar and no +15 s."
+    },
+    {
+     "id": "two-buttons",
+     "kind": "layout",
+     "text": "The buttons are '−1', '+1' and gold 'Log set'."
+    },
+    {
+     "id": "island-place",
+     "kind": "words",
+     "text": "In the Dynamic Island '1/4' stands where the clock would."
+    }
+   ]
+  },
+  "LockRestOver": {
+   "board": "LockRestOver",
+   "device": "iphone",
+   "slice": "11a",
+   "picture": "b0a57100fc58af0a9e535703dd9c1605641bcd0211c063db265c4292eacac113",
+   "title": "Rest over on the locked iPhone",
+   "figures": "Drawn at 402 by 874. Bench Press, Set 4 of 4, 80 kg × 8, rest at 0:00, +1,747 XP for the set before.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+    },
+    {
+     "id": "rest-clock",
+     "kind": "words",
+     "text": "'Rest' stands small over the clock at the right, which reads '0:00' in orange."
+    },
+    {
+     "id": "bar-empty",
+     "kind": "look",
+     "text": "The bar is empty."
+    },
+    {
+     "id": "still-log",
+     "kind": "layout",
+     "text": "All four buttons are still there: '+15 s', '−1', '+1' and gold 'Log set'."
+    },
+    {
+     "id": "answer",
+     "kind": "words",
+     "text": "'+1,747 XP' stands in yellow beside 'Set 4 of 4'."
+    },
+    {
+     "id": "stays-true",
+     "kind": "behaviour",
+     "text": "It reads so whether or not anything has redrawn it since the rest ended."
+    }
+   ]
+  },
   "LockScreen": {
    "board": "LockScreen",
    "device": "iphone",
@@ -1503,7 +1690,7 @@
     {
      "id": "three-buttons",
      "kind": "layout",
-     "text": "Three buttons in one row read '+15 s', '+1 rep', 'Log set'. 'Log set' is the widest and the only one in gold #FFE93F with dark text."
+     "text": "Four buttons in one row read '+15 s', '−1', '+1', 'Log set'. 'Log set' is the widest and the only one in gold #FFE93F with dark text. Ollie, 28 December 2026: yes to −1 beside +1. The board's picture is older and shows '+1 rep' alone."
     },
     {
      "id": "log-set",
@@ -1513,7 +1700,7 @@
     {
      "id": "plus-buttons",
      "kind": "behaviour",
-     "text": "'+15 s' adds 15 seconds to the clock shown; '+1 rep' turns '80 kg × 8' into '80 kg × 9'. Neither opens the app."
+     "text": "'+15 s' adds 15 seconds to the clock shown; '+1' turns '80 kg × 8' into '80 kg × 9' and '−1' turns it into '80 kg × 7', never below 1. None of them opens the app."
     },
     {
      "id": "rest-over",
@@ -1530,6 +1717,31 @@
      "id": "island",
      "kind": "layout",
      "text": "In the Dynamic Island the exercise's picture is on the left and the rest clock, in orange, on the right."
+    }
+   ]
+  },
+  "LockWaiting": {
+   "board": "LockWaiting",
+   "device": "iphone",
+   "slice": "11a",
+   "picture": "c6616c225feb5d31aa9452a63c27e6f6bfc7be228e1c5a2adfe695658031be14",
+   "title": "A first-time lift on the locked iPhone",
+   "figures": "Drawn at 402 by 874. Floor Press, Set 2 of 3, 60 kg × 10, 1:12 left of 2:30.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+    },
+    {
+     "id": "rest-clock",
+     "kind": "words",
+     "text": "'Rest' stands small over the clock at the right, which reads '1:12' in orange."
+    },
+    {
+     "id": "waiting",
+     "kind": "words",
+     "text": "'XP waiting' stands in yellow where the set's XP would. Never 0 and never a guess."
     }
    ]
   },

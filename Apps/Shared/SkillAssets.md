@@ -87,7 +87,7 @@ resolve the artwork from the shared catalogue.
 | Home | `NavHome` |
 | Adventure Log | `NavLog` |
 | Settings | `NavSettings` |
-| Train | `NavTrain` |
+| Train | `NavTrain`, in `TrainIcon.xcassets` so that the Lock Screen's extension can carry it alone |
 
 ## World map artwork
 

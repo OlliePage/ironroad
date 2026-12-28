@@ -58,6 +58,18 @@ struct LiveWorkoutPresentationTests {
         #expect(try aim(Self.sets(1, 80, 400)[0]) == 30 && aim(Self.sets(1, nil, 400)[0], .bodyweight) == 100)
     }
 
+    @Test("A count changed on the Lock Screen is what the strip opens on, whatever the routine or last time says")
+    func changedAims() throws {
+        for target in [Self.sets(1), Self.sets(1, 80, nil)] {
+            var page = try Self.page([Lift("a", sets: target, last: Self.sets(2, 80, 11))])
+            let row = try #require(page.workout.current), before = page.aim(row)
+            page = try Self.page([Lift("a", sets: target, last: Self.sets(2, 80, 11))]) { workout in
+                if let row = workout.current { workout.setRepetitions(before + 1, row) }
+            }
+            #expect(page.aim(try #require(page.workout.current)) == before + 1)
+        }
+    }
+
     @Test("A weight is typed with a comma or a full stop, and a quarter of a kilogram is the finest")
     func weights() {
         #expect(LoadEntry.parse("82.5") == 82.5 && LoadEntry.parse("82,5") == 82.5 && LoadEntry.parse("82.6") == 82.5)

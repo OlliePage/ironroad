@@ -67,6 +67,9 @@ enum TrainBoards {
                                          targets: sets(3, 60, 10), last: [])
     private static let pushUp = Lift(id: "392887AA", name: "Push Up", kind: .bodyweight, best: 125, shares: press(0.80032, 0.78860, 0.28591),
                                      targets: sets(3, nil, 15), last: sets(2, nil, 15) + sets(1, nil, 14))
+    /// The longest name there is, with no picture yet.
+    private static let calfRaise = Lift(id: "5DA40761", name: "Single Leg Standing Calf Raise (Dumbbell)", best: 18, shares: [(.calves, 0.8)],
+                                        targets: sets(3, 12, 15), rest: 90)
     private static func plank(_ seconds: Double) -> LoggedSet { LoggedSet(kind: "normal", durationSeconds: seconds) }
     private static let plank = Lift(id: "C6C9B8A0", name: "Plank", kind: .timed, best: 110, shares: [(.core, 0.70057)],
                                     targets: [plank(45), plank(45), plank(45)], last: [plank(45), plank(45), plank(40)])
@@ -96,6 +99,8 @@ enum TrainBoards {
             (assistedDip.id, 20, 8, [1_349]), (assistedDip.id, 17.5, 6, [1_109, 1_311, 1_519, 1_731, 1_948]),
             // Only the finish says to an XP what these three pay.
             ("422B08F1", TrainFixture.board?.isFinish == true ? 10 : 0, 15, [625.0 / 3]),
+            // The Lock Screen's has another figure for its fifteen.
+            (pushUp.id, nil, TrainFixture.board == .lockBodyWeight ? 15 : 0, [1_204]), (calfRaise.id, 12, 15, [412]),
             (pushUp.id, nil, 13, [1_350, 1_471, 1_594, 1_719, 1_846]),
             // By fives of seconds.
             (plank.id, nil, 7, [638, 744, 853, 965, 1_080]),
@@ -188,7 +193,7 @@ enum TrainBoards {
     /// Every board of the sets keeps to them, as if the player had left the road.
     static func scene(for board: TrainFixture.Board) -> Scene? {
         if let rest = restScene(for: board) { return rest }
-        var scene = setsScene(for: board)
+        var scene = board.isLock ? lockScene(for: board) : setsScene(for: board)
         if scene?.workout.finishedAt == nil { scene?.workout.restFace = .table }
         return scene
     }
@@ -270,6 +275,34 @@ enum TrainBoards {
         }
         if rested == nil { workout.endRest() }
         return workout
+    }
+
+    // MARK: The Lock Screen
+
+    private static func lockScene(for board: TrainFixture.Board) -> Scene? {
+        func shortRest(_ lift: Lift) -> Lift {
+            var lift = lift
+            lift.rest = 90
+            return lift
+        }
+        func scene(_ lift: Lift, _ before: [Done], rested: TimeInterval) -> Scene {
+            Scene(workout: make([bench, incline(), overhead(), lift, rope], [benchDone, three(10), three(8), before], rested: rested, for: board))
+        }
+        let push = [bench, incline(), overhead(), lateral(), rope]
+        switch board {
+        case .lock, .lockRestOver:
+            return Scene(workout: make(push, [started + [Done(9)]], rested: board == .lock ? 54 : 150, for: board))
+        case .lockNoRest:
+            let fresh = Lift(id: bench.id, name: bench.name, mark: bench.mark, best: bench.best, shares: bench.shares, targets: sets(4, 80, 8))
+            return Scene(workout: make([fresh, incline(), overhead(), lateral(), rope], [], for: board))
+        case .lockAllDone:
+            return Scene(workout: make(push, [started + [Done(9), Done(7)], three(10), three(8), three(15), three(12)], for: board))
+        case .lockWaiting: return scene(floorPress, [Done(10)], rested: 78)
+        case .lockHold: return scene(shortRest(plank), [Done(45), Done(45)], rested: 38)
+        case .lockLongName: return scene(calfRaise, [Done(15)], rested: 49)
+        case .lockBodyWeight: return scene(shortRest(pushUp), [Done(15)], rested: 28)
+        default: return nil
+        }
     }
 
     private static func setsScene(for board: TrainFixture.Board) -> Scene? {

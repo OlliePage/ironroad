@@ -70,6 +70,7 @@ public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
 public enum SettingsRow: Hashable, Sendable {
     case page(SettingsPage)
     case sound
+    case lockScreenPanel
     case welcome
 }
 
@@ -85,8 +86,9 @@ public struct SettingsList: Equatable, Sendable {
     public let sections: [Section]
 
     /// `missing` names the pages whose part of the app is not running, such as
-    /// in a proof or a test. Their rows are left out.
-    public init(missing: Set<SettingsPage> = []) {
+    /// in a proof or a test. Their rows are left out. The Lock Screen's panel
+    /// has a row only while the server has it switched on.
+    public init(missing: Set<SettingsPage> = [], showsLockScreenPanel: Bool = false) {
         func present(_ rows: [SettingsRow]) -> [SettingsRow] {
             rows.filter { if case .page(let page) = $0 { !missing.contains(page) } else { true } }
         }
@@ -94,7 +96,7 @@ public struct SettingsList: Equatable, Sendable {
             Section(title: "YOUR PREFERENCES", rows: present([
                 .page(.bodyWeight), .page(.sleep), .page(.workoutsFromHealth), .page(.mindfulness),
                 .page(.fadingSpeed), .page(.decay), .page(.notifications), .sound
-            ])),
+            ]) + (showsLockScreenPanel ? [.lockScreenPanel] : [])),
             Section(title: "CONNECTION & SUPPORT", rows: present([
                 .page(.connection), .page(.diagnostics), .page(.whatsNew), .welcome
             ]))

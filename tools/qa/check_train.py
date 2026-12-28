@@ -384,6 +384,7 @@ def main() -> None:
             command.add_argument('--output-prefix', required=True, type=Path, help='for the log and the result bundle')
             command.add_argument('--packages', type=Path, help='the folder of downloaded packages the build used')
             command.add_argument('--routines', type=Path, help='a file of other routines, such as qa/practice/short-rests.json')
+            command.add_argument('--panel', action='store_true', help="switch on the Lock Screen's panel, which the practice server leaves off")
             command.add_argument('--no-routines', action='store_true', help='leave the routines out, to see the test fail')
     options = parser.parse_args()
 
@@ -392,7 +393,8 @@ def main() -> None:
     signal.signal(signal.SIGTERM, asked_to_stop)
     if signal.getsignal(signal.SIGHUP) != signal.SIG_IGN:
         signal.signal(signal.SIGHUP, asked_to_stop)
-    with PracticeWorld(options.server, options.certificate, options.key) as world:
+    settings = dict(IRONROAD_TRAIN_PARTS='lift,lockScreen') if options.command == 'phone' and options.panel else None
+    with PracticeWorld(options.server, options.certificate, options.key, settings) as world:
         if options.command == 'play':
             play(world, options.routine)
         else:

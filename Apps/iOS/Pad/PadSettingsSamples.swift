@@ -64,7 +64,7 @@ final class PadSettingsSamples {
                            await sync.refresh()
                        },
                        onClose: {}, onConnected: screen.onConnected, form: form, cardioStore: cardio, prayerStore: prayer,
-                       decayPauseStore: decay, fadingSpeedStore: fading)
+                       decayPauseStore: decay, fadingSpeedStore: fading, lockScreenPanel: screen.lockScreenPanel)
     }
 
     func start() async {

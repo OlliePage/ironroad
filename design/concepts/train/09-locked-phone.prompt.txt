@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model
+date: 2026-12-28
+subject: nt-train-lock-screen concept
+status: proposed
+prompt: The Lock Screen panel at rest over, with no rest, all sets done, a first-time lift, a hold, the longest name and a body-weight lift, and first of all the approved board with -1 and +1 for the reps, as Ollie chose on 28 December 2026.

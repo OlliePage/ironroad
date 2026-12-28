@@ -39,7 +39,15 @@ struct SkillsWidgetEntryView: View {
     }
 }
 
+/// `scripts/tests/test_widget_identity.py` holds this list to both.
 @main
+struct IronroadWidgets: WidgetBundle {
+    var body: some Widget {
+        IronroadSkillsWidget()
+        TrainLiveActivity()
+    }
+}
+
 struct IronroadSkillsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: SkillsWidgetContract.kind, provider: SkillsWidgetProvider()) { entry in

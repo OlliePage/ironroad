@@ -184,6 +184,20 @@ class PhoneTests(unittest.TestCase):
             with self.subTest(asked=asked), self.assertRaises(SystemExit):
                 lifts.check(**asked)
 
+    def test_the_lock_screens_panel_is_on_only_when_asked_for(self):
+        arguments = ['check_train.py', 'phone', '--server', 's', '--certificate', 'c', '--key', 'k', '--test', 'T/t',
+                     '--simulator', 'u', '--derived-data', 'd', '--output-prefix', 'o']
+        for asked, settings in (([], None), (['--panel'], dict(IRONROAD_TRAIN_PARTS='lift,lockScreen'))):
+            before = {value: signal.getsignal(value) for value in (signal.SIGTERM, signal.SIGHUP)}
+            try:
+                with self.subTest(asked=asked), patch('sys.argv', arguments + asked), patch('check_train.phone'), \
+                        patch('check_train.PracticeWorld', return_value=MagicMock()) as world:
+                    check_train.main()
+                    self.assertEqual(world.call_args.args[3], settings)
+            finally:
+                for value, handler in before.items():
+                    signal.signal(value, handler)
+
 
 class StoppedTests(unittest.TestCase):
     def test_being_stopped_from_outside_still_clears_up(self):
