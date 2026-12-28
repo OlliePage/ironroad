@@ -84,7 +84,7 @@ private struct PadTickedCard: View {
 
     private var skills: [Skill] { (card?.skills ?? row.topSkill.map { [$0] } ?? []).prefix(3).compactMap(Skill.init(rawValue:)) }
 
-    private var words: String {
+    private var line: String {
         if let payload {
             // With the changes made for the day, where there are any.
             return WorkoutLogCopy.size(sets: payload.exercises.reduce(0) { $0 + $1.targets.count { !$0.isWarmUp } }, minutes: card?.minutes)
@@ -99,7 +99,7 @@ private struct PadTickedCard: View {
                     IronroadStyle.wordsText(row.title, size: row.title.count > 24 ? 34 : sizes.title)
                         .foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("train.card.title")
-                    IronroadStyle.wordsText(words, size: sizes.facts).foregroundStyle(IronroadStyle.muted)
+                    IronroadStyle.wordsText(line, size: sizes.facts).foregroundStyle(IronroadStyle.muted)
                     if let xp = payload?.lastXP ?? card?.lastXP {
                         IronroadStyle.numberText(WorkoutLogCopy.lastTime(XPFormat.whole(xp)), size: sizes.facts)
                             .font(IronroadStyle.gameFont(size: sizes.facts))

@@ -222,6 +222,9 @@
    "KinWatch.dc.html": "31ba9ff416d4f0374ba53e96253b4bfe39ed6289e60a1175aa4c5282718060e5",
    "MedalWatch.dc.html": "661a29495a97642ca2d60c1ee513394b7aea7140397a6d103256315545f9075d",
    "MedalWatchWon.dc.html": "32ce6304fefabc95128e5466878b3c5371ff119a97df497c8699f14249722ca1",
+   "MedalRow.dc.html": "2d2988d0239a6539a81745794a4193d77a4012384ea5892f6329e5fd268c9bc8",
+   "MedalPad.dc.html": "5c79720e8d2163afe29ba1fb3761cb259282054f7e24b52764ccb37f2e6e9378",
+   "MedalMap.dc.html": "5f5104d6cd114b397f3ee200a548f734cf7ba5252c964dc5bb2b54c99908d685",
    "PlanRoutines.dc.html": "47bce5862491bbe2555aa23c8040dc5db5888a187d0e4b1ac30b6afad61042a2",
    "ProposedTraining.dc.html": "6967fddf243c64b5420690969b0924a3660e9f857656b9576d3242d5a02e7fa2",
    "PadTraining.dc.html": "0d9407bd412d13189b6463266501f04e6ff7b78825ef12c4b06e4f4d1c7c2043",
@@ -350,13 +353,19 @@
    "sh-train-pad-finished"
   ],
   "23": [
+   "sh-train-watch-medals"
+  ],
+  "22": [
+   "sh-train-medals-everywhere"
+  ],
+  "24": [
+   "in-routine-library",
+   "sh-one-routine-screen"
+  ],
+  "25": [
    "sh-train-time-target",
    "sh-train-exercises",
    "sh-plan-exercises"
-  ],
-  "22": [
-   "in-routine-library",
-   "sh-one-routine-screen"
   ]
  },
  "states": {
@@ -13504,10 +13513,153 @@
     }
    ]
   },
+  "MedalRow": {
+   "board": "MedalRow",
+   "device": "iphone",
+   "slice": "22",
+   "picture": "5563c66e77e5f4db1297584d0ecf253e054987b2ba7763951dc150a4bbe799a1",
+   "title": "A row with three medals on the river",
+   "figures": "3,458 m, 15:47, 2:03 /500 m, 27 strokes a minute, 158 in zone 4, 16,744 XP, 57 in 530 m. Last time, 7 m behind, holds bronze. Silver 23 m in front, gold 75 m in front.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "tinted",
+     "kind": "art",
+     "text": "Each medal is the same boat and rower, faint, in its own metal, with its coin over the rower's head and no name. The quickest lies furthest up the river: gold 16 art pixels above the ghost's boat, silver 9, bronze 5."
+    },
+    {
+     "id": "ghost-wears-bronze",
+     "kind": "behaviour",
+     "text": "Last time is also bronze, so it is one grey boat and not two, and its name wears the coin: the coin, \"Last time\" and \"+7 m\" in green. The coin is not shown over the rower a second time."
+    },
+    {
+     "id": "badge-over-rower",
+     "kind": "layout",
+     "text": "The name stands over the middle of its rower's head, not over the middle of the boat, and touches neither the switch nor a coin."
+    },
+    {
+     "id": "tab",
+     "kind": "layout",
+     "text": "Gold, more than 48 m away, is a small tab low at the right edge: \"−75 m\" in amber, its coin and an arrow."
+    },
+    {
+     "id": "strip",
+     "kind": "layout",
+     "text": "On the strip silver stands over the line and gold a step above it, both in front of you. Bronze stands under the line. Each is at its true distance and none is moved sideways."
+    },
+    {
+     "id": "chart",
+     "kind": "layout",
+     "text": "The chart is the gap to Last time, with a thin line in gold and one in silver, each with its coin at the end. Gold is beyond the scale and waits along the edge. Bronze has no line, for it is the dotted one."
+    },
+    {
+     "id": "out-of-step",
+     "kind": "motion",
+     "text": "Photograph at 0, 500 and 1,000 ms. The boats row out of step with each other, and each coin moves with its rower."
+    },
+    {
+     "id": "one-list",
+     "kind": "behaviour",
+     "text": "The river, the strip, the numbers and the chart give the same metres at the same moment."
+    }
+   ]
+  },
+  "MedalPad": {
+   "board": "MedalPad",
+   "device": "ipad",
+   "slice": "22",
+   "picture": "078d9773c798f45350ad58e892956a6029186710b45572a41bb36c44a45d40d3",
+   "title": "A run on the iPad with three medals",
+   "figures": "4.30 km, 24:03, 4:53 /km, Km 4 5:26, 160 in zone 4, 26,105 XP, 62 in 700 m. The ghost, 5:35 /km, 8 m in front. Gold 34 m in front, silver 30 m behind, bronze 67 m behind. Zones 3:46, 6:24, 12:03, 1:50, 0:00.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "tinted",
+     "kind": "art",
+     "text": "Each medal is the same runner, faint, in its own metal, a little further up the road than the ghost, with its coin over its head (34 across) and no name."
+    },
+    {
+     "id": "larger",
+     "kind": "look",
+     "text": "What is written on the road is larger than on an iPhone: the ghost's name and gap in 28-point letters on a dark label, and \"+67 m\" of the tab in 28 beside a coin 25.5 across."
+    },
+    {
+     "id": "tab",
+     "kind": "layout",
+     "text": "Bronze, more than 48 m away, is a tab 46 high and low at the left edge: an arrow, its coin and \"+67 m\" in green."
+    },
+    {
+     "id": "corner-map",
+     "kind": "layout",
+     "text": "The square map has the medals as well, as coins 24 across at their true place on the route: gold a step above you, silver a step below you and bronze below silver. You are drawn over them, and no coin is wholly hidden."
+    },
+    {
+     "id": "clear-of-corner",
+     "kind": "layout",
+     "text": "No runner's coin, name or tab goes under the square map or the switch."
+    },
+    {
+     "id": "strip",
+     "kind": "layout",
+     "text": "On the strip the coins are 25.5 across, at their true distances: gold over the line, silver under it and bronze a step further down."
+    },
+    {
+     "id": "chart",
+     "kind": "layout",
+     "text": "The chart has a thin line in gold, one in silver and one in bronze, each with its coin at the end."
+    },
+    {
+     "id": "one-list",
+     "kind": "behaviour",
+     "text": "The road, the corner map, the strip and the chart give the same metres at the same moment."
+    }
+   ]
+  },
+  "MedalMap": {
+   "board": "MedalMap",
+   "device": "iphone",
+   "slice": "22",
+   "picture": "c5e0807e8b2f097d7caa3e0df148a552bcd2c948b9f1763a3451890fabbbb71c",
+   "title": "A run with three medals, on the map",
+   "figures": "4.35 km, 24:18, 4:59 /km, Km 4 5:26, 159 in zone 4, 26,409 XP, 62 in 650 m. The ghost, 5:35 /km, 3 m in front. Gold 29 m in front, silver 36 m behind, bronze 74 m behind.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "coins-on-the-route",
+     "kind": "layout",
+     "text": "Each medal is its coin, 22 to 23 across, at its true place on the route. One that would touch you steps straight up when it is in front of you and straight down when it is behind: here gold above you, silver below and bronze below silver."
+    },
+    {
+     "id": "none-hidden",
+     "kind": "behaviour",
+     "text": "Whichever way the road runs, no coin is wholly behind you or right over another. One that is clear of you and of the others stands exactly on the road."
+    },
+    {
+     "id": "you-on-top",
+     "kind": "layout",
+     "text": "You are the gold square, on top of the coins, and the nearest coin lies on top of those further off. The badge \"5:35 /km −3 m\" is beside you, whole, with the gap in amber."
+    },
+    {
+     "id": "ghost-is-a-medal",
+     "kind": "behaviour",
+     "text": "A ghost that is also a medal is its coin and has no pale dot of its own."
+    },
+    {
+     "id": "held",
+     "kind": "behaviour",
+     "text": "Held, the map slides up by 76 in 0.3 seconds, and the strip, the figures, the ghost's controls, the three switches and the two buttons are all in sight without scrolling. Without medals the map stays where it is."
+    },
+    {
+     "id": "strip-agrees",
+     "kind": "behaviour",
+     "text": "The map, the strip, the numbers and the chart give the same metres at the same moment."
+    }
+   ]
+  },
   "PlanRoutines": {
    "board": "PlanRoutines",
    "device": "iphone",
-   "slice": "22",
+   "slice": "24",
    "picture": "c5470f4db0a4509abea88d361a134d9e168cce9df351ff045220acef8d52a9bc",
    "title": "Your routines, opened from Monday in the week",
    "figures": "Monday 28 December. Opus 5.5, 7 routines from Hevy: Day 6: Legs (Size) 0 of 7 estimated; Day 5: Pull (Size) 4 of 8, ≈ 13,010; Day 4: Push (Size) 2 of 6, ≈ 4,902. Day 5 ticked: selected ≈ 13,010 XP, in reach Back 59 and Biceps 42, this week ≈ 13,010, K +3. List read at 18:03.",
@@ -13587,7 +13739,7 @@
   "TrainRoutines": {
    "board": "ProposedTraining",
    "device": "iphone",
-   "slice": "22",
+   "slice": "24",
    "picture": "3a2000a207462eb8d1c4bf56b3b8d39f6ae22bf0134768a192879e4ac1ba28e0",
    "title": "The same screen from TRAIN, with today's routine ticked",
    "figures": "Monday 28 December. Opus 5.5, 7 routines from Hevy: Day 6: Legs (Size) 0 of 7 estimated; Day 5: Pull (Size) 4 of 8, ≈ 13,010; Day 4: Push (Size) 2 of 6, ≈ 4,902. Day 5 is planned for today and ticked: selected ≈ 13,010 XP, in reach Back 59 and Biceps 42, this week ≈ 13,010, K +3.",
@@ -13647,7 +13799,7 @@
   "TrainLongest": {
    "board": "ProposedTraining",
    "device": "iphone",
-   "slice": "22",
+   "slice": "24",
    "picture": "7bea2d65f0feccb7b1321fa2fa62c8898c5e260491d55e51be408b52c7e6557b",
    "title": "TRAIN with nothing planned: the one done longest ago",
    "figures": "Nothing planned today. No folder, 2 routines: Reintro – Full Body A (4 to 6 weeks), 6 exercises, ≈ 42,646, ticked. Above it Pre-Workout Dynamic Stretches, 1 of 6 estimated, ≈ 2,550. This week ≈ 42,646, K +10.",
@@ -13692,7 +13844,7 @@
   "PlanAdded": {
    "board": "PlanRoutines",
    "device": "iphone",
-   "slice": "22",
+   "slice": "24",
    "picture": "1780749f43307bcad973c57541c28882393a7cd8208efc25ec5a21666c78ffbb",
    "title": "The week, once a routine is added",
    "figures": "This week, 28 Dec – 3 Jan. Monday 28: Day 5: Pull (Size), 4 of 8 estimated, ≈ 13,010. This week: Power 40, ≈ 13,010, K +3.",
@@ -13737,7 +13889,7 @@
   "RoutineInTrain": {
    "board": "ProposedTraining",
    "device": "iphone",
-   "slice": "22",
+   "slice": "24",
    "picture": "c3d2fb07d0724339e0e7a71da7ef7c7dd6b470a10e82ed6363dc966e7c45f686",
    "title": "What the arrow opens: the routine's page",
    "figures": "Day 5: Pull (Size), 26 sets, about 71 min, ≈ 13,010 XP. Bent Over Row 4 sets, Lat Pulldown 4, Seated Cable Row 3, Straight Arm Pulldown 3, Face Pull 3, Bicep Curl 3, Hammer Curl 3, Reverse Curl 3.",
@@ -13782,7 +13934,7 @@
   "PadTrainRoutines": {
    "board": "PadTraining",
    "device": "ipad",
-   "slice": "22",
+   "slice": "24",
    "picture": "a8ccb745635fbd61d141329e76ab1964e14f989ecd353916777e59d2f99c6037",
    "title": "TRAIN on iPad, with the list on the right",
    "figures": "Day 5: Pull (Size) planned for today: 26 sets, about 71 min, eight exercises, ≈ 13,010 XP. In reach today: Back 59 with 1,997 XP (bar 91%), Biceps 42 with 1,454 XP (67%).",
@@ -13837,7 +13989,7 @@
   "Update": {
    "board": "Update",
    "device": "iphone",
-   "slice": "22",
+   "slice": "24",
    "picture": "4cf51d307eedb4ffdbe6ee2802846f1195447a373f3a93cd47047aefe684c408",
    "title": "The round arrow pressed: what came in from Hevy",
    "figures": "2 added, 1 updated, 1 newer in Hevy. No folder, 3 routines: Deload: Full Body, 6 exercises, ≈ 21,300, new; Reintro – Full Body A (4 to 6 weeks), 6 exercises, ≈ 42,646, ticked, planned for today and newer in Hevy.",
@@ -13887,7 +14039,7 @@
   "Newer": {
    "board": "Newer",
    "device": "iphone",
-   "slice": "22",
+   "slice": "24",
    "picture": "03d1ed289efd83a4b0ad24f45c8aadfef85368852d6361a6ab2dd68cfe9a1608",
    "title": "The page of a routine that is newer in Hevy",
    "figures": "Reintro – Full Body A (4 to 6 weeks), 18 sets, about 57 min, ≈ 42,646 XP, last time 42,646 XP. Back, Shoulders, Glutes. Goblet Squat, Bench Press, Lat Pulldown, Romanian Deadlift, Shoulder Press and Plank, 3 sets each.",
@@ -13937,7 +14089,7 @@
   "HevyVersion": {
    "board": "HevyVersion",
    "device": "iphone",
-   "slice": "22",
+   "slice": "24",
    "picture": "af24204e6aa3c393b09413eb94ca69028e9ebb64c62696a0694fd07c789c1e2c",
    "title": "Hevy's version, with what differs outlined",
    "figures": "Hevy's Reintro – Full Body A (4 to 6 weeks): 19 sets, about 60 min, ≈ 44,120 XP. Goblet Squat 4 sets (yours has 3), Bench Press, Lat Pulldown, Romanian Deadlift and Shoulder Press 3, Bicep Curl 3 (not in yours). Plank only in yours.",
@@ -13987,7 +14139,7 @@
   "Folders": {
    "board": "Folders",
    "device": "iphone",
-   "slice": "22",
+   "slice": "24",
    "picture": "8c23d992b8b04ade52d9f9579b418e18cc19719ca3564f06a123b1de26644dee",
    "title": "Move to a folder",
    "figures": "Reintro – Full Body A (4 to 6 weeks) is in no folder. Opus 5.5, 7 routines; Winter block, 1 routine; No folder, 1 routine.",
@@ -14037,7 +14189,7 @@
   "PadUpdate": {
    "board": "PadUpdate",
    "device": "ipad",
-   "slice": "22",
+   "slice": "24",
    "picture": "847aea13aeebf33446d6fd58b7542b12e6f91803f98d4ed27b05b81ed4e2d7ca",
    "title": "An update on iPad, with a routine that is newer in Hevy",
    "figures": "2 added, 1 updated, 1 newer in Hevy. Opus 5.5 folded, 8 routines; No folder, 3 routines: Deload: Full Body ≈ 21,300, new; Reintro – Full Body A (4 to 6 weeks) ≈ 42,646, ticked; Full Body, 9 exercises, ≈ 48,210. In reach Back 59, Biceps 42.",
@@ -14087,7 +14239,7 @@
   "Exercises": {
    "board": "OneTraining",
    "device": "iphone",
-   "slice": "23",
+   "slice": "25",
    "picture": "c246aeae90b943b0033329ab92ffa5c6098e790e4a75fe2da755c0d700845f8e",
    "title": "One exercise with no routine, from TRAIN",
    "figures": "Run: Outdoors, Treadmill. Walk: Outdoors, Treadmill. Cycle: Outdoors, Gym bike. Swim: Open water, Pool. Row: Outdoors, Machine. All exercises.",
@@ -14147,7 +14299,7 @@
   "PlanExercises": {
    "board": "OnePlanning",
    "device": "iphone",
-   "slice": "23",
+   "slice": "25",
    "picture": "01221ed4c734ec6aaeaddccf8c23eb5728917cc08e96eb9a40a41a1dc7d40b39",
    "title": "The same list, opened from Monday in the week",
    "figures": "Run: Outdoors, Treadmill. Walk: Outdoors, Treadmill. Cycle: Outdoors, Gym bike. Swim: Open water, Pool. Row: Outdoors, Machine. All exercises.",
@@ -14182,7 +14334,7 @@
   "ExerciseRun": {
    "board": "OneRun",
    "device": "iphone",
-   "slice": "23",
+   "slice": "25",
    "picture": "077a20adb15bd800b397ffa467a0ae10f3da7e001ffebb52e106bbf24e49e52e",
    "title": "An outdoor run of 15 minutes, before START",
    "figures": "Time, 15 min, about 2.6 km. Last time Thursday, 5.2 km, 5:38 /km; your usual, last ten runs, 5:45; your best 5 km, 14 November, 5:19; all 47 runs; set a pace, 2.7 km in 15 min, 5:30.",
@@ -14242,7 +14394,7 @@
   "RunTimed": {
    "board": "OneGoing",
    "device": "iphone",
-   "slice": "23",
+   "slice": "25",
    "picture": "96cca4d774b11b4194e555b53249edd545d1582d2acb70565bbf26073e7a1ad3",
    "title": "On a run for a time",
    "figures": "Status bar 07:21. 10:30 of 15 min, 1.87 km, 4:55 /km, Km 1 in 5:43, 11,353 XP, 62 in 370 m, heart 159, last time +14 m at 5:38 /km.",
@@ -14288,7 +14440,7 @@
   "ExerciseSwim": {
    "board": "OneSwim",
    "device": "iphone",
-   "slice": "23",
+   "slice": "25",
    "picture": "487b8f014a53ae1f0bd195ee49c952639c4a0284d6d60c7d987b58a36c085d7a",
    "title": "A pool swim of 20 minutes, before START",
    "figures": "Time, 20 min, about 850 m. Last time, 21 December: 1,200 m in 28 min.",
@@ -14333,7 +14485,7 @@
   "PlanBike": {
    "board": "OneBike",
    "device": "iphone",
-   "slice": "23",
+   "slice": "25",
    "picture": "1078f2c15f4bfac696dbb4328c8c297f22a405edad87ff11e4075e20a3b02b01",
    "title": "The gym bike, opened from Monday in the week",
    "figures": "Time, 20 min. The gym bike has not been done before.",
@@ -14383,7 +14535,7 @@
   "PadExercises": {
    "board": "PadExercises",
    "device": "ipad",
-   "slice": "23",
+   "slice": "25",
    "picture": "34fb8dbcd405a7ad310965531a5e7793e50fde5da0f3067c27f31281151fc8d1",
    "title": "Exercises on iPad: the one chosen opens on the left",
    "figures": "Outdoor run, Time, 15 min, about 2.6 km at your usual pace. Last time Thursday, 5.2 km, 5:38 /km.",

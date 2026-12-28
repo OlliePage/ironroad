@@ -80,7 +80,7 @@ final class RunMap {
         func point(_ along: Double) -> PagePoint { pictures.layout.point(atMetres: marker(along)) }
 
         /// Changes with the ground under it, and with every lap, when the ink begins again.
-        func sheet(_ along: Double) -> String {
+        func lapID(_ along: Double) -> String {
             let page = pictures.layout.page
             return "\(course.progress(metres: along).lap) \(course.isWhole) \(page.metresAcross) \(page.centre.east) \(page.centre.north)"
         }
@@ -224,8 +224,8 @@ final class RunMap {
         let made = Page(runID: body.runID, pictures: pictures, course: course, metres: metres, offset: offset,
                         levels: MapLevels(now: levels.now, mountains: all), isOver: isOver)
         // On another ground, or on the next lap, nobody walks there from where they stood on the last one.
-        let there = made.sheet(metres + offset)
-        if shown.map({ last?.sheet($0.you) != there || made.sheet($0.you) != there }) ?? true {
+        let there = made.lapID(metres + offset)
+        if shown.map({ last?.lapID($0.you) != there || made.lapID($0.you) != there }) ?? true {
             shown = MapRunners(body, at: now, offset: offset)
         }
         page = made

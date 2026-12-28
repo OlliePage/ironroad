@@ -69,8 +69,10 @@ Its picture was drawn from the board's file with the app's own art. The answer b
 are still listed) is newer than two lines slice 1 was judged by, which say they are not: `last-exercise` of `SetsCable` and `comes-next`
 of `SetsDumbbell`. Whoever compares those two screens next answers both lines with it.
 
-A run, a row or a ride whose distance nobody knows can be saved, and is paid by its time (`docs/superpowers/plans/2026-12-28-exercises.md`, "Calls made without
-asking"; the server takes it). That is newer than `needs-one` of `RunDoneAsk`, `RowDoneAsk` and `WatchRunDoneAsk`, which say that it has no XP and that Save is dim.
+With no distance Save is dim and there is no XP until the player has said how far, as `needs-one` of `RunDoneAsk`, `RowDoneAsk` and `WatchRunDoneAsk` says (Ollie,
+28 December 2026: "Ask for a distance first"). A ride on a gym bike alone is saved either way, as `neither-needed` of `RideDoneAsk` says (Ollie, later that day: "Save
+either way"), because its distance earns nothing. So `typed-if-no-machine` of `PadRideDone`, which has the distance asked for before it can be saved, is out of date:
+the page asks, what is typed still shows in the figures, and Save does not wait. The line of the same name on `PadRowDone` stands.
 
 The three of slice 20 were made from the boards' own files on 28 December 2026 and are not on the canvas yet either: `WatchChange` and
 `WatchRemoved` from `WatchSet`, and `SetRemoved` from `SetsFirst` with the strip of `OwnUndo`.
@@ -83,6 +85,11 @@ finished exercise in brown (`PadSetsDumbbell`, `PadSetsCable`, `PadSetsAllDone` 
 
 `WatchSetResting` (a set looked at while the rest runs on, slice 8) was made the same day from `WatchSet`'s own file and is not on the canvas yet.
 The two dots of the rest's page are in its words, because the picture of `WatchRest` is older than they are.
+
+The three of slice 22 (`MedalRow`, `MedalPad`, `MedalMap`) are on the canvas. Their pictures were drawn from the boards' own files with the app's
+art. The pictures the canvas has for the map could not be read, so the country under `MedalMap` and in the square of `MedalPad` is pieced together
+from the pictures of `RunMap`, `RowMap`, `PadRun` and `PadRunDone` here and `design/concepts/train/09c-medals-watch-and-ipad.png`. Judge the medals,
+the words and the places by them, and the drawing of the map by `RunMap`.
 
 The eight rest screens and the twelve of a hold drawn on 28 December 2026 (AD-050 and AD-052 in the decision log), and the
 twenty of a run drawn that day for slice 6, the six of slice 4 (a lift's page, the finish with several records, the iPad's record
@@ -113,8 +120,8 @@ gone from ours. Their files are that canvas's own, byte for byte. Its `Main.dc.h
 
 | Slice | Screens, by the numbers of the drawings |
 |---|---|
-| 22, the list | 01 `PlanRoutines`, 02 `TrainRoutines`, 03 `TrainLongest`, 04 `PlanAdded`, 05 `RoutineInTrain`, 06 `PadTrainRoutines`, 07 `Update`, 08 `Newer`, 09 `HevyVersion`, 10 `Folders`, 12 `PadUpdate` |
-| 23, one exercise | 13 `Exercises`, 14 `PlanExercises`, 15 `ExerciseRun`, 16 `RunTimed`, 17 `ExerciseSwim`, 18 `PlanBike`, 19 `PadExercises` |
+| 24, the list | 01 `PlanRoutines`, 02 `TrainRoutines`, 03 `TrainLongest`, 04 `PlanAdded`, 05 `RoutineInTrain`, 06 `PadTrainRoutines`, 07 `Update`, 08 `Newer`, 09 `HevyVersion`, 10 `Folders`, 12 `PadUpdate` |
+| 25, one exercise | 13 `Exercises`, 14 `PlanExercises`, 15 `ExerciseRun`, 16 `RunTimed`, 17 `ExerciseSwim`, 18 `PlanBike`, 19 `PadExercises` |
 
 - 07 and 12 were drawn before Routines and Exercises stood at the top. Their lines ask for the top as 02 and 06 have it, and the picture is judged from the search down.
 - 11, a past swim that cannot be started, was dropped by 13 to 18 and is not here.

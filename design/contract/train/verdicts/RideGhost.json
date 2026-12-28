@@ -1,0 +1,46 @@
+{
+ "board": "cc726521efc2617366d3218775c5d3df51dced17989088ae61307746b944fa76",
+ "source": "f1114462fc50b0523140e222f4dd766db81ab09d9b0d98663525f5d27b3b41cf",
+ "photo": "a30fcd9eb81b4a1cacfb0ffdbbe887509b5f00a68341e879e1596a9cfafce473",
+ "commit": "eea754530",
+ "builtBy": "the builders of the treadmill and the bicycle",
+ "checkedBy": "independent checker of the rides, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "new-speed": {
+   "verdict": "match",
+   "note": "Code: one press from 30.0 is \"30.5 km/h\" (GhostRaceTests: \"A ride is told and pressed in half kilometres an hour\").",
+   "asked": "The figure between Slower and Faster reads \"30.5 km/h\"."
+  },
+  "badge-new-name": {
+   "verdict": "match",
+   "note": "Code: a ghost set by hand is named by its speed, \"30.5 km/h\", with \"−40 m\" in amber (GhostRaceTests: aRidesGhostWaitsFortyMetresAhead).",
+   "asked": "The badge over the ghost reads \"30.5 km/h\" with \"−40 m\" in amber."
+  },
+  "press": {
+   "verdict": "match",
+   "note": "Code: half a kilometre an hour a press (GhostRaceTests: \"A ride is told and pressed in half kilometres an hour\").",
+   "asked": "One press of Slower or Faster changes the ghost by half a kilometre an hour, so 30.0 becomes 30.5."
+  },
+  "rider-slides": {
+   "verdict": "match",
+   "note": "Code: ghost and badge go on one curve of 0.45 s, still paused, and wait there until RESUME: 40 m ahead, stopped by 450 ms (GhostRaceTests: aSlideHasBothEnds, aRidesGhostWaitsFortyMetresAhead). Not filmed.",
+   "asked": "While still paused, after each press photograph at 0, 150, 300 and 450 ms. The ghost's bicycle and badge slide together to 40 metres in front of you, at the right, and stop by 450 ms."
+  },
+  "kept-or-put-back": {
+   "verdict": "match",
+   "note": "Code: the ghost you leave is kept until RESUME, and choosing it again puts it back in its own place with that gap (GhostRaceTests: theFirstOneComesBackToItsOwnPlace, choosingTheOneInUseTakesTheChangeBack). Just ahead joins 40 m in front (JourneyKit.cycling).",
+   "asked": "RESUME keeps the new ghost. \"Just ahead\" also joins 40 metres in front. Pressing \"Last time\" before RESUME slides that ghost to where it has got to by then, with that gap."
+  },
+  "none-chosen": {
+   "verdict": "match",
+   "note": "Picture: none of the four is filled.",
+   "asked": "None of the four choices beneath is filled brown."
+  },
+  "rest-as-ridepause": {
+   "verdict": "match",
+   "note": "Picture: the dusky scene, \"Paused 0:42\" in gold and you still on your bicycle, as on RidePause. Its difference is here too: the third figure is 29.6 \"Km 10\", the last split, where the board keeps 93 \"Rpm\" (mended after this photograph, 407742d77).",
+   "asked": "Everything else matches RidePause: standing-still, headline and rider-rests."
+  }
+ }
+}

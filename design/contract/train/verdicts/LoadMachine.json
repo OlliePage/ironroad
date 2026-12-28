@@ -28,9 +28,10 @@
    "asked": "'Chest Press Machine' takes two lines at 30, 26 points apart, and is not cut. 'Rest 2:30' stands 5 points clear beneath it. The table moves down by 22 to make room, and nothing touches."
   },
   "last-exercise": {
-   "verdict": "differs",
+   "verdict": "agreed",
    "note": "Picture: under 'Add a set' there is a thin line, and then the finished exercises stand there in green, each with its XP and a tick. '+ Add exercises' follows them, below this picture.",
-   "asked": "This is the last exercise, so nothing comes after 'Add a set': no line, heading or empty box."
+   "asked": "This is the last exercise, so nothing comes after 'Add a set': no line, heading or empty box.",
+   "ollieSaid": "28 December 2026, asked \"Show exercises you have finished?\": \"B\", still listed (docs/superpowers/plans/2026-12-27-train-0-programme.md:170)"
   },
   "past-last-time": {
    "verdict": "match",
