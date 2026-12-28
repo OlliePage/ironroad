@@ -55,10 +55,14 @@ struct PhoneNotificationOverlay: View {
                     .padHover()
                     .accessibilityIdentifier("phone.notifications.bell")
                     .padding(.top, topInset).padding(.trailing, trailingInset)
+                    .transition(.opacity)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             .animation(.easeOut(duration: 0.22), value: inbox.isShowingInbox)
+            // It stands over the page, so it waits until the page is under it,
+            // and goes before the page does.
+            .animation(showsBell ? .easeOut(duration: 0.12).delay(0.24) : .easeOut(duration: 0.04), value: showsBell)
         }
     }
 

@@ -17,7 +17,15 @@ enum PhoneShellOverlayLayout {
     static let surfaceOpacity = 0.68
     /// An iPad's page is three times as wide, so more of the gate shows through it.
     static let padSurfaceOpacity = 0.80
-    static let presentationAnimationDuration = 0.45
+    /// An opened page is at rest by now. It has all but arrived in half the time.
+    static let presentationAnimationDuration = 0.7
+    /// Ollie turned down a page that opened in 0.24 s as a flash (8 Sep 2026)
+    /// and chose this one, the stone drawer (28 Dec 2026).
+    static let opening = Animation.spring(duration: 0.46, bounce: 0.15)
+    static let shutting = Animation.timingCurve(0.4, 0.1, 0.7, 1, duration: 0.3)
+    static let crossing = Animation.timingCurve(0.2, 0.75, 0.25, 1, duration: 0.23)
+    /// The wall behind darkens as the page covers it, and lightens as it leaves.
+    static let dimming = Animation.easeOut(duration: 0.3)
     static let outlineColour = Color(red: 0.77, green: 0.68, blue: 0.41)
 
     static func wellFrame(in size: CGSize, inFight: Bool) -> CGRect {
@@ -129,14 +137,17 @@ struct PhoneConnectedPanelShape: Shape {
     var source: CGRect
     var panel: CGRect
     var edge: ShellEdge
+    /// How far the neck has grown to its full width.
+    var neck: CGFloat = 1
 
     func path(in rect: CGRect) -> Path {
         let tab = asFromTop(source, in: rect), box = asFromTop(panel, in: rect)
         guard tab.width > 0, box.width > 0, box.height > 0 else { return Path() }
         let r = min(PhoneShellOverlayLayout.cornerRadius, box.height / 2)
         let t: CGFloat = 11
-        let leftNeck = tab.midX - PhoneShellOverlayLayout.neckWidth / 2
-        let rightNeck = tab.midX + PhoneShellOverlayLayout.neckWidth / 2
+        let halfNeck = max(3, PhoneShellOverlayLayout.neckWidth / 2 * min(1, neck))
+        let leftNeck = tab.midX - halfNeck
+        let rightNeck = tab.midX + halfNeck
         var p = Path()
         p.move(to: CGPoint(x: tab.minX + t, y: tab.minY))
         p.addLine(to: CGPoint(x: tab.maxX - t, y: tab.minY))
@@ -181,24 +192,175 @@ struct PhoneConnectedPanelShape: Shape {
     }
 }
 
-/// Reveal the surface from the source rectangle without scaling its contents.
-private struct PhonePanelReveal: Shape {
-    var progress: CGFloat
-    let source: CGRect
+/// Where an open page is on its way out from behind the bar its tab stands on,
+/// or on its way straight from one tab to another.
+struct PhoneShellDrawer: Equatable {
+    /// A page shut away lies this far past the bar, so its shadow is hidden too.
+    static let clearance: CGFloat = 6
+    /// How far a page drifts as it takes the place of another.
+    static let drift: CGFloat = 14
+
     let panel: CGRect
-    var animatableData: CGFloat {
-        get { progress }
-        set { progress = newValue }
+    /// The bar's edge that the page comes out from.
+    let bar: CGFloat
+    let edge: ShellEdge
+
+    init(layout: ShellLayout, edge: ShellEdge) {
+        panel = layout.panel
+        self.edge = edge
+        bar = switch edge {
+        case .top: layout.well.minY
+        case .bottom: layout.well.maxY
+        case .leading: layout.rail?.maxX ?? layout.well.minX
+        }
     }
-    func path(in rect: CGRect) -> Path {
-        let full = source.union(panel).insetBy(dx: -2, dy: -2)
-        let p = min(1, max(0, progress))
-        return Path(CGRect(
-            x: source.minX + (full.minX - source.minX) * p,
-            y: source.minY + (full.minY - source.minY) * p,
-            width: source.width + (full.width - source.width) * p,
-            height: source.height + (full.height - source.height) * p
-        ))
+
+    /// From its open place to its shut one, wholly behind the bar.
+    var away: CGSize {
+        switch edge {
+        case .top: CGSize(width: 0, height: bar - panel.maxY - Self.clearance)
+        case .bottom: CGSize(width: 0, height: bar - panel.minY + Self.clearance)
+        case .leading: CGSize(width: bar - panel.maxX - Self.clearance, height: 0)
+        }
+    }
+
+    /// `reveal` runs a little past 1 as the page settles.
+    func offset(at reveal: CGFloat) -> CGSize {
+        CGSize(width: away.width * (1 - reveal), height: away.height * (1 - reveal))
+    }
+}
+
+/// Going straight from one tab to another. Each crossing adds one to `count`,
+/// and is under way while the count drawn on screen still climbs to it.
+struct PhoneShellCrossing: Equatable {
+    var count: CGFloat = 0
+    var from = CGRect.zero
+    var fromEdge = ShellEdge.top
+    /// The page being left, or nil if both tabs open the same one.
+    var leaving: ShellDestination?
+    /// Towards the pressed tab, along the bars or up and down the iPad's rail.
+    var drift = CGSize.zero
+
+    /// 0 as this crossing starts, 1 at rest. One pressed part-way through
+    /// another waits at 0 for the count to pass it, so nothing blinks.
+    func progress(at drawn: CGFloat) -> CGFloat { 1 - min(1, max(0, count - drawn)) }
+}
+
+/// The page's stone and its gold frame, whole at every moment, with the shadow
+/// its leading edge throws on the wall.
+private struct PhoneDrawerSurface: View, Animatable {
+    var reveal: CGFloat
+    var crossed: CGFloat
+    let drawer: PhoneShellDrawer
+    let source: CGRect
+    let crossing: PhoneShellCrossing
+    let opacity: Double
+
+    nonisolated var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(reveal, crossed) }
+        set { reveal = newValue.first; crossed = newValue.second }
+    }
+
+    var body: some View {
+        let offset = drawer.offset(at: reveal)
+        let box = drawer.panel.offsetBy(dx: offset.width, dy: offset.height)
+        let shut = min(1, max(0, 1 - reveal))
+        let progress = crossing.progress(at: crossed)
+        let slides = crossing.fromEdge == drawer.edge
+        let outline = PhoneConnectedPanelShape(source: slides ? between(crossing.from, source, progress) : source,
+                                               panel: box, edge: drawer.edge, neck: slides ? 1 : progress)
+        ZStack(alignment: .topLeading) {
+            shadow(of: box).opacity(min(1, shut * 5))
+            outline
+                // Nearer solid while it moves, so it reads as one slab of stone.
+                .fill(Color(red: 0.094, green: 0.125, blue: 0.098).opacity(opacity + (0.9 - opacity) * min(1, shut * 2.5)))
+            outline
+                .stroke(PhoneShellOverlayLayout.outlineColour, lineWidth: 1.5)
+        }
+    }
+
+    private func between(_ old: CGRect, _ new: CGRect, _ progress: CGFloat) -> CGRect {
+        guard progress < 1, !old.isEmpty else { return new }
+        return CGRect(x: old.minX + (new.minX - old.minX) * progress, y: old.minY + (new.minY - old.minY) * progress,
+                      width: old.width + (new.width - old.width) * progress, height: old.height + (new.height - old.height) * progress)
+    }
+
+    private func shadow(of box: CGRect) -> some View {
+        let depth: CGFloat = 26, colours = [Color.black.opacity(0.6), .clear]
+        let (frame, start, end): (CGRect, UnitPoint, UnitPoint) = switch drawer.edge {
+        case .top: (CGRect(x: box.minX, y: box.maxY, width: box.width, height: depth), .top, .bottom)
+        case .bottom: (CGRect(x: box.minX, y: box.minY - depth, width: box.width, height: depth), .bottom, .top)
+        case .leading: (CGRect(x: box.maxX, y: box.minY, width: depth, height: box.height), .leading, .trailing)
+        }
+        return LinearGradient(colors: colours, startPoint: start, endPoint: end)
+            .frame(width: max(0, frame.width), height: max(0, frame.height))
+            .position(x: frame.midX, y: frame.midY)
+    }
+}
+
+/// Carries the page's words with its stone. It moves only what is drawn:
+/// a page that measured itself on the way would lay itself out at every frame.
+private struct PhoneDrawerSlide: GeometryEffect {
+    var reveal: CGFloat
+    let away: CGSize
+
+    var animatableData: CGFloat {
+        get { reveal }
+        set { reveal = newValue }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: away.width * (1 - reveal), y: away.height * (1 - reveal)))
+    }
+}
+
+/// One page of those kept behind the open tab: the one in front, the one it
+/// has just taken the place of, or one out of sight.
+struct PhonePageTurn: ViewModifier, Animatable {
+    private var crossed: CGFloat
+    private let crossing: PhoneShellCrossing
+    private let isInFront: Bool
+    private let isLeaving: Bool
+
+    init(page: ShellDestination, displayed: ShellDestination?, crossing: PhoneShellCrossing) {
+        crossed = crossing.count
+        self.crossing = crossing
+        isInFront = page == displayed
+        isLeaving = !isInFront && page == crossing.leaving
+    }
+
+    nonisolated var animatableData: CGFloat {
+        get { crossed }
+        set { crossed = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let progress = crossing.leaving == nil ? 1 : crossing.progress(at: crossed)
+        // The old page has gone by a little before half-way, as the new one comes up.
+        let opacity = isInFront ? (progress - 0.3) / 0.7 : isLeaving ? 1 - progress / 0.45 : 0
+        let left = isInFront ? 1 - progress : isLeaving ? -progress : 0
+        content
+            .opacity(min(1, max(0, opacity)))
+            .transformEffect(CGAffineTransform(translationX: crossing.drift.width * left, y: crossing.drift.height * left))
+            // Each frame is worked out here. Animated again, the fade would trail
+            // the motion: the new page would flash up whole, and only then dim.
+            .animation(nil, value: crossing)
+    }
+}
+
+/// The title changes with its page.
+private struct PhoneTitleTurn: ViewModifier, Animatable {
+    var crossed: CGFloat
+    let crossing: PhoneShellCrossing
+
+    nonisolated var animatableData: CGFloat {
+        get { crossed }
+        set { crossed = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content.opacity(crossing.leaving == nil ? 1 : crossing.progress(at: crossed))
+            .animation(nil, value: crossing)
     }
 }
 
@@ -250,17 +412,21 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
     let title: (ShellDestination) -> PhoneShellTitle?
     /// Off for a page with a foot of its own, where nothing runs on under it.
     let footFades: Bool
+    /// The page a tab opens. Two of the iPad's tabs share one.
+    let page: (ShellDestination) -> ShellDestination
     let onDismiss: () -> Void
     let didDismiss: (ShellDestination) -> Void
     /// What a wide page keeps beside its title, such as the Log's three-way switch.
     @ViewBuilder let accessory: (ShellDestination) -> Accessory
     /// What stands at the far end of the title's line, at any width.
     @ViewBuilder let trailing: (ShellDestination) -> Trailing
-    @ViewBuilder let content: (ShellDestination?) -> Content
+    /// Each page kept here wears a `PhonePageTurn`.
+    @ViewBuilder let content: (ShellDestination?, PhoneShellCrossing) -> Content
 
     @State private var displayed: ShellDestination?
     @State private var reveal: CGFloat = 0
     @State private var transitionID = 0
+    @State private var crossing = PhoneShellCrossing()
 
     private var wellFrame: CGRect { layout.well }
     private var panelFrame: CGRect { layout.panel }
@@ -268,8 +434,8 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
         layout.style == .pad ? PhoneShellOverlayLayout.padSurfaceOpacity : PhoneShellOverlayLayout.surfaceOpacity
     }
     private var source: CGRect { displayed.flatMap { tabFrames[$0] } ?? .zero }
-    private var animation: Animation {
-        .timingCurve(0.4, 0, 0.2, 1, duration: PhoneShellOverlayLayout.presentationAnimationDuration)
+    private var drawer: PhoneShellDrawer {
+        PhoneShellDrawer(layout: layout, edge: displayed.map(layout.sourceEdge) ?? .top)
     }
 
     var body: some View {
@@ -283,15 +449,9 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                 .allowsHitTesting(displayed != nil)
 
             ZStack(alignment: .topLeading) {
-                if let displayed {
-                    let outline = PhoneConnectedPanelShape(source: source, panel: panelFrame,
-                                                           edge: layout.sourceEdge(for: displayed))
-                    outline
-                        .fill(Color(red: 0.094, green: 0.125, blue: 0.098).opacity(surfaceOpacity))
-                        .overlay {
-                            outline
-                                .stroke(PhoneShellOverlayLayout.outlineColour, lineWidth: 1.5)
-                        }
+                if displayed != nil {
+                    PhoneDrawerSurface(reveal: reveal, crossed: crossing.count, drawer: drawer, source: source,
+                                       crossing: crossing, opacity: surfaceOpacity)
                         .allowsHitTesting(false)
                 }
 
@@ -334,7 +494,8 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                     }
                     .padding(.trailing, layout.titleTrailingInset(on: displayed))
                     .frame(height: isTrainOnPhone ? 36 : layout.titleHeight)
-                    content(displayed)
+                    .modifier(PhoneTitleTurn(crossed: crossing.count, crossing: crossing))
+                    content(displayed, crossing)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .environment(\.isPhoneShellOverlay, true)
                         .environment(\.shellOpenDestination, destination)
@@ -354,9 +515,9 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                 .clipped()
                 .contentShape(Rectangle())
                 .containerIdentifier(displayed == nil ? "phone.shell.overlay.hidden" : "phone.shell.overlay")
+                .modifier(PhoneDrawerSlide(reveal: reveal, away: drawer.away).ignoredByLayout())
                 .position(x: panelFrame.midX, y: panelFrame.midY)
             }
-            .mask(PhonePanelReveal(progress: reveal, source: source, panel: panelFrame))
             .opacity(displayed == nil ? 0 : 1)
             .allowsHitTesting(destination != nil)
         }
@@ -364,10 +525,12 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
             transitionID += 1
             let run = transitionID
             if let new {
+                let old = displayed
                 displayed = new
-                withAnimation(animation) { reveal = 1 }
+                withAnimation(PhoneShellOverlayLayout.opening) { reveal = 1 }
+                if let old, old != new { cross(from: old, to: new) }
             } else if let closing = displayed {
-                withAnimation(animation, completionCriteria: .removed) {
+                withAnimation(PhoneShellOverlayLayout.shutting, completionCriteria: .removed) {
                     reveal = 0
                 } completion: {
                     // A rapid second tap can reverse this close; its old
@@ -378,5 +541,19 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                 }
             }
         }
+    }
+
+    /// The frame stays where it is: only its neck moves, and the page in it changes.
+    private func cross(from old: ShellDestination, to new: ShellDestination) {
+        guard let from = tabFrames[old], let to = tabFrames[new] else { return }
+        crossing.from = from
+        crossing.fromEdge = layout.sourceEdge(for: old)
+        // Inventory and Equipment are one page on iPad, which must not blink.
+        crossing.leaving = page(old) == page(new) ? nil : page(old)
+        let drift = PhoneShellDrawer.drift
+        crossing.drift = layout.style == .pad
+            ? CGSize(width: 0, height: to.midY < from.midY ? -drift : drift)
+            : CGSize(width: to.midX < from.midX ? -drift : drift, height: 0)
+        withAnimation(PhoneShellOverlayLayout.crossing) { crossing.count += 1 }
     }
 }

@@ -4026,10 +4026,11 @@
         "tf-skill-tile-breakdown",
         "tf-activity-result-levels",
         "nt-outcome-extra-fields",
-        "in-indoor-ride-distance"
+        "in-indoor-ride-distance",
+        "sh-stone-drawer"
       ],
       "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28"
     },
     {
       "id": "go-collections",
@@ -13534,6 +13535,24 @@
         "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-25"
+    },
+    {
+      "id": "sh-stone-drawer",
+      "area": "shell",
+      "title": "Pages open like a stone drawer",
+      "status": "branch",
+      "size": "S",
+      "summary": "A pressed tab slides its whole framed page out from behind the bar and settles; pressing again slides it back. One tab to another moves the neck across. Replaces the bare crop box that grew over a still page.",
+      "depends": [
+        "sh-tab-overlays"
+      ],
+      "evidence": [
+        "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
+        "AppsTests/iOS/PhoneShellLayoutTests.swift",
+        "design/concepts/navigation/2026-12-28-stone-drawer.md"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/determined-bardeen-b8159f"
     },
     {
       "id": "sh-watch-opens-boxes",
