@@ -64,6 +64,8 @@ public enum ExerciseArtworkCoverage {
         // Approved on 19 Oct 2026, added 22 Dec to be improved later (AD-047).
         "0E608350", "30F03BF0", "47B9DF13", "652FEA39", "9202CC23", "95F2E076",
         "9E09CEC3", "F4E77594",
+        // Put together from drawings already in the app, 28 Dec 2026 (AD-056).
+        "3601968B", "DDCC3821", "9694DA61", "0B841777", "DCFF3E9F", "B09A1304",
     ]
     /// Deliberate owner exclusions, not an allowlist for unreviewed candidates.
     /// Source: docs/art/2026-09-28-approved-lift-art.json (AD-036).

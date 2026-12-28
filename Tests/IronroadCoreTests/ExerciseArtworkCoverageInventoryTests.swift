@@ -38,7 +38,7 @@ struct ExerciseArtworkCoverageInventoryTests {
         #expect(!ExerciseArtworkCoverage.needsArtwork(templateID: "B31EB524"))
         #expect(!ExerciseArtworkCoverage.needsArtwork(templateID: "a677401e-df94-45f2-a0e1-04ea6e5b9a3b"))
         #expect(!ExerciseArtworkCoverage.needsArtwork(templateID: "79D0BB3A"))
-        #expect(ExerciseArtworkCoverage.needsArtwork(templateID: "3601968B"))
+        #expect(ExerciseArtworkCoverage.needsArtwork(templateID: "023947AB"))
         #expect(ExerciseArtworkCoverage.needsArtwork(templateID: nil))
     }
 
@@ -66,7 +66,7 @@ struct ExerciseArtworkCoverageInventoryTests {
             }
         }
         #expect(ExerciseArtworkCoverage.pictureTemplateID(for: "79D0BB3A") == "79D0BB3A")
-        #expect(ExerciseArtworkCoverage.pictureTemplateID(for: "3601968B") == nil)
+        #expect(ExerciseArtworkCoverage.pictureTemplateID(for: "023947AB") == nil)
         #expect(ExerciseArtworkCoverage.pictureTemplateID(for: nil) == nil)
     }
 }
