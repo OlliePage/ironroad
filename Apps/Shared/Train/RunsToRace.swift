@@ -43,6 +43,9 @@ final class RunsToRace {
     }
     private var openPace = 0.0
     private(set) var pickedID: String?
+    /// The medals that run along as well. None until one is switched on, and
+    /// then kept on the device for each player and each kind of workout.
+    private(set) var medalsOn = Set<Medal>()
     private var kept = Kept()
     /// Whether the player has said who, so that runs still arriving do not change it.
     private var hasChosen = false
@@ -52,6 +55,7 @@ final class RunsToRace {
         self.activity = activity
         self.plannedMetres = plannedMetres
         self.services = services
+        medalsOn = Set((services.defaults.stringArray(forKey: Self.medalsKey(activity, services.scope())) ?? []).compactMap(Medal.init))
         if let data = try? Data(contentsOf: file), let kept = try? JSONDecoder().decode(Kept.self, from: data), kept.version == 1 { self.kept = kept }
         settle()
     }
@@ -80,6 +84,26 @@ final class RunsToRace {
     func ghost(for offer: GhostOffer) -> Ghost? {
         GhostChoices.ghost(for: offer, track: offer.item.flatMap { kept.tracks[$0.id] }, activity: activity)
     }
+
+    // MARK: - Medals
+
+    /// The medals at today's distance, or at the nearest that has any. Nil before the first run.
+    var medals: MedalOffer? {
+        MedalKind(activity, isIndoor: false).flatMap { GhostChoices.medals(from: kept.runs, plannedMetres: plannedMetres, kind: $0) }
+    }
+
+    /// Those that are switched on, ready to run from START.
+    var medalGhosts: [MedalGhost] { medalGhosts(medalsOn) }
+
+    func medalGhosts(_ on: Set<Medal>) -> [MedalGhost] { MedalGhosts.make(medals?.holders ?? [], on: on, tracks: kept.tracks) }
+
+    func set(medals: Set<Medal>) {
+        medalsOn = medals
+        services.defaults.set(Medal.allCases.filter(medals.contains).map(\.rawValue), forKey: Self.medalsKey(activity, services.scope()))
+        Task { await readTracks() }
+    }
+
+    // MARK: - Who
 
     func choose(_ row: GhostOffer.Row) {
         (chosen, hasChosen) = (row, true)
@@ -118,7 +142,9 @@ final class RunsToRace {
     }
 
     private func readTracks() async {
-        for run in offers.compactMap(\.item) where kept.tracks[run.id] == nil {
+        // All three medals, because one can still be switched on where there is no signal.
+        let holders = Set((medals?.holders ?? []).map(\.effort.id))
+        for run in offers.compactMap(\.item) + kept.runs.filter({ holders.contains($0.id) }) where kept.tracks[run.id] == nil {
             var track: ActivityTrackPayload?
             if run.hasTrack, let recordID = run.recordID { track = try? await services.client()?.activityTrack(recordID: recordID) }
             if track == nil, !run.hasTrack { track = await services.health(run) }
@@ -133,10 +159,11 @@ final class RunsToRace {
     private var paceKey: String { "ironroad.train.ghost-pace.\(activity.rawValue)" }
     private var lastPace: Double? { services.defaults.object(forKey: paceKey) as? Double }
 
-    private var file: URL {
-        let name = SHA256.hash(data: Data(services.scope().utf8)).map { String(format: "%02x", $0) }.joined()
-        return services.directory.appendingPathComponent("\(name)-\(activity.rawValue).json")
-    }
+    private static func medalsKey(_ activity: ActivityType, _ scope: String) -> String { "ironroad.train.medal-ghosts.\(name(scope)).\(activity.rawValue)" }
+
+    private static func name(_ scope: String) -> String { SHA256.hash(data: Data(scope.utf8)).map { String(format: "%02x", $0) }.joined() }
+
+    private var file: URL { services.directory.appendingPathComponent("\(Self.name(services.scope()))-\(activity.rawValue).json") }
 
     /// Only a copy of what the server has, so losing it costs one read.
     private func keep() {

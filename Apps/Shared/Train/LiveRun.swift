@@ -188,7 +188,7 @@ final class LiveRun {
     // MARK: - Running
 
     /// START. False when a workout is going already, which is brought forward instead.
-    func start(_ kind: WorkoutRecordingKind, plannedMetres: Double?, against ghost: Ghost? = nil) async -> Bool {
+    func start(_ kind: WorkoutRecordingKind, plannedMetres: Double?, against ghost: Ghost? = nil, medals: [MedalGhost] = []) async -> Bool {
         guard services.canRecord, body == nil, !isStarting else { return false }
         isStarting = true
         defer { isStarting = false }
@@ -204,7 +204,8 @@ final class LiveRun {
         listen(started)
         if let distance { started.distanceSource = distance.kind }
         // With no distance the road still moves, and there is nobody on it.
-        started.race = RaceState(activity: kind.activity, plannedMetres: plannedMetres, ghost: distance == nil ? nil : ghost)
+        started.race = RaceState(activity: kind.activity, plannedMetres: plannedMetres, ghost: distance == nil ? nil : ghost,
+                                 medals: distance == nil ? [] : medals)
         body = started
         write()
         services.trial?.begin(kind: kind.activity.rawValue + (kind.isIndoor ? " indoor" : ""), startedAt: at)
@@ -363,6 +364,13 @@ final class LiveRun {
     func race(_ ghost: Ghost) {
         guard !isFinishing else { return }
         body?.race(ghost, at: now)
+        write()
+    }
+
+    /// Which medals run along from now on.
+    func race(medals: [MedalGhost]) {
+        guard !isFinishing else { return }
+        body?.race(medals: medals)
         write()
     }
 

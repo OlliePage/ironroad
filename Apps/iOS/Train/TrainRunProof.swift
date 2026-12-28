@@ -66,7 +66,7 @@ final class RunProof: RunSource {
     }
 
     var race: RaceActions {
-        RaceActions(step: { self.body?.stepRace(isFaster: $0, at: .now) }, choose: { self.body?.race($0, at: .now) })
+        RaceActions(step: { self.body?.stepRace(isFaster: $0, at: .now) }, choose: { self.body?.race($0, at: .now) }, medals: { self.body?.race(medals: $0) })
     }
 
     func runsToRace(_ activity: ActivityType) -> RunsToRace? {
@@ -80,11 +80,12 @@ final class RunProof: RunSource {
         (stage, body, result, win, owesClimb) = (nil, nil, nil, nil, false)
     }
 
-    func start(_ aim: RunAim, against ghost: Ghost?) async {
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
         let isMeasured = !aim.kind.isIndoor && DeviceWords.kind == "iPhone"
         body = RunBody(runID: UUID(), activity: aim.kind.activity, isIndoor: aim.kind.isIndoor, plannedMetres: aim.plannedMetres, startedAt: .now,
                        distanceSource: isMeasured ? .gps : .typed, figures: RunBoards.figures(aim.kind.activity))
-        body?.race = RaceState(activity: aim.kind.activity, plannedMetres: aim.plannedMetres, ghost: isMeasured ? ghost : nil)
+        body?.race = RaceState(activity: aim.kind.activity, plannedMetres: aim.plannedMetres, ghost: isMeasured ? ghost : nil,
+                               medals: isMeasured ? medals : [])
         signal = isMeasured ? .looking : nil
         stage = .going
         going = Task { [speed] in
@@ -173,9 +174,9 @@ extension TrainFixture.Board {
     var isPad: Bool { rawValue.hasPrefix("Pad") }
     /// The page before START.
     var setsUpRun: Bool { [.runPick, .runPickKind, .runPickNone, .runPickRefused, .padRunPick].contains(self) || picksGhost }
-    var picksGhost: Bool { [.pickDone, .pickFast, .pickHistory, .pickNear, .pickPace, .medalHistory].contains(self) }
+    var picksGhost: Bool { [.pickDone, .pickFast, .pickHistory, .pickNear, .pickPace, .medalHistory, .medalPick, .medalTwo, .medalOne, .medalNear, .medalNone, .medalNew].contains(self) }
     /// Somebody can be raced on it.
-    var isRace: Bool { [.runPick, .runPlain, .run, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun].contains(self) || picksGhost }
+    var isRace: Bool { [.runPick, .runPlain, .run, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun, .medalRun, .medalNumbers, .medalPause].contains(self) || picksGhost }
     var isPaidRun: Bool { [.runSavedRun, .runSavedWalk, .runDonePlain, .padRunSaved, .medalDone, .padMedalDone].contains(self) }
     /// What it wins, in `MedalClimbReview`'s words.
     var medal: String? {

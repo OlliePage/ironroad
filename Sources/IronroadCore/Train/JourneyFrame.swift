@@ -11,11 +11,17 @@ public struct JourneyFrame: Sendable, Equatable {
         public let pose: Pose
         /// The middle of the figure, in points from the left.
         public let middle: Double
+        /// Where its head is, in art pixels up from the bottom of the road.
+        public let top: Double
     }
 
     public struct Edge: Sendable, Equatable {
         public let ghost: JourneyGhost
         public let side: Side
+        /// You minus it.
+        public let gap: Double
+        /// For a medal, 0 is the lowest at its side and the nearest to you. The main ghost has a place of its own.
+        public let row: Int
     }
 
     public struct Stone: Sendable, Equatable {
@@ -50,7 +56,8 @@ public struct JourneyFrame: Sendable, Equatable {
     /// How far the ground and the hills have gone by, in art pixels.
     public let ground: Double, hills: Double
     public let you: Pose
-    /// Those on the screen, the furthest from you first, so the nearest is drawn over them.
+    /// Those on the screen, the furthest from you first, so the nearest is drawn
+    /// over them, and whoever you run with last.
     public let ghosts: [Runner]
     /// Those that are not, each at the side it went off.
     public let edges: [Edge]
@@ -73,14 +80,21 @@ public struct JourneyFrame: Sendable, Equatable {
         let cycles = yourCycles ?? instant.you / kit.metresPerCycle
         you = instant.isStanding ? .standing : .stride(Self.drawing(cycles, of: kit.drawings))
 
-        let ghosts = instant.ghosts.map { (ghost: $0, gap: instant.you - $0.metres) }.sorted { abs($0.gap) > abs($1.gap) }
+        let ghosts = instant.ghosts.map { (ghost: $0, gap: instant.gap(to: $0)) }
+            .sorted { $0.ghost.isMain == $1.ghost.isMain ? abs($0.gap) > abs($1.gap) : $1.ghost.isMain }
         self.ghosts = ghosts.filter { GhostScale.isOnScreen(gap: $0.gap) }.map { ghost, gap in
             // Four drawings on, so that you are out of step even side by side.
             let drawing = (Self.drawing(ghost.metres / kit.metresPerCycle, of: kit.drawings) + 4) % kit.drawings
             return Runner(ghost: ghost, pose: ghost.isStanding ? .standing : .stride(drawing),
-                          middle: width / 2 + GhostScale.offset(gap: gap, width: width))
+                          middle: width / 2 + GhostScale.offset(gap: gap, width: width), top: Self.top(ghost))
         }
-        edges = ghosts.filter { !GhostScale.isOnScreen(gap: $0.gap) }.map { Edge(ghost: $0.ghost, side: $0.gap > 0 ? .behind : .ahead) }
+        var rows: [Side: Int] = [:]
+        let away: [Edge] = ghosts.reversed().filter { !GhostScale.isOnScreen(gap: $0.gap) }.map { ghost, gap in
+            let side = gap > 0 ? Side.behind : .ahead, row = rows[side] ?? 0
+            if !ghost.isMain { rows[side] = row + 1 }
+            return Edge(ghost: ghost, side: side, gap: gap, row: ghost.isMain ? 0 : row)
+        }
+        edges = away.reversed()
         let room = 30 * Self.stoneScale(scale)
         stones = instant.stones.map {
             Stone(skill: $0.skill, level: $0.level, middle: width / 2 + GhostScale.stoneOffset(gap: instant.you - $0.atMetres, width: width))
@@ -102,6 +116,16 @@ public struct JourneyFrame: Sendable, Equatable {
     /// Points to one of a stone's own pixels. It stands further off than the
     /// runners, so it is smaller, and still a whole number of the screen's.
     public static func stoneScale(_ scale: Double) -> Double { scale > 2 ? 2 : scale * 2 / 3 }
+
+    /// The medals run a little further up the road than the one you run with.
+    private static func top(_ ghost: JourneyGhost) -> Double {
+        guard !ghost.isMain else { return 77 }
+        return switch ghost.medal {
+        case .bronze: 88
+        case .silver: 84.5
+        case .gold, nil: 81
+        }
+    }
 
     private static func drawing(_ cycles: Double, of count: Int) -> Int {
         // A hair more, or 2.2 m lands just short of a whole stride.

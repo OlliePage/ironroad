@@ -113,7 +113,7 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(stones.end == 2_300)
         _ = stones.update(metres: 2_420, ahead: [ahead[0]], reached: [(.calves, 50)])
         #expect(stones.end == 5_000)
-        let open = RunStrip(you: 2_500, ghost: 9_000, plannedMetres: nil, stones: stones)
+        let open = RunStrip(you: 2_500, ghosts: [.init(metres: 9_000, isMain: true)], plannedMetres: nil, stones: stones)
         #expect(open.end == 5_000 && open.you == 0.5 && open.ghost == 1 && !open.hasFlag)
         #expect(open.levels.map(\.isPassed) == [true, false] && open.kilometres == [0.2, 0.4, 0.6, 0.8])
     }

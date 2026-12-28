@@ -30,6 +30,12 @@ struct TrainRunStrip: View {
                     .overlay { Circle().strokeBorder(level.isPassed ? IronroadStyle.progress : TrainPalette.quietEdge, lineWidth: 2) }
                     .offset(x: width * level.at - 16)
             }
+            // One too near another goes up when it is in front of you, and down when it is behind. None is moved along.
+            ForEach(strip.places(width: width).reversed(), id: \.id) { place in
+                if let medal = place.id {
+                    MedalMark(medal: medal, isCoin: true, size: 17).frame(width: 17, height: 17).offset(x: place.x - 8.5, y: 7.5 + place.lift)
+                }
+            }
             if strip.hasFlag { RunFlag().frame(width: 18, height: 20).offset(x: width - 4) }
             Rectangle().fill(IronroadStyle.figure).frame(width: 12, height: 12).padding(3).background(IronroadStyle.background)
                 .offset(x: width * strip.you - 9, y: 7)
@@ -54,8 +60,11 @@ struct TrainGapChart: View {
     let caption: String
     /// How far along its width the line has come: the part of the distance that is done.
     var reaches = 1.0
+    /// Thin lines in their own metals. The scale is yours alone, and a medal beyond it waits at the edge.
+    var medals: [MedalLine] = []
 
     private static let ghost = Color(hex: 0x9FB4C9)
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -70,7 +79,10 @@ struct TrainGapChart: View {
     private func draw(_ context: GraphicsContext, _ size: CGSize) {
         let middle = size.height * 0.56, scale = GapChart.scale(points.map(\.value)), room = min(middle, size.height - middle) - 9
         let now = max(points.last?.raceSeconds ?? 0, 1), width = (size.width - 8) * min(max(reaches, 0.02), 1)
-        let places = points.map { CGPoint(x: $0.raceSeconds / now * width, y: middle - min(max($0.value / scale, -1), 1) * room) }
+        func drawn(_ points: [GapPoint]) -> [CGPoint] {
+            points.map { CGPoint(x: $0.raceSeconds / now * width, y: middle - min(max($0.value / scale, -1), 1) * room) }
+        }
+        let places = drawn(points), others = medals.map { (medal: $0.medal, places: drawn($0.points)) }
         let line = Path { $0.addLines(places) }
         if let last = places.last {
             let area = Path { $0.addLines([CGPoint(x: 0, y: middle)] + places + [CGPoint(x: last.x, y: middle)]) }
@@ -83,12 +95,21 @@ struct TrainGapChart: View {
             half(CGRect(x: 0, y: 0, width: size.width, height: middle), IronroadStyle.progress, 0.28)
             half(CGRect(x: 0, y: middle, width: size.width, height: size.height - middle), IronroadStyle.lagging, 0.3)
         }
+        for other in others {
+            context.stroke(Path { $0.addLines(other.places) }, with: .color(other.medal.line.opacity(0.75)), style: StrokeStyle(lineWidth: 2, lineJoin: .round))
+        }
         context.stroke(Path { $0.addLines([CGPoint(x: 0, y: middle), CGPoint(x: size.width, y: middle)]) }, with: .color(Self.ghost),
                        style: StrokeStyle(lineWidth: 3, dash: [4, 5]))
         if let last = places.last {
             let box = CGRect(x: last.x - 7, y: last.y - 7, width: 14, height: 14)
             context.fill(Path(box), with: .color(IronroadStyle.background))
             context.fill(Path(box.insetBy(dx: 1, dy: 1)), with: .color(IronroadStyle.figure))
+            func whole(_ points: CGFloat) -> CGFloat { (points * displayScale).rounded() / displayScale }
+            let side = WholePixelImage.side(within: 17, grid: 17, displayScale: displayScale), left = min(last.x + 12, size.width - side)
+            let heights = GapChart.apart(others.map { Double($0.places.last?.y ?? middle) }, by: 19, within: side / 2...max(side / 2, size.height - side / 2))
+            for (other, height) in zip(others, heights) {
+                context.draw(Image(other.medal.coin).interpolation(.none), in: CGRect(x: whole(left), y: whole(height - side / 2), width: side, height: side))
+            }
         }
     }
 }

@@ -85,7 +85,7 @@ final class LiveRunSource: RunSource {
                    discard: { [run] in Task { await run.discard() } }, leave: run.leaveFinish)
     }
 
-    var race: RaceActions { RaceActions(step: run.stepGhost, choose: run.race) }
+    var race: RaceActions { RaceActions(step: run.stepGhost, choose: { [run] in run.race($0) }, medals: { [run] in run.race(medals: $0) }) }
 
     /// Past runs are only of use where a run is measured.
     func runsToRace(_ activity: ActivityType) -> RunsToRace? {
@@ -93,8 +93,8 @@ final class LiveRunSource: RunSource {
         return RunsToRace(activity: activity, plannedMetres: nil, services: .init(client: client, scope: { [run] in run.player }, health: { await HealthRunTrack.read($0) }))
     }
 
-    func start(_ aim: RunAim, against ghost: Ghost?) async {
-        _ = await run.start(aim.kind, plannedMetres: aim.plannedMetres, against: ghost)
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
+        _ = await run.start(aim.kind, plannedMetres: aim.plannedMetres, against: ghost, medals: medals)
     }
 
     /// What the finish sets this run beside. With no answer, or no earlier one, it has nothing.

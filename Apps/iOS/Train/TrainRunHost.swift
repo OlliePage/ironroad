@@ -32,7 +32,7 @@ protocol RunSource: AnyObject, Observable {
     /// Whoever can be raced at this. Nil where nothing measures how far it goes.
     func runsToRace(_ activity: ActivityType) -> RunsToRace?
     var race: RaceActions { get }
-    func start(_ aim: RunAim, against ghost: Ghost?) async
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async
     func answer(_ answer: ActivityAnswer)
     /// Reads the run before this one.
     func readBefore() async
@@ -98,7 +98,7 @@ final class RunDesk {
         isStarting = true
         aim.keep(in: defaults)
         Task {
-            await source.start(aim, against: runs?.ghost)
+            await source.start(aim, against: runs?.ghost, medals: runs?.medalGhosts ?? [])
             isStarting = false
             // Where it could not start, the page stays and says why.
             if source.stage != nil { isSettingUp = false }

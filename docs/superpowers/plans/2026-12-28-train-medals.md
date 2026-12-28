@@ -231,6 +231,10 @@ slice 6's `RunBody.swift`; tests `Tests/IronroadCoreTests/MedalGhostsTests.swift
 **Consumes:** `Medals.offer(planned:)`, slice 7's `Ghost`. **Produces:** `RunBody.medals: [MedalGhost]?` (`medal`, `ghost`), missing in an older envelope;
 `MedalGhosts.make(_ holders: [MedalHolder], on: Set<Medal>, main: Ghost?) -> [MedalGhost]`, which leaves out an effort the main ghost already is and gives the main ghost that medal's mark.
 
+**As built** (28 December 2026): the medals live in `RaceState` (`medals`, set by `race(medals:)`, missing in an older run), not in a second list on `RunBody`, because
+`RaceState` is the one list of metres that the road, tabs, strip, figures and chart already read. `MedalGhosts.make(_:on:tracks:)` builds them and `Ghost.runID` says which past
+run a ghost replays, so whoever is run with wears its medal also when it is changed part way through. The offer comes from `GhostChoices.medals`, which "Your best" uses too.
+
 - [ ] Failing tests: off until switched on; the choice is kept for each kind on the device and not for another account; the main ghost that is also silver is one figure and its switch reads "With you"; a medal
   switched on at 10 minutes stands at its own 10-minute metres, with no head start; a track that fails to load gives an average-pace ghost and START has not waited; closed and opened mid-run keeps all.
 - [ ] "Also on the road" as `MedalPick`, and `MedalTwo`, `MedalOne`, `MedalNear`, `MedalNone`, `MedalNew` from `offer`'s holders, `isElsewhere` and `prompt`. Not shown indoors or where slice 7 hides "Run with". Commit.
@@ -241,6 +245,9 @@ slice 6's `RunBody.swift`; tests `Tests/IronroadCoreTests/MedalGhostsTests.swift
 `TrainRunNumbers.swift`, `TrainRunPaused.swift`; tests `JourneyFrameTests.swift`, `RunStripTests.swift`.
 
 **Consumes:** slice 7's `JourneyGhost` list and `GhostScale`; `MarkerStack.place`.
+
+**As built:** `RunStrip.places(width:)` stacks the coins, `JourneyFrame.Edge.row` the tabs, `RunBody.medalLines(at:)` gives the chart's lines, and `MedalTurn` the turn of the coin. The
+files are `Apps/iOS/Train/JourneyScene.swift` (which has the road), `TrainRunStrip.swift` (strip and chart), `TrainRunNumbers.swift` and, for the paused switches, `TrainRunRace.swift`.
 
 - [ ] Failing tests: one list of metres feeds road, tabs, strip, numbers and chart, so at every 10 m of a 6 km run a medal is in front on all of them or behind on all; a medal beyond 48 m is a tab and no figure; tabs at
   one edge never overlap; a medal is on the same side of the level's stone on the road as on the strip; passing one turns it over once in 0.7 s and says nothing.

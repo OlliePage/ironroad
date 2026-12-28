@@ -72,6 +72,8 @@ enum TrainFixture {
         case medalLog = "MedalLog", medalPage = "MedalPage", medalHistory = "MedalHist"
         case medalBronze = "MedalBronze", medalSilver = "MedalSilver", medalGold = "MedalGold", medalFirst = "MedalFirst", medalDone = "MedalDone"
         case padMedalGold = "PadMedalGold", padMedalDone = "PadMedalDone"
+        case medalPick = "MedalPick", medalTwo = "MedalTwo", medalOne = "MedalOne", medalNear = "MedalNear", medalNone = "MedalNone", medalNew = "MedalNew"
+        case medalRun = "MedalRun", medalNumbers = "MedalNumbers", medalPause = "MedalPause"
 
         /// Its runs have their medals. The boards drawn before there were any have none.
         var isOfMedals: Bool { rawValue.contains("Medal") }
@@ -117,6 +119,7 @@ enum TrainFixture {
         case .rushUp: 4.3
         // As dark as it gets, and long after the two presses.
         case .runPause: 0.4
+        case .medalPause: 64
         case .runGhost: 42
         // Of the climb: each with its medal in the sky.
         case .medalBronze: 2
@@ -150,12 +153,12 @@ enum TrainFixture {
         if let board, board.isRun {
             place.run.source = board.isRace ? WrittenRace(board, at: instant, moment: moment ?? 0) : RunProof(board, at: instant)
             // The boards of the numbers are the slice before the road's.
-            place.run.showsRoad = board.isRace && board != .runPlain
+            place.run.showsRoad = board.isRace && ![.runPlain, .medalNumbers].contains(board)
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
             place.run.isChoosing = board == .runDoneDiscard
             if board.setsUpRun {
                 var aim = RunAim()
-                aim.kilometres = board == .runPickNone ? nil : 6
+                aim.kilometres = board == .runPickNone ? nil : board == .medalNear ? 15 : 6
                 place.run.show(aim, isChoosing: board == .runPickKind)
             }
         } else if board == nil || board == .train, let speed = runSpeed ?? (board == .train ? 3 : nil) {

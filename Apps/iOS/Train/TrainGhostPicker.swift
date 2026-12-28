@@ -11,6 +11,7 @@ struct TrainGhostPicker: View {
             Text(runs.activity == .walking ? RaceWords.walkWith : RaceWords.runWith)
                 .font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
             ForEach(runs.offers) { row($0) }
+            TrainAlsoOnTheRoad(runs: runs).padding(.top, 8)
         }
         .containerIdentifier("train.run.with")
     }

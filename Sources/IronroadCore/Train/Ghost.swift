@@ -32,9 +32,11 @@ public struct Ghost: Codable, Sendable, Equatable {
     /// How far in front of you a changed ghost starts, and "Just ahead" stays.
     public let headStartMetres: Double
     public var joined: Join?
+    /// The past run it replays, as `RunHistoryItem.id`. Nil for a pace.
+    public let runID: String?
 
     public init(kind: GhostKind, name: String, track: [Double] = [], raceSeconds: Double, distanceMetres: Double,
-                headStartMetres: Double, joined: Join? = nil) {
+                headStartMetres: Double, joined: Join? = nil, runID: String? = nil) {
         self.kind = kind
         self.name = name
         self.track = track
@@ -42,6 +44,7 @@ public struct Ghost: Codable, Sendable, Equatable {
         self.distanceMetres = distanceMetres
         self.headStartMetres = headStartMetres
         self.joined = joined
+        self.runID = runID
     }
 
     public var secondsPerKilometre: Double { raceSeconds / distanceMetres * 1_000 }

@@ -13905,7 +13905,7 @@
       "id": "sh-train-medals-road",
       "area": "shell",
       "title": "Race your medals",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Gold, silver and bronze as extra ghosts, each switched on or off, on the road, the strip and the chart beside the one you chose.",
       "depends": [
@@ -13916,7 +13916,8 @@
         "docs/superpowers/plans/2026-12-28-train-medals.md"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-medals-road — Gold, silver and bronze as extra ghosts on the road: the switches, the road, the strip, the chart, the numbers and the pause"
     },
     {
       "id": "sh-train-log-iphone",

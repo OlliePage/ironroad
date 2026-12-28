@@ -70,7 +70,13 @@ struct TrainRunNumbers: View {
                     RunBackdrop(page: page).padding(.top, page.xp == nil ? 38 : showsRoad == nil ? 44 : 6)
                 }
                 if page.distance != nil || page.isLooking { RunFigures(page: page).padding(.top, 16) }
-                if page.distance != nil || page.isLooking { RunSplitBars(splits: page.splits, row: 47).padding(.top, 22) }
+                let medals = page.distance == nil ? [] : reading.body.race.map { race in
+                    RunMedalGaps.read(race.instant(atRaceSeconds: reading.body.clock.raceSeconds(at: reading.now)))
+                } ?? []
+                if !medals.isEmpty { RunMedalGaps(gaps: medals).padding(.top, 18) }
+                if page.distance != nil || page.isLooking {
+                    RunSplitBars(splits: medals.isEmpty ? page.splits : page.splits.suffix(3), row: 47).padding(.top, medals.isEmpty ? 22 : 16)
+                }
             }
             .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
@@ -225,6 +231,36 @@ struct RunFigures: View {
             Text(caption).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// How far you are from each medal, gold first.
+private struct RunMedalGaps: View {
+    struct Gap: Identifiable {
+        let medal: Medal
+        let metres: Double
+        var id: Medal { medal }
+    }
+
+    let gaps: [Gap]
+
+    static func read(_ instant: RaceInstant) -> [Gap] {
+        instant.medals.compactMap { ghost in ghost.medal.map { Gap(medal: $0, metres: instant.gap(to: ghost)) } }
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(gaps) { gap in
+                HStack(spacing: 8) {
+                    MedalMark(medal: gap.medal, isCoin: true, size: 85.0 / 3)
+                    Text(verbatim: RaceWords.gap(gap.metres)).font(IronroadStyle.gameFont(size: 28))
+                        .foregroundStyle(gap.metres < 0 ? IronroadStyle.lagging : IronroadStyle.progress).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("train.run.medal-gap.\(gap.medal.rawValue)")
+            }
+        }
+        .frame(height: 29)
     }
 }
 

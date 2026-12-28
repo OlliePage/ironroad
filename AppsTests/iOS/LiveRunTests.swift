@@ -202,15 +202,35 @@ struct LiveRunTests {
         await again.discard()
     }
 
+    @Test("Medals run from START, and one switched on while paused is where its own run was by then")
+    func medalsAlong() async throws {
+        let device = Device(), run = device.open(Self.steady(60))
+        func medal(_ medal: Medal, _ metres: Double) -> MedalGhost {
+            MedalGhost(medal: medal, ghost: Ghost(kind: .past(id: medal.rawValue), name: "", raceSeconds: 100, distanceMetres: metres, headStartMetres: 0,
+                                                  runID: medal.rawValue))
+        }
+        #expect(await run.start(Self.outdoors, plannedMetres: nil, against: nil, medals: [medal(.gold, 310)]))
+        await device.pass(run, through: 60)
+        #expect(run.body?.race?.instant(atRaceSeconds: 60).medals.map(\.metres) == [186])
+        run.pause()
+        run.race(medals: [medal(.gold, 310), medal(.bronze, 290)])
+
+        let again = device.open()
+        await again.load()
+        #expect(again.body?.race?.instant(atRaceSeconds: 60).medals.map(\.metres) == [186, 174])
+        await again.discard()
+    }
+
     @Test("With no distance there is nobody to race")
     func notRaced() async throws {
         let device = Device()
         device.isMeasured = false
         let run = device.open()
-        _ = await run.start(Self.outdoors, plannedMetres: nil, against: Ghost.justAhead(kit: .running))
+        _ = await run.start(Self.outdoors, plannedMetres: nil, against: Ghost.justAhead(kit: .running),
+                            medals: [MedalGhost(medal: .gold, ghost: .pace(300, kit: .running))])
         await device.pass(run, through: 20)
         let race = try #require(run.body?.race)
-        #expect(race.race.ghost == nil && race.gap(at: 20) == nil)
+        #expect(race.race.ghost == nil && race.gap(at: 20) == nil && race.medals.isEmpty)
         // The road goes by all the same, at an ordinary pace, and is no distance.
         #expect(race.instant(atRaceSeconds: 20).you > 40 && run.body?.metres == nil)
         await run.discard()

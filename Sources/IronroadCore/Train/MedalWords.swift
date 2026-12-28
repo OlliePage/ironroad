@@ -64,7 +64,7 @@ public enum MedalWords {
         return pace(effort, kind: kind) + " " + unit
     }
 
-    private static func inSentence(_ metres: Double, kind: MedalKind) -> String {
+    static func inSentence(_ metres: Double, kind: MedalKind) -> String {
         switch metres {
         case 21_097.5: "a half marathon"
         case 42_195: "a marathon"

@@ -1009,6 +1009,7 @@
 		D9155446CF274CCE83C8A71D /* SkillsPageLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A9BB020FDED9D5F4C9729D7 /* SkillsPageLayout.swift */; };
 		D917672B8BB852E9458F73CE /* PadTrainRest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 017D82057096F7144D24D13A /* PadTrainRest.swift */; };
 		D934F634318363ECF61D8816 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 40BD045ECE28C8834E4E6405 /* README.md */; };
+		D93E9F7FE8D2B6EEE9DF4D47 /* MedalSwitches.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CB3C0EB7CDF4EEFFB90B0D9 /* MedalSwitches.swift */; };
 		DAF18AF81EB5CA4C75BA4413 /* PreviewSkillState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 204A248A825FF680E1016ABB /* PreviewSkillState.swift */; };
 		DAFC702227E898EC32362EAF /* PhoneSkillHistoryRenderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDB95247D0CA73A54E66F3DB /* PhoneSkillHistoryRenderTests.swift */; };
 		DB0E7D35C505732D7F13B403 /* PadWikiArticle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B42FDD6DE6ED8EC896FE954 /* PadWikiArticle.swift */; };
@@ -1374,6 +1375,7 @@
 		1C56F95414CEF2F32CCC2D10 /* MonthGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthGrid.swift; sourceTree = "<group>"; };
 		1C73D0E0F9DC89D3DFC1A093 /* RouteFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteFile.swift; sourceTree = "<group>"; };
 		1C85BBA5B06878892D3F805C /* LiveWorkoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveWorkoutStore.swift; sourceTree = "<group>"; };
+		1CB3C0EB7CDF4EEFFB90B0D9 /* MedalSwitches.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedalSwitches.swift; sourceTree = "<group>"; };
 		1DA8CEBBFDC47EACFCB625A2 /* CardioAwardPersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardioAwardPersistence.swift; sourceTree = "<group>"; };
 		1DA9835C1C01599DA1DBBB7E /* PhoneRandomEventStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneRandomEventStoreTests.swift; sourceTree = "<group>"; };
 		1DDEBFCA3CAE2BEEB65F1E78 /* SkillPanelLevelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillPanelLevelTests.swift; sourceTree = "<group>"; };
@@ -2923,6 +2925,7 @@
 				9238C340E529A1DDDCCAB781 /* MedalClimbReview.swift */,
 				3A44F505C9B3516BE23C5E6A /* MedalClimbView.swift */,
 				94F9401B6A0CB989132BB429 /* MedalMark.swift */,
+				1CB3C0EB7CDF4EEFFB90B0D9 /* MedalSwitches.swift */,
 				F73850FE29451983D7898814 /* PhoneWorkoutRouter.swift */,
 				FB40C7E269DDB6FF6F6744D7 /* RecordPopUp.swift */,
 				9B24C4B1651E781BE791A4F6 /* RepStrip.swift */,
@@ -4604,6 +4607,7 @@
 				6BB70ACEBC9CD16EDFED78FC /* MedalClimbReview.swift in Sources */,
 				E92F7BCDBD956563012A33F8 /* MedalClimbView.swift in Sources */,
 				D183C68AE211841AC5C2F7B7 /* MedalMark.swift in Sources */,
+				D93E9F7FE8D2B6EEE9DF4D47 /* MedalSwitches.swift in Sources */,
 				5DB2F7FDA2D2664852CEFC60 /* MonthGrid.swift in Sources */,
 				831117297AC6D56F5B5F6283 /* NextWearablePresentation.swift in Sources */,
 				7EF09D49D4884F7BA9EBBA99 /* NotificationInstallation.swift in Sources */,
