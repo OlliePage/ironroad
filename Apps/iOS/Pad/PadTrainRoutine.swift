@@ -134,7 +134,7 @@ struct PadTrainRoutine: View {
                         }
                         .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
-                        if let xp = facts.xp {
+                        if let xp = facts.xpWords {
                             IronroadStyle.numberText(xp, size: 40)
                                 .font(IronroadStyle.gameFont(size: 40))
                                 .foregroundStyle(IronroadStyle.figure)

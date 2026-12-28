@@ -196,14 +196,14 @@ public enum WorkoutLogCopy {
         guard days < 7 else { return shortDate(instant, now: now, calendar) }
         var weekday = Date.FormatStyle.dateTime.weekday(.wide)
         weekday.timeZone = calendar.timeZone
-        return instant.formatted(weekday)
+        return weekday.format(instant)
     }
 
     private static func shortDate(_ instant: Date, now: Date, _ calendar: Calendar) -> String {
         var day = Date.FormatStyle.dateTime.day().month(.abbreviated)
         if !calendar.isDate(instant, equalTo: now, toGranularity: .year) { day = day.year() }
         day.timeZone = calendar.timeZone
-        return instant.formatted(day)
+        return day.format(instant)
     }
 
     public static func discard(sets count: Int) -> String { "Discard \(sets(count))?" }
@@ -234,7 +234,7 @@ public enum WorkoutLogCopy {
         }
         var day = Date.FormatStyle.dateTime.day().month(.abbreviated).year()
         day.timeZone = calendar.timeZone
-        return "\(instant.formatted(day)), \(time)"
+        return "\(day.format(instant)), \(time)"
     }
 
     public static func sets(_ count: Int) -> String { count == 1 ? "1 set" : "\(count) sets" }

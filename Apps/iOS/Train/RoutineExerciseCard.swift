@@ -56,7 +56,7 @@ struct RoutineExerciseFacts {
         return WorkoutLogCopy.noWeightYet(sets: max(1, sets.count { !$0.isWarmUp }))
     }
 
-    var xp: String? { page.plan.xp(exercise: exercise.id).map(XPFormat.whole) }
+    var xpWords: String? { page.plan.xp(exercise: exercise.id).map(XPFormat.whole) }
 
     func rows() -> [LiveWorkoutPresentation.Row] {
         zip(exercise.sets, SetComparison.marks(exercise.sets.map(\.set.kind))).map { planned, mark in
@@ -124,7 +124,7 @@ struct RoutineExerciseRow: View {
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                if let xp = facts.xp {
+                if let xp = facts.xpWords {
                     IronroadStyle.numberText(xp, size: sizes.xp)
                         .font(IronroadStyle.gameFont(size: sizes.xp))
                         .foregroundStyle(IronroadStyle.figure)

@@ -13,7 +13,7 @@ extension WorkoutLogCopy {
     static func lastDone(_ date: Date, now: Date, calendar: Calendar) -> String {
         var day = Date.FormatStyle(locale: Locale(identifier: "en_GB"), calendar: calendar, timeZone: calendar.timeZone).day().month(.abbreviated)
         if !calendar.isDate(date, equalTo: now, toGranularity: .year) { day = day.year() }
-        return "Last done \(date.formatted(day))"
+        return "Last done \(day.format(date))"
     }
 
     /// "65 kg × 10", "10 kg added × 8", "20 kg of help × 8", "8 reps", "0:45",
