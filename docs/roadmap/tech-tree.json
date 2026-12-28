@@ -12772,7 +12772,7 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/in-train-routines — Compiles; its tests are running"
+      "session": "claude/in-train-routines — Compiles; its tests are waiting for a turn"
     },
     {
       "id": "in-train-resplit",
