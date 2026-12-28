@@ -61,11 +61,11 @@ struct ServerConfigurationTests {
 
     /// Ollie, 27 December 2026: "Let's try and deliver a slice at a time". An
     /// unknown name here would stop the live server starting.
-    @Test("The live server has Train's lifts, runs, Lock Screen, Watch and Watch runs on, and nothing unbuilt")
+    @Test("The live server has Train's lifts, runs, Lock Screen, Watch, Watch runs and machines on, and nothing unbuilt")
     func productionRunsTrainsFinishedParts() throws {
         let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
         #expect(try ServerConfiguration.fromEnvironment(environment(extra: live)).trainParts
-            == [.lift, .run, .lockScreen, .watch, .watchRun])
+            == [.lift, .run, .lockScreen, .watch, .watchRun, .machines])
     }
 
     /// New workouts are scored under version 9, which outfits bring. Version 8
@@ -285,6 +285,21 @@ struct ServerConfigurationTests {
         for value in ["yes", ""] {
             #expect(throws: ServerConfiguration.ConfigurationError.self) {
                 try ServerConfiguration.fromEnvironment(environment(extra: ["LIFTING_VISITORS_ENABLED": value]))
+            }
+        }
+    }
+
+    @Test("The Health visitors stay off until explicitly enabled, whatever the other visitors do")
+    func healthVisitorGate() throws {
+        let others = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "ROADWARDEN_ENABLED": "true", "LIFTING_VISITORS_ENABLED": "true"
+        ]))
+        #expect(!others.healthVisitorsEnabled)
+        let alone = try ServerConfiguration.fromEnvironment(environment(extra: ["HEALTH_VISITORS_ENABLED": "true"]))
+        #expect(alone.healthVisitorsEnabled && !alone.roadwardenEnabled && !alone.liftingVisitorsEnabled)
+        for value in ["yes", ""] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: ["HEALTH_VISITORS_ENABLED": value]))
             }
         }
     }

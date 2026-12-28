@@ -57,12 +57,11 @@ The Roadwarden keeps the name.
   farewell. It is held by its top edge, so a wide frame cuts the road and never
   the visitor's head.
 - **The notice.** An arrival is not a workout result. A tap on its notice opens
-  the visitors' board on the iPhone, and on the Watch a page that says who came,
-  what they ask, how far along it is and what it pays. The Watch reaches the same
-  page from Challenges. Rewards are still opened on the iPhone.
-- **The other three.** The Floating Llama, the Stoker and the Willow wait: nothing
-  can judge their challenges yet. Their pictures and name ideas stay in
-  `design/concepts/random-events/2026-12-28-visitor-choices/`.
+  the visitors' board on the iPhone, and Challenges on the Watch, which says who is
+  here and what they ask. Rewards are still opened on the iPhone.
+- **The other three.** The Floating Llama, the Stoker and the Willow can be judged
+  now (`it-random-events-health`) and wait for names and pictures. First pictures
+  and name ideas are in `design/concepts/random-events/2026-12-28-visitor-choices/`.
 - **Open: Apple's terms.** The pictures were made with Apple Image Playground, and
   nobody has read Apple's terms for using such pictures in an app. Only Ollie
   plays today. Read them before anybody else is let in; `PROVENANCE.md` beside the
@@ -549,7 +548,27 @@ Settled 2026-09-24 — see "Ollie's answers" above for the full text:
   (`it-random-events-guard`), so a visit the server cannot read is logged and
   skipped rather than costing the workout its XP.
 - `it-random-events-health`: on-device judging of the four Health visitors and
-  an attested completion route, after `pr-cardio` and `pr-flex-prayer`.
+  an attested completion route, after `pr-cardio` and `pr-flex-prayer`. *The
+  Roadwarden came first. The Floating Llama, the Stoker and the Willow were built
+  on 29 December 2026 behind `HEALTH_VISITORS_ENABLED`, off until their names and
+  pictures are approved.* What was settled in building them:
+  - Each needs the phone to say it can judge them, visitor by visitor: Mindful
+    Minutes for the Llama, recorded workouts for the other two.
+  - Any session of the four's own skills may bring one of them, and who may come
+    is whoever's skill was trained inside the history window. With only the
+    Roadwarden to send, the draw is the same as before, number for number.
+  - A challenge in minutes is answered by **one** sitting, begun after the arrival
+    and over before the departure. The server judges it again from its own record,
+    so the phone's word alone never pays. One sitting answers one visit.
+  - An outing counts for the one skill of Endurance, Conditioning and Flexibility
+    that it paid most. A long run is never the Stoker's; Pilates is the Willow's.
+  - Mindful minutes past the day's ninety earn no award, so they answer nobody.
+  - Their arrival sends no push, as the Roadwarden's does not.
+  - What a visitor is called is one line in `RandomEventVisitorNames`. Every text
+    is built from it.
+- The Watch shows whoever is here as one plain notice on Challenges: the name,
+  what they ask, the lamp and how long they stay (29 December 2026). The page
+  itself, and opening the casket, stay on the iPhone.
 - `it-random-events-ui`: the arrival cutscene, the themed notice board and the
   casket on the phone, and a Watch glance of the live board. Now also owes the
   farewell board (`RandomEventsPayload.departed`) and the strength-goal

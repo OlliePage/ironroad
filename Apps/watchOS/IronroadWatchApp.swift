@@ -155,7 +155,8 @@ struct IronroadWatchApp: App {
                         WatchEquipmentScreen(model: workouts.equipment, bag: workouts.bag, gear: workouts.gear,
                             refresh: { await workouts.refreshEquipment() })
                     case .tab(.quests):
-                        WatchQuestsScreen(model: workouts.quests, refresh: { await workouts.refresh() })
+                        WatchQuestsScreen(model: workouts.quests, visits: workouts.visits,
+                            refresh: { await workouts.refresh() })
                     case .journey:
                         WatchJourneyScreen(skills: workouts.skills)
                     case .resources:
@@ -169,8 +170,6 @@ struct IronroadWatchApp: App {
                         WatchWhatsNewScreen()
                     case .forecastToday:
                         WatchForecastTodayScreen(settings: settings)
-                    case .visitor:
-                        WatchVisitorScreen(settings: settings)
                     case .tab(.wiki):
                         Text("The Wiki is available in Ironroad on iPhone.")
                             .navigationTitle("Ironroad")
@@ -214,7 +213,7 @@ struct IronroadWatchApp: App {
                                     outcomePath = [.workout(id)]
                                 } else { outcomePath = [.results] }
                             case .viewVisitor:
-                                outcomePath = [.visitor]
+                                outcomePath = [.tab(.quests)]
                             case .viewEquipment:
                                 outcomePath = [.discovery(workoutID: nil, findID: captured.item.id)]
                             case .viewBonusWeekend:
@@ -295,6 +294,8 @@ struct IronroadWatchApp: App {
                 notifications.presentedOutcome = nil
                 outcomePath = [page]
                 noticePage.clear()
+                // Challenges may be open already, and would not read again by itself.
+                if page == .tab(.quests) { Task { await workouts.visits.refresh() } }
             }
             .task { if restSelection.tappedAt != nil { openTrain() } }
             .task {

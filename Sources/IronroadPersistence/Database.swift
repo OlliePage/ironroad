@@ -2749,6 +2749,12 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v101-routine-library") { db in
             try migrateRoutineLibrary(in: db)
         }
+        // `it-random-events-health`: which of the Floating Llama, the Stoker and
+        // the Willow each player's phone can judge, and since when
+        // (`SQLiteRandomEventStore`). The Roadwarden's own row stays where it is.
+        migrator.registerMigration("v111-health-visitors") { db in
+            try migrateHealthVisitorCapability(in: db)
+        }
         return migrator
     }
 }

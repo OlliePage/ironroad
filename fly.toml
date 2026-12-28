@@ -66,12 +66,6 @@ kill_timeout = 300
   # Ollie switched the Roadwarden on on 27 September 2026, after approving the
   # redrawn lamp grades (PR #176). The phone's own capability gate still applies.
   ROADWARDEN_ENABLED = "true"
-  # The Drystone Waller and the Gatepost may come after a gym workout. Ollie saw
-  # their paintings on 28 December 2026 and said "you can decide and ship". Put
-  # the app that shows them on the phone before this is deployed. To stop them,
-  # take this line out: nothing already paid changes. A visit already here is
-  # then hidden, and keeps the Roadwarden away until its time is up.
-  LIFTING_VISITORS_ENABLED = "true"
   # Ollie switched the achievement diaries on on 28 September 2026 (PR #125):
   # tasks tick from real Hevy and Apple Health activity. Publishing a new list
   # needs CONTENT_PUBLISH_API_KEY, which has been set since 10 October 2026.

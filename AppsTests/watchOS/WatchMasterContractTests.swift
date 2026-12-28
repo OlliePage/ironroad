@@ -19,12 +19,12 @@ struct WatchMasterContractTests {
         #expect(WatchCharacterArtwork.resolve(.init(items: [removed])) == .unarmed)
     }
 
-    @Test("A tapped notice opens its own page once: the visitor for an arrival, the Today card for a nudge")
+    @Test("A tapped notice opens its own page once: Challenges for an arrival, the Today card for a nudge")
     func tappedNoticePage() {
         let selection = WatchNoticePageSelection.shared
         defer { selection.clear() }
-        selection.receive(.visitor)
-        #expect(selection.page == .visitor)
+        selection.receive(.tab(.quests))
+        #expect(selection.page == .tab(.quests))
         selection.clear()
         #expect(selection.page == nil)
         selection.receive(.forecastToday)

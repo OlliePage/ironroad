@@ -74,25 +74,15 @@ public enum RandomEventPresentationCopy {
     public static let possibleKeepsake = "Possible keepsake"
     public static let keepsakeCollected = "Keepsake collected"
     public static let complete = "COMPLETE"
-    public static let noTimeLimit = "No visit time limit"
-    public static let boardOnPhone = "Rewards are opened on your iPhone."
-    public static let askingWhoIsHere = "Looking down the road…"
-    public static let unavailable = "The road can't be seen just now."
+    public static let casketOnPhone = "Open your casket in Ironroad on iPhone."
     public static func leaves(days: Int) -> String { "Leaves in \(days) \(days == 1 ? "day" : "days")" }
-    public static func remaining(until departure: Date?, at now: Date) -> String {
-        guard let departure else { return noTimeLimit }
-        let days = max(0, Int(ceil(departure.timeIntervalSince(now) / 86_400)))
+    /// How much longer a visitor stays.
+    public static func stay(until departsAt: Date?, at now: Date) -> String {
+        guard let departsAt else { return "No visit time limit" }
+        let days = max(0, Int(ceil(departsAt.timeIntervalSince(now) / 86_400)))
         return days < 1 ? leavesToday : leaves(days: days)
     }
-    public static func lamp(_ grade: RandomEventLampGrade) -> String {
-        switch grade {
-        case .lesser: "Lesser lamp"
-        case .standard: "Standard lamp"
-        case .greater: "Greater lamp"
-        case .radiant: "Radiant lamp"
-        }
-    }
-    public static let all = [noTimeLimit, boardOnPhone, askingWhoIsHere, unavailable, progressUnknown, visitorsTab, leavesToday, leaves(days: 1), leaves(days: 3), visitor, arrival, greeting, checking, verified, recorded, bag,
+    public static let all = [casketOnPhone, progressUnknown, visitorsTab, leavesToday, leaves(days: 1), leaves(days: 3), visitor, arrival, greeting, checking, verified, recorded, bag,
         quiet, quietDetail, "Continue", "Skip", "Return", "Open casket", bestOuting,
         guaranteedReward, possibleKeepsake, keepsakeCollected, complete,
         "A promise kept", "Your reward awaits.", "A rare keepsake", "Cosmetic",
@@ -100,7 +90,46 @@ public enum RandomEventPresentationCopy {
         "Roadwarden's Boots", "Lesser lamp", "Standard lamp", "Greater lamp", "Radiant lamp",
         "Strength", "Core", "Prayer", "Conditioning", "Flexibility", "Keepsake",
         "1 / 3 efforts", "40 / 60 seconds", "12 / 20 minutes", "20 / 25 kg · 5 times",
-        "Endurance", "Less than a day remaining", "Challenge in progress"]
+        "Endurance", "No visit time limit", "Less than a day remaining", "Challenge in progress"]
+}
+
+/// The visitor who is here, as one plain notice for a screen too small for
+/// the board: who it is, what they ask, how it stands and how long they stay.
+/// Meeting them and opening the reward stay on the iPhone.
+public struct RandomEventGlance: Sendable {
+    /// A reward older than this was met long ago, on a device that never said so.
+    private static let freshRewardWindow: TimeInterval = 3 * 86_400
+
+    public let name: String
+    public let words: String
+    /// Only where the server keeps the count. The iPhone keeps the others.
+    public let progress: RandomEventChallengeProgress?
+    public let lamp: ItemID?
+    public let status: String
+
+    /// Nil when nobody is here and no reward waits.
+    public init?(_ visits: RandomEventsPayload, at now: Date) {
+        if let kept = visits.completed.first(where: {
+            $0.seenAt == nil && !$0.reward.isEmpty
+                && $0.completedAt.map { now.timeIntervalSince($0) < Self.freshRewardWindow } == true
+        }) {
+            name = RandomEventVisitors.visitor(for: kept.visitorID).name
+            words = "Your reward awaits."
+            progress = nil
+            lamp = nil
+            status = RandomEventPresentationCopy.casketOnPhone
+            return
+        }
+        guard let visit = visits.active, visits.shows(visit.visitorID), visit.completedAt == nil,
+              now >= visit.arrivedAt, !visit.hasDeparted(at: now) else { return nil }
+        name = RandomEventVisitors.visitor(for: visit.visitorID).name
+        words = visit.conditionText
+        progress = visit.progress.map {
+            .init(templateID: visit.templateID, progress: $0, target: visit.params.target, repetitions: visit.params.reps)
+        }
+        lamp = visit.lampGrade.itemID
+        status = RandomEventPresentationCopy.stay(until: visit.departsAt, at: now)
+    }
 }
 
 /// The board remains between visits. A new visit never takes over an
@@ -159,38 +188,6 @@ public struct RandomEventChallengeProgress: Sendable {
         case .strengthGoal:
             return "\(RandomEventCopy.kilograms(deciKilograms: progress)) / \(RandomEventCopy.kilograms(deciKilograms: target)) kg · \(repetitions) times"
         }
-    }
-}
-
-/// Who is here and what they ask, in the few lines a Watch has room for.
-public struct RandomEventVisitSummary: Equatable, Sendable {
-    public let visitorID: RandomEventVisitorID
-    public let name: String
-    public let arrivalLine: String
-    public let challenge: String
-    /// Nothing until the server has an attempt to show; an outing is measured on the iPhone.
-    public let progress: String?
-    public let fraction: Double
-    public let remaining: String
-    public let lamp: String
-    /// The keepsake, until the player has it.
-    public let keepsake: String?
-
-    /// Nothing when nobody is here, or when the visit's time is up.
-    public init?(_ payload: RandomEventsPayload, at now: Date) {
-        guard let event = payload.active, event.completedAt == nil, !event.hasDeparted(at: now) else { return nil }
-        let visitor = RandomEventVisitors.visitor(for: event.visitorID)
-        let attempt = RandomEventChallengeProgress(templateID: event.templateID, progress: event.progress,
-            target: event.params.target, repetitions: event.params.reps)
-        visitorID = event.visitorID
-        name = visitor.name
-        arrivalLine = visitor.arrivalLine
-        challenge = event.conditionText
-        progress = event.progress == nil ? nil : attempt.label
-        fraction = attempt.fraction
-        remaining = RandomEventPresentationCopy.remaining(until: event.departsAt, at: now)
-        lamp = RandomEventPresentationCopy.lamp(event.lampGrade)
-        keepsake = event.cosmeticAlreadyOwned ? nil : ItemCatalog.item(visitor.cosmeticItemID)?.name
     }
 }
 

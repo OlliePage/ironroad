@@ -179,7 +179,7 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         if response.notification.request.content.categoryIdentifier
             == WorkoutOutcomeCategoryIdentifier.visitorArrival.rawValue {
             completionHandler()
-            Task { @MainActor in WatchNoticePageSelection.shared.receive(.visitor) }
+            Task { @MainActor in WatchNoticePageSelection.shared.receive(.tab(.quests)) }
             return
         }
         if response.notification.request.content.categoryIdentifier

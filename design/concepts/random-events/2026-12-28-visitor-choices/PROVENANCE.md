@@ -10,9 +10,8 @@
 - **In the app:** `drystone-waller.png`, `gatepost.png`, `reward-ring.png` and
   `reward-sash.png`, exported by `tools/art/visitor_art.py`. `exports.json` lists each
   file it wrote, with its hash. The ring and the sash had their plain backgrounds cut away.
-- **Not in the app:** `floating-llama.png` and `withy.png`. Their challenges cannot be
-  completed yet. There is no picture for the furnace keeper: `bellowsman.description.txt`
-  says why.
+- **Not in the app:** `floating-llama.png` and `withy.png`. Nobody has chosen them yet.
+  There is no picture for the furnace keeper: `bellowsman.description.txt` says why.
 - **Checked by eye:** `checks/bag.png` shows the ring and the sash on the bag's own tiles
   beside other items; `checks/frames.png` shows both paintings in every frame that uses them.
 

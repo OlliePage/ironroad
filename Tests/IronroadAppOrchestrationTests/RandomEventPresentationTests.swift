@@ -117,36 +117,6 @@ extension RandomEventPresentationTests {
         #expect(invalid.fraction == 0)
     }
 
-    @Test("The Watch says who is here and what they ask, and nothing of anybody who has gone")
-    func visitSummary() throws {
-        let instant = Date(timeIntervalSince1970: 1_800_000_000)
-        func road(progress: Int? = 3, owned: Bool = false, departsAt: Date?) -> RandomEventsPayload {
-            .init(enabled: true, active: .init(id: 42, visitorID: .quarryman, templateID: .effortsOnSkill,
-                params: .init(skill: .chest, target: 5), conditionText: "Make five efforts",
-                pitch: .atLevel, targetLevel: 20, lampGrade: .greater, cosmeticAlreadyOwned: owned,
-                arrivedAt: instant.addingTimeInterval(-1_000), departsAt: departsAt,
-                completedAt: nil, reward: [], rewardWorkoutID: nil, progress: progress), completed: [], serverNow: instant, liftingEnabled: true)
-        }
-        let here = try #require(RandomEventVisitSummary(road(departsAt: instant.addingTimeInterval(259_200)), at: instant))
-        #expect(here.name == "The Drystone Waller")
-        #expect(here.arrivalLine == RandomEventVisitors.visitor(for: .quarryman).arrivalLine)
-        #expect(here.challenge == "Make five efforts")
-        #expect(here.progress == "3 / 5 efforts")
-        #expect(here.fraction == 0.6)
-        #expect(here.remaining == "Leaves in 3 days")
-        #expect(here.lamp == "Greater lamp")
-        #expect(here.keepsake == "Waller's Ring")
-
-        let unmeasured = try #require(RandomEventVisitSummary(road(progress: nil, owned: true, departsAt: nil), at: instant))
-        #expect(unmeasured.progress == nil)
-        #expect(unmeasured.keepsake == nil)
-        #expect(unmeasured.remaining == "No visit time limit")
-
-        #expect(RandomEventVisitSummary(road(departsAt: instant), at: instant) == nil)
-        let quiet = RandomEventsPayload(enabled: true, active: nil, completed: [], serverNow: instant, liftingEnabled: true)
-        #expect(RandomEventVisitSummary(quiet, at: instant) == nil)
-    }
-
     @Test func oldOrAcknowledgedDeparturesCannotReplayAndReceiptRetentionIsBounded() {
         let instant = Date(timeIntervalSince1970: 1_800_000_000)
         func visit(departsAt: Date, completed: Bool = false) -> RandomEventPayload {
@@ -171,5 +141,36 @@ extension RandomEventPresentationTests {
         #expect(kept["100"] != nil)
         #expect(kept["101"] == nil)
         #expect(kept["102"] == nil)
+    }
+}
+
+/// The Watch's one notice of the visitor who is here.
+extension RandomEventPresentationTests {
+    @Test func theWatchSaysWhoIsHereOrThatARewardWaits() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func visit(_ visitorID: RandomEventVisitorID, progress: Int? = nil, finished: Double? = nil, seen: Bool = false) -> RandomEventPayload {
+            .init(id: 7, visitorID: visitorID, templateID: visitorID == .quarryman ? .effortsOnSkill : .distanceOuting,
+                params: .init(skill: .endurance, target: 5), conditionText: "What they ask", pitch: .atLevel, targetLevel: 20,
+                lampGrade: .standard, cosmeticAlreadyOwned: false, arrivedAt: now.addingTimeInterval(-86_400),
+                departsAt: now.addingTimeInterval(2.5 * 86_400), completedAt: finished.map { now.addingTimeInterval(-$0) },
+                reward: [.init(itemID: "lamp_standard", quantity: 1)], rewardWorkoutID: finished == nil ? nil : "w",
+                progress: progress, seenAt: seen ? now : nil)
+        }
+        func glance(_ active: RandomEventPayload?, _ completed: [RandomEventPayload] = [], roadwarden: Bool = true,
+                    at instant: Date? = nil) -> RandomEventGlance? {
+            RandomEventGlance(.init(enabled: roadwarden, active: active, completed: completed, liftingEnabled: true), at: instant ?? now)
+        }
+        let here = glance(visit(.roadwarden))
+        #expect(here?.name == "The Roadwarden" && here?.words == "What they ask" && here?.status == "Leaves in 3 days")
+        // The iPhone keeps his count, so the Watch claims none.
+        #expect(here?.progress == nil && here?.lamp == "lamp_standard")
+        #expect(glance(visit(.quarryman, progress: 3))?.progress?.label == "3 / 5 efforts")
+        #expect(glance(visit(.roadwarden), roadwarden: false) == nil)
+        #expect(glance(visit(.roadwarden), at: now.addingTimeInterval(3 * 86_400)) == nil)
+        #expect(glance(nil) == nil)
+
+        #expect(glance(nil, [visit(.stoker, finished: 3_600)])?.words == "Your reward awaits.")
+        #expect(glance(nil, [visit(.stoker, finished: 3_600, seen: true)]) == nil)
+        #expect(glance(nil, [visit(.stoker, finished: 4 * 86_400)]) == nil)
     }
 }

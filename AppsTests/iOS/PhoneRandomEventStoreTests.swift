@@ -339,6 +339,168 @@ extension PhoneRandomEventStoreTests {
     }
 }
 
+// MARK: - The visitors who ask for minutes
+
+/// A server with all three switched on.
+private actor MinutesServer {
+    private var judged: [RandomEventVisitorID: Bool] = [.floatingLlama: false, .stoker: false, .willow: false]
+    private var event: RandomEventPayload?
+    /// Each answer the phone gave, in turn.
+    private(set) var answers: [[RandomEventVisitorID: Bool]] = []
+    private(set) var claims: [RandomEventCompletionRequest] = []
+
+    func arrive(_ visitorID: RandomEventVisitorID, _ templateID: RandomEventTemplateID, asking skill: Skill, for minutes: Int) {
+        event = .init(id: 61, visitorID: visitorID, templateID: templateID, params: .init(skill: skill, target: minutes),
+            conditionText: "Give them their minutes", pitch: .atLevel, targetLevel: 20, lampGrade: .lesser,
+            cosmeticAlreadyOwned: false, arrivedAt: Date().addingTimeInterval(-9_000), departsAt: nil, completedAt: nil,
+            reward: [], rewardWorkoutID: nil)
+    }
+
+    func visits() -> RandomEventsPayload {
+        .init(enabled: true, active: claims.isEmpty ? event : nil, completed: [], serverNow: Date(), healthVisitors: judged)
+    }
+
+    func answer(_ said: [RandomEventVisitorID: Bool]) -> RandomEventsPayload {
+        answers.append(said)
+        judged.merge(said) { $1 }
+        return visits()
+    }
+
+    /// The last outing turns out to be Endurance, which the phone could not know.
+    func submit(_ body: Data) throws -> HealthActivityReceiptPayload {
+        let request = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
+        let skill: Skill = request.workoutUUID == MinutesVisit.long ? .endurance : .conditioning
+        return .init(submissionID: request.submissionID, activityID: "activity-" + request.submissionID,
+            linkState: .founding, method: request.method, explanation: "", baseXP: [.init(skill: skill, xp: 900)], duplicate: false)
+    }
+
+    func complete(_ body: Data) throws -> RandomEventCompletionReceipt {
+        let claim = try APIJSONCoding.decode(RandomEventCompletionRequest.self, from: body)
+        claims.append(claim)
+        return .init(eventID: 61, duplicate: false, rewardWorkoutID: claim.awardID)
+    }
+}
+
+@MainActor
+private final class MinutesMindful: MindfulHealthReading {
+    var sittings: [PrayerCredit.Session] = []
+    var isHealthDataAvailable = true
+    var changeHandler: (() async -> Void)?
+    func requestReadAuthorization() async throws {}
+    func startObserving() async {}
+    func stopObserving() async {}
+    func changes(after anchorData: Data?, since activationAt: Date) async throws -> HealthKitMindfulChanges {
+        defer { sittings = [] }
+        return .init(added: sittings, deletedSampleIDs: [], anchorData: nil)
+    }
+}
+
+@MainActor
+private struct MinutesVisit {
+    static let short = "11111111-1111-1111-1111-111111111111"
+    static let enough = "22222222-2222-2222-2222-222222222222"
+    static let long = "33333333-3333-3333-3333-333333333333"
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let server = MinutesServer()
+    let mindful = MinutesMindful()
+    let cardio: CardioAwardStore
+    let prayer: PrayerAwardStore
+    let store: PhoneRandomEventStore
+
+    /// Recorded workouts are on, with three outings waiting to be sent, and Mindful Minutes is off.
+    init() async throws {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://event.example.test"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let now = Date(), health = NoEventHealth(), server = self.server
+        health.isHealthDataAvailable = true
+        var document = CardioAwardLocalDocument(activationAt: now.addingTimeInterval(-10_000))
+        document.enabled = true
+        for (id, start, seconds) in [(Self.short, -8_000.0, 898.0), (Self.enough, -6_000, 900), (Self.long, -4_000, 2_400)] {
+            let outing = RecordedCardioWorkout(id: id, activity: .other, start: now.addingTimeInterval(start),
+                end: now.addingTimeInterval(start + seconds), heartRateSamples: [], activeEnergyKilocalories: nil,
+                distanceMetres: nil, activityType: .intervals, activeSeconds: seconds)
+            health.recorded.append(outing)
+            document.workoutsByID[id] = .init(state: .queued, activity: .other, start: outing.start, end: outing.end,
+                awardID: "health-" + id, skill: .conditioning, xp: 900, note: nil, updatedAt: now, visitorSkill: .conditioning)
+            document.activityOutboxBySubmissionID["health-" + id] = try .init(request: .init(
+                submissionID: "health-" + id, workoutUUID: id, sourceRevision: 1, activity: .intervals,
+                startedAt: outing.start, endedAt: outing.end, activeSeconds: seconds, distanceMetres: nil,
+                averageWatts: nil, method: .heartRateFallback, heartRateBaseXP: 900, formulaVersion: ScoringVersion.current.id))
+        }
+        let persistence = CardioAwardPersistence(rootOverride: root)
+        try await persistence.save(
+            document, scope: RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey))
+        cardio = CardioAwardStore(settings: settings, persistence: persistence, healthKit: health,
+            submitHealthActivity: { _, _, _, body in try await server.submit(body) })
+        prayer = PrayerAwardStore(settings: settings, persistence: .init(rootOverride: root), healthKit: mindful,
+            readSleepIntervals: { _ in [] },
+            submitAward: { _, _, _, body in
+                let request = try APIJSONCoding.decode(DerivedAwardRequest.self, from: body)
+                return .init(awardID: request.awardID, source: request.source, skill: request.skill, xp: request.xp,
+                    occurredAt: request.occurredAt, formulaVersion: request.formulaVersion, duplicate: false,
+                    skillAfter: .init(skill: request.skill.rawValue, displayName: request.skill.displayName, level: 2,
+                        earnedXP: request.xp, grantedXP: 0, totalXP: request.xp, xpToNextLevel: 100, progress: 0.5))
+            })
+        store = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, prayerAwards: prayer,
+            persistence: .init(rootOverride: root), fetchEvents: { _, _ in await server.visits() },
+            submitCompletion: { _, _, _, body in try await server.complete(body) },
+            registerCapability: { _, _, _ in await server.visits() },
+            declareVisitors: { _, _, said in await server.answer(said) })
+    }
+
+    func open() async {
+        await cardio.start()
+        await prayer.start()
+        await store.refresh()
+    }
+}
+
+extension PhoneRandomEventStoreTests {
+    @Test func thePhoneAnswersForEachVisitorByTheSettingTheyAreJudgedFrom() async throws {
+        let visit = try await MinutesVisit()
+        defer { try? FileManager.default.removeItem(at: visit.root) }
+        await visit.open()
+        await visit.open()
+        #expect(await visit.server.answers == [[.stoker: true, .willow: true]])
+        await visit.prayer.enable()
+        await visit.store.refresh()
+        #expect(await visit.server.answers.last == [.floatingLlama: true])
+        await visit.cardio.setEnabled(false)
+        await visit.store.refresh()
+        await visit.store.refresh()
+        #expect(await visit.server.answers.count == 3)
+        #expect(await visit.server.answers.last == [.stoker: false, .willow: false])
+    }
+
+    @Test func oneLongEnoughOutingOfTheRightKindAnswersTheStoker() async throws {
+        let visit = try await MinutesVisit()
+        defer { try? FileManager.default.removeItem(at: visit.root) }
+        await visit.server.arrive(.stoker, .conditioningOuting, asking: .conditioning, for: 15)
+        await visit.open()
+        let claims = await visit.server.claims
+        #expect(claims.map(\.awardID) == ["derived-" + MinutesVisit.enough])
+    }
+
+    @Test func oneLongEnoughSittingAnswersTheLlama() async throws {
+        let visit = try await MinutesVisit()
+        defer { try? FileManager.default.removeItem(at: visit.root) }
+        await visit.server.arrive(.floatingLlama, .mindfulSitting, asking: .prayer, for: 10)
+        await visit.open()
+        // Not shown until this phone reads Mindful Minutes.
+        #expect(visit.store.currentEvent == nil)
+        await visit.prayer.enable()
+        let end = Date()
+        visit.mindful.sittings = [.init(id: MinutesVisit.enough, start: end.addingTimeInterval(-600), end: end)]
+        await visit.prayer.refresh()
+        await visit.store.refresh()
+        let claim = try #require(await visit.server.claims.first)
+        #expect(claim.awardID == "derived-" + MinutesVisit.enough)
+        #expect(abs(end.timeIntervalSince(claim.startedAt) - 600) < 0.01)
+    }
+}
+
 
 // These tests exercise the native store's monotonic timer and the actual shell,
 // rather than recreating the ChallengesPresentation transitions in a test.
