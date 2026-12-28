@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v50, TestFlight build 3621",
-      "commit": "98c59999a",
+      "label": "Server v50, TestFlight build 3623",
+      "commit": "883bbbb71 / 98c59999a",
       "date": "2026-12-28"
     }
   },
@@ -13407,7 +13407,7 @@
       "id": "sh-train-finish",
       "area": "outcomes",
       "title": "The finish: XP pours in and levels land",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "After Save the XP pours into each skill, levels land, and the chest waits underneath.",
       "depends": [
@@ -13416,11 +13416,14 @@
       "evidence": [
         "Apps/iOS/Train/WorkoutPourPieces.swift",
         "docs/operations/2026-12-28-train-finish-note.md",
-        "docs/superpowers/plans/2026-12-27-train-02-the-finish.md"
+        "docs/operations/2026-12-28-train-finish-release.md",
+        "docs/superpowers/plans/2026-12-27-train-02-the-finish.md",
+        "teardown 2026-12-28: freed 0.0 GB; worktree kept (no worktree at that path)",
+        "teardown 2026-12-28: freed 0.0 GB; worktree kept (worktree holds ignored files that are not build output: qa/certs/); simulators: 0 removed, 3 kept",
+        "teardown 2026-12-28: freed 20.5 GB; worktree removed; simulators: 3 removed, 0 kept"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/finish-record"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "nt-train-lock-screen",
@@ -14032,12 +14035,13 @@
       ],
       "evidence": [
         "AppsTests/iOS/PhoneClaimedResultTests.swift",
-        "docs/superpowers/plans/2026-12-27-train-02-the-finish.md"
+        "docs/operations/2026-12-28-train-finish-release.md",
+        "docs/superpowers/plans/2026-12-27-train-02-the-finish.md",
+        "teardown 2026-12-28: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "status": "branch",
+      "status": "live",
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-finish"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-host",
