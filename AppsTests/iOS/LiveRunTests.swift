@@ -83,6 +83,7 @@ struct LiveRunTests {
         var recorder: ScriptedRecorder { script.recorder }
         var files: LiveWorkoutFiles { LiveWorkoutFiles(directory: folder) }
         lazy var recorded = RecordedRuns(defaults: defaults)
+        lazy var trial = TrialRecordFile(directory: folder)
 
         /// The app, opened.
         func open(_ lines: [ScriptedRun.Distance] = [], heart: [ScriptedRun.Heart] = [], healthWait: Duration = .seconds(10)) -> LiveRun {
@@ -94,7 +95,8 @@ struct LiveRunTests {
                                     transport: { try await server.respond($0) })
                 }, scope: { self.scope }, now: { self.now }, defaults: defaults, files: files, recorder: script.recorder,
                 distance: { _, _ in isMeasured ? script.distance : nil }, heart: { script.heart }, heartReference: { self.reference },
-                claim: { self.claims.append($0) }, release: { self.claims.append("-" + $0) }, recorded: recorded, healthWait: healthWait,
+                claim: { self.claims.append($0) }, release: { self.claims.append("-" + $0) }, recorded: recorded, trial: trial,
+                healthWait: healthWait,
                 followsTime: false))
         }
 
@@ -418,6 +420,9 @@ struct LiveRunTests {
         device.server.answer = .ok
         await first.sendUnsent()
         #expect(first.unsent.isEmpty && device.server.runs.count == 2 && device.kept("run-").isEmpty)
+        // Each says for itself what became of it, the first one too.
+        let told = device.trial.text.components(separatedBy: "{").dropFirst()
+        #expect(told.count == 2 && told.allSatisfy { $0.contains("save submission ok") })
     }
 
     @Test("A lost answer sends the same bytes again")

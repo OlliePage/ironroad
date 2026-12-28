@@ -9,7 +9,7 @@ struct TrialReplayTests {
     private static func record(_ kind: String, _ events: [(Double, TrialEvent)]) -> TrialRecord {
         var record = TrialRecord()
         record.begin(.init(build: "3700", device: "iPhone18,1", system: "27.0", kind: kind, startedAt: start))
-        for (seconds, event) in events { record.add(event, seconds: seconds) }
+        for (seconds, event) in events { record.add(event, at: start + seconds, of: start) }
         return record
     }
 

@@ -65,8 +65,7 @@ struct TrialRecordRow: View {
     @Environment(LiveRun.self) private var run: LiveRun?
 
     var body: some View {
-        // A list, because the Watch keeps one of its own.
-        let files = [run?.trialRecord].compactMap { $0 }
+        let files = TrialRecordFile.toShare(own: run?.trialRecord)
         if train?.home?.parts[.run] == true, !files.isEmpty {
             ShareLink(items: files) { Text(SettingsCopy.sendTrialRecord) }
                 .buttonStyle(SettingsButtonStyle(weight: .quiet))

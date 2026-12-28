@@ -140,7 +140,7 @@ final class LiveRun {
             revision = draft.revision
             body = draft.body
             problem = nil
-            services.trial?.add(.session(.takenUpAgain), at: now)
+            note(.session(.takenUpAgain), at: now)
             await takeUpAgain()
         } catch {
             problem = .couldNotOpen
@@ -164,6 +164,12 @@ final class LiveRun {
         if taken.clock.isPaused { distance?.pause(at: now) }
         _ = await services.recorder.recover()
         if body?.figures == nil { await readFigures() }
+    }
+
+    /// Written down about the run in hand.
+    private func note(_ event: TrialEvent, at: Date) {
+        guard let body else { return }
+        services.trial?.add(event, at: at, of: body.clock.startedAt)
     }
 
     private func readUnsent() { unsent = ((try? services.files.unsentRuns(scope: scope)) ?? []).map(\.body).filter(Self.isWaiting) }
@@ -221,14 +227,14 @@ final class LiveRun {
         body = started
         write()
         services.trial?.begin(kind: kind.activity.rawValue + (kind.isIndoor ? " indoor" : ""), startedAt: at)
-        services.trial?.add(.session(.started), at: at)
+        note(.session(.started), at: at)
         showPreview()
         moved?(.turned)
         Task { await readFigures() }
         await distance?.start(from: 0, at: at)
         await services.recorder.start(kind: kind, workoutID: runID.uuidString.lowercased(), at: at)
         if case .lost(let loss) = services.recorder.state {
-            services.trial?.add(.session(loss == .refused ? .lostRefused : loss == .anotherApp ? .lostToAnotherApp : .lostFailed), at: now)
+            services.trial?.add(.session(loss == .refused ? .lostRefused : loss == .anotherApp ? .lostToAnotherApp : .lostFailed), at: now, of: at)
         }
         // Paused, finished or thrown away while Apple was still starting.
         if body?.runID != runID { await services.recorder.discard() } else if body?.clock.isPaused == true { services.recorder.pause(at: now) }
@@ -277,7 +283,7 @@ final class LiveRun {
         guard body != nil, !isFinishing else { return }
         if signal != reading.signal {
             signal = reading.signal
-            services.trial?.add(.signal(.init(rawValue: reading.signal.rawValue) ?? .lost), at: reading.at)
+            note(.signal(.init(rawValue: reading.signal.rawValue) ?? .lost), at: reading.at)
         }
         switch reading.signal {
         case .looking, .refused: return
@@ -285,7 +291,7 @@ final class LiveRun {
         }
         if reading.signal == .good {
             if let last = lastDistanceAt, reading.at.timeIntervalSince(last) > 15 {
-                services.trial?.add(.gap(.distance, seconds: Int(reading.at.timeIntervalSince(last))), at: reading.at)
+                note(.gap(.distance, seconds: Int(reading.at.timeIntervalSince(last))), at: reading.at)
             }
             lastDistanceAt = reading.at
         }
@@ -298,7 +304,7 @@ final class LiveRun {
         // The time up to now belongs to the zone before it.
         tick()
         if let last = heart?.at, reading.at.timeIntervalSince(last) > 15 {
-            services.trial?.add(.gap(.heart, seconds: Int(reading.at.timeIntervalSince(last))), at: reading.at)
+            note(.gap(.heart, seconds: Int(reading.at.timeIntervalSince(last))), at: reading.at)
         }
         heart = reading
     }
@@ -359,7 +365,7 @@ final class LiveRun {
         write()
         services.recorder.pause(at: at)
         distance?.pause(at: at)
-        services.trial?.add(.session(event), at: at)
+        note(.session(event), at: at)
         moved?(.turned)
     }
 
@@ -376,7 +382,7 @@ final class LiveRun {
         write()
         services.recorder.resume(at: at)
         distance?.resume(at: at)
-        services.trial?.add(.session(event), at: at)
+        note(.session(event), at: at)
         showPreview()
         moved?(.turned)
     }
@@ -409,7 +415,7 @@ final class LiveRun {
     /// Finish. Reading the page is a pause, so Keep going costs only the race.
     func finish() async {
         guard body != nil, !isFinishing else { return }
-        if let last = lastDistanceAt { services.trial?.add(.age(.distance, seconds: Int(now.timeIntervalSince(last))), at: now) }
+        if let last = lastDistanceAt { note(.age(.distance, seconds: Int(now.timeIntervalSince(last))), at: now) }
         stand(.finished)
         showPreview()
         await readFigures()
@@ -476,7 +482,7 @@ final class LiveRun {
             problem = .couldNotWrite
             return
         }
-        services.trial?.add(.session(.discarded), at: now)
+        note(.session(.discarded), at: now)
         forget()
         try? FileManager.default.removeItem(at: services.files.routeFile(run.runID, scope: scope))
         await services.recorder.discard()
@@ -567,7 +573,7 @@ final class LiveRun {
     /// The scene has gone to the back, or has come to the front.
     func went(away: Bool) {
         guard body != nil else { return }
-        services.trial?.add(.app(away ? .asleep : .awake), at: now)
+        note(.app(away ? .asleep : .awake), at: now)
         tick()
         if away { write() }
     }

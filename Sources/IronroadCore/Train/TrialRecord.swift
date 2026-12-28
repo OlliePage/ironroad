@@ -67,9 +67,6 @@ public struct TrialRecord: Sendable, Equatable {
 
     public var text: String { lines.map { $0 + "\n" }.joined() }
 
-    /// START of the workout it is on, to the second. Nil before the first.
-    public var startedAt: Date? { lines.last { $0.hasPrefix("{") }.flatMap { Self.header($0) }?.startedAt }
-
     public static func header(_ line: String) -> TrialRecordHeader? {
         try? JSONDecoder.trial.decode(TrialRecordHeader.self, from: Data(line.utf8))
     }
@@ -82,10 +79,15 @@ public struct TrialRecord: Sendable, Equatable {
         trim()
     }
 
-    /// `seconds` are since START.
-    public mutating func add(_ event: TrialEvent, seconds: Double) {
-        guard !lines.isEmpty else { return }
-        lines.append(String(format: "%.1f, ", seconds) + event.words)
+    /// Under the workout that began at `start`, which need not be the last: a run
+    /// can be sent long after the next has begun. With its header gone, nothing is written.
+    public mutating func add(_ event: TrialEvent, at now: Date, of start: Date) {
+        // A header has START to the second, and no two workouts begin within one.
+        guard let header = lines.lastIndex(where: { line in
+            line.hasPrefix("{") && Self.header(line).map { abs($0.startedAt.timeIntervalSince(start)) < 1 } == true
+        }) else { return }
+        let next = lines[(header + 1)...].firstIndex { $0.hasPrefix("{") } ?? lines.endIndex
+        lines.insert(String(format: "%.1f, ", now.timeIntervalSince(start)) + event.words, at: next)
         trim()
     }
 

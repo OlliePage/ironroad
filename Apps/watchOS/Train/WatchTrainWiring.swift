@@ -47,7 +47,8 @@ extension WatchRun {
     /// The same for a run. Its distance and heart rate are Apple's session's; where it went is only for the map in Health.
     static func live(settings: ConnectionSettings, notifications: WatchNotificationCoordinator, hub: WatchWorkoutHub,
                      session: WatchWorkoutSession, keys: WatchTrainKeys) -> WatchRun {
-        let haptics = SystemWatchHaptics()
+        let haptics = SystemWatchHaptics(), trial = TrialRecordFile()
+        let record = WatchTrialRecordSending(trial) { settings.sendTrialRecord($0) }
         final class Place { weak var run: WatchRun? }
         let place = Place()
         let recorder = WatchRunRecorder(session: session) { place.run?.live.body.map { ($0.runID.uuidString.lowercased(), $0.clock.isPaused) } }
@@ -63,6 +64,7 @@ extension WatchRun {
             },
             answer: { hub.questions.answer($0, $1, reloadEntry: {}) },
             obstacle: { keys.obstacle },
+            sendRecord: record.send,
             healthIsOff: { WatchWorkoutSession.isRefused }), session: session, live: .init(
             client: { keys.client },
             scope: { settings.accountScope },
@@ -75,8 +77,10 @@ extension WatchRun {
                 if !kind.isIndoor { await WatchRouteReader.ask() }
             },
             claim: notifications.claimResult(workoutID:), release: notifications.releaseClaim(workoutID:),
-            trial: TrialRecordFile()))
+            trial: trial))
         place.run = run
+        // Opened, the app may look before the iPhone can be sent anything.
+        settings.phoneCanBeSentTo = { [weak run] in run?.sendRecord() }
         return run
     }
 }
