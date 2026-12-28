@@ -4,14 +4,6 @@
 > [the handover of 28 December 2026](docs/handover/2026-12-28-train/README.md): what is designed and not built, the
 > plans, the designs and the worktrees. Players have **build 3640 and Server v54** ([the record](docs/operations/2026-12-28-train-v54-release.md)).
 
-**THREE HEALTH VISITORS ARE BUILT AND SWITCHED OFF, 2026-12-29 (`it-random-events-health`).** The Floating Llama,
-the Stoker and the Willow wait behind `HEALTH_VISITORS_ENABLED` for names and pictures. `RandomEventVisitorNames` holds
-every visitor's name, one line each. The phone judges by `RandomEventHealthProof` and the server judges again from its own
-record (`provesMinutes`); both take an outing's skill from `RandomEventOuting.mainSkill`, so they cannot disagree. The
-phone answers for each visitor by the setting it judges them from, and only for those `GET /events` names in
-`healthVisitors`, so an older server is never asked. The Roadwarden keeps his own switch, table and answer. How to switch
-them on: runbook, section 7. The Watch's Challenges page shows whoever is here, from `RandomEventGlance`.
-
 **HOW FAST SKILLS FADE IS A CHOICE, 2026-12-27 (`pr-fading-speed`).** Ollie wanted fading he could
 see and choose the speed of. Settings has Easy (two weeks), Normal (one week, where everyone starts)
 and Hard (one week, twice as fast, three levels deeper). Rules a later change must keep
@@ -122,6 +114,14 @@ Health. Rules a later change must keep
 - Live since [Server v42 and build 3611](docs/operations/2026-12-27-watch-by-itself-release.md),
   27 December. Nobody has tried it on a real Watch yet: [the evening with the iPhone switched
   off](docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md) does that.
+
+**THREE HEALTH VISITORS ARE BUILT AND SWITCHED OFF, 2026-12-29 (`it-random-events-health`).** The Floating Llama,
+the Stoker and the Willow wait behind `HEALTH_VISITORS_ENABLED` for names and pictures. `RandomEventVisitorNames` holds
+every visitor's name, one line each. The phone judges by `RandomEventHealthProof` and the server judges again from its own
+record (`provesMinutes`); both take an outing's skill from `RandomEventOuting.mainSkill`, so they cannot disagree. The
+phone answers for each visitor by the setting it judges them from, and only for those `GET /events` names in
+`healthVisitors`, so an older server is never asked. The Roadwarden keeps his own switch, table and answer. How to switch
+them on: runbook, section 7. The Watch's Challenges page shows whoever is here, from `RandomEventGlance`.
 
 **ONE PLAYER, TWO DEVICES, 2026-12-27 (`pl-two-devices`).** Ollie: an iPad "should work in
 complementary as well as substitution". No device is the main one, and nobody is asked
