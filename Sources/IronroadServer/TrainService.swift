@@ -155,7 +155,7 @@ public struct TrainService: Sendable {
         return TrainRoutineCard(
             routineID: routine.id ?? "", title: routine.title ?? "Routine", folderTitle: entry.folderTitle, source: entry.source.rawValue,
             exerciseCount: exercises.count,
-            setCount: exercises.reduce(0) { $0 + ($1.sets?.count ?? 0) },
+            setCount: document.workingSetCount,
             minutes: RoutineEdits.minutes(document.exercises, recentSeconds: Self.lengths(runs)),
             lastXP: try await xp(of: runs.first, for: user),
             lastDoneAt: runs.first?.endedAt,
