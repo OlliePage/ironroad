@@ -204,6 +204,16 @@ struct RunPreviewTests {
         #expect(RunPreview.read(typed, at: start + 100) == .checkDistance)
     }
 
+    @Test("A treadmill's run is paid by how far the belt says it went")
+    func paidByTheBelt() throws {
+        var body = RunBody(runID: UUID(), activity: .running, isIndoor: true, plannedMetres: 5_000, startedAt: start, distanceSource: .machine,
+                           figures: Self.player())
+        body.reach(5_000, at: start + 1_500)
+        let score = try Self.base(body, 1_500)
+        #expect(score.method == .performanceDistance && abs(score.baseXP - 7_560) < 0.005)
+        #expect(try Self.figures(body, 1_500).bySkill == Self.paid(5_000, 1_500))
+    }
+
     private static func ride(isIndoor: Bool, metres: Double?, seconds: Double, watts: Double? = nil, totals: [XPForecastScoringContextPayload.Totals] = [])
         -> RunBody {
         var body = RunBody(runID: UUID(), activity: .cycling, isIndoor: isIndoor, plannedMetres: nil, startedAt: start,

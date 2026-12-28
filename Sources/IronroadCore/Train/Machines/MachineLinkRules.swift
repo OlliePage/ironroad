@@ -135,7 +135,7 @@ public enum MachineLinkRules {
         case .linked(mine): (.joined(mine), [.stopLooking])
         case .heard(mine): (.reconnecting(mine, since: since), [.join(mine)])
         // It answered without its figures. Let go of, it can be asked afresh.
-        case .failed(mine, _): (.reconnecting(mine, since: now), [.leave(mine), .lookAgain])
+        case .failed(mine, let miss) where miss != .noAnswer: (.reconnecting(mine, since: now), [.leave(mine), .lookAgain])
         case .ready: (.reconnecting(mine, since: now), [.rejoin(mine), .lookAgain])
         case .tick where hasWaited(since, now): (.reconnecting(mine, since: now), [.rejoin(mine)])
         case .letGo: (.idle, [.stopLooking, .leave(mine)])
