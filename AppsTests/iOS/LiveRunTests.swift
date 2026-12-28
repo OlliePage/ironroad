@@ -470,6 +470,22 @@ struct LiveRunTests {
         #expect(device.server.runs.count == 1 && run.unsent.isEmpty)
     }
 
+    @Test("A run thrown away while Health is silent makes room for the next at once", .timeLimit(.minutes(1)))
+    func thrownAwayAtOnce() async throws {
+        let device = Device(), run = device.open(healthWait: .seconds(30)), recorder = device.recorder
+        recorder.hangsAtStart = true
+        defer { recorder.hangsAtStart = false }
+        let first = Task { await run.start(Self.outdoors, target: .none) }
+        while recorder.asked.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        let pressed = ContinuousClock.now
+        await run.discard()
+        _ = await first.value
+        recorder.hangsAtStart = false
+        #expect(await run.start(Self.outdoors, target: .none))
+        #expect(ContinuousClock.now - pressed < .seconds(10))
+        #expect(run.body != nil && recorder.asked == ["start", "discard", "start"])
+    }
+
     @Test("Opened again, it goes on though Health never says whether it still has the session", .timeLimit(.minutes(1)))
     func recoveryIsSilent() async throws {
         let device = Device(), run = device.open(Self.steady(60))
