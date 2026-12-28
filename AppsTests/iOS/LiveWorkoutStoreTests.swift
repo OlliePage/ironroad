@@ -363,7 +363,7 @@ struct LiveWorkoutStoreTests {
     // MARK: - Files this app must leave alone
 
     @Test("A draft of another sort, or of a newer app, is left as it is and START is refused", arguments: [
-        #"{"schemaVersion":1,"kind":"run","body":{"metres":5}}"#, #"{"schemaVersion":2,"kind":"lift"}"#,
+        #"{"schemaVersion":2,"kind":"run","body":{"metres":5}}"#, #"{"schemaVersion":2,"kind":"lift"}"#,
     ])
     func leftAlone(text: String) async throws {
         let device = Device(), url = try device.plant(Data(text.utf8)), store = device.store()

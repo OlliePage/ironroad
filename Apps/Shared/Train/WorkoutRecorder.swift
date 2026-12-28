@@ -10,7 +10,8 @@ protocol WorkoutRecorder: AnyObject {
     func start(kind: WorkoutRecordingKind, workoutID: String, at: Date) async
     func pause(at: Date)
     func resume(at: Date)
-    /// Answers within ten seconds.
+    /// Saves it, once: a workout Health already has from Ironroad under this ID
+    /// is the answer. It also saves one whose session is gone, after a crash.
     func finish(_ figures: RecordedFigures, at: Date) async -> WorkoutRecorderSave
     /// Ends it and leaves nothing in Health.
     func discard() async
@@ -25,7 +26,8 @@ protocol RaceDistanceSource: AnyObject {
     var kind: ActivityDistanceSource { get }
     /// One stream for the life of the run. Ask for it before `start`.
     func readings() -> AsyncStream<DistanceReading>
-    /// `metres` is 0 at START, and the total so far for a run taken up again.
+    /// `metres` is 0 at START, and the total so far for a run taken up again,
+    /// whose way while the app was closed counts too.
     func start(from metres: Double, at: Date) async
     func pause(at: Date)
     func resume(at: Date)

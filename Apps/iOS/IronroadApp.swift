@@ -17,6 +17,8 @@ struct IronroadApp: App {
     @StateObject private var lampSpends: PhoneLampSpendBook
     /// The workout in progress, which no screen owns.
     @State private var liveWorkout: LiveWorkoutStore
+    /// The run being recorded. Nil where none can be.
+    @State private var liveRun: LiveRun?
     @StateObject private var watchGrantKeeper: WatchGrantKeeper
     @State private var keyboard = ShellKeyboard()
     private let runsLiveRefreshes: Bool
@@ -220,12 +222,15 @@ struct IronroadApp: App {
             askForAlerts: {
                 await notifications.requestPermissionFromUser()
                 return notifications.authorizationState.permitsDelivery
-            })
+            },
+            health: isUISmokeTest ? nil : LiftHealthWriter())
         #if DEBUG
         _liveWorkout = State(initialValue: TrainFixture.makeStore() ?? LiveWorkoutStore(trainServices))
         #else
         _liveWorkout = State(initialValue: LiveWorkoutStore(trainServices))
         #endif
+
+        _liveRun = State(initialValue: isUISmokeTest ? nil : RunRecording.make(settings: settings, cardio: cardioStore, inbox: notifications.inbox))
 
         // The same for the Watch asking for its own key.
         let watchGrantKeeper = WatchGrantKeeper(settings: settings, permitsWork: { !isUISmokeTest })
@@ -414,6 +419,7 @@ struct IronroadApp: App {
             .environmentObject(settings)
             .environment(\.watchGrantKeeper, watchGrantKeeper)
             .modifier(PhoneSignInUpkeep(settings: settings, isOn: runsLiveRefreshes))
+            .modifier(RunUpkeep(run: liveRun, settings: settings))
             .preferredColorScheme(.dark)
             #if DEBUG
             .task(id: settings.configurationVersion) {

@@ -17,6 +17,16 @@ struct ActiveClockTests {
         #expect(clock.pausedFor(at: at(700)) == nil)
     }
 
+    @Test("Health is told of every pause up to the end, and of none that is still going at it")
+    func pauses() {
+        var clock = ActiveClock(startedAt: start)
+        clock.pause(at: at(100))
+        clock.resume(at: at(130))
+        clock.pause(at: at(200))
+        #expect(clock.pauses(until: at(200)) == [DateInterval(start: at(100), end: at(130))])
+        #expect(clock.pauses(until: at(260)).last == DateInterval(start: at(200), end: at(260)))
+    }
+
     @Test("Finish is a pause, for as long as it is read")
     func finishIsAPause() {
         var clock = ActiveClock(startedAt: start)
@@ -57,7 +67,7 @@ struct RunBodyTests {
         var body = Self.body()
         body.reach(101.5, at: at(33))
         body.zones.add(33, zone: 3)
-        body.highestXP = [.endurance: 120.5]
+        body.keep(.init(total: 120.5, bySkill: [.endurance: 120.5], lead: .endurance, nextLevel: nil))
         body.save = .healthAnswered(.saved(.init(id: "a", start: start, end: at(33))))
         let data = try RunDraft(deviceID: "d", revision: 3, updatedAt: at(33), body: body).data()
         var back = try JSONDecoder().decode(RunDraft.self, from: data)

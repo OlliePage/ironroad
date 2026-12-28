@@ -20,9 +20,17 @@ public struct RunBody: Codable, Sendable, Equatable {
     /// What the player says at the finish, where nothing measured it.
     public var typedMetres: Double?
     /// The figures on screen never tick down (`RunPreview`).
-    public var highestXP: [Skill: Double] = [:]
-    public var highestTotal = 0.0
-    public var save = RunSaveStep.running
+    public private(set) var highestXP: [Skill: Double] = [:]
+    public private(set) var highestTotal = 0.0
+    /// The skill `highestXP` was mostly paid to.
+    public private(set) var lead: Skill?
+    public var save = RunSaveStep.running {
+        didSet { if case .healthAnswered(let answer) = save { healthAnswer = answer } }
+    }
+    /// Kept beside the step, because the steps after it need it too.
+    public private(set) var healthAnswer: WorkoutRecorderSave?
+    /// Why the server will never take it. It is kept, and not sent again.
+    public var setAsideReason: String?
     /// Read at START and again at Finish. Nil while neither got through.
     public var figures: TrainPlayerFigures?
     /// Race time at the last reading.
@@ -49,6 +57,11 @@ public struct RunBody: Codable, Sendable, Equatable {
 
     /// When it ended, if Finish has been pressed, or now.
     public func end(at now: Date) -> Date { finishPressedAt ?? now }
+
+    /// Remembers what was shown, so that it is never shown lower.
+    public mutating func keep(_ shown: RunPreviewFigures) {
+        (highestXP, highestTotal, lead) = (shown.bySkill, shown.total, shown.lead)
+    }
 
     /// Takes in the total as it stands. The ten-second points passed since the
     /// last reading lie on the straight line between the two, which is what

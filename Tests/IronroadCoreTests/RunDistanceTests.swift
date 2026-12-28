@@ -1,0 +1,209 @@
+import Foundation
+import Testing
+@testable import IronroadCore
+
+private let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+/// The same noise every time.
+private struct Noise {
+    private var state: UInt64
+    init(seed: UInt64) { state = seed }
+
+    mutating func next() -> Double {
+        state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+        return (Double(state >> 11) + 0.5) / Double(1 << 53)
+    }
+
+    /// Metres, with this standard deviation.
+    mutating func metres(_ deviation: Double) -> Double { deviation * sqrt(-2 * log(next())) * cos(2 * .pi * next()) }
+}
+
+@Suite("Distance from GPS")
+struct RunDistanceFilterTests {
+    /// One fix a second along `path`, five metres out each way.
+    private static func run(_ seconds: ClosedRange<Int>, seed: UInt64 = 1, speed: Double?, filter: inout RunDistanceFilter,
+                            path: (Double) -> (Double, Double)) -> [DistanceReading] {
+        var noise = Noise(seed: seed)
+        return seconds.map { second in
+            let (east, north) = path(Double(second))
+            return filter.take(.init(at: start + Double(second), east: east + noise.metres(5), north: north + noise.metres(5), accuracy: 5, speed: speed))
+        }
+    }
+
+    private static func fix(_ second: Double, _ east: Double, accuracy: Double = 5, speed: Double? = 3) -> RouteFix {
+        .init(at: start + second, east: east, north: 0, accuracy: accuracy, speed: speed)
+    }
+
+    @Test("Three minutes at a crossing", arguments: [1, 2, 3, 4, 5, 6, 7, 8])
+    func standsStill(seed: UInt64) throws {
+        var filter = RunDistanceFilter()
+        #expect(try #require(Self.run(0...180, seed: seed, speed: 0.1, filter: &filter) { _ in (0, 0) }.last).metres == 0)
+        filter = RunDistanceFilter()
+        #expect(try #require(Self.run(0...180, seed: seed, speed: nil, filter: &filter) { _ in (0, 0) }.last).metres < 25)
+    }
+
+    @Test("A first fix sixty metres out is never distance")
+    func theFirstFixIsNeverDistance() {
+        var filter = RunDistanceFilter()
+        let readings = [filter.take(Self.fix(0, 60)), filter.take(Self.fix(1, 0)), filter.take(Self.fix(2, 3))]
+        #expect(readings.map(\.metres) == [0, 0, 0])
+        #expect(readings.map(\.signal) == [.looking, .looking, .good])
+        #expect(filter.take(Self.fix(3, 6)).metres < 10)
+    }
+
+    @Test("Twelve laps of a track are 4,800 metres", arguments: [3.0, nil], [1, 2, 3] as [UInt64])
+    func laps(speed: Double?, seed: UInt64) throws {
+        var filter = RunDistanceFilter()
+        let radius = 400 / (2 * Double.pi)
+        let end = try #require(Self.run(0...1_600, seed: seed, speed: speed, filter: &filter) { second in
+            let angle = 3 * second / radius
+            return (radius * cos(angle), radius * sin(angle))
+        }.last)
+        #expect(abs(end.metres - 4_800) < 96, "\(end.metres)")
+    }
+
+    @Test("A tunnel is a straight line, and says so while it lasts")
+    func tunnel() throws {
+        var filter = RunDistanceFilter()
+        _ = Self.run(0...250, speed: 3, filter: &filter) { (3 * $0, 0) }
+        #expect(filter.reading(at: start + 260).signal == .good && filter.reading(at: start + 270).signal == .lost)
+        let before = filter.metres
+        let after = Self.run(350...600, seed: 2, speed: 3, filter: &filter) { (3 * $0, 0) }
+        #expect(before < 760 && after[0].signal == .good)
+        #expect(abs(try #require(after.last).metres - 1_800) < 54)
+    }
+
+    @Test("One fix two hundred metres away adds nothing")
+    func spike() throws {
+        var plain = RunDistanceFilter(), spiked = RunDistanceFilter()
+        for second in 0...200 {
+            _ = plain.take(Self.fix(Double(second), Double(second) * 3))
+            _ = spiked.take(.init(at: start + Double(second), east: Double(second) * 3, north: second == 100 ? 200 : 0, accuracy: 5, speed: 3))
+        }
+        #expect(abs(plain.metres - spiked.metres) < 10 && plain.metres > 580)
+    }
+
+    @Test("Carried half a kilometre in a pause")
+    func pause() {
+        var filter = RunDistanceFilter()
+        for second in 0...100 { _ = filter.take(Self.fix(Double(second), Double(second) * 3)) }
+        filter.pause()
+        let before = filter.metres
+        #expect(filter.take(Self.fix(110, 600)).metres == before)
+        filter.resume(at: start + 200)
+        #expect(filter.take(Self.fix(200, 800)).metres == before && filter.take(Self.fix(201, 803)).metres <= before + 3)
+        #expect(filter.reading(at: start + 202).signal == .good)
+    }
+
+    @Test("Old and poor fixes are not used, and the total never falls")
+    func poor() {
+        var filter = RunDistanceFilter()
+        for second in 0...50 { _ = filter.take(Self.fix(Double(second), Double(second) * 3)) }
+        let before = filter.metres
+        #expect(filter.take(Self.fix(51, 100, accuracy: 60)).metres == before)
+        #expect(filter.take(Self.fix(52, 156), heardAt: start + 70).metres == before)
+        #expect(filter.take(Self.fix(53, 145)).metres >= before && !filter.take(Self.fix(54, 140)).metres.isLess(than: before))
+    }
+
+    @Test("Taken up again, the way while the app was closed is a straight line")
+    func takenUpAgain() {
+        var filter = RunDistanceFilter(metres: 900, from: Self.fix(300, 900))
+        #expect(filter.take(Self.fix(360, 1_080)).metres == 1_080)
+    }
+}
+
+@Suite("XP while running")
+struct RunPreviewTests {
+    private static func player(version: Int = ScoringVersion.v9.id, weekend: Double? = nil, energy: Double = 1,
+                               totals: [XPForecastScoringContextPayload.Totals] = []) -> TrainPlayerFigures {
+        .init(schemaVersion: 1, scoringVersion: version, instant: start, bodyMassKilograms: 80, energyMultiplier: energy,
+              trainingMultiplier: weekend, comebackMultiplier: nil, drinkMultiplier: 1.2, totalsBefore: totals)
+    }
+
+    private static func body(planned: Double? = nil, metres: Double?, seconds: Double, figures: TrainPlayerFigures? = player()) -> RunBody {
+        var body = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: planned, startedAt: start, distanceSource: .gps,
+                           figures: figures)
+        if let metres { body.reach(metres, at: start + seconds) }
+        return body
+    }
+
+    private static func figures(_ body: RunBody, _ seconds: Double) throws -> RunPreviewFigures {
+        guard case .figures(let figures) = RunPreview.read(body, at: start + seconds) else { throw Missing() }
+        return figures
+    }
+    private struct Missing: Error {}
+
+    /// What the server gives a run from Health with no bonus.
+    private static func paid(_ metres: Double, _ seconds: Double) throws -> [Skill: Double] {
+        let base = try ActivityScoring.score(.init(activity: .running, source: .health, activeSeconds: seconds, distanceMetres: metres), version: .v9)
+        let graded = try WorkoutScoring.grade(baseXPBySkill: base.skillShares, version: .v9, totalsBefore: [:])
+        return graded.progressionBeforeEnergy
+    }
+
+    @Test("Standing still lowers what is paid, never what is shown, and the finish is the truth")
+    func neverDown() throws {
+        var body = Self.body(metres: 3_000, seconds: 1_080)
+        let shown = try Self.figures(body, 1_080), server = try Self.paid(3_000, 1_080)
+        #expect(abs(shown.total - server.values.reduce(0, +)) < 0.001 && shown.bySkill == server)
+        body.keep(shown)
+        body.reach(3_000, at: start + 1_140)
+        #expect(try Self.figures(body, 1_140).total == shown.total)
+        body.clock.pause(at: start + 1_140)
+        body.finishPressedAt = start + 1_140
+        let end = try Self.figures(body, 5_000), truth = try Self.paid(3_000, 1_140).values.reduce(0, +)
+        #expect(abs(end.total - truth) < 0.001 && end.total < shown.total)
+    }
+
+    @Test("Five kilometres at six minutes each trains Endurance from the start")
+    func planned() throws {
+        let run = try Self.figures(Self.body(planned: 5_000, metres: 278, seconds: 100), 100)
+        #expect(run.lead == .endurance && (run.bySkill[.endurance] ?? 0) > (run.bySkill[.conditioning] ?? 0))
+        #expect(try Self.figures(Self.body(planned: 1_000, metres: 278, seconds: 100), 100).lead == .conditioning)
+    }
+
+    @Test("With no plan it turns after ten minutes, and the total stays where it was")
+    func turns() throws {
+        var body = Self.body(metres: 1_797, seconds: 599)
+        let before = try Self.figures(body, 599)
+        body.keep(before)
+        body.reach(1_803, at: start + 601)
+        let after = try Self.figures(body, 601)
+        #expect(before.lead == .conditioning && after.lead == .endurance)
+        #expect((after.bySkill[.conditioning] ?? 0) < (after.bySkill[.endurance] ?? 0))
+        #expect(after.total >= before.total && after.total < before.total * 1.01)
+        #expect(abs(after.bySkill.values.reduce(0, +) - after.total) < 0.01 * after.total)
+    }
+
+    @Test("A weekend counts, and Energy and a drink do not")
+    func multipliers() throws {
+        let plain = try Self.figures(Self.body(metres: 3_000, seconds: 1_080), 1_080).total
+        let weekend = try Self.figures(Self.body(metres: 3_000, seconds: 1_080, figures: Self.player(weekend: 1.5, energy: 0.5)), 1_080).total
+        #expect(abs(weekend - plain * 1.5) < 0.001)
+    }
+
+    @Test("What cannot be known is said, and is not a figure")
+    func noFigure() {
+        #expect(RunPreview.read(Self.body(metres: nil, seconds: 0), at: start + 60) == .noDistance)
+        #expect(RunPreview.read(Self.body(metres: 300, seconds: 100, figures: nil), at: start + 100) == .waiting)
+        #expect(RunPreview.read(Self.body(metres: 300, seconds: 100, figures: Self.player(version: 999)), at: start + 100) == .waiting)
+        var typed = Self.body(metres: nil, seconds: 0)
+        typed.clock.pause(at: start + 100)
+        typed.finishPressedAt = start + 100
+        typed.typedMetres = 3_000
+        #expect(RunPreview.read(typed, at: start + 100) == .checkDistance)
+    }
+
+    @Test("The next level is as far away as it proves to be")
+    func nextLevel() throws {
+        let need = Double(LevelCurve.xp(forLevel: 21)), had = need - 400
+        let totals = [XPForecastScoringContextPayload.Totals(skill: "endurance", earned: had, granted: 0, decayed: 0, muscleMemory: 0)]
+            + ["conditioning", "calves", "quads", "hamstrings"].map { .init(skill: $0, earned: 5_000_000, granted: 0, decayed: 0, muscleMemory: 0) }
+        let body = Self.body(planned: 5_000, metres: 100, seconds: 36, figures: Self.player(totals: totals))
+        let next = try #require(try Self.figures(body, 36).nextLevel)
+        #expect(next.skill == .endurance && next.level == 21)
+        let there = Self.body(planned: 5_000, metres: 100 + next.metresAway, seconds: 36 * (100 + next.metresAway) / 100,
+                              figures: Self.player(totals: totals))
+        let xp = try #require(try Self.figures(there, 36 * (100 + next.metresAway) / 100).bySkill[.endurance])
+        #expect(abs(had + xp - need) < 1)
+    }
+}

@@ -34,13 +34,23 @@ struct LiveWorkoutDraftTests {
         #expect(LiveWorkoutDraft.read(try running.data()) == .draft(running))
     }
 
-    @Test("A run, or a newer app's draft, is left alone")
-    func leftAlone() throws {
+    @Test("A run comes back as a run, and half of one is damaged")
+    func run() throws {
+        var body = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: 5_000,
+                           startedAt: Date(timeIntervalSince1970: 1_798_394_400), distanceSource: .gps)
+        body.reach(90, at: body.clock.startedAt.addingTimeInterval(30))
+        let run = RunDraft(deviceID: "install", revision: 3, updatedAt: body.clock.startedAt, body: body)
+        #expect(LiveWorkoutDraft.read(try run.data()) == .run(run))
         var other = try object(try draft())
         other["kind"] = "run"
-        other["body"] = ["path": []]
-        #expect(try read(other) == .leftAlone(kind: "run", schemaVersion: 1))
-        other = try object(try draft())
+        #expect(try read(other) == .damaged)
+        other["schemaVersion"] = 2
+        #expect(try read(other) == .leftAlone(kind: "run", schemaVersion: 2))
+    }
+
+    @Test("A newer app's draft is left alone")
+    func leftAlone() throws {
+        var other = try object(try draft())
         other["schemaVersion"] = 2
         #expect(try read(other) == .leftAlone(kind: "lift", schemaVersion: 2))
     }
