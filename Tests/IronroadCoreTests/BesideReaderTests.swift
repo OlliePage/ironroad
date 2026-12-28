@@ -25,20 +25,19 @@ struct BesideReaderTests {
 
     @Test("A record taps once, and one already counted when the Watch joined taps nobody")
     func records() throws {
-        var reader = BesideReader()
-        #expect(reader.take(try message(1)).isEmpty)
-        #expect(reader.take(try message(2, records: 1)) == [.record])
-        #expect(reader.take(try message(3, records: 1)).isEmpty)
-        var joining = BesideReader()
-        #expect(joining.take(try message(9, records: 3)).isEmpty)
+        var reader = BesideReader(), joining = BesideReader()
+        let first = reader.take(try message(1)), second = reader.take(try message(2, records: 1)), third = reader.take(try message(3, records: 1))
+        #expect(first.isEmpty && second == [.record] && third.isEmpty)
+        let joined = joining.take(try message(9, records: 3))
+        #expect(joined.isEmpty)
     }
 
     @Test("Two overtakes in one message tap once, beside a record")
     func overtakes() throws {
         var reader = BesideReader()
         _ = reader.take(try message(1))
-        #expect(reader.take(try message(2, overtakes: 2)) == [.overtake])
-        #expect(reader.take(try message(3, records: 1, overtakes: 3)) == [.record, .overtake])
+        let two = reader.take(try message(2, overtakes: 2)), both = reader.take(try message(3, records: 1, overtakes: 3))
+        #expect(two == [.overtake] && both == [.record, .overtake])
     }
 
     @Test("A newer app's message and one that is no message change nothing")
@@ -47,8 +46,8 @@ struct BesideReaderTests {
         _ = reader.take(try message(1))
         let newer = String(decoding: try message(2, records: 1), as: UTF8.self).replacingOccurrences(of: "\"v\":1", with: "\"v\":2")
         #expect(newer.contains("\"v\":2"))
-        #expect(reader.take(Data(newer.utf8)).isEmpty && reader.take(Data("heart".utf8)).isEmpty)
-        #expect(reader.state?.revision == 1)
+        let taps = reader.take(Data(newer.utf8)) + reader.take(Data("heart".utf8))
+        #expect(taps.isEmpty && reader.state?.revision == 1)
     }
 
     @Test("An iPhone with no workout ends whichever one the Watch helps with")
