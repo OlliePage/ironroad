@@ -228,15 +228,117 @@ struct SQLiteJourneyKnockOutTests {
         let pile = try await world.fights.pile(at: Self.minute(2), for: .owner)
         #expect(pile.fightID == fall.fightID)
         #expect(pile.remaining == fall.dropped)
+        #expect(pile.piles?.map(\.leg) == [8])
+        #expect(pile.piles?.map(\.isReached) == [false])
         #expect(try await world.journey.state(for: .owner).position == 2, "the traveller moved, the pile did not")
 
-        try await walk(world, to: 8, ordinal: 2, at: Self.minute(3))
+        // From the campfire, and from one leg short of it, it is out of reach.
+        #expect(try await world.fights.recoverPile(at: Self.minute(2), for: .owner) == .empty)
+        try await walk(world, to: 7, ordinal: 2, at: Self.minute(3))
+        #expect(try await world.fights.recoverPile(at: Self.minute(3), for: .owner) == .empty)
         #expect(try await world.fights.pile(at: Self.minute(3), for: .owner) == pile)
+
+        try await walk(world, to: 8, ordinal: 3, at: Self.minute(3))
+        #expect(try await world.fights.pile(at: Self.minute(3), for: .owner).piles?.map(\.isReached) == [true])
         let fights = try await SQLiteFightStoreTests.fightRowCount(world.fights)
         #expect(try await world.fights.recoverPile(at: Self.minute(4), for: .owner).remaining == fall.dropped)
         #expect(try await world.fights.pile(at: Self.minute(4), for: .owner) == .empty)
         #expect(try await SQLiteFightStoreTests.fightRowCount(world.fights) == fights)
         #expect(try await world.journey.state(for: .owner).position == 8)
+    }
+
+    /// The phone shows a walk a leg at a time after the whole of it is paid
+    /// for, so a fight on the way is lost short of where the walk ended.
+    @Test("A fight on the way leaves its pile on the leg it was on, and one not on the walk where the traveller stands",
+          arguments: [(claimed: 7, recorded: 7), (claimed: 2, recorded: 8), (claimed: 9, recorded: 8), (claimed: nil, recorded: 8)]
+            as [(claimed: Int?, recorded: Int)])
+    func pileLiesOnTheLegOfTheFight(claimed: Int?, recorded: Int) async throws {
+        let world = try await makeWorld()
+        try await SQLiteFightStoreTests.farmPurse(
+            world.fights, above: CombatRules.default.keptItemsOnDeath,
+            openedAt: Self.minute(0), submittedAt: Self.minute(0), for: .owner
+        )
+        try await walk(world, to: 2, ordinal: 1, at: Self.minute(1))
+        try await walk(world, to: 8, ordinal: 2, at: Self.minute(2))
+        try await knockOut(world, onLeg: claimed, at: Self.minute(3))
+        #expect(try await world.fights.pile(at: Self.minute(3), for: .owner).piles?.map(\.leg) == [recorded])
+    }
+
+    @Test("Picking up takes the pile that has been reached and leaves the one ahead")
+    func onlyTheReachedPileIsPickedUp() async throws {
+        let world = try await makeWorld()
+        func fillTheBag() async throws {
+            try await SQLiteFightStoreTests.farmPurse(
+                world.fights, above: CombatRules.default.keptItemsOnDeath,
+                openedAt: Self.minute(0), submittedAt: Self.minute(0), for: .owner
+            )
+        }
+        try await fillTheBag()
+        try await walk(world, to: 8, ordinal: 1, at: Self.minute(1))
+        let far = try await knockOut(world, at: Self.minute(2))
+        try await fillTheBag()
+        try await walk(world, to: 6, ordinal: 2, at: Self.minute(3))
+        let near = try await knockOut(world, onLeg: 4, at: Self.minute(4))
+        try #require(!far.dropped.isEmpty && !near.dropped.isEmpty)
+
+        try await walk(world, to: 4, ordinal: 3, at: Self.minute(5))
+        let before = try await bag(world)
+        let pickedUp = try await world.fights.recoverPile(at: Self.minute(6), for: .owner)
+        #expect(pickedUp.piles?.map(\.fightID) == [near.fightID])
+        var expected = before
+        for stack in near.dropped { expected[stack.itemID.rawValue, default: 0] += stack.quantity }
+        #expect(try await bag(world) == expected)
+        #expect(try await world.fights.pile(at: Self.minute(6), for: .owner).piles?.map(\.fightID) == [far.fightID])
+        // Sent again after a lost answer, it takes nothing twice.
+        #expect(try await world.fights.recoverPile(at: Self.minute(6), for: .owner) == .empty)
+        #expect(try await bag(world) == expected)
+    }
+
+    /// The road only runs forward, so a pile behind the campfire the traveller
+    /// woke at must not be lost for good.
+    @Test("A pile short of the campfire the traveller wakes at can be picked up from there")
+    func aPileBehindTheCampfireStaysInReach() async throws {
+        let world = try await makeWorld()
+        try await SQLiteFightStoreTests.farmPurse(
+            world.fights, above: CombatRules.default.keptItemsOnDeath,
+            openedAt: Self.minute(0), submittedAt: Self.minute(0), for: .owner
+        )
+        try await walk(world, to: 10, ordinal: 1, at: Self.minute(1))
+        let fall = try await knockOut(world, onLeg: 7, at: Self.minute(2))
+        #expect(try await world.journey.state(for: .owner).position == 9)
+        #expect(try await world.fights.recoverPile(at: Self.minute(3), for: .owner).remaining == fall.dropped)
+    }
+
+    @Test("A fight from before fights kept their leg left its pile where the walk before it ended")
+    func pileFromBeforeTheLegWasKept() async throws {
+        let world = try await makeWorld()
+        try await SQLiteFightStoreTests.farmPurse(
+            world.fights, above: CombatRules.default.keptItemsOnDeath,
+            openedAt: Self.minute(0), submittedAt: Self.minute(0), for: .owner
+        )
+        try await walk(world, to: 8, ordinal: 1, at: Self.minute(1))
+        try await knockOut(world, at: Self.minute(2))
+        try await world.database.writer.write { db in try db.execute(sql: "UPDATE fight SET leg = NULL") }
+        try await walk(world, to: 3, ordinal: 2, at: Self.minute(3))
+        #expect(try await world.fights.pile(at: Self.minute(3), for: .owner).piles?.map(\.leg) == [8])
+    }
+
+    // MARK: Wild encounters
+
+    @Test("A walk says what it met on each leg, the next read says it again, and nothing is written for it")
+    func aWalkSaysWhatItMet() async throws {
+        let world = try await makeWorld()
+        let first = try await walk(world, to: 8, ordinal: 1, at: Self.minute(1))
+        #expect(first.arrivals.filter { $0.wildSpeciesID != nil }.map(\.leg) == [1, 7])
+        #expect(try await world.journey.state(for: .owner).recentEncounters == [
+            JourneyRecentEncounterPayload(leg: 1, speciesID: "moor_bandit", spendOrdinal: 1),
+            JourneyRecentEncounterPayload(leg: 7, speciesID: "moor_bandit", spendOrdinal: 1)
+        ])
+        #expect(try await SQLiteFightStoreTests.fightRowCount(world.fights) == 0)
+
+        // The second walk meets nothing, and the first one's are not told again.
+        try await walk(world, to: 9, ordinal: 2, at: Self.minute(2))
+        #expect(try await world.journey.state(for: .owner).recentEncounters == nil)
     }
 
     // MARK: The log
@@ -448,19 +550,19 @@ struct SQLiteJourneyKnockOutTests {
     /// A real fight the character cannot survive.
     @discardableResult
     private func knockOut(
-        _ world: World, at date: Date, for user: UserID = .owner
+        _ world: World, onLeg leg: Int? = nil, at date: Date, for user: UserID = .owner
     ) async throws -> FightResultPayload {
-        let result = try await fight(world, "reeve", level: 1, seed: 8, at: date, for: user)
+        let result = try await fight(world, "reeve", onLeg: leg, level: 1, seed: 8, at: date, for: user)
         try #require(result.outcome == .knockedOut)
         return result
     }
 
     private func fight(
-        _ world: World, _ speciesID: SpeciesID = "moor_bandit", level: Int, seed: UInt64,
+        _ world: World, _ speciesID: SpeciesID = "moor_bandit", onLeg leg: Int? = nil, level: Int, seed: UInt64,
         fleeing: Bool = false, at date: Date, for user: UserID
     ) async throws -> FightResultPayload {
         guard case .opened(let ticket) = try await world.fights.open(
-            speciesID: speciesID, levelsBySkill: SQLiteFightStoreTests.uniform(level), seed: seed,
+            speciesID: speciesID, onLeg: leg, levelsBySkill: SQLiteFightStoreTests.uniform(level), seed: seed,
             at: date, for: user
         ) else { throw UnexpectedAnswer(answer: "\(speciesID) did not open") }
         var state = try FightState(input: ticket.input)
