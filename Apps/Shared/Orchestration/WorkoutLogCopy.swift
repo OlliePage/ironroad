@@ -21,7 +21,6 @@ public enum WorkoutLogCopy {
     public static let serverBusy = "Ironroad isn't answering"
     public static let tryAgain = "Try again"
     public static let warmUp = "Warm-up set"
-    public static let sessionPays = "This session pays"
 
     public static let finish = "Finish"
     public static let finishAll = "FINISH"
@@ -235,7 +234,7 @@ public enum WorkoutLogCopy {
     }
 
     static var all: [String] {
-        [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp, sessionPays,
+        [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
          finish, finishAll, allSetsDone, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger, then, topLevel, toGo("893"), levelAtSave(42),
          firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
