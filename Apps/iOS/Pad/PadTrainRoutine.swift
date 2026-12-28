@@ -7,25 +7,45 @@ struct PadTrainRoutine: View {
     let store: RoutineStore
     let place: TrainPlace
     let page: RoutineStore.Page
+    let exercises: [TrainExerciseListing]
     let layout: TrainPageLayout
     let start: () -> Void
     let close: () -> Void
 
     private var sizes: RoutineSizes { .pad(work: layout.work.width) }
-    /// The one a row was tapped for, else the first, so that the right side is never bare.
+    /// The one a row was tapped for. Without one the right side has every
+    /// exercise, or the first one's sets where there is no list to show.
     private var chosen: RoutineDocument.Exercise? {
-        page.document.exercises.first { $0.id == place.routineExercise } ?? page.document.exercises.first
+        page.document.exercises.first { $0.id == place.routineExercise } ?? (exercises.isEmpty ? page.document.exercises.first : nil)
     }
 
     var body: some View {
         HStack(alignment: .top, spacing: layout.work.minX - (layout.exercises?.maxX ?? 0)) {
             left.frame(width: layout.exercises?.width)
             ZStack {
-                if let chosen { sets(chosen).id(chosen.id) } else { Color.clear }
+                if case .swap = place.panel, let list = RoutineList.presentation(page, place, exercises) {
+                    RoutineList(store: store, place: place, page: page, list: list, isPad: true, close: close)
+                } else if let chosen {
+                    sets(chosen).id(chosen.id)
+                } else if !exercises.isEmpty {
+                    ExerciseListScreen(list: .init(choice: .add, workout: page.plan.workout, exercises: exercises, isRoutine: true), isPad: true,
+                                       cancel: {}, remove: {}, choose: { _ in }, toggle: toggle)
+                        // Its own margin is the page's here.
+                        .padding(.horizontal, -16)
+                }
             }
             .modifier(RoutinePanels(store: store, place: place, page: page))
         }
         .containerIdentifier("train.routine-page")
+    }
+
+    /// In at the end, or the last of it out again with its Undo.
+    private func toggle(_ listing: TrainExerciseListing) {
+        if let here = page.document.exercises.last(where: { $0.templateID == listing.id }) {
+            store.remove(exercise: here.id)
+        } else {
+            store.add([listing])
+        }
     }
 
     private var left: some View {
@@ -35,7 +55,11 @@ struct PadTrainRoutine: View {
                     RoutineCards(page: page, gap: sizes.gap, move: { store.move(exercise: $0, to: $1) }) { exercise, isLifted, grip in
                         row(exercise, isLifted, grip)
                     }
-                    if !page.isHevys { RoutineDelete(store: store, close: close) }
+                    if chosen != nil, !exercises.isEmpty {
+                        AddExercisesButton { place.closeExercise() }.padding(.top, 4)
+                    } else if !page.isHevys, !page.document.exercises.isEmpty {
+                        RoutineDelete(store: store, close: close)
+                    }
                 }
             }
             .scrollIndicators(.hidden)
@@ -56,7 +80,7 @@ struct PadTrainRoutine: View {
                 place.routineSet = nil
                 place.routineExercise = exercise.id
             }
-            if page.document.exercises.count > 1 { RoutineGrip(sizes: sizes).highPriorityGesture(grip) }
+            if page.document.exercises.count > 1, chosen == nil || exercises.isEmpty { RoutineGrip(sizes: sizes).highPriorityGesture(grip) }
         }
         .background(isLifted ? TrainPalette.lifted : TrainPalette.card, in: shape)
         .overlay { shape.strokeBorder(isChosen ? IronroadStyle.figure : TrainPalette.edge, lineWidth: isChosen ? 2 : 1) }
@@ -118,7 +142,8 @@ struct PadTrainRoutine: View {
                         }
                     }
                     .frame(minHeight: 104)
-                    RoutineSets(store: store, place: place, page: page, exercise: exercise, sizes: sizes)
+                    RoutineSets(store: store, place: place, page: page, exercise: exercise, sizes: sizes,
+                                swap: exercises.isEmpty ? nil : { place.panel = .swap(exercise.id) })
                 }
                 .padding(.bottom, 20)
             }

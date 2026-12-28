@@ -16,6 +16,8 @@ final class RoutineStore {
         fileprivate(set) var plan: RoutinePlan
         /// Changed since it was opened, so nothing read may take its place.
         fileprivate var isChanged = false
+        /// Just added, so what they pay is not known until the server has said.
+        fileprivate(set) var unpriced: Set<String> = []
 
         var isHevys: Bool { !document.isOwn && !StarterRoutines.isStarter(document.id) }
         /// Nil for one with nothing in it, or while a distance has no time.
@@ -58,6 +60,8 @@ final class RoutineStore {
     /// Deleted since the list was last read.
     @ObservationIgnored private var deleted: Set<String> = []
     @ObservationIgnored private var removed: Removed?
+    /// Of the exercises added here, for a name made from them.
+    @ObservationIgnored private var mainSkills: [String: Skill] = [:]
     @ObservationIgnored private var strip: (key: StripKey, xp: [SetXP])?
     @ObservationIgnored private var timers: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var sending: [String: Task<Void, Never>] = [:]
@@ -140,14 +144,26 @@ final class RoutineStore {
             }
         }
         hasSaidUnsaved = false
-        page = make(document, start)
+        page = make(document, start, unpriced: [])
+    }
+
+    /// A routine with nothing in it. It is kept, and sent, once it has an
+    /// exercise. `player` prices what joins it.
+    func startNew(_ player: TrainPlayerFigures) {
+        let document = RoutineDocument(id: RoutineDocument.newID(), title: RoutineEdits.name(mainSkills: []), titleIsTyped: false,
+                                       createdAt: services.now(), exercises: [])
+        asked = document.id
+        hasSaidUnsaved = false
+        page = make(document, TrainStartPayload(schemaVersion: 1, routineID: document.id, title: document.title, exercises: [],
+                                                figures: .init(player: player, exercises: []), lastXP: nil), isChanged: true, unpriced: [])
     }
 
     private func isOnPage(_ id: String, _ page: Page) -> Bool { page.document.id == id || page.document.sourceRoutineID == id }
 
-    private func make(_ document: RoutineDocument, _ start: TrainStartPayload, isChanged: Bool = false) -> Page {
-        let start = start.carrying(document)
-        return Page(document: start.routine, start: start, plan: RoutinePlan(start, document: document, at: services.now()), isChanged: isChanged)
+    private func make(_ document: RoutineDocument, _ start: TrainStartPayload, isChanged: Bool = false, unpriced: Set<String>? = nil) -> Page {
+        let start = start.carrying(document), unpriced = unpriced ?? page?.unpriced ?? []
+        return Page(document: start.routine, start: start, plan: RoutinePlan(start, document: document, unpriced: unpriced, at: services.now()),
+                    isChanged: isChanged, unpriced: unpriced)
     }
 
     /// What the open set would pay with each count. Kept, because the page is
@@ -187,12 +203,16 @@ final class RoutineStore {
             document = document.ownVersion(at: services.now())
         }
         if !document.titleIsTyped {
-            document.title = RoutineEdits.name(mainSkills: document.exercises.map { exercise in page.figures(exercise)?.mainSkill })
+            document.title = RoutineEdits.name(mainSkills: document.exercises.map { exercise in page.figures(exercise)?.mainSkill ?? mainSkills[exercise.templateID] })
         }
         keep(document, page.start)
     }
 
     private func keep(_ document: RoutineDocument, _ start: TrainStartPayload) {
+        if document.exercises.isEmpty, document.revision == 0, saves[document.id] == nil, document.sourceRoutineID == nil {
+            page = make(document, start, isChanged: true)
+            return
+        }
         var saves = self.saves[document.id] ?? RoutineSaves(saved: document.revision > 0 ? page?.document : nil)
         saves.changed(document, at: services.now())
         self.saves[document.id] = saves
@@ -265,6 +285,44 @@ final class RoutineStore {
         guard let id = page?.document.id else { return }
         removed = .exercises(before.exercises, of: id)
         say(.exerciseRemoved)
+    }
+
+    /// At the end, in the order chosen, each with the sets it had last time.
+    func add(_ listings: [TrainExerciseListing]) {
+        guard let page, page.document.exercises.count + listings.count <= LoggedWorkoutLimits.exercises else { return }
+        meet(listings)
+        edit { document in document.exercises += listings.map { Self.filledIn($0, rest: nil) } }
+        Task { await readFigures() }
+    }
+
+    /// Another in its place, with the rest the place had. Gives back what now stands there.
+    func swap(exercise: UUID, for listing: TrainExerciseListing) -> UUID? {
+        guard let old = page?.document.exercises.first(where: { $0.id == exercise }) else { return nil }
+        meet([listing])
+        var new = Self.filledIn(listing, rest: old.restSeconds)
+        new.supersetID = old.supersetID
+        edit { document in
+            if let index = document.exercises.firstIndex(where: { $0.id == exercise }) { document.exercises[index] = new }
+        }
+        Task { await readFigures() }
+        return new.id
+    }
+
+    private static func filledIn(_ listing: TrainExerciseListing, rest: Int?) -> RoutineDocument.Exercise {
+        RoutineEdits.filledIn(templateID: listing.id, title: listing.title, entry: listing.entryKind, last: listing.last?.sets ?? [], rest: rest)
+    }
+
+    /// Something to go by for each until the server's own figures come.
+    private func meet(_ listings: [TrainExerciseListing]) {
+        guard var page else { return }
+        let new = listings.filter { listing in !page.start.figures.exercises.contains { $0.templateID == listing.id } }
+        for listing in new { mainSkills[listing.id] = listing.mainSkills.first }
+        page.start = page.start.with(TrainFiguresPayload(player: page.start.figures.player, exercises: page.start.figures.exercises + new.map {
+            TrainExerciseFigures(templateID: $0.id, title: $0.title, shortName: $0.shortName, mark: $0.mark, entryKind: $0.entryKind, shares: [],
+                                 lastSets: $0.last?.sets ?? [], lastDoneAt: $0.last?.at)
+        }))
+        page.unpriced.formUnion(new.map(\.id))
+        self.page = page
     }
 
     // MARK: - Deleting it
@@ -365,7 +423,10 @@ final class RoutineStore {
 
     /// Tries everything that waits, once. Asked when the app opens and when the
     /// signal may be back.
-    func send() async { for id in Array(saves.keys) { await send(id) } }
+    func send() async {
+        for id in Array(saves.keys) { await send(id) }
+        if page?.unpriced.isEmpty == false { await readFigures() }
+    }
 
     private func write(_ id: String) {
         guard let saves = saves[id] else { return }
@@ -428,6 +489,7 @@ final class RoutineStore {
             return
         case .saved:
             hasSaidUnsaved = false
+            if isOnPage, page?.unpriced.isEmpty == false { Task { await readFigures() } }
         case .changedElsewhere(let newest):
             if isOnPage, let page { replace(page, with: newest) }
             say(.changedElsewhere)
@@ -470,10 +532,11 @@ final class RoutineStore {
         let ids = page.document.exercises.map(\.templateID).filter { seen.insert($0).inserted }, asked = page.document.id, now = services.now()
         guard let figures = try? await client.trainFigures(ids: ids, startedAt: now, at: now, energy: services.energy()),
               let page = self.page, page.document.id == asked else { return }
-        let start = TrainStartPayload(schemaVersion: page.start.schemaVersion, routineID: page.start.routineID, title: page.start.title,
-                                      exercises: page.start.exercises, figures: figures, lastXP: page.start.lastXP,
-                                      document: page.document, recentSeconds: page.start.recentSeconds)
-        self.page = make(page.document, start, isChanged: page.isChanged)
+        // One added while this was being read keeps what it has.
+        let missing = page.start.figures.exercises.filter { old in !figures.exercises.contains { $0.templateID == old.templateID } }
+        let start = page.start.with(TrainFiguresPayload(player: figures.player, exercises: figures.exercises + missing))
+        self.page = make(page.document, start, isChanged: page.isChanged, unpriced: page.unpriced.intersection(missing.map(\.templateID)))
+        keepForStart(page.document)
     }
 
     /// For START from TRAIN on a day with no signal.
@@ -482,5 +545,12 @@ final class RoutineStore {
         let start = page.flatMap { $0.document.id == document.id ? $0.start : nil }
             ?? names.lazy.compactMap { services.files.keptStart(routineID: $0, scope: scope) }.first
         if let start { services.files.keep(start: start.carrying(document), scope: scope) }
+    }
+}
+
+private extension TrainStartPayload {
+    func with(_ figures: TrainFiguresPayload) -> TrainStartPayload {
+        TrainStartPayload(schemaVersion: schemaVersion, routineID: routineID, title: title, exercises: exercises, figures: figures, lastXP: lastXP,
+                          document: document, recentSeconds: recentSeconds)
     }
 }

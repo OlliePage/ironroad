@@ -673,7 +673,7 @@ struct XPForecastLibraryNotice: View {
         }
         if library.fetchedAt != nil && library.isEmpty {
             XPForecastStateView(title: "NO ROUTINES YET",
-                                message: "Save a routine in your workout app and refresh to see it here.")
+                                message: "Make one in Train, or save one in your workout app and refresh.")
         }
     }
 }

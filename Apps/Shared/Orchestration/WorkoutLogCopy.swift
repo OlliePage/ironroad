@@ -94,7 +94,9 @@ public enum WorkoutLogCopy {
     }
 
     // A routine's own page.
-    public static let deleteRoutine = "Delete routine", undo = "Undo", restHead = "rest", addWeight = "Add kg"
+    public static let deleteRoutine = "Delete routine", routines = "Routines", newRoutine = "NEW ROUTINE", anotherRoutine = "New routine"
+    public static let makeYourOwn = "MAKE YOUR OWN", threeToStart = "Three to start you off.", changeAnything = "Change anything you like."
+    public static let undo = "Undo", restHead = "rest", addWeight = "Add kg"
     public static let noExercisesYet = "No exercises yet"
     public static func noWeightYet(sets count: Int) -> String { "\(sets(count)), no weight yet" }
     static func routineNotice(_ kind: RoutineNotice) -> String {
@@ -218,7 +220,7 @@ public enum WorkoutLogCopy {
                          distanceMetres: set.distanceMetres), kind: kind)
     }
 
-    private static func reps(_ count: Int) -> String { count == 1 ? "1 rep" : "\(count) reps" }
+    static func reps(_ count: Int) -> String { count == 1 ? "1 rep" : "\(count) reps" }
 
     /// As the set table writes them: weight added has a plus, help a minus, and
     /// nothing added or taken off is a plain body-weight set.
@@ -247,10 +249,10 @@ public enum WorkoutLogCopy {
          refusedAsTooLarge, refusedAsConflict, discard(sets: 1), discard(sets: 16), cannotBeBroughtBack(1), cannotBeBroughtBack(16),
          keep(1), keep(16), minutes(3_100), heading(.note), heading(.fact), advice(.eachSide([20, 10, 1.25])), advice(.add(1.25)),
          advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),
-         deleteRoutine, undo, restHead, addWeight, noExercisesYet, noWeightYet(sets: 3),
+         deleteRoutine, routines, newRoutine, anotherRoutine, makeYourOwn, threeToStart, changeAnything, undo, restHead, addWeight, noExercisesYet, noWeightYet(sets: 3),
          xp, moreThanLastTime("879"), bestOneRepMax, struck, beatLastTime, best(104), newBests(2),
          kinetics(3), openTheChest,
-         plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)] + RoutineNotice.allCases.map(routineNotice)
+         plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)] + RoutineNotice.allCases.map(routineNotice) + exerciseList
     }
 
     /// Registers this table under `workoutLog`, the same way

@@ -34,14 +34,7 @@ struct RoutineName: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Button(action: back) {
-                RoutineBack().stroke(IronroadStyle.cream, lineWidth: 2.5)
-                    .frame(width: 9, height: 18)
-                    .frame(width: 36, height: 48, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("train.routine.back")
+            RoutineBackButton(action: back)
             TextField("", text: Binding(get: { typed ?? title }, set: keep), axis: .vertical)
                 .lineLimit(1...2)
                 .font(IronroadStyle.gameFont(size: title.count > 24 ? 22 : title.count > 16 ? min(28, size) : size))
@@ -72,6 +65,21 @@ struct RoutineName: View {
         }
         typed = String(text.prefix(RoutineDocument.titleLength.upperBound))
         store.rename(text)
+    }
+}
+
+struct RoutineBackButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            RoutineBack().stroke(IronroadStyle.cream, lineWidth: 2.5)
+                .frame(width: 9, height: 18)
+                .frame(width: 36, height: 48, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("train.routine.back")
     }
 }
 
@@ -224,6 +232,7 @@ struct RoutinePage: View {
     let store: RoutineStore
     let place: TrainPlace
     let page: RoutineStore.Page
+    let exercises: [TrainExerciseListing]
     /// Off where the shell's own title says the name.
     let showsName: Bool
     let margin: CGFloat
@@ -234,6 +243,14 @@ struct RoutinePage: View {
     private var isOpen: Bool { page.document.exercises.contains { $0.id == place.routineExercise } }
 
     var body: some View {
+        if let list = RoutineList.presentation(page, place, exercises) {
+            RoutineList(store: store, place: place, page: page, list: list, isPad: !showsName, close: close)
+        } else {
+            sheet
+        }
+    }
+
+    private var sheet: some View {
         VStack(spacing: 6) {
             VStack(spacing: 2) {
                 if showsName {
@@ -248,6 +265,7 @@ struct RoutinePage: View {
                         RoutineCards(page: page, gap: sizes.gap, move: { store.move(exercise: $0, to: $1) }) { exercise, isLifted, grip in
                             card(exercise, isLifted, grip)
                         }
+                        if !exercises.isEmpty { AddExercisesButton { place.addToRoutine() }.padding(.top, page.document.exercises.isEmpty ? 0 : 8) }
                         if !page.isHevys { RoutineDelete(store: store, close: close).padding(.top, 14) }
                     }
                     .padding(EdgeInsets(top: 4, leading: margin, bottom: 150, trailing: margin))
@@ -300,12 +318,55 @@ struct RoutinePage: View {
                 }
             }
             if isThis {
-                RoutineSets(store: store, place: place, page: page, exercise: exercise, sizes: sizes)
+                RoutineSets(store: store, place: place, page: page, exercise: exercise, sizes: sizes,
+                            swap: exercises.isEmpty ? nil : { place.panel = .swap(exercise.id) })
                     .padding(EdgeInsets(top: 0, leading: 10, bottom: 10, trailing: 10))
             }
         }
         .background(isLifted ? TrainPalette.lifted : isThis ? TrainPalette.openCard : TrainPalette.card, in: shape)
         .overlay { shape.strokeBorder(isThis ? IronroadStyle.phoneBronze : TrainPalette.edge, lineWidth: isThis ? 2 : 1) }
+    }
+}
+
+/// The app's one list of exercises, for a routine: to add from, or for another
+/// in the place of one.
+struct RoutineList: View {
+    let store: RoutineStore
+    let place: TrainPlace
+    let page: RoutineStore.Page
+    let list: ExerciseListPresentation
+    let isPad: Bool
+    let close: () -> Void
+
+    @MainActor
+    static func presentation(_ page: RoutineStore.Page, _ place: TrainPlace, _ exercises: [TrainExerciseListing]) -> ExerciseListPresentation? {
+        let choice: ExerciseListPresentation.Choice? = switch place.panel {
+        case .swap(let id) where page.document.exercises.contains { $0.id == id }: .swap(id)
+        case .addExercises: .add
+        default: nil
+        }
+        guard let choice, !exercises.isEmpty else { return nil }
+        return ExerciseListPresentation(choice: choice, workout: page.plan.workout, exercises: exercises, isRoutine: true)
+    }
+
+    var body: some View {
+        ExerciseListScreen(list: list, isPad: isPad, cancel: {
+            place.panel = nil
+            // Nothing was put in it, so there is no routine to show.
+            if page.document.exercises.isEmpty, page.document.revision == 0 { close() }
+        }, remove: {
+            guard let leaving = list.leaving else { return }
+            place.closeExercise()
+            store.remove(exercise: leaving.id)
+        }, choose: { chosen in
+            place.panel = nil
+            guard let leaving = list.leaving else { return store.add(chosen) }
+            if let new = chosen.first.flatMap({ store.swap(exercise: leaving.id, for: $0) }) {
+                place.routineSet = nil
+                place.routineExercise = new
+            }
+        })
+        .id(list.leaving?.id)
     }
 }
 
@@ -409,7 +470,7 @@ struct RoutinePanels: ViewModifier {
             return Sheet(isKind: false, content: AnyView(
                 TypedEntryPanel(field: field, set: set, place: place, isCard: false, keepDistance: { change(.metres($0)) },
                                 keepTime: { change(.seconds($0)) })))
-        case .typedHold, .discard:
+        case .typedHold, .discard, .swap, .addExercises:
             return nil
         }
     }
@@ -424,10 +485,19 @@ struct RoutineHost: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay {
             ZStack {
+                if isPhone, place.isRoutineListOpen {
+                    RoutineListPage(routines: store.home?.routines ?? [], canMake: !store.exerciseList.exercises.isEmpty,
+                                    open: { place.openRoutine($0, store) }, make: { place.makeRoutine(store) },
+                                    close: { place.isRoutineListOpen = false })
+                        .padding(.top, 2)
+                        .overlay(alignment: .bottom) { UndoStrip(store: store.routines).padding(.horizontal, 16).padding(.bottom, 96) }
+                        .background { IronroadStyle.background.ignoresSafeArea() }
+                        .transition(.move(edge: .trailing))
+                }
                 if isPhone, place.isRoutineOpen {
                     ZStack(alignment: .top) {
                         if let page = store.routines.page {
-                            RoutinePage(store: store.routines, place: place, page: page, showsName: true, margin: 16,
+                            RoutinePage(store: store.routines, place: place, page: page, exercises: store.exerciseList.exercises, showsName: true, margin: 16,
                                         start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
                         } else {
                             // Never read here, and no signal yet.
@@ -446,11 +516,17 @@ struct RoutineHost: ViewModifier {
                 }
             }
             .animation(.easeOut(duration: 0.26), value: place.isRoutineOpen)
+            .animation(.easeOut(duration: 0.26), value: place.isRoutineListOpen)
         }
     }
 }
 
 extension TrainPlace {
+    func addToRoutine() {
+        closeExercise()
+        panel = .addExercises
+    }
+
     func openRoutine(_ id: String, _ store: LiveWorkoutStore) {
         chosenRoutineID = id
         closeExercise()
@@ -461,6 +537,16 @@ extension TrainPlace {
     /// By its card until it has been read.
     func routineTitle(_ store: LiveWorkoutStore) -> String {
         store.routines.page?.document.title ?? store.home.flatMap { TrainPage.chosen(in: $0, place: self)?.title } ?? ""
+    }
+
+    /// Straight to the exercises: it is named by what is put in it.
+    func makeRoutine(_ store: LiveWorkoutStore) {
+        Task {
+            guard await store.newRoutine() else { return }
+            closeExercise()
+            panel = .addExercises
+            isRoutineOpen = true
+        }
     }
 
     func closeRoutine(_ store: LiveWorkoutStore) {
@@ -476,6 +562,7 @@ extension TrainPlace {
     func startRoutine(_ store: LiveWorkoutStore) {
         guard let start = store.routines.page?.start, (try? store.start(start)) != nil else { return }
         closeRoutine(store)
+        isRoutineListOpen = false
         isWorkoutOpen = true
     }
 }

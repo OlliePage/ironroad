@@ -11,6 +11,9 @@ struct PadTrainPage: View {
     let start: (String) -> Void
     let choose: (String) -> Void
     let open: (String) -> Void
+    let startEmpty: (() -> Void)?
+    /// The page of all the routines. Nil on a server with no exercises to make one from.
+    let openList: (() -> Void)?
 
     private let sizes = TrainSizes.pad
 
@@ -24,11 +27,13 @@ struct PadTrainPage: View {
             .frame(width: layout.exercises?.width)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    if let startEmpty { EmptyWorkoutCard(sizes: sizes, start: startEmpty) }
                     if let chosen {
                         TrainRoutineBigCard(card: chosen, sizes: sizes, start: { start(chosen.routineID) },
                                             open: { open(chosen.routineID) })
                         TrainInReach(levels: chosen.inReach, snapshots: snapshots, sizes: sizes)
                     }
+                    if let openList { TrainRoutinesTile(isPad: true, open: openList).padding(.top, sizes.tileGap) }
                 }
             }
             .scrollIndicators(.hidden)

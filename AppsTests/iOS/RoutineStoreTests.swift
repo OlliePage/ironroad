@@ -191,6 +191,51 @@ struct RoutineStoreTests {
         #expect(device.sent.isEmpty && second.home?.routines.first?.title == "Push A")
     }
 
+    nonisolated private static func listing(_ id: String, _ skill: Skill, last: [LoggedSet] = []) -> TrainExerciseListing {
+        TrainExerciseListing(id: id, title: id, entryKind: .weighted, mainSkills: [skill], last: last.isEmpty ? nil : .init(at: six, sets: last))
+    }
+
+    @Test("A new routine is kept once it has an exercise, and is named by what is in it until it has a name")
+    func newRoutine() async throws {
+        let device = Device(), store = device.store()
+        await store.read(routineID: "push-a")
+        #expect(await store.newRoutine())
+        await store.routines.send()
+        #expect(store.routines.page?.document.exercises.isEmpty == true && device.sent.isEmpty)
+        device.server = .noSignal
+        let last = LoggedSet(kind: "normal", weightKilograms: 60, repetitions: 10)
+        store.routines.add([Self.listing("row", .back, last: [last, last]), Self.listing("curl", .biceps)])
+        let page = try #require(store.routines.page), made = page.document
+        #expect(made.isOwn && made.title == "\(Skill.back.displayName) and \(Skill.biceps.displayName)")
+        #expect(made.exercises.map(\.templateID) == ["row", "curl"] && made.exercises[0].sets.map(\.set) == [last, last])
+        // What they pay is not known, and is never shown as nothing.
+        #expect(page.unpriced == ["row", "curl"] && page.plan.isPartial && page.plan.xp(exercise: made.exercises[0].id) == nil)
+        device.server = .answers
+        store.routines.rename("Mine")
+        store.routines.remove(exercise: made.exercises[1].id)
+        await store.routines.send()
+        #expect(device.sent.last?.routine.title == "Mine" && device.sent.last?.baseRevision == 0)
+    }
+
+    @Test("Another exercise takes the place and the rest of the one it is changed for")
+    func swap() async throws {
+        let device = Device(), (store, before) = try await opened(device), press = before.exercises[0]
+        store.routines.moveRest(of: press.id, by: 60)
+        let new = try #require(store.routines.swap(exercise: press.id, for: Self.listing("dip", .chest)))
+        let exercises = try #require(store.routines.page?.document.exercises)
+        #expect(exercises.map(\.templateID) == ["dip", "fly"] && exercises[0].id == new && exercises[0].restSeconds == 150)
+    }
+
+    @Test("In a routine an exercise is there or not, whatever has been logged of it")
+    func alreadyHere() async throws {
+        let device = Device(), (store, before) = try await opened(device), workout = try #require(store.routines.page).plan.workout
+        let all = [Self.listing("press", .chest), Self.listing("fly", .chest), Self.listing("dip", .chest)]
+        for choice in [ExerciseListPresentation.Choice.add, .swap(before.exercises[0].id)] {
+            let list = ExerciseListPresentation(choice: choice, workout: workout, exercises: all, isRoutine: true)
+            #expect(list.state(all[1]) == .alreadyHere && list.line(all[1]) == "In this routine" && list.state(all[2]) == .open)
+        }
+    }
+
     @Test("A card held by its grip changes places once it is past a neighbour's middle")
     func drag() {
         let heights: [CGFloat] = [74, 74, 100]

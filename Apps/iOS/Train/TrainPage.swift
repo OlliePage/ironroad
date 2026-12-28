@@ -80,11 +80,16 @@ struct TrainPage: View {
         let chosen = Self.chosen(in: home, place: place)
         if place.isRoutineOpen, shellLayout.style == .pad {
             routine(layout)
+        } else if place.isRoutineListOpen, shellLayout.style == .pad {
+            RoutineListPage(routines: home.routines, canMake: canMake, isPad: true, open: open, make: { place.makeRoutine(store) },
+                            close: { place.isRoutineListOpen = false })
         } else if layout.columns == 2 {
-            PadTrainPage(home: home, chosen: chosen, snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open)
+            PadTrainPage(home: home, chosen: chosen, snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open,
+                         startEmpty: startEmpty(home), openList: openList)
         } else {
             TrainScreen(home: home, chosen: chosen, snapshots: skills.snapshots,
-                        sizes: size.width < 500 ? .phone : .pad, start: start, choose: choose, open: open)
+                        sizes: size.width < 500 ? .phone : .pad, start: start, choose: choose, open: open,
+                        startEmpty: startEmpty(home), openList: openList)
         }
     }
 
@@ -93,27 +98,43 @@ struct TrainPage: View {
     private func routine(_ layout: TrainPageLayout) -> some View {
         if let page = store.routines.page {
             if layout.columns == 2 {
-                PadTrainRoutine(store: store.routines, place: place, page: page, layout: layout,
+                PadTrainRoutine(store: store.routines, place: place, page: page, exercises: store.exerciseList.exercises, layout: layout,
                                 start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
             } else {
-                RoutinePage(store: store.routines, place: place, page: page, showsName: false, margin: 0,
+                RoutinePage(store: store.routines, place: place, page: page, exercises: store.exerciseList.exercises, showsName: false, margin: 0,
                             start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
             }
         }
     }
 
+    private var canMake: Bool { !store.exerciseList.exercises.isEmpty }
+    private var openList: (() -> Void)? { canMake ? { place.isRoutineListOpen = true } : nil }
+
     private func choose(_ routineID: String) { place.chosenRoutineID = routineID }
 
     private func open(_ routineID: String) { place.openRoutine(routineID, store) }
 
+    private func startEmpty(_ home: TrainHomePayload) -> (() -> Void)? {
+        guard home.routines.isEmpty, home.suggested == nil, !store.exerciseList.exercises.isEmpty else { return nil }
+        return {
+            begin {
+                let isNew = store.workout == nil
+                try await store.startEmpty()
+                if isNew { place.panel = .addExercises }
+            }
+        }
+    }
+
     /// START, or back to the workout that is already going.
-    private func start(_ routineID: String) {
+    private func start(_ routineID: String) { begin { try await store.start(routineID: routineID) } }
+
+    private func begin(_ start: @escaping () async throws -> Void) {
         guard !isStarting else { return }
         isStarting = true
         Task {
             defer { isStarting = false }
             // The store says why beside the title when it cannot.
-            guard (try? await store.start(routineID: routineID)) != nil else { return }
+            guard (try? await start()) != nil else { return }
             openWorkout()
         }
     }

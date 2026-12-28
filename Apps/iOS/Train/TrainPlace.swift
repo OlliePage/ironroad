@@ -17,12 +17,14 @@ final class TrainPlace {
         case typedHold(LiveWorkout.RowReference)
         /// The question on the finish.
         case discard
+        /// The list of exercises, for one in place of this, or for more.
+        case swap(UUID), addExercises
 
         /// The set it is about.
         var row: LiveWorkout.RowReference? {
             switch self {
             case .weight(let row), .kind(let row), .entry(let row, _), .typedHold(let row): row
-            case .discard: nil
+            case .discard, .swap, .addExercises: nil
             }
         }
     }
@@ -47,6 +49,9 @@ final class TrainPlace {
     var chosenRoutineID: String?
     /// On iPad the chosen routine is open as a page of its exercises.
     var isRoutineOpen = false
+
+    /// The page of all the routines, which a routine opened from it goes back to.
+    var isRoutineListOpen = false
 
     /// The exercise whose sets are open on a routine's page, and which of them.
     var routineExercise: UUID?
@@ -82,6 +87,7 @@ final class TrainPlace {
         showsRoutineList = false
         chosenRoutineID = nil
         isRoutineOpen = false
+        isRoutineListOpen = false
         closeExercise()
     }
 

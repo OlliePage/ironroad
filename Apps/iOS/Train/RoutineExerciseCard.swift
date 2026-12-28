@@ -163,6 +163,8 @@ struct RoutineSets: View {
     let page: RoutineStore.Page
     let exercise: RoutineDocument.Exercise
     let sizes: RoutineSizes
+    /// Nil where there is no list to choose from.
+    let swap: (() -> Void)?
 
     private var facts: RoutineExerciseFacts { RoutineExerciseFacts(exercise: exercise, page: page) }
     /// The set that is open, else the first that is no warm-up.
@@ -325,6 +327,12 @@ struct RoutineSets: View {
             .frame(width: 78)
             rest("+15", 15, "train.rest.more")
             Spacer(minLength: 0)
+            if let swap {
+                Button(WorkoutLogCopy.swap, action: swap)
+                    .buttonStyle(TrainQuietButtonStyle(width: 70, height: 44, text: 20))
+                    .frame(width: 70)
+                    .accessibilityIdentifier("train.swap")
+            }
             Button {
                 place.closeExercise()
                 store.remove(exercise: exercise.id)

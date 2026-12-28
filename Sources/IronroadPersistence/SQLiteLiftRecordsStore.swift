@@ -97,15 +97,18 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
     /// gets all of them, since they came from the owner's Hevy account until each
     /// player has one (`pl-hevy-per-user`). An exercise that does not say whether
     /// it was made up counts as if it was.
+    static let isVisibleTemplate = """
+        (? OR is_custom = 0
+            OR id IN (SELECT template_id FROM workout_exercise WHERE user_id = ?)
+            OR id IN (SELECT template_id FROM lift_history_exercise WHERE user_id = ?))
+        """
+    static func visibleTemplateArguments(for user: UserID) -> StatementArguments { [user == .owner, user.rawValue, user.rawValue] }
+
     private static func readTemplates(from db: Database, for user: UserID) throws -> [LiftTemplate] {
-        let id = user.rawValue
         let rows = try Row.fetchAll(db, sql: """
             SELECT id, title, type, primary_muscle_group, is_custom FROM exercise_template
-            WHERE ? OR is_custom = 0
-                OR id IN (SELECT template_id FROM workout_exercise WHERE user_id = ?)
-                OR id IN (SELECT template_id FROM lift_history_exercise WHERE user_id = ?)
-            ORDER BY id
-            """, arguments: [user == .owner, id, id])
+            WHERE \(isVisibleTemplate) ORDER BY id
+            """, arguments: visibleTemplateArguments(for: user))
         return rows.map { row in
             let id: String = row["id"]
             let title: String? = row["title"]

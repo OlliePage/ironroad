@@ -164,6 +164,15 @@ struct LiveWorkoutFiles {
         starts(scope).first { $0.routineID == routineID }
     }
 
+    /// The player's own figures, as they were when a routine was last read.
+    func keptPlayer(scope: String) -> TrainPlayerFigures? { starts(scope).first?.figures.player }
+
+    func keep(exercises: TrainExerciseListPayload, scope: String) { try? write(JSONEncoder().encode(exercises), "exercises.json", scope) }
+
+    func keptExercises(scope: String) -> TrainExerciseListPayload? {
+        (try? read("exercises.json", scope)).flatMap { try? JSONDecoder().decode(TrainExerciseListPayload.self, from: $0) }
+    }
+
     private func starts(_ scope: String) -> [TrainStartPayload] {
         (try? read("starts.json", scope)).flatMap { try? JSONDecoder().decode([TrainStartPayload].self, from: $0) } ?? []
     }

@@ -12675,7 +12675,7 @@
       "id": "in-train-exercise-list",
       "area": "ingest",
       "title": "The list of every exercise",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "The app can ask for the exercises, with the player's own first.",
       "depends": [
@@ -12684,8 +12684,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-05-any-exercise.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-swap — the list of every exercise, for swapping and adding"
     },
     {
       "id": "in-train-track",
@@ -13721,13 +13722,14 @@
         "sh-train-watch-reasons",
         "sh-train-watch-run",
         "sh-train-watch-run-adapters",
-        "sh-train-watch-session"
+        "sh-train-watch-session",
+        "sh-train-pad-rows"
       ],
       "evidence": [
         "docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md",
         "design/concepts/train/README.md"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
@@ -14298,7 +14300,7 @@
       "id": "sh-train-swap",
       "area": "shell",
       "title": "Swap, add and load the bar",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Swap or add an exercise during a workout, and change the weight on a drawn bar.",
       "depends": [
@@ -14307,8 +14309,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-05-any-exercise.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-swap — Swap, add and an empty workout are written with their tests; next is the first compile"
     },
     {
       "id": "sh-train-run-recorder",
@@ -14407,6 +14410,23 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-pad-rows",
+      "area": "shell",
+      "title": "iPad exercise rows as high as drawn",
+      "status": "merged",
+      "size": "S",
+      "summary": "The sharper pictures made each row of an exercise list on iPad two points higher than its board.",
+      "depends": [
+        "sh-train-hold-cards"
+      ],
+      "evidence": [
+        "AppsTests/iOS/LiveWorkoutPresentationTests.swift",
+        "teardown 2026-12-28: kept resources — The warm cache is used again by the next release's checks"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "Part of an addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-watch-run-adapters",

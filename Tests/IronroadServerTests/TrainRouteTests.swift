@@ -278,6 +278,20 @@ struct TrainRouteTests {
         }
     }
 
+    @Test("The list of exercises has the player's own first, with what they last did")
+    func exercises() async throws {
+        try await withServer { server in
+            // As a card or a workout does, which brings the library in.
+            _ = try await server.ask(.get, "/train/figures?ids=train-press,train-dip")
+            #expect(try await server.send(Self.lift()).status == .ok)
+            let answer = try await server.ask(.get, "/train/exercises")
+            let list = try APIJSONCoding.decode(TrainExerciseListPayload.self, from: answer.body).exercises
+            #expect(answer.status == .ok && list.map(\.id) == ["train-dip", "train-press"])
+            #expect(list.map(\.entryKind) == [.weightedBodyweight, .weighted] && list[1].mainSkills == [.chest] && list[1].otherSkills == [.triceps])
+            #expect(list.map(\.lastBest?.weightKilograms) == [15, 85] && list[1].last?.at == Self.at(60))
+        }
+    }
+
     // MARK: A run's distance
 
     private static let runID = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
@@ -365,7 +379,7 @@ struct TrainRouteTests {
                 let home = try await server.ask(.get, "/train?timeZone=Nowhere")
                 #expect(home.status == .ok)
                 #expect(try APIJSONCoding.decode(TrainHomePayload.self, from: home.body) == TrainHomePayload(schemaVersion: 1, parts: TrainParts([])))
-                for uri in ["/train/routines/push", "/train/figures"] {
+                for uri in ["/train/routines/push", "/train/figures", "/train/exercises"] {
                     try server.refused(.serviceUnavailable, "service_unavailable", await server.ask(.get, uri))
                 }
                 try server.refused(.serviceUnavailable, "service_unavailable", await server.send(Self.lift()))

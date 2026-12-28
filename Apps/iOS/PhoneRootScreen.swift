@@ -1325,9 +1325,10 @@ struct PhoneRootScreen: View {
         } else {
             // On iPad TRAIN's own tab leaves the workout for the page, a routine for
             // the list, and otherwise goes back to a workout that is going.
-            if destination == .train, shellLayout.style == .pad, liveWorkout.workout != nil || place.train.isRoutineOpen {
+            if destination == .train, shellLayout.style == .pad, liveWorkout.workout != nil || place.train.isRoutineOpen || place.train.isRoutineListOpen {
                 if workoutIsInFront { shrinkWorkout() }
                 else if place.train.isRoutineOpen, shell.openDestination == .train { place.train.closeRoutine(liveWorkout) }
+                else if place.train.isRoutineListOpen, shell.openDestination == .train { place.train.isRoutineListOpen = false }
                 else if liveWorkout.workout != nil { place.train.isWorkoutOpen = true }
                 if shell.openDestination != .train { shell.select(.train) }
                 return
@@ -1459,7 +1460,7 @@ struct PhoneRootScreen: View {
         return shellLayout.style == .phone || (fitnessGuideSource == nil && !outcomeInbox.isShowingInbox) ? count : nil
     }
 
-    private var isRoutineOpen: Bool { shell.openDestination == .train && place.train.isRoutineOpen }
+    private var isRoutineOpen: Bool { shell.openDestination == .train && (place.train.isRoutineOpen || place.train.isRoutineListOpen) }
 
     /// On iPad planning the week is a page of its own over Home, with its own name.
     private var plansWeek: Bool { shell.openDestination == .home && place.plan.isOpen }
@@ -1483,6 +1484,10 @@ struct PhoneRootScreen: View {
                 return PhoneShellTitle(text: name, field: AnyView(
                     RoutineName(store: liveWorkout.routines, title: name, size: size ?? 30) { place.train.closeRoutine(liveWorkout) }
                         .frame(maxWidth: 560)))
+            }
+            if place.train.isRoutineListOpen {
+                return PhoneShellTitle(text: WorkoutLogCopy.routines, field: AnyView(
+                    RoutineListTitle(size: 34) { place.train.isRoutineListOpen = false }))
             }
             return PhoneShellTitle(text: "TRAIN", size: size)
         default: return nil

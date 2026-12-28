@@ -84,6 +84,15 @@ extension WebhookRouter {
             } catch { return failure(error, "figures") }
         }
 
+        players.get("/train/exercises", .read) { _, _, caller -> Response in
+            let (service, refusal) = open([.lift], to: caller)
+            guard let service else { return refusal }
+            do {
+                guard let list = try await service.exercises(for: caller.user) else { return trainUnavailable() }
+                return try apiJSONResponse(.ok, list)
+            } catch { return failure(error, "exercises") }
+        }
+
         // Scoring one replays the player's history (`PlayerRouteAccessTests`).
         players.post("/train/workouts", .appWrite, cost: .replay) { request, _, caller -> Response in
             let (service, refusal) = open([.lift], to: caller)

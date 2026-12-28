@@ -124,12 +124,15 @@ final class LiveWorkoutStore {
     @ObservationIgnored private var scope: String
     /// How many times this workout has been written.
     @ObservationIgnored private var revision = 0
-    @ObservationIgnored private let services: Services
+    @ObservationIgnored let services: Services
+    /// Every exercise there is, to change one for or to add.
+    let exerciseList: TrainExerciseListStore
 
     init(_ services: Services) {
         self.services = services
         outbox = WorkoutOutbox(services)
         routines = RoutineStore(services)
+        exerciseList = TrainExerciseListStore(services)
         scope = services.scope()
         parts = Self.keptParts(scope, in: services.defaults)
         routines.changed = { [weak self] in self?.routinesChanged(isSaved: $0) }
@@ -157,6 +160,7 @@ final class LiveWorkoutStore {
     /// is written.
     func load() {
         guard services.isReady, canLog else { return }
+        exerciseList.load()
         if home == nil { home = services.files.keptHome(scope: scope).map(routines.applied) }
         outbox.load(scope: scope)
         if let workout {
@@ -643,17 +647,16 @@ final class LiveWorkoutStore {
         guard try mayStart() else { return }
         let payload = try await payload(routineID: routineID)
         guard try mayStart() else { return }
-        begin(payload)
+        begin(LiveWorkout(payload, id: UUID(), at: now))
     }
 
     /// The same with the routine as it is on its page, which needs no signal.
     func start(_ payload: TrainStartPayload) throws {
         guard canLog else { throw CancellationError() }
-        if try mayStart() { begin(payload) }
+        if try mayStart() { begin(LiveWorkout(payload, id: UUID(), at: now)) }
     }
 
-    private func begin(_ payload: TrainStartPayload) {
-        let started = LiveWorkout(payload, id: UUID(), at: now)
+    func begin(_ started: LiveWorkout) {
         write(started)
         showFigures(started)
         workout = started
@@ -668,6 +671,23 @@ final class LiveWorkoutStore {
         Task { await read(routineID: id) }
     }
 
+    /// A new routine, with nothing in it. False when nothing says what a set
+    /// would pay this player: the first time, with no signal.
+    func newRoutine() async -> Bool {
+        let asked = scope
+        var player = services.files.keptPlayer(scope: asked)
+        if player == nil {
+            player = try? await services.client()?.trainFigures(ids: [], startedAt: now, at: now, energy: services.energy()).player
+        }
+        guard asked == scope else { return false }
+        guard let player else {
+            await refreshHome()
+            return false
+        }
+        routines.startNew(player)
+        return true
+    }
+
     private func routinesChanged(isSaved: Bool) {
         home = home.map(routines.applied)
         if isSaved { Task { await refreshHome() } }
@@ -675,7 +695,7 @@ final class LiveWorkoutStore {
 
     /// Whether another workout may begin. Throws when there is one on the disk
     /// that this app cannot open.
-    private func mayStart() throws -> Bool {
+    func mayStart() throws -> Bool {
         load()
         if let problem, problem == .fromANewerApp || problem == .couldNotOpen { throw problem }
         return workout == nil

@@ -27,19 +27,25 @@ struct LiveWorkoutScreen: View {
     private var hit: LiveWorkoutStore.Hit? { store.hit.flatMap { $0.id == settled ? nil : $0 } }
     private var hasLanded: Bool { moment.map { $0 >= SetHitMotion.landing } ?? (store.hit?.id == landed) }
     private var inHand: LiveWorkout.Block? { workout.inHand.flatMap(workout.block) }
-    private var isAllDone: Bool { workout.current == nil }
+    /// One with nothing in it yet is not done.
+    private var isAllDone: Bool { workout.current == nil && !workout.blocks.isEmpty }
     private var showsRoad: Bool { place.showsRoad(workout) }
 
     var body: some View {
         VStack(spacing: 0) {
             // On iPad the page's own title says both, and any tab shrinks it.
+            if !isPad, let list = openList {
+                exerciseList(list)
+            } else {
             if !isPad { header }
             GeometryReader { proxy in
                 let layout = TrainPageLayout.make(size: proxy.size)
                 let sizes = SetTableSizes.make(isPad: isPad, columns: layout.columns, work: layout.work.width)
                 HStack(alignment: .top, spacing: layout.work.minX - (layout.exercises?.maxX ?? 0)) {
                     if let list = layout.exercises { exercises(isUpright: list.width < 300).frame(width: list.width) }
-                    if isPad, let hold = workout.hold {
+                    if isPad, let list = openList {
+                        exerciseList(list)
+                    } else if isPad, let hold = workout.hold {
                         holding(hold, width: layout.work.width)
                     } else {
                         work(sizes, showsHead: layout.exercises == nil)
@@ -47,6 +53,7 @@ struct LiveWorkoutScreen: View {
                 }
             }
             .padding(.horizontal, isPad ? contentPadding : 6)
+            }
             DraftProblemNotice(store: store).padding(.horizontal, 16).padding(.vertical, 8)
             foot
         }
@@ -66,6 +73,7 @@ struct LiveWorkoutScreen: View {
         .task(id: RoadTurn(workout: workout, isBlocked: place.panel != nil, isPad: isPad)) { await followRest() }
         .task(id: restEnd) { await goOnWhenRestEnds() }
         .task(id: workout.hold) { await followHold() }
+        .task(id: workout.unpriced) { await priceNew() }
         .onChange(of: isInFront && scenePhase == .active, initial: true) { _, isLooking in
             // A phone on the bench must not go dark between two sets.
             UIApplication.shared.isIdleTimerDisabled = isLooking
@@ -224,7 +232,13 @@ struct LiveWorkoutScreen: View {
             }
             // The iPad's shell stands still under a keyboard, so the sets make way themselves.
             .padding(.bottom, isPad ? keyboardRoom : 0)
-            if isPad, showsHead, !isAllDone { finishButton(height: 64).padding(.vertical, 10) }
+            if isPad, showsHead, !isAllDone {
+                HStack(spacing: 8) {
+                    swapButton(inHand, height: 64)
+                    finishButton(height: 64)
+                }
+                .padding(.vertical, 10)
+            }
         }
         .padKeyboardRoom($keyboardRoom)
     }
@@ -259,8 +273,8 @@ struct LiveWorkoutScreen: View {
                 nameWords(block, page: page, sizes: sizes, isWrapped: true)
             }
             Spacer(minLength: 0)
-            // The boards have Swap here from the fifth slice. A name wraps as it will beside it.
-            if !isPad { Color.clear.frame(width: 66, height: 0) }
+            // Without it a name wraps as it would beside it.
+            if !isPad { swapButton(block, height: 40, width: 66, text: 20).frame(minWidth: 66) }
         }
         .frame(minHeight: sizes.picture)
         .padding(.bottom, 8)
@@ -290,7 +304,10 @@ struct LiveWorkoutScreen: View {
     @ViewBuilder
     private func others(_ page: LiveWorkoutPresentation, inset: CGFloat) -> some View {
         if isPad {
-            PadWorkoutList(page: page, arrangement: .pairs, isUpright: false, open: open)
+            VStack(spacing: 8) {
+                PadWorkoutList(page: page, arrangement: .pairs, isUpright: false, open: open)
+                addButton
+            }
         } else {
             VStack(spacing: 0) {
                 if workout.next == nil, !page.stillToCome.isEmpty { TrainPalette.line.frame(height: 1).padding(.bottom, 4) }
@@ -303,6 +320,7 @@ struct LiveWorkoutScreen: View {
                             if block.id == page.stillToCome.first?.id { Color.clear.frame(height: 70).id(Self.afterNextID) }
                         }
                 }
+                addButton.padding(.top, 8)
             }
             .padding(.horizontal, inset)
         }
@@ -336,11 +354,18 @@ struct LiveWorkoutScreen: View {
     private func exercises(isUpright: Bool) -> some View {
         VStack(spacing: 12) {
             ScrollView {
-                PadWorkoutList(page: page, arrangement: .column, isUpright: isUpright, open: open)
+                VStack(spacing: 8) {
+                    PadWorkoutList(page: page, arrangement: .column, isUpright: isUpright, open: open)
+                    addButton
+                }
             }
             .scrollIndicators(.hidden)
             if !isAllDone {
-                finishButton(height: 76, width: isUpright ? nil : 154).frame(maxWidth: .infinity, alignment: .trailing)
+                HStack(spacing: 12) {
+                    swapButton(inHand, height: 76, width: isUpright ? nil : 154)
+                    finishButton(height: 76, width: isUpright ? nil : 154)
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .padding(.top, 8)
@@ -488,7 +513,7 @@ struct LiveWorkoutScreen: View {
                 store.change { $0.removeSet(row) }
             }))
         // The strip is in the set's own place.
-        case .typedHold, .discard:
+        case .typedHold, .discard, .swap, .addExercises:
             return nil
         }
     }

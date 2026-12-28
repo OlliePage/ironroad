@@ -31,13 +31,17 @@ struct TrainLifecycle: ViewModifier {
                 store.load()
                 // With no signal this waits as long as a request does, and the page must not.
                 Task { await store.sendUnsent() }
+                Task { await store.exerciseList.refresh() }
                 await store.refreshHome()
             }
             // One left waiting goes by itself when the signal is back.
             .onReceive(refreshed) { Task { await store.sendUnsent() } }
             .onChange(of: store.unsent.map(\.id)) { before, now in
                 // The Log's own row takes the place of the one that waited.
-                if Set(now).isStrictSubset(of: before) { Task { await refresh() } }
+                if Set(now).isStrictSubset(of: before) {
+                    Task { await refresh() }
+                    Task { await store.exerciseList.refresh(isStale: true) }
+                }
             }
             .onChange(of: store.saved) { _, saved in
                 guard let saved, store.isSaved, let finish = store.finish else { return }

@@ -21,6 +21,7 @@ enum TrainFixture {
         // `Train` is `TrainHome` until the tiles of later releases stand on it.
         case train = "Train", home = "TrainHome", noSignal = "TrainNoSignal", padHome = "PadTrainHome", padPick = "PadTrainPick"
         case routine = "RoutinePage", routineEdit = "RoutineEdit", routineLoad = "RoutineLoad", routineStart = "RoutineStart"
+        case routines = "Routines", firstRoutines = "RoutineFirst", padRoutines = "PadRoutineList"
         case padRoutine = "PadRoutine", padRoutineSets = "PadRoutineSets"
         case padPlan = "PadPlan", shrunkOnHome = "Home", shrunkOnLog = "PadTrainShrunk"
         case logRow = "LogRowIronroad", logDetail = "LogDetailIronroad"
@@ -45,6 +46,7 @@ enum TrainFixture {
         case holdBefore = "HoldBefore", holdGetReady = "HoldGetReady", holding = "Holding", holdLonger = "HoldLonger"
         case holdFirstTime = "HoldFirstTime", holdNoPicture = "HoldNoPicture", stretch = "Stretch"
         case padHoldBefore = "PadHoldBefore", padHoldGetReady = "PadHoldGetReady", padHolding = "PadHolding", padHoldLonger = "PadHoldLonger"
+        case swap = "Swap", swapLong = "SwapLong", pick = "RoutinePick", noRoutine = "TrainNoRoutine"
         case padHoldFirstTime = "PadHoldFirstTime", padHoldNoPicture = "PadHoldNoPicture"
     }
 
@@ -106,6 +108,7 @@ enum TrainFixture {
             if board == .routineLoad, let set = open.sets.first(where: { !$0.set.isWarmUp }) {
                 place.panel = .weight(.init(block: open.id, row: set.id))
             }
+        case .routines, .firstRoutines, .padRoutines: place.isRoutineListOpen = true
         case .shrunkOnHome, .shrunkOnLog: break
         default:
             place.isWorkoutOpen = scene != nil
@@ -134,6 +137,7 @@ enum TrainFixture {
                                                return (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
                                            }, resultWait: .seconds(2)))
         guard let board else { return store }
+        store.exerciseList.adopt(TrainBoards.exerciseList)
         store.asDrawn = TrainBoards.drawn
         store.skillsAsDrawn = board.isFinish ? TrainBoards.finishGains : nil
         store.adopt(home: home, routine: routine, workout: scene?.workout,
@@ -184,6 +188,7 @@ enum TrainFixture {
         let path = url.path.split(separator: "/").map(String.init)
         if request.httpMethod == "POST", path == ["train", "workouts"] { return try save(request, url) }
         if path.count >= 3, path.prefix(2) == ["train", "routines"], request.httpMethod != "GET" { return try keep(request, url) }
+        if path == ["train", "figures"], board != .noRoutine { return try figures(url) }
         let body: Data? = switch (request.httpMethod ?? "GET", path.count) {
         case ("GET", 1) where path == ["train"]: try APIJSONCoding.encode(home)
         case ("GET", 3) where path.prefix(2) == ["train", "routines"]: try APIJSONCoding.encode(kept.withLock { $0[path[2]] }.map(start.carrying) ?? routine ?? (board == nil ? start : TrainBoards.planned))
@@ -202,6 +207,19 @@ enum TrainFixture {
 
     /// The routines changed here, as a server would have them.
     private static let kept = Mutex<[String: RoutineDocument]>([:])
+
+    /// What the exercises asked for would pay: each like another of its sort.
+    private static func figures(_ url: URL) throws -> (Data, URLResponse) {
+        let ids = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "ids" }?.value?.split(separator: ",").map(String.init) ?? []
+        let known = TrainBoards.planned.figures
+        let read = TrainFiguresPayload(player: known.player, exercises: ids.compactMap { id in
+            if let own = known.exercises.first(where: { $0.templateID == id }) { return own }
+            guard let listing = TrainBoards.exerciseList.first(where: { $0.id == id }) else { return nil }
+            return TrainExerciseFigures(templateID: id, title: listing.title, entryKind: listing.entryKind, needsWeight: listing.entryKind == .weighted,
+                                        shares: listing.mainSkills.map { .init(skill: $0.rawValue, share: 1) }, lastSets: listing.last?.sets ?? [])
+        })
+        return (try APIJSONCoding.encode(read), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
 
     /// What the server says to a change, and to the end, of a routine.
     private static func keep(_ request: URLRequest, _ url: URL) throws -> (Data, URLResponse) {
@@ -262,6 +280,17 @@ enum TrainFixture {
     }
 
     static let home: TrainHomePayload = {
+        if board == .firstRoutines {
+            let cards = StarterRoutines.all.map { starter -> TrainRoutineCard in
+                let document = starter.document(at: instant)
+                return card(starter.id, starter.title, source: "starter", sets: document.workingSetCount,
+                            minutes: RoutineEdits.minutes(document.exercises, recentSeconds: []) ?? 0, skills: [], templates: document.exercises.map(\.templateID))
+            }
+            return TrainHomePayload(schemaVersion: 1, parts: .init([.lift]), suggested: nil, routines: cards, problem: nil, fetchedAt: instant)
+        }
+        if board == .noRoutine {
+            return TrainHomePayload(schemaVersion: 1, parts: .init([.lift]), suggested: nil, routines: [], problem: nil, fetchedAt: instant)
+        }
         var routines = [
             pushACard(inReach: []),
             card("pull-b", "Pull B", sets: 16, minutes: 42, xp: 11_908, skills: [.back, .biceps, .forearms],

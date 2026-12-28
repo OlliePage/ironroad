@@ -18,9 +18,13 @@ public struct RoutinePlan: Sendable {
     /// Every set done. Its blocks and rows have the document's own IDs.
     private let finished: LiveWorkout
     private let instant: Date
+    /// The routine as a workout with nothing logged, for the list of exercises.
+    public let workout: LiveWorkout
+    private let unpriced: Set<String>
 
-    /// `start` is the routine as START would begin it (`carrying`).
-    public init(_ start: TrainStartPayload, document: RoutineDocument, at instant: Date) {
+    /// `start` is the routine as START would begin it (`carrying`), and
+    /// `unpriced` the exercises whose figures have not been read.
+    public init(_ start: TrainStartPayload, document: RoutineDocument, unpriced: Set<String> = [], at instant: Date) {
         // A workout asks for its IDs in this order: an exercise, then its sets.
         var ids = document.exercises.flatMap { [$0.id] + $0.sets.map(\.id) }[...]
         let workout = LiveWorkout(start, id: UUID(), at: instant) { ids.popFirst() ?? UUID() }
@@ -29,6 +33,10 @@ public struct RoutinePlan: Sendable {
         let reading = try? scorer?.read(finished, at: instant, isFinishing: true)
         var sets: [UUID: Double] = [:], exercises: [UUID: Double] = [:], isPartial = false
         for exercise in document.exercises {
+            if unpriced.contains(exercise.templateID) {
+                isPartial = true
+                continue
+            }
             var paid = reading?.sums[exercise.id]
             for planned in exercise.sets {
                 guard case .xp(let xp)? = reading?.rows[planned.id] else {
@@ -40,6 +48,7 @@ public struct RoutinePlan: Sendable {
             }
             if let paid, paid >= 0.5 { exercises[exercise.id] = paid }
         }
+        (self.workout, self.unpriced) = (workout, unpriced)
         total = max(0, reading?.total ?? 0)
         self.isPartial = isPartial
         (self.sets, self.exercises, self.scorer, self.finished, self.instant) = (sets, exercises, scorer, finished, instant)
@@ -70,7 +79,8 @@ public struct RoutinePlan: Sendable {
     public func strip(set: UUID, of exercise: UUID) -> [SetXP] {
         let row = LiveWorkout.RowReference(block: exercise, row: set)
         let steps = LiveWorkoutScorer.stripLength(finished, row: row)
-        guard let strip = try? scorer?.strip(finished, row: row, through: steps, at: instant), strip.count == steps else {
+        let isRead = finished.block(exercise).map { !unpriced.contains($0.templateID) } ?? false
+        guard isRead, let strip = try? scorer?.strip(finished, row: row, through: steps, at: instant), strip.count == steps else {
             return Array(repeating: .waiting, count: steps)
         }
         return strip
