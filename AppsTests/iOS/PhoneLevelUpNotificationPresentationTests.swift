@@ -85,8 +85,10 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         })
         let scroll = try XCTUnwrap(inboxScroll(in: host.window))
         if host.window.bounds.height >= 874 {
+            // The reader sometimes sees "shoulder's" in the pixel letters. No skill has an apostrophe.
+            let words = text.filter { !"'\u{2019}".contains($0) }
             for skill in ["chest", "back", "shoulders", "biceps", "triceps", "forearms", "quads", "hamstrings"] {
-                XCTAssertTrue(text.contains(skill), text)
+                XCTAssertTrue(words.contains(skill), text)
             }
             XCTAssertNotNil(text.range(of: #"47\s*[^0-9\s]+\s*51"#, options: .regularExpression), text)
             XCTAssertLessThanOrEqual(scroll.contentSize.height, scroll.bounds.height + 1,
