@@ -1,0 +1,145 @@
+import Foundation
+import Testing
+@testable import IronroadCore
+
+@Suite("A workout's own distance from a machine's running total")
+struct MachineOdometerTests {
+    private static let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+    /// So many metres at so many seconds after the start.
+    private static func moving(_ metres: Double?, machine seconds: Double? = nil) -> MachineReading {
+        MachineReading(phase: .moving, metres: metres, machineSeconds: seconds)
+    }
+
+    /// A workout joined to a machine that has 1,000 m on it, rowed in the last four minutes.
+    private static func joined(kind: MachineKind = .rowing, notBefore: Date? = nil) -> MachineOdometer {
+        var total = MachineOdometer(kind: kind, notBefore: notBefore)
+        total.take(moving(1_000, machine: 240), at: start)
+        return total
+    }
+
+    @Test("A real piece of three intervals counts what was rowed, and not what was on the monitor", arguments: [
+        (MachineCharacteristic.pm5General, 503.0, [250, 249.8, 253.2]), (.rowerData, 502, [250, 249, 253])
+    ])
+    func theRecordedPiece(from: MachineCharacteristic, metres: Double, resets: [Double]) throws {
+        var total = MachineOdometer(kind: .rowing), now = Self.start, clock = 0.0
+        for (_, reading) in try MachineRecording().readings(from) {
+            // The monitor's own clock, and half a second a message where it stands still or begins again.
+            if let seconds = reading.machineSeconds {
+                now += seconds > clock ? seconds - clock : 0.5
+                clock = seconds
+            }
+            total.take(reading, at: now)
+        }
+        #expect(abs(total.metres - metres) < 1e-6 && total.backdateSeconds == 0)
+        #expect(total.events == [.leftover(250)] + resets.map { MachineOdometer.Event.reset(at: $0) })
+    }
+
+    @Test("The last person's 2,000 m are not ours, whether the monitor starts again or counts on")
+    func leftoverIsNotOurs() {
+        var total = MachineOdometer(kind: .rowing)
+        for (second, reading) in [MachineReading(phase: .finished, metres: 2_000, machineSeconds: 480), Self.moving(0), Self.moving(4),
+                                  Self.moving(9)].enumerated() {
+            total.take(reading, at: Self.start + Double(second))
+        }
+        #expect(total.metres == 9 && total.backdateSeconds == 0)
+        #expect(total.events == [.leftover(2_000), .reset(at: 2_000)])
+    }
+
+    @Test("A figure that stood still and then climbs counts only the climb")
+    func leftoverThatClimbs() {
+        var total = MachineOdometer(kind: .rowing)
+        total.take(MachineReading(phase: .ready, metres: 500), at: Self.start)
+        total.take(Self.moving(510), at: Self.start + 1)
+        #expect(total.metres == 10)
+    }
+
+    @Test("Joined part way, the whole piece is ours and began when the machine says")
+    func joinedPartWay() {
+        let total = Self.joined()
+        #expect(total.metres == 1_000 && total.backdateSeconds == 240 && total.events == [.adopted(1_000)])
+        var late = MachineOdometer(kind: .rowing, activeSecondsAlready: 100)
+        late.take(Self.moving(1_000, machine: 240), at: Self.start)
+        #expect(late.metres == 1_000 && late.backdateSeconds == 140)
+    }
+
+    @Test("A first figure nobody could have rowed, or left running for hours, is not ours", arguments: [
+        (1_000.0, 100.0 as Double?), (9_000, 3 * 3_600 + 1), (1_000, nil)
+    ])
+    func notBelieved(metres: Double, seconds: Double?) {
+        var total = MachineOdometer(kind: .rowing)
+        total.take(Self.moving(metres, machine: seconds), at: Self.start)
+        #expect(total.metres == 0 && total.events == [.leftover(metres)])
+    }
+
+    @Test("A piece whose first part was saved with the last workout is not taken again")
+    func aSavedPieceIsNotTakenAgain() {
+        var total = Self.joined(notBefore: Self.start - 60)
+        total.take(Self.moving(1_010, machine: 242), at: Self.start + 2)
+        #expect(total.metres == 10 && total.backdateSeconds == 0)
+        #expect(Self.joined(notBefore: Self.start - 240).metres == 1_000)
+    }
+
+    @Test("After a minute of silence the missed metres count")
+    func aGapCountsWhatWasMissed() {
+        var total = Self.joined()
+        total.take(Self.moving(1_190, machine: 300), at: Self.start + 60)
+        #expect(total.metres == 1_190)
+    }
+
+    @Test("A rise nobody could have rowed never counts, and counting goes on from there")
+    func aJumpNeverCounts() {
+        var total = Self.joined()
+        total.take(Self.moving(9_000), at: Self.start + 1)
+        total.take(Self.moving(9_004), at: Self.start + 2)
+        #expect(total.metres == 1_004 && total.events.last == .jump(8_000))
+    }
+
+    @Test("A wild figure put right by the next does not count the whole row twice")
+    func aWildReadingPutRight() {
+        var total = Self.joined()
+        for (second, metres) in [9_000.0, 1_005, 1_010].enumerated() { total.take(Self.moving(metres), at: Self.start + Double(second + 1)) }
+        #expect(total.metres == 1_005)
+    }
+
+    @Test("A treadmill that moves in steps of a hundredth of a mile is counted, and a small fall is held")
+    func aFigureThatMovesInSteps() {
+        var total = MachineOdometer(kind: .running)
+        for half in 0...10 { total.take(Self.moving(1_000, machine: 360), at: Self.start + Double(half) / 2) }
+        total.take(Self.moving(1_016), at: Self.start + 5.5)
+        #expect(total.metres == 1_016 && total.events == [.adopted(1_000)])
+        for metres in [1_014.0, 1_016, 1_017] { total.take(Self.moving(metres), at: Self.start + 6) }
+        #expect(total.metres == 1_017)
+    }
+
+    @Test("Three seconds of silence is stale, and five of movement with no total is a machine that shares none")
+    func staleAfterThreeSeconds() {
+        var total = Self.joined()
+        #expect(!total.isStale(at: Self.start + 2.9) && total.isStale(at: Self.start + 3))
+        #expect(!total.sharesNoDistance(at: Self.start + 60))
+
+        total = MachineOdometer(kind: .rowing)
+        #expect(total.isStale(at: Self.start))
+        for second in 0...5 {
+            #expect(!total.sharesNoDistance(at: Self.start + Double(second)))
+            total.take(MachineReading(metresPerSecond: 3), at: Self.start + Double(second))
+            // A message with no speed in it says nothing about moving.
+            total.take(MachineReading(cadence: 24), at: Self.start + Double(second))
+        }
+        #expect(total.sharesNoDistance(at: Self.start + 5) && total.metres == 0)
+        total.take(MachineReading(metres: 0, metresPerSecond: 3), at: Self.start + 6)
+        #expect(!total.sharesNoDistance(at: Self.start + 6))
+    }
+
+    @Test("Closed and opened again part way, it ends on the same total")
+    func survivesTheDisk() throws {
+        var total = Self.joined(), copy = try JSONDecoder().decode(MachineOdometer.self, from: JSONEncoder().encode(total))
+        #expect(copy == total)
+        for (second, metres) in [1_004.0, 0, 3, 9_000, 9_002].enumerated() {
+            total.take(Self.moving(metres), at: Self.start + Double(second + 1))
+            copy.take(Self.moving(metres), at: Self.start + Double(second + 1))
+            copy = try JSONDecoder().decode(MachineOdometer.self, from: JSONEncoder().encode(copy))
+        }
+        #expect(copy == total && copy.metres == 1_009 && copy.events.count == 3)
+    }
+}

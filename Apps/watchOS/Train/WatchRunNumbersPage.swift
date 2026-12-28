@@ -21,25 +21,26 @@ struct WatchRunNumbers: View {
             if let distance = numbers.distance {
                 WatchRunDistance(distance: distance, size: 64, unit: 18, unitColour: WatchTrainColour.cream, scale: scale)
                     .outlined(scale(2))
-                    .placed(scale, 16, 38, 178, 54, alignment: .leading)
+                    .placed(scale, 16, 30, 178, 64, alignment: .leading)
             }
             if let beats = numbers.beats {
                 HStack(spacing: scale(6)) {
-                    Image("WatchHitPoints").resizable().interpolation(.none).scaledToFit().frame(width: scale(36), height: scale(36))
-                        // The picture stands on black.
-                        .blendMode(.screen)
+                    WatchRunHeart(size: scale(36))
                     Text(beats).font(IronroadStyle.gameFont(size: scale(50))).foregroundStyle(WatchTrainColour.cream).outlined(scale(2))
                 }
                 .placed(scale, 16, 98, 178, 44, alignment: .leading)
                 .accessibilityIdentifier("watch.run.heart")
             }
-            HStack(alignment: .top, spacing: 0) {
-                figure(numbers.clock, RunCopy.time, WatchTrainColour.cream)
-                if let pace = numbers.pace { figure(pace, RunCopy.eachKilometre, WatchTrainColour.cream) }
-                if let gap = numbers.gap { figure(gap.words, RunCopy.ghost, gap.isInFront ? WatchTrainColour.done : WatchTrainColour.amber) }
+            // Pause stands over these.
+            if !run.showsPause {
+                HStack(alignment: .top, spacing: 0) {
+                    figure(numbers.clock, RunCopy.time, WatchTrainColour.cream)
+                    if let pace = numbers.pace { figure(pace, RunCopy.eachKilometre, numbers.isFast ? WatchTrainColour.done : WatchTrainColour.cream) }
+                    if let gap = numbers.gap { figure(gap.words, RunCopy.ghost, gap.isInFront ? WatchTrainColour.done : WatchTrainColour.amber) }
+                }
+                .placed(scale, 16, 174, 180, 36, alignment: .topLeading)
+                WatchRunStrip(reading: reading, scale: scale)
             }
-            .placed(scale, 16, 174, 180, 36, alignment: .topLeading)
-            WatchRunStrip(reading: reading, scale: scale)
         }
     }
 

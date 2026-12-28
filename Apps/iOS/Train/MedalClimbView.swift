@@ -62,7 +62,9 @@ struct MedalClimbView: View {
     private func play() async {
         // Its clock starts once there is something to see, or the run in would be missed.
         art = await MedalClimbArt.load()
-        guard moment == nil, !isOver else { return }
+        guard moment == nil, !isOver, !Task.isCancelled else { return }
+        // Left part way through and come back to: it never begins again.
+        guard started == nil else { return finish() }
         started = .now
         for (second, cue) in climb.cues {
             guard await reaches(second) else { return }

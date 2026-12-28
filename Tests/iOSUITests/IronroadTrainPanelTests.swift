@@ -37,10 +37,11 @@ final class IronroadTrainPanelTests: XCTestCase {
         seeOnPanel("Set 1 of 4")
         photograph("panel-before")
         // Each of these starts the app again by itself. The time first, while there is plenty of it.
-        let before = secondsLeft()
+        // When the rest ends, and not what is left of it: that goes on falling while the app starts.
+        let before = restEnds()
         element(system, "train.panel.rest").tap()
-        let isLonger = expectation(for: NSPredicate { [self] _, _ in secondsLeft() > before }, evaluatedWith: nil)
-        wait(for: [isLonger], timeout: 15)
+        let isLonger = expectation(for: NSPredicate { [self] _, _ in restEnds() > before + 10 }, evaluatedWith: nil)
+        wait(for: [isLonger], timeout: Self.coldStart)
         photograph("panel-after-15")
         // The set is six at 97.5 kg.
         for (button, words) in [("more", "× 7"), ("fewer", "× 6"), ("fewer", "× 5"), ("more", "× 6")] {
@@ -207,7 +208,8 @@ final class IronroadTrainPanelTests: XCTestCase {
     /// The first START asks whether lifts may be saved to Apple Health, over the workout.
     private func allowHealth() {
         let all = app.cells["UIA.Health.AuthSheet.AllCategoryButton"].firstMatch
-        guard all.waitForExistence(timeout: 5) else { return }
+        // On a busy Mac it is slow to come, and then takes the tap meant for the set.
+        guard all.waitForExistence(timeout: 20) else { return }
         photograph("health-sheet")
         all.tap()
         let allow = app.buttons["UIA.Health.Allow.Button"].firstMatch
@@ -239,7 +241,7 @@ final class IronroadTrainPanelTests: XCTestCase {
     }
 
     private func seeOnPanel(_ words: String, line: UInt = #line) {
-        XCTAssertTrue(system.staticTexts.matching(Self.says(words)).firstMatch.waitForExistence(timeout: 15), "The panel does not say \(words)", line: line)
+        XCTAssertTrue(system.staticTexts.matching(Self.says(words)).firstMatch.waitForExistence(timeout: Self.coldStart), "The panel does not say \(words)", line: line)
     }
 
     private func panelWords() -> [String] {
@@ -249,6 +251,11 @@ final class IronroadTrainPanelTests: XCTestCase {
 
     /// The iPhone's own clock has two figures before its colon. One that runs may be read out as minutes and seconds.
     private static let isClock = NSPredicate(format: "label MATCHES %@ OR label CONTAINS 'minute' OR label CONTAINS 'second'", "[0-9]:[0-9]{2}")
+
+    /// A press starts the app from nothing. That took 14 seconds on a Mac with other builds going.
+    private static let coldStart: TimeInterval = 40
+
+    private func restEnds() -> Date { Date() + TimeInterval(secondsLeft()) }
 
     private func secondsLeft() -> Int {
         let clock = system.staticTexts.matching(Self.isClock).firstMatch

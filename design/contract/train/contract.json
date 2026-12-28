@@ -182,7 +182,18 @@
    "OwnRow.dc.html": "babca90c6dbf2a2b3aa3101ae3f282c0a6ea6bcb64385350bf03e6ce23ac8839",
    "OwnUndo.dc.html": "221708d6b3112516a31b2a132dab9212a87121b102e5a7908de7fda65e352676",
    "PadOwnWorkout.dc.html": "b21031e3f2a4aede3417ef1f0181d77096c907ef046168dc6246456cbfa2ef86",
-   "PadOwnTall.dc.html": "4218ad40646cd830fdea5de7f8888f57c431cd622f948c6643b9884b2e0876eb"
+   "PadOwnTall.dc.html": "4218ad40646cd830fdea5de7f8888f57c431cd622f948c6643b9884b2e0876eb",
+   "WatchSwap.dc.html": "cef91a08953da4480e1228025f87585d58852e117917d80a88be1ea134442e9c",
+   "WatchAdd.dc.html": "18a8130154c028f43df169a94301c2491bb32a84e6cbc1bc31b9be504642d457",
+   "WatchRunRoutines.dc.html": "c4dc1620302f7ba756bcad0d949feef8a597d934f9acf9f2dde9db7af48a36cb",
+   "WatchRunSetUp.dc.html": "b920541a96ef5fa4012c69783598cb60cc511dc351f1bf962f2ba6aa3d89265a",
+   "WatchRunWith.dc.html": "4f1e059aff2d79e4a63ed633c236c70ba48741612ed21ddd32b89960c7d709ab",
+   "WatchRunClock.dc.html": "68b5d17ce1a5316c009cad202c20ffe34f6341415e613f3cb5d1ca94acc63b52",
+   "WatchRunTouched.dc.html": "8497471dc8450a67f2c70dcb6b940b1cab38098da147ff2d7002f919aaddf6b9",
+   "WatchRunDone.dc.html": "7662cfb3aa8a75be2baf2a28ead901e34d457b78678611aa94accfaa09a146d0",
+   "WatchRunDoneAsk.dc.html": "d31689a0dd5cf43548b1b2fac69ca20cca367ab3c857b85f31ff8d43f0445267",
+   "WatchRunWaiting.dc.html": "339a3f74db72d4197e1901a63a3b8a5b65325ad715cd8fd8987b24d1ad6b265f",
+   "WatchRunSame.dc.html": "adc1e090f620de53161d0a62f18733ca188e1f0989744fd627b27ca74940455b"
   },
   "notScreens": [
    "Count.dc.html",
@@ -11902,6 +11913,301 @@
      "id": "rest-stays",
      "kind": "layout",
      "text": "The rest clock with its two buttons stays under it."
+    }
+   ]
+  },
+  "WatchSwap": {
+   "board": "WatchSwap",
+   "device": "watch",
+   "slice": "8",
+   "picture": "6a5ade86fbdbfc07240f1e5c2b34981e8b5b7300dd49cb39af1df898bd1496d8",
+   "title": "Swap exercise: what may take its place",
+   "figures": "Clock 18:30. Bench Press leaves. Chest Press Machine, last time 65 kg ×10. Incline Press, which is in the workout still to do.",
+   "must": [
+    {
+     "id": "heading",
+     "kind": "layout",
+     "text": "A round button with an arrow back, \"Swap exercise\" under it in gold, then \"Works the same muscles\" in grey with the small pictures of those muscles at its right."
+    },
+    {
+     "id": "cards",
+     "kind": "layout",
+     "text": "One card for each exercise, as a routine's: its picture in a dark box, its name, and one grey line under it, \"Last time 65 kg ×10\"."
+    },
+    {
+     "id": "later-today",
+     "kind": "words",
+     "text": "One that is in the workout and not begun says \"Later today: do it now\". One never done says \"New to you\"."
+    },
+    {
+     "id": "one-tap",
+     "kind": "behaviour",
+     "text": "One tap swaps it and opens its first set. Nothing asks again."
+    },
+    {
+     "id": "all",
+     "kind": "behaviour",
+     "text": "After the last card stands one button, \"All exercises\". It opens the whole list, newest first. There is no search on the wrist."
+    }
+   ]
+  },
+  "WatchAdd": {
+   "board": "WatchAdd",
+   "device": "watch",
+   "slice": "8",
+   "picture": "e7f03057f0ef3e845b7864d7ef392a1ef8546c6c720bb32f466dd720fd6ee7fe",
+   "title": "Add exercise: every exercise, newest first",
+   "figures": "Clock 18:30. Lat Pulldown, last time 60 kg ×10. Bent Over Row (Barbell), 70 kg ×8. Pull Up, 8 reps.",
+   "must": [
+    {
+     "id": "heading",
+     "kind": "layout",
+     "text": "The same button back and \"Add exercise\" under it in gold. The cards follow at once, with no line about muscles."
+    },
+    {
+     "id": "order",
+     "kind": "behaviour",
+     "text": "Those done before come first, the newest at the top, and the rest by name."
+    },
+    {
+     "id": "here",
+     "kind": "look",
+     "text": "One that still has sets to do in this workout is half as bright and cannot be pressed."
+    },
+    {
+     "id": "one-tap",
+     "kind": "behaviour",
+     "text": "One tap adds it at the end of the workout and goes back to the workout's own page, turned to where it stands."
+    }
+   ]
+  },
+  "WatchRunRoutines": {
+   "board": "WatchRunRoutines",
+   "device": "watch",
+   "slice": "13",
+   "picture": "ddf56f4207bf17adc887879f9f2c0055932a57d14a8284d34e6d49f7236d733c",
+   "title": "Train on the Watch: RUN and WALK above the routines",
+   "figures": "Clock 07:21. Push A, 5 exercises, 12,627 XP.",
+   "must": [
+    {
+     "id": "two-gold",
+     "kind": "layout",
+     "text": "RUN and WALK stand side by side at the top, the same size, gold letters on brown with the yellow edge. 'Routines' and its cards follow beneath."
+    },
+    {
+     "id": "one-touch",
+     "kind": "behaviour",
+     "text": "A touch opens the page before START for that kind, set as it was last time."
+    },
+    {
+     "id": "hidden",
+     "kind": "behaviour",
+     "text": "Where the server does not offer runs from the Watch neither button is there and the page is as it was."
+    }
+   ]
+  },
+  "WatchRunSetUp": {
+   "board": "WatchRunSetUp",
+   "device": "watch",
+   "slice": "13",
+   "picture": "8d7f8eaaf297081bef7a48d890dd4189f4212cb5dc1e9d8474672623207d7a3d",
+   "title": "Before a run on the Watch",
+   "figures": "Clock 06:57. Outdoors, 6 km, Last time 5:38 /km.",
+   "must": [
+    {
+     "id": "all-on-one",
+     "kind": "layout",
+     "text": "Everything fits one screen with no scrolling: the way back and 'Run', Outdoors and Indoors, 'How far' and 'Run with' side by side, START across the foot."
+    },
+    {
+     "id": "gold-is-chosen",
+     "kind": "look",
+     "text": "Outdoors is gold and Indoors dark, or the other way round."
+    },
+    {
+     "id": "drum-lit",
+     "kind": "look",
+     "text": "The middle of the drum reads '6 km' in yellow with 5 and 7 dim above and beneath, and the drum has the yellow edge because the crown turns it."
+    },
+    {
+     "id": "crown",
+     "kind": "behaviour",
+     "text": "A notch upwards goes a kilometre further. One step below 1 there is no distance set."
+    },
+    {
+     "id": "ghost",
+     "kind": "words",
+     "text": "The ghost's name is pale blue, its pace grey beneath: 'Last time', '5:38 /km'. A touch opens the list."
+    }
+   ]
+  },
+  "WatchRunWith": {
+   "board": "WatchRunWith",
+   "device": "watch",
+   "slice": "13",
+   "picture": "5a8cb36f91671e2f3114eb32348f05cd077b72967732d96a82221ef46cdeb466",
+   "title": "Who to run with, on the Watch",
+   "figures": "Clock 06:57. Last time, Tuesday, 6 km, 5:38. Your usual, last three runs, 5:47. Your best 6 km, 22 December, 5:38.",
+   "must": [
+    {
+     "id": "rows",
+     "kind": "layout",
+     "text": "One card for each: name, a grey line beneath and the pace at the right in pale blue. The one in use has the bright edge."
+    },
+    {
+     "id": "one-touch",
+     "kind": "behaviour",
+     "text": "A touch chooses and goes back. 'Set a pace' makes the box before START a second drum that the crown turns."
+    },
+    {
+     "id": "no-history",
+     "kind": "words",
+     "text": "There is no 'History' here: any other run is picked on the iPhone."
+    },
+    {
+     "id": "nobody",
+     "kind": "words",
+     "text": "'Nobody' is the last row, and stands alone before a first run with the pace to set."
+    }
+   ]
+  },
+  "WatchRunClock": {
+   "board": "WatchRunClock",
+   "device": "watch",
+   "slice": "13",
+   "picture": "7d07e819f298254cae857a8e9c69726875bb93759a51b6cd7c2c68c1f6aaf481",
+   "title": "A run on the Watch that nothing measures",
+   "figures": "Clock 07:21. 23:28, heart rate 159, no distance.",
+   "must": [
+    {
+     "id": "clock",
+     "kind": "layout",
+     "text": "The time stands where the distance was, in yellow, with 'No distance' in grey beneath. There is no pace, no strip and no badge."
+    },
+    {
+     "id": "road",
+     "kind": "behaviour",
+     "text": "The road goes by at an ordinary pace with you alone on it, and a distance that comes later takes its place."
+    }
+   ]
+  },
+  "WatchRunTouched": {
+   "board": "WatchRunTouched",
+   "device": "watch",
+   "slice": "13",
+   "picture": "e6c4600bf04835ffb15c14ec688980706089925095715049aeec9ffe56b23d01",
+   "title": "A run on the Watch, touched",
+   "figures": "Clock 07:21. The figures of WatchRun, with PAUSE at the foot.",
+   "must": [
+    {
+     "id": "pause",
+     "kind": "layout",
+     "text": "One gold button, 'PAUSE', across the foot, in place of the pace and the strip. The road, the distance and the heart rate stay in sight, and nothing shows from behind the button."
+    },
+    {
+     "id": "goes-away",
+     "kind": "behaviour",
+     "text": "Left alone it goes after four seconds, so a wet sleeve does not stop a run. Both side buttons together pause at once."
+    }
+   ]
+  },
+  "WatchRunDone": {
+   "board": "WatchRunDone",
+   "device": "watch",
+   "slice": "13",
+   "picture": "0ecfa8d5004eb3538cc44d265f78ec6ab95e824e8a2d9ce8fe7de54ea3bda895",
+   "title": "The finish of a run on the Watch, before it is saved",
+   "figures": "Clock 07:30. 6.00 km, 32:30, 5:25 /km, +231 m on Last time, 69,931 XP waiting.",
+   "must": [
+    {
+     "id": "four-figures",
+     "kind": "layout",
+     "text": "Distance in yellow, time, average pace and last time stand two by two, each with its word in grey beneath. In front of last time is green, behind it amber."
+    },
+    {
+     "id": "waiting",
+     "kind": "words",
+     "text": "The XP is 'waiting', not earned, and no level is named."
+    },
+    {
+     "id": "buttons",
+     "kind": "layout",
+     "text": "'Save workout' is gold and as wide as the screen. 'Keep going' and 'Discard', in red, share the row beneath. All of it fits without scrolling."
+    },
+    {
+     "id": "keep-going",
+     "kind": "behaviour",
+     "text": "Keep going goes back to the run with its distance and time as they were."
+    },
+    {
+     "id": "asks-once",
+     "kind": "behaviour",
+     "text": "Discard asks once and says how many kilometres go."
+    }
+   ]
+  },
+  "WatchRunDoneAsk": {
+   "board": "WatchRunDoneAsk",
+   "device": "watch",
+   "slice": "13",
+   "picture": "30de2e7be07ce7d7c495499acbed98ec95e67fa15d956de652c9fac65ce28686",
+   "title": "The finish of a run that nothing measured, on the Watch",
+   "figures": "Clock 07:21. 23:28, set to 6 km before START: 6.00 km, 3:55 /km, 94,699 XP waiting.",
+   "must": [
+    {
+     "id": "asks",
+     "kind": "words",
+     "text": "'How far did you go?' stands over a lit drum that opens at the distance set before START."
+    },
+    {
+     "id": "crown",
+     "kind": "behaviour",
+     "text": "Each notch is a tenth of a kilometre, and the pace and the XP follow at once."
+    },
+    {
+     "id": "needs-one",
+     "kind": "behaviour",
+     "text": "At 0.00 there is no XP and 'Save workout' is dim."
+    }
+   ]
+  },
+  "WatchRunWaiting": {
+   "board": "WatchRunWaiting",
+   "device": "watch",
+   "slice": "13",
+   "picture": "c7ea1c94edb6214ddaa5a1434cb2dd844fa75f28975b2c9b3ef4a3f7757c4214",
+   "title": "A run saved on the Watch with no signal",
+   "figures": "Clock 07:30. 6.00 km, 32:30, 5:25 /km, +231 m. Sent when there is signal.",
+   "must": [
+    {
+     "id": "safe",
+     "kind": "words",
+     "text": "'Saved on this Watch' in green, 'Sends when there is signal' in grey beneath, and one dark button, 'Done'."
+    },
+    {
+     "id": "goes-by-itself",
+     "kind": "behaviour",
+     "text": "With signal again it is sent once, without the player."
+    }
+   ]
+  },
+  "WatchRunSame": {
+   "board": "WatchRunSame",
+   "device": "watch",
+   "slice": "13",
+   "picture": "b1035e75d3fb67ad44d6ec6fe63580f5ba3780fafbd931ef890a96fed934121c",
+   "title": "Another app recorded the same run, asked on the Watch",
+   "figures": "Clock 07:30. Same activity?, Two apps recorded a run at about 07:00. Count them once or twice?, Same run, Two runs",
+   "must": [
+    {
+     "id": "question",
+     "kind": "words",
+     "text": "The server's own question and sentence, and its two answers as two buttons: one gold, one dark."
+    },
+    {
+     "id": "answers",
+     "kind": "behaviour",
+     "text": "Either answer is sent and closes the finish. Left alone, it is asked again in the Log."
     }
    ]
   }

@@ -169,7 +169,7 @@ public struct RunNumbers: Equatable, Sendable {
         } else { nil }
         isFast = if let now = body.pace.pace, let own = usual { now.rounded() <= own.rounded() } else { false }
         xp = metres == nil ? nil : reading.worth.map { RunCopy.xp(XPFormat.whole($0.total)) } ?? RunCopy.xpWaiting
-        next = metres == nil ? nil : reading.worth?.next.map { RunCopy.next(level: $0.level, metres: $0.metres) }
+        next = metres.flatMap { Self.level(reading, at: $0) }
 
         if let heart = reading.heart, heart.isFresh(at: reading.now) {
             beats = String(Int(heart.beats.rounded()))
@@ -185,6 +185,20 @@ public struct RunNumbers: Equatable, Sendable {
             return Split(kilometre: split.kilometre, time: RunCopy.pace(split.seconds),
                          length: min(1, max(0.2, 0.62 + (reference - split.seconds) * 0.026)), isFast: split.seconds.rounded() <= reference.rounded())
         }
+    }
+}
+
+extension RunNumbers {
+    /// The next level, or the last one reached while no other is on the way in this run.
+    private static func level(_ reading: RunReading, at metres: Double) -> String? {
+        guard let worth = reading.worth else { return nil }
+        let next = worth.next, planned = reading.body.plannedMetres
+        if let reached = reading.body.race?.stones.passed.last {
+            let isBeyond = if let next, let planned { metres < planned && metres + next.metres > planned } else { next == nil }
+            // One just reached is told first, whatever comes after it.
+            if isBeyond || metres - reached.atMetres < 100 { return RunCopy.waiting(level: reached.level) }
+        }
+        return next.map { RunCopy.next(level: $0.level, metres: $0.metres) }
     }
 }
 

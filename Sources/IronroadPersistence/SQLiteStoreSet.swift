@@ -254,7 +254,7 @@ public struct SQLiteStoreSet: Sendable {
             }
         )
         self.collectionLog = SQLiteCollectionLogStore(database: database)
-        self.liftRecords = SQLiteLiftRecordsStore(database: database)
+        self.liftRecords = SQLiteLiftRecordsStore(database: database, bodyMass: datedBodyMassResolver)
         self.liftHistoryImport = SQLiteLiftHistoryImportStore(database: database)
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMassProvider)
         self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,

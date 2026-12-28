@@ -103,11 +103,16 @@ public struct WorkoutRecordPayload: Codable, Sendable, Equatable {
     public let weightKilograms: Double
     public let repetitions: Double
     /// Kilograms, or repetitions for `mostReps`. The previous one is what stood before the workout.
+    /// Of a lift done with the body, what was added to it, or below nothing what helped.
     public let figure: Double
     public let previousFigure: Double
+    /// Nil for a plain weight, and from a server that had records for no other.
+    public let loadKind: LiftLoadKind?
+    public var load: LiftLoadKind { loadKind ?? .load }
 
     public init(kind: String, key: String, name: String, skill: Skill, templateID: String, exerciseIndex: Int, setIndex: Int,
-                weightKilograms: Double, repetitions: Double, figure: Double, previousFigure: Double) {
+                weightKilograms: Double, repetitions: Double, figure: Double, previousFigure: Double, load: LiftLoadKind = .load) {
+        loadKind = load == .load ? nil : load
         self.kind = kind
         self.key = key
         self.name = name
@@ -131,7 +136,7 @@ public extension WorkoutDetailPayload {
         guard detailsAvailable, frozenOriginal != true, sourceRemoved != true else { return [] }
         return (records ?? []).filter { record in
             record.knownKind != nil && record.figure.isFinite && record.previousFigure.isFinite
-                && record.previousFigure > 0 && record.figure > record.previousFigure
+                && (record.previousFigure > 0 || record.load != .load) && record.figure > record.previousFigure
                 && exercises.contains { exercise in
                     exercise.index == record.exerciseIndex && exercise.templateID == record.templateID && exercise.sets.contains {
                         $0.index == record.setIndex && $0.type != "warmup"

@@ -1013,7 +1013,8 @@ final class IronroadJourneyTests: XCTestCase {
     /// The first START asks whether lifts may be saved to Apple Health, over the workout.
     private func allowHealth() {
         let all = app.cells["UIA.Health.AuthSheet.AllCategoryButton"].firstMatch
-        guard all.waitForExistence(timeout: 5) else { return }
+        // On a busy Mac it is slow to come, and then takes the tap meant for the set.
+        guard all.waitForExistence(timeout: 20) else { return }
         photograph("practice-health-sheet")
         all.tap()
         let allow = app.buttons["UIA.Health.Allow.Button"].firstMatch

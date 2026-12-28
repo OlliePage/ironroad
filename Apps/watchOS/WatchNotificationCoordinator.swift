@@ -74,6 +74,8 @@ enum WatchOutcomeHaptic: Sendable, Equatable {
     case refused
     /// A rest between two sets is over.
     case restOver
+    /// The set just logged beat a record.
+    case record
     /// You have just gone past the ghost.
     case overtake
 
@@ -390,7 +392,7 @@ final class SystemWatchHaptics: WatchHapticPlaying {
     func play(_ haptic: WatchOutcomeHaptic) {
         switch haptic {
         case .none: return
-        case .success, .diaryTier: WKInterfaceDevice.current().play(.success)
+        case .success, .diaryTier, .record: WKInterfaceDevice.current().play(.success)
         case .levelUp: WKInterfaceDevice.current().play(.notification)
         case .smallReward: WKInterfaceDevice.current().play(.click)
         case .refused: WKInterfaceDevice.current().play(.failure)

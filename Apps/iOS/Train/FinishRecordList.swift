@@ -24,11 +24,11 @@ struct FinishRecordList: View {
 
     private func line(_ record: FinishRecordGroup.Record) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            IronroadStyle.numberText(WorkoutLogCopy.finishRecord(record.kind, weightKilograms: record.weightKilograms), size: sizes.note)
+            IronroadStyle.numberText(WorkoutLogCopy.finishRecord(record.kind, weightKilograms: record.weightKilograms, load: record.load), size: sizes.note)
                 .font(IronroadStyle.gameFont(size: sizes.note))
                 .foregroundStyle(IronroadStyle.muted)
             Spacer(minLength: 0)
-            IronroadStyle.numberText(WorkoutLogCopy.finishRecordFigure(record.kind, record.figure), size: sizes.name)
+            IronroadStyle.numberText(WorkoutLogCopy.finishRecordFigure(record.kind, record.figure, load: record.load), size: sizes.name)
                 .font(IronroadStyle.gameFont(size: sizes.name))
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(1)

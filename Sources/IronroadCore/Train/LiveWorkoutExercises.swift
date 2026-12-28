@@ -9,7 +9,7 @@ extension LiveWorkout {
         case replaced(block: UUID)
         /// `done` keeps the sets already logged.
         case split(done: UUID, next: UUID)
-        /// It was to come later today, and now that one is.
+        /// It was to come later today, and now it is in hand.
         case changedPlaces
     }
 
@@ -19,34 +19,39 @@ extension LiveWorkout {
                                     lastXP: nil), id: id, at: instant)
     }
 
-    /// Whether `block` may be changed for another: it has a set still to do.
-    public func canSwap(_ block: UUID) -> Bool { self.block(block)?.firstLeft != nil }
+    /// Whether another may be done from the place of `block`: until every set of
+    /// the workout is done, also beside an exercise that is finished.
+    public func canSwap(_ block: UUID) -> Bool { self.block(block) != nil && current != nil }
 
     /// The sets already logged stay where they are. As many as are still to do,
-    /// warm-ups apart, are done with `listing`, which is then in hand. A rest
-    /// goes on, and a hold or a run that was going ends and logs nothing.
+    /// warm-ups apart, are done with `listing`, which is then in hand. From an
+    /// exercise that is finished it comes next, with all of last time's sets. A
+    /// rest goes on, and a hold or a run that was going ends and logs nothing.
     @discardableResult
     public mutating func swap(block id: UUID, for listing: TrainExerciseListing, makeID: () -> UUID = UUID.init) throws -> SwapOutcome {
         guard canSwap(id), let index = blocks.firstIndex(where: { $0.id == id }) else { throw LiveWorkoutError.cannotChange }
-        let old = blocks[index]
+        let old = blocks[index], isFinished = old.firstLeft == nil && old.loggedCount > 0
         if let later = blocks.lastIndex(where: { $0.templateID == listing.id && $0.id != id && $0.loggedCount == 0 }) {
             let other = blocks[later]
-            blocks[index] = other.with(supersetID: old.supersetID)
-            blocks[later] = old.with(supersetID: other.supersetID)
+            // Of a finished one nothing is left to do later.
+            if !isFinished {
+                blocks[index] = other.with(supersetID: old.supersetID)
+                blocks[later] = old.with(supersetID: other.supersetID)
+            }
             bringForward(other.id)
             return .changedPlaces
         }
         guard old.loggedCount == 0 || blocks.count < LoggedWorkoutLimits.exercises else { throw LiveWorkoutError.noRoom }
         let left = old.rows.filter { $0.loggedAt == nil && !$0.set.isWarmUp }.map(\.set)
         let last = listing.lastWorkingSets
-        let sets = (left.isEmpty ? [LoggedSet(kind: "normal")] : left).enumerated().map { place, set in
+        let planned = (left.isEmpty ? [LoggedSet(kind: "normal")] : left).enumerated().map { place, set in
             guard let same = place < last.count ? last[place] : last.last else {
                 return LoggedSet(kind: set.kind, repetitions: listing.entryKind.countsRepetitions ? set.repetitions ?? Self.usualRepetitions : nil)
             }
             return same.with { $0.kind = set.kind }
         }
         // The rest was planned for this place, whatever is done in it.
-        var new = join(listing, sets: sets, supersetID: old.supersetID, makeID: makeID).with(supersetID: old.supersetID, restSeconds: old.restSeconds)
+        var new = join(listing, sets: isFinished ? Self.usualSets(of: listing) : planned, supersetID: old.supersetID, makeID: makeID).with(supersetID: old.supersetID, restSeconds: old.restSeconds)
         if old.loggedCount == 0 {
             blocks[index] = new
         } else {
@@ -64,10 +69,7 @@ extension LiveWorkout {
         guard blocks.count + listings.count <= LoggedWorkoutLimits.exercises else { throw LiveWorkoutError.noRoom }
         let wasDone = current == nil
         let added = listings.map { listing in
-            let new = LoggedSet(kind: "normal", repetitions: listing.entryKind.countsRepetitions ? Self.usualRepetitions : nil)
-            let last = listing.last?.sets ?? []
-            var block = join(listing, sets: last.isEmpty ? Array(repeating: new, count: listing.entryKind == .distance ? 1 : 3) : last,
-                             supersetID: nil, makeID: makeID)
+            var block = join(listing, sets: Self.usualSets(of: listing), supersetID: nil, makeID: makeID)
             if unpriced?.contains(listing.id) == true { block.awaitsRest = true }
             return block
         }
@@ -109,6 +111,13 @@ extension LiveWorkout {
     }
 
     private static let usualRepetitions = 10
+
+    /// All of last time's, or three with no weight for one never done.
+    private static func usualSets(of listing: TrainExerciseListing) -> [LoggedSet] {
+        if let last = listing.last?.sets, !last.isEmpty { return last }
+        let new = LoggedSet(kind: "normal", repetitions: listing.entryKind.countsRepetitions ? usualRepetitions : nil)
+        return Array(repeating: new, count: listing.entryKind == .distance ? 1 : 3)
+    }
 
     private mutating func join(_ listing: TrainExerciseListing, sets: [LoggedSet], supersetID: Int?, makeID: () -> UUID) -> Block {
         var known = figures.exercises.first { $0.templateID == listing.id }

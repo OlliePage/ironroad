@@ -61,6 +61,20 @@ import Testing
         #expect(try await marks()?.heaviestKilograms == 80)
         #expect(try await store.recordMarks(templateIDs: ["BB"], historyEnabled: false, for: .owner).isEmpty)
     }
+    /// A weigh-in since must not take a record out of the Log, or put one in.
+    @Test func aDipWithHelpIsMeasuredByThePlayersWeightOnItsOwnDay() async throws {
+        let database = try await fixture()
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE exercise_template SET title='Chest Dip (Assisted)', type='bodyweight_assisted_reps' WHERE id='BB'")
+            try db.execute(sql: "UPDATE workout_set SET repetitions=8, weight_kg=CASE workout_id WHEN 'old' THEN 20 ELSE 17.5 END WHERE user_id='owner'")
+        }
+        try await SQLiteLiftHistoryImportStore(database: database).complete(at: Date(timeIntervalSince1970: 10), for: .owner)
+        let store = SQLiteLiftRecordsStore(database: database, bodyMass: { _, day, _ in day.timeIntervalSince1970 < 100 ? 82 : 90 },
+                                           now: { Date(timeIntervalSince1970: 1_000) })
+        #expect(try await store.workoutRecords(workoutIDs: ["new"], historyEnabled: true, for: .owner)["new"]?.map(\.figure) == [-0.3, -17.5])
+        #expect(try await store.recordMarks(templateIDs: ["BB"], historyEnabled: true, for: .owner)["BB"]?.bodyKilograms == 90)
+        #expect(try await SQLiteLiftRecordsStore(database: database).workoutRecords(workoutIDs: ["new"], historyEnabled: true, for: .owner).isEmpty)
+    }
     @Test func rollingEffortStateNeverChangesTheReadTimeRecord() async throws {
         let database = try await fixture()
         let store = SQLiteLiftRecordsStore(database: database)

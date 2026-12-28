@@ -61,7 +61,7 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
 /// The small prizes under the skills. One that was not won is left out.
 public enum FinishTile: Equatable, Sendable {
     /// The one record of the workout. The weight is the set's own.
-    case record(name: String, kind: LiftRecordKind, figure: Double, weightKilograms: Double)
+    case record(name: String, kind: LiftRecordKind, figure: Double, weightKilograms: Double, load: LiftLoadKind = .load)
     /// `FinishRecordGroup` lists them.
     case records(count: Int)
     /// From a server that says only which one-rep maxes went up.
@@ -75,7 +75,8 @@ public enum FinishTile: Equatable, Sendable {
         if detail?.records != nil {
             let groups = FinishRecordGroup.groups(detail), count = groups.reduce(0) { $0 + $1.records.count }
             if count == 1, let only = groups.first, let record = only.records.first {
-                tiles.append(.record(name: only.name, kind: record.kind, figure: record.figure, weightKilograms: record.weightKilograms))
+                tiles.append(.record(name: only.name, kind: record.kind, figure: record.figure, weightKilograms: record.weightKilograms,
+                                     load: record.load))
             } else if count > 1 {
                 tiles.append(.records(count: count))
             }
@@ -99,8 +100,10 @@ public struct FinishRecordGroup: Equatable, Sendable, Identifiable {
         public let figure: Double
         /// The set it was won with.
         public let weightKilograms: Double
+        public let load: LiftLoadKind
 
-        public init(kind: LiftRecordKind, figure: Double, weightKilograms: Double) {
+        public init(kind: LiftRecordKind, figure: Double, weightKilograms: Double, load: LiftLoadKind = .load) {
+            self.load = load
             self.kind = kind
             self.figure = figure
             self.weightKilograms = weightKilograms
@@ -124,7 +127,7 @@ public struct FinishRecordGroup: Equatable, Sendable, Identifiable {
         return detail.exercises.compactMap { exercise in
             guard let own = won[exercise.index] else { return nil }
             return FinishRecordGroup(id: exercise.index, name: exercise.title, records: LiftRecordKind.allCases.compactMap { kind in
-                own.first { $0.knownKind == kind }.map { .init(kind: kind, figure: $0.figure, weightKilograms: $0.weightKilograms) }
+                own.first { $0.knownKind == kind }.map { .init(kind: kind, figure: $0.figure, weightKilograms: $0.weightKilograms, load: $0.load) }
             })
         }
     }

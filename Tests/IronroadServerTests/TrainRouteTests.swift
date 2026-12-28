@@ -363,6 +363,29 @@ struct TrainRouteTests {
         }
     }
 
+    @Test("A row on a machine is sent, then its track, and it is read back as a row and never as a run")
+    func rowTrack() async throws {
+        try await withServer(parts: [.run]) { server in
+            let row = HealthActivitySubmission(
+                submissionID: "health-\(Self.runID)", workoutUUID: Self.runID, sourceRevision: 1, activity: .rowing,
+                startedAt: Self.at(0), endedAt: Self.at(20), activeSeconds: 1_200, distanceMetres: 5_000, averageWatts: nil,
+                method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+            let track = ActivityTrackSubmission(
+                recordID: row.submissionID, runID: Self.runID, activity: .rowing, startedAt: row.startedAt, endedAt: row.endedAt,
+                activeSeconds: 1_200, distanceMetres: 5_000, isIndoor: true, distanceSource: .machine,
+                metres: (1...120).map { Double($0) * 5_000 / 120 })
+            #expect(try await server.ask(.post, "/activities/health", APIJSONCoding.encode(row)).status == .ok)
+            #expect(try await server.ask(.post, "/activities/track", APIJSONCoding.encode(track)).status == .created)
+            func history(_ kind: String) async throws -> [RunHistoryItem] {
+                try APIJSONCoding.decode(RunHistoryPayload.self, from: await server.ask(.get, "/activities/history?kind=\(kind)").body).items
+            }
+            let rows = try await history("rowing")
+            #expect(rows.map(\.recordID) == [row.submissionID] && rows.map(\.hasTrack) == [true] && rows.map(\.source) == ["ironroad"])
+            #expect(try await history("running").isEmpty)
+            try server.refused(.badRequest, "invalid_request", await server.ask(.get, "/activities/history?kind=skiing"))
+        }
+    }
+
     /// A run of 5 km that began so many minutes after 18:00.
     private static func run(_ number: Int, from start: Double, seconds: Double) throws -> Data {
         let id = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3b\(number)"

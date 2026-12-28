@@ -113,19 +113,21 @@ public enum SkillLiftsPresentation {
         guard let standing = lift.standingRecords else { return nil }
         let year = date(today).suffix(4)
         return standing.compactMap { record in
-            guard let kind = record.knownKind, record.figure.isFinite, record.figure > 0, record.weightKilograms > 0, record.repetitions > 0 else { return nil }
-            func figure(_ value: Double) -> String {
+            let load = record.load
+            guard let kind = record.knownKind, record.figure.isFinite, record.figure > 0 || load != .load, record.weightKilograms > 0,
+                  record.repetitions > 0 else { return nil }
+            func figure(_ value: Double, _ load: LiftLoadKind = .load) -> String {
                 switch kind {
-                case .oneRepMax, .biggestSet: kilograms(value)
-                case .heaviestWeight: liftedKilograms(value)
+                case .oneRepMax, .biggestSet: KilogramCopy.kilograms(value, load: load)
+                case .heaviestWeight: KilogramCopy.liftedKilograms(value, load: load)
                 case .mostReps: LiftRecordCopy.reps(trimmedDecimal(value))
                 }
             }
             // Neither a weight nor a set is broken over two lines.
             func whole(_ words: String) -> String { words.replacingOccurrences(of: " ", with: "\u{00A0}") }
-            let day = date(record.reachedAt), weight = liftedKilograms(record.weightKilograms)
+            let day = date(record.reachedAt), weight = KilogramCopy.liftedKilograms(load.signed(record.weightKilograms), load: load)
             return LiftRecordTile(
-                kind: kind, name: LiftRecordCopy.recordKind(kind, kilograms: whole(weight)), figure: figure(record.figure),
+                kind: kind, name: LiftRecordCopy.recordKind(kind, kilograms: whole(weight), load: load), figure: figure(record.figure, load),
                 source: LiftRecordCopy.recordSource(kind, set: whole("\(weight) × \(trimmedDecimal(record.repetitions))")),
                 reached: LiftRecordCopy.recordReached(
                     gain: record.previousFigure.flatMap { $0 < record.figure ? figure(record.figure - $0) : nil },
