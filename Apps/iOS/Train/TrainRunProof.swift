@@ -22,6 +22,8 @@ final class RunProof: RunSource {
     @ObservationIgnored private var refused: [String] = []
     @ObservationIgnored private var going: Task<Void, Never>?
     @ObservationIgnored private let speed: Double
+    /// Of a board that ends out of doors, for the map its finish draws.
+    @ObservationIgnored private(set) var routeFile: URL?
     /// The level that its words name on the way. A run that goes by itself has it on its road, its strip and its map as well.
     private static let level = LevelAhead(skill: .endurance, level: 62, atMetres: 5_000)
 
@@ -194,6 +196,7 @@ final class RunProof: RunSource {
             made.power = power
         }
         body = made
+        if board.hasRoute { routeFile = RunBoards.route(whole.metres, lap: isWalk ? 6_200 : whole.metres, seconds: whole.seconds, from: start) }
         signal = isTyped ? nil : board == .runLooking ? .looking : .good
         heart = [B.runPlain, .padRunHeart, .padRunTallHeart, .padRunNarrowHeart, .runHeld].contains(board) ? 159 : nil
         if isDone {
@@ -259,6 +262,8 @@ extension TrainFixture.Board {
     /// On an iPad, beside a treadmill that says how far.
     var isOnTreadmill: Bool { [.padRun, .padRunPause, .padRunPlain].contains(self) }
     var isPaidRun: Bool { [.runSavedRun, .runSavedWalk, .runSavedRow, .runDonePlain, .padRunSaved, .medalDone, .padMedalDone, .kinForge, .kinForged, .kinShort].contains(self) }
+    /// Drawn with the map of where it went. An iPad's run has no route.
+    var hasRoute: Bool { [.runDoneRun, .runDoneWalk, .runSavedRun, .runSavedWalk, .medalDone, .kinForge, .kinForged].contains(self) }
     /// Its Kinetics have been forged, or there was too little for one.
     var isForged: Bool { [.medalDone, .padMedalDone, .kinForged, .kinShort].contains(self) }
     /// Drawn with the medals' XP, which is 6 less than a run's own boards have.
@@ -293,6 +298,31 @@ enum RunBoards {
 
     /// 5:40, 5:43, 5:43 and 5:26, then the last half minute at 4:55.
     static let track: [(Double, Double)] = [(1_000, 340), (2_000, 683), (3_000, 1_026), (4_000, 1_352), (4_078.3, 1_378), (4_180, 1_408)]
+
+    /// An invented way round, out at sea: `metres` of a lap this long, a fix every 20 m.
+    static func route(_ metres: Double, lap: Double, seconds: Double, from start: Date) -> URL? {
+        func place(_ part: Double) -> (east: Double, north: Double) {
+            let turn = part * 2 * Double.pi, far = 1 + 0.16 * sin(2 * turn + 0.6) + 0.09 * cos(3 * turn)
+            return (1.4 * far * sin(turn), -far * cos(turn))
+        }
+        // Along it in small steps, and then as long as it is to be.
+        let steps = (0...2_000).map { place(Double($0) / 2_000) }
+        var gone = [0.0]
+        for (one, next) in zip(steps, steps.dropFirst()) { gone.append(gone[gone.count - 1] + hypot(next.east - one.east, next.north - one.north)) }
+        guard let round = gone.last, round > 0 else { return nil }
+        let size = lap / round, encoder = JSONEncoder()
+        guard var written = try? encoder.encode(RoutePlace(latitude: 56, longitude: 3)) + Data("\n".utf8) else { return nil }
+        var next = 0.0
+        for (spot, along) in zip(steps, gone) where along * size >= next && along * size <= metres {
+            let fix = RouteFix(at: start.addingTimeInterval(along * size / metres * seconds), east: (spot.east - steps[0].east) * size,
+                               north: (spot.north - steps[0].north) * size, accuracy: 5, speed: metres / seconds)
+            guard let line = try? encoder.encode(fix) else { return nil }
+            written += line + Data("\n".utf8)
+            next += 20
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("train-board-route.jsonl")
+        return (try? written.write(to: file, options: .atomic)) == nil ? nil : file
+    }
 
     typealias Award = (skill: Skill, xp: Double, level: Int, have: Double)
     static func awards(_ activity: ActivityType) -> [Award] {
