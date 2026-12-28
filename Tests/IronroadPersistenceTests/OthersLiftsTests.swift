@@ -190,19 +190,49 @@ struct OthersLiftsTests {
         #expect(try await server.othersLifts?.retry() == [])
     }
 
+    /// The first friend's ledger cannot be read, and the second's lift is tried again all the same.
+    @Test("One player's fault does not stop another's lift from being tried again, or the server from starting")
+    func onesFault() async throws {
+        struct Broken: Error {}
+        /// A ledger that answers nobody, for the first of the two.
+        struct Ledger: IngestLedger {
+            func claim(workoutID: String, staleAfter: TimeInterval) async throws -> Bool { throw Broken() }
+            func markCompleted(workoutID: String) async throws { throw Broken() }
+            func markFailed(workoutID: String, error: String) async throws { throw Broken() }
+            func recoverableWorkoutIDs() async throws -> [String] { throw Broken() }
+            func claimFailedWorkoutIDs() async throws -> [String] { throw Broken() }
+            func status(workoutID: String) async throws -> IngestStatus? { throw Broken() }
+        }
+        let good = InMemoryIngestLedger(), second = try UserID("second")
+        for workoutID in ["ironroad-1", "hevy-1"] {
+            #expect(await good.claim(workoutID: workoutID, staleAfter: 60))
+            await good.markFailed(workoutID: workoutID, error: "no weight")
+        }
+        let lifts = OthersLifts(servers: .owner, everybody: EveryPlayer(.owner, open: { [.owner, Self.friend, second] }), workouts: nil,
+                                runner: ImmediateBackgroundRunner(), logger: Logger(label: "test.others-lifts") { _ in SwiftLogNoOpLogHandler() }) { user in
+            Self.queue(user == second ? good : Ledger())
+        }
+        #expect(try await lifts.retry() == ["ironroad-1"])
+        #expect(await good.recoverableWorkoutIDs() == ["hevy-1"])
+        try await lifts.recover()
+    }
+
     @Test("Each player has one queue, and the server's own player has none here")
     func oneQueueEach() async throws {
         let made = Made(), other = try UserID("another")
         let lifts = OthersLifts(servers: .owner, everybody: EveryPlayer(.owner), workouts: nil, runner: ImmediateBackgroundRunner(),
                                 logger: Logger(label: "test.others-lifts")) { user in
             made.note(user)
-            return WebhookIngestService(
-                authenticator: WebhookAuthenticator(expectedHeader: "hook"), ledger: InMemoryIngestLedger(), processor: Idle(),
-                archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner())
+            return Self.queue(InMemoryIngestLedger())
         }
         for user in [Self.friend, other, Self.friend, .owner] { _ = await lifts.queue(for: user) }
         #expect(made.all == [Self.friend, other])
         #expect(await lifts.queue(for: .owner) == nil)
+    }
+
+    private static func queue(_ ledger: any IngestLedger) -> WebhookIngestService {
+        WebhookIngestService(authenticator: WebhookAuthenticator(expectedHeader: "hook"), ledger: ledger, processor: Idle(),
+                             archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner())
     }
 
     private struct Idle: WorkoutProcessor { func process(workoutID: String) async throws {} }

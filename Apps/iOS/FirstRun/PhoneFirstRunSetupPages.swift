@@ -363,16 +363,16 @@ struct FirstRunNoProPage: View {
             FirstRunLine(FirstRunCopy.noProLine)
             Spacer(minLength: 0)
             HStack(spacing: 14) {
-                cards { skill, name, answer, counts in
+                cards { skill, name in
                     VStack(spacing: 12) {
-                        icon(skill, counts: counts, size: 92)
+                        SkillIcon(skill: skill).frame(width: 92, height: 92)
                         FirstRunLine(name, size: 27)
                         Spacer(minLength: 0)
-                        FirstRunLine(answer, size: 24, colour: colour(counts))
+                        FirstRunLine(FirstRunCopy.noProCounts, size: 24, colour: IronroadStyle.progress)
                     }
                     .padding(.horizontal, 10).padding(.vertical, 20)
                     .frame(maxHeight: .infinity)
-                    .firstRunCard(edge: edge(counts))
+                    .firstRunCard(edge: IronroadStyle.progress)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -386,19 +386,11 @@ struct FirstRunNoProPage: View {
         FirstRunQuietButton(label: FirstRunCopy.noProBack, identifier: "hevy.back", action: back)
     }
 
-    /// What waits for Hevy Pro, then what does not.
-    @ViewBuilder func cards(@ViewBuilder _ card: (Skill, String, String, Bool) -> some View) -> some View {
-        card(.chest, "Lifts", "Not yet", false)
-        card(.endurance, "Runs and rides", "Count now", true)
+    /// None of it needs Hevy Pro.
+    @ViewBuilder func cards(@ViewBuilder _ card: (Skill, String) -> some View) -> some View {
+        card(.chest, "Lifts")
+        card(.endurance, "Runs and rides")
     }
-
-    func icon(_ skill: Skill, counts: Bool, size: CGFloat) -> some View {
-        SkillIcon(skill: skill).frame(width: size, height: size)
-            .grayscale(counts ? 0 : 1).opacity(counts ? 1 : 0.5)
-    }
-
-    func colour(_ counts: Bool) -> Color { counts ? IronroadStyle.progress : IronroadStyle.decayText }
-    func edge(_ counts: Bool) -> Color { counts ? IronroadStyle.progress : IronroadStyle.phoneBronze }
 }
 
 struct FirstRunHealthPage: View {

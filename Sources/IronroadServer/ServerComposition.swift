@@ -381,7 +381,8 @@ public struct ServerComposition {
         // Everybody else's lifts. No Hevy is read for them, so a workout that
         // was not logged here is never one of theirs.
         let othersLifts = stores.hevyStores.map { own in
-            OthersLifts(servers: player, everybody: EveryPlayer(player, open: players), workouts: stores.loggedWorkouts, runner: runner, logger: logger) { other in
+            OthersLifts(servers: player, everybody: EveryPlayer(player, open: players), workouts: stores.loggedWorkouts,
+                        runner: runner, logger: logger) { other in
                 assembly.scoring(for: other, with: own(other), templates: stores.playerTemplates.provider(for: other), runner: runner,
                                  fetchWorkout: { throw LoggedWorkoutNotStored(workoutID: $0) }).ingest
             }
