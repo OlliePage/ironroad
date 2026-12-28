@@ -13702,12 +13702,13 @@
         "sh-train-records"
       ],
       "evidence": [
+        "AppsTests/iOS/TrainPanelViewTests.swift",
         "Tests/IronroadAppOrchestrationTests/TrainPanelRunTests.swift",
         "docs/superpowers/plans/2026-12-27-train-11-the-locked-phone.md"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/pl-train-mends"
+      "branch": "claude/nt-train-panel-width"
     },
     {
       "id": "sh-small-faults-releases",
