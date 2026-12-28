@@ -1,0 +1,61 @@
+{
+ "board": "5d07eb24d823ce2cbf2e31cfe0da3b3a89790af006f808bbfef503186f4d2ca4",
+ "source": null,
+ "photo": "58762b9ff87e9efa5ba2fb9b520462ef8cc0ef5c0f47aa23593986079980fda3",
+ "commit": "eea754530",
+ "builtBy": "the builder of sprints and the road inside a routine",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "whole-screen": {
+   "verdict": "match",
+   "note": "Measured: the scene is the whole width and 318 tall, behind the status bar, with the bronze line at its foot. Picture: no sets are seen.",
+   "asked": "The scene has the whole width and the top 318 points, behind the status bar, with a bronze line of 4 points at its foot. The sets are not seen."
+  },
+  "clock": {
+   "verdict": "match",
+   "note": "Measured: 1:14 is 225 wide and 112 tall, as drawn, and 3 points lower, midway between the name and DONE. Code: it is drawn again every second.",
+   "asked": "The clock is yellow at 180 points with a dark edge, as on RunClock, midway between the name and DONE. It counts up once a second."
+  },
+  "facts": {
+   "verdict": "match",
+   "note": "Code: the exercise's name in cream at 30 under the scene, and under the clock the distance in cream and \"Last\" with last time in grey, both at 30 (SetRoadScreen.swift).",
+   "asked": "The exercise's name stands under the scene in cream at 30. Under the clock are the distance in cream at the left and last time in grey at the right, both at 30."
+  },
+  "done": {
+   "verdict": "match",
+   "note": "Measured: DONE is 370 by 66 from 756 to 822, as drawn, with a gold edge.",
+   "asked": "One gold-edged DONE, 370 by 66, stands 18 points above the foot of the safe area."
+  },
+  "shrink": {
+   "verdict": "match",
+   "note": "Code: the arrow puts the sets back, where the same clock runs in the set's card, and the mark beside DONE there opens the scene again (LiveWorkoutScreen, LiveSetTable; IronroadJourneyTests goes both ways and finds the time gone on).",
+   "asked": "The down arrow at the top left goes back to the sets, where the clock runs on in the set's card. A mark beside DONE there opens the scene again."
+  },
+  "typing": {
+   "verdict": "match",
+   "note": "Code: a tapped distance or time is typed at the foot in DONE's place, and the clock takes its smaller form while it is (DistanceFigures and SetRoadScreen; LiveWorkoutTests: \"A typed time ends the clock and stands\").",
+   "asked": "A tapped distance or time is typed at the foot, in the place of DONE, and the clock is smaller while it is."
+  },
+  "scene": {
+   "verdict": "match",
+   "note": "Picture: the road, the wall, the hills and the runner of a run on its own, at the same size.",
+   "asked": "The road, the wall, the hills and the runner are those of a run on its own (RunRoad), at the same size."
+  },
+  "moves": {
+   "verdict": "match",
+   "note": "Code: the road goes by at last time's pace, from its metres and seconds, or the kit's usual one without them, and by the clock alone, so it cannot stop, turn or jump while the clock runs (SetRoadTests: theRoadPassesAtLastTimesPaceWhenThereIsOne, theRunnerMovesByTheClockAndRacesNobody). Not filmed.",
+   "asked": "The road goes by at the pace of last time, from left to right under the runner, who runs on the spot in the middle. With no last time it goes at an ordinary pace. It never stops, turns or jumps while the clock runs."
+  },
+  "no-race": {
+   "verdict": "match",
+   "note": "Code: the scene is given no ghost, name or gap, and the only distance is the set's own (SetRoadTests: theRunnerMovesByTheClockAndRacesNobody).",
+   "asked": "There is no ghost, no name over anyone and no distance covered, as nothing measures it. The only distance is the one the set asks for."
+  },
+  "done-logs": {
+   "verdict": "match",
+   "note": "Code: DONE logs the row with the clock's whole seconds and its XP, starts the rest and ends the clock, and the scene goes with it (LiveWorkoutTests: \"START NOW, then DONE twice, logs one distance and does not start the next\"; IronroadJourneyTests).",
+   "asked": "DONE stops the clock, writes the row with its time and XP, starts the rest and leaves the scene."
+  }
+ }
+}

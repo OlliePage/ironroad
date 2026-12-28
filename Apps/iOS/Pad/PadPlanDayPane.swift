@@ -211,7 +211,8 @@ private struct PadPlanSessionCard: View {
     }
 
     private var foot: some View {
-        HStack {
+        HStack(spacing: 18) {
+            XPForecastChangeExercise(store: store, plan: plan, planID: session.planID, tile: tile, size: PadPanes.Size.body)
             Button { plan.dayPage = .session(planID: session.planID) } label: {
                 HStack(spacing: 10) {
                     Text("XP breakdown").font(IronroadStyle.gameFont(size: PadPanes.Size.body))

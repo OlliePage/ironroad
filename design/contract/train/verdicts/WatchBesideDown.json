@@ -1,0 +1,21 @@
+{
+ "board": "7cbb1f095003cf7ce2bec221abe7721c8809f622c0c7a0ab72979471a06be9ce",
+ "source": "e7f6b9200c9b64072a0406750abee59fb22491d8c981b7169ba2c9c7593e0c82",
+ "photo": "65efb99012543204182f82860aa91776c54c7a9d27164f51ad675627a59bc6e2",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "no-seconds": {
+   "verdict": "match",
+   "note": "\"26 min\" and the next exercise, drawn once a minute, with no heart rate.",
+   "asked": "Whole minutes and no seconds, because the screen is drawn once a minute. No heart rate, which would be old."
+  },
+  "dark": {
+   "verdict": "match",
+   "note": "Picture: black, with \"26 min\", \"Next\" and the name, and nothing else.",
+   "asked": "Black, with no stone and no picture."
+  }
+ }
+}

@@ -1,10 +1,10 @@
 {
  "board": "ff1695e4df146f5a900368010f84c0fff0f87896edc36689eb25a776b82b18ef",
  "source": "50677cc474af8264d20c6f8dd0663693a33561a2ebea2514f75abb9b5c59273f",
- "photo": "f18eb49d525df18032a869e933a3e94e9f316b09f506ecf522240345f148cb84",
- "commit": "c52363fa52186462fa99e2331f1d74306630b578",
- "builtBy": "holds builder",
- "checkedBy": "the lead, who built none of it",
+ "photo": "285a9064c5a0b6feb1724e96f300c1df2f46f6379275c2c98887ea5678cdb6e6",
+ "commit": "eea754530",
+ "builtBy": "holds builder, and the builder of any exercise for Swap",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "panel-ring": {
@@ -41,6 +41,11 @@
    "verdict": "match",
    "note": "As drawn.",
    "asked": "The rest's clock, 1:36, goes on along the foot."
+  },
+  "panel-swap": {
+   "verdict": "match",
+   "note": "Picture: Swap in cream at the left of Finish, both 154 by 76, 12 apart, as drawn.",
+   "asked": "'Swap' stands beside Finish."
   }
  }
 }

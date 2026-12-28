@@ -17,6 +17,15 @@ public struct NearbyMachines: Sendable {
         }
     }
 
+    /// The services that a gym machine calls out: Concept2's own three, and the common standard's.
+    public static let services = ["CE060030-43E5-11E4-916C-0800200C9A66", "CE060000-43E5-11E4-916C-0800200C9A66", "CE060010-43E5-11E4-916C-0800200C9A66", "1826"]
+
+    /// Whether something that calls out nearby is a gym machine. Some of Life Fitness's say
+    /// only their name, and the player's own choice then says what they are.
+    public static func belongs(name: String?, services: [String]) -> Bool {
+        name?.hasPrefix("LF") == true || services.contains { Self.services.contains($0.uppercased()) }
+    }
+
     private struct Heard {
         var name: String?
         var isConcept2 = false

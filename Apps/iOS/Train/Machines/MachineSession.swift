@@ -7,11 +7,9 @@ import Observation
 /// machine takes one app at a time and must be let go of.
 @MainActor @Observable
 final class MachineSession {
-    enum Note: Equatable { case noAnswer, otherKind }
-
     private(set) var state = MachineLinkState.idle
     private(set) var rows: [NearbyMachines.Row] = []
-    private(set) var note: Note?
+    private(set) var note: MachineMiss?
     /// It has looked for ten seconds and found nothing.
     private(set) var hasFoundNothing = false
     // Neither is watched by a view: they change four times a second, and a page is drawn once.
@@ -25,20 +23,24 @@ final class MachineSession {
     private(set) var isOurs = false
     /// The row that was picked, for its name on the page.
     private(set) var picked: NearbyMachines.Row?
+    /// What the player is about to do, or is doing.
+    private(set) var wanted = MachineKind.rowing
 
     @ObservationIgnored private let link: any MachineLink
     @ObservationIgnored private let known: KnownMachines
     @ObservationIgnored private let log: MachineRawLogFile?
     @ObservationIgnored private let clock: () -> Date
-    @ObservationIgnored private var wanted = MachineKind.rowing
     @ObservationIgnored private var nearby = NearbyMachines()
     @ObservationIgnored private var merger = MachineMerger()
     @ObservationIgnored private var readingAt: Date?
-    /// When the first beat of this figure came, for a machine has no time of its own.
-    @ObservationIgnored private var beatsAt: Date?
+    // Each comes in a message of its own on some machines, and a machine has no time of its own.
+    @ObservationIgnored private var beatsNow: HeartRateReading?
+    @ObservationIgnored private var cadenceNow: (perMinute: Double, at: Date)?
     @ObservationIgnored private var isListOpen = false
     @ObservationIgnored private var startedAt: Date?
     @ObservationIgnored private var voice: AsyncStream<DistanceReading>.Continuation?
+    /// Who is told of the watts and the turns.
+    @ObservationIgnored private var effort: ((MachineReading, Date) -> Void)?
     @ObservationIgnored private var said: DistanceReading?
     @ObservationIgnored private var round: Task<Void, Never>?
     /// False in a test, which moves the time on itself (`tick`).
@@ -59,6 +61,8 @@ final class MachineSession {
 
     /// One is joined, or on its way back, or about to be.
     var isHeld: Bool { machine != nil }
+    /// The same, and it is for this.
+    func isHeld(for kind: MachineKind?) -> Bool { isHeld && kind == wanted }
 
     /// Its figures can come.
     var isJoined: Bool { if case .joined = state { true } else { false } }
@@ -69,13 +73,7 @@ final class MachineSession {
 
     func isPicking(_ id: UUID) -> Bool { machine == id }
 
-    var noteWords: String? {
-        switch note {
-        case .noAnswer: MachineCopy.noAnswer
-        case .otherKind: MachineCopy.otherKind
-        case nil: nil
-        }
-    }
+    var noteWords: String? { note.map(MachineCopy.words) }
 
     private var machine: UUID? {
         switch state {
@@ -90,8 +88,8 @@ final class MachineSession {
     /// answers nobody while it is.
     func open(for kind: MachineKind) {
         guard startedAt == nil else { return }
-        (wanted, isListOpen) = (kind, true)
         if isHeld { release() }
+        (wanted, link.kind, isListOpen) = (kind, kind, true)
         (note, hasFoundNothing, rows, nearby) = (nil, false, [], NearbyMachines())
         send(.open)
     }
@@ -126,8 +124,9 @@ final class MachineSession {
     }
 
     /// The app was opened again part way through a workout on this machine.
-    func resume(_ saved: SavedMachine) {
+    func resume(_ saved: SavedMachine, for kind: MachineKind) {
         guard !isHeld else { return }
+        (wanted, link.kind) = (kind, kind)
         odometer = saved.odometer
         picked = nil
         send(.resume(saved.id))
@@ -140,7 +139,8 @@ final class MachineSession {
     var records: [URL] { log?.files ?? [] }
 
     private func forget() {
-        (reading, odometer, offer, isOurs, picked, readingAt, beatsAt, isRight) = (nil, nil, nil, false, nil, nil, nil, false)
+        (reading, odometer, offer, isOurs, picked, readingAt, isRight) = (nil, nil, nil, false, nil, nil, false)
+        (beatsNow, cadenceNow) = (nil, nil)
         merger = MachineMerger()
     }
 
@@ -149,7 +149,9 @@ final class MachineSession {
     private func send(_ input: MachineLinkInput) {
         let was = state, (next, commands) = MachineLinkRules.step(state, input, now: clock())
         state = next
-        let hasFailed = next != was && changed(from: was)
+        var why = MachineMiss.noAnswer
+        if case .failed(_, let miss) = input { why = miss }
+        let hasFailed = next != was && changed(from: was, why)
         for command in commands { link.perform(command) }
         // After the commands, or it would be told to look for one that nobody wants.
         if hasFailed { giveUp() }
@@ -157,14 +159,13 @@ final class MachineSession {
     }
 
     /// True when the machine that was picked will not be joined.
-    private func changed(from was: MachineLinkState) -> Bool {
+    private func changed(from was: MachineLinkState, _ why: MachineMiss) -> Bool {
         switch (was, state) {
-        case (_, .joined(let id)):
-            known.joined(id)
+        case (_, .joined):
             merger = MachineMerger()
             note = nil
         case (.joining, .looking):
-            note = .noAnswer
+            note = why
             return true
         case (.joining, .blocked): return true
         case (.joined, .reconnecting): sayLost()
@@ -187,12 +188,14 @@ final class MachineSession {
     }
 
     private func hear(_ machine: HeardMachine) {
+        // Concept2 makes no treadmill.
+        if wanted == .running, machine.isConcept2 || machine.name?.hasPrefix("PM5") == true { return }
         nearby.heard(id: machine.id, name: machine.name, isConcept2: machine.isConcept2, signal: machine.signal, at: clock())
         if rows.isEmpty { list() }
     }
 
     private func list() {
-        rows = nearby.rows(known: known.ids, now: clock())
+        rows = nearby.rows(known: known.ids(for: wanted), now: clock())
         if !rows.isEmpty { hasFoundNothing = false }
     }
 
@@ -222,7 +225,13 @@ final class MachineSession {
             hasFoundNothing = rows.isEmpty && abs(now.timeIntervalSince(since)) >= MachineLinkRules.patienceSeconds
         }
         guard startedAt != nil, let odometer else { return }
-        if odometer.sharesNoDistance(at: now) { giveUp() } else if odometer.isStale(at: now) { sayLost() }
+        if odometer.sharesNoDistance(at: now) { goWithoutDistance() } else if odometer.isStale(at: now) { sayLost() }
+    }
+
+    /// A bike is kept for its watts, which are what a ride indoors is paid by. Any other is let go of.
+    private func goWithoutDistance() {
+        guard wanted == .cycling else { return giveUp() }
+        if said?.signal != .notShared { tell(DistanceReading(metres: 0, at: clock(), signal: .notShared)) }
     }
 
     // MARK: - What it says
@@ -232,16 +241,24 @@ final class MachineSession {
         let now = clock()
         if let startedAt { log?.add(packet, at: now.timeIntervalSince(startedAt)) }
         guard part.kind == nil || part.kind == wanted else { return refuse() }
-        if part.kind != nil, !isRight { isRight = true }
-        if part.beatsPerMinute != nil { beatsAt = now }
+        // An old monitor does not say what it is, and a new one can be of a sort not known here. Then the player's word stands.
+        if part.kind != nil || packet.from == .pm5Status1, !isRight {
+            isRight = true
+            if let machine { known.joined(machine, as: wanted) }
+        }
+        if let beats = part.beatsPerMinute { beatsNow = HeartRateReading(beats: Double(beats), at: now) }
+        if let cadence = part.cadence { cadenceNow = (cadence, now) }
         let whole = merger.take(part, at: now)
         if let whole { (reading, readingAt) = (whole, now) }
         guard let startedAt else { return ask(now) }
         if odometer == nil { odometer = MachineOdometer(kind: wanted, secondsAlready: now.timeIntervalSince(startedAt)) }
         odometer?.take(whole ?? part, at: now)
+        // With no total there is nothing to wait for.
+        if let all = whole ?? (odometer?.figure == nil ? part : nil) { effort?(all, now) }
         // A Concept2 sends its strokes and then its metres at one moment. The first must not
-        // take the turn of the second, or the workout is a message behind all the way.
-        guard part.metres != nil, let metres = odometer?.metres, odometer?.figure != nil else { return }
+        // take the turn of the second, or the workout is a message behind all the way. And once
+        // the player has been told that it shares no distance, none is begun part way.
+        guard part.metres != nil, let metres = odometer?.metres, odometer?.figure != nil, said?.signal != .notShared else { return }
         let isDue = said.map { $0.signal != .good || now.timeIntervalSince($0.at) >= Self.sayEvery } ?? true
         if isDue { tell(DistanceReading(metres: metres, at: now, signal: .good)) }
     }
@@ -263,7 +280,7 @@ final class MachineSession {
     }
 
     private func sayLost() {
-        guard startedAt != nil, let odometer, said?.signal != .lost else { return }
+        guard startedAt != nil, let odometer, said?.signal != .lost, said?.signal != .notShared else { return }
         // The last of them can have come too soon after the one before to be told.
         if let said, said.metres < odometer.metres { tell(DistanceReading(metres: odometer.metres, at: odometer.heardAt ?? clock(), signal: .good)) }
         tell(DistanceReading(metres: odometer.metres, at: odometer.heardAt ?? clock(), signal: .lost))
@@ -278,6 +295,8 @@ final class MachineSession {
 extension MachineSession: RaceDistanceSource {
     var kind: ActivityDistanceSource { .machine }
 
+    func onEffort(_ hear: @escaping (MachineReading, Date) -> Void) { effort = hear }
+
     func readings() -> AsyncStream<DistanceReading> {
         voice?.finish()
         let (stream, voice) = AsyncStream.makeStream(of: DistanceReading.self)
@@ -290,7 +309,7 @@ extension MachineSession: RaceDistanceSource {
     func start(from metres: Double, at: Date) async {
         (startedAt, isListOpen) = (at, false)
         // Taken up again, it is not joined yet.
-        if odometer != nil { sayLost() }
+        if odometer?.hasNoTotal == true { goWithoutDistance() } else if odometer != nil { sayLost() }
         if odometer == nil, let reading, let readingAt, isOurs || abs(at.timeIntervalSince(readingAt)) < 3 {
             odometer = MachineOdometer(kind: wanted, isOurs: isOurs)
             odometer?.take(reading, at: readingAt)
@@ -300,9 +319,15 @@ extension MachineSession: RaceDistanceSource {
         if !isHeld { giveUp() }
     }
 
-    // A machine counts what is done on it, and LiveRun says what of that is paused.
-    func pause(at: Date) {}
-    func resume(at: Date) {}
+    /// The player steps off a belt that runs on. A rower or a bike stands still by itself, and
+    /// LiveRun says what of its metres is paused.
+    func pause(at: Date) { if wanted == .running { odometer?.setAside(true) } }
+    func resume(at: Date) { odometer?.setAside(false) }
+
+    func pressed(at now: Date) { odometer?.press(at: now) }
+    var isInDoubt: Bool { odometer?.isInDoubt == true }
+    var unclaimed: Double? { odometer.flatMap { $0.isInDoubt || $0.held > 0 ? $0.held : nil } }
+    func settle(isOurs: Bool, at now: Date) { odometer?.settle(isOurs: isOurs, at: now) }
 
     /// Save, or Discard: the next person can join it.
     func stop() {
@@ -310,7 +335,7 @@ extension MachineSession: RaceDistanceSource {
         startedAt = nil
         said = nil
         voice?.finish()
-        voice = nil
+        (voice, effort) = (nil, nil)
         log?.end()
         release()
     }
@@ -335,13 +360,10 @@ extension MachineSession: RaceDistanceSource {
         return DistanceReading(metres: odometer.metres, at: readingAt, signal: .good)
     }
 
-    var beats: HeartRateReading? {
-        guard let beatsAt, let beats = reading?.beatsPerMinute else { return nil }
-        return HeartRateReading(beats: Double(beats), at: beatsAt)
-    }
+    var beats: HeartRateReading? { beatsNow }
 
     var cadence: Double? {
-        guard let readingAt, abs(clock().timeIntervalSince(readingAt)) < 3 else { return nil }
-        return reading?.cadence
+        guard let cadenceNow, abs(clock().timeIntervalSince(cadenceNow.at)) < 3 else { return nil }
+        return cadenceNow.perMinute
     }
 }

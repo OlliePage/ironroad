@@ -1,0 +1,46 @@
+{
+ "board": "6f0620c4232b7130ca1893b96c24a1f835b070654bd83e96fe5d24ffd727589c",
+ "source": null,
+ "photo": "09a81f7c7b0b47ad47606fbfed8107638f240a068e32b0aa1308b53326d882b6",
+ "commit": "eea754530",
+ "builtBy": "the builder of rowing",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "scene": {
+   "verdict": "match",
+   "note": "Measured: the scene is the whole width and 318 tall, with the bronze line of 4 at 318 to 322. Picture: a wooden boat with one rower on a dark blue river, reeds, the hills behind.",
+   "asked": "The scene has the whole width and the top 318 points, with a bronze line of 4 under it: a wooden boat with one rower on a dark blue river, a reed bank and the hills behind."
+  },
+  "clock": {
+   "verdict": "match",
+   "note": "Measured: 23:28 is 337 wide and 112 tall, from 470 to 582, exactly as drawn, yellow with a dark edge (the drawing has a shadow).",
+   "asked": "The clock is yellow at 180 points with a dark edge, nearly as wide as the page, midway between the name and the buttons."
+  },
+  "words": {
+   "verdict": "match",
+   "note": "Code: \"Rowing machine\" in cream at 30 under the scene, and under the clock the distance that was set, grey at 30, or nothing without one (TrainRunRace.unmeasured, planned).",
+   "asked": "'Rowing machine' is under the scene in cream at 30. Under the clock is the distance that was set, in grey at 30, or nothing for 'No distance'."
+  },
+  "nothing-made-up": {
+   "verdict": "match",
+   "note": "Code: with no distance there is no pace, XP, ghost or gap at all, so none can be 0 or a dash (tests \"With nothing to measure it there is a clock, and no figure that is 0 or a dash\", \"With no distance there is nobody to race\").",
+   "asked": "No distance covered, pace, XP, ghost or gap is shown, and none shows as 0 or a dash."
+  },
+  "switch": {
+   "verdict": "match",
+   "note": "Picture: at the top right, two waves filled brown, and \"12\".",
+   "asked": "The switch at the top right has two parts: two drawn waves, filled brown, and '12'."
+  },
+  "heart": {
+   "verdict": "match",
+   "note": "Code: with a reading the heart and its beats stand at the right of the name in a row that keeps its height of 78 without one, so nothing else moves (TrainRunRace.unmeasured).",
+   "asked": "With a reading, the heart and its beats stand at the right of the name and move nothing else."
+  },
+  "moves": {
+   "verdict": "match",
+   "note": "Code: with nothing to measure it the river goes at the pace that was set or the kit's usual one, and the oar keeps time with it; paused, everything stands (JourneyFrameTests: withNoDistanceTheRoadMovesAndNobodyIsRaced). Not filmed.",
+   "asked": "The river goes by at an ordinary pace for a row, as nothing measures this one, and the oar keeps time with it. It stands still while the row is paused."
+  }
+ }
+}

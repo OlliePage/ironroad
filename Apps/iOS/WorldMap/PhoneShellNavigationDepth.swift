@@ -32,6 +32,13 @@ struct PhoneShellNavigationDepthPreferenceKey: PreferenceKey {
     }
 }
 
+/// A page inside a pushed one that has its own way back, so that there are not two arrows with two meanings.
+struct PhonePanelOwnBackPreferenceKey: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
 extension View {
     /// Hides the system's disclosure indicator, which a `List` row adds in its
     /// trailing margin outside any card the row draws (audit F43). A card that
@@ -63,18 +70,20 @@ private struct PhonePanelNavigation: ViewModifier {
     @Environment(\.isPhoneShellOverlay) private var isOverlay
     @Environment(\.shellPaneDepth) private var paneDepth
     @Environment(\.dismiss) private var dismiss
+    @State private var hasOwnBack = false
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if isOverlay && depth - paneDepth > PhoneShellNavigationDepth.root {
             VStack(spacing: 0) {
-                PhonePanelBackRow { dismiss() }
+                if !hasOwnBack { PhonePanelBackRow { dismiss() } }
                 // A page that does not fill the height stays centred below
                 // Back, as it was inside the inset, rather than pulling Back
                 // down to the middle of the panel.
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .onPreferenceChange(PhonePanelOwnBackPreferenceKey.self) { hasOwnBack = $0 }
             .containerBackground(.clear, for: .navigation)
             .toolbar(.hidden, for: .navigationBar)
         } else { content }

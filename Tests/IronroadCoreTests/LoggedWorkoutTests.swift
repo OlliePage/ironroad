@@ -9,11 +9,12 @@ struct LoggedWorkoutTests {
 
     private static func submission(
         schemaVersion: Int = 1, id: String = id, startedAt: Date = now.addingTimeInterval(-3_600),
-        endedAt: Date = now, routineID: String? = nil, title: String = "Upper", exercises: [LoggedWorkoutSubmission.Exercise]? = nil
+        endedAt: Date = now, routineID: String? = nil, title: String = "Upper", exercises: [LoggedWorkoutSubmission.Exercise]? = nil,
+        planID: String? = nil
     ) -> LoggedWorkoutSubmission {
         LoggedWorkoutSubmission(
             schemaVersion: schemaVersion, id: id, routineID: routineID, title: title, startedAt: startedAt, endedAt: endedAt,
-            keepBoth: false, exercises: exercises ?? [exercise()])
+            keepBoth: false, exercises: exercises ?? [exercise()], planID: planID)
     }
 
     private static func exercise(id: String = "BENCH", title: String = "Bench", sets: [LoggedSet] = [set])
@@ -49,6 +50,9 @@ struct LoggedWorkoutTests {
         ("an exercise title it would", "title", submission(exercises: [exercise(title: "Bench\u{0}")])),
         ("an exercise ID it would", "templateID", submission(exercises: [exercise(id: "BENCH\u{0}")])),
         ("a routine ID it would", "routineID", submission(routineID: "\u{0}")),
+        ("a plan ID with nothing in it", "planID", submission(planID: "")),
+        ("a plan ID of 65 bytes", "planID", submission(planID: String(repeating: "p", count: 65))),
+        ("a plan ID SQLite would cut short", "planID", submission(planID: "p\u{0}")),
         ("an unknown kind", "kind", one(.init(kind: "myo", repetitions: 8))),
         ("a set with nothing done", "sets", one(.init(kind: "normal", weightKilograms: 80))),
         ("an end before its start", "endedAt",
@@ -74,7 +78,8 @@ struct LoggedWorkoutTests {
         let heavy = LoggedSet(kind: "dropset", weightKilograms: 1_000, repetitions: 1_000, durationSeconds: 86_400,
                               distanceMetres: 42_195)
         let full = Self.submission(startedAt: Self.now.addingTimeInterval(-86_400),
-                                   exercises: Array(repeating: Self.exercise(sets: Array(repeating: heavy, count: 25)), count: 20))
+                                   exercises: Array(repeating: Self.exercise(sets: Array(repeating: heavy, count: 25)), count: 20),
+                                   planID: String(repeating: "p", count: 64))
         #expect(try LoggedWorkouts.validate(full, now: Self.now) == full)
     }
 

@@ -1,0 +1,26 @@
+{
+ "board": "82bb8e92aa57fa5f7dab635424d7e4c68dcfe4b5e526ff5ad551bf48a7be69ff",
+ "source": "085fbd105273cc99fd228eed083b7f9379fc6dcccfa90bbdf8368a075654e13d",
+ "photo": "f640b22b5c0b7a44e22593508bf9b18c5085735f6ccd9731838ae0452e36aabf",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 11b",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "stands": {
+   "verdict": "match",
+   "note": "The time is written once and stands, and \"Paused\" is counted up by the system. TrainPanelRunTests has it.",
+   "asked": "The time stands still and 'Paused' counts up by itself."
+  },
+  "panel-same": {
+   "verdict": "match",
+   "note": "Dark, rounded and 160 points high, the distance largest at the top left and the strip across it. Apple's own question about Live Activities stands under it in this photograph.",
+   "asked": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+  },
+  "nothing-old": {
+   "verdict": "match",
+   "note": "Only Time and Paused stand beside the distance. The strip has no ghost's mark.",
+   "asked": "The heart, the pace, the gap and the ghost's mark are away, because the ghost runs on and nobody writes them while you stand."
+  }
+ }
+}

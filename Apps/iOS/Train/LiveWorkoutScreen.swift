@@ -242,15 +242,21 @@ struct LiveWorkoutScreen: View {
                 .scrollIndicators(.hidden)
                 // Opened again, or come to its end, it stands where it was left.
                 .onAppear { reader.scrollTo(shownID) }
-                .onChange(of: workout.current) { show(reader) }
-                .onChange(of: workout.correcting) { show(reader) }
-                .onChange(of: place.panel) { _, panel in if panel != nil { show(reader) } }
+                .onChange(of: workout.current) { show(reader, sizes, in: setsHeight) }
+                .onChange(of: workout.correcting) { show(reader, sizes, in: setsHeight) }
+                .onChange(of: place.panel) { _, panel in if panel != nil { show(reader, sizes, in: setsHeight) } }
                 // A window that turns, or a keyboard, takes room from the sets.
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) {
                     setsHeight = $0
-                    if place.panel != nil { show(reader) }
+                    if place.panel != nil { show(reader, sizes, in: $0) }
                 }
-                .onChange(of: fitted.row) { reader.scrollTo(fitted.row < sizes.row ? Self.topID : shownID, anchor: fitted.row < sizes.row ? .top : nil) }
+                .onChange(of: fitted.row) {
+                    if fitted.row < sizes.row {
+                        reader.scrollTo(Self.topID, anchor: .top)
+                    } else {
+                        reader.scrollTo(shownID, anchor: anchor(sizes, in: setsHeight))
+                    }
+                }
                 .onChange(of: workout.inHand) { reader.scrollTo(Self.topID, anchor: .top) }
             }
             .overlay(alignment: .bottom) { setRemoved.padding(.horizontal, 10).padding(.bottom, 10) }
@@ -291,9 +297,20 @@ struct LiveWorkoutScreen: View {
     }
 
     /// Only as far as it takes to have that in view.
-    private func show(_ reader: ScrollViewProxy) {
+    private func show(_ reader: ScrollViewProxy, _ sizes: SetTableSizes, in height: CGFloat) {
         guard moment == nil else { return }
-        withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo(shownID) }
+        withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo(shownID, anchor: anchor(sizes, in: height)) }
+    }
+
+    /// Over an iPad's keyboard there may be no room for the whole of the set.
+    /// Then what is being typed is whole, and the foot of what is under it is not.
+    private func anchor(_ sizes: SetTableSizes, in height: CGFloat) -> UnitPoint? {
+        guard isPad, height < sizes.panel else { return nil }
+        return switch place.panel {
+        case .entry: .top
+        case .weight: sizes.typingWeight(in: height)
+        default: nil
+        }
     }
 
     private func note(_ block: LiveWorkout.Block) -> String? { block.notes.flatMap { $0.isEmpty ? nil : $0 } }

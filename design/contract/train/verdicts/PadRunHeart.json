@@ -1,0 +1,21 @@
+{
+ "board": "5bc26c5a59af03dd170b0588502da64eaf28c6319f80d6254356d109a5768c95",
+ "source": "93fa93f70cf54cfd6a545137cd2695fd2cfd082f9e958b02c7ec3cc4698c59c3",
+ "photo": "d8348b42b13058665d5db0734ea0e5b8c08759769a9511c90a52174cfb044b6e",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "zones-behind": {
+   "verdict": "match",
+   "note": "Picture: five see-through columns with a solid top edge across the width, number and time beneath each, zone 4 in its orange. The whole block stands about 35 points higher than drawn. The switch at the top right came with slice 7.",
+   "asked": "Five see-through columns with a solid top edge stand behind the figures across the width, each with its number and time beneath, and zone 4 in its own colour."
+  },
+  "heart": {
+   "verdict": "match",
+   "note": "Measured: the heart is 69 tall in its frame of 96 and 159 is 168 wide, both as drawn, at the right of the time.",
+   "asked": "The drawn heart, 96, and 159 in cream stand at the right of the time."
+  }
+ }
+}

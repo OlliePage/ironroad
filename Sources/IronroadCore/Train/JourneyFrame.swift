@@ -85,11 +85,14 @@ public struct JourneyFrame: Sendable, Equatable {
         dusk = instant.dusk
         let cycles = yourCycles ?? instant.you / kit.metresPerCycle
         let isAfloat = kit.figure == .boat, squeeze = kit.metresToOne, pixel = Self.scale(width: width, height: height)
-        /// Points right of where a figure is, and art pixels up. A boat is drawn a little to the right of the middle.
+        let aside = Self.aside(kit, width: width, height: height)
+        // The wrist's river is cut off under the bar, so its boats float higher up it, clear of that.
+        let raised = isAfloat && width < Self.widestWrist ? 16.0 : 0
+        /// Points right of where a figure is, and art pixels up.
         func place(_ cycles: Double, isStanding: Bool) -> (x: Double, y: Double) {
-            guard isAfloat else { return (0, 0) }
+            guard isAfloat else { return (aside, 0) }
             let surge = isStanding ? (x: 0, y: 0) : kit.surge(cycles)
-            return ((5.5 + surge.x) * pixel, surge.y)
+            return (aside + surge.x * pixel, raised + surge.y)
         }
         /// Whoever sits on a bicycle sits still where the pedals stopped, for the metres have stopped as well.
         func pose(_ cycles: Double, isStanding: Bool) -> Pose { isStanding && kit.figure != .bicycle ? .standing : .stride(kit.drawing(cycles)) }
@@ -107,7 +110,7 @@ public struct JourneyFrame: Sendable, Equatable {
             let cycles = ghost.metres / kit.metresPerCycle + on, there = place(cycles, isStanding: ghost.isStanding)
             return Runner(ghost: ghost, pose: pose(cycles, isStanding: ghost.isStanding),
                           middle: width / 2 + GhostScale.offset(gap: gap / squeeze, width: width) + there.x,
-                          top: kit.figure.top.ghost + Self.further(ghost) + there.y)
+                          top: kit.figure.top.ghost + Self.further(ghost, kit, onWrist: width < Self.widestWrist) + there.y)
         }
         var rows: [Side: Int] = [:]
         let away: [Edge] = ghosts.reversed().filter { !GhostScale.isOnScreen(gap: $0.gap / squeeze) }.map { ghost, gap in
@@ -132,19 +135,28 @@ public struct JourneyFrame: Sendable, Equatable {
     /// A road narrower than this is a Watch's.
     static let widestWrist = 260.0
 
+    /// Points to the right of the middle that everybody is drawn. A boat is long, and on the wrist a boat or a bicycle leaves room for whoever is behind.
+    public static func aside(_ kit: JourneyKit, width: Double, height: Double) -> Double {
+        guard kit.figure != .runner else { return 0 }
+        if width < widestWrist { return 18 }
+        return kit.figure == .boat ? 5.5 * scale(width: width, height: height) : 0
+    }
+
     /// The least at which the hills reach the top, 188 of the art's pixels up:
     /// 2 on iPhone and 2.5 on iPad. On the wrist it is 1, or two would not fit.
     public static func scale(width: Double, height: Double) -> Double {
         width < widestWrist ? 1 : [2, 2.5].first { 188 * $0 >= height } ?? 3
     }
 
-    /// The medals run a little further up the road than the one you run with.
-    private static func further(_ ghost: JourneyGhost) -> Double {
+    /// The medals run a little further up the road than the one you run with, and on the wrist's low road by a little less. A boat is
+    /// long and low, so on the river the quickest is the furthest off, and the three do not hide each other's rowers.
+    private static func further(_ ghost: JourneyGhost, _ kit: JourneyKit, onWrist: Bool) -> Double {
         guard !ghost.isMain else { return 0 }
+        let isAfloat = kit.figure == .boat
         return switch ghost.medal {
-        case .bronze: 11
-        case .silver: 7.5
-        case .gold, nil: 4
+        case .bronze: onWrist ? 8 : isAfloat ? 5 : 11
+        case .silver: onWrist ? 6 : isAfloat ? 9 : 7.5
+        case .gold, nil: !onWrist && isAfloat ? 16 : 4
         }
     }
 

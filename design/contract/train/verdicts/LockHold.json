@@ -1,0 +1,31 @@
+{
+ "board": "514b533edc0b86cd1676b34fba5d9f953518fb681b2236ad67dc302fbffd399b",
+ "source": "f1cf6ed4bd16e3e2d723d820fd994a76012b5a1a0c0bb8634da16d1f7aa8d971",
+ "photo": "6b828066b2e4a39482d673cdd7bb117c100654e9397412225a11b6eec926c20d",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 11a",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-clock": {
+   "verdict": "match",
+   "note": "\"Rest\" small over the clock, both at the right, the clock in orange. It was running, and read 0:55 when it was photographed.",
+   "asked": "'Rest' stands small over the clock at the right, which reads '0:52' in orange."
+  },
+  "length": {
+   "verdict": "match",
+   "note": "\"0:45\" in bold white, in the place of a weight.",
+   "asked": "'0:45' stands in bold white where a weight would."
+  },
+  "panel-same": {
+   "verdict": "match",
+   "note": "Dark, rounded and 160 points high, with the figure 64 across at the left. Apple's own question about Live Activities stands under it in this photograph.",
+   "asked": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+  },
+  "open": {
+   "verdict": "match",
+   "note": "+15 s, then gold Open across the rest. No −1 and no +1.",
+   "asked": "The gold button reads 'Open' and opens Ironroad at the hold. '+15 s' is there and '−1' and '+1' are not."
+  }
+ }
+}

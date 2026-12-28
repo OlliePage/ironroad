@@ -863,9 +863,8 @@ public enum WebhookRouter {
             guard let diaries else { return diaryFailure(DiaryStoreError.unavailable) }
             do {
                 let book = try await diaries.diaries(at: now(), for: caller.user)
-                // Only a player who can race is asked for older workouts.
-                let races = train?.parts(for: caller.user)[.run] ?? false
-                return try apiJSONResponse(.ok, races ? book.wantingOlderOutings() : book)
+                let asks = train?.wantsOlderOutings(of: caller.user) ?? false
+                return try apiJSONResponse(.ok, asks ? book.wantingOlderOutings() : book)
             } catch { return diaryFailure(error) }
         }
 

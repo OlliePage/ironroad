@@ -189,6 +189,67 @@ struct LiveWorkoutPresentationTests {
         #expect(abs(height - (74 + 8 + 74)) < 0.1, "\(height)")
     }
 
+    @Test("On iPad a finished exercise says so and what it paid, and every row is as high as its board draws it")
+    func finishedOnIPad() async throws {
+        let store = Self.store()
+        store.adopt(home: TrainFixture.home, routine: nil, workout: try #require(TrainBoards.scene(for: .padDoneListed)).workout, problem: nil)
+        let page = LiveWorkoutPresentation(workout: try #require(store.workout), reading: store.reading, road: store.road)
+        func list(_ arrangement: PadWorkoutList.Arrangement, isUpright: Bool = false) -> PadWorkoutList {
+            PadWorkoutList(page: page, arrangement: arrangement, isUpright: isUpright) { _ in }
+        }
+        func height(_ list: PadWorkoutList, _ width: CGFloat) -> CGFloat {
+            UIHostingController(rootView: list).sizeThatFits(in: CGSize(width: width, height: 2_000)).height
+        }
+        let heights = [height(list(.column), 320), height(list(.column, isUpright: true), 258), height(list(.pairs), 602)]
+        let drawn: [CGFloat] = [5 * 76 + 4 * 8, 5 * 84 + 4 * 8, 74 + 8 + 74]
+        for (found, board) in zip(heights, drawn) { #expect(abs(found - board) < 0.1, "\(heights)") }
+        let host = try WorkoutViewHost(list(.pairs).frame(width: 602).background(.black).preferredColorScheme(.dark))
+        defer { host.close() }
+        host.window.frame = CGRect(x: 0, y: 0, width: 744, height: 400)
+        try await Task.sleep(for: .milliseconds(600))
+        // Small words, which the reader sees at one size and not at another.
+        var lines: [(text: String, box: CGRect)] = []
+        for scale in PageReading.scales { lines += try PageReading(host.window, scale: scale).lines }
+        #expect(lines.contains { $0.text.contains("finished") } && lines.contains { $0.text.filter(\.isNumber) == "7188" }, "\(lines)")
+        // Under those still to do. The reader counts from the foot.
+        let done = try #require(lines.first { $0.text.contains("bench press") }), first = try #require(lines.first { $0.text.contains("overhead") })
+        #expect(done.box.midY < first.box.midY && done.box.midX > first.box.midX, "\(lines)")
+    }
+
+    /// Its keyboard leaves less room than the set is high.
+    /// Of a sprint that is the figure. Of a lift it is the weight's button and, over the keys, the XP of the counts.
+    @Test("Typing on iPad, what is typed is whole under the table's heads", arguments: [TrainFixture.Board.padSprint, .padSet])
+    func typedFigureIsWhole(board: TrainFixture.Board) async throws {
+        let store = Self.store(), place = TrainPlace(), sizes = SetTableSizes.pad
+        store.adopt(home: TrainFixture.home, routine: nil, workout: try #require(TrainBoards.scene(for: board)).workout, problem: nil)
+        let workout = try #require(store.workout), row = try #require(workout.current)
+        let host = try WorkoutViewHost(LiveWorkoutScreen(store: store, place: place, workout: workout, isInFront: true,
+                                                         isPad: true, contentPadding: 14).background(.black).preferredColorScheme(.dark)
+            // The shell stands still under a keyboard.
+            .environment(\.workoutInstant, TrainFixture.instant).ignoresSafeArea(.keyboard, edges: .bottom))
+        defer { host.close() }
+        host.window.frame = CGRect(x: 0, y: 0, width: 1_084, height: 800)
+        try await Task.sleep(for: .milliseconds(700))
+        let isWeight = board == .padSet
+        place.panel = isWeight ? .weight(row) : .entry(row, .distance)
+        try await Task.sleep(for: .milliseconds(700))
+        @MainActor
+        func all(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap { all($0) } }
+        let sets = try #require(all(host.window).compactMap { $0 as? UIScrollView }.first { $0.bounds.width > 600 })
+        let top = sets.convert(sets.bounds, to: host.window).minY, room: CGFloat = 170
+        NotificationCenter.default.post(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
+            UIResponder.keyboardFrameEndUserInfoKey: CGRect(x: 0, y: top + room, width: 1_084, height: 800 - top - room),
+        ])
+        try await Task.sleep(for: .milliseconds(900))
+        #expect(abs(sets.bounds.height - room) < 1, "\(sets.bounds)")
+        // The finished sets are over it: three, and nothing of its own, or four and the panel's edge.
+        let own = sets.contentOffset.y - (isWeight ? 4 : 3) * (sizes.row + sizes.rowGap)
+        #expect(abs(own - (isWeight ? 12 : 0)) < 1, "\(sets.contentOffset)")
+        guard isWeight else { return }
+        #expect(own < sizes.panelPadding.top && own + room > sizes.panel - sizes.panelPadding.bottom - sizes.cellFoot)
+        #expect(sizes.typingWeight(in: 150) == nil && sizes.typingWeight(in: 300) == nil, "with less room the counts are kept, and with more there is nothing to do")
+    }
+
     private static func page(_ board: TrainFixture.Board, hasList: Bool = true) throws -> WorkoutViewHost {
         let scene = try #require(TrainBoards.scene(for: board)), store = store(), place = TrainPlace()
         // Without the list there is nothing to swap to, and so no Swap.

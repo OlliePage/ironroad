@@ -1,0 +1,51 @@
+{
+ "board": "b5b7f831d8aef9fee386c62586980a7bf0e398b751f657d5e3ddff77b1ac1990",
+ "source": "15556ab2ed5988aab65a52167174c7ce89a4dc44f594006bde5d69b54b2ced58",
+ "photo": "8d256b3f3282a4bc5f7ba5e1c2cbea4d7f70b9c60ea53111cc2031b546ede976",
+ "commit": "eea754530",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "total-biggest": {
+   "verdict": "match",
+   "note": "Picture: \"3,761 XP\" in yellow is the biggest thing on the page.",
+   "asked": "The biggest thing is the XP so far, \"3,761 XP\" in yellow (27-point letters), with the letters XP beside it."
+  },
+  "head-order": {
+   "verdict": "match",
+   "note": "Picture: \"Push A\" in gold, the total beneath it, and 18:42 small and grey at the right of the same line.",
+   "asked": "Top to bottom at the left: routine name in gold, then the XP total. The elapsed time is on the same line as the total, at the right, small and grey."
+  },
+  "current-card": {
+   "verdict": "match",
+   "note": "Picture: Bench Press is first, with the brighter and thicker bronze edge.",
+   "asked": "The exercise being done is the first card, with a brighter, thicker bronze edge (#C89A4A) than the cards below it."
+  },
+  "set-blocks": {
+   "verdict": "match",
+   "note": "Picture: green, green, yellow, brown.",
+   "asked": "The current card has one small block for each set: green (#4CE887) for done, yellow (#FFE93F) for the one you are on, dark brown for those to come. Here green, green, yellow, brown."
+  },
+  "next-card": {
+   "verdict": "match",
+   "note": "\"3 sets, 28 kg\" in grey under the name, and no blocks until the first set of it is done.",
+   "asked": "An exercise not started shows its sets and weight in grey beneath its name, \"3 sets, 28 kg\", and no blocks."
+  },
+  "card-art": {
+   "verdict": "match",
+   "note": "Picture: the app's own figures with the worked muscle in red, each in a dark frame of 48 points. The figure filled only 32 of its 44 points; mended in WatchTrainStyle.swift (1c4f258d8), so a new photograph is due.",
+   "asked": "Each card shows the app's own drawn figure doing that exercise, worked muscle in red, in a dark inset frame 48 points square."
+  },
+  "no-levels": {
+   "verdict": "match",
+   "note": "The page has the name, the XP, the clock and the exercises. No level is worked out for it.",
+   "asked": "Nothing here says a level has been reached, and no level number is shown."
+  },
+  "card-opens": {
+   "verdict": "match",
+   "note": "A card opens that exercise's set, and the actions come after the last card on the same page.",
+   "asked": "Tapping a card opens that exercise's set screen. Turning the crown on past the last card reaches the actions (WatchActions)."
+  }
+ }
+}

@@ -1,10 +1,10 @@
 {
  "board": "9b37e30e86a96c9e683350caf5134463d09a7aff18bfc0d4cb1362e346f42df1",
  "source": "65f3de34419faea726a4a4d18c65a009199d64abd405e427c0b458db46d29a91",
- "photo": "54af7a47688d7faa9ad7d2d948aaa3724b25130d3b6bfdfda90b41c86f0fb897",
- "commit": "ce66b8161",
- "builtBy": "the builder of sprints and the road inside a routine",
- "checkedBy": "the lead who joined the branches, who built none of these screens",
+ "photo": "e838df085dfa55ebedcf85481671211407581e6f7dc31681f856bcce677c220e",
+ "commit": "eea754530",
+ "builtBy": "the builder of sprints and the road inside a routine, and the builder of any exercise for Swap",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "clock-in-card": {
@@ -33,9 +33,14 @@
    "asked": "The clock counts up once a second without its figures moving sideways, and keeps the right time if the phone is locked."
   },
   "no-rest-clock": {
-   "verdict": "match",
-   "note": "Nothing stands at the foot while the sprint runs.",
+   "verdict": "differs",
+   "note": "Picture: no rest clock, but the ground below 'Add a set' is not plain: the dashed '+ Add exercises' stands there (LiveWorkoutScreen.swift, addButton), as on every workout's page since any exercise was built. The board has nothing there.",
    "asked": "No rest clock shows while a sprint is running; the ground below 'Add a set' is plain."
+  },
+  "swap-button": {
+   "verdict": "match",
+   "note": "Picture: Swap at the right of Sprints, 66 by 40, level with the name's middle, as drawn.",
+   "asked": "'Swap' is at the right of the name."
   }
  }
 }

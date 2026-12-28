@@ -617,6 +617,24 @@ struct SkillsAPIClient: Sendable {
         return try await sendAPI(request, as: XPForecastRoutineDetailPayload.self)
     }
 
+    /// `GET /forecast/exercise`: what an exercise by itself would add at `plannedAt`.
+    func xpForecastExercise(_ exercise: PlannedExercisePayload, plannedAt: Date?, timeZone: String,
+                            energy: RecoveryEnergyXPTier?) async throws -> XPForecastRoutineEstimatePayload {
+        var items = [URLQueryItem(name: "timeZone", value: timeZone),
+                     URLQueryItem(name: "activity", value: exercise.kind.activity.rawValue),
+                     URLQueryItem(name: "indoor", value: exercise.kind.isIndoor ? "true" : "false")]
+        switch exercise.target {
+        case .metres(let metres): items.append(URLQueryItem(name: "metres", value: "\(metres)"))
+        case .seconds(let seconds): items.append(URLQueryItem(name: "seconds", value: "\(seconds)"))
+        case .none: break
+        }
+        if let plannedAt { items.append(URLQueryItem(name: "plannedAt", value: Self.forecastDate(plannedAt))) }
+        if let energy { items.append(URLQueryItem(name: "energy", value: energy.rawValue)) }
+        var request = readRequest(path: ["forecast", "exercise"])
+        request.url = request.url?.appending(queryItems: items)
+        return try await sendAPI(request, as: XPForecastRoutineEstimatePayload.self)
+    }
+
     func xpForecastPlans() async throws -> XPForecastPlanListPayload {
         try await sendAPI(readRequest(path: ["forecast", "plans"]), as: XPForecastPlanListPayload.self)
     }

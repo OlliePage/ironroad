@@ -10,16 +10,23 @@ import SwiftUI
 final class PlanPlace {
     typealias DayPage = PlanDayPage
 
-    /// A routine, or a past session, open in full from the list.
+    /// A routine, or a past session, open in full from the list on a server that
+    /// has no page to change it on. Otherwise that page opens (`TrainPlace.open`).
     enum RoutinePage: Hashable {
         case routine(String)
         case pastSession(String)
     }
 
-    /// The day the iPhone's list of routines is up for.
-    struct PickerDay: Identifiable, Equatable {
-        let start: Date
-        var id: Date { start }
+    /// An exercise by itself, open in full: to add to a day, or as it is planned there.
+    struct OpenExercise: Equatable {
+        var aim: RunAim
+        var day: Date
+        /// The plan it stands in. Nil for one to add.
+        var plan: (id: String, exercise: PlannedExercisePayload)?
+
+        var exercise: PlannedExercisePayload { PlannedExercisePayload(kind: aim.kind, target: aim.target) }
+
+        static func == (one: Self, other: Self) -> Bool { one.aim == other.aim && one.day == other.day && one.plan?.id == other.plan?.id }
     }
 
     /// Something let go of over a day, until the week it changed is read again.
@@ -46,14 +53,16 @@ final class PlanPlace {
     /// The set open for changing, among those of `dayPage`.
     var openSet: HomeOpenSet?
     var routinePage: RoutinePage?
+    var exercise: OpenExercise?
+    /// The list of every exercise, to plan one of them by itself.
+    var isEveryExerciseOpen = false
+    /// Which of its two lists is open. It stays so until the app is closed.
+    var list = ChooserList.routines
+    /// What each exercise was last set to here. TRAIN keeps its own, which is what was done.
+    private var aim: RunAim?
     var search = ""
-    var pickerDay: PickerDay?
-    /// That list is on screen. `pickerDay` waits for it while another tab is in front.
-    @ObservationIgnored var isListUp = false
-    /// The player closed that list, so what was typed in it is done with.
-    @ObservationIgnored private var isPickerDone = false
-    /// What the iPhone's list could not add, told once it has gone.
-    var notAdded: String?
+    /// The day the iPhone's list of routines stands in the week's place for.
+    private(set) var pickerDay: Date?
     var showsReveal = false
     /// How far the first forecast has played.
     var revealStep = 0
@@ -87,6 +96,7 @@ final class PlanPlace {
 
     func clear() {
         close()
+        (list, aim) = (.routines, nil)
         folded = XPForecastFolderFolding(defaults: .standard, storageKey: nil)
         openAtFirst = nil
     }
@@ -95,10 +105,10 @@ final class PlanPlace {
     func begin() {
         dayPage = nil
         routinePage = nil
+        exercise = nil
+        isEveryExerciseOpen = false
         search = ""
         pickerDay = nil
-        isPickerDone = false
-        notAdded = nil
         showsReveal = false
         revealStep = 0
         hasArrived = false
@@ -115,11 +125,6 @@ final class PlanPlace {
         isOnPad = true
         // The routines are in view here, so nothing covers the page for them.
         pickerDay = nil
-        if isPickerDone {
-            search = ""
-            routinePage = nil
-            isPickerDone = false
-        }
         folded = XPForecastFolderFolding(defaults: .standard,
                                          storageKey: scope.map { "ironroad.xpForecast.padFoldedFolders.\($0)" })
         defer { hasArrived = true }
@@ -133,7 +138,7 @@ final class PlanPlace {
         defer { hasArrived = true }
         guard isOnPad else { return !hasArrived }
         isOnPad = false
-        if let day, hasPicked || routinePage != nil || !search.isEmpty { pickerDay = PickerDay(start: day) }
+        if let day, hasPicked || routinePage != nil || isEveryExerciseOpen || !search.isEmpty { pickerDay = day }
         return false
     }
 
@@ -141,26 +146,89 @@ final class PlanPlace {
     func pick(for day: Date) {
         search = ""
         routinePage = nil
-        isPickerDone = false
-        pickerDay = PickerDay(start: day)
+        pickerDay = day
     }
 
-    /// With what to say if something was not added: once the list has gone, as
-    /// an alert does not show behind it, or at once when it is not up. An iPad's
-    /// window may have put its own page there, or another tab be in front.
+    /// Back to the week, with what to say if something was not added.
     func closePicker(notAdded: String?, in store: XPForecastPhoneStore) {
-        guard pickerDay != nil, isListUp else {
-            if let notAdded { store.actionMessage = notAdded }
-            return
+        if pickerDay != nil {
+            search = ""
+            routinePage = nil
+            pickerDay = nil
         }
-        self.notAdded = notAdded
-        isPickerDone = true
-        pickerDay = nil
+        if let notAdded { store.actionMessage = notAdded }
+    }
+
+    /// A row of the list in full. It is the page that TRAIN opens, where the
+    /// workout can be changed; an older server has only the words of it.
+    func open(_ row: ChooserModel.Row, for day: Date, live: LiveWorkoutStore?, train: TrainPlace) {
+        if let live, live.home?.parts[.lift] == true { return train.open(row, live, for: day) }
+        switch row.id {
+        case .routine(let id): routinePage = .routine(id)
+        case .pastSession(let id): routinePage = .pastSession(id)
+        case .plan: break
+        }
+    }
+
+    // MARK: An exercise by itself
+
+    /// It opens as it was last set, here or in TRAIN.
+    func openExercise(_ kind: WorkoutRecordingKind, for day: Date) {
+        var aim = aim ?? .kept(in: .standard)
+        aim.kind = kind
+        exercise = OpenExercise(aim: aim, day: day)
+    }
+
+    /// One that is in the week, to set to something else or to take out.
+    func openExercise(_ planned: PlannedExercisePayload, planID: String, on day: Date) {
+        var aim = aim ?? .kept(in: .standard)
+        aim.kind = planned.kind
+        aim.target = planned.target
+        exercise = OpenExercise(aim: aim, day: day, plan: (planID, planned))
+    }
+
+    /// Its button: into the week as it is set now, and back to the week.
+    func saveExercise(in store: XPForecastPhoneStore) async {
+        guard let open = exercise, !store.isSaving else { return }
+        aim = open.aim
+        if let plan = open.plan {
+            exercise = nil
+            if plan.exercise != open.exercise { await store.replan(open.exercise, planID: plan.id) }
+        } else {
+            let refusal = await store.add(open.exercise, to: open.day)
+            // The player may have gone back to the list while it was on its way.
+            if exercise == open { exercise = nil }
+            closePicker(notAdded: refusal, in: store)
+        }
+    }
+
+    /// One of the list of every exercise. A run is planned as one, whichever list it
+    /// was found in, and a lift goes into the week at once with last time's sets.
+    func choose(_ listing: TrainExerciseListing, for day: Date, in store: XPForecastPhoneStore) async {
+        if let kind = WorkoutRecordingKind(templateID: listing.id) {
+            isEveryExerciseOpen = false
+            return openExercise(kind, for: day)
+        }
+        guard !store.isSaving else { return }
+        let refusal = await store.add(lift: listing.id, to: day)
+        // The player may have gone back while it was on its way.
+        guard isEveryExerciseOpen || refusal != nil else { return }
+        isEveryExerciseOpen = false
+        closePicker(notAdded: refusal, in: store)
+    }
+
+    func removeExercise(in store: XPForecastPhoneStore) async {
+        guard let plan = exercise?.plan else { return }
+        exercise = nil
+        await store.remove(planID: plan.id)
     }
 
     /// "Add to Wednesday" on a routine open in full: it is ticked in the list.
     func take(_ page: RoutinePage, in store: XPForecastPhoneStore) {
-        if !store.isPicked(page) { store.togglePick(page) }
+        switch page {
+        case .routine(let id): store.pickedRoutineIDs.insert(id)
+        case .pastSession(let id): store.pickedPastSessionIDs.insert(id)
+        }
         routinePage = nil
     }
 
@@ -179,6 +247,7 @@ final class PlanPlace {
 
     /// A session the week no longer holds would leave its page blank.
     func forgetMissingSession(in week: XPForecastPayload?) {
+        if let plan = exercise?.plan, week?.sessions.contains(where: { $0.planID == plan.id }) != true { exercise = nil }
         switch dayPage {
         case .session(let planID), .sets(let planID, _):
             if week?.sessions.contains(where: { $0.planID == planID }) != true { dayPage = nil }
@@ -244,7 +313,7 @@ final class PlanPlace {
         switch drag {
         case .adding(let routines, let past):
             let refusal = await store.add(routineIDs: routines, pastSessionIDs: past, to: day)
-            // The window may have been made narrow since, with the list over the page.
+            // The window may have been made narrow since, with the list in the week's place.
             if let refusal { closePicker(notAdded: refusal, in: store) }
             return refusal == nil
         case .moving(let planID, _):

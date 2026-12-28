@@ -1,0 +1,16 @@
+{
+ "board": "36ea20c56a737939afede78a9e2e51f0a94dda82352e7cc6ef4dd6dee37262c2",
+ "source": "cb2d8205840f7991f7bceea15815dce5d2d4001efe41ab520a912bb00a0626c0",
+ "photo": "428542ad1badd7ff54d2accafc22bfa8cce90ca589aa596fd1b3c715983fd9b0",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "name-whole": {
+   "verdict": "match",
+   "note": "The largest of five sizes at which the whole name has room in two lines. WatchBesideScreenTests has it at 162 points wide.",
+   "asked": "The whole name shows on two lines in smaller type, on the smallest Watch too. No dots and nothing cut."
+  }
+ }
+}

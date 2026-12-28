@@ -36,6 +36,9 @@ protocol RunSource: AnyObject, Observable {
     /// What joins a gym machine. Nil where nothing can.
     var machine: MachineSession? { get }
     var race: RaceActions { get }
+    /// Metres on the machine that may be somebody else's, which only the player can say (`LiveRun.unclaimed`).
+    var unclaimed: Double? { get }
+    func say(isOurs: Bool)
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async
     func answer(_ answer: ActivityAnswer)
     /// Reads the run before this one.
@@ -43,6 +46,8 @@ protocol RunSource: AnyObject, Observable {
     /// Follows a saved run to its result.
     func settle() async
     var settles: String { get }
+    /// Where this run's route is kept on this device, whether there is one yet or not.
+    var routeFile: URL? { get }
 }
 
 extension RunSource {
@@ -51,12 +56,30 @@ extension RunSource {
     func climbStarted() {}
     var problem: String? { nil }
     var settles: String { "" }
+    var routeFile: URL? { nil }
     var measures: Bool { true }
     var race: RaceActions { RaceActions() }
     func runsToRace(_ activity: ActivityType) -> RunsToRace? { nil }
     var machine: MachineSession? { nil }
+    var unclaimed: Double? { nil }
+    func say(isOurs: Bool) {}
     func readBefore() async {}
     func settle() async {}
+}
+
+/// What a run shows: its road, its map or its figures alone.
+enum RunView: String {
+    case road, map, figures
+
+    private static let key = "ironroad.train.run-view"
+
+    /// The one used last. Before there was a map, only whether it was the road was kept.
+    static func kept(in defaults: UserDefaults) -> RunView {
+        if let view = defaults.string(forKey: key).flatMap(RunView.init(rawValue:)) { return view }
+        return defaults.object(forKey: "ironroad.train.run-shows-road") as? Bool == false ? .figures : .road
+    }
+
+    func keep(in defaults: UserDefaults) { defaults.set(rawValue, forKey: Self.key) }
 }
 
 /// What is open of a run: the page before START, and the run itself.
@@ -65,18 +88,24 @@ final class RunDesk {
     /// Nil where nothing can record one. There is then no way in.
     var source: (any RunSource)?
     var aim = RunAim() {
-        // One machine takes one app, so it is not kept for a run.
-        didSet { if !aim.kind.isOnRowingMachine { source?.machine?.letGo() } }
+        // One machine takes one app, so it is not kept for anything else.
+        didSet { if aim.kind.machine != oldValue.kind.machine { source?.machine?.letGo() } }
     }
     private(set) var isSettingUp = false
     /// The page's question or panel is open from the first (contract).
     @ObservationIgnored var isChoosing = false
     /// So is History, in this order.
     @ObservationIgnored var history: RunHistoryList.Order?
-    /// Whether a run shows its road or its numbers. It opens on the one used last.
-    var showsRoad = UserDefaults.standard.object(forKey: "ironroad.train.run-shows-road") as? Bool ?? true {
-        didSet { defaults.set(showsRoad, forKey: "ironroad.train.run-shows-road") }
+    /// So is the list of machines.
+    @ObservationIgnored var findsMachine = false
+    /// It opens on the one used last.
+    var view = RunView.kept(in: .standard) { didSet { view.keep(in: defaults) } }
+    /// Where there is no map its choice stays in mind, and the road is shown.
+    var showsRoad: Bool {
+        get { view != .figures }
+        set { view = newValue ? .road : .figures }
     }
+    @ObservationIgnored let map = RunMap()
     /// Those to race, by what is done. They are read again at every set-up.
     @ObservationIgnored private var toRace: [ActivityType: RunsToRace] = [:]
     @ObservationIgnored private var isStarting = false
@@ -89,17 +118,25 @@ final class RunDesk {
     var isOpen: Bool { isSettingUp || source?.stage != nil }
 
     /// The page of one exercise, over everything.
-    func setUp(_ kind: WorkoutRecordingKind) {
+    func setUp(_ kind: WorkoutRecordingKind, target: WorkoutTarget? = nil) {
         guard source != nil else { return }
         toRace = [:]
-        choose(kind)
+        choose(kind, target: target)
         isSettingUp = true
     }
 
-    /// The same exercise beside the list. Each opens at what was set for it last.
-    func choose(_ kind: WorkoutRecordingKind) {
+    /// The run done at `date` is the one to race, where it can be.
+    func race(from date: Date) {
+        guard hasGhosts, let runs, let run = runs.runs.first(where: { abs($0.startedAt.timeIntervalSince(date)) < 1 }) else { return }
+        runs.pick(run)
+    }
+
+    /// The same exercise beside the list. Each opens at what was set for it last,
+    /// or at what is planned for today.
+    func choose(_ kind: WorkoutRecordingKind, target: WorkoutTarget? = nil) {
         openLast()
         aim.kind = kind
+        if let target { aim.target = target }
     }
 
     /// The exercise that was done last, until another is chosen.
@@ -108,16 +145,16 @@ final class RunDesk {
         (aim, hasRead) = (.kept(in: defaults), true)
     }
 
-    /// Only what is drawn on its way can be raced, and only by what measures it: what goes along, or a rowing machine that is joined.
+    /// Only what is drawn on its way can be raced, and only by what measures it: what goes along, or a machine that is joined.
     var hasGhosts: Bool {
         guard runs != nil else { return false }
-        if aim.kind.isOnRowingMachine { return machine?.isHeld == true }
+        if let kind = aim.kind.machine { return machine?.isHeld(for: kind) == true && aim.kind.hasRoad }
         return source?.measures == true && aim.kind.isMeasured && aim.kind.hasRoad
     }
     var runs: RunsToRace? { runs(for: aim.kind) }
 
-    /// Offered before a row on a machine, where the server has it switched on.
-    var machine: MachineSession? { offersMachines && aim.kind.isOnRowingMachine ? source?.machine : nil }
+    /// Offered before anything done on a machine, where the server has it switched on.
+    var machine: MachineSession? { offersMachines && aim.kind.machine != nil ? source?.machine : nil }
 
     func runs(for kind: WorkoutRecordingKind) -> RunsToRace? {
         if let kept = toRace[kind.activity] { return kept }
@@ -126,6 +163,29 @@ final class RunDesk {
         made?.isIndoor = kind.isIndoor
         toRace[kind.activity] = made
         return made
+    }
+
+    var hasRoute: Bool { source?.routeFile.map { FileManager.default.fileExists(atPath: $0.path) } ?? false }
+
+    func updateMap(at now: Date, size: CGSize, scale: CGFloat) async {
+        guard let source, let body = source.reading(at: now)?.body else { return }
+        let raced = body.race?.race.ghost?.runID
+        let past = raced == nil ? nil : runs(for: body.kind)?.runs.first { $0.id == raced }
+        await map.update(body, at: now, routeFile: source.routeFile, ghostRun: past, size: size, scale: scale)
+    }
+
+    /// Every other second for as long as whoever asks has the map on the screen, with the screen at rest in between.
+    func followMap(still: Date?, size: CGSize, scale: CGFloat) async {
+        guard size.width > 0, size.height > 0 else { return }
+        while !Task.isCancelled {
+            let began = ContinuousClock.now
+            await updateMap(at: still ?? .now, size: size, scale: scale)
+            // A long new route takes longer, and is then drawn less often.
+            let next = began + max(Duration.seconds(2), (ContinuousClock.now - began) * 4), now = still ?? Date.now
+            guard !Task.isCancelled else { return }
+            if let body = source?.reading(at: now)?.body { await map.show(body, at: now, width: size.width, isStill: still != nil) }
+            do { try await Task.sleep(until: next, clock: .continuous) } catch { return }
+        }
     }
 
     func close() {
@@ -185,6 +245,12 @@ struct TrainRunHost: ViewModifier {
                         }
                     }
                     .background(IronroadStyle.background.ignoresSafeArea())
+                    // It has no way past but an answer. RESUME on the Lock Screen and the Watch still goes on.
+                    .overlay {
+                        FinishSheet(isOpen: source.unclaimed != nil, width: isPad ? 520 : nil, putAway: {}) {
+                            MachineQuestion(metres: source.unclaimed ?? 0, answer: { source.say(isOurs: $0) })
+                        }
+                    }
                     .overlay(alignment: .top) {
                         if let words = source.problem { TrainNotice(words: words, isPad: isPad) }
                     }
@@ -218,6 +284,8 @@ struct TrainRunHost: ViewModifier {
                 if last.body.race != nil {
                     TrainRunRacePages(read: read, isPad: isPad, runs: desk.runs(for: last.body.kind),
                                       showsRoad: Binding(get: { desk.showsRoad }, set: { desk.showsRoad = $0 }), actions: source.actions, race: source.race)
+                        // The map is of a distance. With none there is no way to it.
+                        .environment(last.body.metres == nil ? nil : desk)
                 } else if isPad {
                     PadTrainRun(isPaused: stage == .paused, read: read, actions: source.actions)
                 } else if stage == .paused {
@@ -245,6 +313,7 @@ struct TrainRunHost: ViewModifier {
                               answer: source.answer, seen: { outcome in
             inbox.finishForge(outcome.id, identity: inbox.presentationIdentity)
         }, asksToDiscard: desk.isChoosing)
+        .environment(desk)
         .task(id: result?.outcome.id) {
             guard let result else { return }
             await inbox.didRenderCanonical(.init(outcome: result.outcome, identity: inbox.presentationIdentity))
