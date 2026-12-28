@@ -17,6 +17,7 @@ extension TrainPanelState {
             beats: isGoing ? page.beats : nil,
             // Not known yet, the page has a dash there. The panel leaves it out.
             pace: isGoing && page.pace != RunCopy.noPace ? page.pace : nil,
+            isSpeed: body.activity == .cycling ? true : nil,
             ghost: isGoing ? ghost : nil, strip: page.distance == nil ? nil : strip(reading, page, isGoing: isGoing), writtenAt: now)))
     }
 

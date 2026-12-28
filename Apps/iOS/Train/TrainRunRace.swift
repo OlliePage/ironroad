@@ -70,7 +70,7 @@ struct TrainRunRace: View {
             let page = RunNumbers(reading)
             VStack(spacing: 0) {
                 if let race = reading.body.race {
-                    TrainRunRoad(race: race, clock: reading.body.clock)
+                    TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns)
                         .frame(height: isPad ? 460 : 318)
                         .overlay(alignment: .topTrailing) {
                             TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
@@ -115,7 +115,7 @@ struct TrainRunRace: View {
         RaceFigures(page: page).padding(.top, 18)
         if body.clock.isPaused {
             let hasMedals = medals?.holders.isEmpty == false
-            TrainGhostControls(ghost: body.race?.race.ghost, offers: offers, step: race.step,
+            TrainGhostControls(ghost: body.race?.race.ghost, kit: .kit(for: body.activity), offers: offers, step: race.step,
                                choose: { ghost($0).map(race.choose) }, stayAhead: { race.choose(.justAhead(kit: .kit(for: body.activity))) })
                 .padding(.horizontal, isPad ? 0 : -6)
                 .padding(.top, hasMedals ? 14 : 46)
@@ -126,7 +126,7 @@ struct TrainRunRace: View {
                     .padding(.top, 8)
             }
         } else if let points = body.raceChart(at: reading.now) {
-            TrainGapChart(points: points, caption: RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: .perKilometre),
+            TrainGapChart(points: points, caption: RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: JourneyKit.kit(for: body.activity).pace),
                           reaches: body.plannedMetres.map { min((body.metres ?? 0) / $0, 1) } ?? 1, medals: body.medalLines(at: reading.now),
                           isPace: body.chartIsPace)
                 .padding(.top, 26)
@@ -189,7 +189,7 @@ struct TrainRunRace: View {
     }
 }
 
-/// The time, your pace and the last kilometre: green when it was as quick as
+/// The time, your pace and the last kilometre, or the turns of the pedals: green when it was as quick as
 /// the ghost's own average, whoever is in front.
 private struct RaceFigures: View {
     let page: RunNumbers
@@ -197,8 +197,10 @@ private struct RaceFigures: View {
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             figure(page.clock, page.paused == nil ? RunCopy.time : RunCopy.pausedHead, IronroadStyle.cream, "train.run.clock")
-            if let pace = page.pace { figure(pace, RunCopy.pace, colour(page.isFast), "train.run.pace") }
-            if let last = page.splits.last {
+            if let pace = page.pace { figure(pace, page.paceHead, colour(page.isFast), "train.run.pace") }
+            if let turns = page.turns {
+                figure(turns, RunCopy.rpm, IronroadStyle.cream, "train.run.turns")
+            } else if let last = page.splits.last {
                 figure(last.time, RaceWords.kilometre(last.kilometre), colour(last.isFast), "train.run.last-split")
             } else if let average = page.average {
                 figure(average, RunCopy.average, IronroadStyle.cream, "train.run.average")

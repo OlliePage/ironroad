@@ -5,6 +5,7 @@ import SwiftUI
 struct TrainGhostControls: View {
     /// Nil with nobody.
     let ghost: Ghost?
+    var kit = JourneyKit.running
     /// Those there are: last time, the usual and the best.
     let offers: [GhostOffer]
     let step: (_ isFaster: Bool) -> Void
@@ -17,7 +18,7 @@ struct TrainGhostControls: View {
                 Button(RaceWords.slower) { step(false) }
                     .buttonStyle(TrainQuietButtonStyle(width: 92, height: 54, text: 22)).accessibilityIdentifier("train.run.slower")
                 HStack(spacing: 8) {
-                    if ghost != nil { GhostTile() }
+                    if ghost != nil { GhostTile(figure: kit.figure) }
                     Text(verbatim: words).font(IronroadStyle.gameFont(size: 34)).foregroundStyle(JourneyScene.ghostName)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("train.run.ghost-pace")
@@ -39,7 +40,7 @@ struct TrainGhostControls: View {
 
     private var words: String {
         guard let ghost else { return RaceWords.nobody }
-        return ghost.kind == .justAhead ? RaceWords.withYou : PaceUnit.perKilometre.words(ghost.secondsPerKilometre)
+        return ghost.kind == .justAhead ? RaceWords.withYou : kit.pace.words(ghost.secondsPerKilometre)
     }
 
     private func word(_ row: GhostOffer.Row) -> String {
@@ -103,26 +104,37 @@ struct TrainPartsFrame: ViewModifier {
 
 /// A ghost's head and shoulders, beside its pace.
 private struct GhostTile: View {
+    let figure: JourneyKit.Figure
+
     var body: some View {
         Color(hex: 0x26303A)
-            .overlay(alignment: .topLeading) { GhostFigure(brightness: 0.72, scale: 34.0 / 30).offset(x: -21.5, y: -2.3) }
+            .overlay(alignment: .topLeading) {
+                GhostFigure(figure: figure, brightness: 0.72, scale: 34.0 / 30)
+                    .offset(x: figure == .bicycle ? -28.3 : -21.5, y: figure == .bicycle ? 0 : -2.3)
+            }
             .frame(width: 34, height: 34)
             .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 }
 
-/// One drawing of the runner in the ghost's colour.
+/// One drawing of the runner, or of the rider, in the ghost's colour.
 struct GhostFigure: View {
+    var figure = JourneyKit.Figure.runner
     var brightness: Float = 1
     /// Points to one pixel of the art.
     var scale: CGFloat = 1
 
+    /// No boat is raced yet.
+    private var isRider: Bool { figure == .bicycle }
+
     var body: some View {
+        let size = isRider ? CGSize(width: 76, height: 60) : CGSize(width: 72, height: 56), drawings: CGFloat = isRider ? 8 : 12
         Canvas { context, _ in
             context.addFilter(.colorMatrix(.lit(red: 1.755 * brightness, green: 1.86 * brightness, blue: 1.946 * brightness)))
-            context.draw(Image("TrainRunStride").interpolation(.none), in: CGRect(x: 0, y: 0, width: 864 * scale, height: 56 * scale))
+            context.draw(Image(isRider ? figure.strip : "TrainRunStride").interpolation(.none),
+                         in: CGRect(x: 0, y: 0, width: size.width * drawings * scale, height: size.height * scale))
         }
-        .frame(width: 72 * scale, height: 56 * scale)
+        .frame(width: size.width * scale, height: size.height * scale)
         .clipped()
     }
 }

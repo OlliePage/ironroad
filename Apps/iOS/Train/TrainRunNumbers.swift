@@ -220,7 +220,7 @@ struct RunFigures: View {
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             figure(page.clock, page.paused == nil ? RunCopy.time : RunCopy.pausedHead, "train.run.clock")
-            if let now = page.pace { figure(now, RunCopy.pace, "train.run.pace", colour: page.isFast ? TrainPalette.good : IronroadStyle.cream) }
+            if let now = page.pace { figure(now, page.paceHead, "train.run.pace", colour: page.isFast ? TrainPalette.good : IronroadStyle.cream) }
             if let gap = page.gap {
                 figure(gap.words, gap.name, "train.run.gap", colour: gap.isInFront ? IronroadStyle.progress : IronroadStyle.lagging)
             } else if let own = page.average { figure(own, RunCopy.average, "train.run.average") }

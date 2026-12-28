@@ -87,6 +87,10 @@ enum TrainFixture {
         case pickDone = "PickDone", pickFast = "PickFast", pickHistory = "PickHist", pickNear = "PickNear", pickPace = "PickPace"
         /// A row by itself, which nothing measures.
         case rowPick = "RowPick", rowPickKind = "RowPickKind", rowClock = "RowClock", rowDoneAsk = "RowDoneAsk", padRowClock = "PadRowClock"
+        /// A ride on a gym's bike that says how far, on one that says nothing, and one outdoors before START.
+        case ride = "Ride", rideBehind = "RideBehind", rideLevel = "RideLevel", ridePause = "RidePause", rideGhost = "RideGhost", ridePlain = "RidePlain"
+        case rideDone = "RideDone", padRideDone = "PadRideDone"
+        case ridePick = "RidePick", rideClock = "RideClock", rideDoneAsk = "RideDoneAsk"
         case pickNobody = "PickNobody", pickRun = "PickRun"
         case padRunPick = "PadRunPick", padRunPlain = "PadRunPlain", padRunHeart = "PadRunHeart", padRunTall = "PadRunTall"
         case padRunNarrow = "PadRunNarrow", padRunHeld = "PadRunHeld", padRunDone = "PadRunDone", padRunDoneAsk = "PadRunDoneAsk"
@@ -140,9 +144,9 @@ enum TrainFixture {
         case .padRushUp: 2.6
         case .rushUp: 4.3
         // As dark as it gets, and long after the two presses.
-        case .runPause: 0.4
+        case .runPause, .ridePause: 0.4
         case .medalPause: 64
-        case .runGhost: 42
+        case .runGhost, .rideGhost: 42
         // Of the climb: each with its medal in the sky.
         case .medalBronze: 2
         case .medalSilver: 2.9
@@ -179,13 +183,14 @@ enum TrainFixture {
         if let board, board.isRun {
             place.run.source = board.isRace ? WrittenRace(board, at: instant, moment: moment) : RunProof(board, at: instant)
             // The boards of the numbers are the slice before the road's.
-            place.run.showsRoad = board.isRow || board.isRace && ![.runPlain, .medalNumbers].contains(board)
+            place.run.showsRoad = board.isRow || board == .rideClock || board.isRace && ![.runPlain, .medalNumbers, .ridePlain].contains(board)
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
             place.run.isChoosing = board == .runDoneDiscard
             if board.setsUpRun {
                 var aim = RunAim()
                 if board.isRow { aim.kind = RunAim.kinds[4] }
-                aim.kilometres = board == .runPickNone ? nil : board.isRow ? 5 : board == .medalNear ? 15 : 6
+                if board.isRide { aim.kind = RunAim.kinds[5] }
+                aim.kilometres = board == .runPickNone ? nil : board.isRide ? 20 : board.isRow ? 5 : board == .medalNear ? 15 : 6
                 place.run.show(aim, isChoosing: [.runPickKind, .rowPickKind].contains(board))
             }
         } else if board == nil || board == .train, let speed = runSpeed ?? (board == .train ? 3 : nil) {

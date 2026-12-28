@@ -58,16 +58,20 @@ extension TrainPanelState {
         public let pausedAt: Date?
         public let beats: String?
         public let pace: String?
+        /// The pace is a ride's speed. Nil in a panel drawn by an older build.
+        public let isSpeed: Bool?
         public let ghost: Ghost?
         public let strip: Strip?
         public let writtenAt: Date
 
-        public init(distance: String?, countsFrom: Date, pausedAt: Date?, beats: String?, pace: String?, ghost: Ghost?, strip: Strip?, writtenAt: Date) {
+        public init(distance: String?, countsFrom: Date, pausedAt: Date?, beats: String?, pace: String?, isSpeed: Bool? = nil, ghost: Ghost?, strip: Strip?,
+                    writtenAt: Date) {
             self.distance = distance
             self.countsFrom = countsFrom
             self.pausedAt = pausedAt
             self.beats = beats
             self.pace = pace
+            self.isSpeed = isSpeed
             self.ghost = ghost
             self.strip = strip
             self.writtenAt = writtenAt

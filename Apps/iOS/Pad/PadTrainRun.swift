@@ -104,7 +104,7 @@ private struct PadRunPaused: View {
         RunTimeline(read: read) { reading in
             let page = RunNumbers(reading)
             VStack(spacing: 0) {
-                RunHeldRoad(metres: reading.body.metres ?? 0, ground: reading.body.ground, words: page.paused ?? "", size: 52, edge: 76)
+                RunHeldRoad(metres: reading.body.metres ?? 0, kit: .kit(for: reading.body.activity), words: page.paused ?? "", size: 52, edge: 76)
                     .frame(height: road)
                 HStack(alignment: .bottom, spacing: 24) {
                     VStack(alignment: .leading, spacing: 18) {

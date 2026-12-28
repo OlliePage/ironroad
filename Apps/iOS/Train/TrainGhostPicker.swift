@@ -6,10 +6,17 @@ struct TrainGhostPicker: View {
     @Bindable var runs: RunsToRace
     let openHistory: () -> Void
 
+    private var unit: PaceUnit { JourneyKit.kit(for: runs.activity).pace }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(runs.activity == .walking ? RaceWords.walkWith : RaceWords.runWith)
+            Text(RaceWords.with(runs.activity))
                 .font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
+            if runs.activity == .cycling, runs.runs.isEmpty {
+                IronroadStyle.wordsText(RaceWords.noRides, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("train.run.with.no-rides")
+            }
             ForEach(runs.offers) { row($0) }
             TrainAlsoOnTheRoad(runs: runs).padding(.top, 8)
         }
@@ -35,7 +42,7 @@ struct TrainGhostPicker: View {
                     Spacer(minLength: 8)
                     if let medal = offer.item?.medal { MedalMark(medal: medal, size: 92.0 / 3).padding(.trailing, 12) }
                     if let pace = offer.secondsPerKilometre {
-                        Text(verbatim: PaceUnit.perKilometre.figure(pace)).font(IronroadStyle.gameFont(size: 32))
+                        Text(verbatim: unit.figure(pace)).font(IronroadStyle.gameFont(size: 32))
                             .foregroundStyle(isChosen ? IronroadStyle.figure : IronroadStyle.cream).fixedSize()
                     }
                     if offer.row == .history {
@@ -61,19 +68,23 @@ struct TrainGhostPicker: View {
         case .nobody: Color.clear
         // Until one is picked it is a list, and not somebody to race.
         case .history where offer.item == nil: Image("NavLog").resizable().interpolation(.none).scaledToFit().frame(width: 44, height: 44)
-        default: GhostFigure().opacity(isChosen ? 1 : 0.5)
+        default: GhostFigure(figure: JourneyKit.kit(for: runs.activity).figure).opacity(isChosen ? 1 : 0.5)
         }
     }
 
+    /// A pace falls as it quickens, and a speed rises: "−" is always the smaller figure.
     private var stepper: some View {
-        HStack(spacing: 10) {
-            Button("−") { runs.pace = PaceUnit.perKilometre.stepped(runs.pace, isFaster: true) }
-                .buttonStyle(TrainQuietButtonStyle(width: 74, height: 46, text: 28)).accessibilityIdentifier("train.run.pace.faster")
-            Text(RaceWords.stepsOfPace).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+        let isSpeed = unit == .kilometresPerHour
+        return HStack(spacing: 10) {
+            Button("−") { runs.pace = unit.stepped(runs.pace, isFaster: !isSpeed) }
+                .buttonStyle(TrainQuietButtonStyle(width: 74, height: 46, text: 28))
+                .accessibilityIdentifier(isSpeed ? "train.run.pace.slower" : "train.run.pace.faster")
+            Text(RaceWords.steps(unit)).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
-            Button("+") { runs.pace = PaceUnit.perKilometre.stepped(runs.pace, isFaster: false) }
-                .buttonStyle(TrainQuietButtonStyle(width: 74, height: 46, text: 28)).accessibilityIdentifier("train.run.pace.slower")
+            Button("+") { runs.pace = unit.stepped(runs.pace, isFaster: isSpeed) }
+                .buttonStyle(TrainQuietButtonStyle(width: 74, height: 46, text: 28))
+                .accessibilityIdentifier(isSpeed ? "train.run.pace.faster" : "train.run.pace.slower")
         }
         .padding(.horizontal, 12).padding(.bottom, 12)
     }
@@ -182,7 +193,7 @@ struct TrainRunHistoryPanel: View {
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if let medal = row.item.medal { MedalMark(medal: medal, size: 92.0 / 3).padding(.trailing, 4) }
-                Text(verbatim: PaceUnit.perKilometre.figure(row.item.secondsPerKilometre)).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(colour)
+                Text(verbatim: JourneyKit.kit(for: runs.activity).pace.figure(row.item.secondsPerKilometre)).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(colour)
                     .fixedSize()
             }
             .padding(.horizontal, 12).frame(minHeight: 62)

@@ -1,12 +1,32 @@
 import IronroadCore
 import SwiftUI
 
+extension JourneyKit.Figure {
+    /// The drawings of its stride, stroke or turn, side by side.
+    var strip: String {
+        switch self {
+        case .runner: "TrainRunStride"
+        case .boat: "TrainRowStroke"
+        case .bicycle: "TrainRideTurn"
+        }
+    }
+
+    /// Where its head and shoulders begin, for the tab of one who is out of sight.
+    fileprivate var bust: CGPoint {
+        switch self {
+        case .runner: CGPoint(x: 21, y: 2)
+        case .boat: CGPoint(x: 54, y: 12)
+        case .bicycle: CGPoint(x: 25, y: 0)
+        }
+    }
+}
+
 /// The road's pictures, cut up and unpacked before anything moves.
 struct JourneyArt: Sendable {
     fileprivate let far: UIImage, ground: UIImage, stone: UIImage
     fileprivate let stride: [UIImage], fireworks: [UIImage]
     fileprivate let coins: [Medal: UIImage]
-    /// Somebody standing, above and below the waist. A boat at rest is the last of its strokes.
+    /// Somebody standing, above and below the waist. A boat at rest is the last of its strokes, and a bicycle whichever turn it stopped at.
     fileprivate let standing: (body: UIImage, legs: UIImage)?
 
     /// Art pixels from the top of the figure to the waist.
@@ -14,9 +34,9 @@ struct JourneyArt: Sendable {
 
     static func load(_ kit: JourneyKit = .running) async -> JourneyArt {
         await Task.detached(priority: .userInitiated) {
-            let isAfloat = kit.figure == .boat, paused = isAfloat ? nil : picture("TrainRunPaused")
-            return JourneyArt(far: picture("TrainRunFar"), ground: picture(isAfloat ? "TrainRowRiver" : "TrainRunGround"), stone: picture("TrainRunStone"),
-                              stride: strip(isAfloat ? "TrainRowStroke" : "TrainRunStride", of: kit.drawings),
+            let paused = kit.figure == .runner ? picture("TrainRunPaused") : nil
+            return JourneyArt(far: picture("TrainRunFar"), ground: picture(kit.ground == .river ? "TrainRowRiver" : "TrainRunGround"), stone: picture("TrainRunStone"),
+                              stride: strip(kit.figure.strip, of: kit.drawings),
                               fireworks: strip("TrainRunFireworks", of: JourneyFrame.bursts.drawings),
                               coins: Dictionary(uniqueKeysWithValues: Medal.allCases.map { ($0, picture($0.coin)) }),
                               standing: paused.map {
@@ -50,6 +70,8 @@ struct JourneyScene: View {
     let art: JourneyArt
     /// Any clock that runs, for those who stand and breathe.
     let second: Double
+    /// Your own turns of the pedals, from a machine that counts them.
+    var turns: Double?
     @Environment(\.displayScale) private var displayScale
 
     static let ghostName = Color(hex: 0xCFE0EE)
@@ -58,7 +80,7 @@ struct JourneyScene: View {
 
     var body: some View {
         Canvas { context, size in
-            let frame = JourneyFrame(instant, kit: kit, width: size.width, height: size.height)
+            let frame = JourneyFrame(instant, kit: kit, yourCycles: turns, width: size.width, height: size.height)
             context.clip(to: Path(CGRect(origin: .zero, size: size)))
             scenery(frame, size, context)
             for stone in frame.stones { draw(stone, frame, size, context) }
@@ -154,7 +176,7 @@ struct JourneyScene: View {
             let medal = runner.ghost.medal, mark = medal == nil ? 0 : Self.coin + 6
             let room = badge.measure(in: CGSize(width: size.width - 32 - mark, height: 60))
             let width = room.width + 16 + mark, left = min(max(runner.middle - width / 2, 8), size.width - 8 - width)
-            let box = whole(CGRect(x: left, y: size.height - (kit.figure == .boat ? 81 * frame.scale + 18 : 77 * frame.scale + 24), width: width, height: room.height + 3))
+            let box = whole(CGRect(x: left, y: size.height - kit.figure.top.ghost * frame.scale - (kit.figure == .runner ? 24 : 18), width: width, height: room.height + 3))
             context.fill(Path(roundedRect: box, cornerRadius: 4), with: .color(IronroadStyle.background.opacity(0.77)))
             if let medal { draw(medal, at: CGPoint(x: box.minX + 8 + Self.coin / 2, y: box.midY), context) }
             context.draw(badge, in: CGRect(x: box.minX + 8 + mark, y: box.minY + 1, width: room.width, height: room.height))
@@ -239,7 +261,7 @@ struct JourneyScene: View {
         small.clip(to: Path(figure))
         small.addFilter(.colorMatrix(.ghost))
         // The head and the shoulders.
-        let picture = kit.figure.size, corner = kit.figure == .boat ? CGPoint(x: 54, y: 12) : CGPoint(x: 21, y: 2)
+        let picture = kit.figure.size, corner = kit.figure.bust
         small.draw(pixels(art.stride[0]), in: CGRect(x: figure.minX - corner.x, y: figure.minY - corner.y, width: picture.width, height: picture.height))
 
         let left = isBehind ? figure.maxX + 6 : figure.minX - 6 - text, top = middle - (first.height + second.height) / 2
@@ -267,6 +289,7 @@ extension ColorMatrix {
 struct TrainRunRoad: View {
     let race: RaceState
     let clock: ActiveClock
+    var turns: TurnCount?
     @State private var art: JourneyArt?
     @Environment(\.workoutInstant) private var still
 
@@ -278,7 +301,7 @@ struct TrainRunRoad: View {
                     let now = still ?? timeline.date
                     ZStack(alignment: .topLeading) {
                         JourneyScene(instant: race.instant(atRaceSeconds: clock.raceSeconds(at: now)), kit: race.kit, art: art,
-                                     second: now.timeIntervalSinceReferenceDate)
+                                     second: now.timeIntervalSinceReferenceDate, turns: turns?.count(at: now))
                         if let held = clock.pausedFor(at: now) {
                             Text(verbatim: RunCopy.paused(WorkoutLogCopy.clock(held)))
                                 .font(IronroadStyle.gameFont(size: 34)).foregroundStyle(IronroadStyle.figure)

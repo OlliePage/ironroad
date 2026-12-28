@@ -7,7 +7,7 @@ struct TrainAlsoOnTheRoad: View {
     let runs: RunsToRace
 
     var body: some View {
-        let offer = runs.medals, kind = MedalKind(runs.activity, isIndoor: false) ?? .running
+        let offer = runs.medals, kind = runs.medalKind ?? .running
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(RaceWords.alsoOnTheRoad).font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)

@@ -12,7 +12,7 @@ struct TrainRunPaused: View {
         RunTimeline(read: read) { reading in
             let page = RunNumbers(reading)
             VStack(spacing: 0) {
-                RunHeldRoad(metres: reading.body.metres ?? 0, ground: reading.body.ground, words: page.paused ?? "", size: 34, edge: 22)
+                RunHeldRoad(metres: reading.body.metres ?? 0, kit: .kit(for: reading.body.activity), words: page.paused ?? "", size: 34, edge: 22)
                     .frame(height: 318)
                 VStack(spacing: 0) {
                     if page.xp != nil { RunXPLine(page: page).padding(.top, 14) }
@@ -81,12 +81,12 @@ struct TrainRunPaused: View {
 /// The road as it looks while a run is held, with how long that has been.
 struct RunHeldRoad: View {
     let metres: Double
-    var ground = JourneyKit.Ground.road
+    var kit = JourneyKit.running
     let words: String
     let size: CGFloat, edge: CGFloat
 
     var body: some View {
-        RunRoad(metres: metres, ground: ground, isHeld: true)
+        RunRoad(metres: metres, kit: kit, isHeld: true)
             .overlay(alignment: .top) {
                 LinearGradient(colors: [Color(hex: 0x141109).opacity(0.8), Color(hex: 0x141109).opacity(0)], startPoint: .top, endPoint: .bottom)
                     .frame(height: 110)

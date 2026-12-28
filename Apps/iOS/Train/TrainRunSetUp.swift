@@ -51,7 +51,7 @@ struct TrainRunSetUp: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
             } else {
-                RunRoad(metres: 0, ground: JourneyKit.kit(for: aim.kind.activity).ground)
+                RunRoad(metres: 0, kit: .kit(for: aim.kind.activity))
                     .overlay(alignment: .top) { IronroadStyle.phoneBronze.frame(height: 4) }
                     .overlay(alignment: .bottom) { IronroadStyle.phoneBronze.frame(height: 4) }
                     .padding(.top, isPad ? 24 : 18)

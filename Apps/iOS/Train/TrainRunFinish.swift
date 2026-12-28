@@ -92,11 +92,15 @@ struct TrainRunFinish: View {
     @State private var totalFoot: CGFloat = 0
     @State private var skillsTop: CGFloat = 0
     @State private var typed: String?
-    @FocusState private var isTyping: Bool
+    @FocusState private var typing: Field?
     @Environment(\.workoutMoment) private var moment
     @Environment(\.celebrationFeedback) private var feedback
     @Environment(\.scenePhase) private var scenePhase
 
+    /// What the player may have to say.
+    private enum Field { case distance, watts }
+
+    private var isTyping: Bool { typing != nil }
     private static let space = "run.finish"
     private var page: RunFinish { RunFinish(reading) }
 
@@ -170,7 +174,7 @@ struct TrainRunFinish: View {
         VStack(spacing: 0) {
             picture(sizes)
                 // The question of how far needs the room.
-                .frame(height: page.asksHowFar ? sizes.picture - 68 : sizes.picture)
+                .frame(height: page.asksHowFar || page.asksWatts ? sizes.picture - (page.asksWatts ? 86 : 68) : sizes.picture)
                 // A medal and its words take its place.
                 .overlay(alignment: .bottomLeading) { if win == nil { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) } }
                 .padding(.bottom, 8)
@@ -198,7 +202,7 @@ struct TrainRunFinish: View {
 
     private func picture(_ sizes: RunFinishSizes) -> some View {
         let dark = Color(hex: 0x141109)
-        return RunRoad(metres: reading.body.distance ?? 0, ground: reading.body.ground, figure: .arrives)
+        return RunRoad(metres: reading.body.distance ?? 0, kit: .kit(for: reading.body.activity), figure: .arrives)
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { pictureFrame = $0 }
             .overlay(alignment: .top) {
                 LinearGradient(colors: [dark.opacity(0.85), dark.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 70)
@@ -241,8 +245,22 @@ struct TrainRunFinish: View {
                     .foregroundStyle(IronroadStyle.muted)
                     .accessibilityIdentifier("train.run.both-times")
             }
-            if page.asksHowFar { howFar(sizes) }
+            if page.asksHowFar, page.asksWatts {
+                HStack(alignment: .top, spacing: 12) {
+                    under(.distance, RunCopy.howFarDidYouGo, sizes)
+                    under(.watts, RunCopy.averageWatts, sizes)
+                }
+                .padding(.top, 8)
+            } else if page.asksHowFar {
+                beside(.distance, RunCopy.howFarDidYouGo, sizes)
+            } else if page.asksWatts {
+                beside(.watts, RunCopy.averageWatts, sizes)
+            }
         }
+        .allowsHitTesting(saved == .no)
+        .onChange(of: typing) { _, now in typed = now == nil ? nil : "" }
+        // It begins at the distance that was set.
+        .onAppear { if page.asksHowFar, reading.body.typedMetres == nil, let planned = reading.body.plannedMetres { actions.type(planned) } }
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) { figuresFoot = $0 }
     }
 
@@ -254,47 +272,67 @@ struct TrainRunFinish: View {
         }
     }
 
-    /// Nothing measured it, so the player says. It begins at the distance that was set.
-    private func howFar(_ sizes: RunFinishSizes) -> some View {
-        let kept = reading.body.typedMetres.map { RunFinish.typed($0, reading.body.activity) } ?? page.suggested ?? ""
-        return HStack(spacing: 10) {
-            Text(RunCopy.howFarDidYouGo).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.cream)
+    /// Nothing measured it, so the player says.
+    private func beside(_ field: Field, _ question: String, _ sizes: RunFinishSizes) -> some View {
+        HStack(spacing: 10) {
+            Text(question).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.cream)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                TextField("", text: Binding(get: { typed ?? kept }, set: { if isTyping { change($0) } }),
-                          prompt: Text(kept.isEmpty ? "0" : kept).foregroundStyle(IronroadStyle.figure.opacity(0.45)))
-                    .font(IronroadStyle.gameFont(size: sizes.typed))
-                    .foregroundStyle(IronroadStyle.figure)
-                    .tint(IronroadStyle.figure)
-                    .multilineTextAlignment(.trailing)
-                    .keyboardType(isPad ? .numbersAndPunctuation : .decimalPad)
-                    .autocorrectionDisabled()
-                    .fixedSize()
-                    .frame(minWidth: 40)
-                    .focused($isTyping)
-                    .onSubmit { isTyping = false }
-                    .accessibilityIdentifier("train.run.typed")
-                Text(page.unit).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.muted)
-            }
-            .padding(.horizontal, 12)
-            .frame(height: 54)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: 8)
-                shape.fill(TrainPalette.well).overlay { shape.strokeBorder(isTyping ? IronroadStyle.figure : TrainPalette.wellEdge) }
-            }
-            .contentShape(Rectangle())
-            .onTapGesture { isTyping = true }
+            box(field, sizes)
         }
-        .allowsHitTesting(saved == .no)
         .padding(.top, 8)
-        .onChange(of: isTyping) { _, isTyping in typed = isTyping ? "" : nil }
-        .onAppear { if reading.body.typedMetres == nil, let planned = reading.body.plannedMetres { actions.type(planned) } }
     }
 
-    private func change(_ words: String) {
+    /// Two of them share the row, each with its question below it.
+    private func under(_ field: Field, _ question: String, _ sizes: RunFinishSizes) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            box(field, sizes, isWide: true)
+            Text(question).font(IronroadStyle.gameFont(size: sizes.figureCaption)).foregroundStyle(IronroadStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func box(_ field: Field, _ sizes: RunFinishSizes, isWide: Bool = false) -> some View {
+        let kept = written(field), isOpen = typing == field, shape = RoundedRectangle(cornerRadius: 8)
+        return HStack(alignment: .firstTextBaseline, spacing: 6) {
+            TextField("", text: Binding(get: { isOpen ? typed ?? kept : kept }, set: { if typing == field { change($0, field) } }),
+                      prompt: Text(kept.isEmpty ? field == .watts ? RunCopy.noPace : "0" : kept).foregroundStyle(IronroadStyle.figure.opacity(0.45)))
+                .font(IronroadStyle.gameFont(size: sizes.typed))
+                .foregroundStyle(IronroadStyle.figure)
+                .tint(IronroadStyle.figure)
+                .multilineTextAlignment(.trailing)
+                .keyboardType(isPad ? .numbersAndPunctuation : field == .watts ? .numberPad : .decimalPad)
+                .autocorrectionDisabled()
+                .fixedSize()
+                .frame(minWidth: 40)
+                .focused($typing, equals: field)
+                .onSubmit { typing = nil }
+                .accessibilityIdentifier(field == .watts ? "train.run.typed-watts" : "train.run.typed")
+            Text(field == .watts ? RunCopy.wattsHead : page.unit).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.muted)
+        }
+        .padding(.horizontal, 12)
+        .frame(maxWidth: isWide ? .infinity : nil)
+        .frame(height: 54)
+        .background { shape.fill(TrainPalette.well).overlay { shape.strokeBorder(isOpen ? IronroadStyle.figure : TrainPalette.wellEdge) } }
+        .contentShape(Rectangle())
+        .onTapGesture { typing = field }
+    }
+
+    private func written(_ field: Field) -> String {
+        switch field {
+        case .distance: reading.body.typedMetres.map { RunFinish.typed($0, reading.body.activity) } ?? page.suggested ?? ""
+        case .watts: reading.body.typedWatts.map { "\(Int($0.rounded()))" } ?? ""
+        }
+    }
+
+    private func change(_ words: String, _ field: Field) {
         typed = words
-        if let metres = RunFinish.metres(words, reading.body.activity) { actions.type(metres) }
+        switch field {
+        case .distance: if let metres = RunFinish.metres(words, reading.body.activity) { actions.type(metres) }
+        // Without them the ride is paid by its time, so taking them away again is an answer too.
+        case .watts: actions.typeWatts(RunFinish.watts(words))
+        }
     }
 
     // MARK: - What it is worth
@@ -333,7 +371,7 @@ struct TrainRunFinish: View {
             .contentShape(Rectangle())
             // Anywhere at all: straight to the end. Before that it puts the keyboard away.
             .gesture(TapGesture().onEnded {
-                if isTyping { isTyping = false } else { pour?.finishNow() }
+                if isTyping { typing = nil } else { pour?.finishNow() }
             }, including: isTyping || pour.map { !$0.isOver } == true ? .all : .subviews)
             .onChange(of: frame?.isFinished, initial: true) { _, isFinished in if isFinished == true { poured() } }
             .onChange(of: frame?.banner, initial: true) { _, banner in
@@ -428,7 +466,7 @@ struct TrainRunFinish: View {
     private func ask(_ sizes: RunFinishSizes) -> some View {
         VStack(spacing: 14) {
             Button(WorkoutLogCopy.saveWorkout) {
-                isTyping = false
+                typing = nil
                 actions.save()
             }
             .buttonStyle(TrainStartButtonStyle(height: sizes.save, text: sizes.saveText))
@@ -437,13 +475,13 @@ struct TrainRunFinish: View {
             .accessibilityIdentifier("train.finish.save")
             HStack(spacing: 12) {
                 Button(WorkoutLogCopy.keepGoing) {
-                    isTyping = false
+                    typing = nil
                     actions.keepGoing()
                 }
                 .buttonStyle(TrainQuietButtonStyle(height: sizes.keep, text: sizes.keepText))
                 .accessibilityIdentifier("train.finish.keep-going")
                 Button(WorkoutLogCopy.discard) {
-                    isTyping = false
+                    typing = nil
                     isDiscarding = true
                 }
                 .buttonStyle(FinishDangerButtonStyle(height: sizes.keep, text: sizes.keepText))

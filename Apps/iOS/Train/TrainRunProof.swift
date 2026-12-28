@@ -51,7 +51,7 @@ final class RunProof: RunSource {
                 self.body?.clock.resume(at: .now)
                 self.stage = .going
             },
-            type: { self.body?.typedMetres = $0 },
+            type: { self.body?.typedMetres = $0 }, typeWatts: { self.body?.typedWatts = $0 },
             save: {
                 self.stage = .finish(.waiting)
                 Task {
@@ -69,10 +69,11 @@ final class RunProof: RunSource {
         RaceActions(step: { self.body?.stepRace(isFaster: $0, at: .now) }, choose: { self.body?.race($0, at: .now) }, medals: { self.body?.race(medals: $0) })
     }
 
-    func runsToRace(_ activity: ActivityType) -> RunsToRace? {
+    func runsToRace(_ kind: WorkoutRecordingKind) -> RunsToRace? {
         guard DeviceWords.kind == "iPhone" else { return nil }
-        return RunsToRace(activity: activity, plannedMetres: nil, written: activity == .running ? WrittenRace.pastRuns(TrainFixture.instant) : [],
-                          now: TrainFixture.instant)
+        let activity = kind.activity
+        return RunsToRace(activity: activity, isIndoor: kind.racesIndoor, plannedMetres: nil, 
+                          written: activity == .running ? WrittenRace.pastRuns(TrainFixture.instant) : [], now: TrainFixture.instant)
     }
 
     private func end() {
@@ -126,22 +127,23 @@ final class RunProof: RunSource {
         if [B.runPickRefused].contains(board) { refused = [RunCopy.locationIsOff(on: DeviceWords.kind), RunCopy.healthIsOff] }
         guard !board.setsUpRun else { return }
 
-        let isWalk = [B.runDoneWalk, .runSavedWalk].contains(board), isRow = board.isRow
-        let activity: ActivityType = isRow ? .rowing : isWalk ? .walking : .running
-        let isTyped = isRow || [B.runClock, .runDoneAsk, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow, .padRunHeld, .padRunDoneAsk].contains(board)
-        let isDone = board.endsRun, seconds: Double = isWalk ? 3_010 : isDone ? (isRow ? 1_360 : 2_008) : 1_408
+        let isWalk = [B.runDoneWalk, .runSavedWalk].contains(board), isRow = board.isRow, isRide = board.isRide
+        let activity: ActivityType = isRide ? .cycling : isRow ? .rowing : isWalk ? .walking : .running
+        let isTyped = isRow || [B.runClock, .runDoneAsk, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow, .padRunHeld, .padRunDoneAsk, .rideClock,
+                                .rideDoneAsk].contains(board)
+        let isDone = board.endsRun, seconds: Double = isRide ? (isDone ? 2_372 : 1_665) : isWalk ? 3_010 : isDone ? (isRow ? 1_360 : 2_008) : 1_408
         let hold: Double = [B.runHeld, .padRunHeld].contains(board) ? 48 : 0
         let start = now.addingTimeInterval(-seconds - hold)
-        var made = RunBody(runID: UUID(uuidString: "00000000-0000-0000-0000-000000000006")!, activity: activity, isIndoor: isRow,
-                           plannedMetres: isRow || [B.runDoneAsk, .padRunDoneAsk].contains(board) ? 5_000 : 6_000, startedAt: start,
-                           distanceSource: isTyped ? .typed : .gps, figures: RunBoards.figures(activity))
+        var made = RunBody(runID: UUID(uuidString: "00000000-0000-0000-0000-000000000006")!, activity: activity, isIndoor: isRow || isRide,
+                           plannedMetres: isRide ? 20_000 : isRow || [B.runDoneAsk, .padRunDoneAsk].contains(board) ? 5_000 : 6_000, startedAt: start,
+                           distanceSource: isTyped ? .typed : isRide ? .machine : .gps, figures: RunBoards.figures(activity))
         if board == .runLooking {
             made = RunBody(runID: made.runID, activity: activity, isIndoor: false, plannedMetres: 6_000, startedAt: now.addingTimeInterval(-9),
                            distanceSource: .gps, figures: made.figures)
         } else if isTyped {
             // The finish types the distance that was set.
         } else {
-            for (metres, second) in isWalk ? [(4_400, 3_010)] : isDone ? [(6_000, 2_008)] : RunBoards.track {
+            for (metres, second) in isRide ? [(20_000, 2_372)] : isWalk ? [(4_400, 3_010)] : isDone ? [(6_000, 2_008)] : RunBoards.track {
                 made.reach(metres, at: start.addingTimeInterval(second))
             }
         }
@@ -150,13 +152,19 @@ final class RunProof: RunSource {
         made.reachRace(at: start.addingTimeInterval(seconds))
         if hold > 0 { made.clock.pause(at: start.addingTimeInterval(seconds)) }
         if isDone { made.finishPressedAt = now; made.clock.pause(at: now) }
+        // The bike of `RideDone` told its watts. That of `RideDoneAsk` told nothing.
+        if isRide, !isTyped {
+            var power = PowerAverage()
+            for second in [0.0, 1] { power.take(MachineReading(watts: 200), at: start.addingTimeInterval(second), paused: false) }
+            made.power = power
+        }
         body = made
-        signal = isTyped ? nil : board == .runLooking ? .looking : .good
+        signal = isTyped || isRide ? nil : board == .runLooking ? .looking : .good
         heart = [B.runPlain, .padRunHeart, .runHeld].contains(board) ? 159 : nil
         if isDone {
-            let ahead: Double = isWalk ? 140 : isRow ? 44 : 58
+            let ahead: Double = isRide ? 232 : isWalk ? 140 : isRow ? 44 : 58
             before = RunHistoryItem(id: "before", recordID: nil, title: "Run", startedAt: start.addingTimeInterval(-86_400 * 5), activeSeconds: seconds,
-                                    raceSeconds: seconds, distanceMetres: (isTyped ? 5_000 : RunBoards.metres(activity)) - ahead, hasTrack: true, source: "ironroad")
+                                    raceSeconds: seconds, distanceMetres: (isTyped && !isRide ? 5_000 : RunBoards.metres(activity)) - ahead, hasTrack: true, source: "ironroad")
         }
         if board.isPaidRun { result = .init(outcome: RunBoards.result(made, carried: board == .runDonePlain ? nil : 1_500, hasChest: board != .runDonePlain), pours: true) }
         win = board.medal.flatMap(MedalClimbReview.win)
@@ -174,12 +182,15 @@ final class RunProof: RunSource {
 extension TrainFixture.Board {
     var isPad: Bool { rawValue.hasPrefix("Pad") }
     /// The page before START.
-    var setsUpRun: Bool { [.runPick, .runPickKind, .runPickNone, .runPickRefused, .padRunPick, .rowPick, .rowPickKind].contains(self) || picksGhost }
+    var setsUpRun: Bool { [.runPick, .runPickKind, .runPickNone, .runPickRefused, .padRunPick, .rowPick, .rowPickKind, .ridePick].contains(self) || picksGhost }
     /// A row by itself.
     var isRow: Bool { [.rowPick, .rowPickKind, .rowClock, .rowDoneAsk, .padRowClock].contains(self) }
+    /// On a bicycle: a gym's, but for `ridePick`.
+    var isRide: Bool { rawValue.hasPrefix("Ride") || rawValue.hasPrefix("PadRide") }
     var picksGhost: Bool { [.pickDone, .pickFast, .pickHistory, .pickNear, .pickPace, .medalHistory, .medalPick, .medalTwo, .medalOne, .medalNear, .medalNone, .medalNew].contains(self) }
     /// Somebody can be raced on it.
-    var isRace: Bool { [.runPick, .runPlain, .run, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun, .medalRun, .medalNumbers, .medalPause].contains(self) || picksGhost }
+    var isRace: Bool { [.runPick, .runPlain, .run, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun, .medalRun, .medalNumbers, .medalPause,
+                               .ridePick, .ride, .rideBehind, .rideLevel, .ridePause, .rideGhost, .ridePlain].contains(self) || picksGhost }
     var isPaidRun: Bool { [.runSavedRun, .runSavedWalk, .runDonePlain, .padRunSaved, .medalDone, .padMedalDone].contains(self) }
     /// What it wins, in `MedalClimbReview`'s words.
     var medal: String? {
@@ -192,11 +203,12 @@ extension TrainFixture.Board {
         }
     }
     var endsRun: Bool {
-        isPaidRun || medal != nil || [.rowDoneAsk, .runDoneRun, .runDoneWalk, .runDoneAsk, .runDoneNoSignal, .runDoneSame, .runDoneDiscard, .padRunDone, .padRunDoneAsk, .padRunDoneNoSignal,
+        isPaidRun || medal != nil || [.rowDoneAsk, .rideDone, .rideDoneAsk, .padRideDone,
+                                           .runDoneRun, .runDoneWalk, .runDoneAsk, .runDoneNoSignal, .runDoneSame, .runDoneDiscard, .padRunDone, .padRunDoneAsk, .padRunDoneNoSignal,
                       .padRunDoneSame].contains(self)
     }
     var isRun: Bool {
-        setsUpRun || endsRun || isRace || isRow || [.runPlain, .runBare, .runLooking, .runClock, .runHeld, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow,
+        setsUpRun || endsRun || isRace || isRow || isRide || [.runPlain, .runBare, .runLooking, .runClock, .runHeld, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow,
                                  .padRunHeld].contains(self)
     }
     /// 06:58 before it, 07:21 on the way, 07:32 at the end.
@@ -206,13 +218,14 @@ extension TrainFixture.Board {
 /// The figures the boards of a run are drawn with.
 enum RunBoards {
     static let running = 4_180.0
-    static func metres(_ activity: ActivityType) -> Double { activity == .walking ? 4_400 : activity == .rowing ? 5_000 : 6_000 }
+    static func metres(_ activity: ActivityType) -> Double { activity == .cycling ? 20_000 : activity == .walking ? 4_400 : activity == .rowing ? 5_000 : 6_000 }
 
     /// 5:40, 5:43, 5:43 and 5:26, then the last half minute at 4:55.
     static let track: [(Double, Double)] = [(1_000, 340), (2_000, 683), (3_000, 1_026), (4_000, 1_352), (4_078.3, 1_378), (4_180, 1_408)]
 
     typealias Award = (skill: Skill, xp: Double, level: Int, have: Double)
     static func awards(_ activity: ActivityType) -> [Award] {
+        if activity == .cycling { return [(.endurance, 13_036, 61, 18_490), (.quads, 4_302, 55, 3_500), (.glutes, 4_302, 51, 4_100)] }
         guard activity != .rowing else {
             return [(.endurance, 12_167, 61, 18_490), (.back, 4_013, 56, 21_300), (.hamstrings, 4_014, 49, 1_450), (.core, 4_014, 44, 2_300)]
         }
@@ -221,7 +234,7 @@ enum RunBoards {
             : [(.endurance, 15_701, 61, 18_490), (.conditioning, 5_181, 58, 7_000), (.calves, 5_181, 47, 5_905), (.quads, 5_181, 55, 3_500),
                (.hamstrings, 5_181, 49, 1_450)]
     }
-    static func total(_ activity: ActivityType) -> Double { activity == .walking ? 17_120 : activity == .rowing ? 24_208 : 36_426 }
+    static func total(_ activity: ActivityType) -> Double { activity == .cycling ? 21_640 : activity == .walking ? 17_120 : activity == .rowing ? 24_208 : 36_426 }
 
     static func figures(_ activity: ActivityType) -> TrainPlayerFigures {
         TrainPlayerFigures(schemaVersion: 1, scoringVersion: 1, instant: TrainFixture.instant, bodyMassKilograms: nil, energyMultiplier: 1,
