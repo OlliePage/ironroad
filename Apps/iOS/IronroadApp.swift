@@ -23,7 +23,7 @@ struct IronroadApp: App {
     private let lockScreenPanel: TrainPanelHost
     /// The Watch as a helper. Nil where there can be none.
     private let watchBeside: WatchBeside?
-    /// Passes the Watch's heart rate to the player's own iPad. Nil on an iPad, and until `NearbyHeart.isShown`.
+    /// Passes the Watch's heart rate to the player's own iPad. Nil on an iPad, which only listens.
     private let nearbyHeart: NearbyHeart?
     @State private var keyboard = ShellKeyboard()
     private let runsLiveRefreshes: Bool

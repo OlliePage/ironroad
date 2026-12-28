@@ -39,6 +39,17 @@ race it again. It never gets your route, or any place, or your heart rate. The r
 While you run, your distance, pace and heart rate also show on your locked iPhone, where anybody who can see it can read
 them. The "Lock Screen panel" switch in Ironroad's Settings turns that off.
 
+**Your heart rate, between your own devices:** while you lift or run with your iPhone, your Watch sends your heart rate
+straight to your iPhone. Your iPhone tells your Watch how the workout stands: the time and distance, the next exercise and
+when your rest ends. If you turn on "Heart rate on your iPad" in your iPhone's Settings, your iPhone passes your heart rate
+on to your own iPad while you train there, and your iPad tells it how that workout stands. This goes over Bluetooth, sealed
+with a key that only your devices hold. iCloud Keychain carries the key between them, and I never see it. The switch is off
+until you turn it on, and turning it off deletes the key.
+
+Each reading shows for ten seconds and is not kept. During a run or a walk your iPhone or iPad also counts how long you
+spend in each of five heart-rate zones, and deletes that once the run is saved to my server or you discard it. My server
+gets neither, and none of these messages go through it.
+
 | Switch | What my server gets | What it never gets |
 |---|---|---|
 | Apple Health, in Every workout counts | What you did and when, active time, distance, climb and cycling power, and a score worked out from your heart rate | Your heart-rate readings, your maximum and resting heart rates, your date of birth and the energy you burned |
@@ -131,8 +142,8 @@ Nobody else gets your information, unless the law makes me hand it over.
   send yet, until it is sent, or you turn off Apple Health in Every workout counts or "Watch can make changes". What an iPhone or iPad keeps
   includes how long you slept on each night that counted, and when it ended, even after you switch Sleep recovery
   off. A backup of the device may still hold some of what the app keeps, such as recent workouts, your weight and past
-  notifications. The app's connection details, and the levels shown on your Watch face, can stay in the Keychain,
-  where your devices store passwords.
+  notifications. The app's connection details, the levels shown on your Watch face, and the key for "Heart rate on your
+  iPad" if you leave that on, can stay in the Keychain, where your devices store passwords.
 
 ## Your rights
 

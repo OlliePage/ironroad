@@ -94,7 +94,8 @@ targets:
           - location
           # An iPad finds the player's own iPhone in a pocket, for the Watch's heart rate.
           - bluetooth-peripheral
-        NSBluetoothAlwaysUsageDescription: Ironroad passes your Watch's heart rate to your own iPad during a workout.
+        # One sentence for all that uses Bluetooth: the iPad's heart rate and the machines in a gym.
+        NSBluetoothAlwaysUsageDescription: Ironroad uses Bluetooth to pass your Watch's heart rate from your iPhone to your own iPad, and to read the gym machine you pick.
         # One window on an iPad, of any size: two would each hold a bag of
         # their own while sharing one inbox. Xcode's generated manifest allows
         # several.

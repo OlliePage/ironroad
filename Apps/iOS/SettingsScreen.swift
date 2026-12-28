@@ -149,6 +149,9 @@ struct SettingsScreen: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
+            #if DEBUG
+            .modifier(ShowsHeartSwitch())
+            #endif
             .background { PhoneDestinationBackground() }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: SettingsPage.self) { page($0) }

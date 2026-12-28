@@ -66,7 +66,7 @@ struct TrainRunNumbers: View {
                 if page.distance == nil, !page.isLooking {
                     // The clock is all there is, so it has the middle of the page.
                     Spacer(minLength: 0)
-                    RunBackdrop(page: page, clock: width / 2, scale: isPad ? min(1.8, max(1, width / 358)) : 1)
+                    RunBackdrop(page: page, clock: width / 2, scale: isPad && page.beats != nil ? min(1.8, max(1, width / 358)) : 1)
                     if let line = page.line { TrainRunStrip(strip: .line(line)).padding(.top, page.beats == nil ? 32 : 18) }
                     Spacer(minLength: 0)
                 } else {

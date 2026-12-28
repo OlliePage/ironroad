@@ -14808,6 +14808,22 @@
       "session": "claude/sh-train-pad-beside — The iPad gets the Watch's heart rate through the iPhone nearby, sealed"
     },
     {
+      "id": "sh-train-pad-heart-shown",
+      "area": "shell",
+      "title": "Turn on your Watch's heart rate for your iPad",
+      "status": "active",
+      "size": "S",
+      "summary": "A switch in the iPhone's Settings, off until you turn it on, and the privacy pages that say what it does.",
+      "session": "claude/sh-train-pad-heart-shown — Showing the switch, the privacy pages and one Bluetooth sentence",
+      "depends": [
+        "sh-train-pad-beside",
+        "sh-train-watch-beside"
+      ],
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "sh-train-pad-rows",
       "area": "shell",
       "title": "iPad exercise rows as high as drawn",

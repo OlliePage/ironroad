@@ -67,6 +67,7 @@ enum TrainFixture {
         case padHoldBefore = "PadHoldBefore", padHoldGetReady = "PadHoldGetReady", padHolding = "PadHolding", padHoldLonger = "PadHoldLonger"
         case swap = "Swap", swapLong = "SwapLong", pick = "RoutinePick", noRoutine = "TrainNoRoutine"
         case choice = "Choice"
+        case heartSwitchOff = "SettingsHeartOff", heartSwitchOn = "SettingsHeartOn", heartSwitchRefused = "SettingsHeartRefused"
         case padHoldFirstTime = "PadHoldFirstTime", padHoldNoPicture = "PadHoldNoPicture"
         // The records away from the workout. Those of a lift's page are in `LiftPageBoards`.
         case liftPage = "LiftPage", liftPageOnce = "LiftPageOnce", padLiftPage = "PadLiftPage", padRecord = "PadTrainRecord"
@@ -172,7 +173,7 @@ enum TrainFixture {
         case .shrunkOnHome: .home
         case .shrunkOnLog, .logRow, .logDetail, .logRowWaiting, .liftPage, .liftPageOnce, .padLiftPage,
              .medalLog, .medalPage: .adventureLog
-        case .choice: .settings
+        case .choice, .heartSwitchOff, .heartSwitchOn, .heartSwitchRefused: .settings
         default: .train
         }
     }
@@ -236,6 +237,8 @@ enum TrainFixture {
             if board == .sprintRunning, let clock = scene?.workout.distanceClock { place.shrinkSetRoad(clock) }
         }
     }
+
+    @MainActor static let nearbyHeart = board?.nearbyHeart()
 
     @MainActor
     static func makeStore() -> LiveWorkoutStore? {
@@ -522,7 +525,7 @@ enum TrainFixture {
                                  skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]))
         }
         return TrainHomePayload(
-            schemaVersion: 1, parts: .init(board?.isLock == true ? [.lift, .lockScreen]
+            schemaVersion: 1, parts: .init(board?.isLock == true || board?.hasHeartSwitch == true ? [.lift, .lockScreen]
                                            : arguments.contains("--ironroad-train-records-runs") ? [.lift, .run, .lockScreen]
                                            : board == .train || board?.isRun == true || runSpeed != nil ? [.lift, .run] : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),
