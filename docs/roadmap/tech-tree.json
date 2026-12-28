@@ -3885,7 +3885,8 @@
         "pl-release-1228",
         "pl-train-join",
         "pl-train-mends",
-        "pl-train-tonight"
+        "pl-train-tonight",
+        "pl-train-next"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -13548,6 +13549,20 @@
       ],
       "updated": "2026-12-28",
       "branch": "claude/pl-train-mends"
+    },
+    {
+      "id": "pl-train-next",
+      "area": "platform",
+      "title": "The next pieces of Train, joined and tested once",
+      "status": "active",
+      "size": "M",
+      "summary": "One branch for the pieces of Train that follow the release of 28 December 2026: the painted map, room for the medals above START, one player's diary on a shared phone and joining a treadmill, with one build and one sweep of tests before their release.",
+      "session": "claude/pl-train-next — joining the pieces that follow tonight's release: the painted map, the medals above START, one player's outings and the treadmill",
+      "depends": [
+        "pl-train-tonight"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
     },
     {
       "id": "pl-train-release-route",
