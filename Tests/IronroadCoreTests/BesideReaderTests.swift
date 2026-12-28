@@ -104,6 +104,24 @@ struct BesideReaderTests {
         #expect(after.recording == WorkoutRecordingKind(activity: .running, isIndoor: false))
     }
 
+    @Test("A run says for itself when a ghost has been passed, and the Watch taps for it once")
+    func passesGhost() throws {
+        var run = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: nil, startedAt: Self.six, distanceSource: .gps)
+        // It goes 200 m in a minute.
+        let ghost = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 1_800, distanceMetres: 6_000, headStartMetres: 0)
+        run.race = RaceState(activity: .running, plannedMetres: nil, ghost: ghost)
+        var reader = BesideReader(), taps: [BesideReader.Tap] = []
+        for second in 1...300 {
+            // 40 m behind after two minutes, and 170 m in front after five.
+            let seconds = Double(second), metres = seconds <= 120 ? seconds * 3 : 360 + (seconds - 120) * 4.5
+            run.reach(metres, at: Self.six + seconds)
+            run.reachRace(at: Self.six + seconds, ahead: [], reached: [])
+            let data = try #require(BesideState(run).numbered(second).data)
+            taps += reader.take(data)
+        }
+        #expect(run.race?.passedAt != nil && taps == [.overtake])
+    }
+
     @Test("A pulse comes back as it was, and a newer app's does not")
     func pulse() throws {
         let pulse = BesidePulse(workoutID: Self.id, beatsPerMinute: 121, at: Self.six + 0.123_456)
