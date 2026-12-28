@@ -12447,12 +12447,13 @@
         "sh-train-treadmill-bike",
         "sh-train-map",
         "sh-train-log-badge",
-        "sh-train-lift-page"
+        "sh-train-lift-page",
+        "sh-train-medals"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-17-tried-and-mended.md"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
@@ -13628,6 +13629,22 @@
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
       "blocker": "Ollie: do the run maps look like maps somebody drew?"
+    },
+    {
+      "id": "sh-train-medals",
+      "area": "shell",
+      "title": "Race your medals",
+      "status": "designed",
+      "size": "L",
+      "summary": "Gold, silver and bronze for the three fastest at each distance, shown beside past workouts, and each one a ghost that can be put on the road, the strip and the map beside the one you chose.",
+      "depends": [
+        "sh-train-ghost"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-12-28-medal-ghosts-design.md"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-log-iphone",
