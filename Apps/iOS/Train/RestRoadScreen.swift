@@ -66,6 +66,7 @@ struct RestRoadScreen<Foot: View>: View {
             HStack(spacing: 4) {
                 fifteen("−15", id: "train.rest.less", by: -15)
                 RestClockFigure(rest: rest, now: now, size: 104, readySize: 84, edge: 3)
+                    .offset(y: -3)
                     .frame(maxWidth: .infinity)
                 fifteen("+15", id: "train.rest.more", by: 15)
             }
@@ -138,6 +139,11 @@ struct RestLineStrip: View {
         }
     }
 
+    /// "62.5 kg × 8" is one thing to read, and never parted at the end of a line.
+    private func sentence(_ line: RestLine) -> String {
+        line.text.replacingOccurrences(of: " × ", with: "\u{A0}×\u{A0}").replacingOccurrences(of: " kg", with: "\u{A0}kg")
+    }
+
     @ViewBuilder
     private func words(_ line: RestLine) -> some View {
         let heading = WorkoutLogCopy.heading(line.kind)
@@ -145,7 +151,7 @@ struct RestLineStrip: View {
             HStack(spacing: isWide ? 22 : 18) {
                 Text(heading).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure).fixedSize()
                 TrainPalette.gold.frame(width: 2, height: 34)
-                IronroadStyle.wordsText(line.text, size: isWide ? 34 : 30)
+                IronroadStyle.wordsText(sentence(line), size: isWide ? 34 : 30)
                     .foregroundStyle(TrainPalette.roadWords)
                     .lineLimit(2)
                     .closeLines(32, size: isWide ? 34 : 30)
@@ -154,7 +160,7 @@ struct RestLineStrip: View {
             .padding(.horizontal, 34)
             .padding(.vertical, 8)
         } else {
-            Text("\(Text(heading).foregroundStyle(IronroadStyle.figure))  \(IronroadStyle.wordsText(line.text, size: 21))")
+            Text("\(Text(heading).foregroundStyle(IronroadStyle.figure))  \(IronroadStyle.wordsText(sentence(line), size: 21))")
                 .font(IronroadStyle.gameFont(size: 21))
                 .foregroundStyle(TrainPalette.roadWords)
                 .lineLimit(2)

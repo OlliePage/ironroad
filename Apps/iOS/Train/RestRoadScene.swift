@@ -105,6 +105,7 @@ struct RestRoadScene: View {
     let plates: [Double]
     /// 0 is night and 1 is day.
     let light: Double
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         GeometryReader { proxy in
@@ -114,7 +115,7 @@ struct RestRoadScene: View {
                 lit(blend) { index in Image("\(layout.painting.name)\(index)").resizable().interpolation(.none) }
                     .modifier(Placed(frame: layout.frame(of: CGRect(origin: .zero, size: layout.painting.size))))
                 ForEach(Array(layout.painting.pieces(kit, plates: plates).enumerated()), id: \.offset) { _, piece in
-                    let frame = layout.frame(of: piece.frame)
+                    let frame = layout.frame(of: piece.frame).onWholePixels(displayScale)
                     lit(blend) { index in
                         // Nine frames stand one under another in the file, one for each light.
                         Image("\(layout.painting.name)\(piece.name)").resizable().interpolation(.none)
@@ -132,13 +133,15 @@ struct RestRoadScene: View {
         }
     }
 
-    /// The two lights the moment lies between, the later one over the earlier.
+    /// The two lights the moment lies between, as much of each as there should
+    /// be. One laid over the other would show a see-through shadow twice.
     private func lit(_ blend: (lower: Int, upper: Int, mix: Double), @ViewBuilder _ painted: @escaping (Int) -> some View) -> some View {
         ZStack {
             ForEach(blend.lower == blend.upper ? [blend.lower] : [blend.lower, blend.upper], id: \.self) { index in
-                painted(index).opacity(index == blend.lower ? 1 : blend.mix).zIndex(Double(index))
+                painted(index).opacity(index == blend.lower ? 1 - blend.mix : blend.mix).blendMode(.plusLighter)
             }
         }
+        .compositingGroup()
     }
 
     private struct Placed: ViewModifier {
@@ -146,5 +149,13 @@ struct RestRoadScene: View {
         func body(content: Content) -> some View {
             content.frame(width: frame.width, height: frame.height).offset(x: frame.minX, y: frame.minY)
         }
+    }
+}
+
+private extension CGRect {
+    /// Or the edge of one frame of a picture shows a line of the frame beside it.
+    func onWholePixels(_ scale: CGFloat) -> CGRect {
+        func whole(_ value: CGFloat) -> CGFloat { (value * scale).rounded() / scale }
+        return CGRect(x: whole(minX), y: whole(minY), width: whole(maxX) - whole(minX), height: whole(maxY) - whole(minY))
     }
 }
