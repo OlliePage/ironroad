@@ -2743,6 +2743,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v100-own-exercise") { db in
             try migrateOwnExercises(in: db)
         }
+        // `pl-sign-in-every-device`: an iPhone and an iPad signed in side by side
+        // (`SQLiteSignInStore`). v101 is taken by work not merged yet.
+        migrator.registerMigration("v102-sign-in-devices") { db in
+            try migrateSignInDevices(in: db)
+        }
         return migrator
     }
 }

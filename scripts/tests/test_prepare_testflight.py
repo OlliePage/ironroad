@@ -52,10 +52,9 @@ class PreparationTests(unittest.TestCase):
         if identifier in (tf.MAIN_ID, tf.MAIN_ID + '.watch'):
             ent['aps-environment'] = 'production'
         if identifier in (tf.MAIN_ID, tf.MAIN_ID + '.watch'):
-            ent['com.apple.developer.healthkit'] = True
+            ent.update({'com.apple.developer.healthkit': True, 'com.apple.developer.applesignin': ['Default']})
         if identifier == tf.MAIN_ID:
-            ent.update({'com.apple.developer.healthkit.background-delivery': True,
-                        'com.apple.developer.applesignin': ['Default']})
+            ent['com.apple.developer.healthkit.background-delivery'] = True
         if identifier in (tf.MAIN_ID, tf.MAIN_ID + '.skillswidget'):
             ent['com.apple.security.application-groups'] = [tf.APP_GROUP]
         if identifier in (tf.MAIN_ID + '.watch', tf.MAIN_ID + '.watch.complications'):

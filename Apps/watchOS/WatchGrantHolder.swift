@@ -112,9 +112,14 @@ extension ConnectionSettings {
     /// What the iPhone last said about acting by itself, if that was about the
     /// account the Watch is connected to now. Read it afresh each time, and
     /// again when an answer arrives: the connection may have moved meanwhile.
+    ///
+    /// On its own sign-in the Watch has a key of its own, and the iPhone's word
+    /// counts only for the switches.
     var watchGrant: WatchGrant? {
-        guard let grant = watchGrantHolder.last, grant.scope == ReadRequestIdentity.current(self).scope else { return nil }
-        return grant
+        let scope = ReadRequestIdentity.current(self).scope
+        let grant = watchGrantHolder.last.flatMap { $0.scope == scope ? $0 : nil }
+        guard watchConnectionSource == .local, let key = watchSignInHolder.current?.watchKey else { return grant }
+        return .init(scope: scope, revision: grant?.revision ?? 1, watchKey: key, changes: .on, readsOutings: grant?.readsOutings ?? true)
     }
 
     /// False: the Watch has not been unlocked since it restarted, so a nil
@@ -146,6 +151,11 @@ extension ConnectionSettings {
             guard grant?.watchKey == nil, grant?.changes ?? .on == .on else { return }
         case .refused:
             guard grant?.watchKey != nil else { return }
+            if watchConnectionSource == .local, var own = watchSignInHolder.current, own.watchKey != nil {
+                own.watchKey = nil
+                _ = watchSignInHolder.keep(own)
+                objectWillChange.send()
+            }
         }
         takeWatchGrant(await watchGrantHolder.ask(reason))
     }

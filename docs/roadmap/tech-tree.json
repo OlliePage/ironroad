@@ -3262,6 +3262,20 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "pl-sign-in-every-device",
+      "area": "platform",
+      "title": "Sign in with Apple on every device",
+      "status": "active",
+      "size": "M",
+      "summary": "Ollie, 28 December 2026: signing in with Apple on the iPad should just work, with no codes or server names. An iPhone and an iPad stay signed in side by side, Apple's button stands first in Settings, Connection, and setup codes go under Developer settings. Sign-in is switched on for the owner alone.",
+      "session": "claude/sign-in-every-device — an iPhone and an iPad signed in side by side, and Apple's button first",
+      "depends": [
+        "pl-two-devices"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "pl-runbook",
       "area": "platform",
       "title": "Production runbook",
