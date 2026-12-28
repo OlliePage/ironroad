@@ -19,7 +19,7 @@ struct WatchRunNumbers: View {
             Color.clear
             bars(numbers.zones)
             if let distance = numbers.distance {
-                WatchRunDistance(distance: distance, size: 64, unit: 18, unitColour: WatchTrainColour.cream, scale: scale)
+                WatchRunDistance(distance: distance, head: numbers.distanceHead, size: 64, unit: 18, unitColour: WatchTrainColour.cream, scale: scale)
                     .outlined(scale(2))
                     .placed(scale, 16, 30, 178, 64, alignment: .leading)
             }
@@ -35,7 +35,7 @@ struct WatchRunNumbers: View {
             if !run.showsPause {
                 HStack(alignment: .top, spacing: 0) {
                     figure(numbers.clock, RunCopy.time, WatchTrainColour.cream)
-                    if let pace = numbers.pace { figure(pace, RunCopy.eachKilometre, numbers.isFast ? WatchTrainColour.done : WatchTrainColour.cream) }
+                    if let pace = numbers.pace { figure(pace, numbers.paceMark, numbers.isFast ? WatchTrainColour.done : WatchTrainColour.cream) }
                     if let gap = numbers.gap { figure(gap.words, RunCopy.ghost, gap.isInFront ? WatchTrainColour.done : WatchTrainColour.amber) }
                 }
                 .placed(scale, 16, 174, 180, 36, alignment: .topLeading)

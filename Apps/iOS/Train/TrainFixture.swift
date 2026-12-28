@@ -87,6 +87,10 @@ enum TrainFixture {
         case pickDone = "PickDone", pickFast = "PickFast", pickHistory = "PickHist", pickNear = "PickNear", pickPace = "PickPace"
         /// A row by itself, which nothing measures.
         case rowPick = "RowPick", rowPickKind = "RowPickKind", rowClock = "RowClock", rowDoneAsk = "RowDoneAsk", padRowClock = "PadRowClock"
+        /// A row on a machine. Those on the way are in `WrittenRow`.
+        case row = "Row", rowBehind = "RowBehind", rowPause = "RowPause", rowGhost = "RowGhost", rowPlain = "RowPlain"
+        case padRow = "PadRow", padRowPause = "PadRowPause", padRowPlain = "PadRowPlain"
+        case rowDone = "RowDone", runDoneRow = "RunDoneRow", runSavedRow = "RunSavedRow", padRowDone = "PadRowDone"
         case pickNobody = "PickNobody", pickRun = "PickRun"
         case padRunPick = "PadRunPick", padRunPlain = "PadRunPlain", padRunHeart = "PadRunHeart", padRunTall = "PadRunTall"
         case padRunNarrow = "PadRunNarrow", padRunHeld = "PadRunHeld", padRunDone = "PadRunDone", padRunDoneAsk = "PadRunDoneAsk"
@@ -140,14 +144,14 @@ enum TrainFixture {
         case .padRushUp: 2.6
         case .rushUp: 4.3
         // As dark as it gets, and long after the two presses.
-        case .runPause: 0.4
+        case .runPause, .rowPause, .padRowPause: 0.4
         case .medalPause: 64
-        case .runGhost: 42
+        case .runGhost, .rowGhost: 42
         // Of the climb: each with its medal in the sky.
         case .medalBronze: 2
         case .medalSilver: 2.9
         case .medalGold, .medalFirst, .padMedalGold: 3.4
-        case .some(let board) where board.isRace && !board.setsUpRun: 0
+        case .some(let board) where (board.isRace || board.isRowOnItsWay) && !board.setsUpRun: 0
         case .some(let board) where board.isPaid || board.isRun: 60
         default: nil
         }
@@ -177,9 +181,10 @@ enum TrainFixture {
     @MainActor
     static func arrange(_ place: TrainPlace) {
         if let board, board.isRun {
-            place.run.source = board.isRace ? WrittenRace(board, at: instant, moment: moment) : RunProof(board, at: instant)
+            place.run.source = board.isRowOnItsWay ? WrittenRow(board, at: instant, moment: moment ?? 0)
+                : board.isRace ? WrittenRace(board, at: instant, moment: moment) : RunProof(board, at: instant)
             // The boards of the numbers are the slice before the road's.
-            place.run.showsRoad = board.isRow || board.isRace && ![.runPlain, .medalNumbers].contains(board)
+            place.run.showsRoad = (board.isRow || board.isRace) && ![.runPlain, .medalNumbers, .rowPlain, .padRowPlain].contains(board)
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
             place.run.isChoosing = board == .runDoneDiscard
             if board.setsUpRun {

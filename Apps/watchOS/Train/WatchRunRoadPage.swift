@@ -18,7 +18,7 @@ struct WatchRunHost: View {
             case .finish: WatchRunFinish(run: run, done: leave)
             }
         }
-        .task { if art == nil { art = await JourneyArt.load() } }
+        .task { if art == nil { art = await JourneyArt.load(run.live.body?.race?.kit ?? .running) } }
     }
 }
 
@@ -148,7 +148,7 @@ private struct WatchRunRoad: View {
             if let pace = numbers.pace, !run.showsPause {
                 HStack(alignment: .firstTextBaseline, spacing: scale(3)) {
                     Text(pace).font(IronroadStyle.gameFont(size: scale(28))).foregroundStyle(numbers.isFast ? WatchTrainColour.done : WatchTrainColour.cream)
-                    Text(RunCopy.eachKilometre).font(IronroadStyle.gameFont(size: scale(15))).foregroundStyle(WatchTrainColour.quiet)
+                    Text(numbers.paceMark).font(IronroadStyle.gameFont(size: scale(15))).foregroundStyle(WatchTrainColour.quiet)
                 }
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .placed(scale, 128, 178, 76, 28, alignment: .leading)
@@ -162,7 +162,7 @@ private struct WatchRunRoad: View {
     @ViewBuilder
     private func left(_ numbers: RunNumbers) -> some View {
         if let distance = numbers.distance {
-            WatchRunDistance(distance: distance, size: 54, unit: 15, unitColour: WatchTrainColour.quiet, scale: scale)
+            WatchRunDistance(distance: distance, head: numbers.distanceHead, size: 54, unit: 15, unitColour: WatchTrainColour.quiet, scale: scale)
                 .placed(scale, 12, 130, 104, 54, alignment: .leading)
             if let line = numbers.next ?? numbers.xp, !run.showsPause {
                 WatchTrainLine(words: line, sizes: [18, 15, 12.6], scale: scale)
@@ -198,16 +198,18 @@ struct WatchRunHeart: View {
 /// "4.18 km", the largest thing on its page. Its box is as tall as its letters, or they shrink to fit it.
 struct WatchRunDistance: View {
     let distance: String
+    /// "km", or "m" of a row.
+    let head: String
     let size: CGFloat, unit: CGFloat
     let unitColour: Color
     let scale: WatchBoardScale
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: scale(3)) {
-            Text(distance).font(IronroadStyle.gameFont(size: scale(size))).foregroundStyle(WatchTrainColour.figure)
+            IronroadStyle.numberText(distance, size: scale(size)).font(IronroadStyle.gameFont(size: scale(size))).foregroundStyle(WatchTrainColour.figure)
                 .shadow(color: .black, radius: 0, x: scale(2), y: scale(2))
                 .accessibilityIdentifier("watch.run.distance")
-            Text(RunCopy.kilometresHead).font(IronroadStyle.gameFont(size: scale(unit))).foregroundStyle(unitColour)
+            Text(head).font(IronroadStyle.gameFont(size: scale(unit))).foregroundStyle(unitColour)
         }
         .lineLimit(1).minimumScaleFactor(0.6)
     }
@@ -387,7 +389,7 @@ struct WatchRunWristDown: View {
                 ZStack(alignment: .topLeading) {
                     Color.black
                     if let distance = numbers.distance {
-                        WatchRunDistance(distance: distance, size: 64, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
+                        WatchRunDistance(distance: distance, head: numbers.distanceHead, size: 64, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
                             .placed(scale, 16, 58, 180, 64, alignment: .leading)
                     }
                     Text(numbers.paused == nil ? RunCopy.minutes(reading.body.clock.activeSeconds(at: now)) : RunCopy.pausedHead)

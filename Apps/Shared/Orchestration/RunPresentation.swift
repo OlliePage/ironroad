@@ -158,6 +158,8 @@ public struct RunNumbers: Equatable, Sendable {
     public let average: String?
     /// "Pace /km", or "Pace /500 m".
     public let paceHead: String
+    /// "/km", or "/500", beside a pace on the wrist.
+    public let paceMark: String
     /// Strokes a minute, for a row on a machine that says.
     public let cadence: String?
     /// "+14 m" over "Last time". Nil with nobody to race.
@@ -178,6 +180,7 @@ public struct RunNumbers: Equatable, Sendable {
         }
         let unit = JourneyKit.kit(for: body.activity).pace, isRow = unit == .per500Metres
         (distanceHead, paceHead) = isRow ? (RunCopy.metresHead, RunCopy.rowPace) : (RunCopy.kilometresHead, RunCopy.pace)
+        paceMark = isRow ? RunCopy.each500 : RunCopy.eachKilometre
         lookingWords = body.distanceSource == .machine ? MachineCopy.joining : RunCopy.lookingForYou
         isReconnecting = reading.isReconnecting
         cadence = body.distanceSource != .machine || !reading.isMeasured ? nil

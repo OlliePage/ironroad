@@ -433,7 +433,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         // typo is rejected exactly as it would be in production.
         derived["DIARIES_ENABLED"] = environment["DIARIES_ENABLED"] ?? "true"
         derived["IRONROAD_XP_FORECAST"] = environment["IRONROAD_XP_FORECAST"] ?? "true"
-        derived["IRONROAD_TRAIN_PARTS"] = environment["IRONROAD_TRAIN_PARTS"] ?? "lift,run,watch,watchRun"
+        derived["IRONROAD_TRAIN_PARTS"] = environment["IRONROAD_TRAIN_PARTS"] ?? "lift,run,watch,watchRun,machines"
         // Activity scoring defaults ON for a different reason: the current
         // scoring version carries activity rules, so with the flag off the
         // server refuses to boot at all.
