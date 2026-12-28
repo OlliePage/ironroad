@@ -51,8 +51,8 @@ public struct MachineRawLog: Sendable {
         case .pm5General, .pm5Status2: break
         case .pm5Status1:
             if bytes.count > PM5Parser.beatsPlace { bytes[PM5Parser.beatsPlace] = PM5Parser.noBeats }
-        case .rowerData:
-            guard let walk = try? FitnessMachineParser.walk(FitnessMachineParser.rowerFields, in: bytes) else { break }
+        case .rowerData, .treadmillData, .bikeData:
+            guard let fields = FitnessMachineParser.fields(of: packet.from), let walk = try? FitnessMachineParser.walk(fields, in: bytes) else { break }
             if let place = walk.places[.beats] {
                 bytes[place.lowerBound] = 0
             } else if walk.promised.contains(.beats) {

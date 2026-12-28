@@ -155,6 +155,8 @@ class Host:
         # What the live server answers to someone without a key. None: nothing.
         self.answers = {"/health": 200, "/operator/summary": 503}
         self.asked = []
+        # What each image says of the routines, by path.
+        self.routines = {}
         self.rehearsed = (rehearsal.ROOT / "fly.toml").read_text()
         self.settings = {k: str(v) for k, v in tomllib.loads(self.rehearsed)["env"].items()}
 
@@ -218,6 +220,11 @@ class Host:
             if callable(self.ledger):
                 raise self.ledger(arguments)
             return self.ledger
+        if verb == "exec":
+            container = self.containers[arguments[1]]
+            assert container["running"] and "$READ_API_KEY" in arguments[4], arguments
+            status, body = self.routines[container["digest"]][last.split("?")[0]]
+            return 0, f"HTTP/1.1 {status} OK\r\ncontent-length: 1\r\n\r\n{json.dumps(body)}"
         container = self.containers.get(last)
         if container is None:
             return 1, ""

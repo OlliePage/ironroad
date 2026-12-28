@@ -116,7 +116,9 @@ public struct XPForecastPlanRecord: Codable, Sendable, Equatable {
     }
 }
 
-/// The last complete routine library read for one Hevy connection.
+/// The last complete routine library read for one Hevy connection. The routines
+/// a player has are `KeptRoutineLibrary`: this is where their first copy comes
+/// from, and what the server before it would go back to.
 public struct XPForecastCachedLibrary: Codable, Sendable, Equatable {
     public let connection: String
     public let fetchedAt: Date
@@ -196,11 +198,11 @@ public struct XPForecastService: Sendable {
     private let workouts: (any LoggedWorkoutStore)?
 
     /// `connection` identifies the Hevy connection the library came from;
-    /// a cached library from another connection is never served. `outfits` is
+    /// the first copy is never taken from another connection's. `outfits` is
     /// the gear engine, as `ScoringWorkoutProcessor` takes it. A server passes
     /// `playerTemplates`, which also finds a player's own exercises; without it
-    /// `templates` is all there is. `ownRoutines` are read into the library
-    /// beside Hevy's, with the weights last lifted, which `workouts` knows.
+    /// `templates` is all there is. `ownRoutines` keeps the library, and
+    /// `workouts` knows the weights last lifted, which a routine is priced with.
     public init(store: any XPForecastStore, templates: any ExerciseTemplateProviding, fetchLibrary: @escaping FetchLibrary,
                 connection: String, configuredBodyMassKilograms: Double,
                 versions: [Int: ScoringVersion] = ScoringVersion.registry, scoringVersion: ScoringVersion = .current,
@@ -255,6 +257,9 @@ public struct XPForecastService: Sendable {
                                             plannedAt: plannedAt, weekStart: weekStart, weekEnd: weekEnd,
                                             timeZone: timeZone, energy: energy, for: user)
         }
+        // The copy an earlier server left is taken first, so that what is said
+        // to be new is new to the player.
+        _ = try await currentLibrary(for: user)
         let fetchedAt = now()
         do {
             let fresh = try await fetchLibrary(fetchedAt)
@@ -265,8 +270,9 @@ public struct XPForecastService: Sendable {
                     folder.id.map { id in HevyRoutineFolder(id: id, index: Double(fresh.folders.firstIndex(of: folder) ?? 0), title: folder.title) }
                 })
             try await store.storeLibrary(cached, for: user)
-            return try await libraryPayload(cached: try await library(from: cached, for: user), problem: nil, plannedAt: plannedAt, weekStart: weekStart,
-                                            weekEnd: weekEnd, timeZone: timeZone, energy: energy, for: user)
+            let update = try await ownRoutines?.take(cached.library, for: user)
+            return try await libraryPayload(cached: try await currentLibrary(for: user), problem: nil, update: update, plannedAt: plannedAt,
+                                            weekStart: weekStart, weekEnd: weekEnd, timeZone: timeZone, energy: energy, for: user)
         } catch let error as HevyError {
             return try await libraryPayload(cached: try await currentLibrary(for: user), problem: Self.problem(error),
                                             plannedAt: plannedAt, weekStart: weekStart, weekEnd: weekEnd,
@@ -316,7 +322,7 @@ public struct XPForecastService: Sendable {
         } else {
             guard let routineID, !routineID.isEmpty else { throw XPForecastServiceError.invalidRequest("routineID") }
             guard let cached else { throw XPForecastServiceError.libraryUnavailable(nil) }
-            guard let match = cached.routine(id: routineID) else { throw XPForecastServiceError.routineNotFound }
+            guard let match = try await offered(routineID, in: cached, for: user) else { throw XPForecastServiceError.routineNotFound }
             (routine, folderTitle) = match
         }
 
@@ -406,7 +412,7 @@ public struct XPForecastService: Sendable {
             guard let library = try await currentLibrary(for: user) else {
                 throw XPForecastServiceError.libraryUnavailable(nil)
             }
-            guard let match = library.routine(id: routineID) else { throw XPForecastServiceError.routineNotFound }
+            guard let match = try await offered(routineID, in: library, for: user) else { throw XPForecastServiceError.routineNotFound }
             // Under the ID it was asked for by, which the phone matches to what
             // was picked, even when the player's own has taken its place since.
             let plan = try await insertNewPlan(
@@ -543,7 +549,7 @@ public struct XPForecastService: Sendable {
         }
         if request.refreshSource {
             guard let library else { throw XPForecastServiceError.libraryUnavailable(nil) }
-            guard let fresh = library.routine(id: plan.routineID) else { throw XPForecastServiceError.routineNotFound }
+            guard let fresh = try await offered(plan.routineID, in: library, for: user) else { throw XPForecastServiceError.routineNotFound }
             snapshot = fresh.routine
             // Those in the request may name places in an older copy: the phone
             // sends this again when the answer to the first was lost.
@@ -883,48 +889,74 @@ public struct XPForecastService: Sendable {
         return try await templates.templates(forIDs: ids.sorted(), for: user)
     }
 
-    /// The routines a player has: Hevy's, as last read, and their own.
+    /// The routines a player has: those Ironroad keeps from Hevy, and their own.
     struct CurrentLibrary: Sendable {
         let library: HevyRoutineLibrary
-        /// When Hevy was last read. Nil if it never was.
-        let fetchedAt: Date?
-        /// Hevy's alone, with those the player has since changed.
-        let hevy: HevyRoutineLibrary?
+        let kept: KeptRoutineLibrary
         let own: [String: RoutineDocument]
-        /// Hevy's ID to that of the player's own which stands in its place.
-        let sources: [String: String]
+        /// Every ID a routine has gone by, to the one it goes by now.
+        let standing: [String: String]
 
-        /// By its own ID, or by that of the routine it took the place of.
+        /// When Hevy was last read. Nil if it never was.
+        var fetchedAt: Date? { kept.takenAt }
+
+        /// By any ID it has gone by, for a list read before a change, a plan and
+        /// a workout already done all ask by an old one.
         func routine(id: String) -> (routine: HevyRoutine, folderTitle: String?)? {
-            OwnRoutineAdapter.find(id, in: library, sources: sources).map { ($0.routine, $0.folder.id == nil ? nil : $0.folder.title) }
+            guard let name = standing[id] else { return nil }
+            for folder in library.folders {
+                if let routine = folder.routines.first(where: { $0.id == name }) { return (routine, folder.id == nil ? nil : folder.title) }
+            }
+            return nil
         }
+
+        /// The one of Hevy's that a routine is, or that it stands over.
+        func hevys(_ id: String?) -> KeptRoutineLibrary.Routine? {
+            let source = id.flatMap { own[$0]?.sourceRoutineID } ?? id
+            return kept.routines.first { $0.id == source }
+        }
+
+        func isFromHevy(_ id: String?) -> Bool { id.flatMap { own[$0] }.map { $0.sourceRoutineID != nil } ?? true }
     }
 
     func currentLibrary(for user: UserID) async throws -> CurrentLibrary? {
-        let cached = try await store.cachedLibrary(for: user)
-        return try await library(from: cached?.connection == connection ? cached : nil, for: user)
-    }
-
-    /// The kept copy of Hevy's stays exactly as Hevy sent it.
-    private func library(from cached: XPForecastCachedLibrary?, for user: UserID) async throws -> CurrentLibrary? {
-        let kept = try await ownRoutines?.live(for: user) ?? []
-        let ids = Set(kept.flatMap { $0.exercises.map(\.templateID) })
+        var kept = try await ownRoutines?.library(for: user) ?? .empty
+        // Once: what the server before this one last read of Hevy.
+        if kept.takenAt == nil, let cached = try await store.cachedLibrary(for: user), cached.connection == connection {
+            if let ownRoutines {
+                _ = try await ownRoutines.take(cached.library, for: user)
+                kept = try await ownRoutines.library(for: user)
+            } else {
+                kept = kept.taking(cached.library, own: []).library
+            }
+        }
+        let live = try await ownRoutines?.live(for: user) ?? []
         // An exercise the player made is called what they call it now.
-        let made = ids.filter(OwnExerciseID.isOwn).sorted()
+        let made = Set(live.flatMap { $0.exercises.map(\.templateID) }).filter(OwnExerciseID.isOwn).sorted()
         let names = try await made.isEmpty ? [:] : templates.knownTemplates(forIDs: made, for: user).compactMapValues(\.title)
-        let own = kept.map { $0.calling(names) }
-        let last = try await ids.isEmpty ? [:] : workouts?.lastSets(templateIDs: ids.sorted(), for: user) ?? [:]
-        let lastSets = last.mapValues { (sets: $0.sets, doneAt: $0.doneAt) }
-        let sources = Dictionary(own.compactMap { routine in routine.sourceRoutineID.map { ($0, routine.id) } },
-                                 uniquingKeysWith: { first, _ in first })
-        guard let library = OwnRoutineAdapter.merged(
-            hevy: cached?.library, own: own.map { OwnRoutineAdapter.routine($0, last: lastSets) }, sources: sources)
-        else { return nil }
-        return CurrentLibrary(library: library, fetchedAt: cached?.fetchedAt, hevy: cached?.library,
-                              own: Dictionary(own.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }), sources: sources)
+        let own = live.map { $0.calling(names) }
+        guard kept.takenAt != nil || !own.isEmpty else { return nil }
+        return CurrentLibrary(library: kept.library(own: own.map(OwnRoutineAdapter.routine), documents: own), kept: kept,
+                              own: Dictionary(own.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }), standing: kept.standing(own: own))
     }
 
-    private func libraryPayload(cached: CurrentLibrary?, problem: XPForecastLibraryProblem?, plannedAt: Date?,
+    /// Routines of `library` with the sets START would begin with, which is what
+    /// planning prices, shows and saves. The library itself stays as the player
+    /// and Hevy wrote it.
+    func offered(_ routines: [HevyRoutine], in library: CurrentLibrary?, for user: UserID) async throws -> [HevyRoutine] {
+        let ids = Set(routines.flatMap { ($0.exercises ?? []).compactMap(\.exerciseTemplateID) }).sorted()
+        guard let workouts, !ids.isEmpty else { return routines }
+        let last = try await workouts.lastSets(templateIDs: ids, for: user).mapValues(\.offered)
+        let known = try await templates.knownTemplates(forIDs: ids, for: user)
+        return routines.map { OfferedSets.offered($0, own: $0.id.flatMap { library?.own[$0] }, templates: known, last: last) }
+    }
+
+    private func offered(_ id: String, in library: CurrentLibrary, for user: UserID) async throws -> (routine: HevyRoutine, folderTitle: String?)? {
+        guard let match = library.routine(id: id) else { return nil }
+        return (try await offered([match.routine], in: library, for: user)[0], match.folderTitle)
+    }
+
+    private func libraryPayload(cached: CurrentLibrary?, problem: XPForecastLibraryProblem?, update: RoutineUpdate? = nil, plannedAt: Date?,
                                 weekStart: Date?, weekEnd: Date?, timeZone: String, energy: RecoveryEnergyXPTier?,
                                 for user: UserID) async throws -> XPForecastRoutineLibraryPayload {
         guard let cached else {
@@ -950,7 +982,7 @@ public struct XPForecastService: Sendable {
             weekKinetics = context.credits.reduce(0) { $0 + (context.kineticsForged[$1.entryID] ?? 0) }
                 + ahead.reduce(0) { $0 + $1.kineticsForged }
             weekKineticsRemainderXP = base.plan.kineticsWallet.progressXP
-            let routines = library.folders.flatMap(\.routines)
+            let routines = try await offered(library.folders.flatMap(\.routines), in: cached, for: user)
             let templates = try await templatesFor(routines, for: user)
             for routine in routines {
                 guard let id = routine.id else { continue }
@@ -967,10 +999,11 @@ public struct XPForecastService: Sendable {
                     guard let id = routine.id else { return nil }
                     return XPForecastRoutineSummaryPayload(
                         id: id, title: routine.title ?? "Routine", revision: routine.revision,
-                        exerciseCount: routine.exercises?.count ?? 0, estimate: estimates[id])
+                        exerciseCount: routine.exercises?.count ?? 0, estimate: estimates[id],
+                        isFromHevy: cached.isFromHevy(id), isNewerInHevy: cached.hevys(id)?.sent != nil)
                 })
             },
-            weekXP: weekXP, weekKinetics: weekKinetics, weekKineticsRemainderXP: weekKineticsRemainderXP)
+            weekXP: weekXP, weekKinetics: weekKinetics, weekKineticsRemainderXP: weekKineticsRemainderXP, update: update)
     }
 
     /// `repeating` is when a repeated past session was done, so its
@@ -1071,7 +1104,10 @@ public struct XPForecastService: Sendable {
         if RoutineDocument.isOwn(current.id ?? "") {
             return current.id == plan.snapshot.id && current.revision == plan.snapshot.revision ? .current : .newerAvailable
         }
-        return current.revision == plan.snapshot.revision && current == plan.snapshot ? .current : .newerAvailable
+        // Hevy's time of change says it, for the plan's copy may hold other
+        // weights. A routine Hevy gave no time is compared by what is in it.
+        if let revision = current.revision { return revision == plan.snapshot.revision ? .current : .newerAvailable }
+        return plan.snapshot.revision == nil && RoutineContents(current) == RoutineContents(plan.snapshot) ? .current : .newerAvailable
     }
 
     private func validatePlannable(_ date: Date, zone: TimeZone) throws {

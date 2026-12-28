@@ -178,13 +178,19 @@ struct FinishSkillRow: View {
             .fixedSize()
     }
 
+    /// The least of it that can be seen, at the bar's rounded end.
+    private static let sliver: CGFloat = 3
+
     private func bar(_ height: CGFloat, light: CGFloat) -> some View {
-        GeometryReader { proxy in
+        // A new level starts the bar again. It stands so for as long as its
+        // banner does, and with nothing in it that would look like a fault.
+        let least = progress > 0 || risenFor != nil ? Self.sliver : 0
+        return GeometryReader { proxy in
             TrainPalette.roadGround
                 .overlay(alignment: .leading) {
                     TrainPalette.good
                         .overlay(alignment: .top) { Color(hex: 0x8BF5B2).frame(height: light) }
-                        .frame(width: proxy.size.width * progress)
+                        .frame(width: max(least, proxy.size.width * CGFloat(progress)))
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 4))
         }

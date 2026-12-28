@@ -76,6 +76,14 @@ struct TrainPanelRunHostTests {
         run.moved?(.tookTheLead)
         await bench.until { !bench.panels.alerts.isEmpty }
         #expect(bench.panels.alerts == [.init(title: "You're in front", body: "Last time +20 m", obeysSoundSwitch: true)])
+
+        // A Watch that is heard taps for it, so the panel only changes.
+        app.host.watchIsHeard = { _ in true }
+        bench.now += RunPanelPacing.secondsBetweenAlerts + 1
+        run.metres = 2_400
+        run.moved?(.tookTheLead)
+        await bench.until { shown(bench)?.distance == "2.40" }
+        #expect(shown(bench)?.distance == "2.40" && bench.panels.alerts.count == 1)
     }
 
     @Test("A panel whose run has not been looked for yet is left alone")

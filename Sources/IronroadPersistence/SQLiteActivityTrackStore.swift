@@ -75,13 +75,14 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
             let runs = efforts.lazy.filter { !$0.isDeleted }.prefix(limit + 1)
             let medals: [String: Medal] = medalHolders(kind, all).reduce(into: [:]) { $0[$1.effort.id] = $1.medal }
             let items = try runs.prefix(limit).map { run in
-                RunHistoryItem(id: run.id, recordID: run.recordID, title: run.title, startedAt: Date(timeIntervalSince1970: run.startedAt),
+                RunHistoryItem(id: run.id, recordID: run.recordID,
+                               title: try shownTitle(run.title, ofEntry: run.workoutID, in: db, for: user), startedAt: Date(timeIntervalSince1970: run.startedAt),
                                activeSeconds: run.activeSeconds, raceSeconds: run.raceSeconds, distanceMetres: run.metres, hasTrack: run.hasTrack,
                                // An older outing is Health's own, and in no Log to ask.
                                source: run.id.hasPrefix("outing-") ? LogBadge.health.rawValue
                                    : try logBadge(ofEntry: run.workoutID, in: db, for: user).rawValue,
                                workoutID: run.entryID, medal: medals[run.id],
-                               distance: MedalKind(kind, isIndoor: run.isIndoor)?.distance(of: run.metres))
+                               distance: MedalKind(kind, isIndoor: run.isIndoor)?.distance(of: run.metres), isIndoor: run.isIndoor)
             }
             return RunHistoryPayload(items: items, next: runs.count > limit ? items.last?.id : nil)
         }
@@ -99,6 +100,25 @@ func logBadge(ofEntry entryID: String, in db: Database, for user: UserID) throws
             WHERE track.user_id = ? AND record.activity_id = ? AND record.link_state <> 'pending')
         """, arguments: [user.rawValue, entryID]) == true else { return LogBadge(entryID: entryID) }
     return .ironroad
+}
+
+/// Which exercise an entry is, for one recorded here: only its track says where it was.
+func recordedKind(ofEntry entryID: String, in db: Database, for user: UserID) throws -> WorkoutRecordingKind? {
+    guard ActivityAwards.isActivityAwardID(entryID), let row = try Row.fetchOne(db, sql: """
+        SELECT track.activity_type, track.is_indoor FROM activity_track track
+        JOIN activity_record record ON record.user_id = track.user_id AND record.record_id = track.record_id
+        WHERE track.user_id = ? AND record.activity_id = ? AND record.link_state <> 'pending'
+        ORDER BY track.received_at, track.record_id LIMIT 1
+        """, arguments: [user.rawValue, entryID]),
+          let activity = ActivityType(rawValue: row["activity_type"]) else { return nil }
+    return WorkoutRecordingKind(activity: activity, isIndoor: row["is_indoor"])
+}
+
+/// "Treadmill run", for a workout recorded here. Any other entry keeps `title`.
+/// It is worked out when it is read, and what was saved stands.
+func shownTitle(_ title: String, ofEntry entryID: String, in db: Database, for user: UserID) throws -> String {
+    guard let kind = try recordedKind(ofEntry: entryID, in: db, for: user), title == ActivityDisplayCopy.title(for: kind.activity) else { return title }
+    return kind.name
 }
 
 /// How far and when, never where, and no heart rate.

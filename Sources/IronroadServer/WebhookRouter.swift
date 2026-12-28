@@ -244,6 +244,7 @@ public enum WebhookRouter {
         registerActivityTrackRoutes(on: players, service: train, tracks: activityTracks, now: now, logger: logger)
         let medals = MedalReplies(train: train, medals: activityTracks, logger: logger)
         registerOwnRoutineRoutes(on: players, service: train, now: now, logger: logger)
+        registerRoutineLibraryRoutes(on: players, service: train, now: now, logger: logger)
         registerOwnExerciseRoutes(on: players, service: train, now: now, logger: logger)
         registerWorkoutSourceRoutes(on: players, sources: workoutSources, now: now, logger: logger)
 

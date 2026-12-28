@@ -2743,8 +2743,14 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v100-own-exercise") { db in
             try migrateOwnExercises(in: db)
         }
+        // `in-routine-library`: Hevy's routines and folders as Ironroad keeps
+        // them (`SQLiteRoutineLibrary.swift`). Nothing is copied here: the first
+        // reading of the library does that.
+        migrator.registerMigration("v101-routine-library") { db in
+            try migrateRoutineLibrary(in: db)
+        }
         // `pl-sign-in-every-device`: an iPhone and an iPad signed in side by side
-        // (`SQLiteSignInStore`). v101 is taken by work not merged yet.
+        // (`SQLiteSignInStore`).
         migrator.registerMigration("v102-sign-in-devices") { db in
             try migrateSignInDevices(in: db)
         }

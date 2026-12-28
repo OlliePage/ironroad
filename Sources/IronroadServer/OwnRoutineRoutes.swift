@@ -4,10 +4,10 @@ import IronroadCore
 import Logging
 
 extension WebhookRouter {
-    /// Making, changing, deleting and bringing back a routine of the player's
-    /// own. They answer only while `lift` is in `IRONROAD_TRAIN_PARTS`, and shut
-    /// a Watch out. Reading one is `GET /train/routines/:routineID`, which
-    /// serves Hevy's too; nothing here can touch those.
+    /// Making and changing a routine of the player's own, and deleting and
+    /// bringing back any routine, Hevy's too. They answer only while `lift` is in
+    /// `IRONROAD_TRAIN_PARTS`, and shut a Watch out. Reading one is
+    /// `GET /train/routines/:routineID`. Hevy itself is never written to.
     static func registerOwnRoutineRoutes(
         on players: PlayerRoutes, service: TrainService?, now: @escaping @Sendable () -> Date, logger: Logger
     ) {
@@ -59,23 +59,21 @@ extension WebhookRouter {
             } catch { return failure(error, "save") }
         }
 
-        players.delete("/train/routines/:routineID", .appWrite) { _, context, caller -> Response in
+        // An app from before the library does not ask for Hevy's to go, and tells the player that it is back.
+        players.delete("/train/routines/:routineID", .appWrite) { request, context, caller -> Response in
             let (routines, refusal) = open(to: caller)
             guard let routines else { return refusal }
-            guard let id = context.parameters.get("routineID"), RoutineDocument.isOwn(id) || StarterRoutines.isStarter(id) else {
-                return invalid("id")
-            }
+            guard let id = routineID(context) else { return invalid("id") }
             do {
-                return try await routines.delete(id: id, at: now(), for: caller.user) ? Response(status: .noContent) : notFound()
+                return try await routines.delete(id: id, andHevys: request.uri.queryParameters["hevys"] == "true", at: now(), for: caller.user)
+                    ? Response(status: .noContent) : notFound()
             } catch { return failure(error, "delete") }
         }
 
         players.post("/train/routines/:routineID/restore", .appWrite) { _, context, caller -> Response in
             let (routines, refusal) = open(to: caller)
             guard let routines else { return refusal }
-            guard let id = context.parameters.get("routineID"), RoutineDocument.isOwn(id) || StarterRoutines.isStarter(id) else {
-                return invalid("id")
-            }
+            guard let id = routineID(context) else { return invalid("id") }
             do {
                 guard let restored = try await routines.restore(id: id, for: caller.user) else { return notFound() }
                 return try answer(restored)

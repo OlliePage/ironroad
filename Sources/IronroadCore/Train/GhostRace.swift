@@ -83,7 +83,8 @@ public struct GhostRace: Codable, Sendable, Equatable {
 extension Ghost {
     /// The same one to choose, wherever it was put down.
     func isSame(as other: Ghost) -> Bool {
-        kind == other.kind && (kind != .setPace || secondsPerKilometre.rounded() == other.secondsPerKilometre.rounded())
+        // One press at 60 km/h is half a second a kilometre.
+        kind == other.kind && (kind != .setPace || abs(secondsPerKilometre - other.secondsPerKilometre) < 0.25)
     }
 
     public static func pace(_ seconds: Double, kit: JourneyKit) -> Ghost {

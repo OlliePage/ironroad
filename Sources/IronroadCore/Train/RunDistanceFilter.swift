@@ -26,17 +26,23 @@ public struct RouteFix: Codable, Sendable, Equatable {
 /// not jump. Adding up the step between every two fixes counts their wander as
 /// running; this measures straight lines of twenty metres between places that
 /// are each the middle of five fixes.
-public struct RunDistanceFilter: Codable, Sendable, Equatable {
+public struct RunDistanceFilter: Sendable, Equatable {
     public static let worstAccuracy = 20.0
     public static let oldestSeconds = 10.0
-    /// Faster than anybody runs.
-    public static let fastest = 12.0
+    /// Faster than anybody goes that way: a bike down a hill passes 20 metres a second, and a run never 12.
+    static func fastest(_ activity: ActivityType) -> Double {
+        switch activity {
+        case .cycling: 30
+        case .rowing: 8
+        default: 12
+        }
+    }
     public static let legMetres = 20.0
     public static let slowest = 0.5
     public static let lostAfterSeconds = 15.0
     private static let places = 5
 
-    private struct Place: Codable, Sendable, Equatable {
+    private struct Place: Sendable, Equatable {
         let east: Double
         let north: Double
     }
@@ -53,13 +59,18 @@ public struct RunDistanceFilter: Codable, Sendable, Equatable {
     private var hasBeenFound = false
     private var heardAt: Date?
     private var isPaused = false
+    private let fastest: Double
 
-    public init() { (legs, metres) = (0, 0) }
+    public init(activity: ActivityType = .running) {
+        (legs, metres) = (0, 0)
+        fastest = Self.fastest(activity)
+    }
 
     /// A run taken up again after the app was closed: the way since `from`
     /// counts as a straight line.
-    public init(metres: Double, from: RouteFix?) {
+    public init(metres: Double, from: RouteFix?, activity: ActivityType = .running) {
         (legs, self.metres) = (metres, metres)
+        fastest = Self.fastest(activity)
         guard let from else { return }
         anchor = Place(east: from.east, north: from.north)
         last = from
@@ -92,7 +103,7 @@ public struct RunDistanceFilter: Codable, Sendable, Equatable {
         return reading(at: now)
     }
 
-    private func reach(_ a: RouteFix, _ b: RouteFix) -> Double { Self.fastest * max(0, b.at.timeIntervalSince(a.at)) }
+    private func reach(_ a: RouteFix, _ b: RouteFix) -> Double { fastest * max(0, b.at.timeIntervalSince(a.at)) }
 
     private mutating func use(_ fix: RouteFix) {
         usedLast = true

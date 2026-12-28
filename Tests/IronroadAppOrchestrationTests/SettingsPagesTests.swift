@@ -17,10 +17,10 @@ struct SettingsPagesTests {
         #expect(list.sections[1].rows == [.page(.connection), .page(.diagnostics), .page(.whatsNew), .welcome])
     }
 
-    @Test("The Lock Screen's panel has its row after the sounds, and nothing else moves")
-    func lockScreenPanel() {
-        let plain = SettingsList(), list = SettingsList(missing: [.sleep], showsLockScreenPanel: true)
-        #expect(list.sections[0].rows.suffix(2) == [.sound, .lockScreenPanel])
+    @Test("The Lock Screen's panel and the iPad's heart rate have their rows after the sounds, and nothing else moves")
+    func workoutSwitches() {
+        let plain = SettingsList(), list = SettingsList(missing: [.sleep], showsLockScreenPanel: true, showsPadHeart: true)
+        #expect(list.sections[0].rows.suffix(3) == [.sound, .lockScreenPanel, .padHeart])
         #expect(list.sections[1] == plain.sections[1])
         #expect(list.pages == SettingsList(missing: [.sleep]).pages)
     }

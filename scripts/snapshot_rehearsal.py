@@ -51,6 +51,7 @@ import re
 import secrets
 import shlex
 import shutil
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -2104,6 +2105,138 @@ def crash_words(crash):
     )
 
 
+# A practice server has no network, and its image no curl. The key is in the
+# container's own settings, so no command line shows it.
+ASK = (
+    "exec 3<>/dev/tcp/127.0.0.1/8080 && "
+    r"printf 'GET /%s HTTP/1.1\r\nHost: localhost\r\nAuthorization: %s\r\nConnection: close\r\n\r\n' "
+    '"$1" "$READ_API_KEY" >&3 && cat <&3'
+)
+
+
+def ask_server(name, questions):
+    """What a practice server answers to each path: its status and the JSON."""
+    answers = {}
+    for path in questions:
+        said = run(
+            [DOCKER, "exec", name, "bash", "-c", ASK, "ask", path],
+            echo=False,
+            check=False,
+            timeout=300,
+        ).stdout.replace("\r\n", "\n")
+        head, _, body = said.partition("\n\n")
+        status = re.match(r"HTTP/1\.1 (\d{3})", head)
+        try:
+            answers[path.split("?")[0]] = [int(status.group(1)) if status else 0, json.loads(body)]
+        except json.JSONDecodeError:
+            answers[path.split("?")[0]] = [0, None]
+    return answers
+
+
+def routine_questions():
+    """What a phone asks for its routines and plans. One fixed day and week, so
+    that every server is asked the same."""
+    today = datetime.datetime.now(datetime.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    monday = today - datetime.timedelta(days=today.weekday())
+
+    def stamp(date):
+        return date.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    query = {
+        "plannedAt": stamp(today + datetime.timedelta(days=1, hours=12)),
+        "weekStart": stamp(monday),
+        "weekEnd": stamp(monday + datetime.timedelta(days=7)),
+        "timeZone": "UTC",
+    }
+    library = "&".join(f"{key}={value}" for key, value in query.items())
+    return ["train", "forecast/plans", f"forecast/routines?{library}"]
+
+
+def connection_tag(key):
+    """`XPForecastService.connectionTag`: what ties the copy of Hevy's routines
+    to the key that read it."""
+    tag = 0xCBF29CE484222325
+    for byte in key.encode():
+        tag = ((tag ^ byte) * 0x100000001B3) % 2**64
+    return f"{tag:x}"
+
+
+def tie_routines_to_practice_key(database, environment):
+    """A practice server has a made-up Hevy key, and would take the copy of
+    Hevy's routines for somebody else's. Only ever a private copy of a copy."""
+    settings = dict(line.split("=", 1) for line in Path(environment).read_text().splitlines())
+    with contextlib.closing(sqlite3.connect(database)) as connection, connection:
+        connection.execute(
+            "UPDATE xp_forecast_library SET connection = ?", (connection_tag(settings["HEVY_API_KEY"]),)
+        )
+
+
+def routine_differences(old, new):
+    """What a player would find changed or gone, as counts and never a title,
+    and how many estimates moved, which is no fault."""
+    found = []
+    for path in old:
+        if old[path][0] != 200 or not isinstance(old[path][1], dict):
+            raise RehearsalError(f"Today's server did not answer /{path} ({old[path][0]}), so there is nothing to compare with.")
+        if new[path][0] != 200 or not isinstance(new[path][1], dict):
+            found.append(f"the new server did not answer /{path} ({new[path][0]})")
+    if found:
+        return found, 0
+
+    def compare(what, before, after):
+        if len(before) != len(after):
+            found.append(f"{what}: {len(before)} before, {len(after)} after")
+        elif before != after:
+            found.append(f"{what}: {sum(a != b for a, b in zip(before, after))} of {len(before)} differ")
+
+    def cards(answers):
+        return answers["train"][1]["routines"]
+
+    def folders(answers):
+        return answers["forecast/routines"][1]["folders"]
+
+    if not cards(old) or not any(folder["routines"] for folder in folders(old)):
+        raise RehearsalError("Today's server lists no routines on the copy, so there is nothing to compare with.")
+    compare("TRAIN's routines, their folders and order", *([(c["title"], c.get("folderTitle")) for c in cards(a)] for a in (old, new)))
+    if not found:
+        compare("when each was last done", *([c.get("lastDoneAt") for c in cards(a)] for a in (old, new)))
+        compare("what each last earned", *([c.get("lastXP") for c in cards(a)] for a in (old, new)))
+    compare(
+        "planning's folders, their routines and order",
+        *([(f["title"], [r["title"] for r in f["routines"]]) for f in folders(a)] for a in (old, new)),
+    )
+    keys = ("id", "routineTitle", "folderTitle", "day", "source", "overrides")
+    compare(
+        "saved plans",
+        *([[plan.get(key) for key in keys] for plan in sorted(a["forecast/plans"][1]["plans"], key=lambda plan: plan["id"])] for a in (old, new)),
+    )
+    week = [a["forecast/routines"][1].get("weekXP") for a in (old, new)]
+    # A minute passes between the two, so not to the last decimal.
+    if (week[0] is None) != (week[1] is None) or week[0] is not None and abs(week[0] - week[1]) > max(1, abs(week[0]) * 0.001):
+        found.append("the week's XP with nothing ticked")
+
+    def estimates(answers):
+        return {r["id"]: (r.get("estimate") or {}).get("xp", 0) for f in folders(answers) for r in f["routines"]}
+
+    before, after = estimates(old), estimates(new)
+    return found, sum(abs(xp - after.get(name, xp)) >= 1 for name, xp in before.items())
+
+
+def routines_lost(old, back):
+    """How many routines today's server no longer lists once the new one has
+    been, and it is put back."""
+    if back["train"][0] != 200 or not isinstance(back["train"][1], dict):
+        return len(old["train"][1]["routines"])
+    listed = [card["title"] for card in back["train"][1]["routines"]]
+    missing = 0
+    for card in old["train"][1]["routines"]:
+        if card["title"] in listed:
+            listed.remove(card["title"])
+        else:
+            missing += 1
+    return missing
+
+
 def boot_on_copy(image, name, data, log_path, record, expected):
     """Start one server image on a copy of the snapshot, wait until it
     listens, stop it, then read what it left behind."""
@@ -2155,6 +2288,10 @@ def boot_on_copy(image, name, data, log_path, record, expected):
         return "crashed" if crashed else "out of time"
 
     started = watch(900, LISTENING)
+    if started == "said" and record.get("routine_questions"):
+        # Beside the log and not in the receipt, because it names routines.
+        answers = ask_server(name, record["routine_questions"])
+        private_file(Path(log_path).with_suffix(".answers.json"), json.dumps(answers))
     if started in ("said", "out of time"):
         run([DOCKER, "kill", "--signal", "TERM", name], check=False)
         watch(120, pause=1)
@@ -2373,6 +2510,7 @@ def bootcheck(state, options):
             f"Boot check passed at {previous.get('finished_at')} for attempt {previous.get('attempt')}; skipping."
         )
         check_previous_image(state, options)
+        check_routines(state)
         return
     head, _, registered = check_git_tree()
     if head != state["rehearsal_source"]:
@@ -2457,6 +2595,9 @@ def bootcheck(state, options):
     boot_values = dict(line.split("=", 1) for line in environment.read_text().splitlines())
     record["workout_xp_finalization_policy"] = boot_values.get("WORKOUT_XP_FINALIZATION_POLICY", "energyEvidence")
     record["pending_outcome_count"] = pending_outcome_count(data / DATABASE)
+    if state["compare_routines"]:
+        tie_routines_to_practice_key(data / DATABASE, environment)
+        record["routine_questions"] = routine_questions()
     tables = protected_tables(data / DATABASE)
     before = fingerprints(data / DATABASE, tables)
     record.update(protected_tables=tables, fingerprints_before=before)
@@ -2486,6 +2627,7 @@ def bootcheck(state, options):
         f"{expected[-1] if expected else '(none)'}, and left the protected tables unchanged."
     )
     check_previous_image(state, options)
+    check_routines(state)
 
 
 def gone_from(boot):
@@ -2622,6 +2764,59 @@ def check_previous_image(state, options):
         "When you are done with Docker, run `docker logout registry.fly.io` to remove the registry login "
         "and quit Docker before deploying."
     )
+
+
+def check_routines(state):
+    """With --compare-routines: today's server and the new one, each on its own
+    copy, must say the same of the player's routines, last times and plans, and
+    today's must still list them all after the new one has been. Any difference
+    fails the boot check, so nothing is deployed."""
+    record = state["bootcheck"]
+    if not state["compare_routines"] or (record.get("routines") or {}).get("status") == "passed":
+        return
+    print("\nComparing the routines, last times and plans that the two servers show.")
+    upgraded = Path(record["directory"])
+    previous = record.get("previous_image") or {}
+    if previous.get("status") != "passed":
+        raise RehearsalError(
+            f"Today's server did not start on the upgraded copy ({previous.get('status')}: "
+            f"{previous.get('reason')}), so its routines cannot be compared."
+        )
+    number = next_numbered(upgraded, "today")
+    directory = private_directory(upgraded / f"today-{number}")
+    data, log_path = private_directory(directory / "data"), directory / "boot.log"
+    run([ROOT / "scripts/verify-sqlite-backup.sh", Path(state["download_dir"]) / DATABASE, data / DATABASE])
+    tie_routines_to_practice_key(data / DATABASE, upgraded / "boot.env")
+    boot_on_copy(
+        state["image_digest_ref"],
+        f"ironroad-bootcheck-{state['label']}-{record['number']}-today{number}",
+        data,
+        log_path,
+        record,
+        ledger(data / DATABASE),
+    )
+
+    def answers(log):
+        path = Path(log).with_suffix(".answers.json")
+        if not path.exists():
+            raise RehearsalError(f"The server of {log} was never asked for its routines.")
+        return json.loads(path.read_text())
+
+    old = answers(log_path)
+    found, moved = routine_differences(old, answers(upgraded / "boot1.log"))
+    lost = routines_lost(old, answers(previous["log"]))
+    if lost:
+        found.append(f"{lost} routines are missing once today's server is put back")
+    record["routines"] = {"status": "failed" if found else "passed", "differences": found, "estimates_moved": moved, "at": now()}
+    if found:
+        record["status"] = "failed"
+    state.update(bootcheck=record)
+    listed = len(old["train"][1]["routines"])
+    plans = len(old["forecast/plans"][1]["plans"])
+    print(f"  {listed} routines and {plans} saved plans compared; {moved} estimates moved, which stops nothing.")
+    if found:
+        raise RehearsalError("The routines did not come through the same; do not deploy. " + "; ".join(found) + ".")
+    print("  They are the same on both, and today's server still lists every one if it is put back.")
 
 
 SNAPSHOT_MAX_AGE = datetime.timedelta(minutes=30)
@@ -2929,6 +3124,8 @@ def predeploy(state, options):
             "there is no passed boot check, so there is no verified image to deploy or to compare "
             f"production with (boot check: {boot.get('status') or 'not run'})"
         )
+    if state["compare_routines"] and (boot.get("routines") or {}).get("status") != "passed":
+        problems.append("the player's routines have not been compared, which this rehearsal was asked to do")
     if not after_deploy:
         created, snapshot_id = newest_snapshot(state)
         if created is None:
@@ -3233,7 +3430,15 @@ def parse_arguments(argv):
         "invocation: it is never saved to state.json and does not carry over to a later run that "
         "resumes the same --label",
     )
+    parser.add_argument(
+        "--compare-routines",
+        action="store_true",
+        help="for a release that changes how routines are kept: also start today's server on a copy of its own, and "
+        "stop unless both show the same routines, folders, order, last times and saved plans. Saved for this rehearsal",
+    )
     options = parser.parse_args(argv)
+    if options.compare_routines and options.skip_bootcheck:
+        parser.error("--compare-routines is part of the boot check, so it cannot go with --skip-bootcheck")
     if options.skip_bootcheck and options.step == "all" and not options.local_build:
         parser.error(
             "--skip-bootcheck needs --local-build: without a local build, the boot check is what "
@@ -3300,6 +3505,8 @@ def main(argv):
     if not re.fullmatch(LABEL_PATTERN, options.label):
         parser.error("--label must be 1-10 characters of a-z, 0-9 and '-'.")
     state = State(options.label)
+    if options.compare_routines:
+        state.update(compare_routines=True)
     others = [name for name in unfinished if name != options.label]
     if others:
         print(
