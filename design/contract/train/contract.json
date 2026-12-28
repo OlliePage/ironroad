@@ -3668,7 +3668,7 @@
     {
      "id": "fastest-chosen",
      "kind": "layout",
-     "text": "\"Fastest\" has the brown fill and gold letters, and the list runs from the quickest pace to the slowest: 5:19, 5:33, 5:34, 5:34, 5:36.",
+     "text": "\"Fastest\" has the brown fill and gold letters, and the list is grouped by distance, 6 km first because it is set, with the quickest pace first in each group: 5:33, 5:38, 5:41. (The picture is older; changed on 28 December 2026.)",
      "ruling": "d3d6a638-1f12-42cc-8463-5d49e2493057"
     },
     {
@@ -3679,7 +3679,7 @@
     {
      "id": "best-rosette",
      "kind": "art",
-     "text": "The quickest run, 14 November, carries a drawn blue and gold rosette about 34 high beside its pace. No other run has one."
+     "text": "No run carries a rosette, though the picture shows one. Medals take its place in the release after this slice (changed on 28 December 2026)."
     },
     {
      "id": "back-to-top",
@@ -6264,20 +6264,20 @@
     {
      "id": "six-choices",
      "kind": "words",
-     "text": "Under the gold heading \"Run with\" are six rows in this order: Last time, Your usual, Your best 5 km, History, Set a pace, Nobody.",
+     "text": "Under the gold heading \"Run with\" are six rows in this order: Last time, Your usual, Your best 6 km, History, Set a pace, Nobody. (The picture says 5 km; changed on 28 December 2026.)",
      "slice": "7",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
      "id": "best-by-its-name",
      "kind": "behaviour",
-     "text": "The third row is the best at the distance set. When no run of that distance has one, as here at 6 km, it is the nearest distance that has, under its true name: 'Your best 5 km', 14 November, 5:19.",
+     "text": "The third row is the best at the distance set: 'Your best 6 km', 23 July, 5:33. When no run belongs to that distance it is the nearest that has one, under its true name. (The picture is older; changed on 28 December 2026.)",
      "slice": "7"
     },
     {
      "id": "row-shape",
      "kind": "layout",
-     "text": "Every row is the same size, about 370 by 70 with 8 between: a drawn figure at the left, the name in 25-point letters with a smaller muted line beneath it, and the pace in 32-point letters at the right. No name is cut off.",
+     "text": "Every row is the same size, about 370 by 58 with 8 between (70 in the picture; changed on 28 December 2026 to leave room for medals): a drawn figure at the left, the name in 25-point letters with a smaller muted line beneath it, and the pace in 32-point letters at the right. No name is cut off.",
      "slice": "7"
     },
     {

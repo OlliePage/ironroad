@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model
+date: 2026-12-28
+subject: sh-train-medals concept
+status: approved by Ollie, 28 December 2026
+prompt: Six moments of winning a medal: running in and climbing to bronze, passing bronze to take silver, and gold with sun rays and fireworks.

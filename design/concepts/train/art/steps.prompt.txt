@@ -1,0 +1,6 @@
+origin: generated
+tool: drawn in code by tools/art/train_medals.py; no image model
+date: 2026-12-28
+subject: sh-train-medals concept
+status: proposed
+prompt: Three stone steps for bronze, silver and gold, 160 by 56, cut from the wall in the run scene.

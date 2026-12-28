@@ -47,6 +47,7 @@ release (5 to 7).
 - **If the proof was not approved,** and Ollie says so in words, real routes are held back and every workout, outdoors too, follows the
   painted road by distance. One constant does it: `InkedMapRule.drawsRealRoutes = false`. All tasks still ship but for the route course
   in 2, the follower in 3 and the route reader and finish map in 5; those stay on the roadmap as their own card.
+- Medals ([plan](2026-12-28-train-medals.md)): board `MedalMap`. Each stands at its true place on the route, stacked by `MarkerStack`; on a new route only those behind you.
 
 ## Pictures to draw first
 Drawn with the real layout once Task 4 can, by hand before. Each passes the art checklist and goes on the canvas, so that it joins the
