@@ -880,31 +880,47 @@ public struct XPForecastService: Sendable {
 
     /// Those of one day's `plans` that no session of that day has settled, in
     /// their order. Each session, the oldest first, settles one it may: the plan
-    /// it was started from, else one of the routine it was done from, else the
-    /// first of the day. `standing` has the ID a routine goes by now, for the two
-    /// may know it by different ones.
+    /// it was started from, else one of the routine it was done from, else one of
+    /// the run or the swim that it was and nothing else, else the first of the day
+    /// it could be. `standing` has the ID a routine goes by now, for the two may
+    /// know it by different ones.
     static func waiting(_ plans: [XPForecastPlanRecord], after sessions: [XPForecastPastSession],
                         standing: [String: String] = [:]) -> [XPForecastPlanRecord] {
         var left = plans.sorted { ($0.plannedAt, $0.createdAt, $0.id) < ($1.plannedAt, $1.createdAt, $1.id) }
         for session in sessions.sorted(by: { ($0.occurredAt, $0.id) < ($1.occurredAt, $1.id) }) {
-            let may = left.filter { settles(session, $0) }
-            let routineID = session.routineID.map { standing[$0] ?? $0 }
+            let may = left.filter { $0.updatedAt <= session.occurredAt }
+            let routineID = session.routineID.map { standing[$0] ?? $0 }, activity = onlyActivity(of: session)
             let settled = may.first { $0.id == session.planID }
-                ?? may.first { routineID != nil && (standing[$0.routineID] ?? $0.routineID) == routineID } ?? may.first
+                ?? may.first { routineID != nil && (standing[$0.routineID] ?? $0.routineID) == routineID }
+                ?? may.first { activity != nil && onlyActivity(of: $0) == activity }
+                ?? may.first { couldBe(session, $0) }
             left.removeAll { $0.id == settled?.id }
         }
         let waiting = Set(left.map(\.id))
         return plans.filter { waiting.contains($0.id) }
     }
 
-    /// A gym workout may settle any plan of its day. What only Health recorded
-    /// settles a plan for that activity and no other: a walk to work should not
-    /// cancel an evening session.
-    private static func settles(_ session: XPForecastPastSession, _ plan: XPForecastPlanRecord) -> Bool {
-        guard plan.updatedAt <= session.occurredAt else { return false }
+    /// Whether a session that does not say which plan it was could be this one.
+    /// A plan of a run, or of any one activity, takes that activity and no other,
+    /// from Health or in a workout: a lift should not cancel it. Any other plan
+    /// takes any gym workout, and nothing that only Health recorded: a walk to
+    /// work should not cancel an evening session.
+    private static func couldBe(_ session: XPForecastPastSession, _ plan: XPForecastPlanRecord) -> Bool {
+        let planned = onlyActivity(of: plan)
         switch session.content {
-        case .workout: return true
-        case .activity(let done): return (plan.pastSession?.activity?.activity ?? onlyActivity(of: plan.snapshot)) == done.activity
+        case .workout(let done): return planned == nil || activities(in: done).contains(planned)
+        case .activity(let done): return planned == done.activity
+        }
+    }
+
+    private static func onlyActivity(of plan: XPForecastPlanRecord) -> ActivityType? {
+        plan.pastSession?.activity?.activity ?? onlyActivity(of: plan.snapshot)
+    }
+
+    private static func onlyActivity(of session: XPForecastPastSession) -> ActivityType? {
+        switch session.content {
+        case .workout(let done): onlyActivity(of: done)
+        case .activity(let done): done.activity
         }
     }
 
@@ -912,11 +928,16 @@ public struct XPForecastService: Sendable {
     /// Health cannot tell that a lift was done. Nor does it settle "general
     /// cardio", which stands for fourteen of Hevy's exercises.
     private static func onlyActivity(of routine: HevyRoutine) -> ActivityType? {
-        let planned = Set((routine.exercises ?? []).map { exercise in
-            exercise.exerciseTemplateID.flatMap { HevyActivityAdapter.activityByTemplateID[$0] }
-        })
+        let planned = activities(in: routine)
         guard planned.count == 1, let activity = planned.first ?? nil, activity != .mixedCardio else { return nil }
         return activity
+    }
+
+    /// What its exercises are, with nil among them for a lift.
+    private static func activities(in routine: HevyRoutine) -> Set<ActivityType?> {
+        Set((routine.exercises ?? []).map { exercise in
+            exercise.exerciseTemplateID.flatMap { HevyActivityAdapter.activityByTemplateID[$0] }
+        })
     }
 
     /// Gym workouts that ended in `[from, to]`, oldest first.
