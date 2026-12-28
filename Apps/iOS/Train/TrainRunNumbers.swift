@@ -70,12 +70,12 @@ struct TrainRunNumbers: View {
                     RunBackdrop(page: page).padding(.top, page.xp == nil ? 38 : showsRoad == nil ? 44 : 6)
                 }
                 if page.distance != nil || page.isLooking { RunFigures(page: page).padding(.top, 16) }
-                let medals = page.distance == nil ? [] : reading.body.race.map { race in
+                let medals: [RunMedalGaps.Gap] = page.distance == nil ? [] : reading.body.race.map { race in
                     RunMedalGaps.read(race.instant(atRaceSeconds: reading.body.clock.raceSeconds(at: reading.now)))
                 } ?? []
                 if !medals.isEmpty { RunMedalGaps(gaps: medals).padding(.top, 18) }
                 if page.distance != nil || page.isLooking {
-                    RunSplitBars(splits: medals.isEmpty ? page.splits : page.splits.suffix(3), row: 47).padding(.top, medals.isEmpty ? 22 : 16)
+                    RunSplitBars(splits: Array(page.splits.suffix(medals.isEmpty ? page.splits.count : 3)), row: 47).padding(.top, medals.isEmpty ? 22 : 16)
                 }
             }
             .frame(maxWidth: .infinity)

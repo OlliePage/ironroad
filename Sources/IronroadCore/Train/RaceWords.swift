@@ -86,7 +86,7 @@ public enum RaceWords {
     }
 
     /// How the first medal of all is won: "Run 6 km again", "The faster of the two wins gold".
-    public static func toWin(_ prompt: MedalOffer.Prompt, activity: ActivityType, kind: MedalKind) -> (first: String, second: String) {
+    public static func firstMedal(_ prompt: MedalOffer.Prompt, activity: ActivityType, kind: MedalKind) -> (first: String, second: String) {
         let (verb, noun) = switch activity {
         case .walking: ("Walk", "walk")
         case .rowing: ("Row", "row")

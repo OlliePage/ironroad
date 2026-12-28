@@ -158,8 +158,10 @@ import Testing
         func offer(_ runs: [RunHistoryItem], _ metres: Double) -> MedalOffer? { GhostChoices.medals(from: runs, plannedMetres: metres, kind: .running) }
         #expect(RaceWords.medalsAt(offer(Self.history, 6_000)!, kind: .running) == "6 km")
         #expect(RaceWords.medalsAt(offer(Self.history, 15_000)!, kind: .running) == "From 6 km")
-        #expect(RaceWords.toWin(offer([Self.history[0]], 6_000)!.prompt!, activity: .running, kind: .running).first == "Run 6 km again")
-        #expect(RaceWords.toWin(offer([Self.history[0]], 9_000)!.prompt!, activity: .walking, kind: .walking) == ("Walk any distance twice", "Your faster walk wins gold"))
+        let again = RaceWords.firstMedal(offer([Self.history[0]], 6_000)!.prompt!, activity: .running, kind: .running)
+        #expect(again.first == "Run 6 km again" && again.second == "The faster of the two wins gold")
+        let twice = RaceWords.firstMedal(offer([Self.history[0]], 9_000)!.prompt!, activity: .walking, kind: .walking)
+        #expect(twice.first == "Walk any distance twice" && twice.second == "Your faster walk wins gold")
         #expect(offer([], 6_000) == nil)
     }
 }

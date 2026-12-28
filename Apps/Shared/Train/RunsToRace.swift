@@ -55,7 +55,7 @@ final class RunsToRace {
         self.activity = activity
         self.plannedMetres = plannedMetres
         self.services = services
-        medalsOn = Set((services.defaults.stringArray(forKey: Self.medalsKey(activity, services.scope())) ?? []).compactMap(Medal.init))
+        medalsOn = Set((services.defaults.stringArray(forKey: Self.medalsKey(activity, services.scope())) ?? []).compactMap(Medal.init(rawValue:)))
         if let data = try? Data(contentsOf: file), let kept = try? JSONDecoder().decode(Kept.self, from: data), kept.version == 1 { self.kept = kept }
         settle()
     }

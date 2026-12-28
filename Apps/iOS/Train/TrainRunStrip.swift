@@ -106,9 +106,10 @@ struct TrainGapChart: View {
             context.fill(Path(box.insetBy(dx: 1, dy: 1)), with: .color(IronroadStyle.figure))
             func whole(_ points: CGFloat) -> CGFloat { (points * displayScale).rounded() / displayScale }
             let side = WholePixelImage.side(within: 17, grid: 17, displayScale: displayScale), left = min(last.x + 12, size.width - side)
-            let heights = GapChart.apart(others.map { Double($0.places.last?.y ?? middle) }, by: 19, within: side / 2...max(side / 2, size.height - side / 2))
+            let half = Double(side / 2), ends = others.map { Double($0.places.last?.y ?? middle) }
+            let heights = GapChart.apart(ends, by: 19, within: half...max(half, Double(size.height) - half))
             for (other, height) in zip(others, heights) {
-                context.draw(Image(other.medal.coin).interpolation(.none), in: CGRect(x: whole(left), y: whole(height - side / 2), width: side, height: side))
+                context.draw(Image(other.medal.coin).interpolation(.none), in: CGRect(x: whole(left), y: whole(CGFloat(height - half)), width: side, height: side))
             }
         }
     }

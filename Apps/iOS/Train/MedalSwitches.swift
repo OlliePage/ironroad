@@ -23,7 +23,7 @@ struct TrainAlsoOnTheRoad: View {
                     runs.set(medals: runs.medalsOn.symmetricDifference([medal]))
                 }
             } else {
-                prompt(RaceWords.toWin(offer?.prompt ?? .anyTwice, activity: runs.activity, kind: kind))
+                prompt(RaceWords.firstMedal(offer?.prompt ?? .anyTwice, activity: runs.activity, kind: kind))
             }
         }
         .containerIdentifier("train.run.medals")
