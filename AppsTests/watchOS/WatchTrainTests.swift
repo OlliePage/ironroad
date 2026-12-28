@@ -58,6 +58,38 @@ struct WatchTrainTests {
         #expect(practice.claims.isEmpty && train.page == .routines && train.result == nil)
     }
 
+    @Test("Health that never answers holds up no lift: it is sent once, and a late answer leaves the next one alone")
+    func healthIsSilent() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        await set(train, practice)
+        await train.beginFinish()
+        let sentID = try #require(train.workout.map(LiveWorkoutStore.sentID))
+        practice.result = try WatchTrainPractice.outcome(workoutID: LoggedWorkouts.workoutID(for: sentID), at: practice.now)
+        practice.session.hangs = true
+        defer { practice.session.hangs = false }
+        let saving = Task { await train.save() }
+        await eventually { train.result != nil && practice.session.finished == 1 }
+        #expect(practice.sent.map(\.id) == [sentID] && train.result != nil && !train.isSaving)
+        train.leave()
+        await train.start("push-a")
+        let next = try #require(train.workout.map(LiveWorkoutStore.sentID))
+        practice.session.hangs = false
+        await saving.value
+        #expect(practice.session.state == .running && practice.session.workoutID == next && next != sentID)
+        #expect(practice.sent.count == 1 && practice.session.finished == 1 && practice.session.discarded == 0)
+    }
+
+    @Test("The wait for Health is over in its time, with no answer at all")
+    func healthHasItsTime() async {
+        let session = ScriptedWatchSession()
+        await session.start(workoutID: "one", at: WatchTrainPractice.instant)
+        session.hangs = true
+        defer { session.hangs = false }
+        let answer = await session.finish(at: WatchTrainPractice.instant + 60, within: .milliseconds(20))
+        #expect(answer == .noAnswer && session.state == .idle && session.workoutID == nil)
+    }
+
     @Test("Closed in the middle, it comes back at the same set with its rest still running")
     func closedAndOpened() async throws {
         let practice = WatchTrainPractice(), train = try await begun(practice)

@@ -347,7 +347,8 @@ public struct RunNumbers: Equatable, Sendable {
         paceMark = RunCopy.mark(unit)
         lookingWords = body.distanceSource == .machine ? MachineCopy.joining : RunCopy.lookingForYou
         isReconnecting = reading.isReconnecting
-        let perMinute = isRow ? reading.cadence : body.clock.isPaused ? nil : body.turns?.perMinute(at: reading.now)
+        // In a pause a bike keeps its last, as every other figure keeps its own (board `RidePause`).
+        let perMinute = isRow ? reading.cadence : body.clock.isPaused ? body.turns?.held : body.turns?.perMinute(at: reading.now)
         cadence = body.distanceSource != .machine || !reading.isMeasured ? nil
             : reading.isReconnecting ? RunCopy.noPace : perMinute.map { String(Int($0.rounded())) }
         cadenceHead = isRow ? RunCopy.strokes : RunCopy.rpm

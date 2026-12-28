@@ -132,6 +132,7 @@ struct RunBackdrop: View {
     var scale: CGFloat = 1
     private var hasHeart: Bool { page.beats != nil }
     private var isRow: Bool { page.distanceHead == RunCopy.metresHead }
+    private var isRide: Bool { page.paceMark == PaceUnit.kilometresPerHour.unit }
     /// The clock is all there is to tell.
     private var isAlone: Bool { page.distance == nil && !page.isLooking && !hasHeart }
 
@@ -147,11 +148,11 @@ struct RunBackdrop: View {
                             .accessibilityIdentifier("train.run.looking")
                     } else if let far = page.distance, !page.isTimed {
                         HStack(alignment: .lastTextBaseline, spacing: 10) {
-                            // A row's metres have more figures than a run's kilometres: board `RowPlain`.
-                            RunBigFigure(words: far, size: isRow ? 128 : 148, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
+                            // A row's metres and a ride's kilometres have more figures than a run's: boards `RowPlain` and `RidePlain`.
+                            RunBigFigure(words: far, size: isRow ? 128 : isRide ? 132 : 148, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
                             Text(page.distanceHead).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.cream).fixedSize()
                         }
-                        .offset(y: isRow ? -7 : 0)
+                        .offset(y: isRow ? -7 : isRide ? -6 : 0)
                     } else {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(alignment: .lastTextBaseline, spacing: 10) {

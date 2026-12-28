@@ -253,9 +253,14 @@ struct RunPresentationTests {
         #expect(page.title == "Gym bike" && page.distance == "13.9" && page.cadence == "93" && page.cadenceHead == "Rpm")
         #expect(page.pace == "30.0" && page.average == "30.0" && page.paceHead == "km/h" && page.isFast)
         #expect(page.next == "62 in 0.7 km")
-        // Never nearer than it is, as for a run.
-        #expect(RunCopy.next(level: 62, metres: 720, .cycling) == "62 in 0.8 km")
+        // To the nearest tenth, as on the boards `Ride` and `RideBehind`, and never none at all.
+        #expect([723.0, 3_652, 30].map { RunCopy.next(level: 62, metres: $0, .cycling) } == ["62 in 0.7 km", "62 in 3.7 km", "62 in 0.1 km"])
         #expect(page.splits.map(\.kilometre) == [5, 10] && page.splits.allSatisfy { $0.time == "30.0" && $0.isFast })
+        // Board `RidePause`: the three figures stay as they were.
+        body.turns?.pause(at: at(1_668))
+        body.clock.pause(at: at(1_668))
+        let held = RunNumbers(.init(body: body, now: at(1_700), signal: .good, worth: worth))
+        #expect(held.cadence == "93" && held.pace == "30.0" && held.clock == "27:48" && held.paused != nil)
     }
 
     @Test("The next level is in metres however far it is, and a hair is not ten more", arguments: [(1_380.0, "62 in 1,380 m"), (820.000_001, "62 in 820 m"),
