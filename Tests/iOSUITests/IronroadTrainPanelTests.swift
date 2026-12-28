@@ -17,7 +17,11 @@ final class IronroadTrainPanelTests: XCTestCase {
         try server.connect(app)
         tap(app, "phone.navigation.train")
         see(app, "train.start", 20)
-        if !element(app, "train.card.title").label.hasPrefix("Legs A") { tap(app, "train.routine.r-legs-a") }
+        if !element(app, "train.card.title").label.hasPrefix("Legs A") {
+            app.bringIntoView("train.routine.r-legs-a")
+            tap(app, "train.routine.r-legs-a")
+            app.bringIntoView("train.start")
+        }
         tap(app, "train.start")
         allowHealth()
         tap(app, "train.rep.8")
