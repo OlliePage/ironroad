@@ -180,8 +180,11 @@ public struct SQLiteStoreSet: Sendable {
         self.drinking = SQLiteItemDrinkStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
             bodyMassResolver: datedBodyMassResolver)
-        let ledger: @Sendable (UserID) -> SQLiteIngestLedger = { SQLiteIngestLedger(database: database, now: now, user: $0) }
-        self.ingestLedger = ledger(user)
+        self.ingestLedger = SQLiteIngestLedger(
+            database: database,
+            now: now,
+            user: user
+        )
         self.workoutImport = SQLiteWorkoutImportStore(database: database)
         self.skillXP = SQLiteSkillXPStore(database: database)
         let scores: @Sendable (UserID) -> SQLiteWorkoutScoreStore = { player in
@@ -202,7 +205,9 @@ public struct SQLiteStoreSet: Sendable {
             )
         }
         self.workoutScores = scores(user)
-        self.hevyStores = { PlayerHevyStores(ingestLedger: ledger($0), workoutScores: scores($0)) }
+        self.hevyStores = { player in
+            PlayerHevyStores(ingestLedger: SQLiteIngestLedger(database: database, now: now, user: player), workoutScores: scores(player))
+        }
         self.exerciseTemplates = SQLiteExerciseTemplateCache(
             database: database,
             timeToLive: exerciseTemplateTimeToLive,
