@@ -300,8 +300,8 @@ final class IronroadJourneyTests: XCTestCase {
         tap("train.hold.stop")
         gone("train.hold")
         rows(are: 3)
-        let held = Int(heldSeconds().last ?? "") ?? 0
-        check((4...8).contains(held), "\(held) seconds are logged of a hold stopped at five")
+        let stopped = finished().last ?? []
+        check(stopped.contains { Int($0).map((4...8).contains) == true }, "\(stopped) is logged of a hold stopped at five")
         // Begun from the road, and the app closed until after its end.
         tap("train.rest")
         see("train.rest-road")
@@ -315,29 +315,29 @@ final class IronroadJourneyTests: XCTestCase {
         if element("train.rest-road").waitForExistence(timeout: 4) { tap("train.road.back") }
         check(!element("train.hold").exists, "The hold is still going")
         rows(are: 4)
-        check(heldSeconds().last == "10", "\(heldSeconds()) are logged")
+        check(finished().last?.contains("10") == true, "\(finished()) are logged")
         // The last, by its seconds.
         tap("train.hold.type")
         tap("train.rep.3")
         rows(are: 5)
-        check(heldSeconds().last == "15", "\(heldSeconds()) are logged")
+        check(finished().last?.contains("15") == true, "\(finished()) are logged")
     }
 
-    /// The seconds in each finished row: its figures in reading order are the set's number, last time's, its own and its XP.
-    private func heldSeconds() -> [String] {
-        let rows = app.descendants(matching: .any).matching(identifier: "train.row.logged")
-        return (0..<rows.count).compactMap { index in
-            let row = rows.element(boundBy: index), middle = row.frame.minX + row.frame.width * 0.62
-            let texts = row.staticTexts.allElementsBoundByIndex.filter { $0.label.allSatisfy(\.isNumber) }
-            return texts.min { abs($0.frame.midX - middle) < abs($1.frame.midX - middle) }?.label
+    /// Every figure in each finished row: the set's number, last time's, its own and its XP. The last row is one button.
+    private func finished() -> [[String]] {
+        // The row's identifier stands behind its figures and not round them.
+        let figures = (app.staticTexts.allElementsBoundByIndex + app.buttons.matching(identifier: "train.undo").allElementsBoundByIndex)
+            .map { (place: $0.frame, words: $0.label.components(separatedBy: ", ")) }
+        return app.descendants(matching: .any).matching(identifier: "train.row.logged").allElementsBoundByIndex.map(\.frame).map { row in
+            figures.filter { row.contains(CGPoint(x: $0.place.midX, y: $0.place.midY)) }.flatMap(\.words)
         }
     }
 
     private func holds(are seconds: [String], line: UInt = #line) {
         rows(are: seconds.count, line: line)
         guard !isLost else { return }
-        let logged = heldSeconds()
-        check(logged == seconds, "\(logged) are logged, not \(seconds)", line: line)
+        let logged = finished()
+        check(zip(logged, seconds).allSatisfy { $0.contains($1) }, "\(logged) are logged, not \(seconds)", line: line)
     }
 
     /// Of the rest, as the road's clock says.

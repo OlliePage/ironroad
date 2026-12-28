@@ -436,17 +436,17 @@ final class LiveWorkoutStore {
     private func followRest() {
         guard canLog, let isAway else { return }
         // A hold left running logs itself, so its alert is for the rest after it.
-        var workout = workout
-        let isHolding = workout?.hold != nil
-        if let hold = workout?.hold { workout?.settleHold(now: hold.endsAt) }
-        guard let workout, workout.finishedAt == nil, let rest = workout.rest, rest.endsAt > now else {
+        var then = self.workout
+        let hold = then?.hold
+        if let hold { then?.settleHold(now: hold.endsAt) }
+        guard let workout = then, workout.finishedAt == nil, let rest = workout.rest, rest.endsAt > now else {
             services.restAlert?.cancel()
             return
         }
         guard isAway else {
             services.restAlert?.cancel()
             // Not over the ring: the player's hands are on the floor.
-            if !isHolding { askForAlerts(rest) }
+            if hold == nil { askForAlerts(rest) }
             return
         }
         guard alertsAreAllowed, let next = LiveWorkoutPresentation(workout: workout, reading: nil, road: nil).nextUp else { return }

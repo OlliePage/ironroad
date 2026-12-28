@@ -159,7 +159,7 @@ struct HoldFace: View {
         }
     }
 
-    private func eachSecond(@ViewBuilder _ content: @escaping (Date) -> some View) -> some View {
+    private func eachSecond<Content: View>(@ViewBuilder _ content: @escaping (Date) -> Content) -> some View {
         TimelineView(.periodic(from: hold.tappedAt, by: 1)) { timeline in content(still ?? max(timeline.date, .now)) }
     }
 
