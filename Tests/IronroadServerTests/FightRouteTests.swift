@@ -51,7 +51,7 @@ struct FightRouteTests {
             return FightTicket(fightID: fightID, input: input, species: SpeciesRegistry.species(speciesID)!)
         }
 
-        func open(speciesID: SpeciesID, levelsBySkill: [Skill: Int], bodyMassKilograms: Double?, rules: CombatRules, seed: UInt64,
+        func open(speciesID: SpeciesID, onLeg leg: Int?, levelsBySkill: [Skill: Int], bodyMassKilograms: Double?, rules: CombatRules, seed: UInt64,
                   at date: Date, for user: UserID) async throws -> FightOpening {
             guard SpeciesRegistry.species(speciesID) != nil else { return .unknownSpecies }
             if let stillOpen { return .encounterOpen(stillOpen) }
