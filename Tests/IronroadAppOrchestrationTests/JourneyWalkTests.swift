@@ -145,6 +145,20 @@ struct JourneyWalkTests {
         #expect(store.pendingSpend == nil)
     }
 
+    @Test("Two players on one phone: the walk one of them is unsure of stays theirs, and is there when they are back")
+    func pendingIsOnePlayers() throws {
+        let suite = "JourneyWalkTests." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let unsure = JourneyPendingSpend(ordinal: 7, toLeg: 4)
+        UserDefaultsJourneyPendingSpendStore(player: "owner", defaults: defaults).pendingSpend = unsure
+        let friends = UserDefaultsJourneyPendingSpendStore(player: "friend", defaults: defaults)
+        #expect(friends.pendingSpend == nil)
+        friends.pendingSpend = JourneyPendingSpend(ordinal: 1, toLeg: 1)
+        friends.pendingSpend = nil
+        #expect(UserDefaultsJourneyPendingSpendStore(player: "owner", defaults: defaults).pendingSpend == unsure)
+    }
+
     @Test("A failure that leaves the outcome unknown keeps the ordinal, and the retry reuses it for any destination")
     func unknownOutcomesKeepThePendingOrdinal() async throws {
         let store = MemoryPendingStore()

@@ -239,6 +239,29 @@ public protocol JourneyPendingSpendStore: AnyObject {
     var pendingSpend: JourneyPendingSpend? { get set }
 }
 
+/// One player's, so that somebody else's walk on the same phone is never sent
+/// under theirs.
+public final class UserDefaultsJourneyPendingSpendStore: JourneyPendingSpendStore {
+    private let key: String
+    private let defaults: UserDefaults
+
+    public init(player: String, defaults: UserDefaults) {
+        key = "ironroad.journey.pendingSpend.\(player)"
+        self.defaults = defaults
+    }
+
+    public var pendingSpend: JourneyPendingSpend? {
+        get { defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(JourneyPendingSpend.self, from: $0) } }
+        set {
+            if let newValue, let data = try? JSONEncoder().encode(newValue) {
+                defaults.set(data, forKey: key)
+            } else {
+                defaults.removeObject(forKey: key)
+            }
+        }
+    }
+}
+
 /// What one attempt to walk came to.
 public enum JourneySpendOutcome {
     /// The server took the spend: the new state, and every node walked

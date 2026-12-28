@@ -177,6 +177,28 @@ struct XPForecastSecondPlayerTests {
         } == 0)
     }
 
+    @Test("They cannot plan an exercise that the owner made up in Hevy, which would tell them its name")
+    func madeUpExercisesStayTheOwners() async throws {
+        struct Custom: ExerciseTemplateProviding {
+            func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
+                Dictionary(uniqueKeysWithValues: ids.map {
+                    ($0, HevyExerciseTemplate(id: $0, title: "Typed by the owner", type: "weight_reps", primaryMuscleGroup: .chest,
+                                              secondaryMuscleGroups: [], isCustom: $0 == "UNMARKED" ? nil : $0 != "BENCH"))
+                })
+            }
+        }
+        let forecast = service(try IronroadDatabase.inMemory(), source: LibrarySource(routines: []), templates: Custom())
+        func plan(_ id: String, for user: UserID) async throws {
+            _ = try await forecast.createPlan(.init(templateID: id, plannedAt: days(1), timeZone: london), for: user)
+        }
+        for id in ["CUSTOM", "UNMARKED"] {
+            try await plan(id, for: .owner)
+            await #expect(throws: XPForecastServiceError.invalidRequest("templateID")) { try await plan(id, for: friend) }
+        }
+        try await plan("BENCH", for: friend)
+        #expect(try await forecast.plans(timeZone: nil, for: friend).plans.count == 1)
+    }
+
     @Test("Without a weight of their own their lifts wait for one, and the owner's is not used")
     func noWeight() async throws {
         let database = try IronroadDatabase.inMemory()
