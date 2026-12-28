@@ -94,11 +94,14 @@ public struct SettingsList: Equatable, Sendable {
         func present(_ rows: [SettingsRow]) -> [SettingsRow] {
             rows.filter { if case .page(let page) = $0 { !missing.contains(page) } else { true } }
         }
+        var switches: [SettingsRow] = []
+        if showsLockScreenPanel { switches.append(.lockScreenPanel) }
+        if showsPadHeart { switches.append(.padHeart) }
         sections = [
             Section(title: "YOUR PREFERENCES", rows: present([
                 .page(.bodyWeight), .page(.sleep), .page(.everyWorkoutCounts), .page(.mindfulness),
                 .page(.fadingSpeed), .page(.decay), .page(.notifications), .sound
-            ]) + (showsLockScreenPanel ? [.lockScreenPanel] : []) + (showsPadHeart ? [.padHeart] : [])),
+            ]) + switches),
             Section(title: "CONNECTION & SUPPORT", rows: present([
                 .page(.connection), .page(.diagnostics), .page(.whatsNew), .welcome
             ]))
