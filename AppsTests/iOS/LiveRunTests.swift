@@ -714,4 +714,106 @@ struct LiveRunTests {
         await run.sendUnsent()
         #expect(device.server.keys == ["key-one"])
     }
+
+    // MARK: - A guided stretch
+
+    /// The five stretches, begun.
+    private func stretching(_ device: Device) async -> LiveRun {
+        device.isMeasured = false
+        let run = device.open()
+        #expect(await run.start(.stretching, target: .none, stretches: StretchSession()))
+        return run
+    }
+
+    private func pass(_ device: Device, _ run: LiveRun, to second: Double) {
+        device.now = Self.start + second
+        run.tick()
+    }
+
+    @Test("Each hold follows the last by itself, says so, and the finish comes up as the last one ends")
+    func stretchesFollow() async throws {
+        let device = Device(), run = await stretching(device)
+        #expect(device.notice.endsAt == Self.start + 50 && run.body?.race == nil)
+        for second in stride(from: 1.0, through: 399, by: 1) { pass(device, run, to: second) }
+        #expect(device.rings == 7 && run.body?.stretches?.index == 7 && device.notice.endsAt == Self.start + 400 && !run.isFinishing)
+        pass(device, run, to: 400.4)
+        #expect(run.isFinishing && run.body?.finishPressedAt == Self.start + 400 && device.rings == 8 && device.notice.endsAt == nil)
+        // There is nothing left to go on with, and nobody asks how far it was.
+        run.keepGoing()
+        #expect(run.isFinishing && !run.asksHowFar)
+        await run.discard()
+    }
+
+    @Test("It is paid once, for the seconds held, with no track and one outing")
+    func stretchIsPaidOnce() async throws {
+        let device = Device(), run = await stretching(device)
+        pass(device, run, to: 400)
+        #expect(run.isFinishing)
+        device.server.answer = .lost
+        await run.save()
+        device.server.answer = .ok
+        await run.sendUnsent()
+        await run.sendUnsent()
+        // The answer to the first was lost, so the same bytes went again.
+        #expect(device.server.runs.count == 2 && Set(device.server.runs).count == 1)
+        let sent = try #require(try device.server.submissions().first)
+        #expect(sent.activity == .stretching && sent.activeSeconds == 360 && sent.distanceMetres == nil && sent.method == .flexibilityMinutes)
+        #expect(sent.startedAt == Self.start && sent.endedAt == Self.start + 400)
+        #expect(device.server.tracks.isEmpty && device.server.outings.count == 1)
+        #expect(device.kept("run-").isEmpty && device.kept("draft").isEmpty)
+    }
+
+    @Test("Closed in the middle, the right hold is there again; closed until after the last, it ended when that did")
+    func stretchAfterTheAppWasClosed() async throws {
+        let device = Device(), run = await stretching(device)
+        pass(device, run, to: 30)
+        device.now = Self.start + 183
+        let again = device.open()
+        await again.load()
+        #expect(again.body?.stretches?.index == 3 && device.rings == 0 && device.notice.endsAt == Self.start + 200)
+        device.now = Self.start + 5_000
+        let late = device.open()
+        await late.load()
+        #expect(late.isFinishing && late.body?.finishPressedAt == Self.start + 400 && device.rings == 0)
+        #expect(late.body?.paidSeconds(at: device.now) == 360)
+        await late.discard()
+    }
+
+    @Test("Pause gives the hold back after five seconds, Skip keeps what was held, and Finish pays that")
+    func stretchPausedAndSkipped() async throws {
+        let device = Device(), run = await stretching(device)
+        pass(device, run, to: 25)
+        run.pause()
+        #expect(device.notice.endsAt == nil)
+        // Neither button is there in a pause, and neither does anything.
+        run.skipHold()
+        #expect(run.body?.stretches?.index == 0)
+        device.now = Self.start + 100
+        run.resume()
+        #expect(device.notice.endsAt == Self.start + 130)
+        pass(device, run, to: 110)
+        run.holdLonger()
+        #expect(device.notice.endsAt == Self.start + 145)
+        run.skipHold()
+        #expect(run.body?.stretches?.index == 1 && device.notice.endsAt == Self.start + 160)
+        await run.finish()
+        // 20 before the pause, and 5 after getting back into place.
+        #expect(run.body?.paidSeconds(at: device.now) == 25)
+        // Finished early, it can go on.
+        run.keepGoing()
+        #expect(!run.isFinishing && run.body?.stretches?.index == 1)
+        await run.discard()
+    }
+
+    @Test("The last hold skipped is the end of it")
+    func lastStretchSkipped() async throws {
+        let device = Device()
+        device.isMeasured = false
+        let run = device.open()
+        #expect(await run.start(.stretching, target: .none, stretches: StretchSession([.catCow])))
+        pass(device, run, to: 15)
+        run.skipHold()
+        #expect(run.isFinishing && run.body?.finishPressedAt == Self.start + 15 && run.body?.paidSeconds(at: device.now) == 10)
+        await run.discard()
+    }
 }

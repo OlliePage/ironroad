@@ -94,7 +94,7 @@ kill_timeout = 300
   IRONROAD_XP_FORECAST = "true"
   IRONROAD_XP_FORECAST_NUDGES = "true"
   # The parts of Train that are switched on, with commas between: lift, run,
-  # watch, lockScreen, watchRun, machines. Empty is all of them off. A lift
+  # watch, lockScreen, watchRun, machines, stretch. Empty is all of them off. A lift
   # logged while "lift" was on stays in the Log when it is taken out again.
   # "lift" since 27 December 2026, when Ollie asked for Train a part at a time:
   # app 0.2.0 shows its owner the TRAIN tab and the routines. Earlier apps have

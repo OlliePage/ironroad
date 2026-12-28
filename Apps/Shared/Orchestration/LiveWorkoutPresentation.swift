@@ -202,10 +202,14 @@ struct LiveWorkoutPresentation {
     /// workout has earned. The level itself stays as it is until Save.
     func level(_ block: LiveWorkout.Block) -> HoldLevel? {
         guard let skill = figures(block)?.mainSkill else { return nil }
-        let before = workout.figures.player.totalsBefore.first { $0.skill == skill.rawValue }
+        return Self.level(skill, of: workout.figures.player, earning: reading?.xpBySkill[skill] ?? 0)
+    }
+
+    static func level(_ skill: Skill, of player: TrainPlayerFigures, earning xp: Double) -> HoldLevel {
+        let before = player.totalsBefore.first { $0.skill == skill.rawValue }
         let totals = SkillTotals(skill: skill, earned: before?.earned ?? 0, granted: before?.granted ?? 0,
                                  decayed: before?.decayed ?? 0, muscleMemory: before?.muscleMemory ?? 0)
-        let level = totals.level, now = totals.total + max(0, reading?.xpBySkill[skill] ?? 0)
+        let level = totals.level, now = totals.total + max(0, xp)
         guard level < LevelCurve.maximumLevel else { return HoldLevel(skill: skill, level: level, progress: 1, xpToGo: WorkoutLogCopy.topLevel) }
         let from = Double(LevelCurve.xp(forLevel: level)), next = Double(LevelCurve.xp(forLevel: level + 1)), left = (next - now).rounded(.up)
         guard left > 0 else {

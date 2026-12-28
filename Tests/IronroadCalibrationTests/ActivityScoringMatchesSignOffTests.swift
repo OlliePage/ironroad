@@ -61,6 +61,7 @@ struct ActivityScoringMatchesSignOffTests {
         Fixture("HIIT 30 min", .intervals, elapsed: 1800),
         Fixture("yoga 45 min", .yoga, active: 2700),
         Fixture("Pilates 60 min", .pilates, active: 3600),
+        Fixture("stretching 6 min", .stretching, active: 360),
         Fixture("negative distance", .rowing, active: 300, distance: -1),
     ]
 
@@ -82,7 +83,8 @@ struct ActivityScoringMatchesSignOffTests {
         case .badminton: .badminton
         case .golf: .golf
         case .pilates: .pilates
-        case .yoga: .yoga
+        // It is paid as yoga is, and the sign-off has no name for it.
+        case .yoga, .stretching: .yoga
         }
     }
 

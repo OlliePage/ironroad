@@ -72,7 +72,7 @@ extension WebhookRouter {
         // A run is paid by the player's own figures, so this needs no exercise
         // and is there when only running is.
         players.get("/train/figures", .read) { request, _, caller -> Response in
-            let (service, refusal) = open([.lift, .run, .watchRun], to: caller)
+            let (service, refusal) = open([.lift, .run, .watchRun, .stretch], to: caller)
             guard let service else { return refusal }
             let query = ForecastQuery(request)
             guard let energy = query.energy else { return invalid("energy") }

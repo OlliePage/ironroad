@@ -13097,9 +13097,9 @@
    "board": "StretchHold",
    "device": "iphone",
    "slice": "21",
-   "picture": "c9687ee90cd2c00f4542fdec9927f265d9b7c228e1737b4adbc3e9069480dd6b",
+   "picture": "30f5c23a2c73acd61ca98976fbc8789fd4a5ed4adc9678e892a9e599c1662682",
    "title": "A stretch being held",
-   "figures": "Seated hamstring, Left side, 4 of 8, 0:17 left of 0:45, +80 XP, 41 with 893 to go, then Right side 0:45.",
+   "figures": "Seated hamstring, Left side, 4 of 8, 0:17 left of 0:45, +81 XP, 41 with 893 to go, then Right side 0:45.",
    "clock": "21:40",
    "must": [
     {
@@ -13115,7 +13115,7 @@
     {
      "id": "flexibility",
      "kind": "art",
-     "text": "Under the ring are Flexibility's drawn icon and '+80', what this hold has paid so far. The tile below has the same icon."
+     "text": "Under the ring are Flexibility's drawn icon and '+81', what this hold has paid so far. The tile below has the same icon."
     },
     {
      "id": "tile-bar-clear",
@@ -13235,7 +13235,7 @@
    "board": "PadStretch",
    "device": "ipad",
    "slice": "21",
-   "picture": "6dbba633799f7240402ede4fd1ad3bb86880877034331a93a24232a8f05a7945",
+   "picture": "83369fff1abaf7aa5735619cb5f6f2bf1ad9b2878098d267fc433270f30f0568",
    "title": "A stretch being held, on the iPad",
    "figures": "As StretchHold. Shoulder stretch and Cat-cow are done.",
    "must": [

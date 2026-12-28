@@ -47,6 +47,8 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var turns: TurnCount?
     /// The machine this row is joined to, and its running total (`SavedMachine`). Nil without one.
     public var machine: SavedMachine?
+    /// The guided list of a stretch, and how far it has got. Nil for all else.
+    public var stretches: StretchSession?
     /// Race time at the last reading.
     private var reachedSeconds = 0.0
     /// The same by the reading's own time, on the Watch, which has it a few seconds late.
