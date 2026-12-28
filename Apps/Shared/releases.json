@@ -3,7 +3,7 @@
   "releases": [
     {
       "date": "2026-12-28",
-      "label": "Server v51",
+      "label": "Server v52",
       "notes": [
         "Pages now slide out whole from behind the bar when you press a tab, and slide back again.",
         "Home's Atrophy box now shows only skills in atrophy, the soonest to drop first.",
