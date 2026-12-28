@@ -27,6 +27,22 @@ struct HitTimeline<Content: View>: View {
     }
 }
 
+/// What has just come up under the player's finger, in the place of what they
+/// tapped or as the rest ran out, takes no tap until it stands still.
+struct TapsOnceStill: ViewModifier {
+    @State private var isStill = false
+    @Environment(\.workoutMoment) private var moment
+
+    func body(content: Content) -> some View {
+        content
+            .allowsHitTesting(moment.map { $0 >= SetHitMotion.still } ?? isStill)
+            .task {
+                try? await Task.sleep(for: .seconds(SetHitMotion.still))
+                isStill = true
+            }
+    }
+}
+
 /// Where a plate of XP starts and where it lands.
 enum HitPlace: Hashable { case row, panel, total }
 
@@ -77,7 +93,7 @@ struct WorkoutTotals: View {
 
     private var total: some View {
         HitTimeline(hit: hit) { time in
-            let shown = if let hit, let time { hit.total + (hit.gain * SetHitMotion.counted(time)).rounded() } else { workout.shownXP }
+            let shown = if let hit, let time { SetHitMotion.total(hit.total, gain: hit.gain, at: time) } else { workout.shownXP }
             IronroadStyle.numberText("\(XPFormat.whole(shown)) XP", size: sizes.total)
                 .font(IronroadStyle.gameFont(size: sizes.total))
                 .foregroundStyle(IronroadStyle.figure)

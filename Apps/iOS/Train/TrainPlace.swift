@@ -1,4 +1,4 @@
-import CoreGraphics
+import Foundation
 import IronroadCore
 import Observation
 
@@ -25,9 +25,18 @@ final class TrainPlace {
 
     /// The workout is on screen, not shrunk to its bar.
     var isWorkoutOpen = false
-    var panel: Panel? { didSet { if panel != oldValue { typed = nil } } }
+    var panel: Panel? {
+        didSet {
+            guard panel != oldValue else { return }
+            typed = nil
+            following = nil
+        }
+    }
     /// What is typed in the open panel, kept while the window changes.
     var typed: String?
+    /// The sets that go along with the weight in the open panel: those that held
+    /// it as the panel was opened, whatever it passes on its way.
+    @ObservationIgnored var following: Set<UUID>?
     /// A narrow iPad shows the workout or its list of exercises, not both.
     var showsRoutineList = false
     /// The routine in the big card: the one a row was tapped for, else the suggested one.

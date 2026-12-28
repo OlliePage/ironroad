@@ -394,9 +394,13 @@ final class LiveWorkoutStore {
 
     private func payload(routineID: String) async throws -> TrainStartPayload {
         let asked = scope
+        // As it was when it was last read here. Its weights and figures may be
+        // older, and that is better than no workout.
+        let kept = canLog ? services.files.keptStart(routineID: routineID, scope: asked) : nil
         do {
             guard let client = services.client() else { throw SkillsAPIError.notConfigured }
-            let payload = try await client.trainStart(routineID: routineID, energy: services.energy())
+            // A gym's weak signal can take a quarter of a minute to say no.
+            let payload = try await client.trainStart(routineID: routineID, energy: services.energy(), patience: kept == nil ? nil : 5)
             // Another player's now, or a routine nobody waits for any more.
             guard asked == scope, !Task.isCancelled else { throw CancellationError() }
             if canLog { services.files.keep(start: payload, scope: asked) }
@@ -411,9 +415,7 @@ final class LiveWorkoutStore {
                 throw error
             }
             note(error)
-            // As it was when it was last read here. Its weights and figures may
-            // be older, and that is better than no workout.
-            guard canLog, let kept = services.files.keptStart(routineID: routineID, scope: asked) else { throw error }
+            guard let kept else { throw error }
             opened = kept
             return kept
         }

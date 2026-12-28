@@ -156,6 +156,62 @@ struct LiveWorkoutTests {
         #expect(workout.blocks[0].rows.map(\.set.weightKilograms) == [80, 85, 85, 90])
     }
 
+    @Test("A mistake in a superset can be put right before its partner is done, and after")
+    func supersetMistake() throws {
+        var workout = TrainSample.workout([.init("a", sets: 2, superset: 0), .init("b", sets: 2, superset: 0), .init("c", sets: 1)])
+        let ids = workout.blocks.map(\.id)
+        func current() -> UUID? { workout.current?.block }
+        try workout.log(.repetitions(8), at: at(0))
+        #expect(workout.inHand == ids[1])
+        // Opened by hand, it is the one on the page, with its own next set.
+        workout.bringForward(ids[0])
+        #expect(workout.inHand == ids[0] && current() == ids[0] && workout.next == nil)
+        workout.undoLast(in: ids[0])
+        #expect(workout.inHand == ids[0] && current() == ids[0] && !workout.hasLoggedSets)
+        try workout.log(.repetitions(9), at: at(1))
+        // And then the two go in turn again.
+        #expect(workout.inHand == ids[1])
+        for minute in 2...3 { try workout.log(.repetitions(8), at: at(minute)) }
+        // Its last set done, it can still be looked at while its partner waits.
+        #expect(workout.inHand == ids[1])
+        workout.bringForward(ids[0])
+        #expect(workout.inHand == ids[0] && current() == ids[1] && workout.next == ids[1])
+        workout.undoLast(in: ids[0])
+        #expect(current() == ids[0] && workout.next == nil)
+        try workout.log(.repetitions(7), at: at(4))
+        #expect(workout.inHand == ids[1] && current() == ids[1])
+    }
+
+    @Test("Fifteen more after the rest is over are fifteen from now")
+    func moreRest() throws {
+        var workout = TrainSample.workout([.init("a", sets: 2, rest: 90)])
+        try workout.log(.repetitions(8), at: at(0))
+        workout.moveRest(by: 15, now: at(5))
+        #expect(workout.rest?.endsAt == at(5, 15))
+        workout.moveRest(by: -15, now: at(6))
+        #expect(workout.rest == nil)
+    }
+
+    @Test("Taking out the last set to do ends the rest before it")
+    func removedLast() throws {
+        var workout = TrainSample.workout([.init("a", sets: 2, rest: 90)])
+        try workout.log(.repetitions(8), at: at(0))
+        workout.removeSet(try #require(workout.current))
+        #expect(workout.current == nil && workout.rest == nil)
+    }
+
+    @Test("A weight changed step by step takes along only the sets that held it at the start")
+    func weightInSteps() throws {
+        var workout = TrainSample.workout([.init("a", sets: 4, kilograms: 40)])
+        let rows = workout.blocks[0].rows.map { LiveWorkout.RowReference(block: workout.blocks[0].id, row: $0.id) }
+        workout.setWeight(60, rows[2])
+        #expect(workout.blocks[0].rows.map(\.set.weightKilograms) == [40, 40, 60, 60])
+        // Past the 60 of the later sets and on: they stay at 60.
+        let following = workout.following(rows[0])
+        for kilograms in [57.5, 60, 62.5] { workout.setWeight(kilograms, rows[0], following: following) }
+        #expect(workout.blocks[0].rows.map(\.set.weightKilograms) == [62.5, 62.5, 60, 60])
+    }
+
     @Test("An added set copies the last, and an exercise with no sets left is not sent")
     func addAndRemove() throws {
         var workout = TrainSample.workout([.init("a", sets: 1, kilograms: 60), .init("b", sets: 1)])

@@ -75,11 +75,13 @@ struct LiveWorkoutScreen: View {
     /// Only while a finished exercise waits for the player to go on.
     private var restEnd: Date? { workout.next == nil ? nil : workout.rest?.endsAt }
 
-    /// The next exercise opens on its button, or by itself as the rest ends.
+    /// The next exercise opens on its button, or by itself as the rest ends. A
+    /// finished one opened after that, to put a set right, stays open, and so
+    /// does the exercise a panel is open over.
     private func goOnWhenRestEnds() async {
-        guard moment == nil, let restEnd else { return }
-        do { try await Task.sleep(for: .seconds(max(0, restEnd.timeIntervalSince(store.now)))) } catch { return }
-        goOn()
+        guard moment == nil, let left = restEnd?.timeIntervalSince(store.now), left > 0 else { return }
+        do { try await Task.sleep(for: .seconds(left)) } catch { return }
+        if place.panel == nil { goOn() }
     }
 
     private func goOn() {
@@ -335,7 +337,11 @@ struct LiveWorkoutScreen: View {
         switch panel {
         case .weight:
             return AnyView(WeightPanel(kilograms: set.weightKilograms, kind: page.kind(block), mark: page.figures(block)?.mark, place: place,
-                                       isCard: isCard) { kilograms in store.change { $0.setWeight(kilograms, row) } })
+                                       isCard: isCard) { kilograms in
+                let following = place.following ?? workout.following(row)
+                place.following = following
+                store.change { $0.setWeight(kilograms, row, following: following) }
+            })
         case .entry(_, let field):
             return AnyView(TypedEntryPanel(field: field, set: set, place: place, isCard: isCard,
                                            keepDistance: { metres in store.change { $0.setDistance(metres, row) } },

@@ -10,6 +10,7 @@ struct LiveWorkoutPresentationTests {
     private struct Lift {
         let id: String, kind: LiftEntryKind, name: String?, mark: String?, best: Double?, sets: [LoggedSet], last: [LoggedSet]
         var shares: [XPForecastScoringContextPayload.Share] = [.init(skill: "chest", share: 1)]
+        var superset: Int?
         init(_ id: String, _ kind: LiftEntryKind = .weighted, name: String? = nil, mark: String? = nil, best: Double? = 100,
              sets: [LoggedSet], last: [LoggedSet] = []) {
             (self.id, self.kind, self.name, self.mark, self.best, self.sets, self.last) = (id, kind, name, mark, best, sets, last)
@@ -23,7 +24,7 @@ struct LiveWorkoutPresentationTests {
     private static func page(_ lifts: [Lift], bodyMass: Double? = 82, _ change: (inout LiveWorkout) throws -> Void = { _ in }) throws -> LiveWorkoutPresentation {
         var workout = LiveWorkout(TrainStartPayload(
             schemaVersion: 1, routineID: "r", title: "Push A",
-            exercises: lifts.map { .init(templateID: $0.id, title: "\($0.id) (Barbell)", notes: nil, supersetID: nil, restSeconds: 90, targets: $0.sets) },
+            exercises: lifts.map { .init(templateID: $0.id, title: "\($0.id) (Barbell)", notes: nil, supersetID: $0.superset, restSeconds: 90, targets: $0.sets) },
             figures: .init(player: TrainPlayerFigures(schemaVersion: 1, scoringVersion: 9, instant: six, bodyMassKilograms: bodyMass,
                                                       energyMultiplier: 1, trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil,
                                                       totalsBefore: []),
@@ -63,6 +64,13 @@ struct LiveWorkoutPresentationTests {
         #expect(LoadEntry.parse("") == nil && LoadEntry.parse("8,2.5") == nil && LoadEntry.parse("1001") == nil)
         #expect(LoadEntry.stepped(28, by: LoadEntry.step(mark: "DB")) == 30 && LoadEntry.stepped(28, by: LoadEntry.step(mark: nil)) == 30.5)
         #expect(LoadEntry.stepped(1, by: -2.5) == 0 && LoadEntry.stepped(nil, by: 2.5) == 2.5 && LoadEntry.stepped(999, by: 2.5) == 1_000)
+    }
+
+    @Test("The total counts up to the workout's own figure and never past it", arguments: [(10.6, 5.5), (0, 0.6), (3_760.7, 1_746.6), (12.4, 0)])
+    func countsUp(total: Double, gain: Double) {
+        let shown = stride(from: 0, through: 1.4, by: 0.01).map { SetHitMotion.total(total, gain: gain, at: $0) }
+        #expect(zip(shown, shown.dropFirst()).allSatisfy { $0 <= $1 }, "It fell on the way up")
+        #expect(shown[0] == total && shown.last == total + gain)
     }
 
     @Test("The words under a weight say whose it is")
@@ -166,6 +174,21 @@ struct LiveWorkoutPresentationTests {
     func offeredNext() throws {
         let page = try Self.page([Lift("a", sets: Self.sets(1)), Lift("b", sets: Self.sets(1)), Lift("c", sets: Self.sets(1))]) { try Self.log(&$0, 8) }
         #expect(page.workout.next == page.workout.blocks[1].id && page.stillToCome.map(\.templateID) == ["c"])
+    }
+
+    @Test("The partner in a superset stays in the list with all its sets done, or a mistake in its last could not be reached")
+    func supersetPartner() throws {
+        var pair = [Lift("a", sets: Self.sets(1)), Lift("b", sets: Self.sets(1))]
+        pair[0].superset = 0
+        pair[1].superset = 0
+        let page = try Self.page([Lift("z", sets: Self.sets(1))] + pair + [Lift("c", sets: Self.sets(1))]) {
+            try Self.log(&$0, 8)
+            $0.bringForward($0.blocks[1].id)
+            try Self.log(&$0, 8)
+        }
+        #expect(page.workout.inHand == page.workout.blocks[2].id)
+        // The exercise before them is done and gone from it.
+        #expect(page.stillToCome.map(\.templateID) == ["a", "c"])
     }
 
     // MARK: - A set logged, moment by moment
