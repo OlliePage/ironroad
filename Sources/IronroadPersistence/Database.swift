@@ -2749,10 +2749,33 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v101-routine-library") { db in
             try migrateRoutineLibrary(in: db)
         }
+        // `pl-sign-in-every-device`: an iPhone and an iPad signed in side by side
+        // (`SQLiteSignInStore`).
+        migrator.registerMigration("v102-sign-in-devices") { db in
+            try migrateSignInDevices(in: db)
+        }
+        // `sh-friends`: who is friends with whom, and the codes that make it so
+        // (`SQLiteFriendStore`).
+        migrator.registerMigration("v103-friends") { db in
+            try migrateFriends(in: db)
+        }
+        // `fi-wild-encounters`: the leg a fight is on. A walk stops for a wild
+        // encounter short of where it was paid to, so the walk log alone cannot
+        // say where a lost fight left the pile. NULL on every fight from before
+        // this: `fightLeg` works those out from the log. Additive column, no
+        // CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v109-fight-leg") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN leg INTEGER")
+        }
         // `it-charged-items`: Whetstones in use, and each session's roll for
-        // one (`SQLiteWhetstoneStore`). v102 to v109 belong to other branches.
+        // one (`SQLiteWhetstoneStore`).
         migrator.registerMigration("v110-whetstone") { db in
             try migrateWhetstones(in: db)
+        }
+        // `it-achievements`: the ranks reached with achievement points
+        // (`SQLiteDiaryStore`). They fill from the ticks at the next reading.
+        migrator.registerMigration("v113-achievement-rank") { db in
+            try migrateAchievementRanks(in: db)
         }
         return migrator
     }

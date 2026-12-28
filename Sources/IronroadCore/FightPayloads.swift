@@ -16,7 +16,16 @@ public enum SeedHex {
 
 public struct FightOpenRequest: Codable, Sendable, Equatable {
     public let speciesID: String
-    public init(speciesID: String) { self.speciesID = speciesID }
+    /// The leg the card opened on. A walk may stop for a wild encounter well
+    /// short of where it was paid to, and only the phone knows it has. It is
+    /// where a lost fight leaves the pile. Optional on the wire: an older
+    /// phone sends none, and the fight is then where the traveller stands.
+    public let leg: Int?
+
+    public init(speciesID: String, leg: Int? = nil) {
+        self.speciesID = speciesID
+        self.leg = leg
+    }
 }
 
 public struct FightTicketPayload: Codable, Sendable, Equatable {
@@ -100,21 +109,27 @@ public struct BagPayload: Codable, Sendable, Equatable {
     /// What the worn outfit multiplies lifting XP by right now: 1 with none on,
     /// nil from a server that does not count outfits.
     public let liftingXPMultiplier: Double?
+    /// What the worn Prayer and Endurance gear raises right now: empty with
+    /// none on, nil from a server that does not count it.
+    public let skillGear: [SkillGearBoost]?
     /// Drinks taken but not used by a workout yet. Sent only beside
     /// `mixingAvailable`, because one switch holds both.
     public let waitingDrinks: [ItemID]
 
     public init(stacks: [ItemStack], worn: [WornItemPayload], coins: Int, mixingAvailable: Bool = false,
-                liftingXPMultiplier: Double? = nil, waitingDrinks: [ItemID] = []) {
+                liftingXPMultiplier: Double? = nil, skillGear: [SkillGearBoost]? = nil, waitingDrinks: [ItemID] = []) {
         self.stacks = stacks
         self.worn = worn
         self.coins = coins
         self.mixingAvailable = mixingAvailable
         self.liftingXPMultiplier = liftingXPMultiplier
+        self.skillGear = skillGear
         self.waitingDrinks = waitingDrinks
     }
 
-    private enum CodingKeys: String, CodingKey { case stacks, worn, coins, mixingAvailable, liftingXPMultiplier, waitingDrinks }
+    private enum CodingKeys: String, CodingKey {
+        case stacks, worn, coins, mixingAvailable, liftingXPMultiplier, skillGear, waitingDrinks
+    }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         stacks = try c.decode([ItemStack].self, forKey: .stacks)
@@ -122,6 +137,7 @@ public struct BagPayload: Codable, Sendable, Equatable {
         coins = try c.decode(Int.self, forKey: .coins)
         mixingAvailable = try c.decodeIfPresent(Bool.self, forKey: .mixingAvailable) ?? false
         liftingXPMultiplier = try c.decodeIfPresent(Double.self, forKey: .liftingXPMultiplier)
+        skillGear = try c.decodeIfPresent([SkillGearBoost].self, forKey: .skillGear)
         waitingDrinks = try c.decodeIfPresent([ItemID].self, forKey: .waitingDrinks) ?? []
     }
     public func encode(to encoder: any Encoder) throws {
@@ -135,14 +151,19 @@ public struct BagPayload: Codable, Sendable, Equatable {
             if !waitingDrinks.isEmpty { try c.encode(waitingDrinks, forKey: .waitingDrinks) }
         }
         try c.encodeIfPresent(liftingXPMultiplier, forKey: .liftingXPMultiplier)
+        try c.encodeIfPresent(skillGear, forKey: .skillGear)
     }
     public func withMixingAvailable(_ available: Bool) -> Self {
         Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: available, liftingXPMultiplier: liftingXPMultiplier,
-             waitingDrinks: waitingDrinks)
+             skillGear: skillGear, waitingDrinks: waitingDrinks)
     }
     public func withLiftingXPMultiplier(_ multiplier: Double?) -> Self {
         Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: mixingAvailable, liftingXPMultiplier: multiplier,
-             waitingDrinks: waitingDrinks)
+             skillGear: skillGear, waitingDrinks: waitingDrinks)
+    }
+    public func withSkillGear(_ boosts: [SkillGearBoost]?) -> Self {
+        Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: mixingAvailable, liftingXPMultiplier: liftingXPMultiplier,
+             skillGear: boosts, waitingDrinks: waitingDrinks)
     }
 
     /// What is worn, slot by slot. An entry naming a slot this build does not
@@ -206,20 +227,64 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
     }
 }
 
+/// What lies on the road from lost fights (`GET /pile`), or what was just
+/// picked up from it (`POST /pile/recover`).
 public struct PilePayload: Codable, Sendable, Equatable {
+    /// The latest fight lost, what it was against and when.
     public let fightID: Int64?
     public let speciesID: String?
     public let droppedAt: Date?
+    /// Every pile together, one stack an item.
     public let remaining: [ItemStack]
+    /// Each pile where it lies, nearest the entrance first. Optional on the
+    /// wire: an older server sends none.
+    public let piles: [FallenPilePayload]?
 
-    public init(fightID: Int64?, speciesID: String?, droppedAt: Date?, remaining: [ItemStack]) {
+    public init(
+        fightID: Int64?, speciesID: String?, droppedAt: Date?, remaining: [ItemStack],
+        piles: [FallenPilePayload]? = nil
+    ) {
         self.fightID = fightID
         self.speciesID = speciesID
         self.droppedAt = droppedAt
         self.remaining = remaining
+        self.piles = piles
     }
 
     public static let empty = PilePayload(fightID: nil, speciesID: nil, droppedAt: nil, remaining: [])
+}
+
+/// What one lost fight left on the road.
+public struct FallenPilePayload: Codable, Sendable, Equatable, Identifiable {
+    public let fightID: Int64
+    public let speciesID: String
+    public let regionID: String
+    /// The leg the fight was on.
+    public let leg: Int
+    /// Whether the traveller has come this far again, which is when it can be
+    /// picked up. The road only runs forward, so a pile that ends up behind
+    /// them (they woke at a campfire past it, or walked by) stays in reach.
+    public let isReached: Bool
+    public let droppedAt: Date
+    /// When the road takes the next thing from it.
+    public let nextLossAt: Date
+    public let items: [ItemStack]
+
+    public var id: Int64 { fightID }
+
+    public init(
+        fightID: Int64, speciesID: String, regionID: String, leg: Int, isReached: Bool,
+        droppedAt: Date, nextLossAt: Date, items: [ItemStack]
+    ) {
+        self.fightID = fightID
+        self.speciesID = speciesID
+        self.regionID = regionID
+        self.leg = leg
+        self.isReached = isReached
+        self.droppedAt = droppedAt
+        self.nextLossAt = nextLossAt
+        self.items = items
+    }
 }
 
 /// Declared in reveal order: each state shows everything the one before it did.

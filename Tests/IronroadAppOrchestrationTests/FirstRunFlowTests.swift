@@ -47,6 +47,22 @@ struct FirstRunFlowTests {
         #expect(flow.step == .weight)
     }
 
+    @Test("Asking again and still not being let in ends at Connection, where the setup code goes")
+    func stillWaiting() {
+        var flow = FirstRunFlow(startingAt: .signIn)
+        flow.wait()
+        #expect(!flow.isFinished)
+        flow.wait()
+        #expect(flow.ending == .connection)
+    }
+
+    @Test("Only somebody signing in can leave for Connection", arguments: FirstRunStep.allCases)
+    func leavesForConnection(step: FirstRunStep) {
+        var flow = FirstRunFlow(startingAt: step)
+        flow.leaveForConnection()
+        #expect(flow.ending == (step == .signIn || step == .waiting ? .connection : nil))
+    }
+
     @Test("With no sign-in on offer the run ends after showing the game")
     func signInClosed() {
         #expect(walk(FirstRunFacts()) == FirstRunStep.tour)
@@ -113,20 +129,26 @@ struct FirstRunFlowTests {
         #expect(walk(tourOnly: true, facts) == FirstRunStep.tour)
     }
 
-    @Test("A fresh, unconnected install sees it only once it is open")
+    @Test("A fresh, unconnected install sees it only while it is switched on")
     func freshInstall() {
         #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: false, arguments: ["Ironroad"], isOpen: true) == .present)
         #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: false, arguments: ["Ironroad"], isOpen: false) == .skip)
     }
 
-    @Test("It is not open yet: a friend cannot sign in")
-    func shutForNow() {
-        #expect(!FirstRunLaunchPolicy.isOpen)
+    @Test("It is switched on")
+    func switchedOn() {
+        #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: false, arguments: ["Ironroad"]) == .present)
     }
 
     @Test("An install already connected when this version arrives is never interrupted", arguments: [true, false])
     func upgradingInstall(isOpen: Bool) {
         #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: true, arguments: ["Ironroad"], isOpen: isOpen) == .markCompletedAndSkip)
+    }
+
+    @Test("A connection that cannot be read is not a new install, and nothing is recorded")
+    func unreadableConnection() {
+        #expect(FirstRunLaunchPolicy.shouldPresent(completedVersion: 0, isConnected: false, isUnreadable: true,
+                                                   arguments: ["Ironroad"], isOpen: true) == .skip)
     }
 
     @Test("A completed welcome is not shown again on launch")

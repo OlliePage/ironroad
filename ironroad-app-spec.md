@@ -770,39 +770,31 @@ drop chance, other Chest implements, custom exercises or other skills.
 
 **Random events** (designed 2026-09-14, not shipped). Old-school RuneScape's random events, as visitors: a stranger themed on one skill or a small group of them arrives on its own, roughly every three weeks, sets one challenge whose target is read from your *current* level in that skill, is judged from what you then actually do, and pays a graded lamp with a chance of its own cosmetic. Six visitors: the Floating Llama (Prayer, one long sitting), the Roadwarden (Endurance, a distance or 5 km inside a time), the Stoker (Conditioning), the Quarryman (a lifting group's volume or efforts), the Ironbelly (Core efforts or holds) and the Willow (Flexibility). A level-50 challenge suits a level-50 player and walls a level-20 one; that is the point, since the lamp it guards pays a share of the next level. One live at a time, on its own count; it leaves silently after fourteen days. Every figure is an assumption in [the amendment](docs/product/2026-09-14-random-events.md), which is binding on the shape; the ladders, cadence, departure and names are Ollie's to move. The pure rules live in `IronroadCore` (`RandomEvents.swift`); the server path, on-device Health judging and the phone card are separate roadmap nodes.
 
-**Skill pet** (ultra rare). One per skill, fifteen total. Rather than a flat rate — which is what makes RuneScape's pets broken, since someone can hit 200m XP and never see one — the chance rises with progress and reaches certainty at 99.
-
-Define cumulative probability of having a skill's pet as a straight fraction of the way to 99 in XP terms:
-
-```
-F(x) = min(1, peakXP_for_skill / 13,034,431)
-```
+**Skill pet** (ultra rare). One per skill, fifteen total. The chance goes with the XP a session earns in the skill, and it is the same for the same XP at any level. No level makes a pet certain, 99 included, and a player already at 99 still has a chance in every session (EP2, [equipment-led progression](docs/product/2026-09-10-equipment-led-progression-and-loot.md): "Reaching level 99 does not force a pet").
 
 Per session, if you don't already have the pet and the skill went from XP `a` to XP `b`:
 
 ```
-P(pet this session) = (F(b) − F(a)) / (1 − F(a))
+P(pet this session) = 1 − e^(−(b − a) / 13,034,431)
 ```
 
-That construction is exact: the running probability rises as you approach 99, and the final session that takes you to 99 rolls at probability 1. No pity counter needed — the conditional form is the pity counter.
-
-Because the level curve is already exponential, F stays properly rare through the mid-game:
+13,034,431 is the XP of level 99, so a player finds a skill's pet once in about that much XP. Cutting a session in two changes nothing. The running chance of having found it by peak XP `x` is `1 − e^(−x / 13,034,431)`:
 
 | Level reached | Chance you have the pet |
 |---|---|
 | 50 | 0.8% |
-| 70 | 5.7% |
-| 80 | 15% |
-| 90 | 41% |
-| 92 | 50% |
-| 97 | 82% |
-| 99 | 100% |
+| 70 | 5.5% |
+| 80 | 14% |
+| 90 | 34% |
+| 92 | 39% |
+| 97 | 56% |
+| 99 | 63% |
 
-Level 92 being the coin flip is a nice accident of the curve — the same point that's halfway to 99 in XP is halfway to your pet.
+This is rule 2 (`SkillPetRules.v2`, 28 December 2026). Rule 1 was a straight line to certainty at 99, `F(x) = min(1, x / 13,034,431)`. Every pet found under it stays, and no session recorded under it is rolled again. The first sessions of a skill have the same odds under both. Ollie has ruled out certainty; the number itself is still his to move.
 
 Use *peak* XP for the skill, not current, so atrophy never rolls back your progress toward the pet or causes a second roll over ground you've already covered. Pets are never lost to decay either.
 
-Pets have no mechanical effect at all: they sit on the skill tile and on the watch complication. All fifteen requires maxing every skill, which is a genuine lifetime achievement rather than a lottery.
+Pets have no mechanical effect at all: they sit on the skill tile and on the watch complication. Nothing promises all fifteen, so finding them all is a lifetime's luck and work together.
 
 **Lamps** (uncommon). All lamps pay out in XP based on the session that dropped them, so the reward is set by the work you actually did — an easy session yields a small lamp, a hard one a large lamp. There is no separate size tier; the session is the size.
 

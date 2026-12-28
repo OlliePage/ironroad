@@ -107,6 +107,7 @@ struct OperatorSummaryTests {
                 ownExercises: wired("ownExercises", set.ownExercises), now: { instant })),
             activityTracks: wired("activityTracks", set.activityTracks),
             workoutSources: wired("workoutSources", set.workoutSources),
+            friends: wired("friends", set.friends), friendsEnabled: true,
             now: { instant })
         return (router, writeStores)
     }

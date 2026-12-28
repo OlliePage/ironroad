@@ -578,8 +578,8 @@ does the first one on a new builder.
 **What a release waits for.** Whatever protects the data or stops a broken app:
 
 - the package tests, the script tests, and every iPhone and Watch unit test;
-- two journeys through the iPhone app: the welcome and a first connection, and
-  every page with Settings and a fight;
+- three journeys through the iPhone app: the first launch of a new install, the
+  welcome and a first connection, and every page with Settings and a fight;
 - the migrations and the way back, tested on a copy of the live data by the
   exact images concerned, with a snapshot under 30 minutes old;
 - the checks on the live server afterwards.
@@ -1832,7 +1832,9 @@ selected snapshot.
    every Watch key, and the snapshot may have brought back the key of a lost Watch.
    Each iPhone asks for a new one by itself, once its Watch has been refused. It also
    switches off notifications on every device until Ironroad is next opened there, so
-   open it once on each after the restore. Do not promote the Machine if the command
+   open it once on each after the restore. It also ends every friendship, because the
+   snapshot has brought back any that ended since, so players invite each other
+   again. Do not promote the Machine if the command
    fails. A server older than the sign-in commands does
    not have it, and has no routes to sign in with either.
 
@@ -2168,6 +2170,12 @@ Dual-key overlap is not implemented. If zero-downtime rotation becomes a
 requirement, add bounded previous/current key support before the next rotation.
 
 ### `HEVY_API_KEY`
+
+To run with no Hevy at all, set `IRONROAD_HEVY` to `false` and deploy: neither
+this key nor `HEVY_WEBHOOK_SECRET` is then needed or used. The exercises come
+from Ironroad's own list, which every start puts in the database, and records
+stand on what has been counted. A key that is only refused needs nothing done
+to the list, the scoring or the records.
 
 1. Create the replacement in Hevy without revoking the old key if the provider
    permits overlap.

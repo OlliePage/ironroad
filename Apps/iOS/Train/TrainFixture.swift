@@ -73,6 +73,8 @@ enum TrainFixture {
         // The records away from the workout. Those of a lift's page are in `LiftPageBoards`.
         case liftPage = "LiftPage", liftPageOnce = "LiftPageOnce", padLiftPage = "PadLiftPage", padRecord = "PadTrainRecord"
         case rushDoneRecords = "RushDoneRecords", padRushDoneRecords = "PadRushDoneRecords"
+        /// A won pet. `PetResult` and `PetBanner` are outside TRAIN: `PadResultProof` and `PadNoticesProof` open them.
+        case petUp = "PetUp", petDone = "PetDone", padPetDone = "PadPetDone", petResult = "PetResult", petBanner = "PetBanner"
         case lock = "LockScreen", lockRestOver = "LockRestOver", lockNoRest = "LockNoRest", lockAllDone = "LockAllDone"
         case lockWaiting = "LockWaiting", lockHold = "LockHold", lockLongName = "LockLongName", lockBodyWeight = "LockBodyWeight"
         case lockRecord = "LockRecord", lockRecordNext = "LockRecordNext"
@@ -149,6 +151,7 @@ enum TrainFixture {
         case .finishEmpty: 1_798_393_380
         // The Saturday the Log is drawn for, after its Push A.
         case .choice: 1_797_100_440
+        case .petResult: 1_798_569_120
         case .some(let board) where board.isFinish: 1_798_396_320
         case .some(let board) where board.isRun: board.runInstant
         default: 1_798_394_640
@@ -172,6 +175,9 @@ enum TrainFixture {
         case .rush, .padRush: 0.75
         case .padRushUp: 2.6
         case .rushUp: 4.3
+        // The levels have had their banners by 7.9.
+        case .petUp: 9.2
+        case .petBanner: 0.5
         // You have just gone past, and the words are up.
         case .runPass: 0.5
         // As dark as it gets, and long after the two presses.
@@ -196,7 +202,7 @@ enum TrainFixture {
     static var openingPage: ShellDestination? {
         switch board {
         case nil: nil
-        case .shrunkOnHome: .home
+        case .shrunkOnHome, .petBanner: .home
         case .shrunkOnLog, .logRow, .logDetail, .logRowWaiting, .liftPage, .liftPageOnce, .padLiftPage,
              .medalLog, .medalPage: .adventureLog
         case .choice, .heartSwitchOff, .heartSwitchOn, .heartSwitchRefused: .settings

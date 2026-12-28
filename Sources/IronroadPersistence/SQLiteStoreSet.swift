@@ -89,6 +89,7 @@ public struct SQLiteStoreSet: Sendable {
     public let ownRoutines: SQLiteOwnRoutineStore
     public let ownExercises: SQLiteOwnExerciseStore
     public let workoutSources: SQLiteWorkoutSourceStore
+    public let friends: SQLiteFriendStore
 
     public init(
         database: IronroadDatabase,
@@ -157,7 +158,7 @@ public struct SQLiteStoreSet: Sendable {
         // The lifting outfits that count for XP. Give `ServerComposition.build`
         // the same ones.
         outfits: OutfitLadder? = nil,
-        refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
+        refreshExerciseTemplates: (@Sendable () async throws -> [HevyExerciseTemplate])?
     ) {
         let bodyMassProvider = SQLiteBodyMassProvider(database: database, configured: projectionBodyMassResolver)
         let datedBodyMassResolver = bodyMassProvider.resolver
@@ -175,6 +176,7 @@ public struct SQLiteStoreSet: Sendable {
         self.ownRoutines = SQLiteOwnRoutineStore(database: database)
         self.ownExercises = SQLiteOwnExerciseStore(database: database)
         self.workoutSources = SQLiteWorkoutSourceStore(database: database)
+        self.friends = SQLiteFriendStore(database: database, liveDecay: decayDigestEnabled, bodyMassResolver: datedBodyMassResolver)
         self.mixing = SQLiteItemMixStore(database: database)
         self.drinking = SQLiteItemDrinkStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
@@ -257,7 +259,8 @@ public struct SQLiteStoreSet: Sendable {
             }
         )
         self.collectionLog = SQLiteCollectionLogStore(database: database)
-        self.liftRecords = SQLiteLiftRecordsStore(database: database, bodyMass: datedBodyMassResolver)
+        self.liftRecords = SQLiteLiftRecordsStore(database: database, bodyMass: datedBodyMassResolver,
+                                                  hasHevy: refreshExerciseTemplates != nil)
         self.liftHistoryImport = SQLiteLiftHistoryImportStore(database: database)
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMassProvider)
         self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,
@@ -424,7 +427,8 @@ public struct SQLiteStoreSet: Sendable {
             ownRoutines: ownRoutines,
             ownExercises: ownExercises,
             trainExercises: trainExercises,
-            workoutSources: workoutSources
+            workoutSources: workoutSources,
+            friends: friends
         )
     }
 }

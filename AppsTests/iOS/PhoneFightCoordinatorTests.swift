@@ -9,11 +9,11 @@ import Testing
 @MainActor
 @Suite("Phone fight coordinator")
 struct PhoneFightCoordinatorTests {
-    private func coordinator(_ stub: FightServerStub) -> PhoneFightCoordinator {
+    private func coordinator(_ stub: FightServerStub, finished: FinishedFightFile? = nil) -> PhoneFightCoordinator {
         PhoneFightCoordinator(makeClient: {
             SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read",
                             appWriteKey: "write", transport: { try await stub.send($0) })
-        })
+        }, finished: finished)
     }
 
     @Test("Walking on from a fresh card opens nothing on the server")
@@ -40,11 +40,14 @@ struct PhoneFightCoordinatorTests {
         await stub.reply("POST", "/fights", status: 201, body: try APIJSONCoding.encode(ticket))
         let fight = coordinator(stub)
 
-        await fight.beginEncounter(speciesID: "moor_bandit")
+        await fight.beginEncounter(speciesID: "moor_bandit", leg: 7)
         #expect(await stub.requests("POST", "/fights").isEmpty, "no seed before Fight")
         await fight.fight()
         #expect(fight.phase == .fighting(try FightSession(ticket: ticket, revealState: .undiscovered)))
-        #expect(await stub.requests("POST", "/fights").count == 1)
+        let posts = await stub.requests("POST", "/fights")
+        #expect(posts.count == 1)
+        let body = try #require(posts.first?.httpBody)
+        #expect(try APIJSONCoding.decode(FightOpenRequest.self, from: body) == FightOpenRequest(speciesID: "moor_bandit", leg: 7))
     }
 
     @Test("An open encounter comes back on any den and resumes its own seed without a new one")
@@ -61,6 +64,40 @@ struct PhoneFightCoordinatorTests {
         await fight.fight()
         #expect(fight.phase == .fighting(try FightSession(ticket: open, revealState: .undiscovered)))
         #expect(await stub.requests("POST", "/fights").isEmpty, "resuming issues no seed")
+    }
+
+    @Test("A fight that was over when the app closed is sent at the next den, and not fought again", arguments: [
+        (503, true), (422, false),
+    ])
+    func finishedAndNotSent(status: Int, isKept: Bool) async throws {
+        let stub = FightServerStub(), open = FightFixtures.ticket(fightID: 11, species: "reeve", seed: 99)
+        let file = FinishedFightFile(defaults: try #require(UserDefaults(suiteName: "fight-\(UUID().uuidString)")), scope: { "one" })
+        await stub.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open))
+        await stub.reply("POST", "/fights/11/plays", status: status)
+        var fight = coordinator(stub, finished: file)
+        await fight.beginEncounter(speciesID: "reeve")
+        await fight.fight()
+        // Doing nothing at all is soon the end of it.
+        while case .fighting(let now) = fight.phase, !now.isOver { fight.endTurn() }
+        for _ in 0 ..< 1_000 {
+            if case .submitFailed = fight.phase { break }
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        guard case .submitFailed(let over, _) = fight.phase else { Issue.record("\(fight.phase)"); return }
+        #expect((file.load()?.fightID == 11) == isKept)
+
+        // The app is opened again, and the server is there.
+        let result = FightResultPayload(fightID: 11, outcome: .knockedOut, turns: over.turn, fingerprint: "a", kept: [], dropped: [],
+                                        bag: .init(stacks: [], worn: [], coins: 0))
+        let next = FightServerStub()
+        await next.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open))
+        await next.reply("POST", "/fights/11/plays", status: 200, body: try APIJSONCoding.encode(result))
+        fight = coordinator(next, finished: file)
+        await fight.beginEncounter(speciesID: "moor_bandit")
+        #expect(fight.phase == (isKept ? .ended(over, result) : .encounter(.resuming(open), .undiscovered)))
+        #expect(file.load() == nil)
+        let first = await stub.requests("POST", "/fights/11/plays").map(\.httpBody)
+        #expect(await next.requests("POST", "/fights/11/plays").map(\.httpBody) == (isKept ? first : []))
     }
 
     @Test("Later leaves the open encounter to come back on the next den")

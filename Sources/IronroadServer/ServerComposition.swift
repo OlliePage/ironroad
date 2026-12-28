@@ -35,6 +35,8 @@ public struct ServerSettings: Sendable, Equatable {
     public let signIn: SignInMode
     /// `WATCH_KEYS_ENABLED`. Off, no Watch can get a key and none works.
     public let watchKeysEnabled: Bool
+    /// `IRONROAD_FRIENDS`. Off, every `/friends` route answers 503.
+    public let friendsEnabled: Bool
     /// This server's own address, which every sign-in is tied to.
     public let publicURL: String?
     /// Already resolved for the account being served.
@@ -107,6 +109,7 @@ public struct ServerSettings: Sendable, Equatable {
         operatorAPIKey: String? = nil,
         signIn: SignInMode = .off,
         watchKeysEnabled: Bool = true,
+        friendsEnabled: Bool = false,
         publicURL: String? = nil,
         bodyMassKilograms: Double,
         failedIngestRetryInterval: Duration,
@@ -140,6 +143,7 @@ public struct ServerSettings: Sendable, Equatable {
         self.operatorAPIKey = operatorAPIKey
         self.signIn = signIn
         self.watchKeysEnabled = watchKeysEnabled
+        self.friendsEnabled = friendsEnabled
         self.publicURL = publicURL
         self.bodyMassKilograms = bodyMassKilograms
         self.failedIngestRetryInterval = failedIngestRetryInterval
@@ -576,6 +580,8 @@ public struct ServerComposition {
             train: train,
             activityTracks: stores.activityTracks,
             workoutSources: stores.workoutSources,
+            friends: stores.friends,
+            friendsEnabled: settings.friendsEnabled,
             now: now,
             logger: logger
         )

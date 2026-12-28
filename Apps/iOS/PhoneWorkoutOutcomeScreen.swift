@@ -175,7 +175,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                     WorkoutPourScreen(model: pour, services: .init(readWorkout: readWorkout, openSealedReward: openSealedReward, drops: drops,
                                                                    itemLog: itemLog, settings: settings),
                                       isPad: isWide, contentPadding: 24, words: pour.outcome.workoutTitle,
-                                      ended: { inbox.finishForge(pour.outcome.id, identity: renderIdentity) }, close: { dismiss() }) { _ in EmptyView() }
+                                      ended: { inbox.finishPour(pour.outcome.id, identity: renderIdentity) }, close: { dismiss() }) { _ in EmptyView() }
                         .padding(.top, isWide ? 24 : 0)
                 } else if let (outcome, receipt) = forging {
                     PhoneKineticsForgeView(awards: outcome.skillAwards, totalXP: outcome.totalXP,
@@ -375,6 +375,8 @@ struct PhoneWorkoutOutcomeScreen: View {
                 // shows the Kinetics, and Workout details keeps the wallet.
                 if displayedPhase >= 1 {
                     levelRewards(outcome)
+                        .transition(.opacity)
+                    petCard(outcome)
                         .transition(.opacity)
                     savedPanel(outcome)
                 }
@@ -691,6 +693,17 @@ struct PhoneWorkoutOutcomeScreen: View {
                 }
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Straight after the raised levels, never above them. It stays with the
+    /// result; the feel of it comes once, where no banner gave it.
+    @ViewBuilder
+    func petCard(_ outcome: WorkoutOutcomePayload) -> some View {
+        if !outcome.petWins.isEmpty {
+            PetWinCard(pets: outcome.petWins, look: .result)
+                .stoneSurface(IronroadStyle.well, border: IronroadStyle.phoneBronze, cornerRadius: isWide ? 6 : 5, seed: 9_480)
+                .modifier(FeelsPetWin(isShown: displayedPhase >= 1) { inbox.celebratesPets(of: outcome.id) })
+        }
     }
 
     private func finalFacts(_ outcome: WorkoutOutcomePayload) -> some View {

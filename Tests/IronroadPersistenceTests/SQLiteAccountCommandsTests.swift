@@ -26,7 +26,7 @@ struct SQLiteAccountCommandsTests {
         }
 
         func signIn(_ person: String, onlyOwner: Bool = false) async throws -> SignInOutcome {
-            try await signIns.signIn(with: try #require(AppleSubject(person)), onlyOwner: onlyOwner, at: now)
+            try await signIns.signIn(with: try #require(AppleSubject(person)), on: .iPhone, onlyOwner: onlyOwner, at: now)
         }
 
         func words(_ person: String) async throws -> String {
@@ -43,6 +43,11 @@ struct SQLiteAccountCommandsTests {
         func admit(_ person: String, as label: String) async throws -> UserID {
             _ = try commands.admit(words: try await words(person), label: label, at: now)
             return try #require(try await user(person))
+        }
+
+        func opens(_ keys: DeviceKeys) async throws -> Bool {
+            guard case .phone(let keys) = keys else { return false }
+            return try await opens(keys)
         }
 
         func opens(_ keys: SignInKeys) async throws -> Bool {
@@ -237,6 +242,18 @@ struct SQLiteAccountCommandsTests {
         guard case .signedIn(_, let tag, let mine) = try await live.signIn("ollie"),
               case .signedIn(_, _, let theirs) = try await live.signIn("alex") else { Issue.record("not signed in"); return }
         _ = try await live.words("stranger")
+        // Friends then, and one has since ended it.
+        try await live.database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO friendship (user_id, friend_id, link_id, name, made_at)
+                VALUES ('owner', :alex, '00000000-0000-4000-8000-000000000001', 'Al', 1),
+                       (:alex, 'owner', '00000000-0000-4000-8000-000000000001', 'Ol', 1);
+                """, arguments: ["alex": alex.rawValue])
+            try db.execute(sql: """
+                INSERT INTO friend_invitation (code, user_id, request_id, name, made_at, expires_at)
+                VALUES ('BBBBBBBB', 'owner', '00000000-0000-4000-8000-000000000002', 'Kit', 1, 1e12)
+                """)
+        }
         let copy = try IronroadDatabase.inMemory()
         try live.database.writer.backup(to: copy.writer)
         _ = try live.commands.close(alex, at: Self.now)
@@ -245,6 +262,10 @@ struct SQLiteAccountCommandsTests {
         #expect(try await restored.opens(theirs))
         let text = try restored.commands.signOutEveryone(unlinking: true, at: Self.now)
         #expect(text.hasPrefix("2 players were signed out. 2 Apple Accounts were unlinked and 1 waiting request cleared."))
+        #expect(text.hasSuffix("Nobody is anybody's friend any more, so they have to invite each other again."))
+        for table in ["friendship", "friend_invitation"] {
+            #expect(try await copy.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM \(table)") } == 0, "\(table)")
+        }
         for keys in [mine, theirs] { #expect(try await !restored.opens(keys)) }
         for person in ["ollie", "alex", "stranger"] { #expect(try await restored.user(person) == nil) }
 
@@ -288,8 +309,8 @@ struct SQLiteAccountCommandsTests {
 
     // MARK: -
 
-    @Test("A database from before sign-in, or before the Watch's keys, is refused, and nothing is made in it",
-          arguments: ["v86-accounts", "v91-account-usage"])
+    @Test("A database from before sign-in, or from before each device had its own, is refused, and nothing is made in it",
+          arguments: ["v86-accounts", "v100-own-exercise"])
     func olderDatabase(last: String) async throws {
         try await AccountDataFixture.inFolder { folder in
             let path = folder.appendingPathComponent("old.sqlite").path

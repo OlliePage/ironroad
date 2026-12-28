@@ -337,7 +337,7 @@ public enum DisplayCopyRegistry {
     /// detail screen — each item's own first boost is enough to catch the
     /// shared detail sentence shape; enumerating every skill/item
     /// combination would only repeat it. Then what is said about lifting
-    /// outfits, and each wearable item's facts.
+    /// outfits and the Prayer and Endurance gear, and each wearable item's facts.
     private static func equipmentStrings() -> [String] {
         var strings = EquipmentCatalog.all.flatMap { [$0.name, $0.lore] }
         for item in EquipmentCatalog.all {
@@ -351,8 +351,15 @@ public enum DisplayCopyRegistry {
         strings += EquipmentBoostSummary.rows(equippedItems: [], liftingXPMultiplier: outfit).map(\.text)
         strings += EquipmentCatalog.activeEffects(for: .chest, equippedItemIDs: [], liftingXPMultiplier: outfit).flatMap { [$0.title, $0.detail] }
         strings += OutfitCopy.guide()
+        let raised: [SkillGearBoost] = [.init(skill: .prayer, activity: nil, multiplier: 1.18),
+                                        .init(skill: .endurance, activity: .swimming, multiplier: 1.1)]
+        strings += EquipmentBoostSummary.rows(equippedItems: [], skillGear: raised).map(\.text)
+        for skill in [Skill.prayer, .endurance] {
+            strings += EquipmentCatalog.activeEffects(for: skill, equippedItemIDs: [], skillGear: raised).flatMap { [$0.title, $0.detail] }
+        }
+        strings += SkillGearCopy.guide()
         strings += ItemCatalog.all.filter { $0.slot != nil }.flatMap {
-            EquipmentBoostSummary.facts($0, liftingXPMultiplier: OutfitLadder.live.multiplier(for: $0.id))
+            EquipmentBoostSummary.facts($0, liftingXPMultiplier: OutfitLadder.live.multiplier(for: $0.id), skillGear: .live)
         }
         return strings
     }

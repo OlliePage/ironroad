@@ -42,13 +42,17 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// node then offers no fight, and `POST /fights` refuses one. Optional on
     /// the wire for the same reason; nil also for a region with no known boss.
     public let bossDefeated: Bool?
+    /// What the latest walk met in the wild, in leg order: for a client whose
+    /// spend answer was lost, as `recentGathers` is. Optional on the wire for
+    /// the same reason; nil also when that walk met nothing.
+    public let recentEncounters: [JourneyRecentEncounterPayload]?
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
         respawnLeg: Int? = nil, nodeKind: String? = nil,
         recentGathers: [JourneyRecentGatherPayload]? = nil,
         lastSpendOrdinal: Int64? = nil, movePointsPerLeg: Int? = nil,
-        bossDefeated: Bool? = nil
+        bossDefeated: Bool? = nil, recentEncounters: [JourneyRecentEncounterPayload]? = nil
     ) {
         self.balance = balance
         self.position = position
@@ -60,6 +64,7 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         self.lastSpendOrdinal = lastSpendOrdinal
         self.movePointsPerLeg = movePointsPerLeg
         self.bossDefeated = bossDefeated
+        self.recentEncounters = recentEncounters
     }
 }
 
@@ -138,6 +143,20 @@ public struct JourneyRecentGatherPayload: Codable, Sendable, Equatable {
     }
 }
 
+/// One wild encounter of the latest walk, read back on `GET /journey`.
+/// Nothing stores it: it is rolled again from the walk's own row.
+public struct JourneyRecentEncounterPayload: Codable, Sendable, Equatable {
+    public let leg: Int
+    public let speciesID: String
+    public let spendOrdinal: Int64
+
+    public init(leg: Int, speciesID: String, spendOrdinal: Int64) {
+        self.leg = leg
+        self.speciesID = speciesID
+        self.spendOrdinal = spendOrdinal
+    }
+}
+
 /// What one arrival's node behaviour paid (Decision 6): exactly one field is
 /// ever non-nil — `{rest: true}` for a campfire, `{item: {...}}` for a
 /// treasure or a lamp-paying event, `{clueScroll: ref}` for an event that
@@ -180,11 +199,19 @@ public struct JourneyArrivalPayload: Codable, Sendable, Equatable {
     public let leg: Int
     public let kind: String
     public let outcome: JourneyArrivalOutcomePayload?
+    /// The creature that stepped onto the road on the way to this node
+    /// (`fi-wild-encounters`), met before anything the node holds. It has its
+    /// own field because the node's outcome stands beside it. Absent when
+    /// nothing did, and from an older server.
+    public let wildSpeciesID: String?
 
-    public init(leg: Int, kind: String, outcome: JourneyArrivalOutcomePayload? = nil) {
+    public init(
+        leg: Int, kind: String, outcome: JourneyArrivalOutcomePayload? = nil, wildSpeciesID: String? = nil
+    ) {
         self.leg = leg
         self.kind = kind
         self.outcome = outcome
+        self.wildSpeciesID = wildSpeciesID
     }
 }
 

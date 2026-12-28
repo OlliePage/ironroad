@@ -144,8 +144,10 @@ public struct ServerConfiguration: Sendable, Equatable {
         public static let `default` = Constants()
     }
 
-    /// Hevy API key. Server-side only; it never reaches the device.
-    public let hevyAPIKey: String
+    /// Hevy API key. Server-side only; it never reaches the device. Nil with
+    /// `IRONROAD_HEVY=false`: such a server asks Hevy nothing. It has Ironroad's
+    /// own list of exercises and takes the workouts logged in Ironroad.
+    public let hevyAPIKey: String?
 
     /// The exact authorization header value configured alongside the webhook
     /// URL at `hevy.com/settings?developer`, including any "Bearer " prefix.
@@ -190,6 +192,12 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// once: no new keys, and "try later" for the ones there are, so nobody is
     /// told they are signed out.
     public let watchKeysEnabled: Bool
+
+    /// `IRONROAD_FRIENDS`: whether players may be friends and see each other's
+    /// levels (`sh-friends`). Unset means **off**, until the privacy policy says
+    /// so and every player has agreed to it. Off hides everything and deletes
+    /// nothing.
+    public let friendsEnabled: Bool
 
     /// `IRONROAD_PUBLIC_URL`: this server's address, letter for letter as the
     /// app has it (`ServerWorld`). Never nil when sign-in is on.
@@ -330,7 +338,7 @@ public struct ServerConfiguration: Sendable, Equatable {
     public let archiveDirectory: URL
 
     public init(
-        hevyAPIKey: String,
+        hevyAPIKey: String?,
         webhookSecret: String,
         bodyMassKilograms: Double,
         readAPIKey: String?,
@@ -339,6 +347,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         ownersReadKey: String?,
         signIn: SignInMode,
         watchKeysEnabled: Bool = true,
+        friendsEnabled: Bool = false,
         publicURL: String?,
         contentPublishAPIKey: String? = nil,
         operatorAPIKey: String? = nil,
@@ -394,6 +403,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.ownersReadKey = ownersReadKey
         self.signIn = signIn
         self.watchKeysEnabled = watchKeysEnabled
+        self.friendsEnabled = friendsEnabled
         self.publicURL = publicURL
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
@@ -484,14 +494,23 @@ public struct ServerConfiguration: Sendable, Equatable {
             return value
         }
 
-        let apiKey = try required(
+        // No Hevy only when somebody says so. A key that went missing by accident
+        // must still stop the server, or Hevy's workouts are lost without a word.
+        let hasHevy: Bool
+        switch environment["IRONROAD_HEVY"]?.lowercased() ?? "true" {
+        case "true", "1": hasHevy = true
+        case "false", "0": hasHevy = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_HEVY", reason: "Use true, false, 1 or 0.")
+        }
+        let apiKey: String? = try hasHevy ? required(
             "HEVY_API_KEY",
-            "Generate one at hevy.com/settings?developer (requires Hevy Pro) and set it as a deployment secret."
-        )
-        let secret = try required(
+            "Generate one at hevy.com/settings?developer (requires Hevy Pro) and set it as a deployment secret. To run without Hevy, set IRONROAD_HEVY to false."
+        ) : nil
+        // Without Hevy it is one that nobody knows, so its webhook lets nobody in.
+        let secret: String = try hasHevy ? required(
             "HEVY_WEBHOOK_SECRET",
             "This is the authorization header value you configured alongside the webhook URL in Hevy."
-        )
+        ) : UUID().uuidString + UUID().uuidString
 
         let problems = WebhookAuthenticator.validateSecretStrength(secret)
         let allowWeak = environment["ALLOW_WEAK_WEBHOOK_SECRET"] == "1"
@@ -642,6 +661,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "true", "1": watchKeysEnabled = true
         case "false", "0": watchKeysEnabled = false
         default: throw ConfigurationError.invalid(variable: "WATCH_KEYS_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
+
+        let friendsEnabled: Bool
+        switch environment["IRONROAD_FRIENDS"]?.lowercased() ?? "false" {
+        case "true", "1": friendsEnabled = true
+        case "false", "0": friendsEnabled = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_FRIENDS", reason: "Use true, false, 1 or 0.")
         }
 
         let decayDigestEnabled: Bool
@@ -1033,6 +1059,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             ownersReadKey: ownersReadKey,
             signIn: signIn,
             watchKeysEnabled: watchKeysEnabled,
+            friendsEnabled: friendsEnabled,
             publicURL: publicURL,
             contentPublishAPIKey: contentPublishKey,
             operatorAPIKey: operatorKey,

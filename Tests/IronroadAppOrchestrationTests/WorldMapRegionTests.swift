@@ -368,6 +368,15 @@ struct WorldMapRegionTests {
         #expect(mirrored?.rawValue == boss.speciesID)
     }
 
+    @Test("Every leg of the server's road is named after the two stops it joins")
+    func journeyMirrorsTheRoad() {
+        let nodes = WorldMapRegion.lowlands.nodes.sorted { $0.legIndex < $1.legIndex }
+        let authored = Dictionary(uniqueKeysWithValues: zip(nodes, nodes.dropFirst()).map { from, to in
+            (to.legIndex, "\(from.id)_\(to.id)")
+        })
+        #expect(Journey.Constants.default.regionWilds[WorldMapRegion.lowlands.id]?.legIDs == authored)
+    }
+
     @Test("Eight node kinds, the den and the gather among them")
     func denKindExists() {
         #expect(WorldMapNode.Kind.allCases.count == 8)

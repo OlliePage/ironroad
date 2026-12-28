@@ -177,6 +177,28 @@ struct XPForecastSecondPlayerTests {
         } == 0)
     }
 
+    @Test("They cannot plan an exercise that the owner made up in Hevy, which would tell them its name")
+    func madeUpExercisesStayTheOwners() async throws {
+        struct Custom: ExerciseTemplateProviding {
+            func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
+                Dictionary(uniqueKeysWithValues: ids.map {
+                    ($0, HevyExerciseTemplate(id: $0, title: "Typed by the owner", type: "weight_reps", primaryMuscleGroup: .chest,
+                                              secondaryMuscleGroups: [], isCustom: $0 == "UNMARKED" ? nil : $0 != "BENCH"))
+                })
+            }
+        }
+        let forecast = service(try IronroadDatabase.inMemory(), source: LibrarySource(routines: []), templates: Custom())
+        func plan(_ id: String, for user: UserID) async throws {
+            _ = try await forecast.createPlan(.init(templateID: id, plannedAt: days(1), timeZone: london), for: user)
+        }
+        for id in ["CUSTOM", "UNMARKED"] {
+            try await plan(id, for: .owner)
+            await #expect(throws: XPForecastServiceError.invalidRequest("templateID")) { try await plan(id, for: friend) }
+        }
+        try await plan("BENCH", for: friend)
+        #expect(try await forecast.plans(timeZone: nil, for: friend).plans.count == 1)
+    }
+
     @Test("Without a weight of their own their lifts wait for one, and the owner's is not used")
     func noWeight() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -1431,6 +1453,18 @@ struct XPForecastDayRuleTests {
         try await fixture.finishWorkout("late", endingAt: workoutEnd)
         let week = try await fixture.week(at: "2026-10-07T23:40:00Z")
         #expect(week.sessions.map(\.planID) == (thursdayIsAhead ? [thursday] : []))
+    }
+
+    @Test("Last night's plan, finished after midnight, leaves today's plans ahead")
+    func finishedAfterMidnight() async throws {
+        let fixture = try await TodayFixture()
+        let wednesday = try await fixture.plan("legs", at: "2026-10-07T21:00:00Z")
+        let thursday = try await fixture.plan("legs", at: "2026-10-08T17:00:00Z")
+        // Thursday 00:30 in London.
+        try await fixture.finishHere(plan: wednesday, routine: "legs", endingAt: "2026-10-07T23:30:00Z")
+        #expect(try await fixture.ahead(at: "2026-10-07T23:40:00Z") == [thursday])
+        try await fixture.finishHere(plan: thursday, routine: "legs", endingAt: "2026-10-08T18:00:00Z")
+        #expect(try await fixture.ahead(at: "2026-10-08T18:10:00Z").isEmpty)
     }
 
     @Test("A plan added or moved to today after the workout stays ahead, until a workout of its own settles it")
