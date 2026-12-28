@@ -48,6 +48,7 @@ enum TrainFixture {
         case setsHeart = "SetsHeart", setsHeartLost = "SetsHeartLost", setsHeartAsking = "SetsHeartAsking"
         case firstTime = "SetsFirst", firstTimeSum = "SetsFirstSum", lastOfExercise = "SetsLastOfExercise", outOfOrder = "SetsOutOfOrder"
         case doneListed = "DoneListed", setRemoved = "SetRemoved"
+        case padDoneListed = "PadDoneListed", padDoneListedTall = "PadDoneListedTall", padDoneListedNarrow = "PadDoneListedNarrow"
         case allDone = "SetsAllDone", padAllDone = "PadSetsAllDone"
         case save = "Save", finishEmpty = "FinishEmpty", finishDiscard = "FinishDiscard", finishNoSignal = "FinishNoSignal"
         case finishWaiting = "FinishWaiting", finishTwice = "FinishTwice", logRowWaiting = "LogRowWaiting"
