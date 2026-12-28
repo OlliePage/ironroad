@@ -3136,7 +3136,7 @@
     {
      "id": "title",
      "kind": "words",
-     "text": "The gold title under the picture reads \"Stationary bike\"."
+     "text": "The gold title under the picture reads \"Gym bike\". (The picture says 'Stationary bike'; changed on 28 December 2026.)"
     },
     {
      "id": "riding-figures",
@@ -5656,6 +5656,57 @@
     }
    ]
   },
+  "RidePick": {
+   "board": "RidePick",
+   "device": "iphone",
+   "slice": "15",
+   "picture": "c3d348c0ddc0475ab4ad9db99b5e0f1657b0736b9adcde7f4b43f3c73b77b295",
+   "title": "Before a ride outdoors: how far, and who to ride with",
+   "figures": "20 km, about 41 min at the usual pace. Last time: Wednesday, 20 km, 30.0, chosen. Your usual: last five rides, 29.0. Your best 20 km: 23 December, 30.0. History: all 5 rides. Set a pace: 41:23 for 20 km, 29.0. Nobody: just the road. Medals at 20 km: gold 30.0, silver 28.9 on 12 December, bronze to win.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "as-a-run",
+     "kind": "layout",
+     "text": "The page is the one before a run: 'TRAIN NOW' over 'Outdoor cycle' in gold, the three choices with 'Distance' chosen, '20 km' between its two buttons, six rows of one size and one gold START."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "The heading over the rows is 'Ride with'. The rows say 'Last five rides' and 'All 5 rides', never runs."
+    },
+    {
+     "id": "speeds",
+     "kind": "words",
+     "text": "Every figure at the right is a speed with one decimal, 30.0 or 29.0, and never minutes to a kilometre."
+    },
+    {
+     "id": "rider",
+     "kind": "art",
+     "text": "The rows for a past ride, the usual and a set pace show the pale rider on the bicycle, on whole pixels, and not the runner. History shows the brown book."
+    },
+    {
+     "id": "half-a-step",
+     "kind": "behaviour",
+     "text": "With 'Set a pace' chosen, one press changes it by half a kilometre an hour and the line between its buttons reads 'Half a km/h at a time'. '+' is always faster."
+    },
+    {
+     "id": "own-kind",
+     "kind": "behaviour",
+     "text": "Only rides outdoors are listed here, and only rides on a gym bike before one of those. The medals are kept apart in the same way."
+    },
+    {
+     "id": "first-ride",
+     "kind": "words",
+     "text": "Before the first ride of its kind a line under the heading reads 'No rides to race yet. This one will be here next time.'"
+    },
+    {
+     "id": "medals",
+     "kind": "layout",
+     "text": "Under the rows is 'Also on the road' with the three places of MedalPick. The gold one is last time's own, so it reads 'With you'. The list scrolls to them under START."
+    }
+   ]
+  },
   "RideBehind": {
    "board": "Ride",
    "device": "iphone",
@@ -5716,7 +5767,7 @@
     {
      "id": "four-figures",
      "kind": "words",
-     "text": "Under the gold title \"Stationary bike\" are four figures: 20.0 \"km\", 39:32 \"Time\", 30.4 \"km/h\", and +232 m \"Last time\", green with a plus because this ride was quicker. The gap is always in metres, never in seconds.",
+     "text": "Under the gold title \"Gym bike\" are four figures: 20.0 \"km\", 39:32 \"Time\", 30.4 \"km/h\", and +232 m \"Last time\", green with a plus because this ride was quicker. The gap is always in metres, never in seconds. (The picture says 'Stationary bike'; changed on 28 December 2026.)",
      "ruling": "6f205301-d0b6-4772-b507-d83354c89da0"
     },
     {
@@ -5734,6 +5785,47 @@
      "id": "rest-as-rowdone",
      "kind": "layout",
      "text": "Everything else matches RowDone: levels-wait, three-buttons, keep-going, same-finish and pour, with one skill at a time and one banner, for Endurance 62, the only one that rose."
+    }
+   ]
+  },
+  "RideDoneAsk": {
+   "board": "RideDoneAsk",
+   "device": "iphone",
+   "slice": "15",
+   "picture": "c9073754fc71dd4d491fa4f624c93b17322254f53016dd2d60767f379fdd820a",
+   "title": "The finish of a ride nothing measured",
+   "figures": "39:32, 20.0 km and 201 W typed: 30.4 km/h, +232 m on last time, 21,640 XP waiting. Endurance 61 +13,036, Quads 55 +4,302, Glutes 51 +4,302.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "asks-both",
+     "kind": "words",
+     "text": "Two dark fields of one size side by side, '20.0' km over 'How far did you go?' and '201' W over 'Average watts, if shown'. The distance begins at the one that was set, and the watts show a faint dash until they are typed."
+    },
+    {
+     "id": "paid-by-watts",
+     "kind": "behaviour",
+     "text": "The watts change the XP and the skills at once. The distance changes only the speed and the gap on last time, never the XP."
+    },
+    {
+     "id": "neither-needed",
+     "kind": "behaviour",
+     "text": "Without watts the ride is paid by its time, and without a distance there is no speed and no gap. SAVE WORKOUT works either way."
+    },
+    {
+     "id": "no-second-asking",
+     "kind": "behaviour",
+     "text": "A bike that told its watts itself is not asked about them, and a ride outdoors never is."
+    },
+    {
+     "id": "road-top",
+     "kind": "art",
+     "text": "The picture is the road with you sitting on the red bicycle in the middle, clear of the title 'Gym bike' at its foot."
+    },
+    {
+     "id": "skills",
+     "kind": "layout",
+     "text": "Three rows: Endurance, Quads, Glutes. The buttons stay where they are on a run's finish."
     }
    ]
   },
@@ -5925,7 +6017,7 @@
     {
      "id": "title",
      "kind": "words",
-     "text": "The gold title at the top left reads \"Stationary bike\", on one line, and does not run under the switch."
+     "text": "The gold title at the top left reads \"Gym bike\", on one line, and does not run under the switch. (The picture says 'Stationary bike'; changed on 28 December 2026.)"
     },
     {
      "id": "distance",
@@ -5954,6 +6046,52 @@
      "id": "rest-as-runplain",
      "kind": "layout",
      "text": "Everything else matches RunPlain: no-picture, zones-backdrop, zones-grow, heart-large, strip-here-too and buttons. The strip carries \"62 in 0.7 km\" and the winged shoe, and no calf."
+    }
+   ]
+  },
+  "RideClock": {
+   "board": "RideClock",
+   "device": "iphone",
+   "slice": "15",
+   "picture": "51ba4a524519efe543aefb6f7dde83c7864322c3417c771f83a552dd2a383827",
+   "title": "A ride that nothing measures, on its road",
+   "figures": "Gym bike, 27:45 on the clock, 20 km set.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "scene",
+     "kind": "art",
+     "text": "The scene has the whole width and the top 318 points, with a bronze line of 4 under it: you on the red bicycle on the road, with the stone wall, the grass and the mountains. No exercise bike is drawn."
+    },
+    {
+     "id": "clock",
+     "kind": "look",
+     "text": "The clock is yellow at 180 points with a dark edge, nearly as wide as the page, midway between the name and the buttons."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "'Gym bike' is under the scene in cream at 30. Under the clock is the distance that was set, in grey at 30, or nothing for 'No target'."
+    },
+    {
+     "id": "nothing-made-up",
+     "kind": "behaviour",
+     "text": "No distance covered, speed, watts, XP, ghost or gap is shown, and none shows as 0 or a dash."
+    },
+    {
+     "id": "switch",
+     "kind": "art",
+     "text": "The switch at the top right has two parts: the drawn road, filled brown, and '12'."
+    },
+    {
+     "id": "heart",
+     "kind": "behaviour",
+     "text": "With a reading, the heart and its beats stand at the right of the name and move nothing else."
+    },
+    {
+     "id": "moves",
+     "kind": "motion",
+     "text": "The road goes by at an ordinary speed for a ride, as nothing measures this one, and the pedals and wheels turn with it. All of it stands still while the ride is paused."
     }
    ]
   },
