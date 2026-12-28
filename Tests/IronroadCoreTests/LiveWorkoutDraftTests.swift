@@ -32,6 +32,15 @@ struct LiveWorkoutDraftTests {
         #expect(body.distanceClock != nil)
         let running = LiveWorkoutDraft(deviceID: "install", revision: 8, updatedAt: resting.updatedAt, body: body)
         #expect(LiveWorkoutDraft.read(try running.data()) == .draft(running))
+
+        // The app closed with a set of a finished exercise open.
+        body = resting.body
+        try body.log(.repetitions(8), at: body.startedAt.addingTimeInterval(200))
+        body.bringForward(body.blocks[0].id)
+        body.correct(.init(block: body.blocks[0].id, row: body.blocks[0].rows[0].id))
+        #expect(body.correcting != nil)
+        let correcting = LiveWorkoutDraft(deviceID: "install", revision: 9, updatedAt: resting.updatedAt, body: body)
+        #expect(LiveWorkoutDraft.read(try correcting.data()) == .draft(correcting))
     }
 
     @Test("A run comes back as a run, and half of one is damaged")

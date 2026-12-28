@@ -77,6 +77,15 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         /// How far it is in its superset.
         var round: Int { loggedCount + (doneBefore ?? 0) }
         var firstLeft: SetRow? { rows.first { $0.loggedAt == nil } }
+        /// Nothing in it is left to do, and something was done. One with no
+        /// sets at all is not finished.
+        public var isFinished: Bool { firstLeft == nil && loggedCount > 0 }
+    }
+
+    /// A finished exercise on the page again, and the set of it being put right.
+    public struct Reopened: Codable, Sendable, Equatable {
+        public let block: UUID
+        public internal(set) var row: UUID?
     }
 
     public struct Rest: Codable, Sendable, Equatable {
@@ -126,6 +135,10 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// partner's last set could not be reached. Optional, as a draft of an
     /// earlier version has none.
     public internal(set) var opened: UUID?
+    /// A finished exercise the player has opened again. It stands beside `front`
+    /// and `opened` and changes neither, nor the rest, so the workout goes on
+    /// from where it was. Optional, as a draft of an earlier version has none.
+    public internal(set) var reopened: Reopened?
     public internal(set) var distanceClock: DistanceClock?
     /// A hold that is running. Anything else done to the workout ends it, and
     /// logs nothing. Optional, as a draft of an earlier version has none.
@@ -146,7 +159,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// The exercises that joined on the day and whose figures have not come from
     /// the server. Optional, as older drafts have none.
     public internal(set) var unpriced: Set<String>?
-    public var finishedAt: Date? { didSet { if finishedAt != nil { hold = nil } } }
+    public var finishedAt: Date? { didSet { if finishedAt != nil { (hold, reopened) = (nil, nil) } } }
 
     public init(_ start: TrainStartPayload, id: UUID, at: Date, makeID: () -> UUID = UUID.init) {
         self.id = id
@@ -180,8 +193,10 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
 
     // MARK: - Where the workout is
 
-    /// The next set to log, or nil once every one is.
+    /// The next set to log, or nil once every one is. A finished exercise that
+    /// is opened again has one only when a set was added to it.
     public var current: RowReference? {
+        if let block = (reopened?.block).flatMap(block), let row = block.firstLeft { return RowReference(block: block.id, row: row.id) }
         if let block = opened.flatMap(block), let row = block.firstLeft { return RowReference(block: block.id, row: row.id) }
         let group = superset(of: front)
         // Within a superset the partner with the fewest sets done is next, so
@@ -195,13 +210,17 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// The exercise on the page: the one the next set comes from, or one just
     /// finished, which stays until the player goes on.
     public var inHand: UUID? {
+        if let reopened { return reopened.block }
         if let opened { return opened }
         guard let current, superset(of: front).contains(where: { $0.id == current.block }) else { return front }
         return current.block
     }
 
     /// The exercise to go on to, when the one in hand has nothing left to do.
-    public var next: UUID? { (current?.block).flatMap { $0 == inHand ? nil : $0 } }
+    public var next: UUID? { correcting == nil ? (current?.block).flatMap { $0 == inHand ? nil : $0 } : nil }
+
+    /// The logged set being put right. It stays logged all the while.
+    public var correcting: RowReference? { reopened.flatMap { open in open.row.map { RowReference(block: open.block, row: $0) } } }
 
     public func block(_ id: UUID) -> Block? { blocks.first { $0.id == id } }
 
@@ -252,6 +271,24 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
 
     /// Logs one set of the player's own choosing, whatever comes next in the workout.
     public mutating func log(_ entry: Entry, in reference: RowReference, at instant: Date) throws {
+        try fill(reference, with: entry)
+        change(reference) { $0.loggedAt = instant }
+        if distanceClock?.row == reference { distanceClock = nil }
+        hold = nil
+        if reopened?.block == reference.block {
+            // A set added to a finished exercise. The workout goes on from where it was.
+            reopened?.row = nil
+        } else {
+            // The next set is looked for from here.
+            front = reference.block
+            opened = nil
+            reopened = nil
+        }
+        startRest(after: reference, at: instant)
+    }
+
+    /// What was done, if the server would take it.
+    private mutating func fill(_ reference: RowReference, with entry: Entry) throws {
         func holds(_ seconds: Double) -> Bool { seconds >= LoggedWorkoutLimits.shortest && seconds <= LoggedWorkoutLimits.length }
         switch entry {
         case .repetitions(let count):
@@ -264,13 +301,6 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
             guard holds(seconds), metres.map({ $0 > 0 && $0 <= LoggedWorkoutLimits.metres }) ?? true else { throw LiveWorkoutError.outOfRange }
             change(reference) { $0.set = $0.set.with { $0.distanceMetres = metres; $0.durationSeconds = seconds } }
         }
-        change(reference) { $0.loggedAt = instant }
-        if distanceClock?.row == reference { distanceClock = nil }
-        hold = nil
-        // The next set is looked for from here.
-        front = reference.block
-        opened = nil
-        startRest(after: reference, at: instant)
     }
 
     /// Rest follows a set, but not one whose superset partner has still to do
@@ -363,6 +393,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         hold = nil
         front = id
         opened = id
+        reopened = nil
     }
 
     public mutating func addSet(to id: UUID, id rowID: UUID) {
@@ -373,6 +404,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
             if wasDistance { $0.durationSeconds = nil }
         }
         blocks[block].rows.append(SetRow(id: rowID, target: nil, set: copy))
+        if reopened?.block == id { reopened?.row = nil }
     }
 
     public mutating func removeSet(_ reference: RowReference) {
@@ -382,15 +414,44 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         if rest?.after == reference || current == nil { rest = nil }
         if distanceClock?.row == reference { distanceClock = nil }
         if hold?.row == reference { hold = nil }
+        if correcting == reference { reopened?.row = nil }
     }
 
+    /// The player goes to an exercise. The workout goes on from there, unless it
+    /// is finished: then it is only opened again, and a run's clock goes on too.
     public mutating func bringForward(_ id: UUID) {
-        guard block(id) != nil else { return }
+        guard let block = block(id) else { return }
+        if hold?.row.block != id { hold = nil }
+        guard !block.isFinished else {
+            reopened = Reopened(block: id)
+            return
+        }
         front = id
         opened = id
+        reopened = nil
         if distanceClock?.row.block != id { distanceClock = nil }
-        if hold?.row.block != id { hold = nil }
     }
+
+    // MARK: - A finished exercise opened again
+
+    /// Opens a logged set of it, to be put right. Its weight and its kind change
+    /// where it stands, as those of a set still to do.
+    public mutating func correct(_ reference: RowReference) {
+        guard reopened?.block == reference.block, row(reference)?.loggedAt != nil else { return }
+        reopened?.row = reference.row
+    }
+
+    /// What the set should have said, or nil when its weight, distance or time
+    /// has been changed already. It was logged when it was logged: it is not
+    /// logged again, no rest follows it, and the next set stays the next.
+    public mutating func putRight(_ entry: Entry? = nil) throws {
+        guard let correcting else { return }
+        if let entry { try fill(correcting, with: entry) }
+        reopened?.row = nil
+    }
+
+    /// Back to where the workout is.
+    public mutating func closeReopened() { reopened = nil }
 
     /// Below now it ends now, as any other rest does. What is put on one already
     /// over counts from now, and nothing can be taken off it.
