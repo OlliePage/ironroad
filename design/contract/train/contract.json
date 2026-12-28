@@ -217,7 +217,10 @@
    "SettingsHeartRefused.dc.html": "49e31537c45f6f952ffb004cd5a1a9a2ed3633e0583e4ed15c6ab8b7ee05b641",
    "PadDoneListed.dc.html": "67e50ed83d1148723f8c710fc7e90bea81d2475c12a22efcf7f18f8bd7ec75c4",
    "PadDoneListedTall.dc.html": "b8f1d1ee14b3768dd5b9ce9639d36c92da295f117b7cc469920f0bdc9cbe442e",
-   "PadDoneListedNarrow.dc.html": "3575d6474586cec8ace1dcadd9062e46bb0e4dae91c191fd36669900ef321e20"
+   "PadDoneListedNarrow.dc.html": "3575d6474586cec8ace1dcadd9062e46bb0e4dae91c191fd36669900ef321e20",
+   "KinForge.dc.html": "d3b6c03575d8df4861f6d1f76d1b929de95349a58cefd2ae779aa8d0544c8101",
+   "KinShort.dc.html": "577849d90331f79d7b2cc3f850694504c394f08d49a50d23d039c369a0e7059b",
+   "KinWatch.dc.html": "31ba9ff416d4f0374ba53e96253b4bfe39ed6289e60a1175aa4c5282718060e5"
   },
   "notScreens": [
    "Count.dc.html",
@@ -8155,6 +8158,139 @@
    ],
    "clock": "07:32"
   },
+  "KinForge": {
+   "board": "KinForge",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "95193c17798c438aaab866db9e65a6566492ac35e77f9d176867a79a12d6ef81",
+   "title": "The XP is in, and the Kinetics are still to be forged",
+   "figures": "Outdoor run, 6.00 km, 33:28, 5:35 /km, +58 m on Last time. 36,420 XP: Endurance 62 +15,698, Conditioning 58 +5,180, Calves 48 +5,180, Quads 55 +5,180, Hamstrings 49 +5,180. 1,500 XP carried over from the last forge.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "rest-as-saved",
+     "kind": "layout",
+     "text": "The picture, the name, the four figures, the total, the levels and the gains stand as on RunSavedRun."
+    },
+    {
+     "id": "card",
+     "kind": "layout",
+     "text": "Under the skills is one dark card with a thin bronze edge, the full width of the button and 62 high: the Kinetic coin at the left, 42 wide, then 'Next Kinetic' in gold at 24, a thin bar and '1,500 / 4,000 XP' in cream at 16."
+    },
+    {
+     "id": "bar",
+     "kind": "look",
+     "text": "The bar is gold and about three eighths full: 1,500 of 4,000. It shows what was carried over, and nothing of this run yet."
+    },
+    {
+     "id": "coin-cold",
+     "kind": "art",
+     "text": "The coin is the game's own drawn one, grey and half as bright, because it is still to be made."
+    },
+    {
+     "id": "no-chest-yet",
+     "kind": "layout",
+     "text": "There is no chest anywhere yet: it comes after the forge."
+    },
+    {
+     "id": "button",
+     "kind": "words",
+     "text": "The one button is 'FORGE YOUR EFFORT', where OPEN THE CHEST stands later."
+    },
+    {
+     "id": "forge-plays",
+     "kind": "motion",
+     "text": "Pressing it opens the forge Ollie approved ('a blow for every muscle'), full screen. It begins at the first blow and does not count the XP again. Film it: Conditioning, Calves, Quads, Hamstrings, and Endurance, the largest, last."
+    },
+    {
+     "id": "back-to-finish",
+     "kind": "behaviour",
+     "text": "'View rewards' at its end, and Skip at any time, both come back to this page as KinForged has it. It plays once: the same run opened in the Log is not forged again."
+    }
+   ]
+  },
+  "KinForged": {
+   "board": "KinForge",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "ca22ebdaeecf30e3e8fbfb4f94548fa3e4e7abd72d62ad5584382f8e2fd78fbd",
+   "title": "After the forge: what was made, beside the chest",
+   "figures": "Outdoor run, 6.00 km, 33:28, 5:35 /km, +58 m on Last time. 36,420 XP: Endurance 62 +15,698, Conditioning 58 +5,180, Calves 48 +5,180, Quads 55 +5,180, Hamstrings 49 +5,180. 9 Kinetics, 1,920 of 4,000 XP.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "rest-as-before",
+     "kind": "layout",
+     "text": "Everything above the card stands where it stood before the forge (KinForge)."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "The card says '9 Kinetics' and '1,920 / 4,000 XP': 36,420 with 1,500 carried makes nine, and the rest is kept. One alone is '1 Kinetic'."
+    },
+    {
+     "id": "coin-lit",
+     "kind": "art",
+     "text": "The coin is now in its own gold and fire."
+    },
+    {
+     "id": "chest-beside",
+     "kind": "layout",
+     "text": "The card has drawn in to about 262 wide, and the drawn wooden chest, about 71 wide, stands at its right and a little lower, its foot on the button's edge."
+    },
+    {
+     "id": "no-chest",
+     "kind": "behaviour",
+     "text": "With no chest to open the card keeps the full width, and the button is DONE."
+    },
+    {
+     "id": "button",
+     "kind": "words",
+     "text": "The button is 'OPEN THE CHEST'."
+    }
+   ]
+  },
+  "KinShort": {
+   "board": "KinShort",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "517781736fb5c7a5d48d0daa803621c57032cbf6059c53042ed7bcefdb4b567c",
+   "title": "Too short a run to make a Kinetic: it carries over",
+   "figures": "Outdoor run, 0.40 km, 2:18, 5:45 /km, −8 m on Last time. 2,428 XP: Endurance 61 +1,047, Conditioning 58 +345, Calves 47 +345, Quads 55 +345, Hamstrings 49 +345. 900 XP carried before, 3,328 of 4,000 now.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "After the forge the card still says 'Next Kinetic', with '3,328 / 4,000 XP'. It never says '0 Kinetics'."
+    },
+    {
+     "id": "bar",
+     "kind": "look",
+     "text": "The bar is about five sixths full, where it was under a quarter before the forge."
+    },
+    {
+     "id": "coin-cold",
+     "kind": "art",
+     "text": "The coin is still grey and half as bright."
+    },
+    {
+     "id": "chest-beside",
+     "kind": "layout",
+     "text": "The chest and OPEN THE CHEST are there all the same, as on KinForged."
+    },
+    {
+     "id": "forge-says",
+     "kind": "behaviour",
+     "text": "The forge is offered and plays here too. At its end it says 'Effort carried forward' and how much is left to go, and shows no coin."
+    },
+    {
+     "id": "behind",
+     "kind": "look",
+     "text": "'−8 m' over 'Last time' is orange, because this run was the slower."
+    }
+   ]
+  },
   "Rush": {
    "board": "Save",
    "device": "iphone",
@@ -12814,6 +12950,46 @@
      "id": "answers",
      "kind": "behaviour",
      "text": "Either answer is sent and closes the finish. Left alone, it is asked again in the Log."
+    }
+   ]
+  },
+  "WatchRunKinetics": {
+   "board": "KinWatch",
+   "device": "watch",
+   "slice": "13",
+   "picture": "dcdd5f48b877ccd05a29bb2f0c71140c1718564c22d59784562abdbb8f31a743",
+   "title": "The Kinetics of a run, on the Watch, after its XP",
+   "figures": "The board: 9 Kinetics, 1,920 of 4,000 XP. The Watch's own practice run pays more, so its photograph has other figures.",
+   "must": [
+    {
+     "id": "three-things",
+     "kind": "layout",
+     "text": "Three things and no more, from the top: the drawn Kinetic coin, 84 wide; how many were made, in yellow at 32 with a dark outline; and under them a bar 132 wide and 7 high over 'so many / 4,000 XP' in cream at 21."
+    },
+    {
+     "id": "no-forge",
+     "kind": "behaviour",
+     "text": "There is no forge on the Watch. This page comes after the last skill has filled, and only with a receipt from the server."
+    },
+    {
+     "id": "glow",
+     "kind": "look",
+     "text": "A warm brown glow lies behind the coin, over the Watch's dark stone."
+    },
+    {
+     "id": "light-round-edge",
+     "kind": "motion",
+     "text": "The light of WatchMedal goes once round the edge (WatchMedal: light-round-edge): amber with a bright yellow middle, off from the top at about 0.2 s, round by 1.7, then a wide soft glow, and all of it gone by 3. No dark track is drawn before it."
+    },
+    {
+     "id": "leaves",
+     "kind": "behaviour",
+     "text": "The page leaves by itself after about four seconds, or at a touch, and the chest is next."
+    },
+    {
+     "id": "none-made",
+     "kind": "words",
+     "text": "With none made it says 'Next Kinetic', and the coin is grey."
     }
    ]
   },
