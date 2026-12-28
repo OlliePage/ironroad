@@ -138,6 +138,13 @@ struct SQLiteWorkoutSourceStoreTests {
         try await world.deliver(Self.lift("before", endedAt: 0), at: 20)
         #expect(try await world.count("xp_award", "before") == 1)
         #expect(try await world.count("hevy_workout_left_out") == 0)
+
+        // Hevy never said so itself, and the server's own check finds them.
+        let missed = [Self.lift("missed", endedAt: 1, updated: 30), Self.lift("while-off", endedAt: 28, updated: 30)]
+        for workout in missed { await world.hevy.keep(workout) }
+        try await world.reconcile(missed.map { .updated($0) }, at: 31)
+        #expect(try await world.count("workout_revision", "missed") == 1)
+        #expect(try await world.count("workout_revision", "while-off") == 0)
     }
 
     @Test("One that finished while it was off pays nothing, is finished with, and stays out after Hevy is on again")

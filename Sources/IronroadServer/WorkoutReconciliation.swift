@@ -273,13 +273,16 @@ public enum ReconciliationPass {
             skipped[reason, default: 0] += 1
         }
         // Not kept to be applied later: what is in the Log stays as it was. An
-        // event with no date is judged by how Hevy stands now.
-        func passesOver(_ workoutID: String, _ changedAt: Date?) -> Bool {
+        // event with no date is judged by how Hevy stands now. A workout that has
+        // not been scored is judged by when it finished, as the scorer judges it:
+        // one from before counts even if Hevy only sends it afterwards.
+        func passesOver(_ workoutID: String, _ changedAt: Date?, finishedAt: Date? = nil) -> Bool {
             if facts[workoutID] == .leftOut {
                 skip(SkipReason.leftOut)
                 return true
             }
-            guard !(changedAt.map(hevy.wasOn(at:)) ?? hevy.isOn) else { return false }
+            let isNew = facts[workoutID] ?? .unknown == .unknown
+            guard !((isNew ? finishedAt ?? changedAt : changedAt).map(hevy.wasOn(at:)) ?? hevy.isOn) else { return false }
             skip(SkipReason.hevyOff)
             return true
         }
@@ -291,7 +294,7 @@ public enum ReconciliationPass {
                     skip(SkipReason.missingWorkoutID)
                     continue
                 }
-                guard !passesOver(workoutID, HevyTimestamp.parse(workout.updatedAt)) else { continue }
+                guard !passesOver(workoutID, HevyTimestamp.parse(workout.updatedAt), finishedAt: workout.endDate) else { continue }
                 switch facts[workoutID] ?? .unknown {
                 case .scored(let scoredAt):
                     guard let hevyUpdatedAt = HevyTimestamp.parse(workout.updatedAt) else {
