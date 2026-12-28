@@ -10722,6 +10722,24 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-release-v51",
+      "area": "platform",
+      "title": "Server v51 and the new forge, released",
+      "status": "branch",
+      "size": "S",
+      "summary": "The server that asks before a second copy of a run counts, and the app with the new forge, go out together.",
+      "depends": [
+        "sh-forge-muscle-blows",
+        "in-train-track"
+      ],
+      "evidence": [
+        "docs/operations/production-runbook.md"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "One day's release; the iPhone game does not wait for it.",
+      "branch": "claude/release-v51-label"
+    },
+    {
       "id": "sh-welcome-frames",
       "area": "shell",
       "title": "A welcome that shows rather than tells",
