@@ -229,7 +229,7 @@ final class TrainRunTests: XCTestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
         openRun("cycling.outdoor")
         see("train.run.with.no-rides")
-        while !app.buttons["train.run.pace.faster"].isHittable { app.swipeUp() }
+        for _ in 0..<5 where !app.buttons["train.run.pace.faster"].isHittable { app.swipeUp() }
         tap("train.run.pace.faster")
         photograph("53 An outdoor ride")
         tap("train.run.start")
