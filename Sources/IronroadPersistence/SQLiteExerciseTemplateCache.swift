@@ -1,3 +1,4 @@
+import IronroadCore
 import IronroadServer
 import Foundation
 import GRDB
@@ -18,13 +19,17 @@ public enum ExerciseTemplateCacheError: Error, Equatable, CustomStringConvertibl
 /// SQLite-backed exercise templates with a single-flight wholesale refresh.
 /// When a refresh fails, or is still going after `longestWait`, and every
 /// requested template is already saved, the saved ones are returned, however
-/// old: scoring a workout must not wait on Hevy being reachable.
+/// old: scoring a workout must not wait on Hevy being reachable. `fill` saves
+/// Ironroad's own list first, so with no Hevy at all every standard one is there.
 public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
     public static let defaultTimeToLive: TimeInterval = 24 * 60 * 60
     /// A silent Hevy holds a refresh for 31.6 seconds (three tries of ten) and
     /// the iPhone gives up at 15. Some requests ask twice, and at worst each
     /// ask meets a refresh of its own, so two of these must fit well inside 15.
     public static let longestWait: Duration = .seconds(5)
+    /// How long Hevy is left alone once it has refused the key, which asking
+    /// again does not mend. An exercise never saved is still asked for.
+    public static let restAfterRefusal: TimeInterval = 60 * 60
 
     private let storage: TemplateCacheStorage
 
@@ -34,7 +39,7 @@ public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
         now: @escaping @Sendable () -> Date = { Date() },
         logger: Logger = Logger(label: "ironroad.exercise-templates"),
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
-        refresh: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
+        refresh: (@Sendable () async throws -> [HevyExerciseTemplate])?
     ) {
         precondition(
             timeToLive.isFinite && timeToLive >= 0,
@@ -50,6 +55,13 @@ public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
         )
     }
 
+    /// Puts Ironroad's own list (`ExerciseLibrary`) in the database, at every
+    /// start. What Hevy has said is never overwritten: a row of ours has the date
+    /// nought until Hevy sends that exercise, and is refreshed like any old one.
+    public static func fill(_ database: IronroadDatabase, with library: [HevyExerciseTemplate] = ExerciseLibrary.templates) async throws {
+        try await writeTemplates(library, fetchedAt: neverFromHevy, to: database)
+    }
+
     public func templates(
         forIDs ids: [String]
     ) async throws -> [String: HevyExerciseTemplate] {
@@ -60,6 +72,9 @@ public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
         try await storage.templates(forIDs: ids, needsEvery: false)
     }
 }
+
+/// The date on a row that only Ironroad's own list has filled.
+private let neverFromHevy = Date(timeIntervalSince1970: 0)
 
 private actor TemplateCacheStorage {
     private struct Refresh {
@@ -75,7 +90,9 @@ private actor TemplateCacheStorage {
     private let now: @Sendable () -> Date
     private let logger: Logger
     private let sleep: @Sendable (Duration) async throws -> Void
-    private let refresh: @Sendable () async throws -> [HevyExerciseTemplate]
+    /// Nil where there is no Hevy.
+    private let refresh: (@Sendable () async throws -> [HevyExerciseTemplate])?
+    private var refusedAt: Date?
     private var refreshing: Refresh?
     private var refreshGeneration: UInt64 = 0
 
@@ -85,7 +102,7 @@ private actor TemplateCacheStorage {
         now: @escaping @Sendable () -> Date,
         logger: Logger,
         sleep: @escaping @Sendable (Duration) async throws -> Void,
-        refresh: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
+        refresh: (@Sendable () async throws -> [HevyExerciseTemplate])?
     ) {
         self.database = database
         self.timeToLive = timeToLive
@@ -106,11 +123,15 @@ private actor TemplateCacheStorage {
             guard let entry = cached[id] else { return true }
             return timestamp - entry.fetchedAt >= timeToLive
         }
-        guard needsRefresh else {
+        // With no Hevy, what is not saved is simply not known.
+        guard needsRefresh, refresh != nil else {
             return cached.mapValues(\.template)
         }
 
         let savedWillDo = !needsEvery || ids.allSatisfy { cached[$0] != nil }
+        if savedWillDo, let refusedAt, abs(now().timeIntervalSince(refusedAt)) < SQLiteExerciseTemplateCache.restAfterRefusal {
+            return cached.mapValues(\.template)
+        }
         let problem: Logger.Message?
         do {
             let arrived = try await refreshOnce(observedGeneration: observedGeneration, canLeaveEarly: savedWillDo)
@@ -128,7 +149,7 @@ private actor TemplateCacheStorage {
         }
         // Counts and age only: the IDs say what a player trains. The rows
         // keep their old date, so the next call tries Hevy again.
-        let oldest = cached.values.map(\.fetchedAt).min() ?? timestamp
+        let oldest = cached.values.map(\.fetchedAt).filter { $0 > neverFromHevy.timeIntervalSince1970 }.min() ?? timestamp
         logger.warning(problem, metadata: [
             "count": "\(cached.count)",
             "oldestAgeHours": "\(Int((timestamp - oldest) / 3_600))",
@@ -175,9 +196,16 @@ private actor TemplateCacheStorage {
                 refreshing?.patience.cancel()
                 refreshing = nil
             }
-            let templates = try await refresh()
+            let templates: [HevyExerciseTemplate]
+            do {
+                templates = try await refresh?() ?? []
+            } catch {
+                if case HevyError.unauthorised = error { refusedAt = now() }
+                throw error
+            }
             try await writeTemplates(templates, fetchedAt: now(), to: database)
             refreshGeneration &+= 1
+            refusedAt = nil
         }
         let patience = Task { [sleep] in try await sleep(SQLiteExerciseTemplateCache.longestWait) }
         let started = Refresh(work: work, patience: patience)
@@ -255,6 +283,7 @@ func decodeCachedExerciseTemplate(_ row: Row) throws -> HevyExerciseTemplate {
     )
 }
 
+/// Ironroad's own list, which has the date nought, only fills what Hevy has never sent.
 private func writeTemplates(
     _ templates: [HevyExerciseTemplate],
     fetchedAt: Date,
@@ -281,6 +310,7 @@ private func writeTemplates(
                         secondary_muscle_groups = excluded.secondary_muscle_groups,
                         is_custom = excluded.is_custom,
                         fetched_at = excluded.fetched_at
+                    WHERE excluded.fetched_at > 0 OR exercise_template.fetched_at = 0
                     """,
                 arguments: [
                     id,

@@ -113,3 +113,7 @@ of `RunSavedRun` and its like, and `chest-after` of `PadRunDone`. The order is m
 
 `RunPickKind`, `RowPick` and `RowPickKind` were taken out on 28 December 2026: the kind is chosen from the ten Exercises, and each has a page
 of its own. Those pages are drawn in `design/concepts/2026-12-28-one-routine-screen/` (13, 15, 17 and 19), which Ollie approved that day.
+
+`RoutinePick` has one row more than its picture since 28 December 2026: equipment ("Barbell", "Dumbbell") under the muscles, in their boxes and
+colours, and both rows work together. The lead asked for it on Ollie's "you can decide and ship", and Ollie has not seen it drawn. It is not on the
+canvas yet, so `top` differs by that row alone, and the exercises begin 64 points lower.

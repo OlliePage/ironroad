@@ -656,6 +656,11 @@ struct GearEngineTests {
         #expect(result.bag.stacks.contains(loot[0]))
         #expect(Set(result.bag.worn.map(\.itemID)) == Set(leather.map(\.rawValue)))
 
+        // Prayer and Endurance gear is as safe, and does not use up a place among the three dearest things.
+        let robes = ItemStack(itemID: "abbey_robe", quantity: 2)
+        let robed = try await Player().loseFight(ladder: .live, carrying: loot + [robes])
+        #expect(robed.dropped == result.dropped && robed.bag.stacks.contains(robes))
+
         let engineOff = try await Player().loseFight(ladder: nil, carrying: loot)
         #expect(!leather.isDisjoint(with: engineOff.dropped.map(\.itemID)), "with the engine off, fights work as before")
     }
