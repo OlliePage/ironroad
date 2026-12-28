@@ -3277,7 +3277,8 @@
       ],
       "evidence": [
         "Tests/IronroadPersistenceTests/SQLiteSignInStoreTests.swift",
-        "Tests/IronroadServerTests/SignInRoutesTests.swift"
+        "Tests/IronroadServerTests/SignInRoutesTests.swift",
+        "docs/superpowers/specs/2026-12-22-sign-in-design.md"
       ],
       "updated": "2026-12-28",
       "branch": "claude/sign-in-every-device"
