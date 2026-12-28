@@ -340,10 +340,12 @@ enum TrainBoards {
         typealias Board = TrainFixture.Board
         // On an iPad on its side the boards are two minutes later.
         let gone: TimeInterval = [Board.padSet, .padCable, .padDumbbell, .padSprint, .padRestTable, .padHoldBefore, .padHoldGetReady, .padHolding, .padHoldLonger,
-                                  .padHoldFirstTime, .padHoldNoPicture, .padOwnWorkout].contains(board) ? 1_570
+                                  .padHoldFirstTime, .padHoldNoPicture, .padOwnWorkout, .padSetRoad, .padSetRiver].contains(board) ? 1_570
             : [.allDone, .padAllDone].contains(board) ? 3_080 : board == .finishEmpty ? 180 : board.isFinish ? 3_100 : 1_450
         var workout = LiveWorkout(payload ?? Self.payload(lifts), id: UUID(), at: TrainFixture.instant.addingTimeInterval(-gone))
         var left = done.joined().count
+        // One whose clock runs was started just after the last set's rest.
+        let lastSet: TimeInterval = [Board.sprintRunning, .setRoad, .padSetRoad].contains(board) ? 80 : rested ?? 160
         for (block, sets) in zip(workout.blocks, done) {
             workout.bringForward(block.id)
             for set in sets {
@@ -356,7 +358,7 @@ enum TrainBoards {
                 case .distance: .distance(metres: 400, seconds: Double(set.count))
                 default: .repetitions(set.count)
                 }
-                try? workout.log(entry, at: TrainFixture.instant.addingTimeInterval(-([.sprintRunning, .setRoad, .padSetRoad].contains(board) ? 80 : rested ?? 160) - Double(100 * left)))
+                try? workout.log(entry, at: TrainFixture.instant.addingTimeInterval(-lastSet - Double(100 * left)))
             }
         }
         if rested == nil { workout.endRest() }
