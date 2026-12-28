@@ -1,0 +1,172 @@
+import Foundation
+import Testing
+@testable import IronroadCore
+
+@Suite("Joining a machine, and coming back to it")
+struct MachineLinkRulesTests {
+    private static let start = Date(timeIntervalSince1970: 1_800_000_000)
+    private let mine = UUID(), other = UUID()
+
+    /// Where these inputs lead, one second apart, and everything that was asked for on the way.
+    private func run(_ inputs: [MachineLinkInput], from state: MachineLinkState = .idle, at seconds: Double = 0)
+        -> (state: MachineLinkState, commands: [MachineLinkCommand]) {
+        inputs.enumerated().reduce((state, [])) { so, next in
+            let (state, commands) = MachineLinkRules.step(so.state, next.element, now: Self.start + seconds + Double(next.offset))
+            return (state, so.commands + commands)
+        }
+    }
+
+    @Test("Opened, tapped, joined and let go, with nothing joined before the tap")
+    func theUsualWay() {
+        let opened = run([.open, .ready, .heard(mine), .heard(other), .tick])
+        #expect(opened.state == .looking(since: Self.start + 1) && opened.commands == [.startRadio, .look])
+        let joined = run([.picked(mine), .linked(mine)], from: opened.state)
+        #expect(joined.state == .joined(mine) && joined.commands == [.stopLooking, .join(mine)])
+        let left = run([.letGo], from: joined.state)
+        #expect(left.state == .idle && left.commands == [.leave(mine)])
+        #expect(run([.linked(mine)], from: .idle).commands == [.leave(mine)], "it answered after it was let go")
+    }
+
+    @Test("Forty minutes without the machine, and the row goes on from where it was")
+    func aDropNeverEndsTheRow() {
+        let lost = run([.dropped(mine)], from: .joined(mine))
+        #expect(lost.commands == [.rejoin(mine), .look])
+        let waited = run(Array(repeating: .tick, count: 2_400) + [.close, .heard(other), .failed(mine), .picked(other)], from: lost.state, at: 1)
+        guard case .reconnecting(mine, _) = waited.state else { Issue.record("gave up: \(waited.state)"); return }
+        #expect(Set(waited.commands.map { "\($0)" }) == ["\(MachineLinkCommand.rejoin(mine))"])
+        #expect(run([.heard(mine)], from: waited.state).commands == [.join(mine)])
+        let back = run([.linked(mine)], from: waited.state, at: 2_500)
+        #expect(back.state == .joined(mine) && back.commands == [.stopLooking])
+    }
+
+    @Test("A tap that is not answered in ten seconds goes back to the list, and so does one that fails")
+    func anUnansweredTapGoesBack() {
+        let joining = MachineLinkState.joining(mine, since: Self.start)
+        #expect(run([.tick], from: joining, at: 9.9).state == joining)
+        for (input, seconds) in [(MachineLinkInput.tick, 10.0), (.failed(mine), 2), (.dropped(mine), 2)] {
+            let back = run([input], from: joining, at: seconds)
+            #expect(back.state == .looking(since: Self.start + seconds) && back.commands == [.leave(mine), .look])
+        }
+    }
+
+    @Test("Bluetooth switched off and on again part way finds the same machine")
+    func radioOffThenOn() {
+        let off = run([.blocked(.bluetoothOff), .tick], from: .joined(mine))
+        #expect(off.state == .reconnecting(mine, since: Self.start) && off.commands.isEmpty)
+        #expect(run([.ready], from: off.state).commands == [.rejoin(mine), .look])
+        // The app was closed and opened again, and Bluetooth is still off.
+        let opened = run([.resume(mine), .blocked(.bluetoothOff), .ready, .linked(mine)])
+        #expect(opened.state == .joined(mine) && opened.commands == [.startRadio, .rejoin(mine), .look, .stopLooking])
+    }
+
+    @Test("Each reason for no Bluetooth is told, and the list looks by itself once it can", arguments: [
+        MachineBlock.bluetoothOff, .notAllowed, .notSupported
+    ])
+    func blocked(why: MachineBlock) {
+        let list = run([.open, .blocked(why)])
+        #expect(list.state == .blocked(why))
+        let ready = run([.ready], from: list.state)
+        #expect(ready.state == .looking(since: Self.start) && ready.commands == [.look])
+        #expect(run([.close], from: list.state).state == .idle)
+    }
+
+    @Test("Closing the list stops the looking, and leaves a join under way to finish")
+    func closingStopsLooking() {
+        let closed = run([.open, .ready, .close])
+        #expect(closed.state == .idle && closed.commands == [.startRadio, .look, .stopLooking])
+        #expect(run([.close, .linked(mine)], from: .joining(mine, since: Self.start)).state == .joined(mine))
+    }
+}
+
+@Suite("The machines to choose from")
+struct NearbyMachinesTests {
+    private static let start = Date(timeIntervalSince1970: 1_800_000_000)
+    private let near = UUID(), far = UUID()
+
+    @Test("A stronger signal changes the order after two seconds and not before")
+    func rowsDoNotJump() {
+        var machines = NearbyMachines()
+        machines.heard(id: near, name: "Bike", isConcept2: false, signal: -50, at: Self.start)
+        machines.heard(id: far, name: "Treadmill", isConcept2: false, signal: -80, at: Self.start)
+        #expect(machines.rows(known: [], now: Self.start).map(\.id) == [near, far])
+        for _ in 0..<9 { machines.heard(id: far, name: nil, isConcept2: false, signal: -30, at: Self.start + 1) }
+        machines.heard(id: near, name: nil, isConcept2: false, signal: 127, at: Self.start + 1)
+        #expect(machines.rows(known: [], now: Self.start + 1).map(\.id) == [near, far])
+        // One that is new waits at the end.
+        let third = UUID()
+        machines.heard(id: third, name: nil, isConcept2: false, signal: -20, at: Self.start + 1)
+        #expect(machines.rows(known: [], now: Self.start + 1.5).map(\.title) == ["Bike", "Treadmill", "Machine"])
+        #expect(machines.rows(known: [], now: Self.start + 2).map(\.id) == [third, far, near])
+    }
+
+    @Test("One strong moment does not put a machine first")
+    func signalsAreSmoothed() {
+        var machines = NearbyMachines()
+        machines.heard(id: near, name: nil, isConcept2: false, signal: -60, at: Self.start)
+        machines.heard(id: far, name: nil, isConcept2: false, signal: -80, at: Self.start)
+        // 0.3 of −30 and 0.7 of −80 are −65.
+        machines.heard(id: far, name: nil, isConcept2: false, signal: -30, at: Self.start)
+        #expect(machines.rows(known: [], now: Self.start).map(\.id) == [near, far])
+    }
+
+    @Test("One used before comes first however faint, and any that falls silent goes")
+    func knownFirst() {
+        var machines = NearbyMachines()
+        machines.heard(id: near, name: "PM5 430501610 Row", isConcept2: false, signal: -40, at: Self.start)
+        machines.heard(id: far, name: "  A very long name for a gym machine ", isConcept2: false, signal: -90, at: Self.start + 1)
+        #expect(machines.rows(known: [far], now: Self.start + 1) == [
+            .init(id: far, title: "A very long name for a g", digits: nil, isKnown: true),
+            .init(id: near, title: "Concept2", digits: "1610", isKnown: false),
+        ])
+        #expect(machines.rows(known: [far], now: Self.start + 6).map(\.id) == [far])
+        #expect(machines.rows(known: [far], now: Self.start + 7).isEmpty)
+    }
+}
+
+@Suite("What a machine sent, for the trial record")
+struct MachineRawLogTests {
+    private func line(_ data: Data?) throws -> String { String(decoding: try #require(data), as: UTF8.self) }
+
+    private func general(metres: Int, state: UInt8 = 1) -> MachinePacket {
+        var message = [UInt8](repeating: 0, count: 19)
+        (message[3], message[8]) = (UInt8(metres * 10), state)
+        return MachinePacket(from: .pm5General, bytes: message)
+    }
+
+    @Test("Heart rate is blanked in both formats, and where it cannot be found nothing after it is kept")
+    func heartRateIsBlanked() throws {
+        var log = MachineRawLog()
+        let concept2 = MachinePacket(from: .pm5Status1, bytes: hexBytes("50 46 00 EE 0F 16 8D 16 30 F7 30 00 00 00 00 00 00"))
+        #expect(try line(log.line(concept2, at: 12.25)) == #"{"t":12.25,"c":"pm5Status1","h":"504600ee0f16ff1630f730000000000000"}"# + "\n")
+        func common(_ hex: String) -> [UInt8] { MachineRawLog.withoutHeart(MachinePacket(from: .rowerData, bytes: hexBytes(hex))) }
+        let whole = FitnessMachineParserTests.whole
+        #expect(common(whole) == hexBytes(whole.replacing("71", with: "00")))
+        #expect(common(whole.replacing("7B 00", with: "7B")) == hexBytes(whole.replacing("7B 00 71", with: "7B 00")))
+        // Two bytes short: the heart rate may be any of the last three.
+        #expect(common("FF 0A 3A 8C 00 00 6F 00 6F 00 FE 00 FB 00 7B 71 1F") == hexBytes("FF 0A 3A 8C 00 00 6F 00 6F 00 FE 00 FB 00"))
+        #expect(common(FitnessMachineParserTests.strokes) == hexBytes(FitnessMachineParserTests.strokes))
+    }
+
+    @Test("One of each kind a second, and every one where the machine stops, starts or begins again")
+    func whatIsKept() {
+        var log = MachineRawLog()
+        #expect(log.line(general(metres: 10), at: 0) != nil)
+        #expect(log.line(general(metres: 11), at: 0.5) == nil)
+        #expect(log.line(MachinePacket(from: .pm5Status2, bytes: [1]), at: 0.5) != nil, "another kind, and one that cannot be read")
+        #expect(log.line(general(metres: 12), at: 1) != nil)
+        #expect(log.line(general(metres: 12, state: 3), at: 1.25) != nil)
+        #expect(log.line(general(metres: 12, state: 3), at: 1.5) == nil)
+        #expect(log.line(general(metres: 0, state: 3), at: 1.75) != nil)
+    }
+
+    @Test("A workout's file never passes its size, also when the app was opened again part way")
+    func theCapHolds() throws {
+        var log = MachineRawLog()
+        let size = try #require(log.line(general(metres: 0), at: 0)).count
+        var full = MachineRawLog(bytes: MachineRawLog.mostBytes - size)
+        #expect(full.line(general(metres: 0), at: 0) != nil)
+        #expect(full.line(general(metres: 1), at: 1) == nil)
+        var over = MachineRawLog(bytes: MachineRawLog.mostBytes - size + 1)
+        #expect(over.line(general(metres: 0), at: 0) == nil)
+    }
+}
