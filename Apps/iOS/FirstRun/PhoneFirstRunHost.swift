@@ -57,7 +57,8 @@ struct PhoneFirstRunHost: ViewModifier {
                                         isTourOnly: showing == .tour, services: services) { ending, problem in
                         // Also for whoever goes to Connection: with a setup code
                         // to fetch, the next launch must not start the welcome again.
-                        if showing == .firstRun { Self.markCompleted(.standard) }
+                        // Nor for somebody new who signed in on the way.
+                        if showing != .tour { Self.markCompleted(.standard) }
                         open = nil
                         if ending == .connection, let world = showing.world { openConnection(world, problem) }
                     }
@@ -66,6 +67,12 @@ struct PhoneFirstRunHost: ViewModifier {
             }
             .animation(.easeOut(duration: 0.25), value: showing)
             .onChange(of: showing) { _, now in hidesGame = now != nil }
+            // Somebody else has just signed in, from Settings.
+            .onChange(of: settings.configurationVersion) {
+                guard open == nil, settings.isSignedIn,
+                      Self.opensOnLaunch(on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments) else { return }
+                show(signedInWorld.map { Showing.joining($0) } ?? .firstRun)
+            }
             // Not a task, which would let the game be seen before the welcome.
             .onAppear {
                 #if DEBUG
@@ -74,9 +81,14 @@ struct PhoneFirstRunHost: ViewModifier {
                 if Self.opensOnLaunch(on: settings, defaults: .standard, arguments: ProcessInfo.processInfo.arguments) {
                     var atOnce = Transaction()
                     atOnce.disablesAnimations = true
-                    withTransaction(atOnce) { show(.firstRun) }
+                    withTransaction(atOnce) { show(signedInWorld.map { Showing.joining($0) } ?? .firstRun) }
                 }
             }
+    }
+
+    /// The welcome goes on with the server somebody has signed in to.
+    private var signedInWorld: ServerWorld? {
+        settings.isSignedIn ? ServerWorld.world(matching: settings.serverURLString) : nil
     }
 
     /// Somebody already waiting to be let in has seen the opening screens.

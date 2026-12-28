@@ -98,6 +98,8 @@ final class IronroadJourneyTests: XCTestCase {
         see(Self.connection)
         // Each world has its own address: a practice workout must never reach the real one.
         bring("phone.settings.server-url", on: Self.connection)
+        // Just above it, and the page has come up from the code below them both.
+        bring("phone.settings.world", on: Self.connection)
         let world = app.segmentedControls["phone.settings.world"].firstMatch
         check(world.exists, "There is no choice of world")
         if !isLost { world.buttons["Dev"].tap() }

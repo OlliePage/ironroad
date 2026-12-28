@@ -108,4 +108,45 @@ struct WatchSignInTests {
         #expect(settings.configuration == nil)
         #expect(await server.sent.last?.body.contains("apple") == true)
     }
+
+    @Test("When the iPhone's player changes, the Watch lets go of the last one's things but keeps a workout it has not sent")
+    func anotherPlayer() throws {
+        let suite = UUID().uuidString, folder = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: folder) }
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: false,
+                                          watchProfileWriter: { _ in errSecSuccess }, playersFolder: folder)
+        func connect(_ generation: Int64, readKey: String, tag: String?) -> Bool {
+            settings.applyTransferredContext(.init(configuration: .init(serverURL: ServerWorld.production.defaultURLString,
+                readKey: readKey, notificationWriteKey: "irk1_notice", connectivityGeneration: generation, accountTag: tag), snapshot: .initial()))
+        }
+        func files(_ scope: String) -> (copy: URL, workout: URL) {
+            let name = SHA256.hexDigest(Array(scope.utf8))
+            return (folder.appendingPathComponent("ReadSnapshots/skills-\(name).json"), folder.appendingPathComponent("Train/\(name)/unsent-1.json"))
+        }
+        func write(_ url: URL) throws {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data("{}".utf8).write(to: url)
+        }
+        func has(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+
+        // The owner's shared keys, then the owner's own sign-in: one player.
+        #expect(connect(1, readKey: "shared-read", tag: nil))
+        let owner = settings.accountScope
+        try write(files(owner).copy)
+        #expect(connect(2, readKey: "irk1_owner", tag: SHA256.hexDigest(Array("shared-read".utf8))))
+        #expect(settings.accountScope == owner && has(files(owner).copy) && !settings.newPlayerNeedsInstallation)
+
+        // Signed out, and then somebody else.
+        try write(files(owner).workout)
+        #expect(connect(3, readKey: "irk1_friend", tag: Self.tag))
+        #expect(settings.newPlayerNeedsInstallation)
+        #expect(!has(files(owner).copy) && has(files(owner).workout))
+
+        // The shared keys name nobody new, so they clear nothing.
+        let friend = settings.accountScope
+        try write(files(friend).copy)
+        #expect(connect(4, readKey: "shared-read", tag: nil))
+        #expect(has(files(friend).copy))
+    }
 }
