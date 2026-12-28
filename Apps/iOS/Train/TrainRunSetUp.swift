@@ -11,10 +11,16 @@ struct TrainRunSetUp: View {
     let start: () -> Void
     let close: () -> Void
 
+    /// Whoever can be run with. Nil where there is no distance to race by.
+    private let runs: RunsToRace?
+
     @State private var isChoosing: Bool
+    @State private var showsHistory = false
     @Environment(\.workoutMoment) private var moment
 
-    init(aim: Binding<RunAim>, refusals: [String], isPad: Bool, isChoosing: Bool = false, start: @escaping () -> Void, close: @escaping () -> Void) {
+    init(aim: Binding<RunAim>, refusals: [String], isPad: Bool, runs: RunsToRace? = nil, isChoosing: Bool = false, start: @escaping () -> Void,
+         close: @escaping () -> Void) {
+        self.runs = runs
         _aim = aim
         self.refusals = refusals
         self.isPad = isPad
@@ -32,10 +38,21 @@ struct TrainRunSetUp: View {
             .frame(maxWidth: isPad ? 620 : .infinity)
             .padding(.horizontal, 16)
             .padding(.top, isPad ? 24 : 6)
-            RunRoad(metres: 0)
-                .overlay(alignment: .top) { IronroadStyle.phoneBronze.frame(height: 4) }
-                .overlay(alignment: .bottom) { IronroadStyle.phoneBronze.frame(height: 4) }
-                .padding(.top, isPad ? 24 : 18)
+            if let runs {
+                ScrollView {
+                    TrainGhostPicker(runs: runs) { showsHistory = true }
+                        .frame(maxWidth: isPad ? 620 : .infinity)
+                        .padding(.horizontal, 16)
+                        .padding(.top, isPad ? 24 : 18)
+                        .frame(maxWidth: .infinity)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            } else {
+                RunRoad(metres: 0)
+                    .overlay(alignment: .top) { IronroadStyle.phoneBronze.frame(height: 4) }
+                    .overlay(alignment: .bottom) { IronroadStyle.phoneBronze.frame(height: 4) }
+                    .padding(.top, isPad ? 24 : 18)
+            }
             VStack(spacing: 6) {
                 ForEach(refusals, id: \.self) { line in
                     IronroadStyle.wordsText(line, size: isPad ? 20 : 17)
@@ -58,6 +75,11 @@ struct TrainRunSetUp: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(IronroadStyle.background.ignoresSafeArea())
         .overlayPreferenceValue(PanelAnchorKey.self) { anchor in panel(anchor) }
+        .overlay {
+            if let runs, showsHistory { TrainRunHistoryPanel(runs: runs) { showsHistory = false } }
+        }
+        .onChange(of: aim.plannedMetres, initial: true) { runs?.plannedMetres = aim.plannedMetres }
+        .task(id: runs?.activity) { await runs?.refresh() }
         .containerIdentifier("train.run.setup")
     }
 

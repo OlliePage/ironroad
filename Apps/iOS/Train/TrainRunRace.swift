@@ -1,0 +1,134 @@
+import IronroadCore
+import SwiftUI
+
+/// What the race's page can do besides what every run can.
+@MainActor
+struct RaceActions {
+    var step: (_ isFaster: Bool) -> Void = { _ in }
+    var choose: (Ghost) -> Void = { _ in }
+}
+
+/// A run on its road, going or held: boards `Run` and `RunPause`. It is one
+/// page for both, so that the road you were on is the road that grows dark.
+struct TrainRunRace: View {
+    let read: (Date) -> RunReading
+    let isPad: Bool
+    /// Who can be changed to while it is held.
+    let offers: [GhostOffer]
+    /// Whoever a choice stands for, with their own track.
+    let ghost: (GhostOffer) -> Ghost?
+    @Binding var showsRoad: Bool
+    let actions: RunActions
+    let race: RaceActions
+
+    var body: some View {
+        RunTimeline(read: read) { reading in
+            let page = RunNumbers(reading)
+            VStack(spacing: 0) {
+                if let race = reading.body.race {
+                    TrainRunRoad(race: race, clock: reading.body.clock)
+                        .frame(height: isPad ? 460 : 318)
+                        .overlay(alignment: .topTrailing) {
+                            TrainRunViewSwitch(showsRoad: $showsRoad).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
+                        }
+                }
+                IronroadStyle.phoneBronze.frame(height: 4)
+                VStack(spacing: 0) {
+                    if page.xp != nil { RunXPLine(page: page).padding(.top, 14) }
+                    if page.distance != nil { measured(reading, page) } else { unmeasured(page) }
+                }
+                .padding(.horizontal, isPad ? 28 : 22)
+                Spacer(minLength: 0)
+            }
+            .ignoresSafeArea(edges: .top)
+            .safeAreaInset(edge: .bottom, spacing: 8) {
+                RunButtons(isPaused: reading.body.clock.isPaused, height: 60, text: 24, gap: 12, actions: actions)
+                    .padding(.horizontal, isPad ? 28 : 16)
+                    .padding(.bottom, isPad ? 24 : 18)
+            }
+        }
+        .background(IronroadStyle.background.ignoresSafeArea())
+        .containerIdentifier("train.run.race")
+    }
+
+    @ViewBuilder
+    private func measured(_ reading: RunReading, _ page: RunNumbers) -> some View {
+        let body = reading.body, seconds = body.clock.raceSeconds(at: reading.now)
+        if let race = body.race { TrainRunStrip(strip: race.strip(race.instant(atRaceSeconds: seconds))).padding(.top, 8) }
+        HStack(alignment: .bottom, spacing: 8) {
+            HStack(alignment: .lastTextBaseline, spacing: 10) {
+                RunBigFigure(words: page.distance ?? "", size: 92, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
+                Text(RunCopy.kilometresHead).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.muted).fixedSize()
+            }
+            Spacer(minLength: 0)
+            TrainRunPaused.heart(page)
+        }
+        .frame(height: 78)
+        .padding(.top, 18)
+        RaceFigures(reading: reading, page: page).padding(.top, 18)
+        if body.clock.isPaused {
+            TrainGhostControls(ghost: body.race?.race.ghost, offers: offers, step: race.step,
+                               choose: { ghost($0).map(race.choose) }, stayAhead: { race.choose(.justAhead(kit: .kit(for: body.activity))) })
+                .padding(.horizontal, isPad ? 0 : -6)
+                .padding(.top, 46)
+        } else if let points = body.raceChart(at: reading.now) {
+            TrainGapChart(points: points, caption: RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: .perKilometre),
+                          reaches: body.plannedMetres.map { min((body.metres ?? 0) / $0, 1) } ?? 1)
+                .padding(.top, 26)
+        }
+    }
+
+    private func unmeasured(_ page: RunNumbers) -> some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                if page.isLooking {
+                    Text(RunCopy.lookingForYou).font(IronroadStyle.gameFont(size: 44)).foregroundStyle(IronroadStyle.figure)
+                        .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("train.run.looking")
+                }
+                RunBigFigure(words: page.clock, size: 92, id: "train.run.clock").foregroundStyle(IronroadStyle.figure).frame(height: 78)
+                Text(RunCopy.time).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+            }
+            Spacer(minLength: 0)
+            TrainRunPaused.heart(page)
+        }
+        .padding(.top, 34)
+    }
+
+    /// Seconds a kilometre, from START, without the pauses.
+    static func average(_ reading: RunReading) -> Double? {
+        reading.body.metres.flatMap { $0 >= 50 ? reading.body.clock.activeSeconds(at: reading.now) / $0 * 1_000 : nil }
+    }
+}
+
+/// The time, your pace and the last kilometre: green when it was as quick as
+/// the ghost's own average, whoever is in front.
+private struct RaceFigures: View {
+    let reading: RunReading
+    let page: RunNumbers
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            figure(page.clock, page.paused == nil ? RunCopy.time : RunCopy.pausedHead, IronroadStyle.cream, "train.run.clock")
+            if let pace = page.pace { figure(pace, RunCopy.pace, colour(reading.body.pace.pace), "train.run.pace") }
+            if let last = reading.body.splits.last {
+                figure(PaceUnit.perKilometre.figure(last.seconds), RaceWords.kilometre(last.kilometre), colour(last.seconds), "train.run.last-split")
+            } else if let average = page.average {
+                figure(average, RunCopy.average, IronroadStyle.cream, "train.run.average")
+            }
+        }
+    }
+
+    private func colour(_ pace: Double?) -> Color {
+        let ghost = reading.body.race?.race.ghost.flatMap { $0.kind == .justAhead ? nil : $0.secondsPerKilometre }
+        guard let pace, let against = ghost ?? TrainRunRace.average(reading) else { return IronroadStyle.cream }
+        return pace.rounded() <= against.rounded() ? IronroadStyle.progress : IronroadStyle.lagging
+    }
+
+    private func figure(_ words: String, _ caption: String, _ colour: Color, _ id: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            RunBigFigure(words: words, size: 36, id: id).foregroundStyle(colour).frame(height: 32)
+            Text(caption).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

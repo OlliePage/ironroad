@@ -269,6 +269,5 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
 
     @Test func theGapHasItsSign() {
         #expect([14, -9, 0.3, -0.3, 1_234].map(RaceWords.gap) == ["+14 m", "−9 m", "0 m", "0 m", "+1,234 m"])
-        #expect(RaceWords.toGo(62, metres: 811) == "62 in 820 m" && RaceWords.toGo(62, metres: 820) == "62 in 820 m")
     }
 }

@@ -1,33 +1,17 @@
 import IronroadCore
 import SwiftUI
 
-/// The run's XP so far, how far the next level is, and the whole run as a line
-/// with you, your ghost and the levels on it.
+/// The whole run as a line, with you, your ghost and the levels on it.
 struct TrainRunStrip: View {
     let strip: RunStrip
-    let xp: Double
-    /// "62 in 820 m". Nil with no level to come.
-    let toGo: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .lastTextBaseline) {
-                IronroadStyle.numberText("\(XPFormat.whole(xp)) XP", size: 26)
-                    .font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
-                    .accessibilityIdentifier("train.run.xp")
-                Spacer(minLength: 8)
-                if let toGo {
-                    IronroadStyle.numberText(toGo, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.progress)
-                        .accessibilityIdentifier("train.run.next-level")
-                }
-            }
-            GeometryReader { proxy in
-                // The flag stands past the end of the line.
-                line(width: proxy.size.width - 16)
-            }
-            .frame(height: 32)
-            .padding(.top, 8)
+        GeometryReader { proxy in
+            // The flag stands past the end of the line.
+            line(width: proxy.size.width - 16)
         }
+        .frame(height: 32)
+        .containerIdentifier("train.run.strip")
     }
 
     private func line(width: CGFloat) -> some View {

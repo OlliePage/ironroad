@@ -3,26 +3,23 @@ import SwiftUI
 
 /// "Run with": who runs beside you, chosen before START.
 struct TrainGhostPicker: View {
-    let activity: ActivityType
-    let offers: [GhostOffer]
-    @Binding var chosen: GhostOffer.Row
-    @Binding var pace: Double
+    @Bindable var runs: RunsToRace
     let openHistory: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(activity == .walking ? RaceWords.walkWith : RaceWords.runWith)
+            Text(runs.activity == .walking ? RaceWords.walkWith : RaceWords.runWith)
                 .font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
-            ForEach(offers) { row($0) }
+            ForEach(runs.offers) { row($0) }
         }
         .containerIdentifier("train.run.with")
     }
 
     private func row(_ offer: GhostOffer) -> some View {
-        let isChosen = offer.row == chosen, isOpen = isChosen && offer.row == .setPace, shape = RoundedRectangle(cornerRadius: 10)
+        let isChosen = offer.row == runs.chosen, isOpen = isChosen && offer.row == .setPace, shape = RoundedRectangle(cornerRadius: 10)
         return VStack(spacing: 0) {
             Button {
-                if offer.row == .history { openHistory() } else { chosen = offer.row }
+                if offer.row == .history { openHistory() } else { runs.choose(offer.row) }
             } label: {
                 HStack(spacing: 0) {
                     figure(offer, isChosen: isChosen).frame(width: 76, height: 54)
@@ -68,16 +65,16 @@ struct TrainGhostPicker: View {
 
     private var stepper: some View {
         HStack(spacing: 10) {
-            Button("−") { pace = PaceUnit.perKilometre.stepped(pace, isFaster: true) }
+            Button("−") { runs.pace = PaceUnit.perKilometre.stepped(runs.pace, isFaster: true) }
                 .buttonStyle(TrainQuietButtonStyle(width: 74, height: 46, text: 28)).accessibilityIdentifier("train.run.pace.faster")
             VStack(spacing: 0) {
-                Text(verbatim: PaceUnit.perKilometre.words(pace)).font(IronroadStyle.gameFont(size: 32)).foregroundStyle(IronroadStyle.figure)
+                Text(verbatim: PaceUnit.perKilometre.words(runs.pace)).font(IronroadStyle.gameFont(size: 32)).foregroundStyle(IronroadStyle.figure)
                     .accessibilityIdentifier("train.run.pace")
                 Text(RaceWords.stepsOfPace).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.muted)
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
-            Button("+") { pace = PaceUnit.perKilometre.stepped(pace, isFaster: false) }
+            Button("+") { runs.pace = PaceUnit.perKilometre.stepped(runs.pace, isFaster: false) }
                 .buttonStyle(TrainQuietButtonStyle(width: 74, height: 46, text: 28)).accessibilityIdentifier("train.run.pace.slower")
         }
         .padding(.horizontal, 12).padding(.bottom, 12)
@@ -86,11 +83,7 @@ struct TrainGhostPicker: View {
 
 /// Every past run, to pick one to race.
 struct TrainRunHistoryPanel: View {
-    let runs: [RunHistoryItem]
-    let activity: ActivityType
-    let plannedMetres: Double?
-    let chosen: String?
-    let pick: (RunHistoryItem) -> Void
+    let runs: RunsToRace
     let close: () -> Void
 
     @State private var order: RunHistoryList.Order
@@ -98,13 +91,8 @@ struct TrainRunHistoryPanel: View {
     @Environment(\.workoutMoment) private var moment
     @Environment(\.workoutInstant) private var still
 
-    init(runs: [RunHistoryItem], activity: ActivityType, plannedMetres: Double?, chosen: String?, order: RunHistoryList.Order = .newest,
-         pick: @escaping (RunHistoryItem) -> Void, close: @escaping () -> Void) {
+    init(runs: RunsToRace, order: RunHistoryList.Order = .newest, close: @escaping () -> Void) {
         self.runs = runs
-        self.activity = activity
-        self.plannedMetres = plannedMetres
-        self.chosen = chosen
-        self.pick = pick
         self.close = close
         _order = State(initialValue: order)
     }
@@ -132,14 +120,14 @@ struct TrainRunHistoryPanel: View {
             HStack {
                 Text(RaceWords.history).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
                 Spacer()
-                IronroadStyle.numberText(RaceWords.count(runs.count, activity: activity), size: 20)
+                IronroadStyle.numberText(RaceWords.count(runs.runs.count, activity: runs.activity), size: 20)
                     .font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
             }
             .padding(.horizontal, 20).padding(.vertical, 12)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height > 60 { shut() } })
             HStack(spacing: 0) {
-                ForEach(RunHistoryList.Order.allCases.filter { $0 != .nearest || plannedMetres != nil }, id: \.self) { each in
+                ForEach(RunHistoryList.Order.allCases.filter { $0 != .nearest || runs.plannedMetres != nil }, id: \.self) { each in
                     Button(word(each)) { order = each }.buttonStyle(TrainPartStyle(isChosen: order == each, text: 20))
                         .accessibilityIdentifier("train.run.history.\(each.rawValue)")
                 }
@@ -160,12 +148,12 @@ struct TrainRunHistoryPanel: View {
         switch order {
         case .newest: "Newest"
         case .fastest: "Fastest"
-        case .nearest: "Nearest \(RaceWords.kilometres(plannedMetres ?? 0))"
+        case .nearest: "Nearest \(RaceWords.kilometres(runs.plannedMetres ?? 0))"
         }
     }
 
     private var list: some View {
-        let list = RunHistoryList(runs, order: order, plannedMetres: plannedMetres, activity: activity, now: still ?? .now, calendar: .current)
+        let list = RunHistoryList(runs.runs, order: order, plannedMetres: runs.plannedMetres, activity: runs.activity, now: still ?? .now, calendar: .current)
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                 ForEach(list.sections) { section in
@@ -186,8 +174,8 @@ struct TrainRunHistoryPanel: View {
     }
 
     private func row(_ row: RunHistoryList.Row) -> some View {
-        let isChosen = row.id == chosen, shape = RoundedRectangle(cornerRadius: 8), colour = isChosen ? IronroadStyle.figure : IronroadStyle.cream
-        return Button { shut { pick(row.item) } } label: {
+        let isChosen = runs.chosen == .history && row.id == runs.pickedID, shape = RoundedRectangle(cornerRadius: 8), colour = isChosen ? IronroadStyle.figure : IronroadStyle.cream
+        return Button { shut { runs.pick(row.item) } } label: {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: row.day).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(colour)

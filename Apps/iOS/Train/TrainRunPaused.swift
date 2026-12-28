@@ -23,7 +23,7 @@ struct TrainRunPaused: View {
                                 Text(RunCopy.kilometresHead).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.muted).fixedSize()
                             }
                             Spacer(minLength: 0)
-                            heart(page)
+                            Self.heart(page)
                         }
                         .frame(height: 78)
                         .padding(.top, 18)
@@ -36,7 +36,7 @@ struct TrainRunPaused: View {
                                 Text(RunCopy.time).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
                             }
                             Spacer(minLength: 0)
-                            heart(page)
+                            Self.heart(page)
                         }
                         .padding(.top, 34)
                         Spacer(minLength: 0)
@@ -57,7 +57,7 @@ struct TrainRunPaused: View {
 
     /// The beats over five small bars.
     @ViewBuilder
-    private func heart(_ page: RunNumbers) -> some View {
+    static func heart(_ page: RunNumbers) -> some View {
         if let now = page.beats {
             VStack(alignment: .trailing, spacing: 6) {
                 HStack(spacing: 8) {

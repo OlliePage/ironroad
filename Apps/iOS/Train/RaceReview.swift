@@ -2,10 +2,10 @@
 import IronroadCore
 import SwiftUI
 
-/// A race that was written down, on the real road, until a run is there to be
-/// raced: `--ironroad-demo-race <start|front|behind|far|pass|level|pause|nobody|picker|history>`.
-/// It plays from there and can be paused, and `--ironroad-train-moment
-/// <milliseconds>` holds it that long after.
+/// A race that was written down, on the real pages:
+/// `--ironroad-demo-race <board>`, by the names the boards have. It plays on
+/// from there and can be paused and raced against anybody, and with
+/// `--ironroad-train-moment <milliseconds>` it stands that long after.
 struct RaceReview: View {
     static let argument = "--ironroad-demo-race"
 
@@ -14,174 +14,166 @@ struct RaceReview: View {
         return arguments.firstIndex(of: name).flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
     }
 
-    private static let state = value(after: argument) ?? "start"
+    private static let board = value(after: argument) ?? "Run"
     private static let moment = value(after: "--ironroad-train-moment").flatMap(Double.init).map { $0 / 1_000 }
 
-    @State private var run = WrittenRace(isAlone: state == "nobody", from: places[state] ?? 0)
-    @State private var chosen = GhostOffer.Row.lastTime
-    @State private var pace = 330.0
-    @State private var picked: String?
-    @State private var showsHistory = state == "history"
+    @State private var run = WrittenRace(board: board, moment: moment)
     @State private var showsRoad = true
-
-    /// Kilometres from START.
-    private static let places: [String: Double] = ["start": 0, "front": 4.18, "behind": 3.62, "far": 4.5, "pass": 3.985, "level": 4.98, "pause": 4.18,
-                                                   "nobody": 2.6]
+    @State private var isPad = false
 
     var body: some View {
-        ZStack(alignment: .top) {
-            IronroadStyle.background.ignoresSafeArea()
-            if ["picker", "history"].contains(Self.state) { picker } else { race }
+        Group {
+            if board.hasPrefix("Pick"), !["PickNobody", "PickRun"].contains(board) { before } else { race }
         }
+        .onGeometryChange(for: Bool.self) { $0.size.width > 500 } action: { isPad = $0 }
         .environment(\.workoutMoment, Self.moment)
+        .environment(\.workoutInstant, Self.moment == nil ? nil : run.shownAt)
         .preferredColorScheme(.dark)
+        .task { if Self.moment == nil { await run.play() } }
     }
 
+    private var board: String { Self.board }
+
+    @ViewBuilder
     private var race: some View {
-        VStack(spacing: 0) {
-            TrainRunRoad(race: run.race, raceSeconds: { Self.moment.map { $0 + run.openedAt } ?? run.seconds(at: $0) },
-                         pausedSeconds: run.race.isPaused ? { run.seconds(at: $0) - run.pausedAt } : nil)
-                .frame(height: 318)
-                .overlay(alignment: .topTrailing) { TrainRunViewSwitch(showsRoad: $showsRoad).padding(.top, 62).padding(.trailing, 14) }
-            IronroadStyle.phoneBronze.frame(height: 4)
-            VStack(spacing: 16) {
-                TrainRunStrip(strip: run.strip, xp: run.metres * 6.071, toGo: run.race.stones.ahead.first.map { RaceWords.toGo($0.level, metres: $0.atMetres - run.metres) })
-                Text(verbatim: DiaryFormat.number(run.metres / 1_000, decimals: 2)).font(IronroadStyle.gameFont(size: 92)).foregroundStyle(IronroadStyle.figure)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if run.race.isPaused {
-                    TrainGhostControls(ghost: run.race.race.ghost, offers: offers, step: run.step, choose: { offer in
-                        GhostChoices.ghost(for: offer, track: offer.row == .lastTime ? WrittenRace.track : nil, activity: .running).map(run.choose)
-                    }, stayAhead: { run.choose(.justAhead(kit: .running)) })
-                    Button("RESUME", action: run.resume).buttonStyle(TrainStartButtonStyle(height: 60, text: 28)).accessibilityIdentifier("train.run.resume")
-                } else {
-                    TrainGapChart(points: run.points, caption: RaceWords.caption(ghost: run.race.race.ghost, average: 341, unit: .perKilometre),
-                                  reaches: run.metres / 6_000)
-                    Button("Pause", action: run.pause).buttonStyle(TrainQuietButtonStyle(height: 60, text: 26)).accessibilityIdentifier("train.run.pause")
+        let actions = RunActions(pause: run.pause, resume: run.resume)
+        if showsRoad {
+            TrainRunRace(read: run.read, isPad: isPad, offers: run.runs.offers, ghost: run.runs.ghost(for:),
+                         showsRoad: $showsRoad, actions: actions, race: .init(step: run.step, choose: run.choose))
+        } else {
+            TrainRunNumbers(read: run.read, isPad: isPad, actions: actions)
+                .overlay(alignment: .topTrailing) { TrainRunViewSwitch(showsRoad: $showsRoad).padding(.top, 8).padding(.trailing, 14) }
+        }
+    }
+
+    @ViewBuilder
+    private var before: some View {
+        TrainRunSetUp(aim: $run.aim, refusals: [], isPad: isPad, runs: run.runs, start: {}, close: {})
+            .overlay {
+                if let order = ["PickHist": RunHistoryList.Order.newest, "PickFast": .fastest, "PickNear": .nearest][board], run.showsHistory {
+                    TrainRunHistoryPanel(runs: run.runs, order: order) { run.showsHistory = false }
                 }
-                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 22).padding(.top, 14)
-        }
-        .ignoresSafeArea()
-        .task {
-            if Self.state == "pause" { run.pause() }
-            guard Self.moment == nil else {
-                run.reach(run.openedAt + (Self.moment ?? 0))
-                return
-            }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                run.reach(run.seconds(at: .now))
-            }
-        }
-    }
-
-    // MARK: - Before START
-
-    private static let now = Date(timeIntervalSince1970: 1_798_354_680)
-    /// A few of the board's runs: days ago, kilometres and seconds.
-    private static let runs = [(5, 6, 2_028), (8, 5, 1_735), (12, 10.4, 3_661), (14, 4.2, 1_432), (18, 4.2, 1_470), (21, 10, 3_390), (23, 8.2, 2_919),
-                               (26, 3, 1_029), (28, 6.4, 2_214), (43, 5, 1_595), (57, 5, 1_750), (157, 6, 1_998)].map { days, km, seconds in
-        RunHistoryItem(id: "\(days)", recordID: nil, title: "Run", startedAt: now.addingTimeInterval(-86_400 * Double(days)), activeSeconds: Double(seconds),
-                       raceSeconds: Double(seconds), distanceMetres: km * 1_000, hasTrack: false, source: "health")
-    }
-
-    private var offers: [GhostOffer] {
-        GhostChoices.offers(from: Self.runs, plannedMetres: 6_000, activity: .running, pace: pace, picked: picked, now: Self.now, calendar: .current)
-    }
-
-    private var picker: some View {
-        ZStack {
-            VStack {
-                TrainGhostPicker(activity: .running, offers: offers, chosen: $chosen, pace: $pace) { showsHistory = true }
-                Spacer()
-            }
-            .padding(.horizontal, 16).padding(.top, 114)
-            if showsHistory {
-                TrainRunHistoryPanel(runs: Self.runs, activity: .running, plannedMetres: 6_000, chosen: picked) { run in
-                    picked = run.id
-                    chosen = .history
-                } close: { showsHistory = false }
-            }
-        }
-        .environment(\.workoutInstant, Self.now)
     }
 }
 
 /// The race on the boards, by the distance between you at each kilometre.
 @MainActor @Observable
 private final class WrittenRace {
+    /// The day of the boards, at 06:58.
+    static let day = Date(timeIntervalSince1970: 1_798_354_680)
     private static let gaps: [(km: Double, metres: Double)] = [(0, 0), (0.5, -9), (1.1, -5), (1.7, -26), (2.3, -14), (3, -36), (3.6, -26), (4, 0), (4.5, 46),
-                                                              (4.85, 28), (5, 32), (5.6, 50), (6, 58)]
-    /// Seconds at each metre, which only ever rise.
-    private static let clock: [Double] = (0...6_400).map { metre in
+                                                              (4.85, 28), (5, 32), (5.6, 50), (6, 58), (7, 60)]
+    /// Seconds at each metre.
+    private static let clock: [Double] = (0...7_000).map { metre in
         let km = Double(metre) / 1_000
-        let next = gaps.firstIndex { $0.km >= km } ?? gaps.count - 1, from = gaps[max(0, next - 1)], to = gaps[next]
-        let part = to.km > from.km ? min(max((km - from.km) / (to.km - from.km), 0), 1) : 1
+        let next = max(1, gaps.firstIndex { $0.km >= km } ?? gaps.count - 1), from = gaps[next - 1], to = gaps[next]
+        let part = (km - from.km) / (to.km - from.km)
         return (km - (from.metres + (to.metres - from.metres) * part * part * (3 - 2 * part)) / 1_000) * 338
     }
-    static let track: ActivityTrackPayload? = nil
+    /// Kilometres from START.
+    private static let places = ["Start": 0, "RunBehind": 3.62, "RunFar": 4.5, "RunPass": 3.985, "RunLevel": 4.98, "PickNobody": 2.6, "PickRun": 2.6]
+    /// The 47 runs of the board, the newest first: day, kilometres and seconds.
+    private static let written = """
+        22-12:6:2028 19-12:5:1735 15-12:10.4:3661 13-12:4.2:1432 9-12:4.2:1470 6-12:10:3390 4-12:8.2:2919 1-12:3:1029 29-11:6.4:2214 25-11:4.2:1420 \
+        22-11:4.2:1541 18-11:3:1104 14-11:5:1595 11-11:10:3410 7-11:10:3630 5-11:5:1670 1-11:5:1750 28-10:5:1830 26-10:10:3570 22-10:10.4:3630 \
+        20-10:10:3740 15-10:5:1775 13-10:8.2:2755 9-10:3:1113 6-10:7.1:2599 2-10:6:2166 28-9:7.1:2520 25-9:5:1715 20-9:5:1685 16-9:6:2190 \
+        12-9:6:2160 9-9:10:3420 7-9:8.2:2936 4-9:6:2046 31-8:6.4:2138 26-8:4.2:1541 22-8:6:2118 17-8:6:2220 13-8:10:3670 11-8:4.2:1466 \
+        7-8:12:4104 5-8:12:4284 31-7:10:3660 28-7:12:4344 23-7:6:1998 19-7:6:2052 15-7:4.2:1525
+        """
 
-    private(set) var race: RaceState
-    private(set) var metres = 0.0
-    private(set) var openedAt = 0.0
-    private(set) var pausedAt = 0.0
+    let runs: RunsToRace
+    var aim = RunAim()
+    var showsHistory = true
+    /// Where a held picture stands.
+    private(set) var shownAt = day
+    private var body: RunBody
     private var stood = 0.0
-    private var yours: [Double] = []
-    private var last = 0.0
-    private let started = Date.now
+    private var last: Date
+    private let started: Date
 
-    init(isAlone: Bool, from kilometres: Double) {
-        let ghost = Ghost(kind: .lastTime, name: RaceWords.lastTime, raceSeconds: 2_028, distanceMetres: 6_000, headStartMetres: 9)
-        race = RaceState(activity: .running, plannedMetres: 6_000, ghost: isAlone ? nil : ghost, levels: [.endurance: 61, .calves: 49])
-        openedAt = Self.clock[Int(kilometres * 1_000)]
-        for second in stride(from: 1.0, through: openedAt, by: 1) { reach(second) }
-        reach(openedAt)
+    init(board: String, moment: Double?) {
+        aim.kilometres = 6
+        let parts = Self.written.split(separator: " ").map { $0.split(separator: ":") }
+        let written = parts.map { part in
+            let day = part[0].split(separator: "-").compactMap { Int($0) }
+            let date = Calendar.current.date(from: DateComponents(year: 2026, month: day[1], day: day[0], hour: 8)) ?? Self.day
+            return RunHistoryItem(id: String(part[0]), recordID: nil, title: "Run", startedAt: date, activeSeconds: Double(part[2]) ?? 0,
+                                  raceSeconds: Double(part[2]) ?? 0, distanceMetres: (Double(part[1]) ?? 0) * 1_000, hasTrack: false, source: "health")
+        }
+        runs = RunsToRace(activity: .running, plannedMetres: 6_000, written: written, now: Self.day)
+        switch board {
+        case "PickNobody": runs.choose(.nobody)
+        case "PickDone", "PickRun": runs.pick(written[4])
+        case "PickPace": runs.pace = 330; runs.choose(.setPace)
+        default: runs.choose(.lastTime)
+        }
+
+        let metre = Int((Self.places[board] ?? 4.18) * 1_000), opened = Self.clock[metre]
+        // Played on, its clock is the real one. Held, it is the morning of the boards.
+        started = moment == nil ? Date.now.addingTimeInterval(-opened) : Self.day
+        last = started
+        body = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: 6_000, startedAt: started, distanceSource: .gps)
+        body.race = RaceState(activity: .running, plannedMetres: 6_000, ghost: runs.ghost, levels: [.endurance: 61, .calves: 49])
+        for second in stride(from: 1.0, to: opened, by: 1) { reach(started.addingTimeInterval(second)) }
+        reach(started.addingTimeInterval(opened))
+        shownAt = last.addingTimeInterval(moment ?? 0)
+        if board == "RunPause" || board == "RunGhost" { hold(at: last) }
+        if board == "RunGhost" {
+            body.stepRace(isFaster: true, at: last.addingTimeInterval(1))
+            body.stepRace(isFaster: true, at: last.addingTimeInterval(1.1))
+        }
+        for second in stride(from: 1.0, through: moment ?? 0, by: 1) { reach(started.addingTimeInterval(opened + second)) }
     }
-
-    func seconds(at date: Date) -> Double { openedAt + date.timeIntervalSince(started) }
 
     private static func distance(at seconds: Double) -> Double {
-        let next = clock.firstIndex { $0 > seconds } ?? clock.count - 1, from = max(0, next - 1)
-        guard clock[next] > clock[from] else { return Double(next) }
-        return Double(from) + min((seconds - clock[from]) / (clock[next] - clock[from]), 1)
+        guard let next = clock.firstIndex(where: { $0 > seconds }), next > 0 else { return Double(clock.count - 1) }
+        return Double(next - 1) + (seconds - clock[next - 1]) / (clock[next] - clock[next - 1])
     }
 
-    func reach(_ seconds: Double) {
-        if !race.isPaused {
-            let now = Self.distance(at: seconds - stood), speed = seconds > last ? (now - metres) / (seconds - last) : 3
-            metres = max(metres, now)
-            race.read(metres: metres, raceSeconds: seconds, activeSeconds: seconds - stood, speed: speed,
-                      ahead: [LevelAhead(skill: .endurance, level: 62, atMetres: 5_000), LevelAhead(skill: .calves, level: 50, atMetres: 2_300)],
-                      reached: [(.endurance, metres >= 5_000 ? 62 : 61), (.calves, metres >= 2_300 ? 50 : 49)])
-            last = seconds
-        }
-        while Double(yours.count + 1) * 10 <= seconds { yours.append(metres) }
-    }
-
-    var strip: RunStrip { race.strip(race.instant(atRaceSeconds: last)) }
-
-    var points: [GapPoint] {
-        race.race.ghost == nil ? GapChart.paces(yours: yours, raceSeconds: last, average: 341)
-            : GapChart.points(yours: yours, you: metres, raceSeconds: last, race: race.race)
-    }
-
-    private var now: Double { seconds(at: .now) }
-
-    func pause() {
-        pausedAt = now
-        reach(pausedAt)
-        race.pause(atRaceSeconds: pausedAt)
-    }
-
-    func resume() {
-        let now = now
-        stood += now - pausedAt
-        race.resume(atRaceSeconds: now)
+    private func reach(_ now: Date) {
+        guard !body.clock.isPaused, now >= last else { return }
+        body.reach(Self.distance(at: now.timeIntervalSince(started) - stood), at: now)
+        body.zones.add(now.timeIntervalSince(last), zone: 3)
+        let metres = body.metres ?? 0
+        body.reachRace(at: now, ahead: [LevelAhead(skill: .endurance, level: 62, atMetres: 5_000), LevelAhead(skill: .calves, level: 50, atMetres: 2_300)],
+                       reached: [(.endurance, metres >= 5_000 ? 62 : 61), (.calves, metres >= 2_300 ? 50 : 49)])
         last = now
     }
 
-    func step(isFaster: Bool) { race.step(isFaster: isFaster, present: 341, atRaceSeconds: now) }
-    func choose(_ ghost: Ghost) { race.choose(ghost, atRaceSeconds: now) }
+    func read(_ now: Date) -> RunReading {
+        let metres = body.metres ?? 0
+        return RunReading(body: body, now: now, signal: .good, heart: HeartRateReading(beats: 159, at: now), heartZone: 4,
+                          worth: RunWorth(total: metres * 6.071, bySkill: [:], next: metres < 5_000 ? .init(level: 62, metres: 5_000 - metres) : nil))
+    }
+
+    private func hold(at now: Date) {
+        body.clock.pause(at: now)
+        body.pauseRace(at: now)
+    }
+
+    func pause() {
+        let now = Date.now
+        reach(now)
+        hold(at: now)
+    }
+
+    func resume() {
+        let now = Date.now
+        stood += body.clock.pausedFor(at: now) ?? 0
+        body.clock.resume(at: now)
+        body.resumeRace(at: now)
+        last = now
+    }
+
+    func step(isFaster: Bool) { body.stepRace(isFaster: isFaster, at: .now) }
+    func choose(_ ghost: Ghost) { body.race(ghost, at: .now) }
+
+    func play() async {
+        while !Task.isCancelled {
+            reach(.now)
+            try? await Task.sleep(for: .seconds(1))
+        }
+    }
 }
 #endif

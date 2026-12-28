@@ -200,28 +200,25 @@ extension ColorMatrix {
 /// The road as it is run, thirty pictures a second.
 struct TrainRunRoad: View {
     let race: RaceState
-    /// The race's clock at a moment, which never stops.
-    let raceSeconds: (Date) -> Double
-    /// Set while the run is paused, for the clock in the corner.
-    var pausedSeconds: ((Date) -> Double)?
+    let clock: ActiveClock
     @State private var art: JourneyArt?
-    @Environment(\.workoutMoment) private var moment
+    @Environment(\.workoutInstant) private var still
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             IronroadStyle.background
             if let art {
-                TimelineView(.animation(minimumInterval: 1 / 30, paused: moment != nil)) { timeline in
-                    let date = moment.map(Date.init(timeIntervalSinceReferenceDate:)) ?? timeline.date
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: still != nil)) { timeline in
+                    let now = still ?? timeline.date
                     ZStack(alignment: .topLeading) {
-                        JourneyScene(instant: race.instant(atRaceSeconds: raceSeconds(date)), kit: race.kit, art: art,
-                                     second: date.timeIntervalSinceReferenceDate)
-                        if let pausedSeconds {
-                            Text(verbatim: "Paused \(DiaryFormat.clock(seconds: pausedSeconds(date).rounded(.down)))")
+                        JourneyScene(instant: race.instant(atRaceSeconds: clock.raceSeconds(at: now)), kit: race.kit, art: art,
+                                     second: now.timeIntervalSinceReferenceDate)
+                        if let held = clock.pausedFor(at: now) {
+                            Text(verbatim: RunCopy.paused(WorkoutLogCopy.clock(held)))
                                 .font(IronroadStyle.gameFont(size: 34)).foregroundStyle(IronroadStyle.figure)
                                 .shadow(color: .black, radius: 0, x: 3, y: 3)
                                 .padding(.leading, 22).padding(.top, 66)
-                                .accessibilityIdentifier("train.run.paused")
+                                .accessibilityIdentifier("train.run.paused-for")
                         }
                     }
                 }

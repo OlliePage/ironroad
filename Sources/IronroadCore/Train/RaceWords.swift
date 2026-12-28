@@ -23,6 +23,9 @@ public enum RaceWords {
     public static func kilometres(_ metres: Double) -> String { DiaryFormat.trimmed(metres / 1_000, maximumDecimals: 1) + " km" }
     public static func time(_ seconds: Double) -> String { DiaryFormat.clock(seconds: seconds.rounded()) }
 
+    /// "Km 4", under the time it took.
+    public static func kilometre(_ number: Int) -> String { "Km \(number)" }
+
     /// "33:00 for 6 km".
     public static func finish(pace: Double, metres: Double) -> String { "\(time(pace * metres / 1_000)) for \(kilometres(metres))" }
 
@@ -38,16 +41,11 @@ public enum RaceWords {
 
     private static func outing(_ activity: ActivityType) -> String { activity == .walking ? "walk" : "run" }
 
-    /// "62 in 820 m", to the next ten metres.
-    public static func toGo(_ level: Int, metres: Double) -> String {
-        "\(level) in \(DiaryFormat.count((max(metres, 0) / 10 - 1e-6).rounded(.up) * 10)) m"
-    }
-    public static func waiting(_ level: Int) -> String { "\(level) waiting" }
-
     /// Under the chart: "Last time, 5:38 /km".
     public static func caption(ghost: Ghost?, average: Double?, unit: PaceUnit) -> String {
-        guard let ghost else { return average.map { "Your pace, average \(unit.words($0))" } ?? "" }
-        return ghost.kind == .setPace || ghost.kind == .justAhead ? ghost.name : "\(ghost.name), \(unit.words(ghost.secondsPerKilometre))"
+        // Whoever stays just ahead goes at your pace, so the line is your pace too.
+        guard let ghost, ghost.kind != .justAhead else { return average.map { "Your pace, average \(unit.words($0))" } ?? "" }
+        return ghost.kind == .setPace ? ghost.name : "\(ghost.name), \(unit.words(ghost.secondsPerKilometre))"
     }
 
     // MARK: - Days

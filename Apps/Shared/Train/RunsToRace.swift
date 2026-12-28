@@ -56,6 +56,17 @@ final class RunsToRace {
         settle()
     }
 
+    #if DEBUG
+    /// Made-up runs, for looking at the screens.
+    convenience init(activity: ActivityType, plannedMetres: Double?, written: [RunHistoryItem], now: Date) {
+        self.init(activity: activity, plannedMetres: plannedMetres, services: .init(
+            client: { nil }, scope: { "written" }, directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
+            defaults: UserDefaults(suiteName: "written-runs")!, now: { now }))
+        kept.runs = written
+        settle()
+    }
+    #endif
+
     var runs: [RunHistoryItem] { kept.runs }
 
     var offers: [GhostOffer] {

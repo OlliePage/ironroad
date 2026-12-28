@@ -23,6 +23,8 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var highestXP: [Skill: Double] = [:]
     public var highestTotal = 0.0
     public var save = RunSaveStep.running
+    /// The ghost, the gap and the milestones (`RunBody+Race`). Nil where nobody can be raced.
+    public var race: RaceState?
     /// Read at START and again at Finish. Nil while neither got through.
     public var figures: TrainPlayerFigures?
     /// Race time at the last reading.
