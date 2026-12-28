@@ -67,6 +67,7 @@ final class RunsToRace {
             client: { nil }, scope: { "written" }, directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
             defaults: UserDefaults(suiteName: "written-runs")!, now: { now }))
         kept.runs = written
+        set(medals: [])
         settle()
     }
     #endif
