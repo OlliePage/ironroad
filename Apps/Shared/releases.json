@@ -3,7 +3,7 @@
   "releases": [
     {
       "date": "2026-12-28",
-      "label": "Server v53",
+      "label": "Server v54",
       "notes": [
         "Row by itself in Train: press Run, pick Rowing machine, and type how far you went at the end.",
         "Start a row inside a routine and you now pull a boat down the river while the clock runs.",
