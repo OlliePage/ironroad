@@ -2,11 +2,11 @@
 
 Read this, then `docs/superpowers/plans/2026-12-27-train-0-programme.md`. Ollie is the customer, not an engineer.
 
-## Update, 18:49: the app is out
+## Update, 28 December, 20:15: the app is out and recorded
 
-**Build 3638 is on TestFlight**, app commit `f5da28b69`, server v53 `9caa1934e`. Do not release it again: skip to "When it is on TestFlight",
-whose steps 2 to 5 are still to do (Docker is stopped and `RELEASE-RUNNING` is gone). The next paragraphs are how it got there.
-Its Watch tests first failed on practice data, mended in PR 546.
+**Build 3638 is on TestFlight**, app commit `f5da28b69`, server v53 `9caa1934e`. The record is `docs/operations/2026-12-28-train-joined-release.md`
+and the cards are moved. Skip "First thing to do" and "When it is on TestFlight": both are finished and kept only as history.
+Start at "Built, merged, and still owed something".
 
 ## First thing to do: finish the release
 
