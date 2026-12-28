@@ -81,13 +81,15 @@ struct RestRoadLayout: Equatable {
     /// The painting's top left corner in the view.
     let origin: CGPoint
 
-    static func make(size: CGSize) -> RestRoadLayout {
+    static func make(size: CGSize, displayScale: CGFloat) -> RestRoadLayout {
         let painting: Painting = size.width >= size.height ? .wide : .tall
-        let whole = painting.size, scale = max(size.width / whole.width, size.height / whole.height)
+        let whole = painting.size, least = max(size.width / whole.width, size.height / whole.height)
+        // Each of the painting's pixels covers a whole number of the screen's, or some come out wider than others.
+        let scale = max(1, (least * displayScale - 0.02).rounded(.up)) / displayScale
         let seen = size.width / scale, middle = (whole.width - seen) / 2
-        // The wide one's figure sits near its right edge, so a view that is
-        // not as wide as the painting looks further to the right.
-        let left = painting == .wide ? max(0, middle, 356 - seen) : middle
+        // The figure sits near the right edge, so a view that is not as wide as
+        // the painting looks further to the right.
+        let left = max(0, middle, (painting == .wide ? 356 : 196) - seen)
         return RestRoadLayout(painting: painting, scale: scale,
                               origin: CGPoint(x: -left * scale, y: size.height - whole.height * scale))
     }
@@ -109,7 +111,7 @@ struct RestRoadScene: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let layout = RestRoadLayout.make(size: proxy.size)
+            let layout = RestRoadLayout.make(size: proxy.size, displayScale: displayScale)
             let blend = RestRoad.blend(light)
             ZStack(alignment: .topLeading) {
                 lit(blend) { index in Image("\(layout.painting.name)\(index)").resizable().interpolation(.none) }

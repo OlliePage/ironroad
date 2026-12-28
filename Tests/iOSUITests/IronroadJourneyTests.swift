@@ -284,18 +284,19 @@ final class IronroadJourneyTests: XCTestCase {
         keepToTheSets()
         see("train.rest-bar")
         holds(are: ["10"])
+        // START takes no press for a second after a set is logged, so it is pressed until the ring is there.
         // Fifteen seconds more.
-        tap("train.hold.start")
+        tap("train.hold.start", until: element("train.hold").exists)
         tap("train.hold.longer")
         read("train.hold.left", "MATCHES '0:(1[1-9]|2[0-4])'")
         gone("train.hold", 30)
         holds(are: ["10", "25"])
         // A false start logs nothing. A Stop logs what was held.
-        tap("train.hold.start")
+        tap("train.hold.start", until: element("train.hold").exists)
         seeWords("Get into place")
         tap("train.hold.stop", until: !element("train.hold").exists)
         holds(are: ["10", "25"])
-        tap("train.hold.start")
+        tap("train.hold.start", until: element("train.hold").exists)
         read("train.hold.left", "MATCHES '0:0[4-6]'", 14)
         tap("train.hold.stop")
         gone("train.hold")
@@ -305,7 +306,7 @@ final class IronroadJourneyTests: XCTestCase {
         // Begun from the road, and the app closed until after its end.
         tap("train.rest")
         see("train.rest-road")
-        tap("train.hold.start")
+        tap("train.hold.start", until: element("train.hold").exists)
         see("train.hold.longer")
         gone("train.rest-road")
         app.terminate()
@@ -318,7 +319,7 @@ final class IronroadJourneyTests: XCTestCase {
         check(finished().last?.contains("10") == true, "\(finished()) are logged")
         // The last, by its seconds.
         tap("train.hold.type")
-        tap("train.rep.3")
+        tap("train.rep.15")
         rows(are: 5)
         check(finished().last?.contains("15") == true, "\(finished()) are logged")
     }

@@ -817,6 +817,8 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         let outcome = try phoneOutcomeFixture()
         await fixture.skillsAPI.succeed(workoutSkillsFixture(xp: 174))
         await fixture.inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .response)
+        // Both come when they come: on a busy Mac a fixed pause ended before the levels had.
+        try await wait { fixture.coordinator.skills.totalLevel == 17 && fixture.inbox.presentedDetail?.item?.workoutOutcome != nil }
         try await settle()
         XCTAssertTrue(fixture.coordinator.isActive)
         XCTAssertEqual(fixture.coordinator.skills.totalLevel, 17)
@@ -935,6 +937,12 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             installation: NotificationInstallation(platform: .ios,
                 storage: CoordinatorMemoryInstallationStorage()),
             environmentProvider: { nil }, appVersion: "W3-test", inbox: inbox)
+    }
+
+    /// Until it is so, or long after it should have been: then the caller's own checks say what is wrong.
+    private func wait(until isSo: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + workoutTestWaitLimit
+        while !isSo(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
     }
 
     private func settle() async throws {

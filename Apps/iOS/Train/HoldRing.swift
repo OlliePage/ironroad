@@ -113,49 +113,91 @@ struct HoldSizes {
     let picture: CGFloat, pictureTop: CGFloat, dumbbell: CGFloat, dumbbellTop: CGFloat
     let time: CGFloat, timeTop: CGFloat, timeLine: CGFloat, shadow: CGFloat
     let icon: CGFloat, iconGap: CGFloat, xp: CGFloat, xpHeight: CGFloat, xpEdge: CGFloat, ready: CGFloat
-    /// From the name to the ring, and from the ring to the XP.
-    let gaps: (CGFloat, CGFloat)
+    /// The level: with no width of its own it stands beside the ring with the XP, in what the ring leaves.
+    let levelWidth: CGFloat?, levelHeight: CGFloat, levelIcon: CGFloat, level: CGFloat, toGo: CGFloat, bar: CGFloat
+    let nextHeight: CGFloat, nextPadding: CGFloat, then: CGFloat, next: CGFloat, detail: CGFloat
+    /// From the name to the ring, from the ring to the XP, from that to the level, and down to what comes next.
+    let gaps: (CGFloat, CGFloat, CGFloat, CGFloat)
     let button: CGFloat, buttonGap: CGFloat, stopText: CGFloat, longerText: CGFloat
-    /// The light behind it: how far down its middle is, and how far it reaches.
-    let light: (y: CGFloat, radius: CGFloat)
+    /// The light behind the ring: where its middle is, and how far it reaches.
+    let light: (x: CGFloat, y: CGFloat, radius: CGFloat)
 
     static let phone = HoldSizes(
-        name: 32, nameLine: 30, nameHeight: 142, last: 20, ring: 320, stroke: 16, mark: 5,
+        name: 32, nameLine: 30, nameHeight: 92, last: 20, ring: 320, stroke: 16, mark: 5,
         picture: 192, pictureTop: 30, dumbbell: 132, dumbbellTop: 54, time: 72, timeTop: 220, timeLine: 58, shadow: 3,
-        icon: 44, iconGap: 6, xp: 38, xpHeight: 48, xpEdge: 2, ready: 32, gaps: (20, 32),
-        button: 60, buttonGap: 12, stopText: 22, longerText: 24, light: (0.45, 323))
+        icon: 44, iconGap: 6, xp: 38, xpHeight: 48, xpEdge: 2, ready: 32,
+        levelWidth: 200, levelHeight: 72, levelIcon: 38, level: 26, toGo: 17, bar: 5,
+        nextHeight: 72, nextPadding: 14, then: 17, next: 26, detail: 20, gaps: (12, 12, 12, 16),
+        button: 60, buttonGap: 12, stopText: 22, longerText: 24, light: (0.5, 0.45, 323))
     static let pad = HoldSizes(
-        name: 44, nameLine: 42, nameHeight: 88, last: 26, ring: 420, stroke: 21, mark: 6,
-        picture: 256, pictureTop: 34, dumbbell: 176, dumbbellTop: 68, time: 96, timeTop: 284, timeLine: 78, shadow: 4,
-        icon: 60, iconGap: 9, xp: 52, xpHeight: 66, xpEdge: 3, ready: 44, gaps: (14, 22),
-        button: 76, buttonGap: 16, stopText: 32, longerText: 34, light: (0.5, 263))
+        name: 44, nameLine: 42, nameHeight: 88, last: 26, ring: 410, stroke: 21, mark: 6,
+        picture: 256, pictureTop: 32, dumbbell: 176, dumbbellTop: 64, time: 96, timeTop: 278, timeLine: 78, shadow: 4,
+        icon: 60, iconGap: 9, xp: 52, xpHeight: 66, xpEdge: 3, ready: 44,
+        levelWidth: nil, levelHeight: 108, levelIcon: 60, level: 42, toGo: 26, bar: 8,
+        nextHeight: 80, nextPadding: 22, then: 26, next: 36, detail: 28, gaps: (6, 20, 18, 14),
+        button: 76, buttonGap: 16, stopText: 32, longerText: 34, light: (0.3, 0.48, 354))
 
-    /// From the top of the name to the foot of the XP.
-    var height: CGFloat { nameHeight + gaps.0 + ring + gaps.1 + xpHeight }
+    var isWide: Bool { levelWidth == nil }
+
+    /// From the top of the name to the foot of what comes next.
+    var height: CGFloat {
+        nameHeight + gaps.0 + ring + (isWide ? 0 : gaps.1 + xpHeight + gaps.2 + levelHeight) + gaps.3 + nextHeight
+    }
+    /// The least it can stand in: beside a ring there must be room for "Get into place".
+    var width: CGFloat { isWide ? ring + gaps.1 + 240 : ring }
 }
 
 /// A hold going on: the figure doing it inside the ring, the time LEFT at its
-/// foot, and the XP so far. The ring is worked out from when the hold began, for
+/// foot, the XP so far, the level it counts down to and what comes next. The ring is worked out from when the hold began, for
 /// each picture the screen shows, so it moves evenly and is right after a lock.
 struct HoldFace: View {
     let store: LiveWorkoutStore
     let page: LiveWorkoutPresentation
     let hold: HoldClock
     let sizes: HoldSizes
+    /// Kept clear at each side of what comes next.
+    var margin: CGFloat = 0
     @Environment(\.workoutInstant) private var still
 
     var body: some View {
         let block = page.workout.block(hold.row.block), last = page.last(hold.row)?.durationSeconds
         GeometryReader { proxy in
+            // A window lower than the boards' has the same, smaller, and as wide as its buttons.
+            let scale = max(0.1, min(1, proxy.size.height / sizes.height, proxy.size.width / sizes.width))
             VStack(spacing: 0) {
                 name(block, last: last).frame(height: sizes.nameHeight, alignment: .bottom).padding(.bottom, sizes.gaps.0)
-                ring(block, last: last)
-                // The seconds and the XP change together, and only with a second.
-                eachSecond { now in under(hold.phase(at: now), block) }.frame(height: sizes.xpHeight).padding(.top, sizes.gaps.1)
+                if sizes.isWide {
+                    HStack(spacing: sizes.gaps.1) {
+                        ring(block, last: last)
+                        VStack(spacing: sizes.gaps.2) { earned(block) }.frame(maxWidth: .infinity)
+                    }
+                } else {
+                    ring(block, last: last).padding(.bottom, sizes.gaps.1)
+                    VStack(spacing: sizes.gaps.2) { earned(block) }
+                }
+                HoldNext(next: page.afterHold, sizes: sizes).padding(.horizontal, margin / scale).padding(.top, sizes.gaps.3)
             }
-            .frame(width: proxy.size.width)
-            // A window lower than the boards' has the same, smaller.
-            .scaleEffect(min(1, proxy.size.height / sizes.height, proxy.size.width / sizes.ring), anchor: .top)
+            .frame(width: proxy.size.width / scale)
+            .scaleEffect(scale, anchor: .topLeading)
+        }
+    }
+
+    /// The seconds, the XP and the level change together, and only with a second.
+    @ViewBuilder
+    private func earned(_ block: LiveWorkout.Block?) -> some View {
+        eachSecond { now in under(hold.phase(at: now), block) }.frame(height: sizes.xpHeight)
+        eachSecond { now in
+            if let level = store.holdLevel(seconds: held(hold.phase(at: now))) { HoldLevelCard(level: level, sizes: sizes) }
+        }
+        .frame(height: sizes.levelHeight)
+        .frame(maxWidth: sizes.levelWidth)
+    }
+
+    private func held(_ phase: HoldClock.Phase) -> Int {
+        switch phase {
+        case .gettingReady: 0
+        case .holding(let elapsed, _, _): elapsed
+        case .done: hold.targetSeconds
         }
     }
 
@@ -260,6 +302,90 @@ struct HoldFace: View {
     }
 }
 
+/// The level the hold works towards, counted down as it is held. The level
+/// itself does not move before Save.
+private struct HoldLevelCard: View {
+    let level: LiveWorkoutPresentation.HoldLevel
+    let sizes: HoldSizes
+
+    var body: some View {
+        let cut = sizes.levelHeight * 0.1
+        HStack(spacing: sizes.levelIcon * 0.2) {
+            SkillIcon(skill: level.skill).frame(width: sizes.levelIcon, height: sizes.levelIcon)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(level.level))
+                    .font(IronroadStyle.gameFont(size: sizes.level))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .fixedSize()
+                    .accessibilityIdentifier("train.hold.level")
+                IronroadStyle.numberText(level.xpToGo, size: sizes.toGo)
+                    .font(IronroadStyle.gameFont(size: sizes.toGo))
+                    .foregroundStyle(TrainPalette.onStone)
+                    .fixedSize()
+                    .accessibilityIdentifier("train.hold.to-go")
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, sizes.levelIcon * 0.3)
+        .padding(.bottom, sizes.bar + 3)
+        .frame(maxHeight: .infinity)
+        .skillTileSurface(seed: level.skill.designSeed &+ 5_100, cornerCut: cut)
+        .overlay(alignment: .bottom) {
+            GeometryReader { proxy in
+                TrainPalette.barTrack
+                IronroadStyle.phoneProgress.frame(width: proxy.size.width * level.progress)
+            }
+            .frame(height: sizes.bar)
+            .padding(.horizontal, cut)
+            .padding(.bottom, 4)
+        }
+    }
+}
+
+/// What the player does after it, so that nobody has to look for it from the floor.
+private struct HoldNext: View {
+    let next: (title: String, detail: String?)?
+    let sizes: HoldSizes
+
+    var body: some View {
+        if let next {
+            // A long name takes a second line, and only then smaller letters.
+            ViewThatFits(in: .vertical) {
+                row(next, title: sizes.next)
+                row(next, title: sizes.next * 0.77)
+                row(next, title: sizes.next * 0.62)
+            }
+            .padding(.horizontal, sizes.nextPadding)
+            .frame(maxWidth: .infinity)
+            .frame(height: sizes.nextHeight)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 8)
+                shape.fill(TrainPalette.card.opacity(0.93)).overlay { shape.strokeBorder(TrainPalette.edge) }
+            }
+            .containerIdentifier("train.hold.next")
+        }
+    }
+
+    private func row(_ next: (title: String, detail: String?), title: CGFloat) -> some View {
+        HStack(spacing: sizes.nextPadding * 0.85) {
+            Text(WorkoutLogCopy.then)
+                .font(IronroadStyle.gameFont(size: sizes.then))
+                .foregroundStyle(IronroadStyle.muted)
+                .fixedSize()
+            IronroadStyle.wordsText(next.title, size: title)
+                .foregroundStyle(IronroadStyle.cream)
+                .closeLines(title * 0.94, size: title)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let detail = next.detail {
+                IronroadStyle.wordsText(detail, size: sizes.detail)
+                    .foregroundStyle(IronroadStyle.muted)
+                    .fixedSize()
+            }
+        }
+    }
+}
+
 /// Stop, and HOLD LONGER once it counts.
 struct HoldButtons: View {
     let store: LiveWorkoutStore
@@ -297,8 +423,8 @@ struct HoldScreen: View {
     var body: some View {
         let sizes = HoldSizes.phone
         VStack(spacing: 0) {
-            HoldFace(store: store, page: page, hold: hold, sizes: sizes)
-                .padding(.top, insets.top + 8)
+            HoldFace(store: store, page: page, hold: hold, sizes: sizes, margin: 16)
+                .padding(.top, insets.top + 4)
                 .padding(.bottom, 24)
             HoldButtons(store: store, hold: hold, sizes: sizes)
                 .padding(.horizontal, 16)
@@ -319,7 +445,7 @@ struct HoldLight: View {
     let edge: Color
 
     var body: some View {
-        RadialGradient(colors: [TrainPalette.holdLight, edge], center: UnitPoint(x: 0.5, y: sizes.light.y), startRadius: 0,
+        RadialGradient(colors: [TrainPalette.holdLight, edge], center: UnitPoint(x: sizes.light.x, y: sizes.light.y), startRadius: 0,
                        endRadius: sizes.light.radius)
     }
 }
@@ -348,9 +474,7 @@ extension TrainPalette {
     static let holdGround = Color(hex: 0x0F140E)
     static let holdLight = Color(hex: 0x2C3A2A)
     static let holdEdge = Color(hex: 0x141109)
-}
-
-private extension TrainExerciseFigures {
-    /// The one it trains most.
-    var mainSkill: Skill? { shares.max { $0.share < $1.share }.flatMap { Skill(rawValue: $0.skill) } }
+    /// Words, and the empty part of a bar, on a tile of stone.
+    static let onStone = Color(hex: 0xD8CFB4)
+    static let barTrack = Color(hex: 0x1D1D1B)
 }

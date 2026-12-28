@@ -1,46 +1,66 @@
 {
- "board": "001a1c8d719f4731ba4fa49103ca59da4c0fd4c99a9cd7311755cd130acd2409",
- "source": "784819b1551af71cf310dcf05272c55a1db8dcb191f2b3e3b3b441543cdeddac",
- "photo": "2b406c453c75b5e63548c4d6528a9bbf3c7a3f8d2be28b408e024ad7fa4dbdef",
- "commit": "c52363fa52186462fa99e2331f1d74306630b578",
- "builtBy": "holds builder",
- "checkedBy": "the lead, who built none of it",
+ "board": "8c81bb1b9ccd6997808ddf847072d42afb472ca1f30bf84b4b7f40a5f12ccc2b",
+ "source": "034917ef98f891fccb873280d38fe5fc6cf1421196f61a2dfe3d915c3ce7b5d5",
+ "photo": "0cecca8bb1a70fc1c73556747bb2f13bcd1b0839306c58dbd7f99687fb89cf82",
+ "commit": "90858b976a51b22783aa2e7abd5741f3f84581b8",
+ "builtBy": "the lead",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "first-plain": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "Filled to 0.400, no mark.",
    "asked": "The ring is 40% filled and has no mark across it."
   },
   "first-words": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "'Side Plank' alone, same size as drawn, nothing under it.",
    "asked": "Over the ring is 'Side Plank' alone, with no last time under it."
   },
   "first-no-xp": {
    "verdict": "match",
-   "note": "As drawn.",
-   "asked": "Under the ring there is no icon and no figure: what a first time pays is not known until the exercise is done."
+   "note": "The place is empty, no icon and no figure.",
+   "asked": "Straight under the ring there is no icon and no XP figure: what a first time pays is not known until the exercise is done."
   },
   "time-left": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "'0:18' in yellow, 94 by 45 points, same size and place as drawn. The black shadow is exactly 3 points down and to the right, with a hard edge.",
    "asked": "The time LEFT, '0:18', stands in yellow at 72 points at the foot of the ring, with a hard black shadow 3 points down and to the right."
   },
   "picture-inside": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "The right figure for this hold, same size and place in the ring as drawn, worked muscle in red.",
    "asked": "Inside the ring is the drawn figure doing this very hold, 192 across, with the worked muscle in red."
   },
   "buttons": {
    "verdict": "match",
-   "note": "As drawn. Used on both devices: HOLD LONGER took 0:08 to 0:23, Stop logged the 2 seconds held.",
+   "note": "Used on the iPhone: HOLD LONGER added 15 seconds, and Stop logged the seconds held. Plain Stop and gold HOLD LONGER are equal, 179 by 60 with 12 between.",
    "asked": "At the foot are two equal buttons, 179 by 60 with 12 between them: plain 'Stop' at the left, which logs the whole seconds held, and gold 'HOLD LONGER' at the right, which adds 15 seconds each time."
   },
   "whole-screen": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "No header, sets or rest clock. The background measured at five places is within one shade of the drawing.",
    "asked": "The hold has the whole screen: no header, no sets and no rest clock. The light behind it goes from #2C3A2A in the middle to #141109."
+  },
+  "level-card": {
+   "verdict": "match",
+   "note": "Not seen moving in the running app: the practice exercise scores no XP. The falling figure is held by package tests and these photographs at two moments. Tile 200 by 72, '40' in yellow, '3,947 to go', bar empty.",
+   "asked": "Under the XP is a stone tile 200 by 72, in the middle, with the Core icon, the level '40' in yellow and '3,947 to go' under it; its bar is empty. The words count down as the hold goes on, and the level itself does not change before Save."
+  },
+  "then-card": {
+   "verdict": "match",
+   "note": "What it says after the last set of all (Finish) is held by a package test, not seen. Card 370 by 72, 'Then', 'Set 2 of 3', '0:30', words and sizes as drawn.",
+   "asked": "Under that is a dark card 370 by 72: 'Then', 'Set 2 of 3' in cream and '0:30' at the right. It says what comes after this hold: its next set, else the next exercise, else Finish."
+  },
+  "nothing-overlaps": {
+   "verdict": "match",
+   "note": "All parts stand apart and nothing is cut off. Every gap is within a point of the drawing.",
+   "asked": "The ring, the XP, the level, what comes next and the buttons stand apart; none covers another or is cut off."
+  },
+  "even-pixels": {
+   "verdict": "match",
+   "note": "Measured: every colour change in the figure falls on a 9-pixel grid, across and down, with none off it. No blurred edges.",
+   "asked": "The figure's drawn pixels are all the same size, 9 by 9 of the screen's, with hard edges and no blur."
   }
  }
 }

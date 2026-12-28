@@ -51,8 +51,9 @@ struct PadExerciseRow: View {
     var xpColour = TrainPalette.heads
 
     var body: some View {
-        HStack(spacing: isUpright ? 8 : 10) {
-            TrainExerciseArt(templateID: templateID).frame(width: isUpright ? 48 : 60, height: isUpright ? 48 : 60)
+        HStack(spacing: isUpright ? 4 : 8) {
+            // An iPad shows every drawn pixel as two by two at 64.
+            TrainExerciseArt(templateID: templateID).frame(width: 64, height: 64)
             VStack(alignment: .leading, spacing: 2) {
                 IronroadStyle.wordsText(name, size: isUpright ? 19 : 21)
                     .foregroundStyle(isInFront ? IronroadStyle.figure : IronroadStyle.cream)
@@ -70,7 +71,7 @@ struct PadExerciseRow: View {
                     .fixedSize()
             }
         }
-        .padding(EdgeInsets(top: 7, leading: 6, bottom: 7, trailing: 12))
+        .padding(EdgeInsets(top: 6, leading: isUpright ? 2 : 4, bottom: 6, trailing: 12))
         .frame(minHeight: isUpright ? 84 : height)
         .background {
             let shape = RoundedRectangle(cornerRadius: 8)
