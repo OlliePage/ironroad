@@ -68,6 +68,9 @@ public enum ExerciseArtworkCoverage {
         "3601968B", "DDCC3821", "9694DA61", "0B841777", "DCFF3E9F", "B09A1304",
         // The cleans and snatches, put together the same way (AD-056).
         "ABB00838", "BD4E7E53", "FB09C938", "F99C211D", "89304423",
+        // More lifts put together the same way (AD-056).
+        "F8A0FCCA", "6E6EE645", "91AF29E0", "5F4E6DD3", "20870ED5", "EB813C91",
+        "ADA8623C", "E53CCBE5", "5DA40761", "7593855D",
     ]
     /// Deliberate owner exclusions, not an allowlist for unreviewed candidates.
     /// Source: docs/art/2026-09-28-approved-lift-art.json (AD-036).
@@ -92,6 +95,7 @@ public enum ExerciseArtworkCoverage {
         "E22F9358": "F4E77594", // Power Snatch: Hang Snatch, both caught high
         "2CFED196": "FB09C938", // Overhead Squat: Snatch, both a full squat with the bar overhead
         "E764B907": "9E09CEC3", // Split Jerk: Clean and Jerk
+        "0B9B92BA": "20870ED5", // Romanian Deadlift (Smith Machine): Deadlift (Smith Machine), drawn with the hips high
         "8C9D2928": "7DA843A3", // Yoga: Downward Dog
         "1C34A172": "33EDD7DB", // Hiking: Walking
         // The same exercise with weight or help added, which the drawing leaves out, as Ollie accepted

@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-28
+subject: Lunge (Barbell), Hevy template 6E6EE645
+status: in the app (AD-056)
+prompt: The bar and upper body of the barbell squat, on the legs of the overhead dumbbell lunge.
