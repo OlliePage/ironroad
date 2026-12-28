@@ -461,6 +461,7 @@ struct DistanceFigures: View {
     var name: String?
     /// The clock across the page, as a run's is when there is only a clock.
     var isLarge = false
+    var clockSize: CGFloat?
     @Environment(\.workoutInstant) private var still
 
     var body: some View {
@@ -490,7 +491,7 @@ struct DistanceFigures: View {
             } else {
                 HStack(alignment: isTimed ? .center : .lastTextBaseline, spacing: 12) {
                     if isTimed {
-                        figure(.time, size: sizes.clock, colour: IronroadStyle.figure) { time(set, clock) }
+                        figure(.time, size: clockSize ?? sizes.clock, colour: IronroadStyle.figure) { time(set, clock) }
                         Spacer(minLength: 0)
                         VStack(alignment: .trailing, spacing: 0) {
                             figure(.distance, size: sizes.cardFacts, colour: IronroadStyle.cream) { Text(distance) }.frame(height: sizes.cardFacts * 0.923)

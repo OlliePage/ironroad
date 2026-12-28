@@ -410,7 +410,17 @@ struct LiveWorkoutScreen: View {
             }
             .background(alignment: .top) { footGround() }
         } else if isPad, let hold = workout.hold {
-            holdFoot(hold)
+            workFoot { width in HoldButtons(store: store, hold: hold, sizes: Self.holdSizes(width)) }
+        } else if isPad, let clock = roadClock {
+            workFoot { _ in
+                Button(WorkoutLogCopy.done) {
+                    place.panel = nil
+                    store.logDistance(clock.row)
+                }
+                .buttonStyle(TrainStartButtonStyle(height: 76, text: 34))
+                .modifier(TapsOnceStill())
+                .accessibilityIdentifier("train.done")
+            }
         } else if isPad, !isAllDone {
             // Its place is kept between rests, or Finish would jump at every set.
             footGround().frame(height: RestClockBar.padHeight)
@@ -483,10 +493,11 @@ struct LiveWorkoutScreen: View {
     }
 
     /// Under the ring, where the rest's clock comes when it is over.
-    private func holdFoot(_ hold: HoldClock) -> some View {
+    /// iPad: buttons along the foot, under the sets' own column.
+    private func workFoot(@ViewBuilder _ buttons: @escaping (CGFloat) -> some View) -> some View {
         GeometryReader { proxy in
             let layout = TrainPageLayout.make(size: CGSize(width: proxy.size.width - 2 * contentPadding, height: proxy.size.height))
-            HoldButtons(store: store, hold: hold, sizes: Self.holdSizes(layout.work.width))
+            buttons(layout.work.width)
                 .frame(width: layout.work.width)
                 .padding(.leading, contentPadding + layout.work.minX)
                 .padding(.top, 14)
