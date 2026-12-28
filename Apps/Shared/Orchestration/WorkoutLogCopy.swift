@@ -68,6 +68,11 @@ public enum WorkoutLogCopy {
     /// Its row in Settings.
     public static let lockScreenPanel = "Lock Screen panel", whileLocked = "Your workout while the screen is locked."
     public static let liveActivitiesOff = "Live Activities are off for Ironroad in the Settings app."
+    /// The iPhone's switch that passes the Watch's reading to the player's iPad.
+    public static let padHeart = "Heart rate on your iPad", padHeartOff = "From your Watch, through this iPhone nearby."
+    public static let padHeartOn = "Keep this iPhone near. Both need iCloud Keychain."
+    public static let bluetoothOff = "Bluetooth is off for Ironroad in the Settings app."
+    public static let padHeartFailed = "It could not be turned on. Try again."
 
     /// At the head of the line on the rest road.
     public static func heading(_ kind: RestLine.Kind) -> String { kind == .note ? "Your note" : "Did you know?" }
@@ -412,7 +417,7 @@ public enum WorkoutLogCopy {
          firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
          eachHand, added, ofHelp, ready, lastSet, restIsOver,
-         restHead, logSet, open, fifteenMore, oneRepFewer, oneRepMore, aim(load: "80 kg", repetitions: 8) ?? "", count(1, of: 4), earned(1_747), lockScreenPanel, whileLocked, liveActivitiesOff, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
+         restHead, logSet, open, fifteenMore, oneRepFewer, oneRepMore, aim(load: "80 kg", repetitions: 8) ?? "", count(1, of: 4), earned(1_747), lockScreenPanel, whileLocked, liveActivitiesOff, padHeart, padHeartOff, padHeartOn, bluetoothOff, padHeartFailed, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
          size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),
          updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone"),
          updateToSend(on: "iPhone"), unsentCouldNotBeRead(on: "iPhone"), saveWorkout, keepGoing, keepGoingAlone, discard, noSetsYet, xpOnItsWay,

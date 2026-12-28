@@ -92,6 +92,9 @@ targets:
         UIBackgroundModes:
           - remote-notification
           - location
+          # An iPad finds the player's own iPhone in a pocket, for the Watch's heart rate.
+          - bluetooth-peripheral
+        NSBluetoothAlwaysUsageDescription: Ironroad passes your Watch's heart rate to your own iPad during a workout.
         # One window on an iPad, of any size: two would each hold a bag of
         # their own while sharing one inbox. Xcode's generated manifest allows
         # several.
