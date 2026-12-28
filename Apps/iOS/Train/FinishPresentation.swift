@@ -32,7 +32,7 @@ struct FinishPresentation {
 
     private var workout: LiveWorkout { finish.workout }
     private var seconds: TimeInterval {
-        workout.finishedAt.map { workout.endedAt(finishedAt: $0).timeIntervalSince(workout.startedAt) } ?? 0
+        workout.finishedAt.map { workout.endedAt(finishedAt: $0).timeIntervalSince(workout.startedAt(finishedAt: $0)) } ?? 0
     }
 
     var title: String { workout.title }

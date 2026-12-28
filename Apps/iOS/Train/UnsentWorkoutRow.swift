@@ -70,6 +70,8 @@ struct UnsentWorkoutRow: View {
                 if isRemoving {
                     buttons(quiet: WorkoutLogCopy.keep(1), "keep", { isRemoving = false },
                             other: WorkoutLogCopy.remove, "remove-now", { store.removeUnsent(unsent.id) }, isGold: false)
+                        // It comes up under the finger that pressed Remove.
+                        .modifier(TapsOnceStill())
                 } else {
                     Button(WorkoutLogCopy.remove) { isRemoving = true }
                         .buttonStyle(FinishDangerButtonStyle(height: 44, text: 20))

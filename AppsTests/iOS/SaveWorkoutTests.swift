@@ -16,14 +16,18 @@ struct SaveWorkoutTests {
         enum Answer { case scored, pending, noResult, status(Int), refused(String), there, lost, noSignal }
         private let lock = NSLock()
         private var _answer = Answer.scored, _sent: [(key: String, body: Data)] = [], _isHeld = false
-        private var _figures: (@Sendable () async throws -> TrainFiguresPayload)?, _asked: [URL] = []
+        private var _figures: (@Sendable () async throws -> TrainFiguresPayload)?, _asked: [URL] = [], _answers: [String: Answer] = [:], _held: String?
 
         var answer: Answer { get { lock.withLock { _answer } } set { lock.withLock { _answer = newValue } } }
         var figures: (@Sendable () async throws -> TrainFiguresPayload)? {
             get { lock.withLock { _figures } } set { lock.withLock { _figures = newValue } }
         }
+        /// What it says to one workout, whatever it says to the others.
+        var answers: [String: Answer] { get { lock.withLock { _answers } } set { lock.withLock { _answers = newValue } } }
         /// An answer waits until it is let go.
         var isHeld: Bool { get { lock.withLock { _isHeld } } set { lock.withLock { _isHeld = newValue } } }
+        /// The same of one workout alone.
+        var held: String? { get { lock.withLock { _held } } set { lock.withLock { _held = newValue } } }
         var sent: [(key: String, body: Data)] { lock.withLock { _sent } }
         var asked: [URL] { lock.withLock { _asked } }
         func workouts() throws -> [LoggedWorkoutSubmission] { try sent.map { try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: $0.body) } }
@@ -42,12 +46,14 @@ struct SaveWorkoutTests {
             let body = request.httpBody ?? Data()
             if case .noSignal = answer { throw URLError(.notConnectedToInternet) }
             lock.withLock { _sent.append((request.value(forHTTPHeaderField: "Authorization") ?? "", body)) }
-            while isHeld { try await Task.sleep(for: .milliseconds(5)) }
-            let id = LoggedWorkouts.workoutID(for: try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: body).id)
+            let sent = try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: body)
+            while isHeld || held == sent.id { try await Task.sleep(for: .milliseconds(5)) }
+            let id = LoggedWorkouts.workoutID(for: sent.id)
             func receipt(_ state: LoggedWorkoutReceipt.State, _ result: String?) throws -> (Data, URLResponse) {
                 try reply(200, APIJSONCoding.encode(LoggedWorkoutReceipt(schemaVersion: 1, workoutID: id, state: state, duplicate: false, resultID: result)))
             }
-            switch answer {
+            switch answers[sent.id] ?? answer {
+            case .there where sent.keepBoth: return try receipt(.scored, "result")
             case .scored: return try receipt(.scored, "result")
             case .noResult: return try receipt(.scored, nil)
             case .pending: return try receipt(.pending, nil)
@@ -313,9 +319,8 @@ struct SaveWorkoutTests {
         #expect(store.unsent.first?.setAsideReason == "invalid")
     }
 
-    @Test("One held back by the clock does not hold back the next")
-    func theNextGoesOn() async throws {
-        let device = Device()
+    /// "a" and "b", finished on an earlier day.
+    private func leaveTwo(on device: Device) throws {
         for id in ["a", "b"] {
             let start = Self.six.addingTimeInterval(id == "a" ? 0 : 60)
             let submission = LoggedWorkoutSubmission(schemaVersion: 1, id: id, routineID: nil, title: id, startedAt: start,
@@ -323,6 +328,40 @@ struct SaveWorkoutTests {
             try device.files.write(UnsentWorkout(id: id, body: APIJSONCoding.encode(submission), title: id, startedAt: start, endedAt: start,
                                                  setCount: 1, previewXP: nil), scope: "one")
         }
+    }
+
+    @Test("One the server falls over on every time does not hold back the next for ever", arguments: [500, 502, 503])
+    func oneThatNeverGoes(status: Int) async throws {
+        let device = Device()
+        try leaveTwo(on: device)
+        device.server.answers["a"] = .status(status)
+        let store = device.store()
+        await store.sendUnsent()
+        #expect(store.unsent.map(\.id) == ["a"] && store.unsent.first?.isWaiting == true)
+    }
+
+    @Test("Keep both, answered while another is on its way, goes with it and not at some later time")
+    func keepBothMeanwhile() async throws {
+        let device = Device()
+        try leaveTwo(on: device)
+        device.server.answers["a"] = .there
+        device.server.held = "b"
+        let store = device.store()
+        async let going: Void = store.sendUnsent()
+        while device.server.sent.count < 2 { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(store.unsent.first?.question != nil)
+        async let answered = store.answer("a", saveBoth: true)
+        try await Task.sleep(for: .milliseconds(20))
+        device.server.held = nil
+        await going
+        #expect(await answered == .scored(workoutID: "ironroad-a", resultID: "result"))
+        #expect(store.unsent == [] && device.kept("unsent") == [])
+    }
+
+    @Test("One held back by the clock does not hold back the next")
+    func theNextGoesOn() async throws {
+        let device = Device()
+        try leaveTwo(on: device)
         let store = device.store()
         device.server.answer = .refused("endedAt")
         await store.sendUnsent()
@@ -368,6 +407,16 @@ struct SaveWorkoutTests {
         await going
         #expect(await saved == .scored(workoutID: "ironroad-\(second)", resultID: "result"))
         #expect(device.server.sent.count == 2 && first.unsent == [])
+    }
+
+    @Test("The phone's clock put back during the workout does not keep it from being paid")
+    func clockPutBack() async throws {
+        let device = Device(), store = try await lifted(device)
+        device.now = Self.six.addingTimeInterval(-3_600)
+        await store.beginFinish()
+        _ = await store.save()
+        let sent = try #require(try device.server.workouts().first)
+        _ = try LoggedWorkouts.validate(sent, now: device.now)
     }
 
     // MARK: - Already in the Log

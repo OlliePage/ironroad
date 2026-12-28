@@ -66,11 +66,12 @@ final class WorkoutOutbox {
 
     private func sendAll() async {
         defer { sending = nil }
-        var tried: Set<String> = []
+        // By what is sent: one answered with Keep both meanwhile is another thing to send.
+        var tried: Set<Data> = []
         // The key can be another player's a moment before this app has heard of it.
         while services.scope() == scope, let client = services.client(),
-              let next = workouts.first(where: { $0.isWaiting && !tried.contains($0.id) }) {
-            tried.insert(next.id)
+              let next = workouts.first(where: { $0.isWaiting && !tried.contains($0.body) }) {
+            tried.insert(next.body)
             let asked = scope
             guard await send(next, by: client) || asked != scope else { break }
         }
@@ -102,6 +103,10 @@ final class WorkoutOutbox {
             saved = .setAside(UnsentWorkout.tooLarge)
         } catch LoggedWorkoutRefusal.conflict {
             saved = .setAside(UnsentWorkout.conflict)
+        } catch SkillsAPIError.server(let status) where status >= 500 {
+            // It may be this one that the server falls over on, and then the
+            // others would wait behind it for ever.
+            saved = .waitingForSignal
         } catch {
             // No signal, a lost answer, or a server that cannot say now.
             saved = .waitingForSignal

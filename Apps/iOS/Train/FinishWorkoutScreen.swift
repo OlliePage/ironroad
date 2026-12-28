@@ -96,7 +96,10 @@ struct FinishWorkoutScreen: View {
                 .scrollBounceBehavior(.basedOnSize)
             }
             DraftProblemNotice(store: store).padding(.vertical, 10)
-            foot
+            // FINISH can stand where SAVE WORKOUT comes up, and a second touch
+            // of it would save what nobody has looked at. Under a question
+            // nothing here is to be found either, while that is still coming up.
+            foot.modifier(TapsOnceStill()).allowsHitTesting(!isAsking)
         }
         .frame(maxWidth: isPad ? 600 : .infinity)
         .frame(maxWidth: .infinity)
@@ -336,6 +339,7 @@ struct FinishWorkoutScreen: View {
                             }
                     }
                 }
+                .modifier(TapsOnceStill())
             }
         } else {
             FinishSheet(isOpen: isAsking, putAway: putAway) { asked }
@@ -359,6 +363,7 @@ private struct FinishSheet<Content: View>: View {
                     .contentShape(Rectangle())
                     .onTapGesture(perform: putAway)
                     .accessibilityIdentifier("train.panel.scrim")
+                    .modifier(TapsOnceStill())
                     .transition(.opacity)
                 VStack(spacing: 0) {
                     Capsule().fill(TrainPalette.quietEdge).frame(width: 44, height: 5).padding(.top, 12)
@@ -372,6 +377,9 @@ private struct FinishSheet<Content: View>: View {
                         .ignoresSafeArea(edges: .bottom)
                 }
                 .offset(y: 390 * below)
+                // On its way up, the answer that cannot be taken back passes
+                // under the finger that asked.
+                .modifier(TapsOnceStill())
                 .transition(.move(edge: .bottom))
             }
         }

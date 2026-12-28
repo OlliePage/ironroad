@@ -13567,7 +13567,7 @@
       "id": "sh-train-log-iphone",
       "area": "shell",
       "title": "Log a lifting workout on iPhone and iPad",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "A TRAIN tab: start a routine, tap the reps, see what each set pays, rest, and save. Seen only by Ollie at first.",
       "depends": [
@@ -13582,7 +13582,8 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-log-iphone"
+      "branch": "claude/sh-train-log-iphone",
+      "session": "claude/sh-train-log-iphone — trying to break saving a lift, and mending what gives"
     },
     {
       "id": "sh-train-rest-road",

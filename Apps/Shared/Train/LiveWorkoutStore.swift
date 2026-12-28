@@ -306,9 +306,10 @@ final class LiveWorkoutStore {
         guard let ended = workout, let finishedAt = ended.finishedAt, ended.hasLoggedSets, let client = services.client() else { return }
         var seen: Set<String> = []
         let ids = ended.blocks.map(\.templateID).filter { seen.insert($0).inserted }
-        let asked = scope, energy = services.energy(), instant = ended.endedAt(finishedAt: finishedAt), wait = services.figuresWait
+        let asked = scope, energy = services.energy(), wait = services.figuresWait
+        let began = ended.startedAt(finishedAt: finishedAt), instant = ended.endedAt(finishedAt: finishedAt)
         let figures = await withTaskGroup(of: TrainFiguresPayload?.self) { group in
-            group.addTask { try? await client.trainFigures(ids: ids, startedAt: ended.startedAt, at: instant, energy: energy) }
+            group.addTask { try? await client.trainFigures(ids: ids, startedAt: began, at: instant, energy: energy) }
             group.addTask {
                 try? await Task.sleep(for: wait)
                 return nil

@@ -89,7 +89,7 @@ enum TrainFixture {
     @MainActor
     static func makeStore() -> LiveWorkoutStore? {
         guard isRequested else { return nil }
-        let isOffline = board == .noSignal || board == .logRowWaiting, hasAlerts = arguments.contains("--ironroad-train-alerts")
+        let isOffline = board == .noSignal || board == .logRowWaiting && asked == nil, hasAlerts = arguments.contains("--ironroad-train-alerts")
         let client = SkillsAPIClient(baseURL: URL(string: "https://ironroad-train-fixture.invalid")!, readKey: "fixture",
                                      appWriteKey: "fixture", transport: { request in
             if isOffline { throw URLError(.notConnectedToInternet) }
@@ -155,15 +155,21 @@ enum TrainFixture {
         return (body ?? Data(), HTTPURLResponse(url: url, statusCode: body == nil ? 404 : 200, httpVersion: nil, headerFields: nil)!)
     }
 
+    private static let asked = arguments.firstIndex(of: "--ironroad-train-answer")
+        .flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
+
     /// What the server says to a workout: `--ironroad-train-answer
     /// <pending|none|there|refused>`, or what the board is of. One the player
     /// keeps beside the other is taken.
     private static func save(_ request: URLRequest, _ url: URL) throws -> (Data, URLResponse) {
-        let asked = arguments.firstIndex(of: "--ironroad-train-answer").flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
         let answer = switch board {
         case .finishNoSignal, .padFinishNoSignal: "none"
         case .finishTwice, .padFinishTwice: "there"
         default: asked ?? "pending"
+        }
+        if answer == "refused" {
+            let refusal = Data(#"{"error":{"code":"logged_workout_invalid","message":"No.","reason":"title"}}"#.utf8)
+            return (refusal, HTTPURLResponse(url: url, statusCode: 400, httpVersion: nil, headerFields: nil)!)
         }
         let sent = try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: request.httpBody ?? Data())
         let reply: (Int, Data)
@@ -173,8 +179,6 @@ enum TrainFixture {
             reply = try (409, APIJSONCoding.encode(AlreadyInLogPayload(
                 error: .init(code: "already_in_log", message: "Already in your Log."), workoutID: "push-a", title: sent.title,
                 startedAt: sent.startedAt, endedAt: sent.endedAt.addingTimeInterval(-60))))
-        case "refused":
-            reply = (400, Data(#"{"error":{"code":"logged_workout_invalid","message":"No.","reason":"title"}}"#.utf8))
         default:
             reply = try (200, APIJSONCoding.encode(LoggedWorkoutReceipt(
                 schemaVersion: 1, workoutID: LoggedWorkouts.workoutID(for: sent.id), state: .pending, duplicate: false, resultID: nil)))

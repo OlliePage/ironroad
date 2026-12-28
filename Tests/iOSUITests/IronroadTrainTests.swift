@@ -627,6 +627,41 @@ final class IronroadTrainTests: XCTestCase {
         isGone("train.unsent.words")
     }
 
+    /// iPhone and iPad: a tired finger touches twice, and what has only just come
+    /// up under it must not take the second touch: it would save, discard or
+    /// remove what nobody has read. Held 200 ms after it came up, and then later.
+    func testWhatComesUpUnderTheFingerTakesNoTap() throws {
+        turnForThisDevice()
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        func open(_ board: String, at milliseconds: String, _ more: String...) {
+            app = XCUIApplication()
+            app.launchArguments = ["--ironroad-train-state", board, "--ironroad-train-moment", milliseconds] + more
+            app.launch()
+        }
+        /// By its place: it is there to be seen, and may not be there to be tapped.
+        func touch(_ identifier: String) {
+            let button = app.buttons[identifier].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 20), identifier)
+            button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            sleep(2)
+        }
+        for (milliseconds, takes) in [("200", false), ("600", true)] {
+            open(isPad ? "PadFinish" : "Save", at: milliseconds)
+            touch("train.finish.save")
+            XCTAssertEqual(app.buttons["train.finish.save"].exists, !takes, "SAVE after \(milliseconds) ms")
+            open(isPad ? "PadFinishDiscard" : "FinishDiscard", at: milliseconds)
+            touch("train.discard.discard")
+            XCTAssertEqual(element("train.finish.page").exists, !takes, "Discard after \(milliseconds) ms")
+            open(isPad ? "PadFinishTwice" : "FinishTwice", at: milliseconds)
+            touch("train.there.keep-one")
+            XCTAssertEqual(element("train.finish.page").exists, !takes, "KEEP ONE after \(milliseconds) ms")
+            open("LogRowWaiting", at: milliseconds, "--ironroad-train-answer", "refused")
+            touch("train.unsent.remove")
+            touch("train.unsent.remove-now")
+            XCTAssertEqual(app.staticTexts["train.unsent.words"].exists, !takes, "Remove after \(milliseconds) ms")
+        }
+    }
+
     // MARK: - The list, and what is read
 
     private func photograph(_ name: String) {
