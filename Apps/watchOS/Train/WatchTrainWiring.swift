@@ -34,6 +34,7 @@ extension WatchTrain {
             obstacle: { keys.obstacle },
             askForKey: { await keys.ask() }))
         train.run = WatchRun.live(settings: settings, notifications: notifications, hub: hub, session: session, keys: keys)
+        train.lend(WatchWorkoutSession(), .init(haptic: haptics.play, trial: .shared))
         notifications.isWorkoutOnScreen = { [weak train] in train?.isOnScreen == true && train?.isBusy == true }
         // A new connection is announced before it is in place.
         train.following = settings.objectWillChange.receive(on: DispatchQueue.main)
@@ -76,7 +77,7 @@ extension WatchRun {
             },
             timeAlert: WatchRestAlert(local: LocalRestAlert(request: TimeAlert.request, category: TimeAlert.category), isAwake: { session.state == .running }),
             claim: notifications.claimResult(workoutID:), release: notifications.releaseClaim(workoutID:),
-            trial: TrialRecordFile()))
+            trial: .shared))
         place.run = run
         return run
     }

@@ -1,0 +1,258 @@
+import Foundation
+
+// What an iPhone and a Watch say to each other while the Watch helps with a
+// workout that is going on the iPhone. Each message is whole, so one that is
+// lost is mended by the next. Neither is written down, and neither goes to a server.
+
+/// iPhone to Watch: the workout as it stands.
+public struct BesideState: Codable, Equatable, Sendable {
+    public static let version = 1
+    public static let mostBytes = 1_024
+    /// In letters, and in bytes for a name whose letters are long ones.
+    static let longestName = (letters: 80, bytes: 120), longestGhost = (letters: 60, bytes: 80)
+    static let mostLevels = 4
+
+    public enum Kind: String, Codable, Sendable { case lift, run, walk, row, ride }
+
+    public struct Rest: Codable, Equatable, Sendable {
+        public let startedAt: Date
+        public let endsAt: Date
+
+        public init(startedAt: Date, endsAt: Date) {
+            self.startedAt = startedAt.toTheMillisecond
+            self.endsAt = endsAt.toTheMillisecond
+        }
+    }
+
+    /// Slices 14 and 15 fill it, for a row or a ride on an iPhone. Nil for all else.
+    public struct Race: Codable, Equatable, Sendable {
+        public struct Mark: Codable, Equatable, Sendable {
+            public let skill: Skill
+            public let level: Int
+            public let atMetres: Double
+            public let isReached: Bool
+
+            public init(skill: Skill, level: Int, atMetres: Double, isReached: Bool) {
+                self.skill = skill
+                self.level = level
+                self.atMetres = atMetres.toTheHundredth
+                self.isReached = isReached
+            }
+        }
+
+        public let plannedMetres: Double?
+        public let metresPerSecond: Double?
+        public let cadence: Double?
+        public let ghostName: String?
+        public let ghostMetres: Double?
+        public let ghostMetresPerSecond: Double?
+        public let levels: [Mark]
+
+        /// Of the levels the four nearest to `metres` are kept, in the order they are reached.
+        public init(plannedMetres: Double? = nil, metresPerSecond: Double? = nil, cadence: Double? = nil, ghostName: String? = nil,
+                    ghostMetres: Double? = nil, ghostMetresPerSecond: Double? = nil, levels: [Mark] = [], at metres: Double = 0) {
+            self.plannedMetres = plannedMetres?.toTheHundredth
+            self.metresPerSecond = metresPerSecond?.toTheHundredth
+            self.cadence = cadence?.toTheHundredth
+            self.ghostName = ghostName?.cut(to: BesideState.longestGhost)
+            self.ghostMetres = ghostMetres?.toTheHundredth
+            self.ghostMetresPerSecond = ghostMetresPerSecond?.toTheHundredth
+            let nearest = levels.sorted { abs($0.atMetres - metres) < abs($1.atMetres - metres) }.prefix(BesideState.mostLevels)
+            self.levels = nearest.sorted { $0.atMetres < $1.atMetres }
+        }
+    }
+
+    public let v: Int
+    /// Ironroad's own ID for the workout. Empty in `nothing`, which is of none.
+    public let workoutID: String
+    /// Goes up with every message (`numbered`). An older one that comes late is passed over.
+    public let revision: Int
+    public let kind: Kind
+    /// A lift and a row always are; a run, a walk or a ride as it was set.
+    public let isIndoor: Bool
+    public let startedAt: Date
+    public let pausedAt: Date?
+    /// The time shown is the time since this instant, for as long as it runs. A
+    /// pause moves it on. So nothing need be sent only because a second went by.
+    public let countsFrom: Date
+    public let rest: Rest?
+    /// The exercise of the next set.
+    public let next: String?
+    public let metres: Double?
+    /// Counts, and not events, so that one that is missed is not told late. They
+    /// are to be compared and not shown: all they do is go up.
+    public let records: Int
+    public let overtakes: Int
+    public let race: Race?
+    public let ended: Bool
+
+    public init(workoutID: String, revision: Int = 0, kind: Kind, isIndoor: Bool = true, startedAt: Date, pausedAt: Date? = nil,
+                countsFrom: Date? = nil, rest: Rest? = nil, next: String? = nil, metres: Double? = nil, records: Int = 0,
+                overtakes: Int = 0, race: Race? = nil, ended: Bool = false) {
+        v = Self.version
+        self.workoutID = workoutID
+        self.revision = revision
+        self.kind = kind
+        self.isIndoor = isIndoor
+        self.startedAt = startedAt.toTheMillisecond
+        self.pausedAt = pausedAt?.toTheMillisecond
+        self.countsFrom = (countsFrom ?? startedAt).toTheMillisecond
+        self.rest = rest
+        self.next = next?.cut(to: Self.longestName)
+        self.metres = metres?.toTheHundredth
+        self.records = records
+        self.overtakes = overtakes
+        self.race = race
+        self.ended = ended
+    }
+
+    private init(_ state: BesideState, revision: Int, ended: Bool) {
+        v = state.v
+        workoutID = state.workoutID
+        self.revision = revision
+        kind = state.kind
+        isIndoor = state.isIndoor
+        startedAt = state.startedAt
+        pausedAt = state.pausedAt
+        countsFrom = state.countsFrom
+        rest = state.rest
+        next = state.next
+        metres = state.metres
+        records = state.records
+        overtakes = state.overtakes
+        race = state.race
+        self.ended = ended
+    }
+
+    /// The same, as message number `revision`.
+    public func numbered(_ revision: Int) -> BesideState { .init(self, revision: revision, ended: ended) }
+
+    /// The same workout, saved or discarded: the Watch may go.
+    public var over: BesideState { .init(self, revision: revision, ended: true) }
+
+    /// To a Watch that helps with a workout this iPhone does not have.
+    public static func nothing(at now: Date) -> BesideState { .init(workoutID: "", kind: .lift, startedAt: now, ended: true) }
+
+    /// The time shown. It stands still in a pause.
+    public func activeSeconds(at now: Date) -> Double { max(0, (pausedAt ?? now).timeIntervalSince(countsFrom)) }
+
+    /// What Apple's session is to be of. Nil is a lift.
+    public var recording: WorkoutRecordingKind? {
+        switch kind {
+        case .lift: nil
+        case .run: WorkoutRecordingKind(activity: .running, isIndoor: isIndoor)
+        case .walk: WorkoutRecordingKind(activity: .walking, isIndoor: isIndoor)
+        case .row: WorkoutRecordingKind(activity: .rowing, isIndoor: true)
+        case .ride: WorkoutRecordingKind(activity: .cycling, isIndoor: isIndoor)
+        }
+    }
+
+    public var data: Data? { try? JSONEncoder.beside.encode(self) }
+
+    /// Nil for one of another version, or one that says nothing this app knows.
+    public init?(_ data: Data) {
+        guard let read = try? JSONDecoder().decode(BesideState.self, from: data), read.v == Self.version else { return nil }
+        self = read
+    }
+}
+
+extension BesideState {
+    /// A lift in hand. `next` is the exercise of the next set, as its page names it.
+    public init(_ lift: LiveWorkout, next: String?) {
+        let isOver = lift.finishedAt != nil
+        self.init(workoutID: lift.id.uuidString.lowercased(), kind: .lift, startedAt: lift.startedAt,
+                  rest: isOver ? nil : lift.rest.map { Rest(startedAt: $0.startedAt, endsAt: $0.endsAt) }, next: isOver ? nil : next,
+                  records: lift.recordsSaid)
+    }
+
+    /// A run, a walk, a row or a ride in hand. With no `overtakes` given it goes by
+    /// the second of the race at which the ghost was last passed. That goes up
+    /// with every pass, and is still right after the app was closed.
+    public init(_ run: RunBody, overtakes: Int? = nil, race: Race? = nil) {
+        let overtakes = overtakes ?? run.race?.passedAt.map { Int($0) + 1 } ?? 0
+        let kind: Kind = switch run.activity {
+        case .walking: .walk
+        case .rowing: .row
+        case .cycling: .ride
+        default: .run
+        }
+        self.init(workoutID: run.runID.uuidString.lowercased(), kind: kind, isIndoor: run.isIndoor, startedAt: run.clock.startedAt,
+                  pausedAt: run.clock.pausedAt, countsFrom: run.clock.countsFrom, metres: run.metres, overtakes: overtakes, race: race)
+    }
+}
+
+/// Watch to iPhone: one reading of the heart. It is shown, and kept nowhere.
+public struct BesidePulse: Codable, Equatable, Sendable {
+    public let v: Int
+    public let workoutID: String
+    public let beatsPerMinute: Int
+    /// When it was taken, which is what says how long it may be shown.
+    public let at: Date
+
+    public init(workoutID: String, beatsPerMinute: Int, at: Date) {
+        v = BesideState.version
+        self.workoutID = workoutID
+        self.beatsPerMinute = beatsPerMinute
+        self.at = at.toTheMillisecond
+    }
+
+    public var data: Data? { try? JSONEncoder.beside.encode(self) }
+
+    public init?(_ data: Data) {
+        guard let read = try? JSONDecoder().decode(BesidePulse.self, from: data), read.v == BesideState.version else { return nil }
+        self = read
+    }
+}
+
+/// What the Watch makes of the messages, in whatever order they come.
+public struct BesideReader: Sendable {
+    public enum Tap: Equatable, Sendable { case record, overtake }
+
+    /// The newest. Nil until the first has come.
+    public private(set) var state: BesideState?
+
+    public init() {}
+
+    /// Takes one in, and says what the wrist is to feel for it. The first never
+    /// taps for what is already counted, and two of a sort in one message tap once.
+    public mutating func take(_ data: Data) -> [Tap] {
+        guard let next = BesideState(data) else { return [] }
+        guard let before = state else {
+            state = next
+            return []
+        }
+        if next.ended, next.workoutID.isEmpty {
+            state = before.over
+            return []
+        }
+        guard next.workoutID == before.workoutID, next.revision > before.revision else { return [] }
+        state = next
+        return (next.records > before.records ? [.record] : []) + (next.overtakes > before.overtakes ? [.overtake] : [])
+    }
+}
+
+private extension JSONEncoder {
+    static var beside: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .withoutEscapingSlashes
+        return encoder
+    }
+}
+
+private extension Date {
+    /// Shorter to send, and the same on both devices.
+    var toTheMillisecond: Date { Date(timeIntervalSinceReferenceDate: (timeIntervalSinceReferenceDate * 1_000).rounded() / 1_000) }
+}
+
+private extension Double {
+    /// A figure that is no number would stop the whole message.
+    var toTheHundredth: Double { isFinite ? (self * 100).rounded() / 100 : 0 }
+}
+
+private extension String {
+    func cut(to most: (letters: Int, bytes: Int)) -> String {
+        var short = String(prefix(most.letters))
+        while short.utf8.count > most.bytes { short.removeLast() }
+        return short
+    }
+}

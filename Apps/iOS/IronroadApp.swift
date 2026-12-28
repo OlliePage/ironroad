@@ -21,6 +21,8 @@ struct IronroadApp: App {
     @State private var liveRun: LiveRun?
     @StateObject private var watchGrantKeeper: WatchGrantKeeper
     private let lockScreenPanel: TrainPanelHost
+    /// The Watch as a helper. No screen asks it yet. Nil where there can be none.
+    private let watchBeside: BesideHost?
     @State private var keyboard = ShellKeyboard()
     private let runsLiveRefreshes: Bool
     #if DEBUG
@@ -247,6 +249,8 @@ struct IronroadApp: App {
         let lockScreenHost = TrainPanelHost(store: liveWorkout, run: panelledRun, panel: lockScreen)
         TrainPanelBridge.handler = { action, pressedAt in await lockScreenHost.press(action, at: pressedAt) }
         lockScreenPanel = lockScreenHost
+        // A Watch that was helping when the app closed may be what has started it again.
+        watchBeside = isUISmokeTest ? nil : BesideHost.make(settings: settings, store: liveWorkout, run: liveRun)
 
         // The same for the Watch asking for its own key.
         let watchGrantKeeper = WatchGrantKeeper(settings: settings, permitsWork: { !isUISmokeTest })

@@ -26,6 +26,35 @@ claim a node again once it is merged:
 2. `sh-train-pad-beside` (M; depends on the first): the iPad's end, through the iPhone nearby, Task 4b. Released `dark` in the same way.
 3. `sh-train-watch-beside` (M; depends on the second): the screens and the release, Tasks 5 to 7.
 
+## Corrected against the code of 28 December 2026
+
+Where this section and a task below differ, this section wins.
+
+- **Dates in place of a count.** `BesideState.activeSeconds` said nothing of when it was counted, and changed every second. `countsFrom`
+  takes its place: the time shown is the time since that instant, and `activeSeconds(at:)` works it out. `ActiveClock` gives it and `pausedAt`.
+- **Who numbers the messages.** The link does, as each one goes out (`numbered`), so the numbers go up after the app has been closed too.
+  A screen makes a `BesideState` from the `LiveWorkout` or the `RunBody` and leaves `revision` alone.
+- **`BesideState.nothing`** (no workout ID, `ended`) is what an iPhone with no workout answers. A mirrored session does not say whose it is.
+- **`BesideLinkState`** stands outside the protocol, because Swift has no types inside protocols. The protocol gains `latest`, and `heart(at:)`
+  gives the reading while it is ten seconds old at most.
+- **`WatchWorkoutKind` was never built.** The code says `WorkoutRecordingKind?`, where nil is a lift, and so do `asked` and `BesideState.recording`.
+- **Health refused on the Watch.** Without leave to save workouts Apple gives no session, so there is no link and no page: the Watch does not help,
+  and the iPhone hears nothing. Leave to read the heart is another question, whose answer Apple keeps from the app. With that refused the
+  helper goes on, and its page says "No heart rate. Allow it in the Health app." when none has come for 30 seconds.
+- **The helper has an Apple session of its own,** apart from the one the Watch's own workouts use. START on the Watch waits for the helper's
+  to be thrown away first (`willStart`). It carries a mark where a workout's ID would be, so that after a crash it is known and thrown away.
+- **Who is told what.** The link asks once for each workout. A Watch that shows itself late, or after the iPhone's app was closed, is told
+  the workout in hand, or that there is none. `BesideHost.follow()` does this from the disk; Task 5 calls it after each change. `onWrite` and
+  `moved` are one closure each and the Lock Screen's panel has both, so Task 5 has to share them.
+- **The iPhone's own workout comes first.** `ask` does nothing for another device's workout while the iPhone has one of its own, and `send`
+  and `end` do nothing for any workout but the one the link holds. Task 4b's relay goes through these.
+- **Nothing is sent only to say that the iPhone is still there.** Fifteen minutes with no change to the workout, a paused run for example, let
+  the Watch go. The trial or a real workout may show that to be too soon.
+- **The trial record** is one file with one writer on each device (`TrialRecordFile.shared`). The Watch's is not sent to the iPhone: slice 8
+  did not build that. Link changes are written on each device, with no heart rate.
+- **The trial** on paired simulators had not been held when this was written. What it must settle is in the pull request of
+  `sh-train-beside-link`. Apple's part stands behind `WatchCalling` on the iPhone and `WatchWorkoutKeeping` on the Watch.
+
 ## Constraints
 - **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and timings
   from `source/`. Where this plan and a board differ, the board wins. A fresh agent who built none of it compares each screen; the

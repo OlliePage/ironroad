@@ -31,7 +31,7 @@ enum RunRecording {
             },
             timeAlert: LocalRestAlert(request: TimeAlert.request, category: TimeAlert.category), askForAlerts: askForAlerts, timeIsUp: { ring() },
             claim: { inbox.claimResult(workoutID: $0) }, release: { inbox.releaseClaim(workoutID: $0) },
-            trial: TrialRecordFile()))
+            trial: .shared))
         current = run
         return run
     }
