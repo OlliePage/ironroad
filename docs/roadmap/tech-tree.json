@@ -3367,6 +3367,20 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "pl-night-1",
+      "area": "platform",
+      "title": "The night's pieces, joined for the release after next",
+      "status": "active",
+      "size": "M",
+      "summary": "One branch for what the night of 28 to 29 December 2026 finishes: guided stretches, the morning moment, a pet that says so, gear for Prayer and Endurance, and the proof that two players stay apart, with one build and one sweep of tests before their release.",
+      "session": "claude/pl-night-1 — joining what the night finishes, in one branch, for one build and one sweep",
+      "depends": [
+        "pl-train-next"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "pl-user-seams",
       "area": "platform",
       "title": "Multi-user seams",
