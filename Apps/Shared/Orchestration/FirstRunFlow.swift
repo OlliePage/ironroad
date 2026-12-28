@@ -47,11 +47,20 @@ public struct FirstRunFacts: Sendable, Equatable {
     }
 }
 
+/// Where the first run leaves the player.
+public enum FirstRunEnding: Sendable, Equatable {
+    case game
+    /// Settings › Connection: the server will not let them in, and that is
+    /// where a setup code goes.
+    case connection
+}
+
 /// Which screen comes next. A step that has nothing to ask is passed over, so
 /// nobody meets a screen they cannot use.
 public struct FirstRunFlow: Sendable, Equatable {
     public private(set) var step: FirstRunStep
-    public private(set) var isFinished = false
+    public private(set) var ending: FirstRunEnding?
+    public var isFinished: Bool { ending != nil }
     /// Settings plays only the four screens that show the game.
     public let isTourOnly: Bool
 
@@ -78,9 +87,20 @@ public struct FirstRunFlow: Sendable, Equatable {
         }
     }
 
-    /// Apple knows the player and Ollie has not let them in yet.
+    /// Apple knows the player and Ollie has not let them in yet. Whoever asks
+    /// again from the waiting screen, and still is not, goes to Connection: it
+    /// has their words too, and the other way in.
     public mutating func wait() {
-        if step == .signIn { step = .waiting }
+        switch step {
+        case .signIn: step = .waiting
+        case .waiting: ending = .connection
+        default: break
+        }
+    }
+
+    /// The server is letting nobody new in.
+    public mutating func turnAway() {
+        if step == .signIn || step == .waiting { ending = .connection }
     }
 
     /// Hevy turned the key down.
@@ -124,7 +144,7 @@ public struct FirstRunFlow: Sendable, Equatable {
         if facts.hasSession { step = .firstSession } else { finish() }
     }
 
-    private mutating func finish() { isFinished = true }
+    private mutating func finish() { ending = .game }
 }
 
 public enum FirstRunLaunchPolicy {

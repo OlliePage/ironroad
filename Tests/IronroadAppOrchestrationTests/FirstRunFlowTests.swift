@@ -47,6 +47,22 @@ struct FirstRunFlowTests {
         #expect(flow.step == .weight)
     }
 
+    @Test("Asking again and still not being let in ends at Connection, where the setup code goes")
+    func stillWaiting() {
+        var flow = FirstRunFlow(startingAt: .signIn)
+        flow.wait()
+        #expect(!flow.isFinished)
+        flow.wait()
+        #expect(flow.ending == .connection)
+    }
+
+    @Test("Only somebody signing in can be turned away", arguments: FirstRunStep.allCases)
+    func turnedAway(step: FirstRunStep) {
+        var flow = FirstRunFlow(startingAt: step)
+        flow.turnAway()
+        #expect(flow.ending == (step == .signIn || step == .waiting ? .connection : nil))
+    }
+
     @Test("With no sign-in on offer the run ends after showing the game")
     func signInClosed() {
         #expect(walk(FirstRunFacts()) == FirstRunStep.tour)

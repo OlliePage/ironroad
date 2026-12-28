@@ -41,7 +41,7 @@ struct PhoneSignInTests {
 
     /// The server's side: who the next note is for, and whether it answers.
     private actor Server {
-        enum Next { case waiting, tag(String) }
+        enum Next { case waiting, tag(String), refusal(String) }
         private var next: [Next]
         private var isReachable = true
         private var made = 0
@@ -56,8 +56,11 @@ struct PhoneSignInTests {
             case "/auth/apple/challenge":
                 return (200, Data(#"{"schemaVersion":1,"nonce":"n","ticket":"t"}"#.utf8))
             case "/auth/apple/sign-in":
-                guard case .tag(let tag) = next.removeFirst() else {
-                    return (202, Data(#"{"schemaVersion":1,"status":"waiting","words":["amber","otter"]}"#.utf8))
+                let tag: String
+                switch next.removeFirst() {
+                case .tag(let theirs): tag = theirs
+                case .refusal(let code): return (503, Data(#"{"error":{"code":"\#(code)","message":"No."}}"#.utf8))
+                case .waiting: return (202, Data(#"{"schemaVersion":1,"status":"waiting","words":["amber","otter"]}"#.utf8))
                 }
                 made += 1
                 return (200, Data((#"{"schemaVersion":1,"status":"signedIn","accountTag":"\#(tag)","#
@@ -138,6 +141,19 @@ struct PhoneSignInTests {
             #expect(await signIn.signIn(to: .production) == .signedIn)
             #expect(FirstRunJoining(world: .production, settings: settings, signIn: signIn).isIn)
             #expect(!FirstRunJoining(world: .dev, settings: settings, signIn: signIn).isIn)
+        }
+
+        @Test("Whoever the server will not let in is turned away from the first run, and not told to try again", arguments: [
+            ("not_open_yet", SignInProblem.notOpenYet), ("sign_in_unavailable", .switchedOff), ("waiting_list_full", .waitingListFull),
+        ])
+        func turnedAway(code: String, problem: SignInProblem) async {
+            let phone = Phone()
+            let settings = phone.launch()
+            let joining = FirstRunJoining(world: .production, settings: settings,
+                                          signIn: signIn(settings, Server([.refusal(code), .refusal("service_unavailable")]), on: phone))
+            #expect(await joining.ask() == .turnedAway(problem.message))
+            #expect(await joining.ask() == .failed(SignInProblem.unexpected.message))
+            #expect(!joining.isIn)
         }
 
         /// Whether an ordinary launch would open on the welcome, were it switched on.

@@ -233,6 +233,14 @@ final class SettingsForm {
             : ConnectionCopy.signInEnded(on: DeviceWords.kind)
     }
 
+    /// The welcome could not let this player in. The page says why, and stands
+    /// open at the setup code.
+    func turnedAway(from world: ServerWorld, saying problem: String?) {
+        selectWorld(world.id)
+        signIn.say(problem)
+        showsDeveloperSettings = true
+    }
+
     private var signedInWorld: ServerWorld? {
         settings.isSignedIn ? ServerWorld.world(matching: settings.serverURLString) ?? .production : nil
     }

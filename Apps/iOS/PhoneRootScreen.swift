@@ -893,7 +893,8 @@ struct PhoneRootScreen: View {
             liveWorkout.accountChanged()
         }
         .modifier(workoutLifecycle)
-        .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame))
+        .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame,
+                                    turnedAway: openConnection(turnedAwayFrom:saying:)))
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
         .onChange(of: showsTrain, initial: true) { _, shows in
             keyboard?.showsTrain = shows
@@ -1372,6 +1373,13 @@ struct PhoneRootScreen: View {
         settingsOpensConnection = true
         settingsPresentationID = UUID()
         if shell.openDestination != .settings { shell.select(.settings) }
+    }
+
+    /// The same page for somebody the welcome could not let in.
+    private func openConnection(turnedAwayFrom world: ServerWorld, saying problem: String?) {
+        openConnection()
+        place.settings.form(for: settingsPresentationID, on: shellLayout.style, opensConnection: true, settings: settings)
+            .turnedAway(from: world, saying: problem)
     }
 
     private func openDestination(_ destination: ShellDestination) {

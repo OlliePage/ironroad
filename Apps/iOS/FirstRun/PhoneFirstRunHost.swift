@@ -34,6 +34,9 @@ struct PhoneFirstRunHost: ViewModifier {
     let services: (ServerWorld?) -> FirstRunServices
     /// Set while the welcome hides the game, so a keyboard cannot reach it either.
     @Binding var hidesGame: Bool
+    /// Opens Settings › Connection for somebody the server will not let in, with
+    /// what it said, if anything.
+    let turnedAway: (ServerWorld, String?) -> Void
     /// What is on show, with the services it began with: made afresh whenever
     /// the game behind redraws, they would lose a sign-in half way through.
     @State private var open: (showing: Showing, services: FirstRunServices)?
@@ -52,9 +55,12 @@ struct PhoneFirstRunHost: ViewModifier {
             .overlay {
                 if let (showing, services) = open {
                     PhoneFirstRunScreen(startingAt: Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
-                                        isTourOnly: showing == .tour, services: services) {
+                                        isTourOnly: showing == .tour, services: services) { ending, problem in
+                        // Also for whoever is turned away: with a setup code to
+                        // fetch, the next launch must not start the welcome again.
                         if showing == .firstRun { Self.markCompleted(.standard) }
                         open = nil
+                        if ending == .connection, let world = showing.world { turnedAway(world, problem) }
                     }
                     .transition(.opacity)
                 }
@@ -101,5 +107,12 @@ struct PhoneFirstRunHost: ViewModifier {
 }
 
 private extension PhoneFirstRunHost.Showing {
-    var world: ServerWorld? { if case .joining(let world) = self { world } else { nil } }
+    /// The server to sign in to. The opening screens alone have none.
+    var world: ServerWorld? {
+        switch self {
+        case .firstRun: .production
+        case .tour: nil
+        case .joining(let world): world
+        }
+    }
 }
