@@ -137,7 +137,7 @@ enum WikiArticle {
                     identifier: "phone.wiki.outfits")
         ] : []) + (showsMixing ? [
             Section(heading: "Mixing", paragraphs: [
-                "Choose Use on an ingredient, then tap another item in your inventory. Each recipe uses one of each ingredient. Mixing gives no XP or Kinetics, and shakes never pause decay."
+                "Choose Use on an ingredient, then tap another item in your inventory. Each recipe uses one of each ingredient. Mixing gives no XP or Kinetics, and shakes never pause atrophy."
             ]),
             Section(paragraphs: ItemRecipeBook.builtIn.recipes.map(words), kind: .recipes,
                     identifier: "phone.wiki.mixing.recipes"),

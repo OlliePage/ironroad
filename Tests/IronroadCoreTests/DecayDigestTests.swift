@@ -78,9 +78,9 @@ struct DecayDigestTests {
         let forecastAt = Date(timeIntervalSince1970: 172_900)
         let one = try DecayDigestContentV1.make(skills: Array(changes.prefix(1)), forecastAt: forecastAt)
         let many = try DecayDigestContentV1.make(skills: changes, forecastAt: forecastAt)
-        #expect(one.title == "Chest is fading")
+        #expect(one.title == "Chest is in atrophy")
         #expect(one.body == "Level 3 drops to 1 by Saturday. Any effort that earns Chest XP holds it.")
-        #expect(many.title == "Chest and Back are fading")
+        #expect(many.title == "Chest and Back are in atrophy")
         // Never "a level": a held skill can be set to drop more than one
         // (should-fix, second review), so the two/several-skill bodies never
         // claim a magnitude the digest hasn't checked.
@@ -92,7 +92,7 @@ struct DecayDigestTests {
             WorkoutOutcomeSkillProgression(skill: $0, totalXPBefore: 100, totalXPAfter: 0, levelBefore: 2, levelAfter: 1)
         }
         let everyone = try DecayDigestContentV1.make(skills: all, forecastAt: forecastAt)
-        #expect(everyone.title == "Chest, Back and \(all.count - 2) more are fading")
+        #expect(everyone.title == "Chest, Back and \(all.count - 2) more are in atrophy")
         #expect(everyone.body == "All \(all.count) are due to drop by Saturday unless you practise them.")
 
         for content in [one, many, everyone] {
@@ -116,8 +116,8 @@ struct DecayDigestTests {
         // equality with this test's own `forecastAt`.
         let registered = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "decayDigestContent" }
         #expect(!registered.isEmpty)
-        #expect(registered.contains { $0.text.hasSuffix("is fading") })
-        #expect(registered.contains { $0.text.hasSuffix("are fading") })
+        #expect(registered.contains { $0.text.hasSuffix("is in atrophy") })
+        #expect(registered.contains { $0.text.hasSuffix("are in atrophy") })
         for (_, text) in registered {
             #expect(DisplayCopyPolicy.violations(in: text).isEmpty)
             #expect(CopyTokeniser.violations(in: text, bannedWords: ["may", "might", "could"]).isEmpty)
@@ -155,7 +155,7 @@ struct DecayDigestTests {
         for skill in Skill.allCases {
             let row = WorkoutOutcomeSkillProgression(skill: skill, totalXPBefore: 100, totalXPAfter: 0, levelBefore: 2, levelAfter: 1)
             let content = try DecayDigestContentV1.make(skills: [row], forecastAt: forecastAt)
-            #expect(content.title == "\(skill.displayName) is fading")
+            #expect(content.title == "\(skill.displayName) is in atrophy")
             // Exact, not `hasPrefix`: the second review found the fallback
             // clause broken for Flexibility ("...Saturday. unless you
             // practise.", a lower-case clause after a full stop) precisely

@@ -196,7 +196,7 @@ public struct SQLiteSkillLedgerStore: SkillLedgerStore {
                     // Third review, nit: distinct from `entryTitle`'s
                     // "Atrophy" and `kindLabel`'s "ATROPHY" — a row otherwise
                     // read the same word three times.
-                    workoutTitle: "Nightly decay",
+                    workoutTitle: "Nightly atrophy",
                     occurredAt: Date(timeIntervalSince1970: event.occurredAt),
                     exerciseIndex: nil,
                     exerciseTitle: nil,

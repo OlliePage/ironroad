@@ -972,7 +972,7 @@ struct PhoneSkillLedgerEntryRow: View {
         // Not "a night without practice": decay only starts once a skill's
         // own grace (7 to 21 days, per group) has fully elapsed, so a single
         // missed night is never the cause (third review, nit). Distinct from
-        // the "Nightly decay" subtitle just above it, rather than repeating it.
+        // the "Nightly atrophy" subtitle just above it, rather than repeating it.
         if let check = entry.energyCheck { return check.levelKept ? "Level kept" : "Energy verified" }
         if entry.sourceRemoved == true { return "Original result · removed" }
         if awardKind == SkillLedgerEntryKind.muscleMemory { return "Original bonus XP" }
@@ -1026,7 +1026,7 @@ struct PhoneSkillLedgerEntryRow: View {
         switch awardKind {
         case "earned": "EARNED"
         case "granted": "GRANTED"
-        case SkillLedgerEntryKind.decay: "DECAY"
+        case SkillLedgerEntryKind.decay: "ATROPHY"
         case SkillLedgerEntryKind.projectionAdjustment, SkillLedgerEntryKind.awardAdjustment,
              SkillLedgerEntryKind.decayAdjustment, SkillLedgerEntryKind.balanceAdjustment: "ADJUSTED"
         case SkillLedgerEntryKind.muscleMemory: "BONUS"

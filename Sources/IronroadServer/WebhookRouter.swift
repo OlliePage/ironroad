@@ -2628,7 +2628,7 @@ public enum WebhookRouter {
 
         @Sendable func decayPauseUnavailable() -> Response {
             apiError(.serviceUnavailable, code: "service_unavailable",
-                     message: "Decay pause is temporarily unavailable.")
+                     message: "The atrophy pause is temporarily unavailable.")
         }
 
         players.get("/decay/pause", .read) { _, _, caller -> Response in
@@ -2672,7 +2672,7 @@ public enum WebhookRouter {
 
         @Sendable func decaySpeedUnavailable() -> Response {
             apiError(.serviceUnavailable, code: "service_unavailable",
-                     message: "Fading speed is temporarily unavailable.")
+                     message: "Atrophy speed is temporarily unavailable.")
         }
 
         players.get("/decay/speed", .read) { _, _, caller -> Response in

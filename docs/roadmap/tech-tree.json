@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v51, TestFlight build 3627",
-      "commit": "8f5b3690a / 7c918542e",
+      "label": "Server v51, TestFlight build 3628",
+      "commit": "4719ee555 / 7c918542e",
       "date": "2026-12-28"
     }
   },
@@ -4319,7 +4319,8 @@
         "pl-smaller-app",
         "en-standard-nights-return",
         "sh-forge-muscle-blows",
-        "sh-forge-again-in-log"
+        "sh-forge-again-in-log",
+        "sh-atrophy-plan"
       ],
       "evidence": [],
       "updated": "2026-12-27"
@@ -6634,7 +6635,7 @@
       "id": "sh-forge-again-in-log",
       "area": "shell",
       "title": "Watch the forge again from the Log",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A workout's page in the Log plays its forge again, from Workout details. It pays nothing.",
       "depends": [
@@ -7546,6 +7547,24 @@
         "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-02"
+    },
+    {
+      "id": "sh-atrophy-plan",
+      "area": "shell",
+      "title": "Atrophy on Home, joined to your plan",
+      "status": "branch",
+      "size": "M",
+      "summary": "Home's box is called Atrophy and shows only the skills that are in it. Pressing a workout opens it, says what it levels up and what it saves, and adds it to today or a later day.",
+      "depends": [
+        "sh-fading-home",
+        "pr-xp-forecast-screens"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/AtrophyBoardTests.swift",
+        "docs/superpowers/specs/2026-12-28-atrophy-plan-design.md"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/busy-bohr-cde168"
     },
     {
       "id": "sh-bag-menu-placement",
