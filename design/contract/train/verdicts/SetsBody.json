@@ -1,10 +1,10 @@
 {
  "board": "be4b8a9836c4d416c962836b2893ec0e779dd6b1ded3ade95a0d7c6f4d3c702b",
  "source": "29829b779ed56f0970534d03f564dd7772d542895c9ab79d9dd93622c8d34d89",
- "photo": "854f3bd868064f08433aac8ad0285b1a1dd14a496c15d35db5d0a0fe6d03acb4",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "dad9941066fa445773e95250015e5f1c93694e27583f109c42b313c27221949c",
+ "commit": "eea754530",
+ "builtBy": "set table builder, and the builder of any exercise for Swap",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "reps-only": {
@@ -36,6 +36,11 @@
    "verdict": "match",
    "note": "Both green, and past the mark.",
    "asked": "Both muscle markers have green rings and the yellow bar has gone past them and past the cream mark for last time."
+  },
+  "swap-button": {
+   "verdict": "match",
+   "note": "Picture: Swap at the right of the name, 66 by 40, as drawn.",
+   "asked": "'Swap' is at the right of the name."
   }
  }
 }

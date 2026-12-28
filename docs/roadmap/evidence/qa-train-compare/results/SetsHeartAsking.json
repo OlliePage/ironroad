@@ -1,0 +1,6 @@
+{
+ "only-after-tap": {
+  "verdict": "match",
+  "note": "At START nothing shows while the Watch is asked. After a tap on the grey heart it does. PhoneBesideScreensTests has it."
+ }
+}

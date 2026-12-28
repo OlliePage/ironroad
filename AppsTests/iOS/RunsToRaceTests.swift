@@ -104,6 +104,8 @@ struct RunsToRaceTests {
         let runs = open()
         await runs.refresh()
         #expect(runs.medals?.holders.map(\.effort.id) == ["run-1", "run-4", "run-9"] && runs.medalGhosts.isEmpty)
+        // Whoever you run with wears theirs before any is switched on.
+        #expect(runs.ghost?.kind == .lastTime && runs.ghost?.medal == .gold)
         runs.set(medals: [.silver, .gold])
         #expect(runs.medalGhosts.map(\.medal) == [.gold, .silver])
         #expect(runs.medalGhosts.first?.ghost.track.count == 200 && runs.medalGhosts.last?.ghost.track.isEmpty == true)

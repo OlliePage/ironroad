@@ -1,0 +1,26 @@
+{
+ "strip-swipe": {
+  "verdict": "match",
+  "note": "A swipe only scrolls, from 1 to 30. A tap makes the number the target."
+ },
+ "carry-on": {
+  "verdict": "match",
+  "note": "Later sets of the same kind that held the old figure take the new one, and the others keep theirs. RoutineEditsTests has it."
+ },
+ "set-type": {
+  "verdict": "match",
+  "note": "\"Set type\" from the foot with Warm-up set, Normal set, Failure set, Drop set and Remove set."
+ },
+ "swap-words": {
+  "verdict": "match",
+  "note": "\"Swap\" alone. It opens the list on what works the same muscles."
+ },
+ "one-open": {
+  "verdict": "match",
+  "note": "One exercise is open at a time and slides to the top. START and the grips are away until it is shut."
+ },
+ "cross-undo": {
+  "verdict": "match",
+  "note": "\"Exercise removed\" with Undo, for six seconds and with nothing asked. RoutineStoreTests has it."
+ }
+}

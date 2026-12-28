@@ -1,0 +1,42 @@
+{
+  "tap-order": {
+    "verdict": "match",
+    "note": "Read. The first tapped is the main one, and when it is tapped out the next in order is. OwnExerciseFormTests."
+  },
+  "tap-words": {
+    "verdict": "match",
+    "note": "Read. These words, in grey at 20 points."
+  },
+  "add-wakes": {
+    "verdict": "match",
+    "note": "Read. At 38 in 100 and it takes no tap until there is a name and a muscle. OwnExerciseFormTests."
+  },
+  "add-joins": {
+    "verdict": "match",
+    "note": "Read. It does what a tap on its row would have done."
+  },
+  "search-carries": {
+    "verdict": "match",
+    "note": "Read. The words searched for are its name, with a capital to each. OwnExerciseFormTests."
+  },
+  "one-page": {
+    "verdict": "match",
+    "note": "Seen. One page, in that order."
+  },
+  "name-box": {
+    "verdict": "match",
+    "note": "Seen and measured: 64 high, the dumbbell at its left, \"Zercher Carry\" in it."
+  },
+  "muscle-grid": {
+    "verdict": "match",
+    "note": "Seen. All eleven, four across, in that order."
+  },
+  "main-and-second": {
+    "verdict": "match",
+    "note": "Seen. Core #FFE93F with a gold word, Back and Biceps #C89A4A with a cream one, the rest plain."
+  },
+  "count-switch": {
+    "verdict": "match",
+    "note": "Seen. One switch of three with \"kg and reps\" lit."
+  }
+}

@@ -1,0 +1,36 @@
+{
+ "board": "d50bd74864064041c27b5fd96907c5389afba4c16713a44abe5ed20285913050",
+ "source": "b086e66a0031a8ed3e0f6b8a7fa75aa236ce803f228d714f8a686afefd43cc6d",
+ "photo": "73a965999c064704e9700893fb767f1432ecdc51eb05d5f384ef024eb1044cbd",
+ "commit": "eea754530",
+ "builtBy": "the medals' builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "turned": {
+   "verdict": "match",
+   "note": "Read. One climb lies over both ways to stand and follows the picture, so a turn goes on with it. No test turns one.",
+   "asked": "Turning the iPad half-way neither begins it again nor leaves it out of its picture."
+  },
+  "in-the-picture": {
+   "verdict": "match",
+   "note": "Seen. All inside the picture at the left, in its middle, with the hills and the grass to both edges, and over none of the figures.",
+   "asked": "The whole climb is inside the finish's picture, at the left over the run's figures, in the middle of it, with the hills and the grass going on to both its edges. It never lies over a figure."
+  },
+  "steps": {
+   "verdict": "match",
+   "note": "Seen beside the board. The steps, coins, paces, rays and fireworks of MedalGold, half as large again.",
+   "asked": "The steps, the coins, the paces, the rays and the fireworks are those of MedalGold, half as large again."
+  },
+  "sharp": {
+   "verdict": "match",
+   "note": "Measured in the photograph: each pixel of the medal is 9 of the screen's, across and down, which is half as large again as on an iPhone. Hard edges.",
+   "asked": "Every sprite is as sharp as on an iPhone: each of its pixels is the same whole number of the screen's, with none wider than another and no soft edges."
+  },
+  "page-dimmed": {
+   "verdict": "match",
+   "note": "Seen. The figures under it and the whole right side, with \"XP waiting\", are dark but there. The example's total is 36,426, as on RunSavedRun.",
+   "asked": "The figures under it and the whole right side, with \"XP waiting\", are dark but still there."
+  }
+ }
+}

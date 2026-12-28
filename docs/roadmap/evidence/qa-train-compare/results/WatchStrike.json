@@ -1,0 +1,14 @@
+{
+ "says-xp": {
+  "verdict": "match",
+  "note": "\"+1,747 XP\" on one line."
+ },
+ "nothing-more": {
+  "verdict": "match",
+  "note": "A figure and the muscles. No level, no praise, no button."
+ },
+ "goes-by-itself": {
+  "verdict": "match",
+  "note": "It goes after two seconds, and the rest is what comes. WatchTrainTests has it."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "total-with-xp": {
+  "verdict": "match",
+  "note": "\"+12,450 XP\" at 30 points, the largest on the page."
+ },
+ "pours-in-turn": {
+  "verdict": "match",
+  "note": "One skill at a time, about 1.2 s each. Where a level comes the bar stops at full, the level lands, and the bar goes on from empty. The end is the board."
+ },
+ "levels-only-here": {
+  "verdict": "match",
+  "note": "No page before this one names a level reached."
+ },
+ "done": {
+  "verdict": "match",
+  "note": "\"Done\" goes to the box where the workout brought one, and otherwise to the launcher."
+ }
+}

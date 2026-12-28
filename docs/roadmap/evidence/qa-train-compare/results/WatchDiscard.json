@@ -1,0 +1,18 @@
+{
+ "question": {
+  "verdict": "match",
+  "note": "\"Discard this workout?\" is the whole of the first line."
+ },
+ "what-goes": {
+  "verdict": "match",
+  "note": "\"16 sets and 12,450 XP will go\", from the sets done and the XP waiting. With no figures it says the sets alone."
+ },
+ "keep-it": {
+  "verdict": "match",
+  "note": "\"Keep it\" only closes the question; the workout is not touched."
+ },
+ "asks-once": {
+  "verdict": "match",
+  "note": "Discard throws the draft away at once. Nothing is sent, so there is no XP and no entry in the Log. WatchTrainTests has it."
+ }
+}

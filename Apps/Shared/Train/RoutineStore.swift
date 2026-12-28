@@ -19,7 +19,10 @@ final class RoutineStore {
         /// Just added, so what they pay is not known until the server has said.
         fileprivate(set) var unpriced: Set<String> = []
 
+        /// Still Hevy's, with nothing changed here.
         var isHevys: Bool { !document.isOwn && !StarterRoutines.isStarter(document.id) }
+        /// Came from Hevy, whatever has been changed since. It keeps the badge.
+        var isFromHevy: Bool { isHevys || document.sourceRoutineID != nil }
         /// Nil for one with nothing in it, or while a distance has no time.
         var minutes: Int? { RoutineEdits.minutes(document.exercises, recentSeconds: start.recentSeconds ?? []) }
 

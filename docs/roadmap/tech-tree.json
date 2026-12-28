@@ -11969,7 +11969,7 @@
       "status": "active",
       "size": "M",
       "summary": "Every screen of the joined release beside its drawing, by somebody who built none of it, and what differs mended.",
-      "session": "claude/qa-train-compare — photographing the built screens",
+      "session": "claude/qa-train-compare-watch — comparing records, swap and the Lock Screen with their drawings",
       "depends": [
         "pl-release-1228"
       ],
@@ -12663,6 +12663,20 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "qa-train-second-player",
+      "area": "quality",
+      "title": "A second player's Train, checked before 1.0",
+      "status": "active",
+      "size": "S",
+      "summary": "What a second player's Train may do and may not, on the server and in tests: their own run, priced by their own figures, and no lifting yet. And a saved workout sent twice still pays once.",
+      "session": "claude/qa-train-one-point-zero — the two server rules of Train 17 with their tests, the save sent twice, and the audit's list of permissions",
+      "depends": [
+        "qa-train-replay"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
     },
     {
       "id": "qa-train-replay",

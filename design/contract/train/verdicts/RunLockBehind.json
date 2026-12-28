@@ -1,0 +1,26 @@
+{
+ "board": "ddf0aa08846586d45baa648deccbfab6f3bf7dade0f93bef31547ce99677acb4",
+ "source": "66782d702dde8e3b9f19bd75a35f58ee71097d995648778b93044b31073f30d6",
+ "photo": "027161383e29712a7e9ef0e913158c7de207014d693b376bc521282efe602646",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 11b",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "no-light": {
+   "verdict": "match",
+   "note": "Only the moment you take the lead lights the screen, once a minute at most. RunPanelPacingTests has it.",
+   "asked": "Being passed lights nothing and makes no sound. Only your going past does, once a minute at most."
+  },
+  "panel-same": {
+   "verdict": "match",
+   "note": "Dark, rounded and 160 points high, the distance largest at the top left and the strip across it. Apple's own question about Live Activities stands under it in this photograph. It says \"62 in 1,380 m\", as RunBehind does, where this board has 1.4 km. No line asks for either.",
+   "asked": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+  },
+  "amber": {
+   "verdict": "match",
+   "note": "−26 m in amber over Last time. Every other colour is as on RunLock.",
+   "asked": "The gap reads '−26 m' in amber #E8A33D over 'Last time', and nothing else on the panel has changed colour."
+  }
+ }
+}

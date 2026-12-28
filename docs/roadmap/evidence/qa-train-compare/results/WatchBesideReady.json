@@ -1,0 +1,6 @@
+{
+ "two-seconds": {
+  "verdict": "match",
+  "note": "\"Ready\" for two seconds after the end, then the set's page. WatchBesideScreenTests has it."
+ }
+}

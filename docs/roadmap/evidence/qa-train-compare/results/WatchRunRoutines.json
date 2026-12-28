@@ -1,0 +1,10 @@
+{
+ "one-touch": {
+  "verdict": "match",
+  "note": "RUN and WALK each open the page before START for their kind, set as that kind was last. WatchRunTests has it."
+ },
+ "hidden": {
+  "verdict": "match",
+  "note": "The two are drawn only where the server offers runs. Without them the page is WatchRoutines."
+ }
+}

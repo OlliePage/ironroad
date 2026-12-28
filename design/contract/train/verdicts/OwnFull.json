@@ -1,0 +1,21 @@
+{
+ "board": "32523b2ad73cafbab7b22a507116de6a5eb84c0b64a5891310ccd58f4a988bff",
+ "source": "77a717133d151d8e8feba2e6308f3e6ce2b1c9f0b223133f1fbd1f8a26f5f927",
+ "photo": "f415a37f0634dc5388400787a834adb642f322c77100deb7098cfe90123846b1",
+ "commit": "eea754530",
+ "builtBy": "the own-exercise builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-dimmed": {
+   "verdict": "match",
+   "note": "Read. At 38 in 100 and with no tap, until one is tapped out. OwnExerciseFormTests.",
+   "asked": "The other five are dimmed and a tap on one does nothing, until one that is chosen is tapped out."
+  },
+  "five-others": {
+   "verdict": "match",
+   "note": "Seen. Back, Shoulders, Biceps, Forearms and Quads bronze, Core bright gold.",
+   "asked": "Five muscles have the bronze border and one the bright gold."
+  }
+ }
+}

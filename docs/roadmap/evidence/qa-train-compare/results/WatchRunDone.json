@@ -1,0 +1,14 @@
+{
+ "waiting": {
+  "verdict": "match",
+  "note": "\"69,931 XP waiting\", and no level is named."
+ },
+ "keep-going": {
+  "verdict": "match",
+  "note": "The run goes on with its distance and time, and the minutes on this page count as a pause. WatchRunTests has it."
+ },
+ "asks-once": {
+  "verdict": "match",
+  "note": "\"Discard this run?\" with \"6.00 km\" beneath, and one press more throws it away."
+ }
+}
