@@ -312,7 +312,8 @@ struct TrainServiceTests {
             let xp = try #require(plan.xp)
             #expect(plan.planID == session.planID && abs(xp - session.xp) < 1e-6 && session.xp > 0)
         }
-        try await world.done("push", [Self.benches(3)], at: Self.now.addingTimeInterval(-60))
+        // It settles only a plan that was made by the time it ended.
+        try await world.done("push", [Self.benches(3)], at: Self.now)
         let after = try await world.home()
         #expect(after.planned?.map(\.planID) == [evening] && after.suggested?.routineID == "dips")
     }
