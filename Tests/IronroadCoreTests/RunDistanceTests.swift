@@ -51,6 +51,17 @@ struct RunDistanceFilterTests {
         #expect(filter.take(Self.fix(3, 6)).metres < 10)
     }
 
+    @Test("A ride down a hill counts in full, where a runner's would be a jump", arguments: [1, 2, 3] as [UInt64])
+    func aFastDescentCounts(seed: UInt64) throws {
+        func metres(_ activity: ActivityType) throws -> Double {
+            var filter = RunDistanceFilter(activity: activity)
+            return try #require(Self.run(0...40, seed: seed, speed: 25, filter: &filter) { (25 * $0, 0) }.last).metres
+        }
+        // The middle of five fixes is two seconds behind the newest.
+        #expect(try abs(metres(.cycling) - 950) < 40)
+        #expect(try metres(.running) < 700)
+    }
+
     @Test("Twelve laps of a track are 4,800 metres", arguments: [3.0, nil], [1, 2, 3] as [UInt64])
     func laps(speed: Double?, seed: UInt64) throws {
         var filter = RunDistanceFilter()

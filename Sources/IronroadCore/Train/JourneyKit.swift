@@ -2,15 +2,18 @@ import Foundation
 
 /// How a pace is told and stepped.
 public enum PaceUnit: Sendable, Equatable {
-    case perKilometre, per500Metres
+    case perKilometre, per500Metres, per100Metres
+    /// A ride is told by its speed.
+    case kilometresPerHour
 
     public static let step = 5.0
     /// Seconds a kilometre, from the quickest pace that can be set to the slowest.
     public static let limits = 150.0...900.0
 
     /// Seconds a kilometre to one press. A row goes by whole seconds for 500 m.
-    private var press: Double { self == .perKilometre ? Self.step : 2 }
-    private var range: ClosedRange<Double> { self == .perKilometre ? Self.limits : 150...600 }
+    /// Nobody races a ghost of a ride or a swim yet.
+    private var press: Double { self == .per500Metres ? 2 : Self.step }
+    private var range: ClosedRange<Double> { self == .per500Metres ? 150...600 : Self.limits }
 
     /// To the next multiple of five seconds, as the boards press: 5:38 goes to 5:35 and then 5:30, or to 5:45.
     public func stepped(_ seconds: Double, isFaster: Bool) -> Double {
@@ -27,12 +30,25 @@ public enum PaceUnit: Sendable, Equatable {
 
     public func metresPerSecond(_ seconds: Double) -> Double { 1_000 / seconds }
 
-    /// "5:30", from seconds a kilometre in either unit.
+    /// "5:30", or "28.4", from seconds a kilometre in every unit.
     public func figure(_ seconds: Double) -> String {
-        DiaryFormat.clock(seconds: (self == .perKilometre ? seconds : seconds / 2).rounded())
+        switch self {
+        case .perKilometre: DiaryFormat.clock(seconds: seconds.rounded())
+        case .per500Metres: DiaryFormat.clock(seconds: (seconds / 2).rounded())
+        case .per100Metres: DiaryFormat.clock(seconds: (seconds / 10).rounded())
+        case .kilometresPerHour: DiaryFormat.trimmed(3_600 / seconds, maximumDecimals: 1)
+        }
     }
-    /// "5:30 /km", or "2:17 /500 m".
-    public func words(_ seconds: Double) -> String { figure(seconds) + (self == .perKilometre ? " /km" : " /500 m") }
+    public var unit: String {
+        switch self {
+        case .perKilometre: "/km"
+        case .per500Metres: "/500 m"
+        case .per100Metres: "/100 m"
+        case .kilometresPerHour: "km/h"
+        }
+    }
+    /// "5:30 /km", "2:17 /500 m" or "28.4 km/h".
+    public func words(_ seconds: Double) -> String { figure(seconds) + " " + unit }
 }
 
 /// What differs between the kinds of outing that can be raced.
@@ -76,6 +92,11 @@ public struct JourneyKit: Sendable, Equatable {
     /// 2:30 for 500 m.
     public static let rowing = JourneyKit(figure: .boat, ground: .river, pace: .per500Metres, drawings: 4, metresPerCycle: 8.5,
                                           splitMetres: 1_000, headStartMetres: 20, usualSpeed: 500 / 150)
+    /// Neither a ride nor a swim is drawn on its way. Of these only the speed is used.
+    public static let cycling = JourneyKit(figure: .runner, ground: .road, pace: .kilometresPerHour, drawings: 12, metresPerCycle: 2.2,
+                                           splitMetres: 1_000, headStartMetres: 9, usualSpeed: 20 / 3.6)
+    public static let swimming = JourneyKit(figure: .runner, ground: .road, pace: .per100Metres, drawings: 12, metresPerCycle: 2.2,
+                                            splitMetres: 1_000, headStartMetres: 9, usualSpeed: 100 / 150)
 
     public init(figure: Figure, ground: Ground, pace: PaceUnit, drawings: Int, metresPerCycle: Double, splitMetres: Double,
                 headStartMetres: Double, usualSpeed: Double) {
@@ -93,6 +114,8 @@ public struct JourneyKit: Sendable, Equatable {
         switch activity {
         case .walking: .walking
         case .rowing: .rowing
+        case .cycling: .cycling
+        case .swimming: .swimming
         default: .running
         }
     }

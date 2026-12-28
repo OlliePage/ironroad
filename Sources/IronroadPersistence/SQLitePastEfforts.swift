@@ -61,11 +61,17 @@ private func readActivityOutings(_ kind: ActivityType, in db: Database, for user
     // One row for each activity, by the record that pays it.
     return try Row.fetchAll(db, sql: """
         SELECT activity.activity_id, activity.scored_record_id, entry.title, entry.deleted_at, paying.source,
-               paying.window_start, paying.window_end, paying.active_seconds, paying.distance_metres
+               paying.window_start, paying.window_end, paying.active_seconds,
+               -- A gym bike is not paid by its distance, so only its track has it.
+               COALESCE(NULLIF(paying.distance_metres, 0), (
+                   SELECT MAX(track.distance_metres) FROM activity_track track
+                   JOIN activity_record own ON own.user_id = track.user_id AND own.record_id = track.record_id
+                   WHERE own.user_id = activity.user_id AND own.activity_id = activity.activity_id AND own.link_state <> 'pending'
+               )) AS metres
         FROM activity
         JOIN activity_record paying ON paying.user_id = activity.user_id AND paying.record_id = activity.scored_record_id
         JOIN workout_log entry ON entry.user_id = activity.user_id AND entry.workout_id = activity.activity_id
-        WHERE activity.user_id = ? AND activity.activity_type = ? AND paying.active_seconds > 0 AND paying.distance_metres > 0
+        WHERE activity.user_id = ? AND activity.activity_type = ? AND paying.active_seconds > 0 AND metres > 0
         """, arguments: [user.rawValue, kind.rawValue]).map { row in
         let id: String = row["activity_id"], scored: String = row["scored_record_id"], active: Double = row["active_seconds"]
         let start: Double = row["window_start"], end: Double = row["window_end"]
@@ -81,9 +87,10 @@ private func readActivityOutings(_ kind: ActivityType, in db: Database, for user
         return (PastEffort(id: id, workoutID: id, entryID: all.compactMap { $0["parent_id"] as String? }.min() ?? id, recordID: tracked ?? scored,
                            title: row["title"] ?? ActivityDisplayCopy.title(for: kind), startedAt: start,
                            endedAt: end, activeSeconds: active, raceSeconds: max(active, elapsed),
-                           metres: row["distance_metres"], hasTrack: tracked != nil,
+                           metres: row["metres"], hasTrack: tracked != nil,
                            isIndoor: own.contains {
-                               ($0["is_indoor"] as Bool?) == true || ($0["template_id"] as String?).map(HevyActivityAdapter.isIndoorBike) == true
+                               ($0["is_indoor"] as Bool?) == true
+                                   || ($0["template_id"] as String?).flatMap(WorkoutRecordingKind.init(templateID:))?.isIndoor == true
                            },
                            isDeleted: row["deleted_at"] != nil),
                 health.isEmpty)
@@ -118,7 +125,7 @@ private func readSetEfforts(_ kind: ActivityType, in db: Database, for user: Use
         """, arguments: StatementArguments([user.rawValue] + templates)).compactMap { row in
         let workoutID: String = row["workout_id"], exercise: Int = row["exercise_index"], set: Int = row["set_index"]
         let metres: Double = row["distance_metres"], seconds: Double = row["duration_seconds"], endedAt: Double = row["ended_at"]
-        let isIndoor = HevyActivityAdapter.isIndoorBike(row["template_id"])
+        let isIndoor = WorkoutRecordingKind(templateID: row["template_id"])?.isIndoor == true
         // A sprint of 400 m is part of a workout, and nobody's last run.
         if let medals = MedalKind(kind, isIndoor: isIndoor), medals.distance(of: metres) == nil { return nil }
         return PastEffort(id: "set-\(workoutID)-\(exercise)-\(set)", workoutID: workoutID, entryID: workoutID, recordID: nil, title: row["title"],
