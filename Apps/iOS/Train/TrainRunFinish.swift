@@ -200,8 +200,9 @@ struct TrainRunFinish: View {
                             .foregroundStyle(colour(figure))
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(height: sizes.figureLine)
-                        Text(figure.caption).font(IronroadStyle.gameFont(size: sizes.figureCaption)).foregroundStyle(IronroadStyle.muted)
+                        IronroadStyle.numberText(figure.caption, size: sizes.figureCaption).font(IronroadStyle.gameFont(size: sizes.figureCaption)).foregroundStyle(IronroadStyle.muted)
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

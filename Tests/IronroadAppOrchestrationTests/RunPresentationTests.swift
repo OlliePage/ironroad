@@ -166,7 +166,7 @@ struct RunPresentationTests {
         #expect(page.asksHowFar && page.canSave && page.figures.map(\.words) == ["20:00", "6:15"])
     }
 
-    @Test("The skills are paid most first, and equal ones in the game's order")
+    @Test("The skills of a run are always in the game's order")
     func skills() {
         var body = run(metres: 6_000, seconds: 2_008)
         body.figures = TrainPlayerFigures(schemaVersion: 1, scoringVersion: 1, instant: Self.start, bodyMassKilograms: 80, energyMultiplier: 1,

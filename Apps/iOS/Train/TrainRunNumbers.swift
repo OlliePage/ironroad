@@ -49,19 +49,19 @@ struct TrainRunNumbers: View {
             let page = RunNumbers(reading)
             VStack(spacing: 0) {
                 HStack {
-                    Text(page.title).font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
+                    IronroadStyle.wordsText(page.title, size: 26).font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("train.run.title")
                     Spacer(minLength: 0)
                 }
                 .frame(height: 44)
-                if page.xp != nil { RunXPLine(page: page).padding(.top, 14) }
+                if page.xp != nil { RunXPLine(page: page).padding(.top, 22) }
                 if page.distance == nil, !page.isLooking {
                     // The clock is all there is, so it has the middle of the page.
                     Spacer(minLength: 0)
                     RunBackdrop(page: page, clock: width / 2)
                     Spacer(minLength: 0)
                 } else {
-                    RunBackdrop(page: page).padding(.top, page.xp == nil ? 30 : 44)
+                    RunBackdrop(page: page).padding(.top, page.xp == nil ? 38 : 44)
                 }
                 if page.distance != nil || page.isLooking { RunFigures(page: page).padding(.top, 16) }
                 if page.distance != nil || page.isLooking { RunSplitBars(splits: page.splits, row: 47).padding(.top, 22) }
@@ -75,7 +75,7 @@ struct TrainRunNumbers: View {
                 .padding(.horizontal, isPad ? 28 : 16)
                 .padding(.bottom, isPad ? 24 : 18)
         }
-        .padding(.top, isPad ? 24 : 8)
+        .padding(.top, isPad ? 24 : 0)
         .background(IronroadStyle.background.ignoresSafeArea())
         .containerIdentifier("train.run.numbers")
     }
@@ -161,6 +161,8 @@ struct RunBigFigure: View {
             .font(IronroadStyle.gameFont(size: size))
             .lineLimit(1)
             .minimumScaleFactor(0.4)
+            // Its line is taller than the room its digits have, and must not shrink them.
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier(id)
     }
 }

@@ -33,7 +33,7 @@ private struct PadRunNumbers: View {
         RunTimeline(read: read) { reading in
             let page = RunNumbers(reading)
             VStack(spacing: 0) {
-                Text(page.title).font(IronroadStyle.gameFont(size: 40)).foregroundStyle(IronroadStyle.figure)
+                IronroadStyle.wordsText(page.title, size: 40).font(IronroadStyle.gameFont(size: 40)).foregroundStyle(IronroadStyle.figure)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("train.run.title")
                 Spacer(minLength: 0)

@@ -248,13 +248,10 @@ public struct RunFinish: Equatable, Sendable {
             skills = []
             return
         }
-        // The most first, and equal ones in the order the game lists them for a run.
+        // Always in the order the game lists them for a run, which is also the most first.
         let order: [Skill] = [.endurance, .conditioning, .calves, .quads, .hamstrings, .glutes]
         skills = worth.bySkill.filter { $0.value.rounded(.toNearestOrEven) != 0 }
-            .sorted { one, other in
-                let first = one.value.rounded(), second = other.value.rounded()
-                return first != second ? first > second : (order.firstIndex(of: one.key) ?? 99) < (order.firstIndex(of: other.key) ?? 99)
-            }
+            .sorted { (order.firstIndex(of: $0.key) ?? 99) < (order.firstIndex(of: $1.key) ?? 99) }
             .map { skill, xp in
                 let kept = player.totalsBefore.first { $0.skill == skill.rawValue }
                 let totals = SkillTotals(skill: skill, earned: kept?.earned ?? 0, granted: kept?.granted ?? 0,

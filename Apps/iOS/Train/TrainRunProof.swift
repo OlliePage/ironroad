@@ -120,7 +120,7 @@ final class RunProof: RunSource {
             // The finish types the distance that was set.
         } else {
             for (metres, second) in isWalk ? [(4_400, 3_010)] : isDone ? [(6_000, 2_008)] : RunBoards.track {
-                made.reach(Double(metres), at: start.addingTimeInterval(Double(second)))
+                made.reach(metres, at: start.addingTimeInterval(second))
             }
         }
         for (zone, time) in [226.0, 384, 723, 75, 0].enumerated() { made.zones.add(time, zone: zone + 1) }
@@ -132,7 +132,7 @@ final class RunProof: RunSource {
         if isDone {
             let ahead: Double = isWalk ? 140 : 58
             before = RunHistoryItem(id: "before", recordID: nil, title: "Run", startedAt: start.addingTimeInterval(-86_400 * 5), activeSeconds: seconds,
-                                    raceSeconds: seconds, distanceMetres: RunBoards.metres(activity) - ahead, hasTrack: true, source: "ironroad")
+                                    raceSeconds: seconds, distanceMetres: (isTyped ? 5_000 : RunBoards.metres(activity)) - ahead, hasTrack: true, source: "ironroad")
         }
         if board.isPaidRun { result = .init(outcome: RunBoards.result(made, carried: board == .runDonePlain ? nil : 1_500, hasChest: board != .runDonePlain), pours: true) }
         stage = switch board {
@@ -168,7 +168,7 @@ enum RunBoards {
     static func metres(_ activity: ActivityType) -> Double { activity == .walking ? 4_400 : 6_000 }
 
     /// 5:40, 5:43, 5:43 and 5:26, then the last half minute at 4:55.
-    static let track: [(Int, Int)] = [(1_000, 340), (2_000, 683), (3_000, 1_026), (4_000, 1_352), (4_078, 1_378), (4_180, 1_408)]
+    static let track: [(Double, Double)] = [(1_000, 340), (2_000, 683), (3_000, 1_026), (4_000, 1_352), (4_078.3, 1_378), (4_180, 1_408)]
 
     typealias Award = (skill: Skill, xp: Double, level: Int, have: Double)
     static func awards(_ activity: ActivityType) -> [Award] {
@@ -188,9 +188,11 @@ enum RunBoards {
     }
 
     static func result(_ body: RunBody, carried: Double?, hasChest: Bool) -> WorkoutOutcomePayload {
-        let share = (body.distance ?? 0) / metres(body.activity)
-        return TrainLogBoards.result(body.activity == .walking ? "Outdoor walk" : "Outdoor run", hasChest: hasChest, awards(body.activity).map {
-            let xp = ($0.xp * share).rounded()
+        let share = (body.distance ?? 0) / metres(body.activity), all = awards(body.activity)
+        // The total is made before the rows are rounded, so the five do not add up to it.
+        let rest = (total(body.activity) - all.reduce(0) { $0 + $1.xp }) / Double(all.count)
+        return TrainLogBoards.result(body.activity == .walking ? "Outdoor walk" : "Outdoor run", hasChest: hasChest, all.map {
+            let xp = ($0.xp + rest) * share
             return ($0.skill, xp, Double(LevelCurve.xp(forLevel: $0.level)) + $0.have + xp)
         }, carried: carried)
     }
