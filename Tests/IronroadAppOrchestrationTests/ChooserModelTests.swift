@@ -73,7 +73,7 @@ struct ChooserModelTests {
         #expect(training.groups.map(\.summary) == ["3 routines · 1 ticked", "1 routine", "3 sessions"])
         let theirs = Self.rows(planning), ours = Self.rows(training)
         #expect(theirs.map(\.title) == ["Push", "Pull", "Legs", "Circuit", "Old push", "Running", "Yoga"] && ours.map(\.title) == theirs.map(\.title))
-        #expect(theirs.map(\.xp) == ["≈ 8,000", "≈ 6,000", "≈ 9,000", "≈ 2,000", "≈ 7,000", "≈ 3,000", "≈ 500"] && ours.map(\.xp) == theirs.map(\.xp))
+        #expect(theirs.map(\.xpText) == ["≈ 8,000", "≈ 6,000", "≈ 9,000", "≈ 2,000", "≈ 7,000", "≈ 3,000", "≈ 500"] && ours.map(\.xpText) == theirs.map(\.xpText))
         #expect(theirs[0].meta == "6 exercises" && theirs[4].meta == "Tue 8 Dec · 5 exercises" && ours.map(\.meta) == theirs.map(\.meta))
         for marks in [\ChooserModel.Row.isFromHevy, \.isNew, \.isNewer, \.hasPage, \.isEstimated] {
             #expect(theirs.map { $0[keyPath: marks] } == ours.map { $0[keyPath: marks] })
@@ -94,7 +94,7 @@ struct ChooserModelTests {
         let planned = Self.model(home: Self.home([Self.plan("p", "push", "Push", xp: 8_400), Self.plan("q", "pull", "Pull", hours: 8)]))
         #expect(planned.ticked == [.routine("push")] && planned.opensAt == .routine("push") && planned.startsPlan == "p")
         let push = try Self.row(planned, .routine("push")), pull = try Self.row(planned, .routine("pull"))
-        #expect(push.isTicked && push.isPlanned && push.reason == "Planned for today" && push.xp == "≈ 8,400", "with the changes made for the day")
+        #expect(push.isTicked && push.isPlanned && push.reason == "Planned for today" && push.xpText == "≈ 8,400", "with the changes made for the day")
         #expect(!pull.isTicked && pull.isPlanned && pull.reason == "Planned for today")
         #expect(try Self.row(planned, .routine("legs")).reason == nil)
         #expect(planned.inReach.map(\.skill) == ["chest", "back"] && planned.xp == "≈ 8,400")
@@ -153,11 +153,11 @@ struct ChooserModelTests {
         let home = Self.home([Self.plan("p", "push", "Push")])
         let model = Self.model(home: home, library: nil, past: nil)
         #expect(model.groups.map(\.id) == ["f4", "none"] && model.groups.map(\.title) == ["Split", "No folder"])
-        #expect(Self.rows(model).map(\.title) == ["Pull", "Push", "Legs", "Circuit"] && Self.rows(model).allSatisfy { $0.xp == nil && $0.isEstimated })
+        #expect(Self.rows(model).map(\.title) == ["Pull", "Push", "Legs", "Circuit"] && Self.rows(model).allSatisfy { $0.xpText == nil && $0.isEstimated })
         #expect(Self.rows(model).allSatisfy { $0.topSkill == "back" && $0.meta == "6 exercises" })
         #expect(model.canPress && model.startsPlan == "p" && model.xp == nil && model.week == nil && model.weekKinetics == nil && model.notEstimated == 0)
         #expect(try Self.row(model, .routine("push")).reason == "Planned for today")
-        #expect(try Self.row(Self.model(library: nil), .pastSession("workout:a")).xp == nil, "it may have been read for another day")
+        #expect(try Self.row(Self.model(library: nil), .pastSession("workout:a")).xpText == nil, "it may have been read for another day")
         #expect(!Self.model(home: nil, library: nil, past: nil).canPress)
     }
 
@@ -167,7 +167,7 @@ struct ChooserModelTests {
         #expect(model.groups.map(\.id) == [ChooserModel.plansGroup, "f4", "none", "past"] && model.groups[0].title.isEmpty && model.groups[0].isTicked)
         #expect(model.groups[0].rows.map(\.title) == ["Old legs"] && model.ticked == [.plan("p")] && model.startsPlan == "p")
         let row = try Self.row(model, .plan("p"))
-        #expect(row.isTicked && row.isPlanned && row.reason == "Planned for today" && row.xp == "≈ 8,000" && row.meta.isEmpty && row.hasPage)
+        #expect(row.isTicked && row.isPlanned && row.reason == "Planned for today" && row.xpText == "≈ 8,000" && row.meta.isEmpty && row.hasPage)
         #expect(try Self.row(model, .pastSession("workout:a")).isPlanned)
         // Ticked before the past sessions had been read, when it had no other row.
         let later = Self.model(home: Self.home([Self.plan("q", nil, "Old push", past: "workout:a")]), ticked: [.plan("q")])
@@ -233,18 +233,18 @@ struct ChooserModelTests {
         ], weekXP: 0, weekKinetics: nil)
         let model = Self.model(.planning(day: Self.now), library: library, ticked: [.routine("push"), .routine("legs")])
         let push = try Self.row(model, .routine("push")), legs = try Self.row(model, .routine("legs"))
-        #expect(push.xp == "≈ 5,000" && push.meta == "6 exercises · 1 not estimated" && !push.isEstimated)
-        #expect(legs.xp == "?" && legs.meta == "6 exercises · not estimated" && !legs.isEstimated && legs.topSkill == nil)
+        #expect(push.xpText == "≈ 5,000" && push.meta == "6 exercises · 1 not estimated" && !push.isEstimated)
+        #expect(legs.xpText == "?" && legs.meta == "6 exercises · not estimated" && !legs.isEstimated && legs.topSkill == nil)
         #expect(model.notEstimated == 2 && model.xp == "≈ 5,000" && model.weekKinetics == nil)
         // One that is planned with nothing in it to estimate.
         let planned = Self.model(home: Self.home([Self.plan("p", "push", "Push", xp: nil)]))
-        #expect(try Self.row(planned, .routine("push")).xp == "?" && planned.notEstimated == 1 && planned.xp == "≈ 0")
+        #expect(try Self.row(planned, .routine("push")).xpText == "?" && planned.notEstimated == 1 && planned.xp == "≈ 0")
     }
 
     @Test("One made here with no signal stands first in its folder until the library has it")
     func oneTheLibraryDoesNotHaveYet() {
         let cards = [Self.card("push", daysAgo: 4), Self.card("mine", daysAgo: nil)]
         let model = Self.model(home: .init(schemaVersion: 1, parts: TrainParts([.lift]), routines: cards, planned: []))
-        #expect(model.groups.map(\.id) == ["f4", "past"] && model.groups[0].rows.map(\.title) == ["Mine", "Push"] && model.groups[0].rows[0].xp == nil)
+        #expect(model.groups.map(\.id) == ["f4", "past"] && model.groups[0].rows.map(\.title) == ["Mine", "Push"] && model.groups[0].rows[0].xpText == nil)
     }
 }
