@@ -69,7 +69,7 @@ struct DataDeletionStoreTests {
         await data.ask(.all(.mindfulness))
         #expect(await data.delete())
         #expect(data.stage == .done(answer))
-        #expect(await server.deleted.map(\.0) == [.all(.mindfulness)])
+        #expect(await server.deleted.map { $0.0 } == [.all(.mindfulness)])
     }
 
     @Test("If something has arrived since, nothing goes and the player is asked again with the new figures")
