@@ -100,6 +100,10 @@ public struct SQLiteDiaryStore: DiaryStore {
                     if stored == canonical { duplicates += 1 } else { conflicts.append(outing.id) }
                     continue
                 }
+                guard try !isAnotherPlayers(outing.id, than: user, in: db) else {
+                    conflicts.append(outing.id)
+                    continue
+                }
                 try db.execute(sql: """
                     INSERT INTO diary_outing (user_id, outing_id, kind, started_at, ended_at, duration_seconds,
                         distance_metres, ascent_metres, payload_json, recorded_at)
@@ -422,6 +426,19 @@ private func readLibraryTemplates(in db: Database) throws -> [DiaryLibraryTempla
             id: row["id"], title: row["title"] ?? row["id"], type: row["type"],
             primaryMuscleGroup: row["primary_muscle_group"], isCustom: row["is_custom"])
     }
+}
+
+/// Whether an outing is another player's. One phone can sign in as two people,
+/// and reads the same Health for both. An outing belongs to the player who was
+/// paid for it, and one that nobody was paid for to the first who sent it.
+private func isAnotherPlayers(_ outingID: String, than user: UserID, in db: Database) throws -> Bool {
+    if try anotherPlayerSent(healthSample: outingID, than: user, in: db) { return true }
+    return try Bool.fetchOne(db, sql: """
+        SELECT EXISTS (SELECT 1 FROM diary_outing WHERE outing_id = ? AND user_id <> ?)
+            AND NOT EXISTS (SELECT 1 FROM activity_record WHERE user_id = ? AND record_id = ?)
+            AND NOT EXISTS (SELECT 1 FROM derived_award WHERE user_id = ? AND award_id = ?)
+        """, arguments: [outingID, user.rawValue, user.rawValue, ActivityAwards.healthRecordID(workoutUUID: outingID),
+                         user.rawValue, DerivedAwardConstants.awardIDPrefix + outingID]) ?? false
 }
 
 /// Every outing the phone has ever submitted, read from its typed columns

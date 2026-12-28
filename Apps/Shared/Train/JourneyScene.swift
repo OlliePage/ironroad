@@ -72,6 +72,10 @@ struct JourneyScene: View {
     let second: Double
     /// Your own turns of the pedals, from a machine that counts them.
     var turns: Double?
+    /// Too small for a word: the road in the corner of an iPad's map.
+    var isBare = false
+    /// At the top right, where something else stands: the map in the corner of an iPad. What is written keeps clear of it.
+    var corner = CGSize.zero
     @Environment(\.displayScale) private var displayScale
 
     static let ghostName = Color(hex: 0xCFE0EE)
@@ -106,7 +110,7 @@ struct JourneyScene: View {
             }
             draw(frame.you, middle: frame.yourMiddle, top: frame.yourTop, breath: second, frame, size, context)
             // The wrist has a badge of its own size (`WatchRunBadge`).
-            if !frame.isOnWrist { words(frame, size, context) }
+            if !frame.isOnWrist, !isBare { words(frame, size, context) }
         }
         .accessibilityIdentifier("train.run.road")
     }
@@ -165,18 +169,24 @@ struct JourneyScene: View {
 
     // MARK: - What is said on it
 
+    /// Where the road ends for something written this far down.
+    private func end(_ size: CGSize, at top: CGFloat) -> CGFloat { top < corner.height ? size.width - corner.width : size.width }
+
     private func words(_ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext) {
         let colour = instant.gap.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress
         let front = instant.inFrontFor.map(FrontWords.init)
         var taken: [CGRect] = []
+        // The width decides, and never the device: larger words across a wide iPad (board `PadRun`).
+        let isWide = size.width >= 1_100, text: CGFloat = isWide ? 28 : 20
         // Not while "You're in front" is up, for they share the place.
         if let name = instant.name, front == nil, let runner = frame.ghosts.last(where: \.ghost.isMain) {
-            let gap = IronroadStyle.numberText(RaceWords.gap(instant.gap), size: 20).foregroundStyle(colour)
-            let badge = context.resolve(Text("\(Text(verbatim: name).foregroundStyle(Self.ghostName)) \(gap)").font(IronroadStyle.gameFont(size: 20)))
+            let gap = IronroadStyle.numberText(RaceWords.gap(instant.gap), size: text).foregroundStyle(colour)
+            let badge = context.resolve(Text("\(Text(verbatim: name).foregroundStyle(Self.ghostName)) \(gap)").font(IronroadStyle.gameFont(size: text)))
             let medal = runner.ghost.medal, mark = medal == nil ? 0 : Self.coin + 6
             let room = badge.measure(in: CGSize(width: size.width - 32 - mark, height: 60))
-            let width = room.width + 16 + mark, left = min(max(runner.middle - width / 2, 8), size.width - 8 - width)
-            let box = whole(CGRect(x: left, y: size.height - kit.figure.top.ghost * frame.scale - (kit.figure == .runner ? 24 : 18), width: width, height: room.height + 3))
+            let top: CGFloat = size.height - CGFloat(kit.figure.top.ghost * frame.scale) - (kit.figure == .runner ? 24 : 18), width = room.width + 16 + mark
+            let left = min(max(runner.middle - width / 2, 8), end(size, at: top) - 8 - width)
+            let box = whole(CGRect(x: left, y: top, width: width, height: room.height + 3))
             context.fill(Path(roundedRect: box, cornerRadius: 4), with: .color(IronroadStyle.background.opacity(0.77)))
             if let medal { draw(medal, at: CGPoint(x: box.minX + 8 + Self.coin / 2, y: box.midY), context) }
             context.draw(badge, in: CGRect(x: box.minX + 8 + mark, y: box.minY + 1, width: room.width, height: room.height))
@@ -196,9 +206,9 @@ struct JourneyScene: View {
         if let front {
             var pop = context
             pop.opacity = front.opacity
-            pop.translateBy(x: size.width / 2, y: size.height - 177 - front.lift)
+            pop.translateBy(x: size.width / 2, y: (isWide ? size.height * 0.375 : size.height - 177) - front.lift)
             pop.scaleBy(x: front.scale, y: front.scale)
-            let words = Text(RaceWords.inFront).font(IronroadStyle.gameFont(size: 34))
+            let words = Text(RaceWords.inFront).font(IronroadStyle.gameFont(size: isWide ? 52 : 34))
             pop.draw(words.foregroundStyle(.black), at: CGPoint(x: 3, y: 3))
             pop.draw(words.foregroundStyle(IronroadStyle.figure), at: .zero)
         }
@@ -221,7 +231,8 @@ struct JourneyScene: View {
         let gap = context.resolve(IronroadStyle.numberText(RaceWords.gap(edge.gap), size: 20).font(IronroadStyle.gameFont(size: 20))
             .foregroundStyle(edge.gap < 0 ? IronroadStyle.lagging : IronroadStyle.progress))
         let text = gap.measure(in: CGSize(width: size.width / 2, height: 34)), width = 39 + Self.coin + text.width, height = 34.0
-        let box = whole(CGRect(x: isBehind ? 0 : size.width - width, y: size.height - 42 - 38 * Double(edge.row), width: width, height: height))
+        let top: CGFloat = size.height - 42 - CGFloat(38 * edge.row)
+        let box = whole(CGRect(x: isBehind ? 0 : end(size, at: top) - width, y: top, width: width, height: height))
         let shape = UnevenRoundedRectangle(topLeadingRadius: isBehind ? 0 : 14, bottomLeadingRadius: isBehind ? 0 : 14,
                                            bottomTrailingRadius: isBehind ? 14 : 0, topTrailingRadius: isBehind ? 14 : 0)
         let outline = shape.path(in: CGRect(x: isBehind ? -4 : box.minX + 0.5, y: box.minY, width: width + 3.5, height: height))
@@ -244,7 +255,8 @@ struct JourneyScene: View {
         let gap = context.resolve(IronroadStyle.numberText(RaceWords.gap(instant.gap), size: 22).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(colour))
         let room = CGSize(width: size.width / 2, height: 40), first = name.measure(in: room), second = gap.measure(in: room)
         let text = max(first.width, second.width), width = 72 + text, height = 54.0
-        let box = whole(CGRect(x: isBehind ? 0 : size.width - width, y: size.height - 196, width: width, height: height))
+        let top: CGFloat = size.height - 196
+        let box = whole(CGRect(x: isBehind ? 0 : end(size, at: top) - width, y: top, width: width, height: height))
         let shape = UnevenRoundedRectangle(topLeadingRadius: isBehind ? 0 : 21, bottomLeadingRadius: isBehind ? 0 : 21,
                                            bottomTrailingRadius: isBehind ? 21 : 0, topTrailingRadius: isBehind ? 21 : 0)
         // The side at the screen's edge has no line: it is drawn past it.
@@ -264,10 +276,10 @@ struct JourneyScene: View {
         let picture = kit.figure.size, corner = kit.figure.bust
         small.draw(pixels(art.stride[0]), in: CGRect(x: figure.minX - corner.x, y: figure.minY - corner.y, width: picture.width, height: picture.height))
 
-        let left = isBehind ? figure.maxX + 6 : figure.minX - 6 - text, top = middle - (first.height + second.height) / 2
+        let left = isBehind ? figure.maxX + 6 : figure.minX - 6 - text, wordsTop = middle - (first.height + second.height) / 2
         func at(_ part: CGSize) -> CGFloat { isBehind ? left : left + text - part.width }
-        context.draw(name, in: CGRect(origin: CGPoint(x: at(first), y: top), size: first))
-        context.draw(gap, in: CGRect(origin: CGPoint(x: at(second), y: top + first.height), size: second))
+        context.draw(name, in: CGRect(origin: CGPoint(x: at(first), y: wordsTop), size: first))
+        context.draw(gap, in: CGRect(origin: CGPoint(x: at(second), y: wordsTop + first.height), size: second))
     }
 
     private func pixels(_ image: UIImage) -> Image { Image(uiImage: image).interpolation(.none) }
@@ -292,6 +304,8 @@ struct TrainRunRoad: View {
     var turns: TurnCount?
     /// Across a wide iPad, with larger words.
     var isWide = false
+    /// Of it, where the map stands (`JourneyScene`).
+    var corner = CGSize.zero
     @State private var art: JourneyArt?
     @Environment(\.workoutInstant) private var still
 
@@ -303,7 +317,7 @@ struct TrainRunRoad: View {
                     let now = still ?? timeline.date
                     ZStack(alignment: .topLeading) {
                         JourneyScene(instant: race.instant(atRaceSeconds: clock.raceSeconds(at: now)), kit: race.kit, art: art,
-                                     second: now.timeIntervalSinceReferenceDate, turns: turns?.count(at: now))
+                                     second: now.timeIntervalSinceReferenceDate, turns: turns?.count(at: now), corner: corner)
                         if let held = clock.pausedFor(at: now) {
                             Text(verbatim: RunCopy.paused(WorkoutLogCopy.clock(held)))
                                 .font(IronroadStyle.gameFont(size: isWide ? 56 : 34)).foregroundStyle(IronroadStyle.figure)

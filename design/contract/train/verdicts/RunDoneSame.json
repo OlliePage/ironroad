@@ -1,0 +1,21 @@
+{
+ "board": "2b1f9e33886d3fd0355a453e5bdbc048d2d49ea1edcd2f131249838dfc7a08c5",
+ "source": "7f27e7c8cfc5d78c4964cee5647b6630214d550dd7ec8821c4babab90db118b5",
+ "photo": "cf7f1b26d926add8d8ca60857af15ee75e7c60e5103bf1ef081f701c7fe09fc3",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "question": {
+   "verdict": "match",
+   "note": "Code: the server's own title and sentence, its two answers as plain buttons, and a quiet \"Later\" (TrainRunFinish.swift).",
+   "asked": "'Same activity?', the server's own sentence, its two answers as two plain buttons, and a quiet 'Later'."
+  },
+  "nothing-waits": {
+   "verdict": "match",
+   "note": "Code: Later, and a tap beside the sheet, close the finish; the run is with the server, unpaid, and the Log asks again (LiveRunTests: \"A run that must be asked about pours nothing\"). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "Later closes the finish. The run is safe, unpaid, and the Log asks again."
+  }
+ }
+}

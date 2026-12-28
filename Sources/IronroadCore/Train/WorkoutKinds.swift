@@ -52,8 +52,15 @@ extension WorkoutRecordingKind {
     /// Whether an iPhone taken along can say how far it was. It hears nothing under water.
     public var isMeasured: Bool { !isIndoor && activity != .swimming }
 
-    /// One that can be joined by Bluetooth, to say how far (`MachineSession`).
-    public var isOnRowingMachine: Bool { activity == .rowing && isIndoor }
+    /// The sort of machine it is done on, which can be joined to say how far (`MachineSession`). Nil for any other.
+    public var machine: MachineKind? {
+        switch (activity, isIndoor) {
+        case (.running, true), (.walking, true): .running
+        case (.cycling, true): .cycling
+        case (.rowing, true): .rowing
+        default: nil
+        }
+    }
 
     /// Whether it is drawn on its way. There is no picture of a swim that moves.
     public var hasRoad: Bool { [.running, .walking, .cycling, .rowing].contains(activity) }

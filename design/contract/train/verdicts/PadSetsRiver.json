@@ -1,0 +1,51 @@
+{
+ "board": "6fd4a571d6302ff75b86e83abbcd66e35e6aa03b5d3aa1cd076fa20ff4d6fe6b",
+ "source": null,
+ "photo": "8b902ae8236549903155099114310d880fa63d7e1eadacec441353671ab6c8c2",
+ "commit": "ce66b8161",
+ "builtBy": "the builder of sprints and the road inside a routine",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "shrink": {
+   "verdict": "match",
+   "note": "Code: the arrow puts the sets back, where the same clock runs in the set's card, and the mark beside DONE there opens the scene again (LiveWorkoutScreen, LiveSetTable; IronroadJourneyTests goes both ways and finds the time gone on).",
+   "asked": "The down arrow at the top left of the scene goes back to the sets, where the clock runs on in the set's card."
+  },
+  "moves": {
+   "verdict": "match",
+   "note": "Code: the river goes by at last time's pace, from its metres and seconds, or the kit's usual one without them, and by the clock alone, so it cannot stop, turn or jump while the clock runs. The boat stays near the middle, drawn forward 8 points by each pull, and the oar keeps time with the water. (SetRoadTests: theRoadPassesAtLastTimesPaceWhenThereIsOne, theRunnerMovesByTheClockAndRacesNobody). Not filmed.",
+   "asked": "The river goes by at the pace of last time and the boat stays near the middle, drawn forward a little by every stroke. The oar goes in, pulls and comes back in time with the water. The rower has their back to where the boat is going."
+  },
+  "no-race": {
+   "verdict": "match",
+   "note": "Code: the scene is given no ghost, name or gap, and the only distance is the set's own (SetRoadTests: theRunnerMovesByTheClockAndRacesNobody).",
+   "asked": "There is no ghost, no name over anyone and no distance covered, as nothing measures it. The only distance is the one the set asks for."
+  },
+  "done-logs": {
+   "verdict": "match",
+   "note": "Code: DONE logs the row with the clock's whole seconds and its XP, starts the rest and ends the clock, and the scene goes with it (LiveWorkoutTests: \"START NOW, then DONE twice, logs one distance and does not start the next\"; IronroadJourneyTests).",
+   "asked": "DONE stops the clock, writes the row with its time and XP, starts the rest and leaves the scene."
+  },
+  "place": {
+   "verdict": "match",
+   "note": "Measured: 698 wide with round corners, and 422 high where the drawing has 440: the app's own page is 17 points shorter than the drawn one on every tab (PadTrainHome: rail-and-page, agreed), and the scene gives way so that the clock and DONE keep their sizes. The exercises, Swap and Finish are at the left as they were; \"Add exercises\" is a later slice's.",
+   "asked": "The scene has the place of the sets, 698 by 440 with round corners. The exercises, Swap and Finish stay at the left as they were."
+  },
+  "clock": {
+   "verdict": "match",
+   "note": "Measured: 1:14 at 148 in yellow, 92.5 high as drawn, at the left; \"1,000 m\" cream and \"Last 4:42\" grey at 32 at the right.",
+   "asked": "The clock is yellow at 148 points under the scene at the left. At the right are the distance in cream and last time in grey, both at 32."
+  },
+  "done": {
+   "verdict": "match",
+   "note": "Measured: one gold-edged DONE, 699 by 75 with its edge, along the foot.",
+   "asked": "One gold-edged DONE, 698 by 76, is along the foot, where a hold has its buttons."
+  },
+  "scene": {
+   "verdict": "match",
+   "note": "Picture: the same boat, river and reed bank as on the iPhone, on the same pixels.",
+   "asked": "The boat, the river and the reed bank are the iPhone's, on the scene's own pixels."
+  }
+ }
+}
