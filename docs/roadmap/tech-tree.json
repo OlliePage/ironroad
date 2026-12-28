@@ -291,6 +291,7 @@
         "in-train-routines"
       ],
       "evidence": [
+        "docs/superpowers/plans/2026-12-28-routine-library.md",
         "docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md"
       ],
       "updated": "2026-12-28",

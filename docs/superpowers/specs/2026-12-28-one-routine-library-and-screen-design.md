@@ -1,6 +1,6 @@
 # One routine library, and one screen to choose from it
 
-**Date:** 2026-12-28. **Status:** waiting for Ollie's approval; nothing is built.
+**Date:** 2026-12-28. **Status:** approved by Ollie on 28 December 2026 ("Approve it"); not built yet.
 **Roadmap:** `in-routine-library`, then `sh-one-routine-screen`.
 **Pictures:** `design/concepts/2026-12-28-one-routine-screen/`.
 
@@ -116,10 +116,11 @@ versions side by side confusing, and wants one interface.
 
 ## What must hold
 
-- **Build on what is there.** `RoutineDocument` with `sourceRoutineID`, `train_routine` and `OwnRoutineAdapter` already
-  keep a routine that stands in for Hevy's, and find it by either ID. The copy is that, for every routine.
-- **"Changed" needs a third copy.** Keep what Hevy last sent for each routine, so a change here and a change there can be
-  told apart. A folder move counts separately from a change to the routine.
+- **Build on what is there.** Each of Hevy's routines is kept under Hevy's own ID, as it was last taken. A routine changed
+  here stays a row in `train_routine` that stands over it, as today. So every ID that a phone, a plan or a past workout
+  holds goes on working. *(Settled in the build plan: simpler than turning every routine into the player's own row.)*
+- **"Changed" is told apart by those two.** The kept copy against Hevy's new one shows a change there; the player's row
+  shows a change here. A folder move counts separately from a change to the routine.
 - **History stays joined.** Last done, last XP, offered weights and plans are found under Hevy's ID and title today, and
   must still be found.
 - **Plans stay quiet.** After the first copy, no plan may say its routine has a newer version when nothing changed.
@@ -136,9 +137,11 @@ versions side by side confusing, and wants one interface.
 
 ## Order
 
-Part 1 first, then Part 2, each with its own release. They can be built side by side. Before they are built, the
-states not drawn yet are drawn from the app's own pieces and shown to Ollie: what an update says, "Newer in Hevy" and
-its two versions, choosing a folder, and a past swim in TRAIN.
+Part 1 first, then Part 2, each with its own release. They can be built side by side. The states left
+undrawn here were drawn on the same day, `07` to `12`: what an update says, "Newer in Hevy" and its two versions, choosing a
+folder, and a past swim in TRAIN. Nothing is built until Ollie has seen them.
+
+**Build plan for Part 1:** `docs/superpowers/plans/2026-12-28-routine-library.md`.
 
 ## Not in this
 
