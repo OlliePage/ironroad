@@ -93,11 +93,12 @@ struct WorkoutSourceRow: Identifiable, Equatable {
     /// `hevyIsOn` is nil for a player with no switch for it, whose workouts are never dimmed.
     static func latest(_ workouts: [WorkoutSummaryPayload], healthIsOn: Bool, hevyIsOn: Bool?) -> [Self] {
         workouts.sorted { $0.endedAt > $1.endedAt }.prefix(4).map { workout in
-            Self(workout: workout, isOff: switch workout.logBadge {
+            let isOff = switch workout.logBadge {
             case .health: !healthIsOn
             case .hevy: hevyIsOn == false
             case .ironroad, nil: false
-            })
+            }
+            return Self(workout: workout, isOff: isOff)
         }
     }
 }
