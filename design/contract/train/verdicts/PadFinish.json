@@ -1,10 +1,10 @@
 {
  "board": "f2d5e3d0584f51c012de0e48f345a712baec47bfda6ad53613b8c2d923673891",
  "source": "5770b9dcce0dcc372cffeafc346d4277d64fa413b3649c8f02beed31871c9077",
- "photo": "145b4349b2e7871050b31bc6251a80e98063cfe90f5dd929c3b87048e88b5879",
- "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "photo": "7eb080c57bbccd0432ab76236bff2ca07c4ca3f0816ff2f1b580ec80ecd2e874",
+ "commit": "3153eb70f531698e7c9bf3dbb84ab3e17ffc7d39",
  "builtBy": "finish and Save builder",
- "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedBy": "the lead, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "list-left-xp-right": {
@@ -41,6 +41,11 @@
    "verdict": "match",
    "note": "Used in the running app: every set and the clock were there.",
    "asked": "'Keep going' returns to the same workout with every set and the clock as they were."
+  },
+  "save-pours": {
+   "verdict": "match",
+   "note": "The three moments are photographed on iPad and match. The page is the iPhone's own; a whole workout on an iPad had not been played when this was recorded.",
+   "asked": "After SAVE WORKOUT the total pours into one skill after another, as on the iPhone boards Rush and RushUp. A level that goes up changes as its own bar passes the end."
   }
  }
 }

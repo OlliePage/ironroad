@@ -1,0 +1,51 @@
+{
+ "board": "4a4663b682c6477a9d439426821bc054f1847ff87bd46ddfe8999fa09dee76b6",
+ "source": "65297a53993ff851463d56aea5b32dbbbe00d706980dd61e65e156a1e9f943f4",
+ "photo": "fc3e921872a34487ab5ceef0b63f512c806ca3e7cbd3d534d00bfd2112d4d9e4",
+ "commit": "3153eb70f531698e7c9bf3dbb84ab3e17ffc7d39",
+ "builtBy": "finish builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "nothing-moved": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The exercises at the left, the title, the total and the skill rows stand where they stood on PadFinish and all through the pour."
+  },
+  "same-as-iphone": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "It says what the iPhone says and nothing more: 'XP, 879 more than last time', the same three prizes with the same words, and one button."
+  },
+  "levels-green": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Chest 56 and Triceps 51 have green level numbers. Shoulders 54 stays yellow."
+  },
+  "prizes-and-chest": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Under the skills, in the right-hand part of the page, the three prizes and the chest share one row, just clear of the last bar. Each prize has its drawing above its words, and the chest stands at the right end, its wood about 150 wide and level with the prizes."
+  },
+  "chest-clear": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The chest touches neither the prizes, the Shoulders bar nor the button."
+  },
+  "name-wraps": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "A long lift name runs to a second line in its own column, whole and clear of the button. With still more to show, the part above the button scrolls."
+  },
+  "one-button": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "'OPEN THE CHEST' is 600 x 76, as wide as the skill rows, at the foot of the app's own page. With no chest it says 'DONE', and the prizes spread over the whole 600."
+  },
+  "purse": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The Kinetics in the pill at the top right read 15, three more than the 12 before the workout was paid."
+  }
+ }
+}

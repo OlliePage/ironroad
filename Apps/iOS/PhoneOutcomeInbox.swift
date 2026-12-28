@@ -179,6 +179,13 @@ struct PhoneRenderedOutcome: Sendable {
     }
 }
 
+/// The result of the workout whose finish is on screen, for that page alone.
+struct PhoneClaimedResult: Equatable {
+    let outcome: WorkoutOutcomePayload
+    /// False when another device had already opened it. Decided once, on arrival.
+    let pours: Bool
+}
+
 /// Cancellation can arrive off the main actor. Joining a later live request and
 /// cancelling its original caller's operation must be one locked decision.
 private final class PhoneOutcomeRequestCancellation: @unchecked Sendable {
@@ -255,15 +262,13 @@ final class PhoneOutcomeInbox: ObservableObject {
         }
     }
 
-    /// The result another screen is showing already: no banner or opening here,
-    /// and that screen may mark it seen.
-    var shownElsewhere: String? {
-        didSet {
-            guard let shownElsewhere else { return }
-            queuedBanners.removeAll { $0.id == shownElsewhere }
-            dismissBanner(eventID: shownElsewhere)
-        }
-    }
+    /// What the finish shows. Its workout is claimed before it is sent, so
+    /// nothing else here ever shows this result while the finish is up.
+    @Published private(set) var claimedResult: PhoneClaimedResult?
+    /// By the workout, because its result has no name until the server answers,
+    /// and a push can beat that answer. In memory only: after a relaunch the
+    /// pour still owed is in `pendingForgeIDs`.
+    private var claim: (workoutID: String, resultID: String?)?
 
     var presentationIdentity: PhoneOutcomePresentationIdentity {
         .init(readScope: activeIdentity.readScope,
@@ -305,6 +310,8 @@ final class PhoneOutcomeInbox: ObservableObject {
     }
     private var clientProvider: ClientProvider
     private var identityProvider: IdentityProvider
+    /// The workout IDs of the runs made here, which look like any other of Apple Health's.
+    private let recordedRuns: () -> Set<String>
     private var activeIdentity: PhoneOutcomeConnectionIdentity
     private var operationGeneration = 0
     private var nextRequestID = 0
@@ -336,7 +343,8 @@ final class PhoneOutcomeInbox: ObservableObject {
         identityProvider: @escaping IdentityProvider = { .isolated },
         envelopeStore: CachedNotificationEnvelopeStore = .init(),
         receiptPersistence: any PhoneOutcomeReceiptPersisting = MemoryPhoneOutcomeReceiptPersistence(),
-        notificationArchive: PhoneNotificationArchive = .init()
+        notificationArchive: PhoneNotificationArchive = .init(),
+        recordedRuns: @escaping () -> Set<String> = { [] }
     ) {
         self.clientProvider = clientProvider
         self.identityProvider = identityProvider
@@ -344,6 +352,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         self.envelopeStore = envelopeStore
         self.receiptPersistence = receiptPersistence
         self.notificationArchive = notificationArchive
+        self.recordedRuns = recordedRuns
         loadNotificationHistory()
         resumeFromHistory()
         _ = loadReceipts()
@@ -470,6 +479,8 @@ final class PhoneOutcomeInbox: ObservableObject {
         launchEvaluationRequested = true
         discoveryFollowsConnectionChange = false
         launchBacklog = false
+        claim = nil
+        claimedResult = nil
         presentedDetail = nil
         banner = nil
         isShowingInbox = false
@@ -593,7 +604,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         guard let page = lastPage else { return }
         items = page.items
             .map { canonicalByID[$0.id] ?? $0 }
-            .filter { !renderedEventIDs.contains($0.id) }
+            .filter { !renderedEventIDs.contains($0.id) && !isClaimed($0) }
             .sorted {
                 if $0.finalizedAt == $1.finalizedAt { return $0.id < $1.id }
                 return $0.finalizedAt < $1.finalizedAt
@@ -609,8 +620,6 @@ final class PhoneOutcomeInbox: ObservableObject {
     private func evaluateLaunch() {
         guard banner == nil, presentedDetail == nil, !isShowingInbox, !isHeldByWorkout else { return }
         launchEvaluationRequested = false
-        let items = items.filter { $0.id != shownElsewhere }
-        let unseenCount = unseenCount - (self.items.count - items.count)
         // Old results belong behind the waiting banner when a code changes
         // connection. Only a genuine launch may open its existing backlog.
         launchRule = discoveryFollowsConnectionChange && unseenCount > 0
@@ -631,7 +640,7 @@ final class PhoneOutcomeInbox: ObservableObject {
     private func accept(_ outcome: ProgressionInboxItem, automaticallyPresent: Bool,
                         smallXPContext: SmallXPContext? = nil) {
         // Old news waits unread in the inbox, without a banner of its own.
-        let automaticallyPresent = automaticallyPresent && outcome.workoutOutcome?.isTooLateToAnnounce != true
+        let automaticallyPresent = automaticallyPresent && outcome.workoutOutcome?.isTooLateToAnnounce != true && !isClaimed(outcome)
         let previous = canonicalByID[outcome.id]
         // An earlier request can finish after the server upgrades this stable
         // event ID. Its valid legacy receipt must not replace the newer facts.
@@ -663,14 +672,16 @@ final class PhoneOutcomeInbox: ObservableObject {
         canonicalByID[outcome.id] = outcome
         retainNotification(outcome)
         if isNew || updatesProgression { canonicalRevision &+= 1 }
-        if outcome.seenAt == nil, Self.forges(outcome), previous.map({ !Self.forges($0) }) ?? true {
+        // One this device has shown already is owed only what was kept as owed.
+        if outcome.seenAt == nil, forges(outcome), previous.map({ !forges($0) }) ?? !renderedEventIDs.contains(outcome.id) {
             setForge(outcome.id, waits: true)
         }
         envelopeStore.discard(eventID: outcome.id)
         // Seen, and not by this device: nothing here may celebrate it again. When
-        // this device showed it, the id is here already and its forge plays on.
+        // this device showed it, the id is here already and its forge plays on,
+        // as a pour does that has begun.
         if outcome.seenAt != nil, renderedEventIDs.insert(outcome.id).inserted {
-            setForge(outcome.id, waits: false)
+            if claimedResult?.outcome.id != outcome.id { setForge(outcome.id, waits: false) }
             queuedBanners.removeAll { $0.id == outcome.id }
         }
         if let index = queuedBanners.firstIndex(where: { $0.id == outcome.id }) {
@@ -694,6 +705,69 @@ final class PhoneOutcomeInbox: ObservableObject {
             && !notificationHistory.clearedIDs.contains(outcome.id) {
             enqueue(.init(item: outcome))
         }
+        giveToClaim(outcome)
+    }
+
+    // MARK: - The finish's own result
+
+    /// Before Save sends anything. One claim at a time.
+    func claimResult(workoutID: String) {
+        connectionDidChange(identityProvider())
+        guard claim?.workoutID != workoutID else { return }
+        if let claim { releaseClaim(workoutID: claim.workoutID) }
+        claim = (workoutID, nil)
+        for item in canonicalByID.values where isClaimed(item) { giveToClaim(item) }
+        publishPage()
+    }
+
+    /// The server named the claimed workout's result. False, with nothing
+    /// shown, if it could not be read: the next refresh brings it.
+    func fetchClaimedResult(eventID: String) async -> Bool {
+        guard !Task.isCancelled else { return false }
+        let identity = operationIdentity()
+        guard claim != nil else { return false }
+        claim?.resultID = eventID
+        clearTheWay(for: eventID)
+        if canonicalByID[eventID] == nil { await fetchQuietly(eventID, identity: identity) }
+        return isCurrent(identity) && claimedResult?.outcome.id == eventID
+    }
+
+    /// The finish has closed. A result it never showed comes as any new one does.
+    func releaseClaim(workoutID: String) {
+        guard claim?.workoutID == workoutID else { return }
+        let held = claimedResult.flatMap { canonicalByID[$0.outcome.id] }
+        claim = nil
+        claimedResult = nil
+        publishPage()
+        guard let held else { return }
+        // Opened somewhere by now, so nothing of it is owed here any more.
+        if held.seenAt != nil { setForge(held.id, waits: false) }
+        // One already shown raises none.
+        if held.workoutOutcome?.isTooLateToAnnounce != true { enqueue(.init(item: held)) }
+    }
+
+    private func isClaimed(_ item: ProgressionInboxItem) -> Bool {
+        guard let claim, let workoutID = item.workoutOutcome?.workoutID else { return false }
+        return workoutID == claim.workoutID
+    }
+
+    private func giveToClaim(_ item: ProgressionInboxItem) {
+        guard isClaimed(item), let outcome = item.workoutOutcome else { return }
+        clearTheWay(for: outcome.id)
+        guard let given = claimedResult else {
+            claimedResult = .init(outcome: outcome, pours: pendingForgeIDs.contains(outcome.id))
+            return
+        }
+        // Once it is drawn, or opened anywhere, its figures stand still.
+        guard !renderedEventIDs.contains(outcome.id), given.outcome != outcome else { return }
+        claimedResult = .init(outcome: outcome, pours: given.pours)
+    }
+
+    /// A notice that came before its result could be read, whose workout nobody could tell.
+    private func clearTheWay(for eventID: String) {
+        queuedBanners.removeAll { $0.id == eventID }
+        dismissBanner(eventID: eventID)
+        if presentedDetail?.id == eventID { presentedDetail = nil }
     }
 
     private static func sameKind(_ lhs: ProgressionInboxItem, _ rhs: ProgressionInboxItem) -> Bool {
@@ -724,8 +798,25 @@ final class PhoneOutcomeInbox: ObservableObject {
         setForge(eventID, waits: false)
     }
 
-    private static func forges(_ item: ProgressionInboxItem) -> Bool {
-        (item.workoutOutcome?.kinetics?.eligibleUnits ?? 0) > 0
+    /// Whether it has something of its own to play the first time it is shown:
+    /// a forge, or the pour of a workout recorded here.
+    private func forges(_ item: ProgressionInboxItem) -> Bool {
+        guard let outcome = item.workoutOutcome else { return false }
+        return (outcome.kinetics?.eligibleUnits ?? 0) > 0 || isRecordedHere(outcome)
+    }
+
+    /// Asked here and not of the ID alone, because a run made here has the same
+    /// shape of ID as every other in Apple Health. The source cannot tell
+    /// either: a lift logged here is stored as Hevy's.
+    func isRecordedHere(_ outcome: WorkoutOutcomePayload) -> Bool {
+        guard let workoutID = outcome.workoutID else { return false }
+        return LoggedWorkouts.isLoggedHere(workoutID: workoutID) || recordedRuns().contains(workoutID)
+    }
+
+    /// Recorded here, and its XP has not poured on this device yet. `finishForge`
+    /// ends it, as it ends a forge.
+    func owesPour(_ outcome: WorkoutOutcomePayload) -> Bool {
+        pendingForgeIDs.contains(outcome.id) && isRecordedHere(outcome)
     }
 
     /// Kept with the bell, so closing the app does not lose a forge.
@@ -768,7 +859,8 @@ final class PhoneOutcomeInbox: ObservableObject {
     }
 
     func open(_ outcome: ProgressionInboxItem) {
-        guard canonicalByID[outcome.id] == outcome else { return }
+        // A tapped notice finds the finish on screen already.
+        guard canonicalByID[outcome.id] == outcome, !isClaimed(outcome) else { return }
         smallXPAdmissions.removeValue(forKey: outcome.id)
         launchRule = .none
         queuedBanners.removeAll { $0.id == outcome.id }
@@ -788,7 +880,7 @@ final class PhoneOutcomeInbox: ObservableObject {
             history.entries = history.entries.map { $0.restoringProgressionBeforeAward() }.withoutDeletedWorkouts()
             if history.waitingForgeIDs == nil {
                 let new = history.entries.filter { $0.seenAt == nil && !history.readIDs.contains($0.id) }
-                history.waitingForgeIDs = Set(new.filter(Self.forges).map(\.id))
+                history.waitingForgeIDs = Set(new.filter(forges).map(\.id))
                 history.unaskedIDs = Set(new.map(\.id))
             }
             notificationHistory = history
@@ -892,7 +984,7 @@ final class PhoneOutcomeInbox: ObservableObject {
     }
 
     func openNotification(_ item: ProgressionInboxItem) {
-        guard activeIdentity == identityProvider(), notifications.contains(where: { $0.id == item.id }) else { return }
+        guard activeIdentity == identityProvider(), notifications.contains(where: { $0.id == item.id }), !isClaimed(item) else { return }
         var next = notificationHistory
         next.readIDs.insert(item.id)
         guard saveNotificationHistory(next) else { return }
@@ -960,7 +1052,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         guard !Task.isCancelled else { return false }
         let identity = operationIdentity()
         if canonicalByID[id] == nil { await fetchQuietly(id, identity: identity) }
-        guard isCurrent(identity), let item = canonicalByID[id] else { return false }
+        guard isCurrent(identity), let item = canonicalByID[id], !isClaimed(item) else { return false }
         open(item)
         return true
     }
@@ -1015,7 +1107,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         let outcome = rendered.item
         guard isOnScreen(), isCurrent(rendered.identity), outcome.seenAt == nil,
               canonicalByID[outcome.id] == outcome,
-              (banner?.item == outcome || presentedDetail?.item == outcome || shownElsewhere == outcome.id),
+              (banner?.item == outcome || presentedDetail?.item == outcome || claimedItem == outcome),
               !renderedEventIDs.contains(outcome.id) else { return }
         // Ordinary factual rendering wins even when persistence needs a retry.
         // A begun decoration stays consumed independently of that retry owner.
@@ -1035,9 +1127,11 @@ final class PhoneOutcomeInbox: ObservableObject {
         if succeeded, isCurrent(rendered.identity), hasMore { await refresh() }
     }
 
+    private var claimedItem: ProgressionInboxItem? { claimedResult.map { .outcome($0.outcome) } }
+
     /// Coming back to a banner or a page that was made in the background.
     func acknowledgeShown() async {
-        guard let item = presentedDetail?.item ?? banner?.item else { return }
+        guard let item = claimedItem ?? presentedDetail?.item ?? banner?.item else { return }
         await didRenderCanonical(.init(item: item, identity: presentationIdentity))
     }
 
@@ -1062,8 +1156,8 @@ final class PhoneOutcomeInbox: ObservableObject {
             checkedElsewhereIDs.insert(id)
             guard item.seenAt != nil else { continue } // Deleted, not opened: leave it.
             accept(item, automaticallyPresent: false)
-            // A page already open here is left to finish.
-            if presentedDetail?.id != id { setForge(id, waits: false) }
+            // A page already open here is left to finish, and so is a pour.
+            if presentedDetail?.id != id, claimedResult?.outcome.id != id { setForge(id, waits: false) }
             var next = notificationHistory
             if next.entries.contains(where: { $0.id == id }), next.readIDs.insert(id).inserted {
                 saveNotificationHistory(next)
@@ -1163,7 +1257,7 @@ final class PhoneOutcomeInbox: ObservableObject {
     }
 
     private func enqueue(_ content: PhoneOutcomeBannerContent) {
-        guard !renderedEventIDs.contains(content.id), content.id != shownElsewhere else { return }
+        guard !renderedEventIDs.contains(content.id) else { return }
         if banner?.id == content.id { banner = content; return }
         if presentedDetail?.id == content.id { return }
         queuedBanners.removeAll { $0.id == content.id }
@@ -1231,6 +1325,8 @@ final class PhoneOutcomeInbox: ObservableObject {
     }
 
     private func presentFailure(eventID: String, origin: PhoneOutcomeDeliveryOrigin, notFound: Bool) {
+        // The finish is up for this one, and says itself that it is on its way.
+        guard claim?.resultID != eventID else { return }
         let envelope = envelopeStore.envelope(for: eventID)
         if origin == .foreground, let envelope {
             enqueue(.connectionRequired(eventID: eventID, envelope: envelope))

@@ -1,0 +1,61 @@
+{
+ "board": "0d489ff6eccfeb269509b8fab139533d9b548ad8948b6854bf19092b85249440",
+ "source": "e77fc3368321b55bcd7218954f33ed6b32d56349fc11b14af72a5b469158de25",
+ "photo": "a8287cef6eef8ed9de93859ab26006d4f6055f078bd7e1a932b29712433f3eec",
+ "commit": "3153eb70f531698e7c9bf3dbb84ab3e17ffc7d39",
+ "builtBy": "finish builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "nine-on-one-screen": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "All nine skills, the treadmill's line, the prize and the button fit without scrolling. Rows start at 220 and are 38 high. No row is cut and none is hidden behind the button."
+  },
+  "compact-rows": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Each skill has the compact row of the run's finish (RunDoneRun): its drawing at 32, its name and level at 21, a green bar about 86 x 13 and its gain in yellow at the right. The bars start in one column and the gains end at one edge."
+  },
+  "when-compact": {
+   "verdict": "match",
+   "note": "Five skills used the compact rows before, during and after the pour on the practice server.",
+   "asked": "More than three skills use the compact row, before Save, during the pour and after it, so that nothing changes size. Up to three keep the 74 point row of Save and Finish."
+  },
+  "order-as-trained": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The skills stand in the order they were first trained: Quads, Glutes, Chest, Triceps, Shoulders, Back, Biceps, Forearms, Core. They are not sorted by XP."
+  },
+  "levels-green": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Glutes 53 and Chest 56, the two that rose, have green levels. The other seven are yellow."
+  },
+  "treadmill-line": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Under the skills, about 12 points clear of them, is one line for the treadmill: its own exercise drawing (40), 'Treadmill' in cream and '+6,071' in yellow under the other gains. It has no level and no bar."
+  },
+  "long-title": {
+   "verdict": "match",
+   "note": "Read from the code, not photographed.",
+   "asked": "A longer title for that line runs to a second line and is never cut."
+  },
+  "sums-match": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The nine gains and the treadmill's add up to the 25,135 at the top. While the skills pour the big figure counts down from 19,064, the lifts' part; only the finished page shows the whole."
+  },
+  "caption-and-button": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The caption is just 'XP'. '4 Kinetics' over 'struck' stands in the middle beneath, and with no chest the button is 'DONE'."
+  },
+  "more-to-show": {
+   "verdict": "match",
+   "note": "The built page scrolls above a fixed button; read from the code, not photographed.",
+   "asked": "If there is also a chest or a best with a long name, the page above the button scrolls. The button stays where it is, and no words or drawings show through or beneath it."
+  }
+ }
+}

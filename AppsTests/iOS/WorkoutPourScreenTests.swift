@@ -1,0 +1,84 @@
+import Foundation
+import IronroadCore
+import Testing
+
+@testable import Ironroad
+
+/// The pour of a saved workout: when it plays, and that it plays once.
+@Suite("The pour of a workout into its skills")
+@MainActor
+struct WorkoutPourScreenTests {
+    private struct Gone: Error {}
+    private static let six = Date(timeIntervalSince1970: 1_798_394_400)
+
+    private func summary(hasDistance: Bool = false) -> WorkoutFinishSummary {
+        WorkoutFinishSummary(workoutID: "ironroad-push-a", title: "Push A", minutes: 52, sets: 16, lastXP: 11_571, setsBeaten: 0,
+                             skills: [.chest, .triceps, .shoulders], hasDistance: hasDistance)
+    }
+
+    @Test("Its clock is the time it began, so an app that was away comes back to the end")
+    func theClockIsAStoredTime() {
+        var now = Self.six
+        let model = WorkoutPourModel(outcome: TrainLogBoards.pushAResult(hasChest: true), summary: summary(), pours: true, now: { now })
+        #expect(model.elapsed(at: now) == 0)
+        model.start()
+        now += 3
+        model.start()
+        #expect(model.elapsed(at: Self.six + 2) == 2)
+        #expect(model.plan.frame(at: model.elapsed(at: Self.six + 300)).isFinished)
+        model.finishNow()
+        #expect(model.plan.frame(at: model.elapsed(at: Self.six + 1)).isFinished)
+    }
+
+    @Test("One already opened elsewhere stands finished, with no banner to celebrate")
+    func seenElsewhereOpensFinished() throws {
+        let result = TrainLogBoards.pushAResult(hasChest: true)
+        let seen = WorkoutPourModel(outcome: result, summary: summary(), pours: false)
+        #expect(seen.plan.frame(at: seen.elapsed(at: Self.six)).isFinished)
+        let chest = try #require(seen.plan.levelUps.first)
+        #expect(!seen.celebrates(chest))
+        // Each banner is felt once, though the page is drawn again, and none after a tap to the end.
+        let pouring = WorkoutPourModel(outcome: result, summary: summary(), pours: true)
+        #expect([pouring.celebrates(chest), pouring.celebrates(chest)] == [true, false])
+        pouring.finishNow()
+        #expect(!pouring.celebrates(pouring.plan.levelUps[1]))
+    }
+
+    @Test("Without the workout's own page only its best is missing")
+    func aFailedDetailCostsOnlyItsTile() async {
+        let model = WorkoutPourModel(outcome: TrainLogBoards.pushAResult(hasChest: true), summary: summary(), pours: true)
+        await model.play { throw Gone() }
+        #expect(model.detail == nil && model.startedAt != nil)
+        #expect(model.tiles == [.kinetics(3)])
+        await model.load { TrainLogBoards.pushA }
+        #expect(model.tiles == [.best(name: "Bench Press", kilograms: 104), .kinetics(3)])
+        #expect(model.caption == "XP, 879 more than last time")
+    }
+
+    @Test("A run inside the workout is read first, and is in the total only at the end")
+    func aRunIsPaidByItself() async {
+        let model = WorkoutPourModel(outcome: TrainLogBoards.fullBodyResult, summary: summary(hasDistance: true), pours: true)
+        await model.play {
+            #expect(model.startedAt == nil)
+            return TrainLogBoards.fullBody
+        }
+        #expect(model.startedAt != nil && model.caption == "XP")
+        #expect(XPFormat.whole(model.plan.frame(at: 0).total) == "19,064")
+        #expect(XPFormat.whole(model.plan.frame(at: 60).total) == "25,135")
+    }
+
+    @Test("A result opened later pours only where it was logged here and has not poured yet")
+    func theCoverPoursOnlyWhatIsOwed() async throws {
+        let forged = try Kinetics.forge(xp: 497.562, bankedUnits: 0), finalized = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 - 60).rounded())
+        for (workoutID, pours) in [("ironroad-11111111-1111-4111-8111-111111111111", true), ("workout-1", false)] {
+            let result = try phoneOutcomeFixture(finalizedAt: finalized, kinetics: forged, workoutID: workoutID)
+            let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([result], unseenCount: 1), outcomes: [result.id: result])
+            let inbox = PhoneOutcomeInbox(clientProvider: { api })
+            await inbox.refresh(evaluateLaunchRule: true)
+            #expect(inbox.pendingForgeIDs == [result.id])
+            #expect((PhoneWorkoutOutcomeScreen.pourOwed(.canonical(result), in: inbox) != nil) == pours)
+            inbox.finishForge(result.id, identity: inbox.presentationIdentity)
+            #expect(PhoneWorkoutOutcomeScreen.pourOwed(.canonical(result), in: inbox) == nil)
+        }
+    }
+}
