@@ -1809,7 +1809,10 @@ selected snapshot.
    Machine again for each of them ([how](account-data.md#after-restoring-a-backup)).
    It has also brought back sign-ins that had ended and players who had been
    closed. Sign everyone out, take every Apple Account's link away and empty the
-   waiting list, so that no old key or old player opens anything:
+   waiting list, so that no old key or old player opens anything. The same command
+   deletes every player's own Hevy key, because one of them may have been taken back
+   since. Unset `HEVY_KEY_ENCRYPTION_KEY_BASE64` on the Machine until it has run, or
+   the server reads Hevy with those keys as soon as it starts:
 
    ```sh
    fly ssh console -a ironroad --machine <literal-recovery-machine-id> \
@@ -2049,6 +2052,11 @@ shared keys are turned off.
   workout from before the Hevy connection is ever brought in, so the others
   are left out and the note says how many. One whose date is later moved past
   the connection in Hevy is brought in after all, so it counts.
+- A player's own Hevy (every signal above but `webhookSilence`, which is only the
+  owner's): the note names the account. `reconciliationStale` for anybody but the
+  owner stops at `warn`. When the note says `Hevy does not take their key.`, their
+  failed and unscored workouts stop at `warn` too: only that player can put it
+  right, in the app. The server asks Hevy again once a day by itself.
 - `deadLetterPushes`: notifications that failed for good in the last seven
   days, across every queue, warning at one and critical at five. A replaced or
   reinstalled phone or Watch retires its old address, which can lose several
@@ -2163,6 +2171,32 @@ requirement, add bounded previous/current key support before the next rotation.
 3. Complete the real Hevy delivery proof.
 4. Revoke the old key. If overlap is unavailable, do the same steps back-to-
    back during a no-workout window and watch failed-ingest retries.
+
+### `HEVY_KEY_ENCRYPTION_KEY_BASE64`
+
+What each player's own Hevy key is sealed with before it goes into the database.
+The owner's Hevy key is not one of them: it stays in `HEVY_API_KEY`. Without this
+secret the server takes nobody's key, and the app shows no place to give one.
+
+**Set it only once Apple has answered** whether asking a player for a Hevy key is
+allowed (App Review Guideline 5.1.1(v)). From then on anybody who is let in can give one.
+
+1. Make the value with `openssl rand -base64 32`, straight into the password
+   manager. The practice and rehearsal servers must never have it.
+2. Stage and deploy it as the general rules say. The server does not start if the
+   value is not exactly 32 bytes in base64, and names the variable, never the value.
+3. Every player who has given a key can be seen with `account-list`, which says
+   `own Hevy: connected` or `refused`.
+
+To switch it all off, unset the secret and deploy. Kept keys stay sealed, nobody's
+Hevy but the owner's is read, and it carries on where it left off when the same
+value is back.
+
+A new value opens none of the keys kept under the old one. Hevy is not asked with
+them, and each player sees that they have to give their key again. Lifts they do
+before then count once they have. Keep the old value until you are sure: it is the
+only way back. If the old value has leaked, change it and ask each player to make a
+new key at `hevy.com/settings?developer` as well.
 
 ### `HEVY_WEBHOOK_SECRET`
 
