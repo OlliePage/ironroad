@@ -250,9 +250,12 @@ final class TrainRunTests: XCTestCase {
             all.tap()
             for _ in 0..<3 {
                 let next = app.buttons["UIA.Health.Allow.Button"].firstMatch
-                guard next.waitForExistence(timeout: 3) else { break }
-                for _ in 0..<3 where !next.isHittable { app.swipeUp() }
+                // Below everything a run asks for, and iOS does not say it is there until it is in view.
+                for _ in 0..<8 where !next.isHittable { app.swipeUp() }
+                guard next.exists else { break }
                 next.tap()
+                if !next.waitForNonExistence(timeout: 5) { continue }
+                guard app.buttons["UIA.Health.Allow.Button"].firstMatch.waitForExistence(timeout: 3) else { break }
             }
         }
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
