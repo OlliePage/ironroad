@@ -14300,12 +14300,13 @@
       "size": "L",
       "summary": "Swap or add an exercise during a workout, and change the weight on a drawn bar.",
       "depends": [
-        "in-train-exercise-list"
+        "in-train-exercise-list",
+        "sh-train-drawn-bar"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-05-any-exercise.md"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
@@ -14388,6 +14389,23 @@
         "docs/superpowers/plans/2026-12-27-train-12-watch-beside-iphone.md"
       ],
       "updated": "2026-12-27",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-drawn-bar",
+      "area": "shell",
+      "title": "The bar, loaded for you",
+      "status": "active",
+      "size": "S",
+      "summary": "Changing the weight of a barbell lift shows one end of the bar with the plates to put on it.",
+      "session": "claude/sh-train-drawn-bar — drawing the loaded bar on the weight panel",
+      "depends": [
+        "sh-train-holds"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-27-train-05-any-exercise.md"
+      ],
+      "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
