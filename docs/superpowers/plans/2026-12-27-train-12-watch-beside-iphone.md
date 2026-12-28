@@ -278,8 +278,7 @@ public enum NearbyParcel {                                         // CryptoKit'
   workout started on the iPhone."
 - [ ] Do the steps in "The contract for this slice", on the iPhone, the iPad and the Watch. The heart rate and zones on slice 3's,
   6's and 7's
-  boards are this slice's lines, so those boards get a new verdict. Then the programme's "Done, for every slice", items 4 and 6 to 8;
-  `make app-check-full` once on the branch.
+  boards are this slice's lines, so those boards get a new verdict. Then the programme's "Done, for every slice", items 4 and 6 to 9.
 
 ## Server, storage and release notes
 - No server change, migration, route or pinned count. The switch is `parts[.watch]`, owner only until slice 17: off means the iPhone

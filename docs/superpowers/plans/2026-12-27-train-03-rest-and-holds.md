@@ -506,7 +506,7 @@ checked** [ASSUMPTION]:
 
 ### Task 11: Ship
 
-- [ ] The release lines, `./scripts/test.sh`, `make app-check-full` once on the joined branch,
+- [ ] The release lines, the programme's short check,
   `python3 tools/art/validate_art.py`. Release the app by the runbook. On the released app, do one short workout with a barbell,
   a dumbbell and a hold, with Ollie's yes or in Ollie's own hands, because it writes real XP.
 - [ ] Release the nodes that are merged, run `tools/roadmap/shipped.py`, tear down the workspace.
