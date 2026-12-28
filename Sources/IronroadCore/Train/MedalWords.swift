@@ -25,6 +25,7 @@ public enum MedalWords {
 
     /// "Silver, 6 km".
     public static func title(_ win: MedalWin, kind: MedalKind) -> String { "\(name(win.medal)), \(distance(win.distance, kind: kind))" }
+    public static func title(_ holder: MedalHolder) -> String { "\(name(holder.medal)), \(distance(holder.distance, kind: holder.kind))" }
 
     /// How far the player has come: "Up from bronze last time".
     public static func story(_ win: MedalWin, kind: MedalKind) -> String {

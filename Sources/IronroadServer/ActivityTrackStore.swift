@@ -12,9 +12,18 @@ public enum ActivityTrackSaving: Sendable, Equatable {
     case distanceDisagrees
 }
 
+/// Gold, silver and bronze for the three fastest at each distance. Read from
+/// what has been recorded, by the one rule (`Medals`), and never stored.
+public protocol MedalReading: Sendable {
+    /// By entry in the Log, the best first. An entry with none is not there.
+    func medals(among entryIDs: [String], for user: UserID) async throws -> [String: [MedalHolder]]
+    /// What an activity has won, by the ID its receipt has.
+    func win(ofActivity id: String, _ activity: ActivityType, for user: UserID) async throws -> MedalWin?
+}
+
 /// How far a run had gone at every ten seconds, beside the run itself. Nothing
 /// here pays or changes any XP.
-public protocol ActivityTrackStore: Sendable {
+public protocol ActivityTrackStore: MedalReading {
     /// `submission` has passed `validate()`. It is kept under the ID the run is
     /// recorded by, which is another one when Apple Health's own copy came first.
     func save(_ submission: ActivityTrackSubmission, body: Data, receivedAt: Date, for user: UserID) async throws -> ActivityTrackSaving

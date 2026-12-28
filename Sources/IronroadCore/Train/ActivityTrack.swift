@@ -86,9 +86,14 @@ public struct RunHistoryItem: Codable, Sendable, Equatable, Identifiable {
     public let hasTrack: Bool
     /// A `LogBadge`, as the word that was sent.
     public let source: String
+    /// The workout it was part of: two sets of one never both have a medal.
+    public let workoutID: String?
+    public let medal: Medal?
+    /// The distance it is ranked at (`MedalKind.distance`). Nil when too short.
+    public let distance: Double?
 
     public init(id: String, recordID: String?, title: String, startedAt: Date, activeSeconds: Double, raceSeconds: Double,
-                distanceMetres: Double, hasTrack: Bool, source: String) {
+                distanceMetres: Double, hasTrack: Bool, source: String, workoutID: String? = nil, medal: Medal? = nil, distance: Double? = nil) {
         self.id = id
         self.recordID = recordID
         self.title = title
@@ -98,6 +103,9 @@ public struct RunHistoryItem: Codable, Sendable, Equatable, Identifiable {
         self.distanceMetres = distanceMetres
         self.hasTrack = hasTrack
         self.source = source
+        self.workoutID = workoutID
+        self.medal = medal
+        self.distance = distance
     }
 }
 

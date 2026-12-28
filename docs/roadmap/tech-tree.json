@@ -13884,7 +13884,7 @@
       "id": "sh-train-medals",
       "area": "shell",
       "title": "Medals for your fastest",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Gold, silver and bronze beside the three fastest at each distance, in the Log and in History. Winning one is a climb up three steps at the finish.",
       "depends": [
@@ -13898,7 +13898,8 @@
         "docs/superpowers/specs/2026-12-28-medal-ghosts-design.md"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-medals — gold, silver and bronze in the Log, in History, and the climb at the finish"
     },
     {
       "id": "sh-train-medals-road",
