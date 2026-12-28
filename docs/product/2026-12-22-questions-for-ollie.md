@@ -119,7 +119,7 @@ quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built 
 49. What happens in the prologue, and is it still wanted beside the welcome? (`sh-prologue`)
 50. Is the thin bar on each Skills tile settled by the labelled progress inside the skill (audit finding F18)?
     (`qa-audit-closeout`)
-51. When is a night settled enough to show the morning Energy moment? (`en-polish`)
+51. *Settled by Claude (D55).* When is a night settled enough to show the morning Energy moment? (`en-polish`)
 52. May the shared brand concept files, which exist only on branch `codex/iron-road-brand-concepts`, be retired?
     (`ch-brand-exploration`)
 
@@ -139,5 +139,14 @@ Asked by the session that fixed them. 53 is answered; the others can wait.
 56. The Barbell is about 7 in 10 gear finds, because only four other pieces can drop yet (audit finding
     F26). Is that right for now? *Suggested:* yes, until `it-self-serve-catalogue`.
 57. Pets are listed on Collections and again on each skill. Keep both? *Suggested:* keep both.
+
+## From the morning Energy moment
+
+Asked on 28 December 2026 by the session that built it (`en-polish`). Nothing waits for an answer.
+
+58. Do you want a morning notification that says what your sleep restored? The Energy design allows one, off until
+    the player turns it on. *Suggested:* no. The moment shows when Ironroad is next opened.
+59. Should a night be measured against how long you usually sleep, instead of eight hours for everyone? It would
+    change how much Energy a night gives, and so the XP that follows. *Suggested:* not yet.
 
 And question 50 above (audit finding F18). *Suggested:* draw the dark track behind the bar on each tile.

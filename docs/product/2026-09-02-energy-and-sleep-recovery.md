@@ -364,7 +364,7 @@ The product model is approved. The workout-XP v1 tier boundaries and multipliers
 - initial Energy value for a new installation;
 - later-version calibration of descriptive HUD state thresholds;
 - definition of a night across naps, split sleep, travel, and timezone changes;
-- when a night's data is settled enough to present the morning restoration moment;
+- when a night's data is settled enough to present the morning restoration moment (decided 28 December 2026, below);
 - the duration of the bounded server-side XP-finalisation window before neutral fallback.
 
 ### Decided 10 October 2026: Energy rules v2
@@ -393,6 +393,20 @@ Plan: `docs/superpowers/plans/2026-10-14-tf-energy-assumed-sleep.md`.
 With Sleep recovery on, a night the Watch did not record used to restore nothing but the slow rest, so a Watch that had stopped recording cost about 24 points a night. Asked whether standard nights should come back after about 36 hours without a real one, Ollie said "bring them back". A real night that arrives later takes the standard one's place. The accepted cost: a night on which the player really did not sleep, and nothing was recorded, counts as a normal one. The full rules are in `docs/superpowers/specs/2026-12-26-ipad-native-notes/two-devices.md`.
 
 Mockup balances and workout costs such as `-22` or `83/100` remain illustrative. The documented `27 -> +3` Deep-top-up example and workout-XP v1 tier table are normative formula fixtures.
+
+### Decided 28 December 2026: the morning moment
+
+Built on iPhone, iPad and Apple Watch (`en-polish`; decision D55):
+
+- **When:** from one hour after waking, the same hour after which two devices treat a night as whole. A standard night with Sleep recovery off has nothing on its way, so it shows at once. It shows until twelve hours after waking, and not once a workout has been paid for since.
+- **Which nights:** one worth at least half a standard night (12 points) that raised Energy. A nap counts and stays in the list of changes, without a moment.
+- **Once:** each device shows a night once. A night that is lengthened or replaced within six hours of being shown is the same night. The device remembers when it showed one, never when the player woke.
+- **Where:** over the top of Home on iPhone and iPad, after a visitor, a finished diary or a result; over the launcher on the Watch. It goes after six seconds, on a tap, or when the player leaves Home. Never over a workout.
+- **The top-up:** a Deep sleep bonus has its own line, and the figures and the ring include it.
+- **The Watch:** the iPhone never sends how long the player slept, so the Watch shows the points alone.
+- **A device that follows another's Energy** has no night of its own to show, so it shows no moment.
+
+The morning notification and measuring a night against the player's usual sleep are not built. They are questions 58 and 59 in the [questions for Ollie](2026-12-22-questions-for-ollie.md).
 
 ## Acceptance criteria for the finished feature
 

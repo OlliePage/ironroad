@@ -681,6 +681,90 @@ struct PhoneEnergyLifecycleTests {
         store.suspend()
     }
 
+    /// A night of 7h 42m that ends at 06:42 UTC on 16 January, before which the player had trained.
+    private func morning(in fixture: EnergyUploadFixture) async throws -> (samples: [SleepRecoverySample], woke: Date) {
+        let anchor = fixture.clock.value // 15 Jan 2027, 08:00 UTC
+        var initial = RecoveryEnergyLocalDocument(activationAt: anchor)
+        initial.turnSleepRecoveryOn()
+        initial.hasSeenRealNight = true
+        initial.events = [RecoveryEnergyWorkoutDebit(workoutID: "w", occurredAt: anchor.addingTimeInterval(3_600),
+            title: "Big day", cost: 35, formulaVersion: 1).event]
+        try await fixture.persistence.save(initial, scope: fixture.scope)
+        let asleep = anchor.addingTimeInterval(15 * 3_600)
+        let woke = asleep.addingTimeInterval(7 * 3_600 + 42 * 60)
+        return ([SleepRecoverySample(id: "night", start: asleep, end: woke, value: .asleep, stage: .core, sourceKey: "watch",
+                                     isUserEntered: false, hasSleepStage: true, isAppleWatchSource: true)], woke)
+    }
+
+    @Test("A night is offered as the morning's moment once it is an hour old, and only once, even after a relaunch")
+    func theMorningIsOfferedOnce() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        let (samples, woke) = try await morning(in: fixture)
+        let read: @MainActor (Data?, Date) async throws -> HealthKitSleepChanges = { _, _ in
+            .init(addedSamples: samples, deletedSampleIDs: [], anchorData: Data([1]))
+        }
+        fixture.clock.value = woke.addingTimeInterval(59 * 60)
+        let store = fixture.store(readSleep: read)
+        await store.start()
+        #expect(store.latestMaterialEntry?.kind == .sleep) // Counted at once, and shown later.
+        #expect(store.morning == nil)
+        fixture.clock.value = woke.addingTimeInterval(61 * 60)
+        await store.refresh()
+        let moment = try #require(store.morning)
+        #expect(moment.slept == "7h 42m asleep")
+        #expect(moment.balanceAfter - moment.balanceBefore == moment.restored)
+        store.morningIsShowing()
+        #expect(store.morning == nil)
+        await store.refresh()
+        #expect(store.morning == nil)
+        store.suspend()
+
+        let relaunched = fixture.store(readSleep: read)
+        await relaunched.start()
+        #expect(relaunched.morning == nil)
+        relaunched.suspend()
+    }
+
+    @Test("Nothing is offered from the saved file alone: it may hold half a night")
+    func anUnreadNightIsNotOffered() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        let (samples, woke) = try await morning(in: fixture)
+        let healthIsLocked = EnergyUploadClock() // Any later instant locks it.
+        let opened = healthIsLocked.value
+        fixture.clock.value = woke.addingTimeInterval(60)
+        let store = fixture.store(readSleep: { _, _ in
+            if healthIsLocked.value > opened { throw CocoaError(.fileReadNoPermission) }
+            return .init(addedSamples: samples, deletedSampleIDs: [], anchorData: Data([1]))
+        })
+        await store.start()
+        healthIsLocked.value = opened.addingTimeInterval(1)
+        fixture.clock.value = woke.addingTimeInterval(2 * 3_600)
+        await store.refresh()
+        #expect(store.latestMaterialEntry?.kind == .sleep)
+        #expect(store.morning == nil)
+        store.suspend()
+    }
+
+    @Test("With Sleep recovery off the standard night is offered as soon as it counts")
+    func aStandardNightIsOffered() async throws {
+        let fixture = EnergyUploadFixture()
+        defer { fixture.close() }
+        let anchor = fixture.clock.value // 15 Jan 2027, 08:00 UTC
+        var initial = RecoveryEnergyLocalDocument(activationAt: anchor)
+        initial.events = [RecoveryEnergyWorkoutDebit(workoutID: "w", occurredAt: anchor.addingTimeInterval(60),
+            title: "Big day", cost: 35, formulaVersion: 1).event]
+        try await fixture.persistence.save(initial, scope: fixture.scope)
+        await fixture.api.setEpochs([.init(schemaVersion: 3, effectiveFrom: anchor.addingTimeInterval(120))])
+        fixture.clock.value = anchor.addingTimeInterval(23 * 3_600 + 60) // 16 Jan 07:01 UTC
+        let store = fixture.store()
+        await store.start()
+        let moment = try #require(store.morning)
+        #expect(moment.isStandardNight && moment.slept == nil && moment.restored == 24)
+        store.suspend()
+    }
+
     @Test("Until the server serves cost revisions, readings keep the nine keys it accepts; then they add the v3 fields")
     func v3ReadingFieldsWaitForTheNewServer() async throws {
         let fixture = EnergyUploadFixture()
