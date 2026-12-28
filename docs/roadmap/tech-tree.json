@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v49, TestFlight build 3620",
-      "commit": "1160b91a1",
+      "label": "Server v50, TestFlight build 3621",
+      "commit": "98c59999a",
       "date": "2026-12-28"
     }
   },
@@ -12508,7 +12508,7 @@
       "id": "in-train-log",
       "area": "ingest",
       "title": "The server accepts a workout logged in Ironroad",
-      "status": "dark",
+      "status": "live",
       "size": "L",
       "summary": "The server keeps a lifting workout made in Ironroad, scores it exactly as one from Hevy, and notices when the same workout arrives twice.",
       "depends": [
@@ -12523,8 +12523,7 @@
         "teardown 2026-12-27: freed 9.1 GB; worktree removed"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "switchedOffBy": "the app cannot log a set yet: TrainBuild.canLog is false"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "in-train-records",
@@ -13622,7 +13621,8 @@
         "AppsTests/iOS/SaveWorkoutTests.swift",
         "Tests/iOSUITests/IronroadTrainTests.swift",
         "design/contract/train/verdicts/Save.json",
-        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
+        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md",
+        "teardown 2026-12-28: freed 29.7 GB; worktree removed; simulators: 3 removed, 0 kept"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
@@ -13966,12 +13966,13 @@
       ],
       "evidence": [
         "Tests/iOSUITests/IronroadTrainTests.swift",
-        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md"
+        "docs/operations/2026-12-28-train-lift-release.md",
+        "docs/superpowers/plans/2026-12-27-train-01-log-a-lift.md",
+        "teardown 2026-12-28: freed 32.2 GB; worktree removed; simulators: 2 removed, 0 kept"
       ],
-      "status": "branch",
+      "status": "merged",
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-set-table"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-log-badge",
