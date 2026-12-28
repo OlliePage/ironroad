@@ -3588,7 +3588,8 @@
      "kind": "behaviour",
      "text": "After the last bar has filled, one drawn chest and \"OPEN THE CHEST\" take the place of the buttons."
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "PadRunGhost": {
    "board": "PadRun",
@@ -3846,7 +3847,8 @@
      "text": "At the top are 25,377 XP, \"62 in 820 m\" and the line with its level circles, your yellow square and the finish flag.",
      "slice": "15"
     }
-   ]
+   ],
+   "clock": "07:21"
   },
   "PadSet": {
    "board": "PadSet",
@@ -6546,7 +6548,8 @@
      "slice": "16",
      "ruling": "20b3b65f-5090-41e0-bade-92283f36052f"
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "RunDoneWalk": {
    "board": "RunDone",
@@ -6584,7 +6587,8 @@
      "slice": "16",
      "ruling": "20b3b65f-5090-41e0-bade-92283f36052f"
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "RunFar": {
    "board": "Run",
@@ -7079,7 +7083,8 @@
      "text": "Changing the distance changes the \"Set a pace\" line with it: at 6 km and 5:30 it reads \"33:00 for 6 km\".",
      "slice": "7"
     }
-   ]
+   ],
+   "clock": "06:58"
   },
   "RunPlain": {
    "board": "RunPlain",
@@ -7158,7 +7163,8 @@
      "kind": "layout",
      "text": "At the foot are two equal buttons 60 high: plain \"Pause\" at the left and gold-edged \"FINISH\" at the right. The last split is not hidden behind them."
     }
-   ]
+   ],
+   "clock": "07:21"
   },
   "RunSavedRow": {
    "board": "RunDone",
@@ -7241,7 +7247,8 @@
      "text": "Photograph from the press of Save at 0, 300, 900 and 1,500 ms and then once a second to the end: the gold squares fill one skill at a time from the top, each bar growing smoothly from where it stood, and the parchment banner comes once for each skill that rose. It is the lifting finish's own pour (Rush: pour-motion; RushUp: banner-motion).",
      "ruling": "3d0a2676-f23c-446b-a5b5-dae4b3e24ccf"
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "RunSavedWalk": {
    "board": "RunDone",
@@ -7282,7 +7289,8 @@
      "kind": "behaviour",
      "text": "Save plays the lifting finish's own pour, as after a run (RunSavedRun: pour-motion): one skill at a time, with one banner, for Calves."
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "Rush": {
    "board": "Save",
@@ -9774,7 +9782,8 @@
      "kind": "layout",
      "text": "The page before START stands in the dark behind it, with nothing moved."
     }
-   ]
+   ],
+   "clock": "06:58"
   },
   "RunPickNone": {
    "board": "RunPickNone",
@@ -9799,7 +9808,8 @@
      "kind": "art",
      "text": "The app's own drawn road fills the middle, between two bronze lines, and the runner stands on it, his feet on the path. No blank and no system symbol."
     }
-   ]
+   ],
+   "clock": "06:58"
   },
   "RunPickRefused": {
    "board": "RunPickRefused",
@@ -9819,7 +9829,8 @@
      "kind": "behaviour",
      "text": "START is as bright as ever and starts a run with a clock."
     }
-   ]
+   ],
+   "clock": "06:58"
   },
   "RunBare": {
    "board": "RunBare",
@@ -9844,7 +9855,8 @@
      "kind": "look",
      "text": "A kilometre as fast as this run's average is green, bar and time together, and a slower one amber: only kilometre 4 is green."
     }
-   ]
+   ],
+   "clock": "07:21"
   },
   "RunLooking": {
    "board": "RunLooking",
@@ -9864,7 +9876,8 @@
      "kind": "behaviour",
      "text": "The time is under it and goes on. There is no distance, pace, XP or split, and none reads 0."
     }
-   ]
+   ],
+   "clock": "07:21"
   },
   "RunClock": {
    "board": "RunClock",
@@ -9884,7 +9897,8 @@
      "kind": "behaviour",
      "text": "There is no distance, pace, XP or split, and none shows as 0 or a dash."
     }
-   ]
+   ],
+   "clock": "07:21"
   },
   "RunHeld": {
    "board": "RunHeld",
@@ -9914,7 +9928,8 @@
      "kind": "layout",
      "text": "At the foot RESUME is gold-edged at the left and 'Finish' plain at the right, both 60 high."
     }
-   ]
+   ],
+   "clock": "07:21"
   },
   "RunDoneAsk": {
    "board": "RunDoneAsk",
@@ -9944,7 +9959,8 @@
      "kind": "layout",
      "text": "The question, five skills and the three buttons all fit without scrolling. The keyboard comes over the buttons and moves nothing."
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "RunDoneNoSignal": {
    "board": "RunDoneNoSignal",
@@ -9969,7 +9985,8 @@
      "kind": "layout",
      "text": "One gold button, DONE, takes the place of the three."
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "RunDonePlain": {
    "board": "RunDonePlain",
@@ -9989,7 +10006,8 @@
      "kind": "look",
      "text": "Endurance 62 and Calves 48 are green because they rose, and all the gains are gold."
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "RunDoneDiscard": {
    "board": "RunDoneDiscard",
@@ -10014,7 +10032,8 @@
      "kind": "behaviour",
      "text": "'Keep it', and a tap beside the sheet, leave the finish as it was. A walk says 'Discard this walk?'."
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "RunDoneSame": {
    "board": "RunDoneSame",
@@ -10034,7 +10053,8 @@
      "kind": "behaviour",
      "text": "Later closes the finish. The run is safe, unpaid, and the Log asks again."
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "PadRunPick": {
    "board": "PadRunPick",
@@ -10054,7 +10074,8 @@
      "kind": "behaviour",
      "text": "The kind opens a card of four beside its button."
     }
-   ]
+   ],
+   "clock": "06:58"
   },
   "PadRunHeart": {
    "board": "PadRunHeart",
@@ -10074,7 +10095,8 @@
      "kind": "layout",
      "text": "The drawn heart, 96, and 159 in cream stand at the right of the time."
     }
-   ]
+   ],
+   "clock": "07:21"
   },
   "PadRunTall": {
    "board": "PadRunTall",
@@ -10089,7 +10111,8 @@
      "kind": "layout",
      "text": "The iPhone's column: the time nearly as wide as the window in its middle, 'Time' under it, Pause and FINISH at the foot. No text is cut."
     }
-   ]
+   ],
+   "clock": "07:21"
   },
   "PadRunNarrow": {
    "board": "PadRunNarrow",
@@ -10104,7 +10127,8 @@
      "kind": "layout",
      "text": "As PadRunTall at 507 by 834. Both buttons are on the screen and no text is cut."
     }
-   ]
+   ],
+   "clock": "07:21"
   },
   "PadRunHeld": {
    "board": "PadRunHeld",
@@ -10124,7 +10148,8 @@
      "kind": "layout",
      "text": "RESUME and Finish stand side by side at the foot, 66 high, and RESUME is the gold one."
     }
-   ]
+   ],
+   "clock": "07:21"
   },
   "PadRunDoneAsk": {
    "board": "PadRunDoneAsk",
@@ -10144,7 +10169,8 @@
      "kind": "behaviour",
      "text": "What is typed changes the pace, the XP and the skills at once."
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "PadRunDoneNoSignal": {
    "board": "PadRunDoneNoSignal",
@@ -10164,7 +10190,8 @@
      "kind": "behaviour",
      "text": "It still says 'XP waiting' and no bar has moved."
     }
-   ]
+   ],
+   "clock": "07:32"
   },
   "PadRunDoneSame": {
    "board": "PadRunDoneSame",
@@ -10179,7 +10206,8 @@
      "kind": "words",
      "text": "'Same activity?', the server's own sentence, two plain buttons and 'Later', on a sheet 520 wide in the middle of the foot."
     }
-   ]
+   ],
+   "clock": "07:32"
   }
  }
 }
