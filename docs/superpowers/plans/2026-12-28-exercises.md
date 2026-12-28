@@ -24,7 +24,7 @@ kinds. The page an indoor run has today, a clock with nothing to measure, serves
 "Exercises", rules 12 to 19, 21 and 22 as far as TRAIN goes. Pictures `13`, `15`, `16`, `17` and `19`.
 
 **Roadmap nodes,** made with `claim.py --new` when each starts: `sh-train-time-target` (S, after `sh-train-run`) and `sh-train-exercises`
-(M, after `sh-train-time-target`).
+(M, after `sh-train-time-target` and `sh-train-river`).
 
 ## Global constraints
 
@@ -34,9 +34,9 @@ kinds. The page an indoor run has today, a clock with nothing to measure, serves
 - A distance is never made up. Where nothing measured it, it is typed at the end or left out.
 - A run going when the app updates carries on: every new key in `RunBody` and `RunAim` is optional.
 - No accessibility work; only `.accessibilityIdentifier`. Words never cut. `Apps/Shared/releases.json` gains one line in each release.
-- **Rowing is planned twice.** [Row a boat](2026-12-27-train-14-row-a-boat.md) (`sh-train-river`, then `sh-train-machines`) adds one kind, Row, to the run page's panel, with no
-  Outdoors or Machine. Ollie has since asked for the two kinds apart and for the list in place of that panel (28 December 2026), so the kinds, the list and the typed distance come from here, and
-  the river and the machine's own distance join them. Whichever is built second takes up what the first left. Ask that session which has begun before task 6.
+- **The rowing machine is already written.** `claude/sh-train-row`, after `claude/sh-train-river`, adds it as the fifth kind, `rowing` indoors, named "Rowing machine", with its distance in
+  metres, its pace for 500 m, its typed distance and the boat on the river. This plan starts from those once they are on master, and adds to them: it does not write them again. Release 2's
+  list takes the place of the panel they add it to. Reading a rowing machine (`sh-train-machines`) joins whichever list is on master.
 - Builds, tests and waiting: 30 minutes for each release. Run only the filters named here. App code is built once, at the release's own check.
 - First opening of each, unless kept from last time:
 
@@ -46,7 +46,7 @@ kinds. The page an indoor run has today, a clock with nothing to measure, serves
 | Walk | 3 km, 1 km | 30 min | 100 km |
 | Cycle | 20 km, 1 km | 20 min | 300 km |
 | Swim | 1,200 m, 100 m | 20 min | 20,000 m |
-| Row | 2,000 m, 500 m | 10 min | 100,000 m |
+| Row | 5,000 m, 500 m | 10 min | 100,000 m |
 
 - Time goes by 5 minutes, to the next multiple of 5: from 12, plus is 15 and minus is 10. Typed, from 1 to 720 minutes.
 - Words, exactly: `Distance`, `Time`, `No target`; `15 min`; `of 15 min`; `2.7 km in 15 min`; `About 29 min at your usual pace`;
@@ -219,7 +219,7 @@ extension WorkoutRecordingKind {
     public var choice: String      // "Outdoors", "Treadmill", "Gym bike", "Open water", "Pool", "Machine"
     public var name: String
     public var isMeasured: Bool    // outdoors, and not a swim
-    public var hasRoad: Bool       // a run or a walk
+    public var hasRoad: Bool       // a run, a walk or a row: there is no drawing of the others on their way
     public init?(templateID: String)
 }
 public struct WorkoutSpeed { public static func words(metres: Double, seconds: Double, activity: ActivityType) -> (figure: String, unit: String) }
@@ -234,7 +234,7 @@ extension RunDistanceFilter { public init(activity: ActivityType) }   // fastest
 | Swim | Open water swim | Pool swim | `B60A678F` (pool) |
 | Row | Outdoor row | Rowing machine | `0222DB42` (machine) |
 
-`RunAim.kinds` becomes these ten and `RunCopy.name` becomes `kind.name`. `WorkoutSpeed` is what `MedalWords` says today, moved: `/km` on foot, `km/h` on a
+`RunAim.kinds`, five by then, becomes these ten and `RunCopy.name` becomes `kind.name`. `WorkoutSpeed` is what `MedalWords` says today, moved: `/km` on foot, `km/h` on a
 bike, `/500 m` rowing, `/100 m` swimming. Splits by kilometre are shown on foot only.
 
 - [ ] **Step 1: Write the failing tests.**
