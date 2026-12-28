@@ -18,10 +18,7 @@ struct TrainRunPaused: View {
                     if page.xp != nil { RunXPLine(page: page).padding(.top, 14) }
                     if page.distance != nil {
                         HStack(alignment: .bottom, spacing: 8) {
-                            HStack(alignment: .lastTextBaseline, spacing: 10) {
-                                RunBigFigure(words: page.distance ?? "", size: 92, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
-                                Text(RunCopy.kilometresHead).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.muted).fixedSize()
-                            }
+                            RunLead(page: page)
                             Spacer(minLength: 0)
                             Self.heart(page)
                         }
@@ -33,12 +30,13 @@ struct TrainRunPaused: View {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 4) {
                                 RunBigFigure(words: page.clock, size: 92, id: "train.run.clock").foregroundStyle(IronroadStyle.figure).frame(height: 78)
-                                Text(RunCopy.time).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+                                Text(page.ofTime ?? RunCopy.time).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
                             }
                             Spacer(minLength: 0)
                             Self.heart(page)
                         }
                         .padding(.top, 34)
+                        if let line = page.line { TrainRunStrip(strip: .line(line)).padding(.top, 24) }
                         Spacer(minLength: 0)
                     }
                 }

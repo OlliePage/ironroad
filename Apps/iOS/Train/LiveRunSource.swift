@@ -81,11 +81,11 @@ final class LiveRunSource: RunSource {
     var measures: Bool { RunRecording.measures }
 
     func runsToRace(_ activity: ActivityType) -> RunsToRace? {
-        RunsToRace(activity: activity, plannedMetres: nil, services: .init(client: client, scope: { [run] in run.player }, health: { await HealthRunTrack.read($0) }))
+        RunsToRace(activity: activity, target: .none, services: .init(client: client, scope: { [run] in run.player }, health: { await HealthRunTrack.read($0) }))
     }
 
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
-        _ = await run.start(aim.kind, plannedMetres: aim.plannedMetres, against: ghost, medals: medals)
+        _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals)
     }
 
     /// What the finish sets this run beside. With no answer, or no earlier one, it has nothing.

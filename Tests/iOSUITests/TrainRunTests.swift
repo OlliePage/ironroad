@@ -76,9 +76,9 @@ final class TrainRunTests: XCTestCase {
     func testARunFromTheTileToTheChest() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
         openRun()
-        tap("train.target.distance")
+        if !element("train.target.figure").exists { tap("train.target.distance") }
         let far = element("train.target.figure")
-        while far.label != "5 km" { tap((Int(far.label.prefix(2).trimmingCharacters(in: .whitespaces)) ?? 0) < 5 ? "train.target.more" : "train.target.less") }
+        while !far.label.hasPrefix("5 ") { app.buttons[(Double(far.label.prefix { $0 != " " }) ?? 0) < 5 ? "train.target.more" : "train.target.less"].tap() }
         photograph("02 How far")
         tap("train.run.start")
         see("train.run.looking")
@@ -233,7 +233,8 @@ final class TrainRunTests: XCTestCase {
         tap("train.exercises.running.outdoor")
         tap("train.run.start")
         allow()
-        see("train.run.numbers")
+        // Health opens Settings at Passcode, once, on an iPhone that has none. A Simulator has none.
+        if XCUIApplication(bundleIdentifier: "com.apple.Preferences").wait(for: .runningForeground, timeout: 5) { app.activate() }
         let far = element("train.run.distance")
         XCTAssertTrue(far.waitForExistence(timeout: 60), "It never found where it is")
         reach(0.06)
@@ -300,6 +301,13 @@ final class TrainRunTests: XCTestCase {
                 next.tap()
                 if !next.waitForNonExistence(timeout: 5) { continue }
                 guard app.buttons["UIA.Health.Allow.Button"].firstMatch.waitForExistence(timeout: 3) else { break }
+            }
+            // Reading as well brings a page of its own: how much to share. ALLOW is shut until it is answered.
+            let everything = app.staticTexts["All Recorded Data and Future Data"].firstMatch
+            if everything.waitForExistence(timeout: 5) {
+                everything.tap()
+                app.buttons["Allow"].firstMatch.tap()
+                XCTAssertTrue(everything.waitForNonExistence(timeout: 10), "Health's question is still there")
             }
         }
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")

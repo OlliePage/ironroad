@@ -74,6 +74,7 @@ extension WatchRun {
                 await session.ask(for: kind)
                 if !kind.isIndoor { await WatchRouteReader.ask() }
             },
+            timeAlert: WatchRestAlert(local: LocalRestAlert(request: TimeAlert.request, category: TimeAlert.category), isAwake: { session.state == .running }),
             claim: notifications.claimResult(workoutID:), release: notifications.releaseClaim(workoutID:),
             trial: TrialRecordFile()))
         place.run = run

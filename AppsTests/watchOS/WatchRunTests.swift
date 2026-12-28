@@ -307,24 +307,66 @@ struct WatchRunTests {
         run.open(.running)
         #expect(run.page == .setUp && run.aim?.kind == .init(activity: .running, isIndoor: false))
         #expect(run.offers(.running).map(\.row) == [.setPace, .nobody])
-        let before = run.aim?.kilometres ?? 0
+        let before = run.aim?.metres ?? 0
         run.turnAim(by: 1)
-        #expect(run.aim?.kilometres == before + 1)
+        #expect(run.aim?.metres == before + 1_000)
         run.setIndoors(true)
         run.choose(.setPace)
         let pace = run.runsToRace(.running).pace
         run.turnAim(by: 1)
-        #expect(run.runsToRace(.running).pace < pace && run.aim?.kilometres == before)
+        #expect(run.runsToRace(.running).pace < pace && run.aim?.metres == before)
         run.close()
         #expect(run.page == nil && train.page == .routines)
         let again = try #require(practice.make().run)
         again.open(.running)
         #expect(again.aim?.kind.isIndoor == true && again.runsToRace(.running).chosen == .setPace)
         again.setIndoors(false)
-        #expect(again.aim?.kilometres == before + 1)
+        #expect(again.aim?.metres == before + 1_000)
         // A walk has its own.
         again.open(.walking)
         #expect(again.aim?.kind == .init(activity: .walking, isIndoor: false))
+    }
+
+    @Test("Over the drum it goes from a distance to a time to no target, and the crown turns whichever it is")
+    func target() async throws {
+        let practice = WatchTrainPractice(), (_, run) = try await opened(practice)
+        run.open(.running)
+        run.choose(.nobody)
+        #expect(run.aim?.words == "5 km")
+        run.changeTarget()
+        run.turnAim(by: 1)
+        #expect(run.aim?.words == "20 min" && run.runsToRace(.running).target == .seconds(1_200) && run.lit == .target)
+        run.changeTarget()
+        #expect(run.aim?.drum == nil && run.runsToRace(.running).target == .none)
+        // With a pace set, that is all there is left to turn.
+        run.choose(.setPace)
+        let pace = run.runsToRace(.running).pace
+        run.turnAim(by: 1)
+        #expect(run.runsToRace(.running).pace < pace && run.aim?.words == "No target")
+        run.changeTarget()
+        #expect(run.aim?.words == "5 km" && run.lit == .target)
+        run.changeTarget()
+        run.close()
+        run.open(.running)
+        #expect(run.aim?.words == "20 min")
+    }
+
+    @Test("The end of the time is felt once, and the run goes on")
+    func timeIsUp() async throws {
+        let practice = WatchTrainPractice(), (_, run) = try await opened(practice)
+        run.open(.running)
+        run.choose(.nobody)
+        run.changeTarget()
+        run.turnAim(by: -2)
+        await run.start()
+        await settle()
+        #expect(run.live.body?.target == .seconds(300))
+        await go(run, practice, 299, metres: { $0 * 3 })
+        #expect(practice.haptics.isEmpty)
+        await go(run, practice, 20, metres: { $0 * 3 })
+        #expect(practice.haptics == [.restOver] && run.page == .going)
+        let numbers = RunNumbers(try #require(run.reading(at: practice.now)))
+        #expect(numbers.clock == "5:19" && numbers.ofTime == "of 5 min" && numbers.isTimed)
     }
 
     @Test("Who there is to race, and that a run in the hand is raced with no signal")

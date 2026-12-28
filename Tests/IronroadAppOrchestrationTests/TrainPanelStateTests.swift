@@ -14,7 +14,7 @@ struct TrainPanelStateTests {
         let id: String, kind: LiftEntryKind, sets: [LoggedSet]
         /// None on a lift never done before.
         var best: Double? = 100
-        /// Its best one-rep max, by the server.
+        /// Its best one-rep max, by the server, which has eight at 80 kg as well.
         var record: Double?
     }
 
@@ -37,7 +37,8 @@ struct TrainPanelStateTests {
                       rollingBest: lift.best.map {
                           .init(exerciseID: lift.id, peak: $0, referenceValue: $0, lastObservation: six.addingTimeInterval(-86_400))
                       }, marks: lift.record.map {
-                          TrainRecordMarks(standing: LiftRecordMarks(group: lift.id, sets: [.init(type: "normal", weightKilograms: $0, repetitions: 1)]))
+                          TrainRecordMarks(standing: LiftRecordMarks(group: lift.id, sets: [.init(type: "normal", weightKilograms: $0, repetitions: 1),
+                                                                                                   .init(type: "normal", weightKilograms: 80, repetitions: 8)]))
                       })
             }), lastXP: nil), id: UUID(), at: six)
     }

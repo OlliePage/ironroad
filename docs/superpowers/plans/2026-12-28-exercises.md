@@ -280,7 +280,8 @@ bike, `/500 m` rowing, `/100 m` swimming. Splits by kilometre are shown on foot 
 
 **Files:** modify `Sources/IronroadPersistence/SQLitePastEfforts.swift`, `SQLiteActivityIdentity.swift`, `SQLiteActivityReceipts.swift`, `SQLiteActivityTrackStore.swift`, `Sources/IronroadCore/Train/ActivityTrack.swift`; test beside `SQLiteActivityTrackStore`'s own tests.
 
-Where a workout has a track, its title in the Log and in history is `WorkoutRecordingKind.name`. Everything else keeps the title it has. `RunHistoryItem` gains `isIndoor: Bool?`, nil from an older
+Where a workout has a track, its title in the Log and in history is `WorkoutRecordingKind.name`, worked out as it is read (`shownTitle`): the stored title is never
+rewritten, because a saved workout's kept copy is checked against it. A title that is not the plain name of the activity is the player's or Hevy's, and stays. `RunHistoryItem` gains `isIndoor: Bool?`, nil from an older
 server. A track may already have a distance where the record has none (`distancesAgree`), which is what a gym bike needs. The app works out a kind's usual pace from the last ten of
 that kind alone.
 
