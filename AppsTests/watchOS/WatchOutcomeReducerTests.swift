@@ -993,6 +993,18 @@ struct WatchOutcomeFactsTests {
         #expect(followsTheSentence)
     }
 
+    @Test("A result that won a pet names it, one line a pet")
+    @MainActor
+    func wonPets() throws {
+        let outcome = try watchOrdinaryOutcome()
+        func picture(_ pets: [Skill]) throws -> Data { try summaryPicture(watchOutcomeCopy(outcome, seenAt: nil, petWins: pets)) }
+        // Each line makes the summary taller.
+        let sizes = try [[], [.chest], [.chest, .back]].map { try picture($0).count }
+        #expect(sizes == sizes.sorted() && Set(sizes).count == 3)
+        let namesTheSkill = try picture([.chest]) != picture([.back])
+        #expect(namesTheSkill)
+    }
+
     /// A result keeps the words it was stored with, which say that its box waits. The player may
     /// open it on the iPhone, and then only the server's list can tell the Watch.
     @Test("A result's box is open once the server lists it so", arguments: [false, true])
@@ -1484,7 +1496,8 @@ func watchOutcomeCopy(
     _ outcome: WorkoutOutcomePayload,
     seenAt: Date?,
     occurredAt: Date? = nil,
-    finalizedAt: Date? = nil
+    finalizedAt: Date? = nil,
+    petWins: [Skill]? = nil
 ) -> WorkoutOutcomePayload {
     WorkoutOutcomePayload(
         schemaVersion: outcome.schemaVersion,
@@ -1503,7 +1516,8 @@ func watchOutcomeCopy(
         reward: outcome.reward,
         presentation: outcome.presentation,
         seenAt: seenAt,
-        progression: outcome.progression
+        progression: outcome.progression,
+        petWins: petWins ?? outcome.petWins
     )
 }
 

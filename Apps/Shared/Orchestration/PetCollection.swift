@@ -16,8 +16,7 @@ public struct PetCollection: Sendable, Equatable {
         public let isActive: Bool
 
         public var id: Skill { skill }
-        /// No pet has a name of its own yet; see the it-pets plan.
-        public var name: String { "\(skill.displayName) pet" }
+        public var name: String { PetCollection.name(of: skill) }
         /// The line under a slot not yet found. An owned pet needs none.
         public var status: String? { owned ? nil : PetCollection.chanceText(cumulativeProbability) }
     }
@@ -25,6 +24,9 @@ public struct PetCollection: Sendable, Equatable {
     public let cards: [Card]
     /// The active pet, only while it is owned in this read.
     public let active: Skill?
+
+    /// No pet has a name of its own yet; see the it-pets plan.
+    public static func name(of skill: Skill) -> String { "\(skill.displayName) pet" }
 
     public var ownedSkills: Set<Skill> { Set(cards.filter(\.owned).map(\.skill)) }
     public var collectedText: String { "\(ownedSkills.count) / \(cards.count) COLLECTED" }
