@@ -244,7 +244,7 @@ struct IronroadApp: App {
         // A press on the Lock Screen can start the app with no scene, so what
         // answers it stands before any window does, and as long as the app.
         let lockScreenHost = TrainPanelHost(store: liveWorkout, run: panelledRun, panel: lockScreen)
-        TrainPanelBridge.handler = { action in await lockScreenHost.press(action) }
+        TrainPanelBridge.handler = { action, pressedAt in await lockScreenHost.press(action, at: pressedAt) }
         lockScreenPanel = lockScreenHost
 
         // The same for the Watch asking for its own key.
