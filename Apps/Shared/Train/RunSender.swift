@@ -253,7 +253,7 @@ final class RunSender {
     }
 
     /// Whichever comes first. What is still going then goes on unheard.
-    private static func first<Value: Sendable>(within wait: Duration, _ work: @escaping @MainActor () async -> Value) async -> Value? {
+    static func first<Value: Sendable>(within wait: Duration, _ work: @escaping @MainActor () async -> Value) async -> Value? {
         let (stream, voice) = AsyncStream.makeStream(of: Value?.self)
         let worker = Task { voice.yield(await work()) }
         let timer = Task {
