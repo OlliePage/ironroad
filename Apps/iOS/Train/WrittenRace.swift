@@ -43,8 +43,8 @@ final class WrittenRace: RunSource {
             return (km - gap / 1_000) * secondsPerKilometre
         }
     }
-    /// Where a ride's next level is.
-    private static let rideLevel = 14_650.0
+    /// Where a ride's next level is: 4.396 of the boards' own kilometres, each of them 3.3333 of a ride's.
+    private static let rideLevel = 14_653.0
     /// Kilometres from START.
     private static let places = ["RunBehind": 3.62, "RunLockBehind": 3.62, "RunFar": 4.5, "RunPass": 4.0, "PickNobody": 2.6, "PickRun": 2.6,
                                  "MedalRun": 4.35, "MedalNumbers": 4.35, "MedalPause": 4.35, "RideBehind": 11.001, "RideLevel": 15.051]
