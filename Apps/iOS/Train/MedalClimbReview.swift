@@ -3,7 +3,7 @@ import IronroadCore
 import SwiftUI
 
 /// The climb by itself, with made-up runs, until a run's finish is there to
-/// play it: `--ironroad-demo-medal-climb <bronze|silver|gold|first>`.
+/// play it: `--ironroad-demo-medal-climb <bronze|silver|gold|first|half>`.
 /// `--ironroad-train-moment <milliseconds>` holds it at that time.
 struct MedalClimbReview: View {
     static let argument = "--ironroad-demo-medal-climb"
@@ -19,13 +19,16 @@ struct MedalClimbReview: View {
         "silver": [333, 336, 350, 351, 352, 353, 354, 355, 338],
         "gold": [336, 341, 350, 351, 352, 353, 354, 355, 338],
         "first": [350],
+        // Bronze at the longest name there is.
+        "half": [321, 330, 337, 350, 351, 352, 353, 354, 340],
     ]
 
     private static var win: MedalWin? {
         let name = value(after: argument) ?? "silver"
+        let metres = name == "half" ? 21_097.5 : 6_000
         let runs = ((paces[name] ?? []) + [335]).enumerated().map { day, pace in
             MedalEffort(id: "\(day)", workoutID: "\(day)", startedAt: Date(timeIntervalSince1970: Double(day) * 86_400),
-                        raceSeconds: pace * 6, metres: 6_000)
+                        raceSeconds: pace * metres / 1_000, metres: metres)
         }
         return Medals(runs, kind: .running).win(ofWorkout: "\(runs.count - 1)")
     }
