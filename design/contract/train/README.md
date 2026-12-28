@@ -41,6 +41,7 @@ python3 $T gate    --slice 1 --photos <photos>
 ```
 
 The devices are `iphone` (17 Pro), `ipad` (11-inch, on its side), `ipad-upright` (the same, turned first), `ipad-mini` (a mini, upright) and `watch`.
+`ipad-window` is an iPad's window made narrow, which `simctl` cannot do: `RestRoadScreenTests` writes that photo when it is run with `TEST_RUNNER_TRAIN_PHOTOS=<folder>`.
 `simctl` cannot turn an iPad. Boot it, then run `IronroadTrainTests/testTurnAnIPadOnItsSide` with `TEST_RUNNER_IRONROAD_TURN=1` first: it leaves it on its side.
 
 `gate --slice N` covers the screens of slice N and of every slice the roadmap already calls built, on every device. A screen that has moved since it was accepted needs a new
@@ -59,3 +60,6 @@ The last pull request of a slice carries its verdicts and runs the gate; the ear
 The canvas changes first, then this folder: the new source, its picture, its pin and its list. Everything already accepted against
 the old board has to be compared again. `live` compares the pins with the canvas; a session runs it before each slice, because no
 script can read the canvas by itself. A screen that was never drawn is drawn on the canvas first and joins the contract like the rest.
+
+The eight rest screens drawn on 28 December 2026 (AD-050 in the decision log) are not on the canvas yet, so `live` calls them gone
+from it. Once they are there, take each one's file from the canvas and pin it again.

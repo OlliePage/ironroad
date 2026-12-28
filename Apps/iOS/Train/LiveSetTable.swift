@@ -309,13 +309,15 @@ private struct SetRowView: View {
 
 /// The set being done: what it was last time, its weight, and the strip of
 /// counts that logs it. A run, a row or a ride has its clock instead.
-private struct CurrentSetPanel: View {
+struct CurrentSetPanel: View {
     let store: LiveWorkoutStore
     let place: TrainPlace
     let page: LiveWorkoutPresentation
     let block: LiveWorkout.Block
     let row: LiveWorkoutPresentation.Row
     let sizes: SetTableSizes
+    /// What to do to the bar, on the rest road.
+    var advice: String?
 
     private var kind: LiftEntryKind { page.kind(block) }
 
@@ -339,6 +341,7 @@ private struct CurrentSetPanel: View {
                     .frame(width: sizes.lastColumn)
                     if kind != .bodyweight, kind != .timed { weight }
                     Spacer(minLength: 0)
+                    if let advice { RestAdvice(words: advice).padding(.trailing, sizes.panelPadding.trailing) }
                 }
                 .frame(height: sizes.weight.height)
                 .padding(.leading, sizes.panelPadding.leading)

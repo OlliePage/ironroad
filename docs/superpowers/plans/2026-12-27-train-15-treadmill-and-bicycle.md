@@ -174,7 +174,7 @@ after a reset. Where a reading has both, `watts` is used.
 ### Task 4: Past rides in the history
 **Produces:** `GET /activities/history?kind=cycling`, and `"isIndoor": true | false | null` on every item
 (`RunHistoryItem.isIndoor: Bool?`). `GhostChoices.offer(from:plannedMetres:activity:isIndoor: Bool? = nil)`; nil keeps every outing.
-`bestDistances(for: .cycling)` is 5, 10, 20, 40 and 100 km. Order
+Best distances for rides are already in `MedalKind.outdoorCycling` and `.indoorCycling`, which never mix. The iPad's road draws medals as board `MedalPad`. Order
 of truth: the track's own `isIndoor` and distance; a `diary_outing` of kind `indoorCycling`, which the app has sent since 22
 December 2026, is indoor; a Hevy exercise in `HevyActivityAdapter.indoorBikeTemplateIDs` (made `public`) is indoor, with the
 distance as logged; an older `diary_outing` of kind `cycling` whose ride has an `activity_record` with no distance is indoor,

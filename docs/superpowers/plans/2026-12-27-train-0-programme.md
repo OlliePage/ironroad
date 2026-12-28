@@ -58,6 +58,8 @@ Each row goes to TestFlight as soon as it is ready. The order may change with wh
 | 10. Records | 4, Tasks 1 to 9 | The rosette, the record pop-up, records at the finish |
 | 11. A lift's own page | 4, Task 10 | Its history and records in one place |
 | 12. The ghost | 7 | Race last time, a best, any past run or a pace |
+| 12a. Medals | [Medals](2026-12-28-train-medals.md), part C | Gold, silver and bronze in the Log and History, and the climb when one is won |
+| 12b. Medals on the road | The same, part D | Take them along as extra ghosts |
 | 13. Swap, add and the drawn bar | 5, Tasks 5 to 10 | Change the workout while it runs |
 | 14. Every workout counts | 5, Tasks 2 to 4 and 11 | Choose which apps' workouts pay |
 | 15. Lift from the Watch | 8 | A whole workout with the iPhone at home |
@@ -204,7 +206,7 @@ Found on 27 December 2026 by comparing every plan with every board. The board wi
 | Changing the ghost while paused (7, 13, 14, 15) | The ghost and its badge slide to their new place at each press, in about half a second. On the Watch the ghost slides and the badge stays away until RESUME, as drawn. RESUME keeps the choice; going back to the first one restores the old gap. From 5:38 the first press goes to 5:35, then in fives |
 | "Just ahead" (7) | Joins at 9 metres like every other change. Slower and Faster stay: a press turns it into a set pace from the player's present one |
 | "You're in front" (7) | At the crossing, for as long as the board holds it. It can come again only after falling 3 metres behind |
-| The best offered as a ghost (7) | Bests are kept at 1, 3, 5 and 10 km, half marathon and marathon; a run within 5 per cent counts. With no best at the set distance, the nearest distance that has one, by its true name: "Your best 5 km". Rows and rides have their own distances. The rosette in History stays on the quickest run of all |
+| The best offered as a ghost (7) | Changed on 28 December 2026 with [medals](2026-12-28-train-medals.md): a usual race distance counts within 5 per cent, any other run belongs to its nearest half kilometre, and the best is the quickest at the distance set, so 6 km offers "Your best 6 km". With none there, the nearest distance, by its true name. No rosette in History: medals follow |
 | A single timed hold (3) | "Stop" stands where the board says "Skip", and logs the seconds held. Skip belongs to the guided list after 1.0 |
 | TRAIN with no routine at all (1, 5) | The empty workout comes in 5 with "Add exercise". Until then only "Your routines show here" |
 | A set on the Watch, undone (8) | The last logged set of the exercise, again and again until the one wanted. Earlier sets show their figures |

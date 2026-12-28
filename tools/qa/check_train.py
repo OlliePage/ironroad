@@ -328,9 +328,9 @@ def phone(world: PracticeWorld, options: argparse.Namespace) -> None:
     log.parent.mkdir(parents=True, exist_ok=True)
     derived_data = options.derived_data.resolve(strict=True)
     prepare_simulator(options.simulator, derived_data, options.certificate)
-    library, _ = practice_library()
+    library = json.loads(options.routines.read_text()) if options.routines else practice_library()[0]
     routine = chosen_routine(library, options.routine) if options.routine else library['routines'][0]
-    world.seed(routines=not options.no_routines)
+    world.seed(routines=not options.no_routines, library=library)
     # Low enough to cost XP, so that a preview that forgot it would be seen.
     world.pay_as_live(energy=15)
     with Control(world, Lifts(world, routine), options.certificate, options.key) as control:
@@ -383,6 +383,7 @@ def main() -> None:
             command.add_argument('--derived-data', required=True, type=Path)
             command.add_argument('--output-prefix', required=True, type=Path, help='for the log and the result bundle')
             command.add_argument('--packages', type=Path, help='the folder of downloaded packages the build used')
+            command.add_argument('--routines', type=Path, help='a file of other routines, such as qa/practice/short-rests.json')
             command.add_argument('--no-routines', action='store_true', help='leave the routines out, to see the test fail')
     options = parser.parse_args()
 

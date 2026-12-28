@@ -3,7 +3,7 @@ import XCTest
 /// The iPhone's screen tests: eight journeys, each through several screens as a
 /// player would go, on the app's own demo data. What a page says, its sizes and
 /// its rarer states belong to the fast tests in AppsTests and Tests.
-/// One more, for an app closed before its result came, runs on the practice server.
+/// Two more run on the practice server: an app closed before its result came, and rests on the road.
 ///
 /// A step that fails ends the launch it is in, and the journey goes on with its
 /// next one, so a single run tells of every launch that is broken.
@@ -70,6 +70,16 @@ final class IronroadJourneyTests: XCTestCase {
         check(!button("phone.navigation.map").isEnabled, "The Map is open before the road is")
         tap("phone.connect-prompt.action")
         see(Self.connection)
+        // One code is all it asks for: the addresses and keys are folded away.
+        check(!element("phone.settings.server-url").exists && !element("phone.settings.keys-disclosure").exists
+              && !app.segmentedControls["phone.settings.world"].exists, "The developer's settings are open")
+        // The keyboard covers the page and moves neither its panel nor the tabs.
+        let still = ["phone.shell.overlay", "phone.navigation.skills", "phone.navigation.settings"]
+        let frames = still.map { element($0).frame }
+        type("not a setup", into: "phone.settings.setup-code")
+        check(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No keyboard came up")
+        check(still.map { element($0).frame } == frames, "The keyboard moved the panel or a tab")
+        check(element("phone.settings.setup-code").frame.maxY <= app.keyboards.firstMatch.frame.minY, "The keyboard hides the code")
         // A code that is none leaves the page open and says so.
         type("not a setup code\n", into: "phone.settings.setup-code")
         bring("phone.settings.setup-code.message", on: Self.connection)
@@ -133,6 +143,7 @@ final class IronroadJourneyTests: XCTestCase {
         read("train.exercise.name", "== 'Squat'")
         log(8, rows: 1)
         allowAlerts()
+        keepToTheSets()
         for row in 2...4 { log(6, rows: row) }
         // Heavier than ever, and one more of them.
         tap("train.weight")
@@ -201,6 +212,67 @@ final class IronroadJourneyTests: XCTestCase {
         try await server.check(ironroad: 0, hevy: 0, shown: 0)
     }
 
+    /// Rests on the real app and a real server, with short ones:
+    /// `tools/qa/check_train.py phone --routines qa/practice/short-rests.json --test IronroadJourneyTests/testRestsOnTheRoad`.
+    func testRestsOnTheRoad() throws {
+        let server = try PracticeServer()
+        open("--ironroad-home-first")
+        try server.connect(app)
+        tap("phone.navigation.train")
+        startWorkout()
+        // The sets, and then by itself the road, with the next set on it.
+        log(8, rows: 1)
+        allowAlerts()
+        see("train.rest-road")
+        rows(are: 0)
+        seeWords("Set 2 of 3")
+        // One tap there logs one set, and its rest has the road again.
+        tap("train.rep.8")
+        seeWords("Set 3 of 3")
+        see("train.rest-road")
+        // Left for the sets, they stay through the next rest, until its clock is tapped.
+        keepToTheSets()
+        see("train.rest-bar")
+        rows(are: 2)
+        log(8, rows: 3)
+        check(!element("train.rest-road").waitForExistence(timeout: 4), "The road opened over sets that were chosen")
+        tap("train.rest")
+        see("train.rest-road")
+        seeWords("Set 1 of 2")
+        read("train.road.advice", "CONTAINS '27.5 in'")
+        // Closed in the middle of the longer rest, it comes back to the same one.
+        tap("train.rep.10")
+        seeWords("Set 2 of 2")
+        read("train.road.line", "CONTAINS 'Elbows in'", 15)
+        let left = secondsLeft()
+        app.terminate()
+        app.launch()
+        tap("train.bar")
+        see("train.rest-road")
+        read("train.road.line", "CONTAINS 'Elbows in'")
+        let now = secondsLeft()
+        check(now < left && now > left - 40, "\(left) seconds were left, and then \(now)")
+        // The last of it, the hold, and then START NOW ends the rest before a run.
+        tap("train.rep.10")
+        read("train.road.name", "CONTAINS 'Mobility Flow'")
+        tap("train.rep.10")
+        read("train.road.name", "CONTAINS 'Running'")
+        tap("train.start-now")
+        gone("train.rest-road")
+        check(!element("train.rest").exists, "The rest goes on beside the run")
+        read("train.time", "MATCHES '.*0:0[2-9].*'")
+        tap("train.done")
+        see("train.rest-road")
+        seeWords("2 of 2")
+    }
+
+    /// Of the rest, as the road's clock says.
+    private func secondsLeft() -> Int {
+        let parts = words("train.rest").split(separator: ":").compactMap { Int($0) }
+        check(parts.count == 2, "The clock reads \(parts)")
+        return parts.count == 2 ? parts[0] * 60 + parts[1] : 0
+    }
+
     /// The app closed before the result came: the pour is owed, and plays once in the result's own page.
     /// Run like the one above.
     func testTheAppClosedBeforeTheResult() async throws {
@@ -214,6 +286,7 @@ final class IronroadJourneyTests: XCTestCase {
         startWorkout()
         log(8, rows: 1)
         allowAlerts()
+        keepToTheSets()
         for row in 2...4 { log(6, rows: row) }
         tap("train.finish")
         see("train.finish.save")
@@ -227,7 +300,10 @@ final class IronroadJourneyTests: XCTestCase {
         open("--ironroad-home-first")
         let total = element("train.finish.total")
         for _ in 1...20 where !total.exists {
-            for over in [button("phone.outcome.banner.open"), app.buttons["Continue"].firstMatch] where over.exists { over.tap() }
+            // Its middle: a level-up's rays count as part of the notice, and a touch there goes to the tab behind.
+            let notice = button("phone.outcome.banner.open"), next = app.buttons["Continue"].firstMatch
+            if notice.exists { notice.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).tap() }
+            if next.exists { next.tap() }
             _ = total.waitForExistence(timeout: 2)
         }
         XCTAssertTrue(total.exists, "The pour it was owed did not come")
@@ -261,7 +337,9 @@ final class IronroadJourneyTests: XCTestCase {
             along.press(forDuration: 0.05, thenDragTo: place, withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         rows(are: 0)
-        for count in 1...3 { log(8, rows: count) }
+        log(8, rows: 1)
+        keepToTheSets()
+        for count in 2...3 { log(8, rows: count) }
         see("train.rest-bar")
         tap("train.undo")
         rows(are: 2)
@@ -846,6 +924,13 @@ final class IronroadJourneyTests: XCTestCase {
     private func log(_ count: Int, rows: Int, line: UInt = #line) {
         tap("train.rep.\(count)", line: line)
         self.rows(are: rows, line: line)
+    }
+
+    /// Left while its clock runs, the road stays shut for the rests after it.
+    private func keepToTheSets(line: UInt = #line) {
+        see("train.rest-road", line: line)
+        tap("train.road.back", line: line)
+        gone("train.rest-road", line: line)
     }
 
     /// The first rest asks for alerts, over the workout.

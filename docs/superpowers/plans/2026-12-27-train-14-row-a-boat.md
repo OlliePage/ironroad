@@ -264,7 +264,7 @@ else metres; the ghost's always follow its metres. Water always follows metres. 
 backwards, so a beaten ghost is in view.
 `usualSpeed` is the kind's reference speed in `ActivityScoring.Rules.v6`, which is what slice 7 already uses for running and
 walking; for rowing it is 2:30 /500 m, where "Set a pace" starts with no usual, from 1:15 to 5:00. A strip with no set distance
-ends at least one split on. `GhostChoices.bestDistances(for: .rowing)` is 500, 1,000, 2,000, 5,000, 6,000 and 10,000 m and a half marathon.
+ends at least one split on. Best distances for rowing are already in `MedalKind.rowing`. The three medals are drawn as boats, board `MedalRow`.
 - [ ] Failing tests in `JourneyFrameTests`: 24 a minute for 60 s is 24.0 strokes; losing the rate does not jump the phase; without
   a rate 85 m is 10.0 strokes; the same metres at two stroke rates put the water in the same place; every running figure of slice
   7 is unchanged. `Ghost` tests: 2:17 /500 m is 500 m in 137 s, one press Faster is 2:16.

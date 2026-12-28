@@ -1,6 +1,7 @@
 import Foundation
 import IronroadCore
 import Observation
+import SwiftUI
 
 /// Only what is OPEN on TRAIN and in the workout. The workout itself belongs to
 /// `LiveWorkoutStore`, so clearing this place loses nothing.
@@ -45,12 +46,19 @@ final class TrainPlace {
     /// On iPad the chosen routine is open as a page of its exercises.
     var isRoutineOpen = false
 
+    /// The rest road is up, over the sets.
+    private(set) var isRoadOpen = false
+    /// The set whose rest it has opened in: by itself it does so once in each.
+    private var roadOpenedAfter: LiveWorkout.RowReference?
+
     /// How tall the shrunk workout's bar has drawn itself. A long name makes it
     /// taller, and the shell gives it that room.
     var barHeight: CGFloat = 0
 
     func clear() {
         isWorkoutOpen = false
+        isRoadOpen = false
+        roadOpenedAfter = nil
         panel = nil
         typed = nil
         showsRoutineList = false
@@ -58,7 +66,55 @@ final class TrainPlace {
         isRoutineOpen = false
     }
 
+    // MARK: - The rest road
+
+    static let roadFadeTime = 0.7
+    /// It fades in over the sets, and makes way at once for one just logged.
+    static func roadFade(_ isOpening: Bool) -> Animation { .easeOut(duration: isOpening ? roadFadeTime : 0.2) }
+
+    private func moment(_ rest: LiveWorkout.Rest, _ workout: LiveWorkout, now: Date, isPad: Bool) -> RestRoad.Moment {
+        let hasOpened = roadOpenedAfter == rest.after
+        // Only the iPhone's road, and a window's as narrow, has the next set on it.
+        return .init(phase: RestRoad.phase(rest, now: now), face: workout.restFace ?? .road, isShown: isRoadOpen && hasOpened,
+                     hasOpened: hasOpened, isBlocked: panel != nil, carriesTheSet: !isPad)
+    }
+
+    /// Not for a moment longer than the rest it opened in.
+    func showsRoad(_ workout: LiveWorkout) -> Bool { isRoadOpen && workout.rest != nil && workout.rest?.after == roadOpenedAfter }
+
+    /// Opens or closes the road as the rule says at this moment.
+    func followRest(_ workout: LiveWorkout, now: Date, isPad: Bool) {
+        let shows = workout.rest.map { RestRoad.showsRoad(moment($0, workout, now: now, isPad: isPad)) } ?? false
+        if shows { roadOpenedAfter = workout.rest?.after }
+        if isRoadOpen != shows { isRoadOpen = shows }
+    }
+
+    /// The clock along the foot of the sets was tapped. Where the road has no
+    /// set on it there is nothing to open once the rest is over.
+    func openRoad(_ store: LiveWorkoutStore, isPad: Bool) {
+        guard let rest = store.workout?.rest, !isPad || rest.endsAt > store.now else { return }
+        panel = nil
+        roadOpenedAfter = rest.after
+        isRoadOpen = true
+        if store.workout?.restFace == .table { store.change { $0.restFace = .road } }
+    }
+
+    /// Back to the sets, which the next rest then keeps to unless this one was
+    /// over anyway.
+    func leaveRoad(_ store: LiveWorkoutStore) {
+        guard isRoadOpen, let workout = store.workout, let rest = workout.rest else { return }
+        let face = RestRoad.faceAfterLeaving(moment(rest, workout, now: store.now, isPad: false))
+        isRoadOpen = false
+        if face != workout.restFace ?? .road { store.change { $0.restFace = face } }
+    }
+
     #if DEBUG
+    /// A board that is of the road has it open from the first.
+    func showRoad(after row: LiveWorkout.RowReference?) {
+        roadOpenedAfter = row
+        isRoadOpen = row != nil
+    }
+
     /// `--ironroad-open=train/workout` opens the workout that is going.
     func open(_ words: [String]) {
         isWorkoutOpen = words.first == "workout"

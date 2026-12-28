@@ -30,6 +30,10 @@
    "PadFinishTwice.dc.html": "f15791cb38ac463f00dce10324fd868ffd1813b7a035af6f6e366bce54d193f7",
    "PadPlan.dc.html": "b68426a6e1f5c558f1cbb8298d2e866cd3a443588e94653dce56eaaa68c26aec",
    "PadRest.dc.html": "1581147e2b6a60431ae896ce07e2575f2e83c74f44d1ead1e920467c789c4b1a",
+   "PadRestNarrow.dc.html": "f4556b53bade5109f8a5ba548fd4dbda57534a6f60eefbc34c3614a7ebabb612",
+   "PadRestReady.dc.html": "7c308c4bcaa3ecd087504b657cb8d1f5e8324a00cf4bcc6c347897555f725931",
+   "PadRestTable.dc.html": "d2b393c2b09ede5bb8ae2c2ad80272b9c291633cbe55a11cb36c170f44d44da3",
+   "PadRestTall.dc.html": "235357853ba57dca7a1dbbb99dd6cd63039b4a4ed8253f4296ef1e5254ad01d8",
    "PadRide.dc.html": "180d22600e7aa821b8b69e3783cd44fcc990686a1d8402564633a8276eb061d0",
    "PadRoutine.dc.html": "d994cd671cda29d182c9ad8d542156d07805bfd576b1e4245f84fcce194b9217",
    "PadRow.dc.html": "f35b91706e7bccd780212365b52e85a62a2528215e65b449fe05993cf6731c48",
@@ -45,7 +49,11 @@
    "PadTrainPick.dc.html": "ccf84b8cc39638aafa2ced3f33a0e3dccdf278e3ff4f167d52a4862bd33722ad",
    "PadTrainPortrait.dc.html": "94a41cfc8602b1c8f54957e4ba1db4480c311d9b58efb00ab800162fd9d93b3b",
    "PadTrainShrunk.dc.html": "f05e59c1a297bd86ee1e13eaa0b1ccd264d177a662c25bca0ed29c06d8ec6ebf",
+   "RestFirstSet.dc.html": "0a97b84e0fe30604e2f7cab4017efeb46d174ac35dd7bd0dbdc6c688874627d2",
+   "RestNoLine.dc.html": "574391f1fe32b80bf7757848dfb67dc4e82be1d5733e39a39ec95168b7acea0e",
+   "RestNoPicture.dc.html": "192be087b5be8a15e0f78935df511ace5ed5670085b0109e79e765dcffd4412d",
    "RestRoad.dc.html": "bdbb947b751a1ebf3881ed059a699878ecc41db07e55496915859900610237d9",
+   "RestTableReady.dc.html": "84325bf77402d866c48b642b347562a1d0fe467f7143c6b6e35e90e74e760417",
    "Ride.dc.html": "f1114462fc50b0523140e222f4dd766db81ab09d9b0d98663525f5d27b3b41cf",
    "RideLevel.dc.html": "f715bf952498a120125cbc21399677077efcf6b1310d9a11c10357265766cade",
    "RoutineEdit.dc.html": "a6affbd5dae0af70dc21c3f103e3608c017996d14c774c3046d481ad9b9951e0",
@@ -1676,6 +1684,82 @@
     }
    ]
   },
+  "PadRestNarrow": {
+   "board": "PadRestNarrow",
+   "device": "ipad-window",
+   "slice": "3",
+   "picture": "b17ee9db35d03c5587bdd522e027c9fd458cde8df831b5b5392872c4a66f1961",
+   "title": "Rest in a narrow iPad window",
+   "figures": "Drawn at 507 by 834. The same moment and figures as RestRoadMid: 1:36 left, 82.5 kg by 8, 5,508 XP, heart rate 121.",
+   "must": [
+    {
+     "id": "pad-narrow-layout",
+     "kind": "layout",
+     "text": "One column in the iPhone's order: the road scene for the top 570, then the exercise line, the panel and the foot row. All of it fits with no scrolling."
+    },
+    {
+     "id": "pad-narrow-scene",
+     "kind": "art",
+     "text": "The tall painting fills the 507 width and stands on the panel's edge, trimmed at the top. The bar and figure are on the road at the painting's scale."
+    },
+    {
+     "id": "pad-narrow-clock",
+     "kind": "layout",
+     "text": "The clock is 104 points, with −15 and +15 at the iPhone's size and 18-point side margins."
+    },
+    {
+     "id": "pad-narrow-panel",
+     "kind": "layout",
+     "text": "The panel is 495 by 168. The number boxes keep the iPhone's size, so seven show whole with 8 in the middle."
+    },
+    {
+     "id": "pad-narrow-words",
+     "kind": "words",
+     "text": "'Add 1.25' over 'each side' in the panel's corner; '5,508 XP' and 'Last set' at the foot."
+    },
+    {
+     "id": "pad-narrow-same",
+     "kind": "look",
+     "text": "Lettering, colours and spacing match the board RestRoadMid."
+    }
+   ]
+  },
+  "PadRestReady": {
+   "board": "PadRestReady",
+   "device": "ipad",
+   "slice": "3",
+   "picture": "48540c5ad0859256762b89f81dc1de1a49d3be25e13db3f42f1f32948132fb8b",
+   "title": "The rest is over, iPad",
+   "figures": "Drawn at 1194 by 834. PadRestStart's own source at nought seconds: Bench Press set 4 of 4, 82.5 kg by 8, heart rate 109.",
+   "must": [
+    {
+     "id": "pad-ready-word",
+     "kind": "words",
+     "text": "'Ready' stands where the clock stood, in yellow at 230 points with the dark outline."
+    },
+    {
+     "id": "pad-ready-light",
+     "kind": "art",
+     "text": "The scene is in full day, the last of its nine lights. The loaded bar lies on the road and the figure still sits."
+    },
+    {
+     "id": "pad-ready-strip",
+     "kind": "layout",
+     "text": "There is no strip of words; the road runs to the foot of the screen."
+    },
+    {
+     "id": "pad-ready-heart",
+     "kind": "look",
+     "text": "The heart rate is 109 in green, and arrives with slice 12.",
+     "slice": "12"
+    },
+    {
+     "id": "pad-ready-same",
+     "kind": "look",
+     "text": "Everything else matches the board PadRestStart: −15 and +15 at 216 by 160, the arrow and heart boxes at 216 by 96, then '82.5 kg × 8', 'Bench Press' and 'Set 4 of 4'."
+    }
+   ]
+  },
   "PadRestStart": {
    "board": "PadRest",
    "device": "ipad",
@@ -1752,6 +1836,87 @@
      "id": "opens-after-set",
      "kind": "behaviour",
      "text": "The road opens by itself about 2 s after a set is logged, once the XP has landed. It does not open over a weight or type menu, or after the last set of the workout."
+    }
+   ]
+  },
+  "PadRestTable": {
+   "board": "PadRestTable",
+   "device": "ipad",
+   "slice": "3",
+   "picture": "6c0c59082400e783c346647ff888f82f5814f871a949e1cb18d32de30d0cda1b",
+   "title": "The table with the rest running along the foot, iPad",
+   "figures": "Drawn at 1194 by 834. Bench Press set 4 of 4 at 82.5 kg by 8, 5,508 XP (444 + 253 + 1,532 + 1,532 + 1,747), 1:36 of 2:30 left, so the amber line is 64% full.",
+   "must": [
+    {
+     "id": "pad-table-foot",
+     "kind": "layout",
+     "text": "The rest bar runs along the foot of the page at left 106, top 722, 1080 by 104, with a 5-point amber line on its top edge."
+    },
+    {
+     "id": "pad-table-clock",
+     "kind": "words",
+     "text": "'1:36' in yellow at 88 points between −15 and +15, each 196 by 76."
+    },
+    {
+     "id": "pad-table-back",
+     "kind": "behaviour",
+     "text": "Tapping the clock opens the road again. At nought it reads 'Ready' and the amber line is empty."
+    },
+    {
+     "id": "pad-table-panel",
+     "kind": "layout",
+     "text": "The whole panel for set 4 is clear above the bar, with all five finished rows above it."
+    },
+    {
+     "id": "pad-table-same",
+     "kind": "look",
+     "text": "The list, total and table match the table behind the board PadRestMid."
+    }
+   ]
+  },
+  "PadRestTall": {
+   "board": "PadRestTall",
+   "device": "ipad-upright",
+   "slice": "3",
+   "picture": "8613576e9d2526cdbdf2a21599ddc46b62d253ecfc6fb3f08b12a03acdafbcd2",
+   "title": "Rest on an iPad held upright",
+   "figures": "Drawn at 834 by 1194. PadRestMid's moment: 1:36 left, Bench Press set 4 of 4, 82.5 kg by 8, heart rate 121.",
+   "must": [
+    {
+     "id": "pad-tall-scene",
+     "kind": "art",
+     "text": "The tall road painting fills the width with its foot on the foot of the screen, at 4.149 times its own size. The sky is trimmed at the top and nothing is stretched."
+    },
+    {
+     "id": "pad-tall-pieces",
+     "kind": "art",
+     "text": "The bar and the seated figure are in the same places on the painting as on the iPhone, at the same scale as the painting."
+    },
+    {
+     "id": "pad-tall-clock",
+     "kind": "layout",
+     "text": "The clock is 230 points between −15 and +15, which are 180 by 160 with 30-point margins."
+    },
+    {
+     "id": "pad-tall-boxes",
+     "kind": "layout",
+     "text": "The arrow box and the heart box, 180 by 96, sit straight under −15 and +15."
+    },
+    {
+     "id": "pad-tall-next",
+     "kind": "words",
+     "text": "'82.5 kg × 8' at 92 points, 'Bench Press' at 42 and 'Set 4 of 4' at 30 stand on their own lines below the boxes and above the wall."
+    },
+    {
+     "id": "pad-tall-strip",
+     "kind": "words",
+     "text": "The strip along the foot is 82 high: 'Did you know?', a thin gold divider, then 'A year ago today your best here was 62.5 kg × 8.' at 30 points. A longer line takes a second line and is never cut."
+    },
+    {
+     "id": "pad-tall-heart",
+     "kind": "words",
+     "text": "121 arrives with slice 12.",
+     "slice": "12"
     }
    ]
   },
@@ -3503,7 +3668,7 @@
     {
      "id": "fastest-chosen",
      "kind": "layout",
-     "text": "\"Fastest\" has the brown fill and gold letters, and the list runs from the quickest pace to the slowest: 5:19, 5:33, 5:34, 5:34, 5:36.",
+     "text": "\"Fastest\" has the brown fill and gold letters, and the list is grouped by distance, 6 km first because it is set, with the quickest pace first in each group: 5:33, 5:38, 5:41. (The picture is older; changed on 28 December 2026.)",
      "ruling": "d3d6a638-1f12-42cc-8463-5d49e2493057"
     },
     {
@@ -3514,7 +3679,7 @@
     {
      "id": "best-rosette",
      "kind": "art",
-     "text": "The quickest run, 14 November, carries a drawn blue and gold rosette about 34 high beside its pace. No other run has one."
+     "text": "No run carries a rosette, though the picture shows one. Medals take its place in the release after this slice (changed on 28 December 2026)."
     },
     {
      "id": "back-to-top",
@@ -3836,6 +4001,97 @@
     }
    ]
   },
+  "RestFirstSet": {
+   "board": "RestFirstSet",
+   "device": "iphone",
+   "slice": "3",
+   "picture": "712501c4127af2c64c28cf328d17fba742165ab418761de0421a343217a0a498",
+   "title": "Rest before the first set of the next exercise, iPhone",
+   "figures": "Drawn at 402 by 874. Incline Press was done first for 2,253 XP and Bench Press is next, so 1:50 is left before set 1 of 4 at 82.5 kg by 8 (1,680 XP). Last time 80 by 8. The bar is 20 kg and each side carries 20 + 10 + 1.25, which makes 82.5. Heart rate 126.",
+   "must": [
+    {
+     "id": "rest-first-advice",
+     "kind": "words",
+     "text": "With no earlier set on the bar, the corner gives the whole load on two lines, '20 + 10 + 1.25' then 'each side', right-aligned and clear of the weight button."
+    },
+    {
+     "id": "rest-first-set",
+     "kind": "words",
+     "text": "'Bench Press' and 'Set 1 of 4'; the panel shows 1, '80 × 8' and '82.5 kg'."
+    },
+    {
+     "id": "rest-first-foot",
+     "kind": "words",
+     "text": "The foot shows '2,253 XP' alone. 'Last set' is not there."
+    },
+    {
+     "id": "rest-first-road",
+     "kind": "art",
+     "text": "The loaded bar already lies on the road and the figure sits, in the light for 1:50."
+    },
+    {
+     "id": "rest-first-same",
+     "kind": "look",
+     "text": "Everything else matches the board RestRoadMid."
+    }
+   ]
+  },
+  "RestNoLine": {
+   "board": "RestNoLine",
+   "device": "iphone",
+   "slice": "3",
+   "picture": "f6fcf34c04468345c88f72ee34e30c206306efaaffcca0ee87d8e9d08b2a370e",
+   "title": "Rest with nothing to say, iPhone",
+   "figures": "Drawn at 402 by 874. RestRoadMid's own source and figures: Bench Press set 4 of 4, 1:36 of a 2:30 rest left, 82.5 kg by 8, 5,508 XP, heart rate 121. The words strip is absent.",
+   "must": [
+    {
+     "id": "rest-no-line-gone",
+     "kind": "layout",
+     "text": "With no line to show, the strip, its amber edge and its shading are all gone. The road runs unbroken down to the panel's brown edge at 594 and nothing else moves."
+    },
+    {
+     "id": "rest-no-line-same",
+     "kind": "look",
+     "text": "Everything else matches the board RestRoadMid, including the loaded bar on the road and the seated figure."
+    },
+    {
+     "id": "rest-no-line-heart",
+     "kind": "words",
+     "text": "The heart and 121 at top right are drawn as on RestRoadMid; they arrive with slice 12 and leave no empty box before then.",
+     "slice": "12"
+    }
+   ]
+  },
+  "RestNoPicture": {
+   "board": "RestNoPicture",
+   "device": "iphone",
+   "slice": "3",
+   "picture": "e1aa0061ca6734e49eb29cb5eaf2502d72142d91f654e715180b5711e53f8d8d",
+   "title": "Rest before an exercise with no picture and a long name, iPhone",
+   "figures": "Drawn at 402 by 874. RestDumb's own figures: set 2 of 3, 28 kg by 10, 751 XP on the chosen number, 7,939 XP, 1:28 left, heart rate 119. Only the name and picture differ.",
+   "must": [
+    {
+     "id": "rest-nopic-icon",
+     "kind": "art",
+     "text": "Where the exercise has no picture, the drawn dumbbell from the Train tab stands in its 42 by 42 place. Never a blank square, a flat shape or an emoji."
+    },
+    {
+     "id": "rest-nopic-name",
+     "kind": "layout",
+     "text": "'Low Incline Dumbbell Press, Neutral Grip' takes two lines at 25 points with a 21-point line. Nothing is cut or shrunk, and the panel stays at 650."
+    },
+    {
+     "id": "rest-nopic-set",
+     "kind": "layout",
+     "text": "'Set 2 of 3' stays on one line at the right."
+    },
+    {
+     "id": "rest-nopic-same",
+     "kind": "look",
+     "text": "Everything else matches the board RestDumb: the pair of dumbbells on the road, '28 in each hand', the numbers and the note."
+    }
+   ]
+  },
   "RestRoadEnd": {
    "board": "RestRoad",
    "device": "iphone",
@@ -4049,6 +4305,41 @@
      "id": "rest-as-mid",
      "kind": "layout",
      "text": "Everything else matches the board RestRoadMid, lighter because only 0:40 is left."
+    }
+   ]
+  },
+  "RestTableReady": {
+   "board": "RestTableReady",
+   "device": "iphone",
+   "slice": "3",
+   "picture": "4167d410e1429caaa8f7911fc71b6dbe487d22a83d9b975f48bdc561964cd0f6",
+   "title": "The rest has ended with the table open, iPhone",
+   "figures": "Drawn at 402 by 874. Bench Press set 4 at 82.5 kg by 8 with 5,508 XP (444 + 253 + 1,532 + 1,532 + 1,747), the rest at nought.",
+   "must": [
+    {
+     "id": "rest-table-ready-word",
+     "kind": "words",
+     "text": "The bar along the foot reads 'Ready' in yellow at 58 points where the clock stood. Never 'Rest over' and never 0:00."
+    },
+    {
+     "id": "rest-table-ready-line",
+     "kind": "look",
+     "text": "The amber line above the bar is empty."
+    },
+    {
+     "id": "rest-table-ready-buttons",
+     "kind": "layout",
+     "text": "−15 and +15 keep their places, 74 by 52 each."
+    },
+    {
+     "id": "rest-table-ready-back",
+     "kind": "behaviour",
+     "text": "Tapping Ready opens the road again. Nothing opens by itself."
+    },
+    {
+     "id": "rest-table-ready-same",
+     "kind": "look",
+     "text": "Everything else matches the table behind RestRoadMid."
     }
    ]
   },
@@ -5973,20 +6264,20 @@
     {
      "id": "six-choices",
      "kind": "words",
-     "text": "Under the gold heading \"Run with\" are six rows in this order: Last time, Your usual, Your best 5 km, History, Set a pace, Nobody.",
+     "text": "Under the gold heading \"Run with\" are six rows in this order: Last time, Your usual, Your best 6 km, History, Set a pace, Nobody. (The picture says 5 km; changed on 28 December 2026.)",
      "slice": "7",
      "ruling": "2ad4cd2d-f80a-492b-9915-dcb934f0b7fa"
     },
     {
      "id": "best-by-its-name",
      "kind": "behaviour",
-     "text": "The third row is the best at the distance set. When no run of that distance has one, as here at 6 km, it is the nearest distance that has, under its true name: 'Your best 5 km', 14 November, 5:19.",
+     "text": "The third row is the best at the distance set: 'Your best 6 km', 23 July, 5:33. When no run belongs to that distance it is the nearest that has one, under its true name. (The picture is older; changed on 28 December 2026.)",
      "slice": "7"
     },
     {
      "id": "row-shape",
      "kind": "layout",
-     "text": "Every row is the same size, about 370 by 70 with 8 between: a drawn figure at the left, the name in 25-point letters with a smaller muted line beneath it, and the pace in 32-point letters at the right. No name is cut off.",
+     "text": "Every row is the same size, about 370 by 58 with 8 between (70 in the picture; changed on 28 December 2026 to leave room for medals): a drawn figure at the left, the name in 25-point letters with a smaller muted line beneath it, and the pace in 32-point letters at the right. No name is cut off.",
      "slice": "7"
     },
     {

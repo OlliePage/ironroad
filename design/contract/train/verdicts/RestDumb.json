@@ -1,0 +1,41 @@
+{
+ "board": "5f7e46165065368cb5e0ac5beaad525a31abf7fa90ba32e36f0804681ce765ab",
+ "source": "bdbb947b751a1ebf3881ed059a699878ecc41db07e55496915859900610237d9",
+ "photo": "806a0e8cc16576b9c582b5d03d8e24fb1d1bd51d806ca89c9048beb615d36a75",
+ "commit": "3e6b81d2bacb75d5920503fd51b9c1ad51a6b0a3",
+ "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height",
+ "checkedBy": "the lead alone, who changed nothing on this screen",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "dumbbells-on-road": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "A pair of drawn dumbbells lies on the road where the bar was, about 230 wide. There is no bar and no plate in the scene."
+  },
+  "each-hand": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The panel's corner reads '28 in each hand', with no 'each side'."
+  },
+  "your-note": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The strip is headed 'Your note' in yellow, followed by the player's own words for this exercise: 'Elbows in. Slow on the way down.' It comes before any 'Did you know?' in the same workout."
+  },
+  "strip-one-line": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "This short note takes one line, and the strip is shallower to fit, still edge to edge and at the foot of the scene."
+  },
+  "not-last": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Below the panel only '7,939 XP' stands at the left. 'Last set' is absent, because this is set 2 of 3."
+  },
+  "rest-as-mid": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Everything else matches the board RestRoadMid, with the strip centred on 10."
+  }
+ }
+}

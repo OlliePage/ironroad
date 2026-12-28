@@ -25,6 +25,7 @@ struct LiveWorkoutPresentationTests {
         Drawn(.bodyweight, 14_415, [1_594, 1_719]), Drawn(.firstTime, 7_188, []), Drawn(.firstTimeSum, 11_679, []),
         Drawn(.lastOfExercise, 7_188, [444, 253, 1_532, 1_532, 1_747, 1_680]), Drawn(.outOfOrder, 7_939, []),
         Drawn(.allDone, 12_450, [360, 360, 360]), Drawn(.sprint, 7_285, [2_428, 2_428, 2_428]),
+        Drawn(.restFirstSet, 2_253, [751, 751, 751]),
     ])
     func boards(_ drawn: Drawn) throws {
         let scene = try #require(TrainBoards.scene(for: drawn.board)), store = Self.store()

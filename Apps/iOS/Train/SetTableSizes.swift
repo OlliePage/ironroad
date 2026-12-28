@@ -17,7 +17,8 @@ struct SetTableSizes {
     let picture: CGFloat, name: CGFloat, rest: CGFloat
     // The rows.
     let head: CGFloat, headText: CGFloat
-    let row: CGFloat, rowGap: CGFloat, inset: CGFloat, trailing: CGFloat, columnGap: CGFloat
+    var row: CGFloat
+    let rowGap: CGFloat, inset: CGFloat, trailing: CGFloat, columnGap: CGFloat
     let block: CGFloat, blockCorner: CGFloat, blockText: CGFloat, blockGap: CGFloat
     /// The boards' × is of a taller face, and its line stands lower than the others.
     let timesDrop: CGFloat
@@ -25,7 +26,8 @@ struct SetTableSizes {
     let tickColumn: CGFloat, tickGap: CGFloat, checkPlace: Alignment, check: CGSize, checkLine: CGFloat
     let addHeight: CGFloat, addText: CGFloat
     // The set in hand.
-    let panel: CGFloat, panelPadding: EdgeInsets, panelCorner: CGFloat, panelGap: CGFloat
+    var panel: CGFloat, panelPadding: EdgeInsets
+    let panelCorner: CGFloat, panelGap: CGFloat
     let weight: CGSize, weightText: CGFloat, weightCorner: CGFloat, weightGap: CGFloat, chevron: CGSize, chevronLine: CGFloat
     let cell: CGSize, cellGap: CGFloat, cellCorner: CGFloat, cellText: CGFloat, cellXP: CGFloat, cellFoot: CGFloat, aimLift: CGFloat
     let aimEdge: CGFloat, stripTop: CGFloat
@@ -98,6 +100,16 @@ struct SetTableSizes {
         // A window as narrow as a phone may still have the iPad's tabs.
         if columns == 1 { return work < 480 ? .phone : .narrow }
         return work < 680 ? .upright : .pad
+    }
+
+    /// The finished rows a little lower, where that is all it takes to keep
+    /// every one of them whole above the set in hand while the rest bar stands.
+    func fitting(finished: Int, in height: CGFloat) -> SetTableSizes {
+        let room = (height - panel - panelGap) / CGFloat(max(1, finished)) - rowGap
+        guard finished > 0, room < row, room >= block + 2 else { return self }
+        var fitted = self
+        fitted.row = room.rounded(.down)
+        return fitted
     }
 }
 

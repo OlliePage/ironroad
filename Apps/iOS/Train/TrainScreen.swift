@@ -58,7 +58,7 @@ struct TrainExerciseArt: View {
         if let name = ExercisePicture.assetName(templateID: templateID) {
             ExercisePictureImage(assetName: name)
         } else {
-            PixelIcon(rows: InterfacePixelArt.lift)
+            Image("NavTrain").resizable().interpolation(.none).scaledToFit()
         }
     }
 }
