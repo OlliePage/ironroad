@@ -162,7 +162,7 @@ final class TrainPlace {
         if let first, let exercise = first.exercise {
             guard ticked == nil, !run.isOpen else { return }
             list = .exercises
-            run.choose(exercise.kind, target: exercise.target)
+            run.choose(exercise.kind, plan: first)
         } else {
             list = .routines
         }

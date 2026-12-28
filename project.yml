@@ -54,6 +54,12 @@ targets:
       # players are meant to see go anywhere but here.
       - path: Apps/iOS/Resources/Bakes
         type: folder
+      # The live traveller's models, the very files the bake reads (decision 37:
+      # one mesh, two treatments). `TravellerFigure` finds each by its name.
+      - path: assets/character
+        buildPhase: resources
+        includes: ["body/*.glb", "garments/*/*.glb", "props/*/*.glb"]
+        excludes: ["**/*.source.glb"]
     dependencies:
       - package: IronroadPackage
         product: IronroadCore

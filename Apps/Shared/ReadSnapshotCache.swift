@@ -119,7 +119,8 @@ enum ReadPayloadValidation {
         do { try payload.validateDecayForecast() }
         catch { throw SkillsAPIError.malformedResponse }
         if let wallet = payload.kinetics {
-            guard wallet.balance >= 0, (0..<Kinetics.unitsPerCoin).contains(wallet.remainderUnits) else {
+            guard wallet.balance >= 0, (0..<Kinetics.unitsPerCoin).contains(wallet.remainderUnits),
+                  wallet.balanceThousandths / Kinetics.thousandthsPerCoin == wallet.balance else {
                 throw SkillsAPIError.malformedResponse
             }
         }

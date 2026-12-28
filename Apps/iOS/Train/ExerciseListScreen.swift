@@ -22,6 +22,7 @@ struct ExerciseListScreen: View {
 
     @State private var search = ""
     @State private var skill: Skill? = ExerciseListScreen.asDrawn.skill
+    @State private var equipment: ExerciseEquipment?
     @State private var chosen: [String] = ExerciseListScreen.asDrawn.chosen
     /// A swap opens on what is like the one that leaves.
     @State private var showsAll = false
@@ -41,7 +42,7 @@ struct ExerciseListScreen: View {
     private var takesOne: Bool { isSwap || list.choice == .only }
     private var isAlike: Bool { isSwap && !showsAll && !list.alike.isEmpty }
     private var words: String { search.trimmingCharacters(in: .whitespaces) }
-    private var shown: [TrainExerciseListing] { list.matching(search, skill: skill) }
+    private var shown: [TrainExerciseListing] { list.matching(search, skill: skill, equipment: equipment) }
 
     var body: some View {
         if let form = place.ownExercise {
@@ -121,6 +122,7 @@ struct ExerciseListScreen: View {
         guard form.kept == nil else { return corrected(listing) }
         search = ""
         skill = nil
+        equipment = nil
         if takesOne { choose([listing]) } else if let toggle { toggle(listing) } else { chosen.append(listing.id) }
     }
 
@@ -188,6 +190,13 @@ struct ExerciseListScreen: View {
                     .padding(.horizontal, 16)
             }
             .scrollIndicators(.hidden)
+            if !list.equipment.isEmpty {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) { ForEach(list.equipment, id: \.self) { kit($0) } }
+                        .padding(.horizontal, 16)
+                }
+                .scrollIndicators(.hidden)
+            }
         }
         .padding(.top, 6)
         .padding(.bottom, 8)
@@ -198,15 +207,33 @@ struct ExerciseListScreen: View {
             SkillIcon(skill: muscle)
                 .frame(width: 40, height: 40)
                 .frame(width: 54, height: 54)
-                .background {
-                    let shape = RoundedRectangle(cornerRadius: 9)
-                    shape.fill(skill == muscle ? TrainPalette.chosenRow : TrainPalette.row)
-                        .overlay { shape.strokeBorder(skill == muscle ? IronroadStyle.figure : TrainPalette.edge, lineWidth: skill == muscle ? 2 : 1) }
-                }
+                .background { box(isChosen: skill == muscle) }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("train.list.muscle.\(muscle.rawValue)")
+    }
+
+    private func kit(_ kit: ExerciseEquipment) -> some View {
+        Button { equipment = equipment == kit ? nil : kit } label: {
+            Text(WorkoutLogCopy.equipment(kit))
+                .font(IronroadStyle.gameFont(size: 20))
+                .foregroundStyle(IronroadStyle.cream)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 14)
+                .frame(minWidth: 54, minHeight: 54)
+                .background { box(isChosen: equipment == kit) }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("train.list.equipment.\(kit.rawValue)")
+    }
+
+    private func box(isChosen: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 9)
+        return shape.fill(isChosen ? TrainPalette.chosenRow : TrainPalette.row)
+            .overlay { shape.strokeBorder(isChosen ? IronroadStyle.figure : TrainPalette.edge, lineWidth: isChosen ? 2 : 1) }
     }
 
     // MARK: - The one that leaves

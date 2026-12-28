@@ -26,8 +26,8 @@ public struct ActivityMeasurementsPayload: Codable, Sendable, Equatable {
 }
 
 /// One skill's part of an award: `baseXP × weekend × comeback × Energy ×
-/// levelMultiplier × (neglectMultiplier ?? 1)` is `earnedXP`, and muscle memory
-/// was added to that.
+/// (gearMultiplier ?? 1) × levelMultiplier × (neglectMultiplier ?? 1)` is
+/// `earnedXP`, and muscle memory was added to that.
 public struct ActivitySkillXPBasisPayload: Codable, Sendable, Equatable {
     /// `Skill.rawValue`, as `WorkoutXPAttributionPayload` carries it, so a
     /// skill this app does not know cannot stop the receipt decoding.
@@ -42,12 +42,16 @@ public struct ActivitySkillXPBasisPayload: Codable, Sendable, Equatable {
     /// What a muscle far behind the others was multiplied by as well, to catch
     /// up (`NeglectBonus`). Nil for every other skill.
     public let neglectMultiplier: Double?
+    /// What the gear worn that day added (`SkillGearRules`). Nil for none, and
+    /// then left out of the JSON. An app that does not know it finds the sum
+    /// short and shows none (`multipliesOut`).
+    public let gearMultiplier: Double?
     public let earnedXP: Double
     public let muscleMemoryXP: Double
 
     public init(
         skill: String, share: Double, baseXP: Double, levelBefore: Int?, levelMultiplier: Double,
-        neglectMultiplier: Double? = nil, earnedXP: Double, muscleMemoryXP: Double
+        neglectMultiplier: Double? = nil, gearMultiplier: Double? = nil, earnedXP: Double, muscleMemoryXP: Double
     ) {
         self.skill = skill
         self.share = share
@@ -55,6 +59,7 @@ public struct ActivitySkillXPBasisPayload: Codable, Sendable, Equatable {
         self.levelBefore = levelBefore
         self.levelMultiplier = levelMultiplier
         self.neglectMultiplier = neglectMultiplier
+        self.gearMultiplier = gearMultiplier
         self.earnedXP = earnedXP
         self.muscleMemoryXP = muscleMemoryXP
     }
@@ -148,11 +153,12 @@ extension ActivityXPBasisPayload {
         for (skill, base) in paidMostFirst(baseXP) {
             let earnedXP = earned[skill] ?? 0
             let base = grading.activityBaseXP(base, for: skill)
-            guard let held = levelHeld(earning: earnedXP, from: base * scale, skill: skill, version: grading,
+            let gear = gradedLevels?[skill]?.gear
+            guard let held = levelHeld(earning: earnedXP, from: base * scale * (gear ?? 1), skill: skill, version: grading,
                                        stored: gradedLevels?[skill]) else { return nil }
             skills.append(ActivitySkillXPBasisPayload(
                 skill: skill.rawValue, share: base / pricing.baseXP, baseXP: base, levelBefore: held.level,
-                levelMultiplier: held.multiplier, neglectMultiplier: held.neglect, earnedXP: earnedXP,
+                levelMultiplier: held.multiplier, neglectMultiplier: held.neglect, gearMultiplier: gear, earnedXP: earnedXP,
                 muscleMemoryXP: memory[skill] ?? 0))
         }
         let basis = ActivityXPBasisPayload(
@@ -178,8 +184,9 @@ extension ActivityXPBasisPayload {
             guard SkillSetLedgerResolver.reconciles(priced, baseXP) else { return false }
         }
         return skills.allSatisfy { line in
-            SkillSetLedgerResolver.reconciles(
-                line.baseXP * scale * line.levelMultiplier * (line.neglectMultiplier ?? 1), line.earnedXP)
+            let geared = line.baseXP * scale * (line.gearMultiplier ?? 1)
+            return SkillSetLedgerResolver.reconciles(
+                geared * line.levelMultiplier * (line.neglectMultiplier ?? 1), line.earnedXP)
         }
     }
 

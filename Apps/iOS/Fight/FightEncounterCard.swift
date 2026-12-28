@@ -26,7 +26,7 @@ struct FightEncounterCard: View {
                 .font(IronroadStyle.gameFont(size: 22))
                 .lineLimit(2)
                 .foregroundStyle(IronroadStyle.levelUp)
-            Text("\(species.kind.uppercased()) • TIER \(species.tier)")
+            Text(kindLine)
                 .font(IronroadStyle.gameFont(size: 11))
                 .lineLimit(1)
                 .tracking(1)
@@ -38,6 +38,13 @@ struct FightEncounterCard: View {
                 .font(IronroadStyle.gameFont(size: 11))
                 .foregroundStyle(IronroadStyle.cream)
                 .multilineTextAlignment(.center)
+            if let formerSelf = encounter.formerSelf {
+                Text(FightCopy.formerSelfTotals(formerSelf))
+                    .font(.system(size: 13))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("phone.fight.encounter.former-self")
+            }
             Divider().overlay(IronroadStyle.skillBevel)
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 3) {
                 GridRow { stat("HIT POINTS", character.hitPoints); stat("STAMINA", character.stamina) }
@@ -102,6 +109,11 @@ struct FightEncounterCard: View {
         MaxHit.playerCeiling(
             character: character, weapon: encounter.weapon, against: species, sight: sight
         ).maximum
+    }
+
+    private var kindLine: String {
+        encounter.formerSelf == nil
+            ? "\(species.kind.uppercased()) • TIER \(species.tier)" : FightCopy.formerSelfLine.uppercased()
     }
 
     private var traitLine: String {

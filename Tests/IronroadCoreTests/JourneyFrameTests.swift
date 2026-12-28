@@ -150,7 +150,23 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         for gap in [54.0, -40, 100] { #expect(ride(gap).ghosts.count == 1 && ride(gap).edges.isEmpty) }
         #expect(ride(-124).ghosts.isEmpty && ride(-124).edges.first?.side == .ahead)
         #expect(ride(184).ghosts.isEmpty && ride(184).edges.first?.side == .behind)
-        #expect(ride(184, width: 1_194, height: 417).ghosts.count == 1 && ride(200, width: 1_194, height: 417).edges.count == 1)
+        #expect(ride(150, width: 1_194, height: 417).ghosts.count == 1 && ride(184, width: 1_194, height: 417).edges.count == 1)
+    }
+
+    /// Board `MedalPad`: gold 34 m in front stands beside the map in the corner, and further on it is a tab.
+    @Test func onAnIPadYouStandLeftOfTheMiddleAndNobodyIsUnderTheMap() {
+        func race(_ ahead: Double, width: Double = 1_210, covered: Double = 228) -> JourneyFrame {
+            var instant = RaceInstant(you: 4_300)
+            instant.ghosts = [.init(metres: 4_300 + ahead, isMain: false, medal: .gold)]
+            return JourneyFrame(instant, kit: .running, width: width, height: 430, covered: covered)
+        }
+        #expect(near(race(34, width: 1_194).yourMiddle, 518, 1) && race(34, width: 834, covered: 0).yourMiddle == 417)
+        #expect(race(34).ghosts.count == 1 && race(34).edges.isEmpty)
+        // 17 of a coin, clear of 228 at the right.
+        for ahead in 1...47 { #expect(race(Double(ahead)).ghosts.allSatisfy { $0.middle + 17 < 1_210 - 228 }) }
+        #expect(race(45).ghosts.isEmpty && race(45).edges.first?.side == .ahead)
+        // With no map there the road goes on to its end.
+        #expect(race(45, covered: 0).ghosts.count == 1)
     }
 
     @Test func dustIsOnlyKickedUpByFeet() {

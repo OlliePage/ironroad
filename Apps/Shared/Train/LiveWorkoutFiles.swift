@@ -92,8 +92,8 @@ struct LiveWorkoutFiles {
 
     // MARK: - Finished, and not sent yet
 
-    /// The oldest first. A file this app cannot make sense of stays where it
-    /// is, for the app that wrote it, and is named.
+    /// The oldest first. A file this app cannot make sense of, a finished run's
+    /// included, stays where it is, for the app that wrote it, and is named.
     func unsent(scope: String) throws -> (workouts: [UnsentWorkout], unreadable: [UnreadableWorkout]) {
         struct Version: Decodable { let schemaVersion: Int }
         let names: [String]
@@ -112,6 +112,14 @@ struct LiveWorkoutFiles {
                 workouts.append(workout)
             } else {
                 unreadable.append(.init(file: name, isFromANewerApp: (version ?? 0) > UnsentWorkout.currentSchemaVersion))
+            }
+        }
+        for name in names.sorted() where name.hasPrefix("run-") {
+            guard let data = try read(name, scope) else { continue }
+            switch LiveWorkoutDraft.read(data) {
+            case .run: break
+            case .leftAlone: unreadable.append(.init(file: name, isFromANewerApp: true))
+            case .draft, .damaged: unreadable.append(.init(file: name, isFromANewerApp: false))
             }
         }
         return (workouts.sorted { ($0.startedAt, $0.id) < ($1.startedAt, $1.id) }, unreadable)
@@ -148,7 +156,7 @@ struct LiveWorkoutFiles {
 
     // MARK: - Runs that are finished, and not sent yet
 
-    /// The oldest first. One this app cannot read stays where it is.
+    /// The oldest first. One this app cannot read is among the `unreadable`.
     func unsentRuns(scope: String) throws -> [RunDraft] {
         let names: [String]
         do {
