@@ -24,7 +24,10 @@ struct WatchRoutineListScreen: View {
                             .accessibilityIdentifier("watch.train.routine.\(card.routineID)")
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
-                    if case .failed(let words) = train.refresh { line(words, scale) }
+                    switch train.refresh {
+                    case .done(let words), .failed(let words): line(words, scale).accessibilityIdentifier("watch.train.refreshed")
+                    case .still, .turning: EmptyView()
+                    }
                 }
                 .padding(.bottom, scale(64))
                 .frame(maxWidth: .infinity)

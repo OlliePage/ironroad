@@ -53,7 +53,7 @@ final class WatchTrain {
         case routines, overview, finish, strike(Strike), rest(LiveWorkout.Rest), hold(HoldClock), set(LiveWorkout.RowReference)
     }
 
-    enum Refresh: Equatable { case still, turning, failed(String) }
+    enum Refresh: Equatable { case still, turning, done(String), failed(String) }
 
     static let strikeSeconds = 2.0
     /// A result that has not come by then comes as any other does.
@@ -213,6 +213,7 @@ final class WatchTrain {
     // MARK: - The routines
 
     func openedList() async {
+        if refresh != .turning { refresh = .still }
         await readHome()
         noteList()
         // The first few are kept whole, so that a basement has them.
@@ -225,14 +226,14 @@ final class WatchTrain {
     func refreshFromHevy() async {
         guard refresh != .turning else { return }
         refresh = .turning
-        await store.refreshRoutines()
+        let brought = await store.refreshRoutines()
         noteList()
         if store.homeProblem != nil {
             refresh = .failed(homeWords)
         } else if let obstacle = services.obstacle() {
             refresh = .failed(WatchActionCopy.message(for: obstacle, isRetry: false))
         } else {
-            refresh = .still
+            refresh = brought.map(Refresh.done) ?? .still
         }
     }
 
