@@ -9,7 +9,8 @@ import Foundation
 /// that sequence: each `GearDropTable.builtIn` entry takes its own roll from
 /// `gearRoll`, keyed by item, so adding, removing or reordering a `gear_drop`
 /// row can never move any other draw. The mixing ingredients roll the same
-/// way, but only while mixing is switched on. Every chance reads
+/// way, but only while mixing is switched on, and the Prayer and Endurance gear
+/// only in a session of its own kind (`SkillGearRules.isFound`). Every chance reads
 /// the unmodified base, so equipment never improves odds. Pure: the caller
 /// supplies the randomness.
 public struct SessionRewardDraws: Sendable, Equatable {
@@ -26,16 +27,20 @@ public struct SessionRewardDraws: Sendable, Equatable {
     /// persisted as exactly nine `session_drop_roll` rows.
     public let gearRolls: [GearDropRoll]
 
+    /// `activity` is nil for a workout and a mindful sitting.
     public static func draw(
         baseXPBySkill: [Skill: Double],
+        activity: ActivityType? = nil,
         occurredAt: Date,
         clueScrollRules: ClueScrollRules,
         mixingEnabled: Bool = false,
         dropRoll: () -> Double,
         gearRoll: (ItemID) -> Double
     ) -> SessionRewardDraws {
-        draw(baseXPBySkill: baseXPBySkill, occurredAt: occurredAt, clueScrollRules: clueScrollRules,
-             dropRoll: dropRoll, gearTable: mixingEnabled ? .builtInWithIngredients : .builtIn, gearRoll: gearRoll)
+        let everyWorkout: GearDropTable = mixingEnabled ? .builtInWithIngredients : .builtIn
+        let itsOwn = GearDropTable.builtInSkillGear.found(inSessionEarning: baseXPBySkill, activity: activity)
+        return draw(baseXPBySkill: baseXPBySkill, occurredAt: occurredAt, clueScrollRules: clueScrollRules, dropRoll: dropRoll,
+                    gearTable: GearDropTable(entries: everyWorkout.entries + itsOwn.entries), gearRoll: gearRoll)
     }
 
     /// The table is a parameter only so a test can show that changing it moves nothing else.

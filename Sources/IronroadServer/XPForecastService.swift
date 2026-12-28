@@ -779,6 +779,9 @@ public struct XPForecastService: Sendable {
         let energyAssumption: XPForecast.Assumption
         let boosts: [EquipmentXPBoost]
         let outfit: [WornOutfitPiece]
+        /// What is worn, and what of it raises Prayer or Endurance now.
+        let worn: [WornSlot: ItemID]
+        let skillGear: [SkillGearBoost]
         let version: ScoringVersion
         /// The version an activity from the phone is scored under. A server that
         /// counts outfits stamps its own; without them the phone's stands,
@@ -803,7 +806,7 @@ public struct XPForecastService: Sendable {
                             version: ScoringVersion? = nil) -> RoutinePlanAdapter.Context {
             .init(sessionID: sessionID, plannedAt: plannedAt, version: version ?? self.version, bodyMassKilograms: bodyMass,
                   energyMultiplier: energyMultiplier, energyAssumption: energyAssumption, equipmentBoosts: boosts, outfit: outfit,
-                  bonusWeekend: bonusWeekend, startsAt: startsAt)
+                  bonusWeekend: bonusWeekend, startsAt: startsAt, worn: worn)
         }
 
         /// The same activity again, priced under the version the real one will be.
@@ -856,6 +859,7 @@ public struct XPForecastService: Sendable {
                                                     kind: XPForecastScoringContextPayload.kindName($0.kind)) })
             }
         }
+        let levels = folded.state.accumulator.currentTotals.mapValues(\.peakLevel)
         return PlanningContext(
             state: state, standings: folded.standings, credits: folded.credits, titles: inputs.titlesByEntryID,
             kineticsForged: inputs.kineticsForgedByEntryID,
@@ -864,8 +868,9 @@ public struct XPForecastService: Sendable {
             bonusWeekend: try await bonusWeekends?.live(at: asOf),
             energyMultiplier: multiplier, energyAssumption: energy == nil ? .energyUnknown : .energyAtTodaysTier,
             boosts: inputs.equippedItemIDs.sorted { $0.rawValue < $1.rawValue }.flatMap { EquipmentCatalog.item($0).xpBoosts },
-            outfit: outfits?.wornPieces(
-                inputs.wornItems, levelsBySkill: folded.state.accumulator.currentTotals.mapValues(\.peakLevel)) ?? [],
+            outfit: outfits?.wornPieces(inputs.wornItems, levelsBySkill: levels) ?? [],
+            worn: inputs.wornItems,
+            skillGear: scoringVersion.skillGear?.boosts(worn: inputs.wornItems, levelsBySkill: levels) ?? [],
             version: scoringVersion, activityVersion: outfits == nil ? .current : scoringVersion,
             assumptions: assumptions, previous: previous)
     }
