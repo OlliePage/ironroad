@@ -233,11 +233,14 @@ public enum XPForecast {
         public let key: String
         public let title: String
         public let baseXPBySkill: [Skill: Double]
+        /// What it is, for the gear that counts in one kind only.
+        public let activity: ActivityType?
 
-        public init(key: String, title: String, baseXPBySkill: [Skill: Double]) {
+        public init(key: String, title: String, baseXPBySkill: [Skill: Double], activity: ActivityType? = nil) {
             self.key = key
             self.title = title
             self.baseXPBySkill = baseXPBySkill
+            self.activity = activity
         }
     }
 
@@ -257,6 +260,8 @@ public enum XPForecast {
         public let bodyMassKilograms: Double
         public let modifiersByExerciseID: [String: [Skill: Double]]
         public let activities: [PlannedActivity]
+        /// What the player has on now, as if it were still on that day.
+        public let worn: [WornSlot: ItemID]
         /// The terminal multiplier this plan assumes, applied as the fold
         /// applies a real one.
         public let bonusWeekend: BonusWeekend?
@@ -285,7 +290,8 @@ public enum XPForecast {
             bodyMassExerciseIDs: Set<String> = [],
             unweightedExercises: [UnweightedExercise] = [],
             bonusWeekend: BonusWeekend? = nil,
-            startsAt: Date? = nil
+            startsAt: Date? = nil,
+            worn: [WornSlot: ItemID] = [:]
         ) {
             self.id = id
             self.title = title
@@ -296,6 +302,7 @@ public enum XPForecast {
             self.bodyMassKilograms = bodyMassKilograms
             self.modifiersByExerciseID = modifiersByExerciseID
             self.activities = activities
+            self.worn = worn
             self.bonusWeekend = bonusWeekend
             self.energyMultiplier = energyMultiplier
             self.coverage = coverage
@@ -740,7 +747,7 @@ public enum XPForecast {
                 return .derivedAward(DerivedAwardEntry(
                     id: a.id, occurredAt: a.occurredAt, scoringVersion: a.scoringVersion,
                     xpBySkill: a.xpBySkill, source: a.source, energyMultiplier: multiplier, trainingMultiplier: a.trainingMultiplier,
-                    comebackMultiplier: a.comebackMultiplier))
+                    comebackMultiplier: a.comebackMultiplier, worn: a.worn, activity: a.activity))
             default:
                 return entry
             }
@@ -878,7 +885,7 @@ public enum XPForecast {
                 id: entryID(session.id, activity: activity.key), occurredAt: session.plannedAt,
                 scoringVersion: session.scoringVersion, xpBySkill: activity.baseXPBySkill,
                 source: "plan", energyMultiplier: session.energyMultiplier, trainingMultiplier: session.trainingMultiplier,
-                comebackMultiplier: comebackMultiplier
+                comebackMultiplier: comebackMultiplier, worn: session.worn, activity: activity.activity
             )))
         }
         return entries.sorted { $0.precedes($1) }
