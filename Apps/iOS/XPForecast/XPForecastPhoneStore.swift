@@ -85,7 +85,7 @@ final class XPForecastPhoneStore {
     private var updates: [String: Int] = [:]
     /// What was read before the last change was saved, and not since. It
     /// stands until it is read again, and goes if it cannot be.
-    @ObservationIgnored private var outdated: Set<PartialKeyPath<XPForecastPhoneStore>> = []
+    private var outdated: Set<PartialKeyPath<XPForecastPhoneStore>> = []
     /// Each planned session in the newest forecast that had it. A page open on
     /// one stays with those figures once it is done, and is never taken back to
     /// an older forecast's. `changes` is what `planChanges` was when it was read,
@@ -802,9 +802,17 @@ final class XPForecastPhoneStore {
 
     /// Whether the plan is taking its routine's changes in, and its session
     /// has not been read again since. The sets last read have the places they
-    /// had before, and a change to one would be saved to another.
+    /// had before, and a change to one would be saved to another. One that is
+    /// done or gone by then is waited for only until all on show has been read.
     func isUpdating(planID: String) -> Bool {
-        updates[planID].map { (lastReads[planID]?.changes ?? 0) < $0 } ?? false
+        guard let change = updates[planID], (lastReads[planID]?.changes ?? 0) < change else { return false }
+        return change == .max || unread != nil || showsOutdated
+    }
+
+    /// Whether anything on show was read before the last change was saved.
+    private var showsOutdated: Bool {
+        (week != nil && outdated.contains(\.week)) || (thisWeek != nil && outdated.contains(\.thisWeek))
+            || (month != nil && outdated.contains(\.month))
     }
 
     private struct PlanIsGone: Error {}

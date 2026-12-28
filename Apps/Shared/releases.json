@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-29",
+      "notes": [
+        "Update a planned workout just as you finish or remove it, and its page no longer gets stuck."
+      ]
+    },
+    {
       "date": "2026-12-28",
       "label": "Server v54",
       "notes": [
