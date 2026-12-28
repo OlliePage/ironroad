@@ -201,7 +201,8 @@ struct LiveWorkoutPresentationTests {
             UIHostingController(rootView: list).sizeThatFits(in: CGSize(width: width, height: 2_000)).height
         }
         let heights = [height(list(.column), 320), height(list(.column, isUpright: true), 258), height(list(.pairs), 602)]
-        for (height, drawn) in zip(heights, [CGFloat(5 * 76 + 4 * 8), 5 * 84 + 4 * 8, 74 + 8 + 74]) { #expect(abs(height - drawn) < 0.1, "\(heights)") }
+        let drawn: [CGFloat] = [5 * 76 + 4 * 8, 5 * 84 + 4 * 8, 74 + 8 + 74]
+        for (found, board) in zip(heights, drawn) { #expect(abs(found - board) < 0.1, "\(heights)") }
         let host = try WorkoutViewHost(list(.pairs).frame(width: 602).background(.black).preferredColorScheme(.dark))
         defer { host.close() }
         host.window.frame = CGRect(x: 0, y: 0, width: 744, height: 400)
