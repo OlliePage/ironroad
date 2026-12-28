@@ -11628,6 +11628,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-journeys-iphone",
+      "area": "quality",
+      "title": "Eight iPhone journeys replace the old screen tests",
+      "status": "active",
+      "size": "M",
+      "summary": "Eight walks through the iPhone app, each as a player would take it, stand in for the many slow screen tests. What only a fast check should hold moves to one, and the old tests go.",
+      "session": "claude/qa-journeys-iphone — Writing the journeys, then deleting what they replace",
+      "depends": [
+        "qa-short-checks"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "qa-audit-register-part-a",
       "area": "quality",
       "title": "Nine evidenced audit-register closures",
