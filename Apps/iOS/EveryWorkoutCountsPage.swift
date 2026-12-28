@@ -106,10 +106,12 @@ struct WorkoutSourceRow: Identifiable, Equatable {
 private struct WorkoutSourceLine: View {
     let row: WorkoutSourceRow
     let now: Date
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         HStack(spacing: 10) {
-            TrainExerciseArt(templateID: row.workout.pictureTemplateID).frame(width: 54, height: 54)
+            // A size down on an iPad would be half as large, and there the larger one still fits the row.
+            TrainExerciseArt(templateID: row.workout.pictureTemplateID, staysInside: displayScale > 2).frame(width: 54, height: 54)
             VStack(alignment: .leading, spacing: 0) {
                 IronroadStyle.wordsText(row.workout.title, size: 24).foregroundStyle(IronroadStyle.cream)
                 IronroadStyle.numberText(WorkoutLogCopy.dayDone(row.workout.endedAt, now: now), size: 17)

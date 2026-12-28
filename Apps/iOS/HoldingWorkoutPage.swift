@@ -501,7 +501,7 @@ struct HoldingWorkoutPage: View {
             ForEach(shown, id: \.offset) { index, template in
                 if index > 0 { Spacer(minLength: 8) }
                 Group {
-                    if template == nil, let workout { HoldingWorkoutArt(workout: workout) } else { TrainExerciseArt(templateID: template) }
+                    if template == nil, let workout { HoldingWorkoutArt(workout: workout) } else { TrainExerciseArt(templateID: template, staysInside: true) }
                 }
                 .padding(4).frame(width: side, height: side)
                 .background(TrainPalette.picture, in: RoundedRectangle(cornerRadius: 8))
