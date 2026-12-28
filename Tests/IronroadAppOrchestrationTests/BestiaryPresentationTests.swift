@@ -430,7 +430,7 @@ struct BestiaryPresentationTests {
     func registeredCopyPassesPolicy() throws {
         BestiaryPresentation.registerDisplayStrings()
         let entries = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "bestiary" }.map(\.text)
-        #expect(entries.contains(BestiaryPresentation.title))
+        #expect(entries.contains(BestiaryPresentation.title) && entries.contains(BestiaryPresentation.landsTitle))
         #expect(entries.contains { $0.hasSuffix(" MET") })
         for (fought, won) in [(1, 0), (1, 1), (5, 5)] {
             let book = try BestiaryPresentation(payload: Compendium.build(
@@ -445,5 +445,17 @@ struct BestiaryPresentationTests {
             #expect(FightSurfaceStyle.violations(in: text).isEmpty, "\(text)")
             #expect(DeveloperWords.found(in: text).isEmpty, "\(text)")
         }
+        let lands = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "biomes" }.map(\.text)
+        #expect(lands.count == WorldRegistry.biomes.count * 2)
+        for text in lands {
+            #expect(DisplayCopyPolicy.violations(in: text, context: "biomes").isEmpty, "\(text)")
+        }
+    }
+
+    @Test("The lands walked are the server's own words, and an older server's silence is an empty page")
+    func lands() throws {
+        let walked = try BestiaryPresentation(payload: Compendium.build(records: [], walkedRegionIDs: ["lowlands"]))
+        #expect(walked.lands.map(\.id) == ["lowland_moor"])
+        #expect(try BestiaryPresentation(payload: Self.payload([])).lands.isEmpty)
     }
 }

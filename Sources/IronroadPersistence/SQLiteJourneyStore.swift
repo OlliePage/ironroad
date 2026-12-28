@@ -60,6 +60,14 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         self.grantClueScroll = grantClueScroll
     }
 
+    public func walkedRegionIDs(for user: UserID) async throws -> Set<String> {
+        try await database.writer.read { db in
+            try String.fetchSet(
+                db, sql: "SELECT DISTINCT region_id FROM journey_spend WHERE user_id = ?", arguments: [user.rawValue]
+            )
+        }
+    }
+
     public func state(for user: UserID) async throws -> JourneyStatePayload {
         try await database.writer.read { db in
             let awards = try self.readAwards(db, for: user)

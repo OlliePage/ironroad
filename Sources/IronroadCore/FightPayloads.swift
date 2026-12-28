@@ -435,11 +435,16 @@ public struct CompendiumPayload: Codable, Sendable, Equatable {
     public let encounteredCount: Int
     public let killedCount: Int
     public let killedRepeatedlyThreshold: Int
+    /// The kinds of land the player has walked, and what each follows
+    /// (decision 34). One still to appear is not named, or even counted.
+    /// Optional on the wire: an older server sends none.
+    public let biomes: [BiomeNotePayload]?
 
     public init(
         records: [SpeciesRecordPayload], speciesCount: Int, encounteredCount: Int,
-        killedCount: Int, killedRepeatedlyThreshold: Int
+        killedCount: Int, killedRepeatedlyThreshold: Int, biomes: [BiomeNotePayload]? = nil
     ) {
+        self.biomes = biomes
         self.records = records
         self.speciesCount = speciesCount
         self.encounteredCount = encounteredCount
@@ -448,12 +453,45 @@ public struct CompendiumPayload: Codable, Sendable, Equatable {
     }
 }
 
-/// The spec's four reveal states over the registry and the counts.
+/// One kind of land, once it has appeared to the player.
+public struct BiomeNotePayload: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let name: String
+    /// What makes it appear, in words ready to show.
+    public let line: String
+
+    public init(id: String, name: String, line: String) {
+        self.id = id
+        self.name = name
+        self.line = line
+    }
+
+    /// "Follows Quads, Calves and Hamstrings."
+    public init(_ biome: WorldBiome) {
+        let words = biome.id.replacingOccurrences(of: "_", with: " ")
+        let skills = biome.affinity.compactMap { Skill(rawValue: $0)?.displayName }
+        let list = skills.count < 2 ? skills.joined()
+            : skills.dropLast().joined(separator: ", ") + " and " + skills[skills.count - 1]
+        self.init(
+            id: biome.id, name: words.prefix(1).uppercased() + words.dropFirst(),
+            line: skills.isEmpty ? "Follows no skill. It is there for everyone." : "Follows \(list)."
+        )
+    }
+}
+
+/// The spec's four reveal states over the registry and the counts, and what
+/// may be said about the land once it has been walked.
 public enum Compendium {
+    /// `walkedRegionIDs` are the regions the player has walked a leg of. The
+    /// world may explain itself afterwards and never before (decision 34), so
+    /// nothing else is ever sent.
     public static func build(
         records: [SpeciesRecordCounts],
-        rules: CombatRules = .default
+        walkedRegionIDs: Set<String> = [],
+        rules: CombatRules = .default,
+        journey: Journey.Constants = .default
     ) -> CompendiumPayload {
+        let walked = Set(walkedRegionIDs.compactMap { journey.regionWilds[$0]?.biome })
         let countsByID = Dictionary(records.map { ($0.speciesID, $0) }, uniquingKeysWith: { first, second in
             // Two records for one species are two partial counts; merging keeps the
             // read-model total rather than trapping a route on a data anomaly.
@@ -516,7 +554,8 @@ public enum Compendium {
         return CompendiumPayload(
             records: payloads, speciesCount: SpeciesRegistry.all.count,
             encounteredCount: encountered, killedCount: killed,
-            killedRepeatedlyThreshold: rules.killedRepeatedlyThreshold
+            killedRepeatedlyThreshold: rules.killedRepeatedlyThreshold,
+            biomes: WorldRegistry.biomes.filter { walked.contains($0.id) }.map { BiomeNotePayload($0) }
         )
     }
 }

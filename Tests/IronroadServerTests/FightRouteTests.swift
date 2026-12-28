@@ -105,8 +105,23 @@ struct FightRouteTests {
         }
     }
 
+    /// Every player has walked `regions`, and nothing more is asked.
+    private struct WalkedJourney: JourneyStore {
+        let regions: Set<String>
+        func walkedRegionIDs(for user: UserID) async throws -> Set<String> { regions }
+        func state(for user: UserID) async throws -> JourneyStatePayload {
+            JourneyStatePayload(balance: 0, position: 0, regionID: "lowlands", spendable: 0)
+        }
+        func spend(regionID: String, fromLeg: Int?, toLeg: Int, ordinal: Int64, at date: Date,
+                   for user: UserID) async throws -> JourneySpendResult {
+            Issue.record("no fight route walks")
+            return .unknownRegion
+        }
+    }
+
     private func makeApplication(
-        fights: (any FightStore)?, bodyMass: (any BodyMassStore)? = nil, xpStore: any SkillXPStore = InMemorySkillXPStore()
+        fights: (any FightStore)?, bodyMass: (any BodyMassStore)? = nil, journey: (any JourneyStore)? = nil,
+        xpStore: any SkillXPStore = InMemorySkillXPStore()
     ) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: Self.webhookSecret),
@@ -123,6 +138,7 @@ struct FightRouteTests {
             appWriteAPIKey: Self.writeKey,
             bodyMass: bodyMass,
             fights: fights,
+            journey: journey,
             seedGenerator: { 0xDEAD_BEEF },
             now: { Self.instant }
         ))
@@ -330,6 +346,19 @@ struct FightRouteTests {
                 let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
                 #expect(compendium.encounteredCount == 1)
                 #expect(compendium.records.first { $0.speciesID == "anvil" }?.revealState == .killedRepeatedly)
+            }
+        }
+    }
+
+    @Test("The records say what a land follows once it has been walked, and not a word before",
+          arguments: [[], ["lowlands"]] as [Set<String>])
+    func recordsExplainWalkedLand(regions: Set<String>) async throws {
+        let application = makeApplication(fights: RecordingFightStore(), journey: WalkedJourney(regions: regions))
+        try await application.test(.router) { client in
+            try await client.execute(uri: "/fights/records", method: .get,
+                                     headers: [.authorization: Self.readKey]) { response in
+                let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
+                #expect(compendium.biomes?.map(\.name) == (regions.isEmpty ? [] : ["Lowland moor"]))
             }
         }
     }
