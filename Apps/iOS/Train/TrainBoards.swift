@@ -195,7 +195,9 @@ enum TrainBoards {
             var workout = workout
             if let kilograms, let current = workout.current { workout.setWeight(kilograms, current) }
             workout.restFace = [.restTableReady, .padRestTable].contains(board) ? .table : .road
-            workout.chooseRestLine(facts: line.map { [RestFact(id: "board", muscle: nil, text: $0)] } ?? [], timeZone: .gmt)
+            // `-ironroad-train-fact <id>` puts one of the app's own facts on the strip, for its photograph.
+            let fact = RestFacts.builtIn.first { $0.id == UserDefaults.standard.string(forKey: "ironroad-train-fact") }
+            workout.chooseRestLine(facts: (fact?.text ?? line).map { [RestFact(id: "board", muscle: nil, text: $0)] } ?? [], timeZone: .gmt)
             return Scene(workout: workout)
         }
         /// `rested` is how much of the 2:30 has gone.

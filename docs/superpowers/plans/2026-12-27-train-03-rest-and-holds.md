@@ -443,7 +443,7 @@ public struct RestFactRow: Codable, Sendable, Equatable { id, position, muscle: 
 ```
 
 - `create` makes the table and `upgrade` adds it to versions 1 to 4. `write` deletes and inserts it before `citation` goes.
-  `RestFacts.builtIn` decodes `BuiltInContent.json` once, and START reads it off the main thread.
+  `RestFacts.builtIn` decodes the `restFacts` key of `BuiltInContent.json` once, as the store is made.
 - The check refuses: an ID that is not lower-case words with hyphens, or is used twice; an empty text or evidence; a text over
   **70** characters, which is what two lines hold beside "Did you know?" at 402 points; a text that does not end in a full stop;
   a muscle that is not one of the eleven lifting skills; a citation that is not in `citation`; the same text twice; and wording
