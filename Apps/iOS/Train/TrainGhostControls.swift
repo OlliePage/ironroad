@@ -19,11 +19,11 @@ struct TrainGhostControls: View {
             HStack(spacing: 8) {
                 Button(RaceWords.slower) { step(false) }
                     .buttonStyle(TrainQuietButtonStyle(width: isLarge ? 104 : 92, height: isLarge ? 70 : 54, text: isLarge ? 25 : 22)).accessibilityIdentifier("train.run.slower")
-                HStack(spacing: 8) {
-                    if ghost != nil { GhostTile(figure: kit.figure) }
-                    Text(verbatim: words).font(IronroadStyle.gameFont(size: 34)).foregroundStyle(JourneyScene.ghostName)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("train.run.ghost-pace")
+                // A small iPad has little room between the figures and the zones.
+                ViewThatFits(in: .horizontal) {
+                    pace(beside: isLarge ? 42 : 34, size: isLarge ? sizes.pad : sizes.phone)
+                    pace(beside: 34, size: sizes.phone)
+                    pace(beside: nil, size: sizes.phone)
                 }
                 .frame(maxWidth: .infinity)
                 Button(RaceWords.faster) { step(true) }
@@ -37,6 +37,25 @@ struct TrainGhostControls: View {
                 part(RaceWords.justAhead, isChosen: ghost?.kind == .justAhead, act: stayAhead).accessibilityIdentifier("train.run.ghost.justAhead")
             }
             .modifier(TrainPartsFrame(height: isLarge ? 60 : 46))
+        }
+    }
+
+    /// On one line, whatever it says.
+    private func pace(beside picture: CGFloat?, size: CGFloat) -> some View {
+        HStack(spacing: 8) {
+            if ghost != nil, let picture { GhostTile(figure: kit.figure, side: picture) }
+            Text(verbatim: words).font(IronroadStyle.gameFont(size: size)).foregroundStyle(JourneyScene.ghostName)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .accessibilityIdentifier("train.run.ghost-pace")
+        }
+    }
+
+    /// As the boards have them, by how long the unit is.
+    private var sizes: (phone: CGFloat, pad: CGFloat) {
+        switch kit.pace {
+        case .perKilometre: (34, 40)
+        case .kilometresPerHour: (30, 40)
+        case .per500Metres, .per100Metres: (28, 33)
         }
     }
 
@@ -107,6 +126,8 @@ struct TrainPartsFrame: ViewModifier {
 /// A ghost's head and shoulders, beside its pace.
 private struct GhostTile: View {
     let figure: JourneyKit.Figure
+    let side: CGFloat
+    /// Of the picture, in a square of 34.
     private var corner: CGPoint {
         switch figure {
         case .runner: CGPoint(x: 21.5, y: 2.3)
@@ -118,9 +139,9 @@ private struct GhostTile: View {
     var body: some View {
         Color(hex: 0x26303A)
             .overlay(alignment: .topLeading) {
-                GhostFigure(figure: figure, brightness: 0.72, scale: 34.0 / 30).offset(x: -corner.x, y: -corner.y)
+                GhostFigure(figure: figure, brightness: 0.72, scale: side / 30).offset(x: -corner.x * side / 34, y: -corner.y * side / 34)
             }
-            .frame(width: 34, height: 34)
+            .frame(width: side, height: side)
             .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 }
