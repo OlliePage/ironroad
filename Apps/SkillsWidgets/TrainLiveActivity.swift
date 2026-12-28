@@ -26,7 +26,8 @@ struct TrainLiveActivity: Widget {
                 TrainPanelPicture(asset: lift.picture, side: TrainPanelPicture.inIsland)
             }
             DynamicIslandExpandedRegion(.trailing) {
-                if clock != .none { TrainPanelRest(clock: clock, size: 30) }
+                // Clear of the island's round corner, which cut the end off "Rest".
+                if clock != .none { TrainPanelRest(clock: clock, size: 30).padding(.trailing, 8) }
             }
             DynamicIslandExpandedRegion(.center) {
                 TrainPanelWords(lift: lift, isClose: true).frame(maxWidth: .infinity, alignment: .leading)

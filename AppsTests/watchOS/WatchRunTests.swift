@@ -160,7 +160,8 @@ struct WatchRunTests {
         if canRecover { await go(run, practice, 20, metres: { $0 * 3 }) }
         await run.finish()
         #expect(run.live.asksHowFar == !canRecover)
-        #expect(run.live.body?.distance == (canRecover ? 540 : 300))
+        // It is kept every ten seconds, and the wrist's last reading before that was at 90.
+        #expect(run.live.body?.distance == (canRecover ? 540 : 270))
     }
 
     // MARK: - Saving
@@ -225,10 +226,10 @@ struct WatchRunTests {
         #expect(run.result != nil && practice.claims.contains(ActivityAwards.activityID(foundingRecordID: "health-other")))
     }
 
-    @Test("Same activity? is asked here, pours nothing, and the answer goes its usual way")
-    func asked() async throws {
+    @Test("Same activity? is asked here, pours nothing, and the answer goes its usual way", arguments: [WatchRunServer.Answer.pending, .pendingInWorkout])
+    func asked(beside: WatchRunServer.Answer) async throws {
         let practice = WatchTrainPractice(), (_, run) = try await started(practice)
-        practice.runs.answer = .pending
+        practice.runs.answer = beside
         await go(run, practice, 300, metres: { $0 * 3 })
         await run.finish()
         await save(run, practice)

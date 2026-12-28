@@ -525,6 +525,13 @@ Nothing. The buzz as the light closes is worth a look on the day, with the rest 
 - **Records for each kind of equipment.** Today a dumbbell version is compared with the barbell's best, so it can almost never
   win. That is how the Log already judges new bests. If Ollie wants them apart, the group in `LiftAggregation` gains the equipment
   mark, for the Log's rosettes as well.
-- Records for added weight, body-weight reps and holds. The Log's own rosettes for the three new kinds.
+- Records for body-weight reps and holds. The Log's own rosettes for the three new kinds.
+- **Added weight and help have records since 28 December** (`sh-train-lift-mend`): the best one-rep max, the most added or the
+  least help, and the most reps at one weight. No biggest set, which would have to count the body and show it. All sets of a lift
+  are measured by one body weight, so that a weigh-in is never a record: the player's now on a page and in a workout, and the
+  workout's own day's in the Log. A player with no weight has none. Nothing new is stored, and no XP changes.
+- **The rest road's line of history** is made on the phone from last time's sets and their day: a year ago, a gap of 28 days or
+  more, else last time's best. One a lift in a workout, with the ID `history:<template ID>`. Task 4's other five kinds need the
+  server's older sets and are still to come.
 - The XP bonus for a personal best: `pr-personal-record-bonus`, which can now find records.
 - Records for a player with no Hevy history: `sh-train-friends`.

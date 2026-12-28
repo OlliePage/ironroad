@@ -46,7 +46,8 @@ struct WatchTrainFinishScreen: View {
             IronroadStyle.numberText(total, size: scale(50))
                 .foregroundStyle(WatchTrainColour.figure).outlined(scale(2))
                 .lineLimit(1).minimumScaleFactor(0.6)
-                .placed(scale, 4, 32, 200, 44)
+                .fixedSize(horizontal: false, vertical: true)
+                .placed(scale, 4, 32, 200, 42)
         }
         Group {
             if finish.workout.hasLoggedSets {

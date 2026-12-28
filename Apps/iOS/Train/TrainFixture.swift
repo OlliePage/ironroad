@@ -14,7 +14,8 @@ import UserNotifications
 /// opens the real screen with that board's figures and its clocks standing, for
 /// the contract's photographs, and `--ironroad-train-moment <milliseconds>`
 /// holds what moves there at that time after the tap, which is on
-/// `--ironroad-train-tap <count>` where the board has none of its own. A `Lock` board begins the
+/// `--ironroad-train-tap <count>` where the board has none of its own. `--ironroad-train-foot` shows a
+/// page of Settings, as `Choice` is, from its end. A `Lock` board begins the
 /// app's own real panel, whose clock runs: its figures are those of the launch,
 /// or of so many milliseconds after it, which leaves time to lock the screen.
 /// `--ironroad-train-records-runs` beside the fixture has the Run tile and the panel, and the app's own real recorder.
@@ -152,6 +153,9 @@ enum TrainFixture {
         }
     }()
 
+    /// The page of Settings is photographed from its end.
+    static let showsFoot = arguments.contains("--ironroad-train-foot")
+
     static let tapped = arguments.firstIndex(of: "--ironroad-train-tap").flatMap { arguments.indices.contains($0 + 1) ? Int(arguments[$0 + 1]) : nil }
 
     static var openingPage: ShellDestination? {
@@ -197,7 +201,7 @@ enum TrainFixture {
             if board == .routineLoad, let set = open.sets.first(where: { !$0.set.isWarmUp }) {
                 place.panel = .weight(.init(block: open.id, row: set.id))
             }
-        case .some(let board) where board.isOwnInRoutine:
+        case .some(let board) where board.isOwnInRoutine || board == .pick:
             place.isRoutineOpen = true
             if board != .padOwn { place.panel = .addExercises }
             place.ownExercise = TrainBoards.form(for: board)
@@ -233,7 +237,7 @@ enum TrainFixture {
                                                return (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
                                            }, resultWait: .seconds(2)))
         guard let board else { return store }
-        store.exerciseList.adopt((board == .ownRow || board == .ownCorrect ? [TrainBoards.carry] : []) + TrainBoards.exerciseList,
+        store.exerciseList.adopt((board == .ownRow || board == .ownCorrect ? [TrainBoards.carry] : []) + (board == .pick ? TrainBoards.exercisesToPick : TrainBoards.exerciseList),
                                  removed: board == .ownUndo ? TrainBoards.carry : nil)
         store.asDrawn = TrainBoards.drawn
         store.skillsAsDrawn = board.isFinish ? TrainBoards.finishGains : nil
@@ -298,7 +302,7 @@ enum TrainFixture {
     /// The routine a board is of.
     static let routine: TrainStartPayload? = switch board {
     case .padPlan: TrainBoards.planned
-    case .routine, .routineEdit, .routineLoad, .padRoutine, .padRoutineSets: TrainBoards.own(TrainBoards.planned)
+    case .routine, .routineEdit, .routineLoad, .padRoutine, .padRoutineSets, .pick: TrainBoards.own(TrainBoards.planned)
     case .some(let board) where board.isOwnInRoutine: TrainBoards.own(TrainBoards.planned)
     case .routineStart: TrainBoards.own(TrainBoards.starter)
     default: nil

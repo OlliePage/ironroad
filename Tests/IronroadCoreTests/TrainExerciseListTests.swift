@@ -14,7 +14,7 @@ struct TrainExerciseListTests {
                              madeAt: madeDaysAgo.map { now.addingTimeInterval(-$0 * 86_400) })
     }
 
-    @Test("A swap offers the same movement, then what was done before, then what shares most, then by name")
+    @Test("A swap offers the same movement, then what shares most, then what was done before, then by name")
     func same() {
         let current = Self.listing("bench", movement: "bench-press", main: [.chest, .triceps])
         let all = [
@@ -24,9 +24,21 @@ struct TrainExerciseListTests {
             Self.listing("press hold", nil, .timed, main: [.chest], doneDaysAgo: 1),
         ]
         #expect(TrainExerciseOrder.same(as: current, in: all).map(\.id)
-            == ["same with dumbbells", "done lately", "done long ago", "shares two", "A new", "b new"])
+            == ["same with dumbbells", "shares two", "done lately", "done long ago", "A new", "b new"])
         #expect(TrainExerciseOrder.same(as: Self.listing("press hold 2", nil, .timed), in: all).map(\.id) == ["press hold"])
         #expect(TrainExerciseOrder.same(as: Self.listing("neck", main: []), in: all).isEmpty)
+    }
+
+    @Test("The lesser muscles count as well, so that a press comes before a fly done yesterday")
+    func lesserMuscles() {
+        func one(_ id: String, _ others: [Skill], doneDaysAgo: Double? = nil) -> TrainExerciseListing {
+            TrainExerciseListing(id: id, title: id, entryKind: .weighted, mainSkills: [.chest], otherSkills: others,
+                                 last: doneDaysAgo.map { .init(at: Self.now.addingTimeInterval(-$0 * 86_400)) })
+        }
+        let all = [one("fly", [.shoulders], doneDaysAgo: 1), one("floor press", [.triceps, .shoulders]), one("machine", [.triceps, .shoulders], doneDaysAgo: 9)]
+        #expect(TrainExerciseOrder.same(as: one("bench", [.triceps, .shoulders]), in: all).map(\.id) == ["machine", "floor press", "fly"])
+        // Only a main muscle in common makes it one of them.
+        #expect(TrainExerciseOrder.same(as: Self.listing("pushdown", main: [.triceps]), in: all).isEmpty)
     }
 
     @Test("A search finds every word anywhere, whatever its case or accents")

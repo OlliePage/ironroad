@@ -272,8 +272,9 @@ public enum TrainExerciseOrder {
   only there has a date and no figure.
 - `entryKind` is slice 1's reading of Hevy's type. `short_distance_weight` is weight and reps; `steps_duration` and
   `floors_duration` are time and distance, so their `last` may hold a time alone.
-- **Order for a swap:** shares a main skill and is not the current one; the same movement first; then those done before, newest
-  first; then most main skills shared; then title. An exercise paid by time or distance swaps with its own kind.
+- **Order for a swap:** shares a main skill and is not the current one; the same movement first; then most skills shared, main and
+  other together; then those done before, newest first; then title (the board `Swap`'s order, changed 28 December: a press never
+  done stands above a fly done lately). An exercise paid by time or distance swaps with its own kind.
 - **Search** ignores case and accents and finds every typed word anywhere in the title. With no search: done before, newest first,
   then title.
 - Read with one query for the library and one for last times, never one per exercise.
@@ -354,8 +355,10 @@ struct ExerciseListScreen: View {
 
 - **Swap exercise:** Cancel, a card for the exercise leaving ("Set 1 of 4"), "Works the same muscles" with their icons, the rows,
   and "All exercises" at the foot, which clears the filter and opens search. One tap swaps and closes. When nothing in the leaving
-  exercise is logged, its card also has "Remove exercise". *Claude's choice:* one added by mistake needs a way out. Swap is absent
-  once every set of the exercise is done.
+  exercise is logged, its card also has "Remove exercise". *Claude's choice:* one added by mistake needs a way out. Swap is there
+  until every set of the *workout* is done (changed 28 December: `SetsFirstSum` and `SetsLastOfExercise` have it beside a finished
+  exercise, and only `SetsAllDone` has none). From a finished exercise the other comes next, with all of last time's sets; one
+  that was to come later today only comes forward. At most four choices stand above "All exercises", none of them cut off.
 - **What a row says:** "Later today: do it now" first, then by what was last done: "Last time 65 kg × 10", "Last time 8 reps",
   "Last time 10 kg added × 8", "Last time 20 kg of help × 8", "Last time 0:45", "Last time 1.2 km"; "Last done 12 May" when there
   is only a date; "New to you". A weight prints by slice 4's `liftedKilograms`.

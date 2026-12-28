@@ -51,8 +51,7 @@ struct WatchSetScreen: View {
     }
 
     private func head(_ page: LiveWorkoutPresentation, _ block: LiveWorkout.Block, _ set: LiveWorkout.SetRow, _ scale: WatchBoardScale) -> some View {
-        let name = page.name(block), isLong = name.count > 17
-        return ZStack(alignment: .topLeading) {
+        ZStack(alignment: .topLeading) {
             Button { train.showOverview() } label: { arrow(isForward: false, scale, 9, 14, 2.8) }
                 .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 30, height: 30, corner: 15))
                 .placed(scale, 14, 9, 30, 30)
@@ -70,12 +69,23 @@ struct WatchSetScreen: View {
             .buttonStyle(.plain)
             .placed(scale, 52, 6.5, 96, 34, alignment: .leading)
             .accessibilityIdentifier("watch.train.set.kind")
-            Text(name)
-                .font(IronroadStyle.gameFont(size: scale(isLong ? 16 : 22)))
-                .foregroundStyle(WatchTrainColour.cream)
-                .lineLimit(2)
-                .minimumScaleFactor(0.6)
-                .placed(scale, 14, isLong ? 40 : 44, 182, isLong ? 40 : 26, alignment: .leading)
+            name(page.name(block), scale)
+        }
+    }
+
+    /// Always whole. A long one has two lines in the room of the short one's one.
+    @ViewBuilder
+    private func name(_ name: String, _ scale: WatchBoardScale) -> some View {
+        let isLong = name.count > 17
+        let text = Text(name).font(IronroadStyle.gameFont(size: scale(isLong ? 16 : 22))).foregroundStyle(WatchTrainColour.cream)
+            .lineLimit(2).minimumScaleFactor(0.6)
+        if isLong, #available(watchOS 26, *) {
+            text.lineHeight(.exact(points: scale(14))).fixedSize(horizontal: false, vertical: true)
+                // Lines closer than the letters' own stand lower than their place.
+                .offset(y: scale(7 - 16 * 0.75))
+                .placed(scale, 14, 44, 182, 26, alignment: .leading)
+        } else {
+            text.placed(scale, 14, isLong ? 40 : 44, 182, isLong ? 40 : 26, alignment: .leading)
         }
     }
 
@@ -108,7 +118,8 @@ struct WatchSetScreen: View {
         if let second = train.drum(.second, row) {
             let hasOne = train.drum(.first, row) == nil
             let running = clocked.map { CrownDrum(value: max(0, $0.rounded(.down)), step: 1, range: 0...LoggedWorkoutLimits.length) }
-            WatchDrum(drum: figures.hasOwnTime ? second : running ?? second, isLit: isOpen && train.lit == .second, scale: scale) { value, _ in
+            WatchDrum(drum: figures.hasOwnTime ? second : running ?? second, isLit: isOpen && train.lit == .second, scale: scale,
+                      record: train.recordRepetitions(row).map(Double.init)) { value, _ in
                 kind == .timed || kind == .distance ? WorkoutLogCopy.clock(value) : "× \(Int(value))"
             }
             .onTapGesture { if isOpen { train.lit = .second } }
@@ -121,8 +132,8 @@ struct WatchSetScreen: View {
 
     private func foot(_ kind: LiftEntryKind, _ set: LiveWorkout.SetRow, _ scale: WatchBoardScale) -> some View {
         ZStack(alignment: .topLeading) {
-            step(-1, scale).placed(scale, 10, 183, 36, 42)
-            step(1, scale).placed(scale, 162, 183, 36, 42)
+            step(-1, scale).placed(scale, 10, 182, 36, 42)
+            step(1, scale).placed(scale, 162, 182, 36, 42)
             if set.loggedAt == nil {
                 Button { train.tick() } label: {
                     if kind == .timed || kind == .distance {
@@ -143,13 +154,10 @@ struct WatchSetScreen: View {
         }
     }
 
-    @ViewBuilder
     private func step(_ way: Int, _ scale: WatchBoardScale) -> some View {
-        if train.neighbour(way) != nil {
-            Button { train.move(way) } label: { arrow(isForward: way > 0, scale, 10, 16, 2.5) }
-                .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 36, height: 42, corner: 12))
-                .accessibilityIdentifier(way > 0 ? "watch.train.next" : "watch.train.previous")
-        }
+        Button { train.move(way) } label: { arrow(isForward: way > 0, scale, 10, 16, 2.5) }
+            .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 36, height: 42, corner: 12))
+            .accessibilityIdentifier(way > 0 ? "watch.train.next" : "watch.train.previous")
     }
 }
 
@@ -159,17 +167,22 @@ struct WatchDrum: View {
     let drum: CrownDrum
     let isLit: Bool
     let scale: WatchBoardScale
+    /// The figure that would be a record, which has the rosette beside it wherever it stands.
+    var record: Double?
     let words: (_ value: Double, _ isChosen: Bool) -> String
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: scale(12))
         VStack(spacing: 0) {
-            side(drum.above).opacity(0.6).frame(height: scale(27))
+            side(drum.above, faint: 0.6).frame(height: scale(27))
             WatchTrainColour.line.frame(height: 1)
-            IronroadStyle.numberText(words(drum.value, true), size: scale(33))
-                .foregroundStyle(isLit ? WatchTrainColour.figure : WatchTrainColour.cream)
-                .lineLimit(1).minimumScaleFactor(0.55)
-                .padding(.horizontal, scale(4))
+            HStack(spacing: scale(3)) {
+                IronroadStyle.numberText(words(drum.value, true), size: scale(33))
+                    .foregroundStyle(isLit ? WatchTrainColour.figure : WatchTrainColour.cream)
+                    .lineLimit(1).minimumScaleFactor(0.55)
+                if drum.value == record { WatchRosette(side: scale(21)) }
+            }
+            .padding(.horizontal, scale(4))
                 .frame(maxWidth: .infinity).frame(height: scale(33))
             WatchTrainColour.line.frame(height: 1)
             side(drum.below).frame(height: scale(26))
@@ -184,9 +197,12 @@ struct WatchDrum: View {
         .contentShape(shape)
     }
 
-    private func side(_ value: Double?) -> some View {
-        IronroadStyle.numberText(value.map { words($0, false) } ?? "", size: scale(18))
-            .foregroundStyle(WatchTrainColour.quiet).lineLimit(1).minimumScaleFactor(0.6)
+    private func side(_ value: Double?, faint: Double = 1) -> some View {
+        HStack(spacing: scale(4)) {
+            IronroadStyle.numberText(value.map { words($0, false) } ?? "", size: scale(18))
+                .foregroundStyle(WatchTrainColour.quiet).opacity(faint).lineLimit(1).minimumScaleFactor(0.6)
+            if let value, value == record { WatchRosette(side: scale(16)) }
+        }
     }
 }
 

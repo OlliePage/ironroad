@@ -30,7 +30,7 @@ enum WatchMasterProof {
     static var kineticsBalance: Int64 {
         let args = ProcessInfo.processInfo.arguments
         guard let index = args.firstIndex(of: "--watch-proof-kinetics"), args.indices.contains(index + 1),
-              let value = Int64(args[index + 1]) else { return 2_547 }
+              let value = Int64(args[index + 1]) else { return WatchTrainProof.state == nil ? 2_547 : 12 }
         return value
     }
     static var showsFading: Bool { ProcessInfo.processInfo.arguments.contains("--watch-proof-fading") }
@@ -108,7 +108,7 @@ enum WatchMasterProof {
         let character = WatchScopedRead(settings: settings,
             cache: ReadSnapshotCache<WatchCharacterPayload>.init(kind: "character", rootURL: root, validate: WatchResourceValidation.character),
             validate: WatchResourceValidation.character, now: { date }, request: { _, _ in
-                .init(currentHitPoints: 36, maximumHitPoints: 36, combatLevel: 4, sampledAt: date)
+                .init(currentHitPoints: WatchTrainProof.state == nil ? 36 : 62, maximumHitPoints: WatchTrainProof.state == nil ? 36 : 62, combatLevel: 4, sampledAt: date)
             })
         let journey = WatchScopedRead(settings: settings,
             cache: ReadSnapshotCache<JourneyStatePayload>.init(kind: "journey", rootURL: root, validate: WatchResourceValidation.journey),

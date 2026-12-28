@@ -5,7 +5,8 @@ import IronroadCore
 /// The server as a run knows it, for the tests and for photographs.
 @MainActor
 final class WatchRunServer {
-    enum Answer { case ok, pending, another, conflict, keyMayNot }
+    /// `pending` waits beside another app's outing, and `pendingInWorkout` beside one in a Hevy workout.
+    enum Answer { case ok, pending, pendingInWorkout, another, conflict, keyMayNot }
 
     var answer = Answer.ok
     /// The status a track is answered with.
@@ -45,10 +46,14 @@ final class WatchRunServer {
             let sent = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
             if answer == .keyMayNot { return (403, Data()) }
             if answer == .conflict { return (409, Data(#"{"error":{"code":"health_activity_conflict","message":"No."}}"#.utf8)) }
+            let id = switch answer {
+            case .another, .pending: Self.others
+            case .pendingInWorkout: Self.inWorkout
+            default: Self.activityID(sent)
+            }
             return try (200, APIJSONCoding.encode(HealthActivityReceiptPayload(
-                submissionID: sent.submissionID,
-                activityID: answer == .another ? ActivityAwards.activityID(foundingRecordID: "health-other") : Self.activityID(sent),
-                linkState: answer == .pending ? .pending : .founding, method: .performanceDistance, explanation: "", baseXP: [],
+                submissionID: sent.submissionID, activityID: id,
+                linkState: [.pending, .pendingInWorkout].contains(answer) ? .pending : .founding, method: .performanceDistance, explanation: "", baseXP: [],
                 duplicate: answer == .another)))
         case ("POST", "activities", "track"):
             tracks.append(body)
@@ -57,8 +62,9 @@ final class WatchRunServer {
             outings.append(body)
             return (503, Data())
         case ("GET", "workouts", _):
-            guard answer == .pending, let id = path.last else { return (404, Data()) }
-            return try (200, APIJSONCoding.encode(Self.asked(id)))
+            // The Log's entries are sent with plain dates.
+            guard let id = path.last, let found = logEntry(id) else { return (404, Data()) }
+            return try (200, JSONEncoder().encode(found))
         default: return nil
         }
     }
@@ -67,11 +73,25 @@ final class WatchRunServer {
         recordID: "run", source: .health, prompt: "Same activity?",
         detail: "Two apps recorded a run at about 07:00. Count them once or twice?", sameLabel: "Same run", separateLabel: "Two runs")
 
-    private static func asked(_ id: String) -> WorkoutDetailPayload {
-        WorkoutDetailPayload(id: id, title: "Outdoor run", startedAt: nil, endedAt: WatchTrainPractice.instant, attributions: [], exercises: [],
-                             detailsAvailable: true, detailMessage: nil, activities: [ActivityReceiptPayload(
-                                 activityID: id, activity: .running, title: "Outdoor run", method: .performanceDistance, explanation: "", evidenceLabel: "",
-                                 speedFactor: nil, credited: [], sources: [], sourcesLine: "", revisions: [], question: question, settled: false, finds: [])])
+    private static let others = ActivityAwards.activityID(foundingRecordID: "health-other")
+    private static let inWorkout = ActivityAwards.activityID(foundingRecordID: ActivityAwards.hevyRecordID(workoutID: "legs-and-run", exerciseIndex: 2))
+
+    /// An outing's own entry has its question, but not when it came in a workout: that is on the workout's.
+    private func logEntry(_ id: String) -> WorkoutDetailPayload? {
+        func receipt(_ id: String) -> ActivityReceiptPayload {
+            ActivityReceiptPayload(activityID: id, activity: .running, title: "Outdoor run", method: .performanceDistance, explanation: "", evidenceLabel: "",
+                                   speedFactor: nil, credited: [], sources: [], sourcesLine: "", revisions: [], question: Self.question, settled: false, finds: [])
+        }
+        func detail(_ own: ActivityReceiptPayload?, _ inside: [ActivityReceiptPayload]?) -> WorkoutDetailPayload {
+            WorkoutDetailPayload(id: id, title: "Outdoor run", startedAt: nil, endedAt: WatchTrainPractice.instant, attributions: [], exercises: [],
+                                 detailsAvailable: true, detailMessage: nil, activity: own, activities: inside)
+        }
+        return switch (answer, id) {
+        case (.pending, Self.others): detail(receipt(id), nil)
+        case (.pendingInWorkout, Self.inWorkout): detail(nil, nil)
+        case (.pendingInWorkout, "legs-and-run"): detail(nil, [receipt(Self.inWorkout)])
+        default: nil
+        }
     }
 
     // MARK: - What the boards are drawn with
@@ -107,19 +127,24 @@ enum WatchRunBoards {
     }
 
     /// 3:46, 6:24, 12:03 and 1:15 in the first four zones.
-    static func beats(at seconds: Double) -> Int { seconds <= 226 ? 106 : seconds <= 610 ? 126 : seconds <= 1_333 ? 147 : 159 }
+    static func beats(at seconds: Double) -> Int { seconds <= 225 ? 106 : seconds <= 609 ? 134 : seconds <= 1_332 ? 147 : 159 }
+    /// By which 159 is in the fourth zone.
+    static let heart = WatchHeartReference(maximum: 180, resting: 55)
+    /// Far enough into its level that this run reaches no other.
+    private static let conditioning = Double(LevelCurve.xp(forLevel: 55))
 
     /// What this player must have for Calves 50 to come at 2.3 km and Endurance
     /// 62 at 5 km, by the app's own scorer.
     static func player() -> TrainPlayerFigures {
         var body = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: 6_000, startedAt: startedAt, distanceSource: .watch,
-                           figures: WatchRunServer.player([.endurance: Double(LevelCurve.xp(forLevel: 61)), .calves: Double(LevelCurve.xp(forLevel: 49))]))
+                           figures: WatchRunServer.player([.endurance: Double(LevelCurve.xp(forLevel: 61)), .calves: Double(LevelCurve.xp(forLevel: 49)),
+                                                                 .conditioning: conditioning]))
         body.reach(4_180, at: startedAt + 1_408)
         guard case .figures(let paid) = RunPreview.read(body, at: startedAt + 1_408) else { return WatchRunServer.newcomer }
         func before(_ skill: Skill, _ level: Int, at metres: Double) -> Double {
             Double(LevelCurve.xp(forLevel: level)) - (paid.bySkill[skill] ?? 0) * metres / 4_180
         }
-        return WatchRunServer.player([.endurance: before(.endurance, 62, at: 5_000), .calves: before(.calves, 50, at: 2_300)])
+        return WatchRunServer.player([.endurance: before(.endurance, 62, at: 5_000), .calves: before(.calves, 50, at: 2_300), .conditioning: conditioning])
     }
 
     /// As the server would pay it. The app's own scorer worked the figures out.
@@ -171,6 +196,7 @@ enum WatchRunBoards {
         guard let run = train.run else { return }
         practice.runs.history = WatchRunServer.past
         practice.runs.player = player()
+        practice.heartReference = heart
         practice.now = startedAt
         await train.becameActive()
         await train.openedList()

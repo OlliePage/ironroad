@@ -299,9 +299,9 @@ final class WatchRun {
         switch live.saved {
         case .accepted(let id): await awaitResult(id)
         case .asked(let receipt):
-            let detail = try? await services.client()?.workout(id: receipt.activityID)
+            let asked = await services.client()?.question(about: receipt)
             guard live.saved == .asked(receipt) else { return }
-            question = detail?.activities?.compactMap(\.question).first
+            question = asked
             hasWaited = true
         default: break
         }

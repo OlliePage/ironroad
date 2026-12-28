@@ -477,6 +477,22 @@ struct SameOutingTests {
         #expect(try await skillTotals(database) == after)
     }
 
+    @Test("A row that two devices put in Health is asked about before the second pays, and one sent again is only a repeat")
+    func twoCopiesOfARow() async throws {
+        let database = try IronroadDatabase.inMemory()
+        guard case .recorded(let first) = try await send(copy(Self.watch, .rowing), to: database) else { Issue.record("not recorded"); return }
+        let paid = try await skillTotals(database)
+        #expect(first.linkState != .pending && (paid[.back] ?? 0) > 0)
+        // Twenty seconds later at both ends of half an hour is 98 per cent shared.
+        let second = copy(Self.phone, .rowing, startsLater: 20, endsLater: 20)
+        guard case .recorded(let asked) = try await send(second, to: database) else { Issue.record("not recorded"); return }
+        #expect(asked.linkState == .pending && asked.baseXP.isEmpty && asked.activityID == first.activityID)
+        for again in [copy(Self.watch, .rowing), second] {
+            guard case .duplicate = try await send(again, to: database) else { Issue.record("taken twice"); return }
+        }
+        #expect(try await skillTotals(database) == paid)
+    }
+
     @Test("When the paid copy is deleted, the one that was waiting is paid, once")
     func theOtherCopyIsDeleted() async throws {
         let database = try IronroadDatabase.inMemory(), alone = try IronroadDatabase.inMemory()

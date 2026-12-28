@@ -27,6 +27,14 @@ public enum ActivityAwards {
     public static func activityID(foundingRecordID: String) -> String {
         idPrefix + foundingRecordID
     }
+
+    /// The workout an activity began in, from its own ID. Nil for one that began in Apple Health.
+    public static func workoutID(foundingActivityID id: String) -> String? {
+        let prefix = idPrefix + "hevy-"
+        guard id.hasPrefix(prefix), let end = id.lastIndex(of: "-"), Int(id[id.index(after: end)...]) != nil else { return nil }
+        let from = id.index(id.startIndex, offsetBy: prefix.count)
+        return from < end ? String(id[from..<end]) : nil
+    }
 }
 
 /// One source's recording of one activity, in the scorer's units.

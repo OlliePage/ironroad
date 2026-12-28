@@ -176,6 +176,10 @@ import Testing
             return page.presentableRecords
         }
         #expect(shown([record(), record("later"), record(set: 0), record(set: 2), record(reps: 10), record(over: 9), record(over: 0)]) == [record()])
+        // Less help than before is below nothing both times.
+        let help = WorkoutRecordPayload(kind: "heaviestWeight", key: "dip", name: "Dip", skill: .chest, templateID: "BB", exerciseIndex: 0, setIndex: 1,
+                                        weightKilograms: 80, repetitions: 9, figure: -80, previousFigure: -85, load: .assisted)
+        #expect(shown([help]) == [help])
         #expect(shown(nil).isEmpty && shown([record()], frozenOriginal: true).isEmpty && shown([record()], sourceRemoved: true).isEmpty)
     }
 
