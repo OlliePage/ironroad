@@ -50,16 +50,13 @@ TESTS_HANG_ON = Path('/Volumes/1TB_SSD_Storage')
 MINIMUM_FREE, MINIMUM_FREE_AGAIN = 10, 6
 # Two simulators come to 5 to 8 GiB, on the Mac's own disk wherever the apps are.
 MINIMUM_FREE_FOR_SIMULATORS = 15
-SMOKE = 'IronroadUITests/IronroadUISmokeTests/'
-CLOSED_GATE = 'IronroadUITests/IronroadClosedGateTests/'
+JOURNEYS = 'IronroadUITests/IronroadJourneyTests/'
 # What opens an iPad: tests that skip themselves on an iPhone. The others were written for one.
 PAD_SCREENS = ('IronroadUITests/IronroadPadTests', 'IronroadUITests/IronroadTrainTests')
 # The app opens, connects, moves between its screens and starts a fight.
 SCREENS = (
-    CLOSED_GATE + 'testAPlayersLaunchOpensHomeWithOneConnectButtonAndTheMapLocked',
-    SMOKE + 'testOneSetupCodeConnectsInOnePaste',
-    SMOKE + 'testPrimaryShellNavigation',
-    SMOKE + 'testDemoFightShowsTheHandAndSwapsMapForBag',
+    JOURNEYS + 'testFirstSignInAndSetUp',
+    JOURNEYS + 'testTheMapAFightAndSettings',
 )
 
 
