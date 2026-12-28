@@ -602,6 +602,9 @@ public protocol JourneyStore: Sendable {
         at date: Date,
         for user: UserID
     ) async throws -> JourneySpendResult
+
+    /// The regions the player has walked at least one leg of.
+    func walkedRegionIDs(for user: UserID) async throws -> Set<String>
 }
 
 /// The outcome of one `POST /awards/derived` attempt, keyed on the client's

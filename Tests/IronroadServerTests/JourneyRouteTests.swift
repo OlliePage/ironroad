@@ -42,6 +42,8 @@ struct JourneyRouteTests {
             spendCalls.append((regionID, fromLeg, toLeg, ordinal, user))
             return spendResult
         }
+
+        func walkedRegionIDs(for user: UserID) async throws -> Set<String> { [] }
     }
 
     private func makeApplication(

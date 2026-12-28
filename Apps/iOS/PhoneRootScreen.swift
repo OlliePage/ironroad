@@ -22,6 +22,8 @@ struct PhoneRootScreen: View {
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
+    /// Nil while the world is closed, and then nothing says there is one.
+    @State private var bestiary: PhoneBestiaryStore?
     @StateObject private var itemLogStore: PhoneItemLogStore
     /// Owned by the app, which installs the Watch relay on it at launch.
     @ObservedObject private var lampSpends: PhoneLampSpendBook
@@ -214,6 +216,8 @@ struct PhoneRootScreen: View {
         _randomEvents = StateObject(wrappedValue: randomEvents ?? PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
+        _bestiary = State(initialValue: Self.previewsWorld
+            ? PhoneBestiaryStore(settings: settings, demo: runsLiveRefreshes ? nil : BestiaryPresentation.preview) : nil)
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
         _lampSpends = ObservedObject(wrappedValue: lampSpends)
         #if DEBUG
@@ -886,6 +890,7 @@ struct PhoneRootScreen: View {
         shellPresentation
         .environment(place)
         .environment(liveWorkout)
+        .environment(bestiary)
         .environment(\.openConnection, { openConnection() })
         .environment(\.signInHasEnded, settings.signInHasEnded)
         .onChange(of: settings.configurationVersion) {
