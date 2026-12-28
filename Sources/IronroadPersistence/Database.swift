@@ -2763,6 +2763,14 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v107-kinetics-ledger") { db in
             try migrateKineticsLedger(in: db)
         }
+        // `fi-wild-encounters`: the leg a fight is on. A walk stops for a wild
+        // encounter short of where it was paid to, so the walk log alone cannot
+        // say where a lost fight left the pile. NULL on every fight from before
+        // this: `fightLeg` works those out from the log. Additive column, no
+        // CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v109-fight-leg") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN leg INTEGER")
+        }
         // `it-achievements`: the ranks reached with achievement points
         // (`SQLiteDiaryStore`). They fill from the ticks at the next reading.
         migrator.registerMigration("v113-achievement-rank") { db in
