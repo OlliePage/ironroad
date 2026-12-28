@@ -205,7 +205,7 @@ def log_a_lift(world: PracticeWorld, forecast: dict) -> None:
 
 
 class Lifts:
-    """What has come into the Log, and what the skills have gained, since this was made."""
+    """What has come into the Log, outings too, and what the skills have gained, since this was made."""
 
     def __init__(self, world: PracticeWorld, routine: dict):
         self._world, self._routine = world, routine
@@ -222,15 +222,20 @@ class Lifts:
         self._world.fire_webhook(workout['id'])
         self._world.wait_until_scored(workout['id'])   # Also what it says of one it did not pay.
 
-    def check(self, ironroad: int, hevy: int, shown: float | None = None) -> None:
-        """So many of each are new in the Log, the server is well, and the skills gained what the app showed."""
+    def check(self, ironroad: int, hevy: int, outings: int = 0, shown: float | None = None, level: int | None = None) -> None:
+        """So many of each are new in the Log, the server is well, and the skills have what the app showed: the XP they gained
+        and their total level."""
         new = [workout for workout in self._ids() if workout not in self._known]
-        ours = [workout for workout in new if workout.startswith('ironroad-')]
-        require((len(ours), len(new) - len(ours)) == (ironroad, hevy), f'not {ironroad} from Ironroad and {hevy} from Hevy in the Log, but {new}.')
+        ours, out = (sum(workout.startswith(kind) for workout in new) for kind in ('ironroad-', 'activity-health-'))
+        require((ours, len(new) - ours - out, out) == (ironroad, hevy, outings),
+                f'not {ironroad} from Ironroad, {hevy} from Hevy and {outings} outings in the Log, but {new}.')
         gained = self._world.total_xp() - self._xp
         if shown is not None:
             print(f'   The app showed {shown:,.0f} XP, and the skills gained {gained:,.1f}.', flush=True)
             require(abs(gained - shown) <= 1, 'the app and the server differ by more than 1 XP.')
+        if level is not None:
+            stands = sum(skill['level'] for skill in self._world.expect('/skills')['skills'])
+            require(stands == level, f'the app shows a total level of {level}, and the server has {stands}.')
         self._world.require_health()
 
 

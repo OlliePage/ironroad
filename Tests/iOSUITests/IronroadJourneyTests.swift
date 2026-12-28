@@ -202,14 +202,16 @@ final class IronroadJourneyTests: XCTestCase {
         open("--ironroad-home-first")
         see("phone.home.screen", 20)
         XCTAssertFalse(button("phone.outcome.banner.open").waitForExistence(timeout: 8) || app.buttons["Close"].exists, "It was shown again at the next opening")
+        XCTAssertTrue(app.homeSays(shown), "Home does not have its \(shown) XP")
         openTheLog()
         theLogSays(shown)
         photograph("practice-log-after-pour")
+        let level = try app.totalLevel()
         tap("phone.navigation.train")
 
         // Hevy's own copy of it is paid nothing and is not in the Log.
         try await server.sendHevysCopy()
-        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+        try await server.check(ironroad: 1, hevy: 0, shown: shown, level: level)
         tap("phone.navigation.adventure-log")
         let logged = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.workout.row.ironroad-'"))
         let row = logged.firstMatch
