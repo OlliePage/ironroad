@@ -263,6 +263,25 @@ struct WatchTrainTests {
         }
     }
 
+    @Test("What it wrote down goes to the iPhone once it is over and never during it, and holds no weight")
+    func trialRecord() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        train.tick()
+        await practice.pass(2.1)
+        await practice.pass(148)
+        train.wentAway()
+        await train.becameActive()
+        await train.beginFinish()
+        #expect(practice.records.isEmpty)
+        practice.answer = .alreadyInLog
+        await train.save()
+        let lines = try #require(practice.records.last).split(separator: "\n").map(String.init)
+        #expect(TrialRecord.header(try #require(lines.first))?.kind == "lift")
+        #expect(lines.dropFirst() == ["0.0, session started", "0.0, set logged watch", "0.0, rest started", "150.1, rest over tap 0",
+                                      "150.1, session finished", "150.1, save submission asked"])
+    }
+
     @Test("Undo takes back the exercise's last set alone, and the same figures can be logged again")
     func undo() async throws {
         let practice = WatchTrainPractice(), train = try await begun(practice)

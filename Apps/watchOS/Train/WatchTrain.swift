@@ -131,6 +131,7 @@ final class WatchTrain {
         self.session = session
         self.restAlert = restAlert
         self.services = services
+        restAlert?.said = { [weak store] in store?.note($0, ofRest: $1) }
         account = services.scope()
         listRead = store.home?.routines.map(\.routineID)
         skillsBefore = store.reading?.xpBySkill ?? [:]
@@ -679,7 +680,10 @@ final class WatchTrain {
         if let rest = workout?.rest, now >= rest.endsAt {
             if restTapped != rest.startedAt {
                 restTapped = rest.startedAt
-                if RestTap.isDue(at: now, endsAt: rest.endsAt) { services.haptic(.restOver) }
+                if RestTap.isDue(at: now, endsAt: rest.endsAt) {
+                    services.haptic(.restOver)
+                    store.note(.restIsOver(by: .tap, endsAt: rest.endsAt, now: now), ofRest: rest.endsAt)
+                }
             }
             if RestRoad.phase(rest, now: now) == .over { restLeft = rest.startedAt }
         }
@@ -742,6 +746,7 @@ final class WatchTrain {
         if store.isSaved { return await answer(saveBoth: false) }
         store.discard()
         guard store.workout == nil else { return }
+        run?.sendRecord()
         forgetPages()
         follow()
         await session.discard()
@@ -756,6 +761,7 @@ final class WatchTrain {
         services.claim(id)
         _ = await store.save()
         isSaving = false
+        run?.sendRecord()
         guard store.isSaved else { return services.release(id) }
         forgetPages()
         await afterAnswer(id)
@@ -766,6 +772,7 @@ final class WatchTrain {
         isSaving = true
         let left = await store.answer(LiveWorkoutStore.sentID(finish.workout), saveBoth: saveBoth)
         isSaving = false
+        run?.sendRecord()
         guard saveBoth, left != nil else {
             // The one in the Log stays, and Health has that one already.
             await session.discard()
