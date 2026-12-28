@@ -220,13 +220,20 @@ class RunTests(unittest.TestCase):
 
     def test_apps_are_never_compiled_where_their_tests_would_hang(self):
         # Such a test waits until the release gives up on the whole check, an hour later.
+        used = []
+        def commands(*_, build=None, **__):
+            used.append(build)
+            return []
         with tempfile.TemporaryDirectory() as drive, patch.object(app_check, 'TESTS_HANG_ON', Path(drive)), \
-                contextlib.redirect_stderr(io.StringIO()) as said:
+                patch.object(app_check, 'commands', commands), contextlib.redirect_stderr(io.StringIO()) as said:
             output = ['--output', f'{drive}/run/app-check']
-            self.assertEqual(self.run_check([0, 0], *output), (1, 0))
-            self.assertIn('export IRONROAD_APP_CHECK_BUILD=', said.getvalue())
+            self.assertEqual(self.run_check([], *output), (0, 0))
             os.environ['IRONROAD_APP_CHECK_BUILD'] = '/internal/apps'
-            self.assertEqual(self.run_check([0, 0], *output), (0, 2))
+            self.assertEqual(self.run_check([], *output), (0, 0))
+            self.assertEqual(used, [app_check.INTERNAL_BUILD, Path('/internal/apps')])
+            os.environ['IRONROAD_APP_CHECK_BUILD'] = f'{drive}/apps'
+            self.assertEqual(self.run_check([], *output), (1, 0))
+            self.assertIn('IRONROAD_APP_CHECK_BUILD', said.getvalue())
 
     def test_a_disk_without_room_for_the_apps_is_left_alone(self):
         # The folder above may be on the Mac's own disk, which nothing else in a release watches.

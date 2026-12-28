@@ -96,17 +96,18 @@ struct LiveWorkoutPresentationTests {
         for word in ["seated", "cable", "row", "wide", "grip"] { #expect(words.contains(word), "\(word) in \(words)") }
     }
 
-    /// The boards give the name's own line to the way to swap the exercise too,
-    /// which comes with a later slice. Its room is kept, so nothing moves then.
-    @Test("A name with no room beside Swap is whole on two lines")
-    func nameBesideSwap() async throws {
-        let host = try Self.page(.loadAdded)
+    /// The boards give the name's own line to the way to swap the exercise too.
+    /// Its room is kept until the list to choose from is here, so nothing moves then.
+    @Test("A name with no room beside Swap is whole on two lines", arguments: [true, false])
+    func nameBesideSwap(hasList: Bool) async throws {
+        let host = try Self.page(.loadAdded, hasList: hasList)
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(900))
         let lines = try PageReading(host.window).lines.map { $0.text.lowercased() }
         // Without its w, which the reader takes for "w'" in this face.
         let name = lines.filter { $0.contains("triceps") || $0.contains("eighted)") }
         #expect(name.count == 2, "\(name) in \(lines)")
+        #expect(lines.contains { $0.contains("swap") } == hasList, "\(lines)")
     }
 
     /// Two warm-ups and four sets would leave the button half under the rest clock.
@@ -152,8 +153,10 @@ struct LiveWorkoutPresentationTests {
         #expect(abs(height - (74 + 8 + 74)) < 0.1, "\(height)")
     }
 
-    private static func page(_ board: TrainFixture.Board) throws -> WorkoutViewHost {
+    private static func page(_ board: TrainFixture.Board, hasList: Bool = true) throws -> WorkoutViewHost {
         let scene = try #require(TrainBoards.scene(for: board)), store = store(), place = TrainPlace()
+        // Without the list there is nothing to swap to, and so no Swap.
+        if hasList { store.exerciseList.adopt(TrainBoards.exerciseList) }
         store.adopt(home: TrainFixture.home, routine: nil, workout: scene.workout, problem: nil)
         let host = try WorkoutViewHost(LiveWorkoutScreen(store: store, place: place, workout: try #require(store.workout), isInFront: true,
                                                          isPad: false, contentPadding: 6).background(.black).preferredColorScheme(.dark)

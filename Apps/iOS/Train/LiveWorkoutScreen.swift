@@ -277,8 +277,8 @@ struct LiveWorkoutScreen: View {
                 nameWords(block, page: page, sizes: sizes, isWrapped: true)
             }
             Spacer(minLength: 0)
-            // Without it a name wraps as it would beside it.
-            if !isPad { swapButton(block, height: 40, width: 66, text: 20).frame(minWidth: 66) }
+            // Without it a name wraps as it would beside it. The stack holds the room: a frame round nothing is nothing.
+            if !isPad { ZStack { swapButton(block, height: 40, width: 66, text: 20) }.frame(minWidth: 66) }
         }
         .frame(minHeight: sizes.picture)
         .padding(.bottom, 8)

@@ -14,9 +14,9 @@ The tests use an iPhone and a Watch simulator of their own, made here the first
 time, so they never open one that is signed in to the live server. The full run
 opens the app on an iPad as well.
 
-IRONROAD_APP_CHECK_BUILD names another folder for the compiled apps. The Mac with
-the 1 TB drive needs one on its internal disk (see TESTS_HANG_ON). The folder may
-be deleted between releases; the next one then compiles everything again.
+IRONROAD_APP_CHECK_BUILD names another folder for the compiled apps. On the Mac with
+the 1 TB drive they go to INTERNAL_BUILD without being asked (see TESTS_HANG_ON). The
+folder may be deleted between releases; the next one then compiles everything again.
 """
 
 import argparse
@@ -45,6 +45,8 @@ SETTINGS = ('IRONROAD_PHONE_SIMULATOR', 'IRONROAD_WATCH_SIMULATOR', 'IRONROAD_PA
 SIMULATOR_SECONDS = 600
 # On the Mac with this drive, an app that a test starts hangs when it opens a file on it.
 TESTS_HANG_ON = Path('/Volumes/1TB_SSD_Storage')
+# Where they go instead. On 27 December 2026 a release stopped because nobody had said so.
+INTERNAL_BUILD = Path.home() / 'Library/Caches/ironroad-app-check'
 # Both compiled apps come to about 4 GiB, and a Mac's own disk must not fill up.
 # Less is asked for once they are there, because the next build writes over them.
 MINIMUM_FREE, MINIMUM_FREE_AGAIN = 10, 6
@@ -188,10 +190,12 @@ def main(argv=None):
     if build and not Path(build).is_absolute():
         parser.error('IRONROAD_APP_CHECK_BUILD takes an absolute path.')
     try:
+        if not build and options.output.is_relative_to(TESTS_HANG_ON):
+            build = INTERNAL_BUILD
         apps = Path(build) if build else options.output / 'DerivedData'
         if apps.is_relative_to(TESTS_HANG_ON):
-            raise AppCheckError(f'The tests would hang with the compiled apps on {TESTS_HANG_ON}. First run '
-                                'export IRONROAD_APP_CHECK_BUILD="$HOME/Library/Caches/ironroad-app-check"')
+            raise AppCheckError(f'The tests would hang with the compiled apps on {TESTS_HANG_ON}. '
+                                'IRONROAD_APP_CHECK_BUILD must name a folder on another disk.')
         check_room(apps, MINIMUM_FREE_AGAIN if (apps / 'Build').exists() else MINIMUM_FREE, 'the compiled apps')
         phone, watch, *pads = simulators(full=options.full)
         pad = pads[0] if pads else None
