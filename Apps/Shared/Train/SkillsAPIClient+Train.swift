@@ -28,6 +28,16 @@ extension SkillsAPIClient {
         try await read(["train", "routines", routineID], [], energy: energy, patience: patience)
     }
 
+    /// The same for a plan, with the changes made for its day.
+    func trainStart(planID: String, energy: RecoveryEnergyXPTier?, patience: TimeInterval? = nil) async throws -> TrainStartPayload {
+        try await read(["train", "plans", planID], [], energy: energy, patience: patience)
+    }
+
+    /// The same for a workout already done, to do it again.
+    func trainStart(pastSessionID: String, energy: RecoveryEnergyXPTier?) async throws -> TrainStartPayload {
+        try await read(["train", "past", pastSessionID], [], energy: energy)
+    }
+
     /// The figures each set is priced with, for one instant of a workout.
     func trainFigures(ids: [String], startedAt: Date, at: Date,
                       energy: RecoveryEnergyXPTier?) async throws -> TrainFiguresPayload {

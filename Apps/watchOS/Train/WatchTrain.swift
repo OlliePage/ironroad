@@ -272,7 +272,7 @@ final class WatchTrain {
         if offersRuns { Task { await run?.readRuns() } }
         // The first few are kept whole, so that a basement has them.
         for card in listed.prefix(5) where !Task.isCancelled && store.homeProblem == nil && store.workout == nil {
-            await store.read(routineID: card.routineID)
+            await store.read(beginning(card.routineID))
         }
     }
 
@@ -297,13 +297,20 @@ final class WatchTrain {
         return marked.union(RoutineListChange.new(before: listRead, now: home.routines.map(\.routineID)))
     }
 
-    /// The suggested one first, as on the iPhone, and what is new straight beneath it.
-    var listed: [TrainRoutineCard] {
-        guard let home = store.home else { return [] }
-        let newRoutines = newRoutines
-        let first = home.suggested ?? home.routines.first
-        let others = home.routines.filter { $0.routineID != first?.routineID }
-        return (first.map { [$0] } ?? []) + others.filter { newRoutines.contains($0.routineID) } + others.filter { !newRoutines.contains($0.routineID) }
+    /// What is planned for today first, as on the iPhone, and what is new straight beneath it.
+    var listed: [TrainRoutineCard] { store.home?.listed(new: newRoutines, now: store.now, calendar: .current) ?? [] }
+
+    func isPlannedToday(_ routineID: String) -> Bool { plan(of: routineID) != nil }
+
+    private func plan(of routineID: String) -> TrainPlannedToday? { store.home?.plan(of: routineID, now: store.now, calendar: .current) }
+
+    /// Today's plan has the changes made for the day, and is ticked off when it is done.
+    private func beginning(_ routineID: String) -> LiveWorkoutStore.Start { plan(of: routineID).map { .plan($0.planID) } ?? .routine(routineID) }
+
+    /// The page before a run or a walk. The others that can be planned are not recorded here.
+    func openRun(_ activity: ActivityType) {
+        let today = store.home?.plannedToday(now: store.now, calendar: .current).compactMap(\.exercise) ?? []
+        run?.open(activity, planned: today.first { $0.kind.activity == activity })
     }
 
     var homeWords: String {
@@ -327,7 +334,7 @@ final class WatchTrain {
         isStarting = true
         defer { isStarting = false }
         startProblem = nil
-        do { try await store.start(routineID: routineID) } catch {
+        do { try await store.start(beginning(routineID)) } catch {
             startProblem = switch store.problem {
             case .fromANewerApp?: WorkoutLogCopy.updateToFinish(on: "Watch")
             case .couldNotOpen?: WorkoutLogCopy.couldNotOpen(on: "Watch")
