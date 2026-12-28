@@ -6,6 +6,9 @@ import SwiftUI
 /// it (`VistaReview`), and it is never offered in place of the iron door.
 @available(iOS 27.0, *)
 struct VistaView: View {
+    let region: WorldRegion
+    /// For a region with no music of its own, which the first is.
+    let music: WorldMusicMix
     /// The stop the server has the traveller at.
     let stop: Int
     /// Off the screen or behind a page, nothing moves.
@@ -15,7 +18,9 @@ struct VistaView: View {
 
     @State private var stage: VistaStage
 
-    init(stop: Int, isActive: Bool, onTapRoad: @escaping () -> Void) {
+    init(region: WorldRegion, music: WorldMusicMix, stop: Int, isActive: Bool, onTapRoad: @escaping () -> Void) {
+        self.region = region
+        self.music = music
         self.stop = stop
         self.isActive = isActive
         self.onTapRoad = onTapRoad
@@ -47,12 +52,15 @@ struct VistaView: View {
                 Text(fault).font(.system(size: 11)).foregroundStyle(.red).padding(6).background(.black)
             }
         }
+        .background {
+            WorldMusic(mix: region.music.isEmpty ? music : WorldMusicMix(region: region), isInFront: isActive)
+        }
         .contentShape(.rect)
         .onTapGesture { if !stage.hurry() { onTapRoad() } }
         .onGeometryChange(for: CGSize.self, of: \.size) { stage.show(size: $0) }
         .onChange(of: isActive, initial: true) { stage.isActive = $1 }
         .onChange(of: stop) { stage.show(stop: $1) }
-        .task { await stage.open(.lowlands) }
+        .task { await stage.open(region) }
         .accessibilityIdentifier("phone.vista")
     }
 }

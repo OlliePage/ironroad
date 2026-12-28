@@ -105,6 +105,10 @@ struct PhoneRootScreen: View {
             levelsBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) }),
             totalXPBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.totalXP) }))
     }
+    private var worldMusic: WorldMusic {
+        WorldMusic(mix: WorldMusicMix(levels: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) })),
+                   isInFront: shell.isShowingJourney)
+    }
     @State private var tabFrames: [ShellDestination: CGRect] = [:]
     /// The frame last drawn. It remembers which side of the iPad's width the
     /// window was on, and places what floats above the shell.
@@ -378,6 +382,8 @@ struct PhoneRootScreen: View {
                                         )
                                     } else if #available(iOS 27.0, *), VistaReview.isRequested {
                                         VistaView(
+                                            region: .lowlands,
+                                            music: worldMusic.mix,
                                             stop: journey.displayedLeg,
                                             isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
                                             onTapRoad: {
@@ -414,6 +420,8 @@ struct PhoneRootScreen: View {
                                     if Self.previewsWorld {
                                         fightOverlay
                                         journeyOverlay
+                                        // The 3D road brings its own.
+                                        if !VistaReview.isRequested { worldMusic }
                                     }
                                 }
                                 pauseCurtain(presentation)
