@@ -914,7 +914,7 @@ public struct XPForecastService: Sendable {
         let sources = Dictionary(own.compactMap { routine in routine.sourceRoutineID.map { ($0, routine.id) } },
                                  uniquingKeysWith: { first, _ in first })
         guard let library = OwnRoutineAdapter.merged(
-            hevy: cached?.library, own: own.map { OwnRoutineAdapter.routine($0, last: lastSets) }, sources: sources, at: now())
+            hevy: cached?.library, own: own.map { OwnRoutineAdapter.routine($0, last: lastSets) }, sources: sources)
         else { return nil }
         return CurrentLibrary(library: library, fetchedAt: cached?.fetchedAt, hevy: cached?.library,
                               own: Dictionary(own.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }), sources: sources)
