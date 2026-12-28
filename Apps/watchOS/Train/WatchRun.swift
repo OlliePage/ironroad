@@ -319,8 +319,9 @@ final class WatchRun {
         sendRecord()
     }
 
+    /// With no distance as well, as on the iPhone: it is paid by its time then. By the rule that lights the button.
     func save() async {
-        guard !isSaving, live.isFinishing, (live.body?.distance ?? 0) > 0 else { return }
+        guard !isSaving, live.isFinishing, let reading = self.reading(at: now), RunFinish(reading).canSave else { return }
         isSaving = true
         forgetFinish()
         await live.save()

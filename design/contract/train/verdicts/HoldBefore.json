@@ -1,10 +1,10 @@
 {
  "board": "232671f0d3a26564351b7bcafe1cc934403cc7406e45db74f73205db0a188f71",
  "source": "cfbd2c56dfb9e3d0dd21fcce9ad9736b27328b16d08ba936f4c08dda8291e542",
- "photo": "bab7ff90d52886c4619a1a19bcf72f53e2b41537bcfc1292549760c44b3baafc",
- "commit": "c52363fa52186462fa99e2331f1d74306630b578",
- "builtBy": "holds builder",
- "checkedBy": "the lead, who built none of it",
+ "photo": "234be2b4125c9ec20bd659221d0170439ff209f295a6ca6f722adac33b9dfdc9",
+ "commit": "eea754530",
+ "builtBy": "holds builder, and the builder of any exercise for Swap",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "panel-ring": {
@@ -41,6 +41,11 @@
    "verdict": "match",
    "note": "As drawn.",
    "asked": "The rest's clock, 1:36, goes on along the foot. On iPhone the same panel stands under the rest road."
+  },
+  "panel-swap": {
+   "verdict": "match",
+   "note": "Picture: Swap at the right of the name, 66 by 40, as drawn.",
+   "asked": "'Swap' stands beside the exercise's name."
   }
  }
 }

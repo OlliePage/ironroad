@@ -1,0 +1,51 @@
+{
+  "drag": {
+    "verdict": "match",
+    "note": "Read, not photographed in motion. The card lifts with a shadow and follows the finger, the others make way in 0.18 s, and the order stays. RoutineStoreTests.drag."
+  },
+  "no-save": {
+    "verdict": "match",
+    "note": "Read. Every change is on the device as it is made and goes to the server by itself. RoutineStoreTests.noSignal closes the app on one."
+  },
+  "tap-card": {
+    "verdict": "match",
+    "note": "Read. Its sets open in the card."
+  },
+  "delete-undo": {
+    "verdict": "match",
+    "note": "Read. Nothing is asked first. The page closes and \"Routine deleted\" with Undo stands on the list for six seconds, once the server has answered; with no signal nothing goes and it says so (plan 09). RoutineStoreTests.delete."
+  },
+  "hevy-kept": {
+    "verdict": "agreed",
+    "note": "The badge stands beside the sets and minutes (read), and \"Delete routine\" is there too.",
+    "ollieSaid": "Yes, keep Delete: any routine can be deleted, wherever it came from (28 December 2026)"
+  },
+  "own-version": {
+    "verdict": "differs",
+    "note": "The line is said and \"Delete routine\" is there. The badge went in this build and stays from the next one: the routine library, approved after the board, says it means \"came from Hevy\". A question for Ollie."
+  },
+  "xp-counts": {
+    "verdict": "match",
+    "note": "Read, not photographed in motion. It counts to the new figure in 0.4 s."
+  },
+  "top": {
+    "verdict": "match",
+    "note": "Seen. \"Push A\" between the way back and the pencil, \"16 sets, about 52 min\" and \"12,627 XP\", larger and gold. Names over 48 letters were cut in this build and are mended on this branch."
+  },
+  "skill-bars": {
+    "verdict": "match",
+    "note": "Seen. Triceps, Chest and Shoulders with their icons, and bars that fit the figures."
+  },
+  "cards": {
+    "verdict": "match",
+    "note": "Seen and measured: 73 high, with the picture, name, sets, XP and the handle."
+  },
+  "start-fixed": {
+    "verdict": "match",
+    "note": "Seen. 60 high at the foot, and \"Delete routine\" goes under its fade."
+  },
+  "add-delete": {
+    "verdict": "differs",
+    "note": "\"Move to a folder\" stands between \"+ Add exercises\" and \"Delete routine\". It came with the routine library, after the board. The red is #E8604A. A question for Ollie."
+  }
+}

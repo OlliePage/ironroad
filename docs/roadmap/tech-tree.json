@@ -11946,15 +11946,47 @@
       "updated": "2026-12-23"
     },
     {
+      "id": "qa-train-canvas-rest",
+      "area": "quality",
+      "title": "The last boards of the Train canvas compared",
+      "status": "branch",
+      "size": "S",
+      "summary": "Six boards of the Train canvas never joined the build contract, so nobody has compared them with the app: KinForge, KinShort, KinWatch, RestRoad, PadRest and RunDone. For each, say which contract states already cover its moments, check what they leave out, above all the motion between them, and join the rest to the contract.",
+      "depends": [
+        "sh-train-run"
+      ],
+      "evidence": [
+        "Apps/iOS/Train/TrainRunFinish.swift",
+        "design/contract/train/README.md",
+        "design/contract/train/contract.json"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/qa-train-canvas-rest"
+    },
+    {
       "id": "qa-train-compare",
       "area": "quality",
       "title": "Train's joined screens compared",
       "status": "active",
       "size": "M",
       "summary": "Every screen of the joined release beside its drawing, by somebody who built none of it, and what differs mended.",
-      "session": "claude/qa-train-compare — photographing the built screens",
+      "session": "claude/qa-train-compare-watch — comparing records, swap and the Lock Screen with their drawings",
       "depends": [
         "pl-release-1228"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
+      "id": "qa-train-compare-wrist",
+      "area": "quality",
+      "title": "The Watch's Train screens match their drawings",
+      "status": "active",
+      "size": "S",
+      "summary": "The Watch's lifting pages, a workout shared by Watch and iPhone, and runs on the Watch beside their drawings, checked by somebody who built none of it, with small differences mended.",
+      "session": "claude/qa-train-compare-wrist — comparing 47 screens and mending what differs",
+      "depends": [
+        "sh-train-watch"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -12646,6 +12678,20 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "qa-train-second-player",
+      "area": "quality",
+      "title": "A second player's Train, checked before 1.0",
+      "status": "active",
+      "size": "S",
+      "summary": "What a second player's Train may do and may not, on the server and in tests: their own run, priced by their own figures, and no lifting yet. And a saved workout sent twice still pays once.",
+      "session": "claude/qa-train-one-point-zero — the two server rules of Train 17 with their tests, the save sent twice, and the audit's list of permissions",
+      "depends": [
+        "qa-train-replay"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
     },
     {
       "id": "qa-train-replay",
@@ -14105,6 +14151,22 @@
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
       "branch": "claude/pl-train-tonight"
+    },
+    {
+      "id": "sh-train-watch-row-ride",
+      "area": "shell",
+      "title": "A row and a ride on the wrist",
+      "status": "active",
+      "size": "M",
+      "summary": "While the Watch helps an iPhone, a row shows a boat on the river and a ride a bicycle on the road, with the numbers that sport needs. The rest page can be left and come back to while it runs.",
+      "session": "claude/sh-train-watch-row-ride — drawing WatchRow and WatchRide while the Watch helps an iPhone, and a way back from the rest page",
+      "depends": [
+        "sh-train-watch-beside",
+        "sh-train-river"
+      ],
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "evidence": [],
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-train-map-proof",

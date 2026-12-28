@@ -1,0 +1,22 @@
+{
+  "no-weight": {
+    "verdict": "match",
+    "note": "Read. \"3 sets, no weight yet\" wherever no set but a warm-up has a weight."
+  },
+  "no-xp": {
+    "verdict": "match",
+    "note": "Read. No total and none on a card. It ends in \"+\" while some have a weight and some have not. RoutinePlanTests."
+  },
+  "names-whole": {
+    "verdict": "match",
+    "note": "Measured in the app's face at 21 points: 179 and 156 points wide in a room of 236 or more, so each is whole on one line."
+  },
+  "start-works": {
+    "verdict": "match",
+    "note": "Read. START begins it as it stands, with no weights too."
+  },
+  "starter-delete": {
+    "verdict": "match",
+    "note": "Read. Nothing is asked first. The page closes and \"Routine deleted\" with Undo stands on the list for six seconds, once the server has answered; with no signal nothing goes and it says so (plan 09). RoutineStoreTests.delete."
+  }
+}

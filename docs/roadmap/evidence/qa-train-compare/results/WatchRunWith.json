@@ -1,0 +1,18 @@
+{
+ "rows": {
+  "verdict": "match",
+  "note": "Picture: name, grey line and the pace in pale blue at the right on each card. \"Last time\" has the bright edge."
+ },
+ "one-touch": {
+  "verdict": "match",
+  "note": "A touch chooses and goes back. \"Set a pace\" makes the box a second drum that the crown turns. WatchRunTests has it."
+ },
+ "no-history": {
+  "verdict": "match",
+  "note": "The list leaves \"History\" out."
+ },
+ "nobody": {
+  "verdict": "match",
+  "note": "\"Nobody\" is last, and before a first run there are \"Set a pace\" and \"Nobody\" alone. WatchRunTests has it."
+ }
+}

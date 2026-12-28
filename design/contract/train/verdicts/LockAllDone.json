@@ -1,0 +1,26 @@
+{
+ "board": "c2ff24144c94a10a7f24f62d47dea3f6a07d65e87c84c23e6b4fb67465d68dd2",
+ "source": "10c4fb8e278178da00f530fc763d7d188211be7576066182bc56bb63cb75469c",
+ "photo": "cc71174acc53d290b17f6f4a10fed60937d61d7a9efcf9dd2777a054d30c1d1e",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 11a",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "done-words": {
+   "verdict": "match",
+   "note": "\"All sets done\" in bold white and \"+360 XP\" in yellow beneath.",
+   "asked": "'All sets done' in bold white, with '+360 XP' in yellow beneath."
+  },
+  "panel-same": {
+   "verdict": "match",
+   "note": "Dark, rounded and 148 points high, with the figure 64 across at the left. Apple's own question about Live Activities stands under it in this photograph.",
+   "asked": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+  },
+  "finish": {
+   "verdict": "match",
+   "note": "One gold button, Finish, across the panel. No clock and no bar.",
+   "asked": "One gold button, 'Finish', which opens Ironroad. No clock and no bar."
+  }
+ }
+}

@@ -73,6 +73,15 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(river(0.3).ghosts.first?.pose != river(0.3).you)
     }
 
+    /// The bar of the figures cuts the river off, and whoever is behind needs room at the left.
+    @Test func onTheWristABoatStandsRightOfTheMiddleAndClearOfTheBar() {
+        func frame(_ kit: JourneyKit, width: Double, height: Double) -> JourneyFrame { JourneyFrame(RaceInstant(you: 0), kit: kit, width: width, height: height) }
+        #expect(frame(.rowing, width: 208, height: 143).yourMiddle == 122 && frame(.cycling, width: 208, height: 143).yourMiddle == 122)
+        #expect(frame(.running, width: 208, height: 143).yourMiddle == 104)
+        #expect(frame(.rowing, width: 208, height: 143).yourTop == frame(.rowing, width: 402, height: 318).yourTop + 16)
+        #expect(frame(.rowing, width: 402, height: 318).yourMiddle == 212 && frame(.cycling, width: 402, height: 318).yourMiddle == 201)
+    }
+
     @Test func aRowsPaceIsForFiveHundredMetres() {
         #expect(PaceUnit.per500Metres.words(274) == "2:17 /500 m")
         #expect(PaceUnit.per500Metres.stepped(274, isFaster: true) == 272 && PaceUnit.per500Metres.stepped(150, isFaster: true) == 150)

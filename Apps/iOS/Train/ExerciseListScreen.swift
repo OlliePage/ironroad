@@ -236,7 +236,8 @@ struct ExerciseListScreen: View {
                 SwapArrows()
                     .stroke(TrainPalette.gold, lineWidth: 3)
                     .frame(width: 18, height: 24)
-                    .padding(.vertical, 11)
+                    .padding(.top, 11)
+                    .padding(.bottom, isPad ? 11 : 18)
                 HStack(spacing: 6) {
                     Text(WorkoutLogCopy.sameMuscles)
                         .font(IronroadStyle.gameFont(size: 20))
@@ -285,7 +286,7 @@ struct ExerciseListScreen: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.top, 4)
+        .padding(.top, isPad ? 4 : 14)
         .padding(.bottom, 16)
     }
 
