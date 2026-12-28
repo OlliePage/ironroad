@@ -34,6 +34,8 @@ final class LiveWorkoutStore {
         var restFacts = RestFacts.builtIn
         /// Whether alerts are allowed, asking the player if they never answered.
         var askForAlerts: () async -> Bool = { true }
+        /// Nil where lifts are not kept in Apple Health, as in a test of the screens.
+        var health: (any LiftHealthKeeping)?
         /// How long the finish waits for figures newer than START's.
         var figuresWait: Duration = .seconds(5)
         /// How long the finish waits for the workout's result before it says that it is on its way.
@@ -43,6 +45,9 @@ final class LiveWorkoutStore {
     enum HomeProblem: Equatable {
         case noSignal, notConnected, server
     }
+
+    /// START of a lift while a run is going, which is brought forward instead.
+    struct RunIsGoing: Error {}
 
     /// What is wrong with the workout on this device's disk.
     enum DraftProblem: Error, Equatable {
@@ -107,6 +112,7 @@ final class LiveWorkoutStore {
     /// Finished ones on this device that this app cannot open.
     var unreadable: [UnreadableWorkout] { outbox.unreadable }
     private let outbox: WorkoutOutbox
+    @ObservationIgnored private let toHealth: LiftsToHealth?
     /// The figures for the instant the workout ended. They are not kept with it:
     /// one gone on with is priced as before.
     private var finishFigures: TrainFiguresPayload?
@@ -137,7 +143,8 @@ final class LiveWorkoutStore {
 
     init(_ services: Services) {
         self.services = services
-        outbox = WorkoutOutbox(services)
+        toHealth = services.health.map { LiftsToHealth(health: $0, files: services.files) }
+        outbox = WorkoutOutbox(services, toHealth: toHealth)
         scope = services.scope()
         parts = Self.keptParts(scope, in: services.defaults)
         load()
@@ -184,6 +191,9 @@ final class LiveWorkoutStore {
                 if draft.body.finishedAt != nil { Task { await readFinishFigures() } }
                 // One left running as the app closed may have ended since.
                 settleHold()
+            case .run?:
+                // A run is going (`LiveRun`). `mayStart` sees to it that no lift begins over it.
+                problem = nil
             case .leftAlone?:
                 problem = .fromANewerApp
             case .damaged?:
@@ -651,6 +661,8 @@ final class LiveWorkoutStore {
         write(started)
         showFigures(started)
         workout = started
+        // Over the workout, which has begun whatever the answer is.
+        if let toHealth { Task { await toHealth.askOnce() } }
     }
 
     /// Whether another workout may begin. Throws when there is one on the disk
@@ -658,6 +670,7 @@ final class LiveWorkoutStore {
     private func mayStart() throws -> Bool {
         load()
         if let problem, problem == .fromANewerApp || problem == .couldNotOpen { throw problem }
+        if case .run? = try services.files.readDraft(scope: scope) { throw RunIsGoing() }
         return workout == nil
     }
 

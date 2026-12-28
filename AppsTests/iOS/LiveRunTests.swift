@@ -1,0 +1,452 @@
+import Foundation
+import IronroadCore
+import Testing
+
+@testable import Ironroad
+
+/// A run is on the disk before anybody is asked for anything, is saved once and
+/// paid once, and never waits for Apple, the server or a signal.
+@Suite("Recording a run")
+@MainActor
+struct LiveRunTests {
+    nonisolated private static let start = Date(timeIntervalSince1970: 1_798_394_400)
+
+    /// What the server says, and everything it was sent.
+    private final class Server: @unchecked Sendable {
+        enum Answer { case ok, pending, another, conflict, invalid, noSignal, lost }
+        private let lock = NSLock()
+        private var _answer = Answer.ok, _track = 201, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = []
+
+        private func with<Value>(_ body: () -> Value) -> Value { lock.withLock(body) }
+        var answer: Answer { get { with { _answer } } set { with { _answer = newValue } } }
+        /// The status a track is answered with.
+        var track: Int { get { with { _track } } set { with { _track = newValue } } }
+        var hasFigures: Bool { get { with { _figures } } set { with { _figures = newValue } } }
+        var runs: [Data] { with { _runs } }
+        var tracks: [Data] { with { _tracks } }
+        var outings: [Data] { with { _outings } }
+        var keys: [String] { with { _keys } }
+        func submissions() throws -> [HealthActivitySubmission] { try runs.map { try APIJSONCoding.decode(HealthActivitySubmission.self, from: $0) } }
+
+        func respond(_ request: URLRequest) async throws -> (Data, URLResponse) {
+            func reply(_ status: Int, _ body: Data = Data()) -> (Data, URLResponse) {
+                (body, HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+            }
+            if answer == .noSignal { throw URLError(.notConnectedToInternet) }
+            let body = request.httpBody ?? Data()
+            switch request.url?.path {
+            case "/train/figures":
+                guard hasFigures else { return reply(500) }
+                return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: LiveRunTests.player, exercises: [])))
+            case "/activities/health":
+                with { _runs.append(body); _keys.append(request.value(forHTTPHeaderField: "Authorization") ?? "") }
+                let sent = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
+                switch answer {
+                case .lost: throw URLError(.networkConnectionLost)
+                case .conflict: return reply(409, Data(#"{"error":{"code":"health_activity_conflict","message":"No."}}"#.utf8))
+                case .invalid: return reply(400, Data(#"{"error":{"code":"health_activity_invalid","message":"No."}}"#.utf8))
+                default: break
+                }
+                let founder = answer == .another ? "health-other" : sent.submissionID
+                return try reply(200, APIJSONCoding.encode(HealthActivityReceiptPayload(
+                    submissionID: sent.submissionID, activityID: ActivityAwards.activityID(foundingRecordID: founder),
+                    linkState: answer == .pending ? .pending : .founding, method: .performanceDistance, explanation: "", baseXP: [],
+                    duplicate: answer == .another)))
+            case "/activities/track":
+                with { _tracks.append(body) }
+                return reply(track)
+            case "/diaries/outings":
+                with { _outings.append(body) }
+                return reply(503)
+            default: return reply(404)
+            }
+        }
+    }
+
+    nonisolated private static let player = TrainPlayerFigures(
+        schemaVersion: 1, scoringVersion: 9, instant: start, bodyMassKilograms: 80, energyMultiplier: 1, trainingMultiplier: nil,
+        comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: [])
+
+    private final class Device {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("run-\(UUID().uuidString)", isDirectory: true)
+        let defaults = UserDefaults(suiteName: "run-\(UUID().uuidString)")!
+        let server = Server()
+        var scope = "one", now = start
+        var isMeasured = true, reference: CardioXP.HeartRateReference?
+        private(set) var claims: [String] = []
+        /// As the app has them since it was last opened.
+        private(set) var script = ScriptedRun()
+        var recorder: ScriptedRecorder { script.recorder }
+        var files: LiveWorkoutFiles { LiveWorkoutFiles(directory: folder) }
+        lazy var recorded = RecordedRuns(defaults: defaults)
+
+        /// The app, opened.
+        func open(_ lines: [ScriptedRun.Distance] = [], heart: [ScriptedRun.Heart] = [], healthWait: Duration = .seconds(10)) -> LiveRun {
+            let server = server, script = ScriptedRun(distance: lines, heartRate: heart), isMeasured = isMeasured
+            self.script = script
+            return LiveRun(.init(
+                client: {
+                    SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: self.scope, appWriteKey: "key-\(self.scope)",
+                                    transport: { try await server.respond($0) })
+                }, scope: { self.scope }, now: { self.now }, defaults: defaults, files: files, recorder: script.recorder,
+                distance: { _, _ in isMeasured ? script.distance : nil }, heartRate: { script.heartRate }, heartReference: { self.reference },
+                claim: { self.claims.append($0) }, release: { self.claims.append("-" + $0) }, recorded: recorded, healthWait: healthWait,
+                followsTime: false))
+        }
+
+        func lift(_ client: SkillsAPIClient? = nil) -> LiveWorkoutStore {
+            LiveWorkoutStore(.init(client: { client }, scope: { self.scope }, energy: { nil }, now: { self.now }, isReady: true, canLog: true,
+                                   defaults: defaults, files: files))
+        }
+
+        /// The script is heard through its streams, which take a turn or two.
+        func settle() async { for _ in 0..<50 { await Task.yield() } }
+
+        /// Time goes by a second at a time, with what is written for each.
+        func pass(_ run: LiveRun, through second: Int) async {
+            let from = Int(now.timeIntervalSince(LiveRunTests.start))
+            guard second > from else { return }
+            for step in (from + 1)...second {
+                now = LiveRunTests.start + Double(step)
+                script.play(through: Double(step), startedAt: LiveRunTests.start)
+                await settle()
+                run.tick()
+            }
+        }
+
+        func kept(_ prefix: String) -> [String] {
+            (FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? [])
+                .map(\.lastPathComponent).filter { $0.hasPrefix(prefix) }
+        }
+    }
+
+    private static let outdoors = WorkoutRecordingKind(activity: .running, isIndoor: false)
+
+    /// Three metres a second, told every five seconds.
+    private static func steady(_ seconds: Int) -> [ScriptedRun.Distance] {
+        stride(from: 5, through: seconds, by: 5).map { .init(second: Double($0), metres: Double($0) * 3) }
+    }
+
+    /// A hundred seconds and three hundred metres, with Finish pressed.
+    private func finished(_ device: Device, healthWait: Duration = .seconds(10)) async -> LiveRun {
+        let run = device.open(Self.steady(100), healthWait: healthWait)
+        #expect(await run.start(Self.outdoors, plannedMetres: nil))
+        await device.pass(run, through: 100)
+        await run.finish()
+        return run
+    }
+
+    // MARK: - Running
+
+    @Test("Six kilometres are two hundred points, and what is sent is taken")
+    func track() async throws {
+        let device = Device(), run = device.open(stride(from: 10, through: 2_000, by: 10).map { .init(second: Double($0), metres: Double($0) * 3) })
+        #expect(await run.start(Self.outdoors, plannedMetres: 6_000))
+        for second in stride(from: 10, through: 2_000, by: 10) {
+            device.now = Self.start + Double(second)
+            device.script.play(through: Double(second), startedAt: Self.start)
+            await device.settle()
+        }
+        await run.finish()
+        await run.save()
+        let sent = try APIJSONCoding.decode(ActivityTrackSubmission.self, from: try #require(device.server.tracks.first))
+        #expect(sent.metres.count == 200 && sent.metres.last == 6_000 && sent.validate() == nil)
+        #expect(try device.server.submissions().map(\.distanceMetres) == [6_000])
+        #expect(run.saved == .accepted(activityID: ActivityAwards.activityID(foundingRecordID: "health-" + ScriptedRecorder.healthID)))
+        #expect(device.kept("run-").isEmpty && device.kept("draft").isEmpty)
+    }
+
+    @Test("A pause stops the time that is paid, and never the race")
+    func pause() async throws {
+        let device = Device(), run = device.open(Self.steady(60) + [.init(second: 95, metres: 195)])
+        _ = await run.start(Self.outdoors, plannedMetres: nil)
+        await device.pass(run, through: 60)
+        run.pause()
+        await device.pass(run, through: 90)
+        run.resume()
+        await device.pass(run, through: 95)
+        let body = try #require(run.body)
+        #expect(body.clock.activeSeconds(at: device.now) == 65 && body.clock.raceSeconds(at: device.now) == 95)
+        #expect(body.track == [30, 60, 90, 120, 150, 180, 180, 180, 180] && body.metres == 195)
+        #expect(device.recorder.asked == ["start", "pause", "resume"])
+        await run.finish()
+        await run.save()
+        let sent = try #require(try device.server.submissions().first)
+        #expect(sent.activeSeconds == 65 && sent.endedAt.timeIntervalSince(sent.startedAt) == 95)
+    }
+
+    @Test("The five zones add up to the clock, with a gap in the readings")
+    func zones() async throws {
+        let device = Device()
+        device.reference = .init(maximumHeartRate: 190, restingHeartRate: 60)
+        let run = device.open(heart: [.init(second: 10, beats: 150), .init(second: 15, beats: 150)])
+        _ = await run.start(Self.outdoors, plannedMetres: nil)
+        await device.pass(run, through: 60)
+        #expect(run.body?.zones.seconds == [10, 50, 0, 0, 0])
+    }
+
+    @Test("With nothing to measure it there is a clock, and the distance is typed")
+    func typed() async throws {
+        let device = Device()
+        device.isMeasured = false
+        let run = device.open()
+        _ = await run.start(.init(activity: .running, isIndoor: true), plannedMetres: 3_000)
+        await device.pass(run, through: 90)
+        #expect(run.signal == nil && run.body?.metres == nil && run.preview == .noDistance)
+        device.now = Self.start + 1_080
+        await run.finish()
+        run.type(metres: 30_000)
+        #expect(run.preview == .checkDistance)
+        run.type(metres: 3_000)
+        guard case .figures = run.preview else { Issue.record("No figures for a typed distance"); return }
+        await run.save()
+        let sent = try APIJSONCoding.decode(ActivityTrackSubmission.self, from: try #require(device.server.tracks.first))
+        #expect(sent.metres.isEmpty && sent.distanceSource == .typed && sent.distanceMetres == 3_000 && sent.isIndoor)
+    }
+
+    @Test("Closed at any moment, it is there again and goes on without a tap")
+    func takenUpAgain() async throws {
+        let device = Device(), run = device.open(Self.steady(60))
+        _ = await run.start(Self.outdoors, plannedMetres: 5_000)
+        await device.pass(run, through: 60)
+        let id = run.body?.runID
+        // Closed for a minute, with ten seconds at most not on the disk.
+        device.now = Self.start + 120
+        let again = device.open([.init(second: 125, metres: 375)])
+        await again.load()
+        #expect(again.body?.runID == id && device.script.distance.startedFrom == again.body?.metres)
+        #expect(device.recorder.asked == ["recover"])
+        await device.pass(again, through: 125)
+        let body = try #require(again.body)
+        #expect(body.metres == 375 && body.clock.activeSeconds(at: device.now) == 125 && body.track.count == 12)
+        #expect(zip(body.track, body.track.dropFirst()).allSatisfy { $0 < $1 })
+        #expect(body.zones.seconds.reduce(0, +) == 125)
+    }
+
+    @Test("Discard leaves nothing here and nothing in Health")
+    func discard() async {
+        let device = Device(), run = await finished(device)
+        await run.discard()
+        #expect(device.kept("run-").isEmpty && device.kept("draft").isEmpty && device.kept("route").isEmpty)
+        #expect(device.recorder.asked.last == "discard" && device.server.runs.isEmpty && !run.hasPage)
+    }
+
+    @Test("One live workout on a device: a lift does not begin over a run, nor a run over a lift")
+    func oneAtATime() async throws {
+        let device = Device(), run = device.open()
+        _ = await run.start(Self.outdoors, plannedMetres: nil)
+        let before = try device.files.readDraft(scope: "one")
+        await #expect(throws: LiveWorkoutStore.RunIsGoing.self) { try await device.lift().start(routineID: "push-a") }
+        #expect(try device.files.readDraft(scope: "one") == before)
+        #expect(await run.start(Self.outdoors, plannedMetres: nil) == false)
+    }
+
+    // MARK: - The finish
+
+    @Test("Two minutes reading the finish, and Keep going, are a pause")
+    func keepGoing() async {
+        let device = Device(), run = await finished(device)
+        device.now += 120
+        run.keepGoing()
+        device.now += 10
+        run.tick()
+        #expect(run.body?.clock.activeSeconds(at: device.now) == 110 && run.body?.clock.raceSeconds(at: device.now) == 230)
+        #expect(run.body?.save == .running && run.body?.finishPressedAt == nil)
+    }
+
+    @Test("Finish pressed and never saved is offered again, and never sent by itself")
+    func leftOnTheFinish() async {
+        let device = Device()
+        _ = await finished(device)
+        device.now += 12 * 3_600
+        let again = device.open()
+        await again.load()
+        await again.sendUnsent()
+        #expect(again.isFinishing && again.unsent.isEmpty && device.server.runs.isEmpty)
+        #expect(again.body?.clock.activeSeconds(at: device.now) == 100)
+    }
+
+    @Test("From every step it goes on to one run, with the same bytes")
+    func resumesFromEveryStep() async throws {
+        let device = Device(), run = await finished(device)
+        device.server.answer = .noSignal
+        await run.save()
+        guard case .submissionWritten(let bytes)? = try device.files.unsentRuns(scope: "one").first?.body.save else {
+            Issue.record("The bytes were not on the disk before they were sent")
+            return
+        }
+        let kept = try #require(try device.files.unsentRuns(scope: "one").first), id = "health-" + ScriptedRecorder.healthID
+        device.server.answer = .ok
+        let answer = try #require(kept.body.healthAnswer)
+        let steps: [(RunSaveStep, sends: Int, tracks: Int)] = [
+            (.saving, 1, 1), (.healthAnswered(answer), 1, 1), (.submissionWritten(bytes), 1, 1), (.accepted(recordID: id), 0, 1), (.trackSent, 0, 0), (.done, 0, 0),
+        ]
+        for (step, sends, tracks) in steps {
+            var body = kept.body
+            body.save = step
+            try device.files.writeUnsent(RunDraft(deviceID: "d", revision: 9, updatedAt: device.now, body: body), scope: "one")
+            let runs = device.server.runs.count, sent = device.server.tracks.count, again = device.open()
+            await again.load()
+            await again.sendUnsent()
+            #expect(device.server.runs.count - runs == sends && device.server.tracks.count - sent == tracks, "\(step)")
+            #expect(device.kept("run-").isEmpty, "\(step)")
+        }
+        #expect(Set(device.server.runs) == [bytes])
+    }
+
+    @Test("Refused by Health it is sent under Ironroad's own ID")
+    func refused() async throws {
+        let device = Device(), run = await finished(device)
+        let id = try #require(run.body?.runID.uuidString.lowercased())
+        device.recorder.answer = .refused
+        await run.save()
+        #expect(try device.server.submissions().map(\.submissionID) == ["health-" + id])
+        #expect(device.server.outings.count == 1)
+    }
+
+    @Test("Health that never answers holds nothing up, and brings no second outing")
+    func noAnswer() async throws {
+        let device = Device(), run = await finished(device, healthWait: .milliseconds(20))
+        let id = try #require(run.body?.runID.uuidString.lowercased())
+        device.recorder.hangs = true
+        await run.save()
+        #expect(try device.server.submissions().map(\.submissionID) == ["health-" + id])
+        #expect(device.server.outings.isEmpty)
+    }
+
+    @Test("With no signal it waits, nothing waits for it, and it goes by itself")
+    func anUnsentRunHoldsNothingUp() async throws {
+        let device = Device(), first = await finished(device)
+        device.server.answer = .noSignal
+        await first.save()
+        #expect(first.saved == .waitingForSignal && first.unsent.count == 1 && first.body == nil)
+        #expect(try device.files.readDraft(scope: "one") == nil)
+        first.leaveFinish()
+        #expect(await first.start(Self.outdoors, plannedMetres: nil))
+        device.now += 60
+        await first.finish()
+        await first.save()
+        #expect(first.unsent.count == 2)
+        device.server.answer = .ok
+        await first.sendUnsent()
+        #expect(first.unsent.isEmpty && device.server.runs.count == 2 && device.kept("run-").isEmpty)
+    }
+
+    @Test("A lost answer sends the same bytes again")
+    func lostAnswer() async {
+        let device = Device(), run = await finished(device)
+        device.server.answer = .lost
+        await run.save()
+        #expect(run.saved == .waitingForSignal)
+        device.server.answer = .ok
+        await run.sendUnsent()
+        #expect(device.server.runs.count == 2 && Set(device.server.runs).count == 1)
+        guard case .accepted? = run.saved else { Issue.record("\(String(describing: run.saved))"); return }
+    }
+
+    @Test("Closed between writing it down as saved and taking the draft away, it is one run")
+    func bothOnTheDisk() async throws {
+        let device = Device()
+        device.server.answer = .noSignal
+        let run = await finished(device), body = try #require(run.body)
+        await run.save()
+        try device.files.write(RunDraft(deviceID: "d", revision: 1, updatedAt: device.now, body: body), scope: "one")
+        device.server.answer = .ok
+        let again = device.open()
+        await again.load()
+        await again.sendUnsent()
+        #expect(again.body == nil && device.server.runs.count == 1 && device.kept("draft").isEmpty)
+    }
+
+    // MARK: - Its result
+
+    @Test("The result is claimed before the server is asked, and under the name it has")
+    func claims() async {
+        let device = Device(), run = await finished(device)
+        device.server.answer = .another
+        await run.save()
+        let own = ActivityAwards.activityID(foundingRecordID: "health-" + ScriptedRecorder.healthID)
+        let other = ActivityAwards.activityID(foundingRecordID: "health-other")
+        #expect(device.claims == [own, other] && run.saved == .accepted(activityID: other))
+        #expect(device.recorded.ids == [own, other])
+        run.leaveFinish()
+        #expect(device.claims.last == "-" + other)
+    }
+
+    @Test("A run that must be asked about pours nothing")
+    func asksInsteadOfPouring() async {
+        let device = Device(), run = await finished(device)
+        device.server.answer = .pending
+        await run.save()
+        guard case .asked(let receipt)? = run.saved else { Issue.record("\(String(describing: run.saved))"); return }
+        #expect(receipt.linkState == .pending && device.claims.last?.hasPrefix("-") == true && device.kept("run-").isEmpty)
+    }
+
+    @Test("A track the server cannot take now is sent again; one it will never take is let go", arguments: [(503, 1), (429, 1), (404, 0), (422, 0)])
+    func trackAnswers(status: Int, kept: Int) async {
+        let device = Device(), run = await finished(device)
+        device.server.track = status
+        await run.save()
+        #expect(device.kept("run-").count == kept && run.unsent.isEmpty)
+        device.server.track = 201
+        await run.sendUnsent()
+        #expect(device.kept("run-").isEmpty && device.server.tracks.count == 1 + kept && device.server.runs.count == 1)
+    }
+
+    @Test("One the server will never take is kept, said, and not sent for ever")
+    func setAside() async {
+        let device = Device(), run = await finished(device)
+        device.server.answer = .conflict
+        await run.save()
+        #expect(run.saved == .setAside(RunSender.conflict))
+        await run.sendUnsent()
+        #expect(device.server.runs.count == 1 && run.unsent.count == 1)
+    }
+
+    @Test("A phone's fast clock is waited for, for a day")
+    func fastClock() async {
+        let device = Device(), run = await finished(device)
+        device.server.answer = .invalid
+        await run.save()
+        #expect(run.saved == .waitingForSignal)
+        device.now += 90_000
+        await run.sendUnsent()
+        #expect(run.saved == .setAside(RunSender.invalid))
+    }
+
+    @Test("Figures that would not come at Finish leave START's, and with none it waits for them")
+    func figures() async throws {
+        let device = Device(), run = await finished(device)
+        #expect(run.body?.figures == Self.player)
+        run.keepGoing()
+        device.server.hasFigures = false
+        await run.finish()
+        #expect(run.body?.figures == Self.player)
+
+        let other = Device()
+        other.server.hasFigures = false
+        let without = await finished(other)
+        #expect(without.preview == .waiting)
+        await without.save()
+        #expect(other.server.runs.isEmpty && without.saved == .waitingForSignal)
+        other.server.hasFigures = true
+        await without.sendUnsent()
+        #expect(try other.server.submissions().map(\.formulaVersion) == [9])
+    }
+
+    @Test("Another player's run waits for them")
+    func anotherPlayer() async throws {
+        let device = Device(), run = await finished(device)
+        device.server.answer = .noSignal
+        await run.save()
+        device.server.answer = .ok
+        device.scope = "two"
+        await run.accountChanged()
+        await run.sendUnsent()
+        #expect(device.server.runs.isEmpty && run.unsent.isEmpty)
+        device.scope = "one"
+        await run.accountChanged()
+        await run.sendUnsent()
+        #expect(device.server.keys == ["key-one"])
+    }
+}

@@ -13,6 +13,7 @@ public struct ActiveClock: Codable, Sendable, Equatable {
     /// Nil while paused.
     private var runningSince: Date?
     private var pausedAt: Date?
+    private var ended: [DateInterval] = []
     /// The latest instant it has been told of. A phone whose clock is put back
     /// during a run waits here until the time has come round again.
     private var latest: Date
@@ -37,8 +38,15 @@ public struct ActiveClock: Codable, Sendable, Equatable {
 
     public mutating func resume(at: Date) {
         reach(at)
-        guard isPaused else { return }
-        (runningSince, pausedAt) = (latest, nil)
+        guard let pausedAt else { return }
+        if latest > pausedAt { ended.append(DateInterval(start: pausedAt, end: latest)) }
+        (runningSince, self.pausedAt) = (latest, nil)
+    }
+
+    /// Every pause up to an instant, for Apple Health to leave out.
+    public func pauses(until end: Date) -> [DateInterval] {
+        let all = ended + (pausedAt.map { $0 < end ? [DateInterval(start: $0, end: end)] : [] } ?? [])
+        return all.filter { $0.end <= end }
     }
 
     public func activeSeconds(at: Date) -> Double {

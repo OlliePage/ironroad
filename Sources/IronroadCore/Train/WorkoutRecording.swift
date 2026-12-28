@@ -45,6 +45,9 @@ public enum WorkoutRecorderState: Sendable, Equatable {
 
 /// What the finish gives to Health.
 public struct RecordedFigures: Sendable, Equatable {
+    /// Ironroad's own ID for it, which Health keeps with it.
+    public let workoutID: String
+    public let kind: WorkoutRecordingKind
     public let clock: ActiveClock
     /// Nil when nothing was measured or typed.
     public let metres: Double?
@@ -53,7 +56,9 @@ public struct RecordedFigures: Sendable, Equatable {
     /// Nil when there is no route to draw.
     public let routeFile: URL?
 
-    public init(clock: ActiveClock, metres: Double?, track: [Double], routeFile: URL?) {
+    public init(workoutID: String, kind: WorkoutRecordingKind, clock: ActiveClock, metres: Double?, track: [Double], routeFile: URL?) {
+        self.workoutID = workoutID
+        self.kind = kind
         self.clock = clock
         self.metres = metres
         self.track = track
