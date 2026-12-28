@@ -138,12 +138,12 @@ class PhoneTests(unittest.TestCase):
 
     def test_only_a_train_simulator_is_used(self):
         """The app on it is removed and its keychain emptied, so it must be one a slice made for itself."""
-        for name in ('qa-train-routines iPhone', 'qa-journeys-iphone iPhone', 'sh-train-run iPad', 'nt-train-lock-screen iPhone'):
+        for name in ('qa-train-routines iPhone', 'sh-train-run iPad', 'nt-train-lock-screen iPhone', 'qa-journeys-ipad-watch iPad'):
             check_train.require_train_simulator(name)
         for name in ('iPhone 17 Pro', 'Ironroad sign-in iPhone', 'my qa-train-routines iPhone'):
             with self.subTest(name=name), self.assertRaises(SystemExit) as refusal:
                 check_train.require_train_simulator(name)
-            for prefix in ('qa-train-', 'qa-journeys-', 'sh-train-', 'nt-train-'):
+            for prefix in ('qa-train-', 'sh-train-', 'nt-train-', 'qa-journeys-'):
                 self.assertIn(prefix, str(refusal.exception))
 
     def test_the_control_needs_its_key(self):

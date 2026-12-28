@@ -360,17 +360,24 @@ final class IronroadJourneyTests: XCTestCase {
     }
 
     func testTheBagTheKitAndALamp() {
-        // The lamp's first answer is lost on the way, as on a bad signal.
+        // The lamp's first answer is lost on the way, as on a bad signal, and the app is
+        // as slow to draw as a hot or busy one, which must still hear the finger lift.
         open(["--ironroad-ui-smoke", "--ironroad-inventory-review", "--ironroad-lamp-ritual-review", "--ironroad-demo-inventory"],
-             ["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY": "1", "IRONROAD_REVIEW_BALANCE": "8"])
+             ["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY": "1", "IRONROAD_LAMP_REVIEW_SLOW": "0.05"])
         see("phone.inventory.slot.2")
         if !isLost { held("kinetics").press(forDuration: 0.01, thenDragTo: element("phone.inventory.slot.15")) }
         holds("kinetics.8", in: 15)
         openTheLamp()
         tap("phone.lamp.ritual.skill.quads")
         see("phone.lamp.ritual.hold")
-        // A brush of the button spends nothing.
-        if !isLost { element("phone.lamp.ritual.hold").press(forDuration: 0.3) }
+        // A brush of the button spends nothing, and neither does a finger that slides off it.
+        if !isLost {
+            let hold = element("phone.lamp.ritual.hold")
+            hold.press(forDuration: 0.3)
+            hold.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+                forDuration: 0.4, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)),
+                withVelocity: .fast, thenHoldForDuration: 3)
+        }
         see("phone.lamp.ritual.hold")
         check(!element("phone.lamp.ritual.reveal").exists, "A short press spent the lamp")
         holdTheLamp()
@@ -747,7 +754,7 @@ final class IronroadJourneyTests: XCTestCase {
     /// busy Mac that draws few of them needs a longer press.
     private func holdTheLamp(line: UInt = #line) {
         see("phone.lamp.ritual.hold", line: line)
-        if !isLost { element("phone.lamp.ritual.hold").press(forDuration: 3) }
+        if !isLost { element("phone.lamp.ritual.hold").press(forDuration: 4) }
     }
 
     private func closeTheDiary(line: UInt = #line) {
