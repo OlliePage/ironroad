@@ -1,0 +1,22 @@
+{
+  "no-words": {
+    "verdict": "match",
+    "note": "Read. The row gains the coin and nothing else."
+  },
+  "best-one": {
+    "verdict": "match",
+    "note": "Read. The server puts the first of its medals on the row (MedalReplies), and they come best first. MedalsTests.theBetterOfTwoPlays."
+  },
+  "coin-by-name": {
+    "verdict": "match",
+    "note": "Seen. Straight after the name: silver 2 on the run, gold 1 on the swim."
+  },
+  "rosette-stays": {
+    "verdict": "match",
+    "note": "Seen. Push A has the blue rosette. With neither, nothing is laid out there (read)."
+  },
+  "rest-as-log": {
+    "verdict": "match",
+    "note": "Seen beside LogRowIronroad. The row is the same. It shows all five skills of the run, where the board stops at four. The pill under it had 100 and 12 for 82 and 15, mended on this branch."
+  }
+}

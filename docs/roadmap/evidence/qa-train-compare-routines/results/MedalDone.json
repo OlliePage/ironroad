@@ -1,0 +1,10 @@
+{
+  "stays": {
+    "verdict": "match",
+    "note": "Read. What the climb left is drawn for as long as the page is there."
+  },
+  "no-medal": {
+    "verdict": "match",
+    "note": "Read. No climb is laid over it, and the run's name stands where it stood (TrainRunFinish, column)."
+  }
+}

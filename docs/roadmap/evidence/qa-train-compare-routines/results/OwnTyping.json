@@ -1,0 +1,14 @@
+{
+  "keyboard-over": {
+    "verdict": "differs",
+    "note": "Nothing moves. The last key is blue with a tick and does not say \"done\": iOS 27 draws the key so for an app that asks for \"done\", as this one does."
+  },
+  "muscle-closes": {
+    "verdict": "match",
+    "note": "Read. A tap on a muscle puts the keyboard away."
+  },
+  "name-in-sight": {
+    "verdict": "match",
+    "note": "Seen. The name and all eleven muscles are above the keyboard. The hint under them is behind its row of suggestions."
+  }
+}

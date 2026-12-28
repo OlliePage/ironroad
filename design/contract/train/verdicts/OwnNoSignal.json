@@ -1,0 +1,21 @@
+{
+ "board": "9d72a789c22690b578549c7e810f4742a45133a85daa53337040c8fc1f60d237",
+ "source": "b347eb5916d6fdc18a8dcd6cf01452ce72913bb23ce687771770d6df87919aed",
+ "photo": "febcae763a7913c6bbcde98fbce459c5862165b685d4e8e6e89cbbdb7b729307",
+ "commit": "eea754530",
+ "builtBy": "the own-exercise builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "says-why": {
+   "verdict": "match",
+   "note": "Read. These words, in the middle over ADD. OwnExercisePageTests.",
+   "asked": "Over ADD, in the middle: 'That needs a signal. Nothing here is lost.'"
+  },
+  "all-stays": {
+   "verdict": "match",
+   "note": "Read. All that was typed stays and ADD can be pressed again. OwnExerciseFormTests and OwnExercisePageTests.",
+   "asked": "The name, the muscles and what is counted all stay, and ADD can be pressed again."
+  }
+ }
+}

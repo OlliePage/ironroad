@@ -10,6 +10,7 @@ struct WatchSetScreen: View {
     @State private var notch = 0
     @State private var isChoosingKind = false
     @FocusState private var hasCrown: Bool
+    @Environment(\.isLuminanceReduced) private var isWristDown
 
     var body: some View {
         if isChoosingKind, let block = train.workout?.block(row.block), let index = block.rows.firstIndex(where: { $0.id == row.row }) {
@@ -33,7 +34,15 @@ struct WatchSetScreen: View {
                     drums(page, block, set, scale, clocked: nil)
                 }
                 foot(page.kind(block), set, scale)
+                if let rest = page.workout.rest {
+                    TimelineView(.periodic(from: rest.endsAt.addingTimeInterval(-3_600), by: 1)) { moment in resting(train.time(moment.date), scale) }
+                }
             }
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 20).onEnded { drag in
+                guard drag.translation.height > 0, abs(drag.translation.height) > abs(drag.translation.width) else { return }
+                train.backToRest()
+            })
             .focusable(train.isOpen(row))
             .focused($hasCrown)
             .digitalCrownRotation($crown, from: -100_000, through: 100_000, by: 1, sensitivity: .low, isContinuous: false,
@@ -71,6 +80,30 @@ struct WatchSetScreen: View {
             .placed(scale, 52, 6.5, 96, 34, alignment: .leading)
             .accessibilityIdentifier("watch.train.set.kind")
             name(page.name(block), scale)
+        }
+    }
+
+    /// A rest that runs on behind the set: what is left of it, under the clock, and the way back to it.
+    @ViewBuilder
+    private func resting(_ now: Date, _ scale: WatchBoardScale) -> some View {
+        if let rest = train.restBehind(at: now) {
+            let left = max(0, rest.endsAt.timeIntervalSince(now).rounded(.up))
+            ZStack(alignment: .topLeading) {
+                Color.clear.allowsHitTesting(false)
+                Button { train.backToRest() } label: {
+                    Text(left > 0 ? WatchRestScreen.clock(left, isWristDown: isWristDown) : WorkoutLogCopy.ready)
+                        .font(IronroadStyle.gameFont(size: scale(17))).foregroundStyle(WatchTrainColour.amber)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(width: scale(38), height: scale(24), alignment: .trailing)
+                        // Ends where the clock over it does. The corner beside it is touched as well.
+                        .padding(.trailing, scale(22))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .placed(scale, 148, 23, 60, 24, alignment: .leading)
+                .accessibilityIdentifier("watch.train.set.rest")
+                WatchRunDots(isLower: true, scale: scale)
+            }
         }
     }
 

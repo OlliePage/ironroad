@@ -5,11 +5,12 @@ import Foundation
 /// The figure on a gym machine is not the player's. It may be the last person's,
 /// it starts again from 0 at an interval, and it can be read wrongly. So the
 /// total here only ever grows, by what the machine can be believed to have
-/// counted since START, and nothing is ever guessed in between.
+/// counted since START, and nothing is ever guessed in between. Where it could
+/// be somebody else by now, what comes is held until the player has said.
 public struct MachineOdometer: Codable, Equatable, Sendable {
     /// What was done about a figure, for the trial record. The last fifty.
     public enum Event: Codable, Equatable, Sendable {
-        /// The figure was somebody else's, at first or after a long silence, and counting began from it.
+        /// The first figure was somebody else's, and counting began from it.
         case leftover(Double)
         /// The first figure was the player's own, rowed before START.
         case adopted(Double)
@@ -17,6 +18,10 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
         case reset(at: Double)
         /// It rose by this much, which nobody could have done, and none of it was counted.
         case jump(Double)
+        /// Whoever is on it may no longer be the player (`MachineTurn`). The workout's metres then.
+        case doubt(at: Double)
+        /// What the player said of the metres that came in doubt.
+        case answered(isOurs: Bool, Double)
     }
 
     private static let mostEvents = 50
@@ -24,8 +29,6 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
     private static let longestSeconds = 3.0 * 3_600
     private static let staleSeconds = 3.0
     private static let unsharedSeconds = 5.0
-    /// With nothing heard for longer than this, somebody else may have sat down.
-    private static let longestAway = 180.0
     /// Less than this on a machine is not worth a question.
     private static let leastUnderWay = 10.0
 
@@ -50,7 +53,12 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
     /// When a figure last came, the same one or another.
     private var figuredAt: Date?
     private var movingSince: Date?
+    /// The machine moved for five seconds and gave no total. Only its effort can be followed.
+    public private(set) var hasNoTotal = false
     private var isSetAside = false
+    private var turn = MachineTurn()
+    /// Metres that came in doubt, which count only when the player says that they are theirs.
+    public private(set) var held = 0.0
 
     /// - Parameters:
     ///   - secondsAlready: how long ago START was when the machine was first heard.
@@ -68,6 +76,25 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
     /// counts is followed and is not theirs. A rower or a bike stops by itself.
     public mutating func setAside(_ on: Bool) { isSetAside = on }
 
+    /// Whether what it counts now waits for the player's word.
+    public var isInDoubt: Bool { turn.isInDoubt && !isSetAside }
+
+    /// The player pressed something, so what comes next is theirs. What is held still waits for an answer.
+    public mutating func press(at now: Date) { turn.press(at: now) }
+
+    /// The answer about what is `held`. Not theirs, and nothing more counts
+    /// until they go on (`setAside`), because somebody else is on the machine.
+    public mutating func settle(isOurs: Bool, at now: Date) {
+        note(.answered(isOurs: isOurs, held))
+        if isOurs {
+            metres += held
+            press(at: now)
+        } else if turn.isInDoubt {
+            isSetAside = true
+        }
+        held = 0
+    }
+
     /// Takes every reading, also one with no distance: only from those can it
     /// tell that a machine shares none.
     public mutating func take(_ reading: MachineReading, at now: Date) {
@@ -77,7 +104,11 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
         } else if reading.phase != .unknown || reading.metresPerSecond != nil {
             movingSince = nil
         }
-        guard let new = reading.metres, new.isFinite, new >= 0 else { return }
+        guard let new = reading.metres, new.isFinite, new >= 0 else {
+            if sharesNoDistance(at: now) { hasNoTotal = true }
+            if hasNoTotal { followEffort(reading, now) }
+            return
+        }
         let away = figuredAt.map { now.timeIntervalSince($0) } ?? 0
         figuredAt = now
         defer { machineSeconds = max(machineSeconds ?? 0, reading.machineSeconds ?? 0) }
@@ -87,28 +118,22 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
         }
         let believable = 3 * reference * (max(0, now.timeIntervalSince(changedAt)) + 1)
         let hasBegunAgain = new <= old - 3 || (reading.machineSeconds ?? .infinity) <= (machineSeconds ?? 0) - 2
-        if away > Self.longestAway {
-            // The app was closed, or the phone was out of reach. Somebody who only
-            // rowed on has kept the machine's clock going nearly all that time.
-            let worked = reading.machineSeconds.map { hasBegunAgain ? $0 : $0 - (machineSeconds ?? 0) } ?? 0
-            guard worked >= away - Self.longestAway else {
-                note(.leftover(new))
-                machineSeconds = nil
-                return follow(new, now)
-            }
-        }
+        let rise = hasBegunAgain ? new : new - old, isRowed = rise > 0 && rise <= believable
+        // Concept2 says what it is doing, and an interval of its own begins from 0 again in the same piece.
+        let isOver = [.finished, .ready].contains(reading.phase) || hasBegunAgain && (reading.phase == .unknown || away > Self.staleSeconds)
+        watch(isWorked: isRowed, isOver: isOver, hasBegunAgain: hasBegunAgain, reading, now)
         if hasBegunAgain {
             // The new piece counts from 0. After one wild reading, though, the
             // right figure is a fall too, and would count the whole row twice.
             note(.reset(at: old))
-            if new <= believable { count(new) }
+            if isRowed { count(rise) }
             machineSeconds = nil
             follow(new, now)
-        } else if new - old > believable {
-            note(.jump(new - old))
+        } else if isRowed {
+            count(rise)
             follow(new, now)
-        } else if new > old {
-            count(new - old)
+        } else if rise > 0 {
+            note(.jump(rise))
             follow(new, now)
         }
         // A smaller fall is held, so that what comes back is not counted twice.
@@ -125,6 +150,7 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
               isOurs || reading.isMoving && seconds <= secondsAlready else { return note(.leftover(new)) }
         metres = new
         backdateSeconds = max(0, seconds - secondsAlready)
+        turn.take(isWorked: true, isOver: false, machineSeconds: 0, at: now)
         note(.adopted(new))
     }
 
@@ -151,7 +177,23 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
     /// The machine's own figures now, to know the same piece by.
     public var figures: MachineFigures? { figure.map { MachineFigures(metres: $0, seconds: machineSeconds ?? 0) } }
 
-    private mutating func count(_ rise: Double) { if !isSetAside { metres += rise } }
+    private mutating func count(_ rise: Double) {
+        guard !isSetAside else { return }
+        if turn.isInDoubt { held += rise } else { metres += rise }
+    }
+
+    /// A machine with no total, as a bike that shares only its watts.
+    private mutating func followEffort(_ reading: MachineReading, _ now: Date) {
+        let hasBegunAgain = (reading.machineSeconds ?? .infinity) <= (machineSeconds ?? 0) - 2
+        watch(isWorked: reading.isMoving, isOver: hasBegunAgain, hasBegunAgain: hasBegunAgain, reading, now)
+        if let seconds = reading.machineSeconds { machineSeconds = hasBegunAgain ? seconds : max(machineSeconds ?? 0, seconds) }
+    }
+
+    private mutating func watch(isWorked: Bool, isOver: Bool, hasBegunAgain: Bool, _ reading: MachineReading, _ now: Date) {
+        let was = turn.isInDoubt, seconds = reading.machineSeconds.map { hasBegunAgain ? $0 : $0 - (machineSeconds ?? 0) } ?? 0
+        turn.take(isWorked: isWorked, isOver: isOver, machineSeconds: seconds, at: now)
+        if !was, isInDoubt { note(.doubt(at: metres)) }
+    }
 
     private mutating func follow(_ new: Double, _ now: Date) { (figure, changedAt) = (new, now) }
 
@@ -198,7 +240,7 @@ public struct MachineFigures: Codable, Equatable, Sendable {
 /// closed and opened again part way and go on counting from where it was.
 public struct SavedMachine: Codable, Equatable, Sendable {
     public let id: UUID
-    public let odometer: MachineOdometer
+    public var odometer: MachineOdometer
 
     public init(id: UUID, odometer: MachineOdometer) {
         self.id = id

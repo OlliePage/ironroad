@@ -326,7 +326,7 @@ enum TrainBoards {
             // `-ironroad-train-fact <id>` puts one of the app's own facts on the strip, for its photograph.
             let fact = RestFacts.builtIn.first { $0.id == UserDefaults.standard.string(forKey: "ironroad-train-fact") }
             workout.chooseRestLine(facts: (fact?.text ?? line).map { [RestFact(id: "board", muscle: nil, text: $0)] } ?? [], timeZone: .gmt,
-                                   history: { fact == nil ? WorkoutLogCopy.history($0) : nil })
+                                   history: { fact == nil ? WorkoutLogCopy.history($0, now: TrainFixture.instant) : nil })
             return Scene(workout: workout)
         }
         /// `rested` is how much of the 2:30 has gone.
@@ -369,9 +369,10 @@ enum TrainBoards {
     private static func make(_ lifts: [Lift], _ done: [[Done]], rested: TimeInterval? = 54, payload: TrainStartPayload? = nil,
                              for board: TrainFixture.Board) -> LiveWorkout {
         typealias Board = TrainFixture.Board
-        // On an iPad on its side the boards are two minutes later.
+        // On an iPad on its side the boards are two minutes later, and so are the three with a finished exercise in green.
         let gone: TimeInterval = [Board.padSet, .padCable, .padDumbbell, .padSprint, .padRestTable, .padHoldBefore, .padHoldGetReady, .padHolding, .padHoldLonger,
-                                  .padHoldFirstTime, .padHoldNoPicture, .padOwnWorkout, .padSetRoad, .padSetRiver].contains(board) ? 1_570
+                                  .padHoldFirstTime, .padHoldNoPicture, .padOwnWorkout, .padSetRoad, .padSetRiver,
+                                  .padDoneListed, .padDoneListedTall, .padDoneListedNarrow].contains(board) ? 1_570
             : [.allDone, .padAllDone].contains(board) ? 3_080 : board == .finishEmpty ? 180 : board.isFinish ? 3_100 : 1_450
         var workout = LiveWorkout(payload ?? Self.payload(lifts), id: UUID(), at: TrainFixture.instant.addingTimeInterval(-gone))
         var left = done.joined().count
@@ -475,7 +476,8 @@ enum TrainBoards {
         case .loadMachine: return weighed(make([bench, incline(), overhead(), lateral(), machine], threeDone + [three(15), [Done(10)]]), 67.5)
         case .loadAdded: return weighed(make([bench, incline(), overhead(), lateral(), weightedDip], threeDone + [three(15), [Done(8)]]), 12.5)
         case .loadAssist: return weighed(make([bench, incline(), overhead(), lateral(), assistedDip], threeDone + [three(15), [Done(8)]]), 17.5)
-        case .dumbbell, .padDumbbell: return Scene(workout: make(push, [benchDone, [Done(10)]]))
+        case .dumbbell, .padDumbbell, .padDoneListed, .padDoneListedTall, .padDoneListedNarrow:
+            return Scene(workout: make(push, [benchDone, [Done(10)]]))
         case .cable, .padCable: return Scene(workout: make(push, threeDone + [three(15), [Done(12)]]))
         case .hold:
             let workout = make([bench, incline(), overhead(), plank, rope], threeDone + [[Done(45)]])

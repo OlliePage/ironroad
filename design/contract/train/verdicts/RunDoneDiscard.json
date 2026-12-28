@@ -1,0 +1,26 @@
+{
+ "board": "e7515b9d95814358e2efce8b8a6c8c5abe6a4cc986cc78b13e8224c04b317fc1",
+ "source": "d8db0f37756bfe5921de813e2be79fd43125628eadbbadfebedd95146e177c42",
+ "photo": "c85b8cf2da47af9d56a8adf3ca590d80a6ed75086e50e91e945ca4e1fb2cfc79",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "question": {
+   "verdict": "match",
+   "note": "Code: \"Discard this run?\", \"It can't be brought back.\", then Discard over Keep it, on the lift's own sheet (RunCopy.discard, keepIt).",
+   "asked": "'Discard this run?' with 'It can't be brought back.' beneath, then 'Discard' and 'Keep it', on the same sheet as after a lift."
+  },
+  "red-is-discard": {
+   "verdict": "match",
+   "note": "Measured: Discard is #FF8A73 on #2B1712 (#2A1711 on the board), and nothing else is red.",
+   "asked": "Only Discard is red, #ff8a73 on a dark red ground."
+  },
+  "keep-it": {
+   "verdict": "match",
+   "note": "Code: Keep it, and a tap beside the sheet, only close it (testARunFromTheTileToTheChest presses Keep it and is on the finish still); a walk says \"Discard this walk?\" (RunCopy.discard). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "'Keep it', and a tap beside the sheet, leave the finish as it was. A walk says 'Discard this walk?'."
+  }
+ }
+}
