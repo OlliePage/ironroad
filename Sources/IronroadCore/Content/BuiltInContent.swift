@@ -13655,6 +13655,14 @@ enum BuiltInContent {
           "year" : 2025
         },
         {
+          "authors" : "Baker JS, McCormick MC, Robergs RA",
+          "id" : "baker-2010",
+          "source" : "Journal of Nutrition and Metabolism 2010:905612",
+          "title" : "Interaction among Skeletal Muscle Metabolic Energy Systems during Intense Exercise",
+          "url" : "https://doi.org/10.1155/2010/905612",
+          "year" : 2010
+        },
+        {
           "authors" : "Barnett C, Kippers V, Turner P",
           "id" : "barnett-1995",
           "source" : "Journal of Strength and Conditioning Research 9(4):222-227",
@@ -13693,6 +13701,22 @@ enum BuiltInContent {
           "title" : "Electromyographic analysis of the triceps brachii muscle during a variety of triceps exercises",
           "url" : "https://minds.wisconsin.edu/handle/1793/53487",
           "year" : 2011
+        },
+        {
+          "authors" : "Bohannon RW",
+          "id" : "bohannon-2019",
+          "source" : "Clinical Interventions in Aging 14:1681-1691",
+          "title" : "Grip Strength: An Indispensable Biomarker For Older Adults",
+          "url" : "https://doi.org/10.2147/cia.s194543",
+          "year" : 2019
+        },
+        {
+          "authors" : "Bordoni B, Varacallo MA",
+          "id" : "bordoni-2026",
+          "source" : "StatPearls, StatPearls Publishing",
+          "title" : "Anatomy, Bony Pelvis and Lower Limb: Gastrocnemius Muscle",
+          "url" : "https://pubmed.ncbi.nlm.nih.gov/30422541/",
+          "year" : 2026
         },
         {
           "authors" : "Boren K, Conrey C, Le Coguic J, Paprocki L, Voight M, Robinson TK",
@@ -13823,6 +13847,14 @@ enum BuiltInContent {
           "year" : 2015
         },
         {
+          "authors" : "Cleather DJ, Southgate DF, Bull AM",
+          "id" : "cleather-2014",
+          "source" : "PLoS ONE 9(12):e115670",
+          "title" : "On the role of the patella, ACL and joint contact forces in the extension of the knee",
+          "url" : "https://doi.org/10.1371/journal.pone.0115670",
+          "year" : 2014
+        },
+        {
           "authors" : "Cogley RM, Archambault TA, Fibeger JF, Koverman MM, Youdas JW, Hollman JH",
           "id" : "cogley-2005",
           "source" : "Journal of Strength and Conditioning Research 19(3):628-633",
@@ -13863,6 +13895,22 @@ enum BuiltInContent {
           "year" : 2022
         },
         {
+          "authors" : "Coratella G, Tornatore G, Longo S, Toninelli N, Padovan R, Esposito F, Cè E",
+          "id" : "coratella-2023",
+          "source" : "Sports 11(3):64",
+          "title" : "Biceps Brachii and Brachioradialis Excitation in Biceps Curl Exercise: Different Handgrips, Different Synergy",
+          "url" : "https://doi.org/10.3390/sports11030064",
+          "year" : 2023
+        },
+        {
+          "authors" : "Craven J, McCartney D, Desbrow B, Sabapathy S, Bellinger P, Roberts L, Irwin C",
+          "id" : "craven-2022",
+          "source" : "Sports Medicine 52(11):2669-2690",
+          "title" : "Effects of Acute Sleep Loss on Physical Performance: A Systematic and Meta-Analytical Review",
+          "url" : "https://doi.org/10.1007/s40279-022-01706-y",
+          "year" : 2022
+        },
+        {
           "authors" : "Cuthbert M, Ripley NJ, Suchomel TJ, Alejo R, McMahon JJ, Comfort P",
           "id" : "cuthbert-2021",
           "source" : "Journal of Strength and Conditioning Research 35(6):1477-1483",
@@ -13877,6 +13925,14 @@ enum BuiltInContent {
           "title" : "Analysis of muscle activation during different leg press exercises at submaximum effort levels",
           "url" : "https://doi.org/10.1519/JSC.0b013e3181739445",
           "year" : 2008
+        },
+        {
+          "authors" : "Dewar A, Kass L, Stephens RCM, Tetlow N, Desai T",
+          "id" : "dewar-2023",
+          "source" : "International Journal of Environmental Research and Public Health 20(6):4678",
+          "title" : "Heart Rate Recovery Assessed by Cardiopulmonary Exercise Testing in Patients with Cardiovascular Disease: Relationship with Prognosis",
+          "url" : "https://doi.org/10.3390/ijerph20064678",
+          "year" : 2023
         },
         {
           "authors" : "Di Fonza D, Di Claudio G, Colantuono G, Persichini L, Cerulo N, Sangregorio B, Buonsenso A, Fiorilli G, Calcagno G, di Cagno A",
@@ -14127,6 +14183,30 @@ enum BuiltInContent {
           "year" : 2015
         },
         {
+          "authors" : "Hody S, Croisier JL, Bury T, Rogister B, Leprince P",
+          "id" : "hody-2019",
+          "source" : "Frontiers in Physiology 10:536",
+          "title" : "Eccentric Muscle Contractions: Risks and Benefits",
+          "url" : "https://doi.org/10.3389/fphys.2019.00536",
+          "year" : 2019
+        },
+        {
+          "authors" : "Holzbaur KR, Murray WM, Gold GE, Delp SL",
+          "id" : "holzbaur-2007",
+          "source" : "Journal of Biomechanics 40(4):742-749",
+          "title" : "Upper limb muscle volumes in adult subjects",
+          "url" : "https://doi.org/10.1016/j.jbiomech.2006.11.011",
+          "year" : 2007
+        },
+        {
+          "authors" : "Hovsepian JM, Cartaya MA, Glaser J, Oehler N, Solovyov I, Abi Mansour C, Avila JC, Vogt S",
+          "id" : "hovsepian-2026",
+          "source" : "Journal of Orthopaedic Surgery and Research 21(1):516",
+          "title" : "Surgical anatomy, biomechanics and clinical outcomes of latissimus dorsi transfer for irreparable rotator cuff tears: a review",
+          "url" : "https://doi.org/10.1186/s13018-026-07200-9",
+          "year" : 2026
+        },
+        {
           "authors" : "Ikeda K, Kaneoka K, Matsunaga N, Ikumi A, Yamazaki M, Yoshii Y",
           "id" : "ikeda-2025",
           "source" : "Journal of Orthopaedic Surgery and Research 20:53",
@@ -14189,6 +14269,14 @@ enum BuiltInContent {
           "title" : "Shoulder electromyography activity during push-up variations: a scoping review",
           "url" : "https://doi.org/10.1177/17585732211019373",
           "year" : 2022
+        },
+        {
+          "authors" : "Kubo K, Ikebukuro T, Yata H",
+          "id" : "kubo-2019",
+          "source" : "European Journal of Applied Physiology 119(9):1933-1942",
+          "title" : "Effects of squat training with different depths on lower limb muscle volumes",
+          "url" : "https://doi.org/10.1007/s00421-019-04181-y",
+          "year" : 2019
         },
         {
           "authors" : "Larsen S, Sandvik Kristiansen B, Swinton PA, Wolf M, Bao Fredriksen A, Nygaard Falch H, van den Tillaar R, Østerås Sandberg N",
@@ -14255,12 +14343,28 @@ enum BuiltInContent {
           "year" : 2005
         },
         {
+          "authors" : "Lieberman DE, Raichlen DA, Pontzer H, Bramble DM, Cutright-Smith E",
+          "id" : "lieberman-2006",
+          "source" : "Journal of Experimental Biology 209(11):2143-2155",
+          "title" : "The human gluteus maximus and its role in running",
+          "url" : "https://doi.org/10.1242/jeb.02255",
+          "year" : 2006
+        },
+        {
           "authors" : "Losavio R, Contemori S, Bartoli S, Dieni CV, Panichi R, Biscarini A",
           "id" : "losavio-2023",
           "source" : "Sports (Basel) 11(6):119",
           "title" : "Electromyographic and stabilometric analysis of the static and dynamic \"standing bird dog\" exercise",
           "url" : "https://doi.org/10.3390/sports11060119",
           "year" : 2023
+        },
+        {
+          "authors" : "Lung BE, Ekblad J, Bisogno M",
+          "id" : "lung-2024",
+          "source" : "StatPearls, StatPearls Publishing",
+          "title" : "Anatomy, Shoulder and Upper Limb, Forearm Brachioradialis Muscle",
+          "url" : "https://pubmed.ncbi.nlm.nih.gov/30252366/",
+          "year" : 2024
         },
         {
           "authors" : "Lyons BC, Mayo JJ, Tucker WS, Wax B, Hendrix RC",
@@ -14309,6 +14413,14 @@ enum BuiltInContent {
           "title" : "Hamstrings Hypertrophy Is Specific to the Training Exercise: Nordic Hamstring versus Lengthened State Eccentric Training",
           "url" : "https://doi.org/10.1249/mss.0000000000003490",
           "year" : 2024
+        },
+        {
+          "authors" : "Manske RC, Wolfe C, Page P, Voight M",
+          "id" : "manske-2025",
+          "source" : "International Journal of Sports Physical Therapy 20(10):1557-1563",
+          "title" : "Diagnostic Musculoskeletal Ultrasound in the Evaluation of the Rectus Abdominis",
+          "url" : "https://doi.org/10.26603/001c.144822",
+          "year" : 2025
         },
         {
           "authors" : "Marchetti PH, Uchida MC",
@@ -14367,6 +14479,14 @@ enum BuiltInContent {
           "year" : 2014
         },
         {
+          "authors" : "McCausland C, Sawyer E, Eovaldi BJ, Varacallo MA",
+          "id" : "mccausland-2023",
+          "source" : "StatPearls, StatPearls Publishing",
+          "title" : "Anatomy, Shoulder and Upper Limb, Shoulder Muscles",
+          "url" : "https://pubmed.ncbi.nlm.nih.gov/30521257/",
+          "year" : 2023
+        },
+        {
           "authors" : "McCormick JB, Drusch AS, Lynch DJ, Seeber GH, Wilford KF, Hooper TL, Allen BS, O'Connell DG, Mena-Iturriaga MJ, Cooper KJ, Sizer PS",
           "id" : "mccormick-2023",
           "source" : "Int J Sports Phys Ther 18(4) (2023)",
@@ -14405,6 +14525,22 @@ enum BuiltInContent {
           "title" : "Bench, Bar, and Ring Dips: Do Kinematics and Muscle Activity Differ?",
           "url" : "https://doi.org/10.3390/ijerph192013211",
           "year" : 2022
+        },
+        {
+          "authors" : "Merry K, Napier C, Waugh CM, Scott A",
+          "id" : "merry-2022",
+          "source" : "Journal of Clinical Medicine 11(16):4722",
+          "title" : "Foundational Principles and Adaptation of the Healthy and Pathological Achilles Tendon in Response to Resistance Exercise: A Narrative Review and Clinical Implications",
+          "url" : "https://doi.org/10.3390/jcm11164722",
+          "year" : 2022
+        },
+        {
+          "authors" : "Mitchell B, Whited L",
+          "id" : "mitchell-2023",
+          "source" : "StatPearls, StatPearls Publishing",
+          "title" : "Anatomy, Shoulder and Upper Limb, Forearm Muscles",
+          "url" : "https://pubmed.ncbi.nlm.nih.gov/30725660/",
+          "year" : 2023
         },
         {
           "authors" : "Mo RCY, Ngai DCW, Ng CCM, Sin KHS, Luk JTC, Ho IMK",
@@ -14487,6 +14623,14 @@ enum BuiltInContent {
           "year" : 2009
         },
         {
+          "authors" : "Ourieff J, Scheckel B, Agarwal A",
+          "id" : "ourieff-2023",
+          "source" : "StatPearls, StatPearls Publishing",
+          "title" : "Anatomy, Back, Trapezius",
+          "url" : "https://pubmed.ncbi.nlm.nih.gov/30085536/",
+          "year" : 2023
+        },
+        {
           "authors" : "Padovan R, Cè E, Longo S, Tornatore G, Esposito F, Coratella G",
           "id" : "padovan-2025a",
           "source" : "Journal of Functional Morphology and Kinesiology 11(1):6",
@@ -14509,6 +14653,14 @@ enum BuiltInContent {
           "title" : "The effect of stance width on the electromyographical activity of eight superficial thigh muscles during back squat with different bar loads",
           "url" : "https://doi.org/10.1519/jsc.0b013e3181876811",
           "year" : 2009
+        },
+        {
+          "authors" : "Phillips SM, Tipton KD, Aarsland A, Wolf SE, Wolfe RR",
+          "id" : "phillips-1997",
+          "source" : "American Journal of Physiology 273(1):E99-E107",
+          "title" : "Mixed muscle protein synthesis and breakdown after resistance exercise in humans",
+          "url" : "https://doi.org/10.1152/ajpendo.1997.273.1.E99",
+          "year" : 1997
         },
         {
           "authors" : "Plotkin DL, Rodas MA, Vigotsky AD, McIntosh MC, Breeze E, Ubrik R, et al.",
@@ -14549,6 +14701,14 @@ enum BuiltInContent {
           "title" : "The Effects of Bench Press Variations in Competitive Athletes on Muscle Activity and Performance",
           "url" : "https://doi.org/10.1515/hukin-2017-0047",
           "year" : 2017
+        },
+        {
+          "authors" : "Schiaffino S, Reggiani C",
+          "id" : "schiaffino-2011",
+          "source" : "Physiological Reviews 91(4):1447-1531",
+          "title" : "Fiber types in mammalian skeletal muscles",
+          "url" : "https://doi.org/10.1152/physrev.00031.2010",
+          "year" : 2011
         },
         {
           "authors" : "Schick EE, Coburn JW, Brown LE, Judelson DA, Khamoui AV, Tran TT, Uribe BP",
@@ -14607,6 +14767,14 @@ enum BuiltInContent {
           "year" : 2012
         },
         {
+          "authors" : "Škarabot J, Brownstein CG, Casolo A, Del Vecchio A, Ansdell P",
+          "id" : "skarabot-2021",
+          "source" : "European Journal of Applied Physiology 121(3):675-685",
+          "title" : "The knowns and unknowns of neural adaptations to resistance training",
+          "url" : "https://doi.org/10.1007/s00421-020-04567-3",
+          "year" : 2021
+        },
+        {
           "authors" : "Snarr RL, Esco MR",
           "id" : "snarr-2013",
           "source" : "Journal of Human Kinetics 39:75-83",
@@ -14621,6 +14789,22 @@ enum BuiltInContent {
           "title" : "Electromyographical Comparison of a Traditional, Suspension Device, and Towel Pull-Up",
           "url" : "https://doi.org/10.1515/hukin-2017-0068",
           "year" : 2017
+        },
+        {
+          "authors" : "Soendenbroe C, Svensson RB, Mittendorfer B, Magnusson SP, Mackey AL, Andersen JL",
+          "id" : "soendenbroe-2026",
+          "source" : "Journal of Anatomy 248(1):126-139",
+          "title" : "Morphological differences in myofibre size and shape: A comparative study of the soleus, gastrocnemius, triceps brachii and vastus lateralis in humans and mice",
+          "url" : "https://doi.org/10.1111/joa.70025",
+          "year" : 2026
+        },
+        {
+          "authors" : "Solari F, Burns B",
+          "id" : "solari-2023",
+          "source" : "StatPearls, StatPearls Publishing",
+          "title" : "Anatomy, Thorax, Pectoralis Major Major",
+          "url" : "https://pubmed.ncbi.nlm.nih.gov/30252247/",
+          "year" : 2023
         },
         {
           "authors" : "Solstad TE, Andersen V, Shaw M, Hoel EM, Vonheim A, Saeterbakken AH",
@@ -14711,6 +14895,22 @@ enum BuiltInContent {
           "year" : 2022
         },
         {
+          "authors" : "Tiwana MS, Sinkler MA, Bordoni B",
+          "id" : "tiwana-2023",
+          "source" : "StatPearls, StatPearls Publishing",
+          "title" : "Anatomy, Shoulder and Upper Limb, Triceps Muscle",
+          "url" : "https://pubmed.ncbi.nlm.nih.gov/30725681/",
+          "year" : 2023
+        },
+        {
+          "authors" : "Tiwana MS, Charlick M, Varacallo MA",
+          "id" : "tiwana-2024",
+          "source" : "StatPearls, StatPearls Publishing",
+          "title" : "Anatomy, Shoulder and Upper Limb, Biceps Muscle",
+          "url" : "https://pubmed.ncbi.nlm.nih.gov/30137823/",
+          "year" : 2024
+        },
+        {
           "authors" : "Trebs AA, Brandenburg JP, Pitney WA",
           "id" : "trebs-2010",
           "source" : "Journal of Strength and Conditioning Research 24(7):1925-1930",
@@ -14735,12 +14935,28 @@ enum BuiltInContent {
           "year" : 2015
         },
         {
+          "authors" : "Vitale JA, Bonato M, La Torre A, Banfi G",
+          "id" : "vitale-2019",
+          "source" : "International Journal of Molecular Sciences 20(17):4318",
+          "title" : "The Role of the Molecular Clock in Promoting Skeletal Muscle Growth and Protecting against Sarcopenia",
+          "url" : "https://doi.org/10.3390/ijms20174318",
+          "year" : 2019
+        },
+        {
           "authors" : "Walker CW, Bruenger AJ, Tucker WS, Lee HR",
           "id" : "walker-2023",
           "source" : "International Journal of Exercise Science 16(1):1451-1460",
           "title" : "Comparison of Muscle Activity During a Ring Muscle Up and a Bar Muscle Up",
           "url" : "https://doi.org/10.70252/FJQL7859",
           "year" : 2023
+        },
+        {
+          "authors" : "Ward SR, Eng CM, Smallwood LH, Lieber RL",
+          "id" : "ward-2009",
+          "source" : "Clinical Orthopaedics and Related Research 467(4):1074-1082",
+          "title" : "Are current measurements of lower extremity muscle architecture accurate?",
+          "url" : "https://doi.org/10.1007/s11999-008-0594-8",
+          "year" : 2009
         },
         {
           "authors" : "Welsch EA, Bird M, Mayhew JL",
@@ -14797,6 +15013,14 @@ enum BuiltInContent {
           "title" : "Kettlebell swing targets semitendinosus and supine leg curl targets biceps femoris: an EMG study with rehabilitation implications",
           "url" : "https://doi.org/10.1136/bjsports-2011-090281",
           "year" : 2013
+        },
+        {
+          "authors" : "Zhang Y, Herbert RD, Bilston LE, Bolsterlee B",
+          "id" : "zhang-2024",
+          "source" : "Journal of Anatomy 245(2):258-270",
+          "title" : "Three-dimensional architecture and moment arms of human rotator cuff muscles in vivo: Interindividual, intermuscular, and intramuscular variations",
+          "url" : "https://doi.org/10.1111/joa.14050",
+          "year" : 2024
         }
       ],
       "diaries" : [
@@ -16978,6 +17202,399 @@ enum BuiltInContent {
           "message" : "You stir the salts into the thick whey shake.",
           "outputID" : "fortified_creatine_shake",
           "outputQuantity" : 1
+        }
+      ],
+      "restFacts" : [
+        {
+          "citationID" : "tiwana-2024",
+          "evidence" : "Abstract: the biceps flexes the forearm and is its most powerful supinator when the elbow is bent, and supinating turns the palm up. Read 28 December 2026.",
+          "id" : "biceps-turns-palm-up",
+          "muscle" : "biceps",
+          "position" : 10,
+          "text" : "Your biceps also turns your forearm so that your palm faces up."
+        },
+        {
+          "citationID" : "coratella-2023",
+          "evidence" : "Body text on biceps anatomy: it starts with two heads from the scapula and ends in a common tendon on the radius. Read 28 December 2026.",
+          "id" : "biceps-two-heads",
+          "muscle" : "biceps",
+          "position" : 20,
+          "text" : "Your biceps has two heads and both start on your shoulder blade."
+        },
+        {
+          "citationID" : "coratella-2023",
+          "evidence" : "Abstract, Results and Conclusions, 10 competitive bodybuilders: in the lifting phase only, biceps EMG with palms up was 19% above palms down and 12% above neutral, with no difference between grips while lowering. Read 28 December 2026.",
+          "id" : "biceps-palms-up-curl",
+          "muscle" : "biceps",
+          "position" : 30,
+          "text" : "In a study palms-up curls worked the biceps hardest on the way up."
+        },
+        {
+          "citationID" : "holzbaur-2007",
+          "evidence" : "Table 2: mean triceps volume 372 cm³ against 144 cm³ each for biceps and brachialis. Read 28 December 2026.",
+          "id" : "triceps-largest",
+          "muscle" : "triceps",
+          "position" : 40,
+          "text" : "Your triceps are the biggest muscle in your upper arm."
+        },
+        {
+          "citationID" : "tiwana-2023",
+          "evidence" : "Abstract: the long, lateral and medial heads start in different places and join into a single tendon at the elbow. Read 28 December 2026.",
+          "id" : "triceps-three-heads",
+          "muscle" : "triceps",
+          "position" : 50,
+          "text" : "Your triceps has three heads that join into one tendon."
+        },
+        {
+          "citationID" : "tiwana-2023",
+          "evidence" : "Abstract: of the three heads, only the long head starts on the scapula; the lateral and medial heads both start on the upper arm bone. Read 28 December 2026.",
+          "id" : "triceps-long-head-blade",
+          "muscle" : "triceps",
+          "position" : 60,
+          "text" : "Only one of your triceps' three heads starts on your shoulder blade."
+        },
+        {
+          "citationID" : "maeo-2023",
+          "evidence" : "Abstract: 21 adults trained one arm overhead and the other with the arm down for 12 weeks, and whole triceps volume rose 19.9% against 13.9%. Read 28 December 2026.",
+          "id" : "triceps-overhead-study",
+          "muscle" : "triceps",
+          "position" : 70,
+          "text" : "In a 12-week study triceps grew more from overhead arm extensions."
+        },
+        {
+          "citationID" : "mitchell-2023",
+          "evidence" : "Abstract: twenty muscles in an anterior and a posterior compartment, given as textbook anatomy. The text says typical because the palmaris longus is often missing (Holzbaur 2007, section 2: not found in 6 of 10 people). Read 28 December 2026.",
+          "id" : "forearm-twenty-muscles",
+          "muscle" : "forearms",
+          "position" : 80,
+          "text" : "A typical forearm has twenty muscles in a front and a back group."
+        },
+        {
+          "citationID" : "holzbaur-2007",
+          "evidence" : "Section 3, Fig. 4 and Table 2, p. 745: the wrist flexor group, which includes the finger and thumb muscles, is 11.0% of upper limb muscle volume against 5.0% for the extensors. Read 28 December 2026.",
+          "id" : "wrist-flexors-bulk",
+          "muscle" : "forearms",
+          "position" : 90,
+          "text" : "Your wrist and finger flexors have more bulk than the extensors."
+        },
+        {
+          "citationID" : "holzbaur-2007",
+          "evidence" : "Section 4 and Table 2: the two largest muscles crossing the wrist are flexor digitorum profundus (91.6 cm³) and superficialis (74.2 cm³), which bend the fingers. Read 28 December 2026.",
+          "id" : "wrist-biggest-bend-fingers",
+          "muscle" : "forearms",
+          "position" : 100,
+          "text" : "The two biggest muscles crossing your wrist both bend your fingers."
+        },
+        {
+          "citationID" : "lung-2024",
+          "evidence" : "Abstract: brachioradialis works as an elbow flexor and is one of two muscles of the extensor compartment that do not cross the wrist. Read 28 December 2026.",
+          "id" : "brachioradialis-elbow-only",
+          "muscle" : "forearms",
+          "position" : 110,
+          "text" : "Your brachioradialis bends your elbow and never crosses your wrist."
+        },
+        {
+          "citationID" : "holzbaur-2007",
+          "evidence" : "Table 2, p. 746, MRI of 10 adults: deltoid 380.5 cm³, pectoralis major 290.0 cm³, latissimus dorsi 262.3 cm³. Read 28 December 2026.",
+          "id" : "deltoid-beats-lat-and-chest",
+          "muscle" : "shoulders",
+          "position" : 120,
+          "text" : "Your deltoid has more volume than your lat or your main chest muscle."
+        },
+        {
+          "citationID" : "mccausland-2023",
+          "evidence" : "Abstract: the rotator cuff is the main group supporting the shoulder joint and has four muscles. Read 28 December 2026.",
+          "id" : "shoulder-cuff-four",
+          "muscle" : "shoulders",
+          "position" : 130,
+          "text" : "Four rotator cuff muscles help to hold your shoulder joint steady."
+        },
+        {
+          "citationID" : "mccausland-2023",
+          "evidence" : "Abstract, first sentence: the glenohumeral joint has the most extensive range of motion of any joint in the body. Read 28 December 2026.",
+          "id" : "shoulder-widest-range",
+          "muscle" : "shoulders",
+          "position" : 140,
+          "text" : "Your shoulder has a wider range of motion than any other joint."
+        },
+        {
+          "citationID" : "zhang-2024",
+          "evidence" : "Section 3.2.2 and Table 2: subscapularis was the largest rotator cuff muscle in every participant, mean 138 cm³, 43% of the cuff's volume. Read 28 December 2026.",
+          "id" : "cuff-subscapularis-largest",
+          "muscle" : "shoulders",
+          "position" : 150,
+          "text" : "The biggest of your four rotator cuff muscles is the subscapularis."
+        },
+        {
+          "citationID" : "cleather-2014",
+          "evidence" : "Introduction: early writers treated the kneecap as a smooth pulley, but it works as a lever whose pivot shifts as the knee bends. Read 28 December 2026.",
+          "id" : "quads-kneecap-lever",
+          "muscle" : "quads",
+          "position" : 160,
+          "text" : "Your kneecap acts as a lever for your quads and not a plain pulley."
+        },
+        {
+          "citationID" : "ward-2009",
+          "evidence" : "Results and Table 3, 27 muscles from 21 legs: by physiological cross-sectional area vastus lateralis (35.1 cm²) is second only to soleus (51.8 cm²). Read 28 December 2026.",
+          "id" : "quads-vastus-lateralis-strong",
+          "muscle" : "quads",
+          "position" : 170,
+          "text" : "Your vastus lateralis is built as one of your strongest leg muscles."
+        },
+        {
+          "citationID" : "cleather-2014",
+          "evidence" : "Methods, model description: rectus femoris is a two-joint muscle that also acts at the hip. Read 28 December 2026.",
+          "id" : "quads-rectus-femoris-hip",
+          "muscle" : "quads",
+          "position" : 180,
+          "text" : "Your rectus femoris is a quad that also crosses your hip."
+        },
+        {
+          "citationID" : "maeo-2021",
+          "evidence" : "Introduction: three of the four hamstring muscles cross both the hip and the knee; the short head of biceps femoris crosses one joint. Read 28 December 2026.",
+          "id" : "hamstrings-two-joints",
+          "muscle" : "hamstrings",
+          "position" : 190,
+          "text" : "Three of your four hamstring muscles cross both the hip and the knee."
+        },
+        {
+          "citationID" : "maeo-2021",
+          "evidence" : "Abstract and results, part 1: 20 adults trained one leg each way for 12 weeks, and whole hamstring volume rose 14% seated against 9% prone. Read 28 December 2026.",
+          "id" : "hamstrings-seated-curl",
+          "muscle" : "hamstrings",
+          "position" : 200,
+          "text" : "In one study seated leg curls grew hamstrings more than lying ones."
+        },
+        {
+          "citationID" : "ward-2009",
+          "evidence" : "Results and Table 3: of 27 leg muscles semitendinosus (19.3 cm, its two heads added in series) is among the three with the longest fibres and so the greatest excursion. Read 28 December 2026.",
+          "id" : "hamstrings-semitendinosus-range",
+          "muscle" : "hamstrings",
+          "position" : 210,
+          "text" : "Your semitendinosus is built to work through a very long range."
+        },
+        {
+          "citationID" : "lieberman-2006",
+          "evidence" : "Results and Discussion, 9 subjects: under 10% of maximum in level walking, about 50% higher in running than walking at 2.0 m/s, and double that again at 4.0 m/s. Read 28 December 2026.",
+          "id" : "glutes-max-running",
+          "muscle" : "glutes",
+          "position" : 220,
+          "text" : "Your gluteus maximus works far harder in running than in walking."
+        },
+        {
+          "citationID" : "ward-2009",
+          "evidence" : "Results and Table 3: by physiological cross-sectional area gluteus medius (33.8 cm²) is third of 27 leg muscles, after soleus and vastus lateralis. Read 28 December 2026.",
+          "id" : "glutes-medius-strong",
+          "muscle" : "glutes",
+          "position" : 230,
+          "text" : "Your gluteus medius is built to be one of your strongest leg muscles."
+        },
+        {
+          "citationID" : "kubo-2019",
+          "evidence" : "Abstract, results: over 10 weeks gluteus maximus volume rose 6.7% with full squats and 2.2% with half squats (p = 0.008). Read 28 December 2026.",
+          "id" : "glutes-full-squat",
+          "muscle" : "glutes",
+          "position" : 240,
+          "text" : "In a 10-week study full squats grew the glutes more than half squats."
+        },
+        {
+          "citationID" : "plotkin-2023",
+          "evidence" : "Abstract and results: 34 untrained adults over 9 weeks grew gluteus maximus similarly by MRI with hip thrusts or squats; the correction of 28 October 2026 changes no result. Read 28 December 2026.",
+          "id" : "glutes-squat-hip-thrust",
+          "muscle" : "glutes",
+          "position" : 250,
+          "text" : "In one study squats and hip thrusts grew the glutes about equally."
+        },
+        {
+          "citationID" : "merry-2022",
+          "evidence" : "Introduction: the Achilles tendon often carries 5 to 7 body weights a step in running. Read 28 December 2026.",
+          "id" : "calves-achilles-running",
+          "muscle" : "calves",
+          "position" : 260,
+          "text" : "In running your Achilles often takes five to seven times your weight."
+        },
+        {
+          "citationID" : "kinoshita-2023",
+          "evidence" : "Abstract and results: 14 untrained adults trained one leg each way for 12 weeks, and calf volume rose 5.6% standing against 2.1% seated. Read 28 December 2026.",
+          "id" : "calves-standing-raise",
+          "muscle" : "calves",
+          "position" : 270,
+          "text" : "In one study standing calf raises grew calves more than seated ones."
+        },
+        {
+          "citationID" : "holzbaur-2007",
+          "evidence" : "Table 2, p. 746: mean volume of pectoralis major 290.0 cm³ against biceps 143.7 cm³ in 10 young adults. Read 28 December 2026.",
+          "id" : "chest-twice-biceps",
+          "muscle" : "chest",
+          "position" : 280,
+          "text" : "Your chest muscle is about twice the size of your biceps."
+        },
+        {
+          "citationID" : "solari-2023",
+          "evidence" : "Abstract: it starts on the inner half of the clavicle, the front of the sternum and the upper ribs' cartilages. Read 28 December 2026.",
+          "id" : "chest-starts-on-three-bones",
+          "muscle" : "chest",
+          "position" : 290,
+          "text" : "Your chest muscle starts on your collarbone, breastbone and ribs."
+        },
+        {
+          "citationID" : "rodriguez-ridao-2020",
+          "evidence" : "Table 2: front deltoid activity was higher at 30, 45 and 60 degrees than flat (p = 0.014, 0.001 and below 0.001), with no difference between 45 and 60. Read 28 December 2026.",
+          "id" : "chest-steep-bench-shoulders",
+          "muscle" : "chest",
+          "position" : 300,
+          "text" : "A steep bench gives your front shoulders more work than a flat one."
+        },
+        {
+          "citationID" : "calatayud-2015",
+          "evidence" : "Abstract: in 30 trained students over five weeks, bench press and elastic band push-up groups gained similar one and six repetition maximums. Read 28 December 2026.",
+          "id" : "chest-band-push-ups",
+          "muscle" : "chest",
+          "position" : 310,
+          "text" : "In one study band push-ups built strength as well as bench presses."
+        },
+        {
+          "citationID" : "hovsepian-2026",
+          "evidence" : "Anatomy section: the latissimus tendon twists about 180 degrees before it inserts in the bicipital groove of the humerus. Read 28 December 2026.",
+          "id" : "back-lat-tendon-twist",
+          "muscle" : "back",
+          "position" : 320,
+          "text" : "Your lat tendon twists half a turn before it reaches your upper arm."
+        },
+        {
+          "citationID" : "holzbaur-2007",
+          "evidence" : "Table 2, p. 746: latissimus dorsi is 9.8% of the volume of the 32 muscles crossing the shoulder, elbow, forearm and wrist, which leaves out the trapezius and the muscles inside the hand. Read 28 December 2026.",
+          "id" : "back-lat-tenth-of-arm",
+          "muscle" : "back",
+          "position" : 330,
+          "text" : "Your lat is about a tenth of the muscle that moves your arm and wrist."
+        },
+        {
+          "citationID" : "ourieff-2023",
+          "evidence" : "Abstract: the trapezius runs from the back of the skull to the lower thoracic vertebrae, which is past the middle of the back. Read 28 December 2026.",
+          "id" : "back-traps-skull-to-mid-back",
+          "muscle" : "back",
+          "position" : 340,
+          "text" : "Your traps start at your skull and reach past the middle of your back."
+        },
+        {
+          "citationID" : "youdas-2010",
+          "evidence" : "Abstract, 25 people: biceps and pectoralis major activity was significantly higher in the chin-up than the pull-up; Dickie 2017 found grips alike, so it is put as one study. Read 28 December 2026.",
+          "id" : "back-chin-up-biceps-chest",
+          "muscle" : "back",
+          "position" : 350,
+          "text" : "In one study chin-ups worked the biceps and chest more than pull-ups."
+        },
+        {
+          "citationID" : "manske-2025",
+          "evidence" : "Anatomy text: the horizontal lines that give the six-pack look are tendinous intersections, while the middle line is the linea alba. Read 28 December 2026.",
+          "id" : "core-six-pack-bands",
+          "muscle" : "core",
+          "position" : 360,
+          "text" : "The lines running across a six-pack are bands of tendon."
+        },
+        {
+          "citationID" : "escamilla-2006a",
+          "evidence" : "Abstract, Results, 21 adults: the ab wheel was among the exercises with the highest rectus abdominis and oblique activity. Read 28 December 2026.",
+          "id" : "core-ab-wheel",
+          "muscle" : "core",
+          "position" : 370,
+          "text" : "In one study the ab wheel was among the hardest moves for your abs."
+        },
+        {
+          "citationID" : "konrad-2001",
+          "evidence" : "Results, 10 people: the straight curl-up averaged 52.45% of maximal voluntary contraction in the rectus abdominis while lifting. Read 28 December 2026.",
+          "id" : "core-curl-up-half-effort",
+          "muscle" : "core",
+          "position" : 380,
+          "text" : "A plain curl-up can work your abs at more than half their full effort."
+        },
+        {
+          "citationID" : "konrad-2001",
+          "evidence" : "Abstract and Results: side-lying lateral flexion with the feet fixed reached 97.77% of maximal voluntary contraction in the external oblique. Read 28 December 2026.",
+          "id" : "core-side-lying-obliques",
+          "muscle" : "core",
+          "position" : 390,
+          "text" : "Side bends lying on your side work your outer obliques very hard."
+        },
+        {
+          "citationID" : "bordoni-2026",
+          "evidence" : "Abstract: gastrocnemius is a two-joint muscle that points the foot down and assists knee bending. Read 28 December 2026.",
+          "id" : "calves-gastrocnemius-bends-knee",
+          "muscle" : "calves",
+          "position" : 400,
+          "text" : "Your gastrocnemius points your foot and also helps to bend your knee."
+        },
+        {
+          "citationID" : "soendenbroe-2026",
+          "evidence" : "Table 1, nine healthy young men: 82% of fibres in the soleus samples were type I (slow-twitch), against 59% in vastus lateralis. Read 28 December 2026.",
+          "id" : "calves-soleus-slow-twitch",
+          "muscle" : "calves",
+          "position" : 410,
+          "text" : "Your soleus is made mostly of slow-twitch fibres."
+        },
+        {
+          "citationID" : "dewar-2023",
+          "evidence" : "Heart rate recovery has a fast phase in about the first minute after exercise, as this review says; Romero 2017 (PMC5407206) agrees. Read 28 December 2026.",
+          "id" : "heart-rate-first-minute",
+          "position" : 420,
+          "text" : "Your heart rate falls fastest in the first minute of rest."
+        },
+        {
+          "citationID" : "baker-2010",
+          "evidence" : "Phosphagen system section, beside Figure 6: after exhaustive exercise near-complete refilling may take from under 5 minutes to over 15. Read 28 December 2026.",
+          "id" : "creatine-phosphate-refill",
+          "position" : 430,
+          "text" : "After going flat out your creatine phosphate takes minutes to refill."
+        },
+        {
+          "citationID" : "skarabot-2021",
+          "evidence" : "Abstract and Introduction: gains in the first 2 to 4 weeks are thought to come mainly from changes in the nervous system. Read 28 December 2026.",
+          "id" : "early-gains-nerves",
+          "position" : 440,
+          "text" : "Your nervous system is thought to drive most early strength gains."
+        },
+        {
+          "citationID" : "schiaffino-2011",
+          "evidence" : "Abstract: in humans the proportions of the fibre types vary significantly between people. Read 28 December 2026.",
+          "id" : "fibre-mix-varies",
+          "position" : 450,
+          "text" : "The mix of fast and slow fibres in muscle varies between people."
+        },
+        {
+          "citationID" : "vitale-2019",
+          "evidence" : "Introduction, first paragraph: skeletal muscle is made up of more than 600 muscles. Read 28 December 2026.",
+          "id" : "more-than-600-muscles",
+          "position" : 460,
+          "text" : "Your body has more than 600 muscles."
+        },
+        {
+          "citationID" : "hody-2019",
+          "evidence" : "Introduction: at a given joint speed, lengthening contractions produce more force than shortening or static ones. Read 28 December 2026.",
+          "id" : "lowering-more-force",
+          "position" : 470,
+          "text" : "Your muscles can make more force lowering a weight than raising it."
+        },
+        {
+          "citationID" : "craven-2022",
+          "evidence" : "Strength results and Table 2: a whole night without sleep cut strength by 3.00% (interval 1.48 to 4.52%), while sleeping 6 hours or less had no significant effect. Read 28 December 2026.",
+          "id" : "short-sleep-strength",
+          "position" : 490,
+          "text" : "A night without sleep can take a little off your strength."
+        },
+        {
+          "citationID" : "bohannon-2019",
+          "evidence" : "Section on grip and overall strength: grip strength goes with the strength of other muscles in healthy people and patients, though not always. Read 28 December 2026.",
+          "id" : "grip-and-strength",
+          "position" : 500,
+          "text" : "A strong grip tends to go with strength in your other muscles."
+        },
+        {
+          "citationID" : "phillips-1997",
+          "evidence" : "Abstract, 8 untrained fasted people: muscle protein synthesis was above resting level by 112% at 3 hours, 65% at 24 and 34% at 48. Read 28 December 2026.",
+          "id" : "protein-building-two-days",
+          "position" : 510,
+          "text" : "Lifting can speed up muscle protein building for up to two days."
         }
       ],
       "rewards" : [
