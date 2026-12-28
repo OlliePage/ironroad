@@ -162,6 +162,7 @@ actor PhoneActivityReceiptDemoFixture {
             bonusAttributions: Self.skillSourcesReview ? [WorkoutXPAttributionPayload(skill: .back, xp: 20)] : nil
         )
         if Self.newBestReview { detail.newBests = [Self.deadliftBest] }
+        detail.resultID = TrainLogBoards.fullBodyResult.id
         return detail
     }
 

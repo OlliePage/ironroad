@@ -736,8 +736,10 @@ struct PhoneWorkoutDetailScreen: View {
                                 settings: settings, inbox: outcomeInbox, originScope: originScope)
                         }
                         detailContent
-                        if let adjustments = viewModel.detail?.historyAdjustments, !adjustments.isEmpty {
-                            PhoneWorkoutAdjustmentFolds(adjustments: adjustments, expanded: foldsExpandedInitially)
+                        if viewModel.detail?.historyAdjustments?.isEmpty == false || watchForge != nil {
+                            PhoneWorkoutDetailsFold(adjustments: viewModel.detail?.historyAdjustments ?? [],
+                                                    watchForge: watchForge,
+                                                    expanded: foldsExpandedInitially)
                         }
                     }
                     .modifier(PhoneLogColumn(sides: CGFloat(TileLabelMetrics.screenContentPadding)))
@@ -772,6 +774,11 @@ struct PhoneWorkoutDetailScreen: View {
 
     private var isOriginCurrent: Bool {
         settings.configuration != nil && ReadRequestIdentity.current(settings).scope == originScope
+    }
+
+    private var watchForge: (() -> Void)? {
+        guard let outcomeInbox, let forged = viewModel.forged else { return nil }
+        return { outcomeInbox.presentedDetail = .forgeAgain(forged) }
     }
 
     private func refreshIfCurrent() async {
@@ -1135,6 +1142,8 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var isAnsweringQuestion = false
+    /// This workout's result, once read, if its XP went through the forge.
+    @Published private(set) var forged: WorkoutOutcomePayload?
 
     let workoutID: String
     private let settings: ConnectionSettings
@@ -1144,6 +1153,7 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
     private var configurationObservation: AnyCancellable?
     private let request: @Sendable (URL, String, String) async throws -> WorkoutDetailPayload
     private let answerRequest: @Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload
+    private let resultRequest: @Sendable (URL, String, String) async throws -> WorkoutOutcomePayload
     private let onAnswered: (@MainActor () async -> Void)?
 
     init(
@@ -1151,8 +1161,10 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
         settings: ConnectionSettings,
         request: @escaping @Sendable (URL, String, String) async throws -> WorkoutDetailPayload = PhoneActivityAPI.detail,
         answerRequest: @escaping @Sendable (URL, String, String, String, ActivityAnswer) async throws -> ActivityAnswerReceiptPayload = PhoneActivityAPI.answerQuestion,
+        resultRequest: @escaping @Sendable (URL, String, String) async throws -> WorkoutOutcomePayload = PhoneActivityAPI.result,
         onAnswered: (@MainActor () async -> Void)? = nil
     ) {
+        self.resultRequest = resultRequest
         self.workoutID = workoutID
         self.settings = settings
         self.request = request
@@ -1188,6 +1200,12 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
             guard accepts(identity), generation == refreshGeneration else { return }
             detail = payload
             errorMessage = nil
+            // The page is complete without it, so it is read last and a failure says nothing.
+            isLoading = false
+            guard let resultID = payload.resultID, forged?.id != resultID,
+                  let result = try? await resultRequest(configuration.url, configuration.key, resultID),
+                  accepts(identity), generation == refreshGeneration else { return }
+            forged = (result.kinetics?.eligibleUnits ?? 0) > 0 ? result : nil
         } catch {
             guard accepts(identity), generation == refreshGeneration else { return }
             errorMessage = PhoneAdventureLogError.message(for: error)
@@ -1252,6 +1270,7 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
         isAnsweringQuestion = false
         if changedScope {
             detail = nil
+            forged = nil
             errorMessage = nil
         }
     }
@@ -1268,6 +1287,15 @@ final class PhoneWorkoutDetailViewModel: ObservableObject {
 enum PhoneActivityAPI {
     static func detail(_ url: URL, _ key: String, _ id: String) async throws -> WorkoutDetailPayload {
         try await SkillsAPIClient(baseURL: url, readKey: key).workout(id: id)
+    }
+
+    /// Read on its own, not through the inbox, which would take an old result
+    /// for one the player has yet to see.
+    static func result(_ url: URL, _ key: String, _ eventID: String) async throws -> WorkoutOutcomePayload {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-activity-receipts") { return TrainLogBoards.fullBodyResult }
+        #endif
+        return try await WorkoutOutcomeClient(baseURL: url, readKey: key).outcome(eventID: eventID)
     }
 
     static func answerQuestion(
@@ -2622,14 +2650,17 @@ struct PhoneEnergyCheckRow: View {
 
 /// Ollie, 10 Oct 2026: replay adjustment lines (Progression, Award, Decay)
 /// sit two folds deep at the bottom of the workout detail, both closed, so
-/// they are never seen without asking for them.
-private struct PhoneWorkoutAdjustmentFolds: View {
+/// they are never seen without asking for them. The forge, which plays again
+/// and pays nothing, is in the first fold.
+private struct PhoneWorkoutDetailsFold: View {
     let adjustments: [WorkoutHistoryAdjustmentPayload]
+    let watchForge: (() -> Void)?
     @State private var detailsExpanded: Bool
     @State private var adjustmentsExpanded: Bool
 
-    init(adjustments: [WorkoutHistoryAdjustmentPayload], expanded: Bool) {
+    init(adjustments: [WorkoutHistoryAdjustmentPayload], watchForge: (() -> Void)?, expanded: Bool) {
         self.adjustments = adjustments
+        self.watchForge = watchForge
         _detailsExpanded = State(initialValue: expanded)
         _adjustmentsExpanded = State(initialValue: expanded)
     }
@@ -2637,12 +2668,21 @@ private struct PhoneWorkoutAdjustmentFolds: View {
     var body: some View {
         PhoneFoldSection(title: "WORKOUT DETAILS", isExpanded: $detailsExpanded, seed: 3_420,
                          toggleIdentifier: "phone.workout.details") {
-            PhoneFoldSection(title: "XP ADJUSTMENTS", isExpanded: $adjustmentsExpanded, seed: 3_421,
-                             toggleIdentifier: "phone.workout.adjustments") {
-                VStack(alignment: .leading, spacing: 8) {
-                    PhoneWorkoutHistoryChanges(outcome: nil, adjustments: adjustments)
+            VStack(spacing: 12) {
+                if let watchForge {
+                    Button("Watch the forge again", action: watchForge)
+                        .buttonStyle(SettingsButtonStyle(weight: .quiet))
+                        .accessibilityIdentifier("phone.workout.forge-again")
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                if !adjustments.isEmpty {
+                    PhoneFoldSection(title: "XP ADJUSTMENTS", isExpanded: $adjustmentsExpanded, seed: 3_421,
+                                     toggleIdentifier: "phone.workout.adjustments") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            PhoneWorkoutHistoryChanges(outcome: nil, adjustments: adjustments)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             }
         }
     }

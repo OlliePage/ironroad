@@ -144,15 +144,21 @@ struct PhoneWorkoutOutcomeScreen: View {
         revealPhase = PhoneOutcomeRevealPolicy.finalPhase
     }
 
-    private var forging: KineticsForgeReceipt? {
-        guard shouldForge, case .canonical(let outcome) = detail else { return nil }
-        return outcome.kinetics
+    private var forging: (outcome: WorkoutOutcomePayload, receipt: KineticsForgeReceipt)? {
+        switch detail {
+        case .forgeAgain(let outcome):
+            return outcome.kinetics.map { (outcome, $0) }
+        case .canonical(let outcome):
+            guard pour == nil, let receipt = outcome.kinetics, receipt.eligibleUnits > 0,
+                  forgesAgain || (inbox.pendingForgeIDs.contains(outcome.id) && forgeFinishedID != outcome.id) else { return nil }
+            return (outcome, receipt)
+        default: return nil
+        }
     }
 
-    private var shouldForge: Bool {
-        guard pour == nil, case .canonical(let outcome) = detail else { return false }
-        guard (outcome.kinetics?.eligibleUnits ?? 0) > 0 else { return false }
-        return forgesAgain || (inbox.pendingForgeIDs.contains(outcome.id) && forgeFinishedID != outcome.id)
+    /// From the Log the forge is all there is to see, and it ends back there.
+    private var isForgeAlone: Bool {
+        if case .forgeAgain = detail { true } else { false }
     }
 
     var body: some View {
@@ -171,9 +177,9 @@ struct PhoneWorkoutOutcomeScreen: View {
                                       isPad: isWide, contentPadding: 24, words: pour.outcome.workoutTitle,
                                       ended: { inbox.finishForge(pour.outcome.id, identity: renderIdentity) }, close: { dismiss() }) { _ in EmptyView() }
                         .padding(.top, isWide ? 24 : 0)
-                } else if let receipt = forging, case .canonical(let outcome) = detail {
+                } else if let (outcome, receipt) = forging {
                     PhoneKineticsForgeView(awards: outcome.skillAwards, totalXP: outcome.totalXP,
-                        receipt: receipt, onContinue: { finishForge() },
+                        receipt: receipt, onContinue: { finishForge() }, doneTitle: isForgeAlone ? "Done" : "View rewards",
                         isWide: isWide, close: { dismiss() }, skip: { finishForge() })
                 } else if isWide {
                     padContent
@@ -196,7 +202,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
                 }
-                if shouldForge {
+                if forging != nil {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Skip") { finishForge() }
                             .accessibilityIdentifier("phone.forge.skip")
@@ -257,7 +263,9 @@ struct PhoneWorkoutOutcomeScreen: View {
                 }
             }
         }
-        .onDisappear { inbox.finishForge(detail.id, identity: renderIdentity) }
+        .onDisappear {
+            if !isForgeAlone { inbox.finishForge(detail.id, identity: renderIdentity) }
+        }
         .onAppear { isScreenVisible = true }
         .onDisappear {
             isScreenVisible = false
@@ -319,6 +327,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func finishForge() {
+        guard !isForgeAlone else { return dismiss() }
         forgesAgain = false
         forgeFinishedID = detail.id
         inbox.finishForge(detail.id, identity: renderIdentity)
@@ -327,6 +336,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     @ViewBuilder
     private var content: some View {
         switch detail {
+        case .forgeAgain: EmptyView()
         case .canonical(let outcome):
             canonical(outcome)
         case .correction(let correction): correctionContent(correction)
@@ -345,7 +355,7 @@ struct PhoneWorkoutOutcomeScreen: View {
             ("Connect to view the full result", "Connect to your Ironroad server to see the full workout.")
         case .unavailable:
             ("Outcome unavailable", "Ironroad couldn't find this outcome on the connected server.")
-        case .canonical, .correction, .decayDigest: nil
+        case .canonical, .forgeAgain, .correction, .decayDigest: nil
         }
     }
 
