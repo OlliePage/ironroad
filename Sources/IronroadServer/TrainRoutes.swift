@@ -99,7 +99,7 @@ extension WebhookRouter {
         players.get("/train/figures", .read) { request, _, caller -> Response in
             let query = ForecastQuery(request)
             let ids = (query.string("ids") ?? "").split(separator: ",").map(String.init)
-            let (service, refusal) = open(ids.isEmpty ? [.lift, .run, .watchRun, .machines] : [.lift], to: caller)
+            let (service, refusal) = open(ids.isEmpty ? [.lift, .run, .watchRun, .machines, .stretch] : [.lift], to: caller)
             guard let service else { return refusal }
             guard let energy = query.energy else { return invalid("energy") }
             for field in ["startedAt", "at"] where query.string(field) != nil && query.date(field) == nil { return invalid(field) }

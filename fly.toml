@@ -94,15 +94,16 @@ kill_timeout = 300
   IRONROAD_XP_FORECAST = "true"
   IRONROAD_XP_FORECAST_NUDGES = "true"
   # The parts of Train that are switched on, with commas between: lift, run,
-  # watch, lockScreen, watchRun, machines. Empty is all of them off. A lift
+  # watch, lockScreen, watchRun, machines, stretch. Empty is all of them off. A lift
   # logged while "lift" was on stays in the Log when it is taken out again.
   # "lift" since 27 December 2026, when Ollie asked for Train a part at a time:
   # app 0.2.0 shows its owner the TRAIN tab and the routines. Earlier apps have
-  # no such tab. "lift" and "watch" are the owner's alone, whatever stands here.
+  # no such tab. "lift", "watch" and "stretch" are the owner's alone, whatever
+  # stands here. "stretch" since the release after 28 December 2026.
   # The rest since 28 December 2026. Those are for any player who can sign in, and
   # until sign-in is switched on that is the owner alone. "machines" too:
   # Ollie, that day: "if it's merged and deployed, it should be switched on by default".
-  IRONROAD_TRAIN_PARTS = "lift,run,lockScreen,watch,watchRun,machines"
+  IRONROAD_TRAIN_PARTS = "lift,run,lockScreen,watch,watchRun,machines,stretch"
   # Ollie switched decay warnings on on 27 December 2026. A skill that will drop
   # a level within 48 hours is marked, and at most one notice a week names it.
   # Levels are then shown with decay worked out to the minute, and a lamp pays by

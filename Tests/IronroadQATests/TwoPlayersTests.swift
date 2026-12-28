@@ -304,7 +304,7 @@ struct TwoPlayersTests {
             try APIJSONCoding.decode(TrainHomePayload.self, from: await server.ask(.get, "/train", key: player.keys.readKey).body).parts
         }
         let (owner, friend) = (players[0], players[1])
-        #expect(try await parts(owner) == TrainParts([.lift, .run, .watch, .watchRun, .machines]))
+        #expect(try await parts(owner) == TrainParts([.lift, .run, .watch, .watchRun, .machines, .stretch]))
         #expect(try await parts(friend) == TrainParts([.run, .watchRun, .machines]))
         let before = try players.map { try server.rows(of: $0.id) }
         for answer in [

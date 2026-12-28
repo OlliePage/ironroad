@@ -25,7 +25,13 @@ struct PadTrainPage<List: View>: View {
             Group {
                 if showsExercise, let source = place.run.source {
                     let shape = RoundedRectangle(cornerRadius: 8)
-                    ExercisePage(desk: place.run, source: source, isPad: true, isBeside: true)
+                    Group {
+                        if place.run.isStretching {
+                            StretchPage(refusals: source.refusals(for: .stretching), isPad: true, isBeside: true, start: place.run.start, back: place.run.close)
+                        } else {
+                            ExercisePage(desk: place.run, source: source, isPad: true, isBeside: true)
+                        }
+                    }
                         .background { TrainPalette.card.opacity(0.93) }
                         .clipShape(shape)
                         .overlay { shape.strokeBorder(TrainPalette.edge) }

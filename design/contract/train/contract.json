@@ -342,7 +342,7 @@
   ],
   "pets": [
    "nt-pet-won"
-   ],
+  ],
   "21": [
    "sh-train-pad-finished"
   ],
@@ -351,6 +351,9 @@
   ],
   "22": [
    "sh-train-medals-everywhere"
+  ],
+  "24": [
+   "sh-train-stretches"
   ]
  },
  "states": {
@@ -13974,6 +13977,267 @@
      "id": "strip-agrees",
      "kind": "behaviour",
      "text": "The map, the strip, the numbers and the chart give the same metres at the same moment."
+    }
+   ]
+  },
+  "StretchList": {
+   "board": "StretchList",
+   "device": "iphone",
+   "slice": "24",
+   "picture": "7daee4ce405b31d9bbce7a28ce673f4a9f4384555c0f3a5e289312ba80e120ae",
+   "title": "Stretch, among the exercises",
+   "figures": "Run, Walk, Cycle, Swim and Row with their two kinds, then Stretch and All exercises.",
+   "clock": "21:36",
+   "must": [
+    {
+     "id": "row",
+     "kind": "layout",
+     "text": "'Stretch' is a row of its own between 'Row' and 'All exercises', as high as the others, with a chevron at the right and no pair of buttons."
+    },
+    {
+     "id": "picture",
+     "kind": "art",
+     "text": "In its square is the drawn figure reaching for his feet, on whole pixels and inside the square."
+    },
+    {
+     "id": "switched-off",
+     "kind": "behaviour",
+     "text": "Without the part 'stretch' from the server there is no such row, and nothing else on the page moves."
+    }
+   ]
+  },
+  "StretchReady": {
+   "board": "StretchReady",
+   "device": "iphone",
+   "slice": "24",
+   "picture": "1fea85d68b3105c01d3eb73e546c62c0764e89d1d30d5fb69778398ed26030ea",
+   "title": "Before START: the five stretches",
+   "figures": "8 holds, about 7 min. Shoulder stretch 0:45 each side, Cat-cow 0:45, Seated hamstring 0:45 each side, Downward dog 0:45, Chest stretch 0:45 each side.",
+   "clock": "21:36",
+   "must": [
+    {
+     "id": "title",
+     "kind": "words",
+     "text": "'TRAIN NOW' over 'Stretching' in gold, with the way back beside them, and '8 holds, about 7 min' in grey below."
+    },
+    {
+     "id": "five",
+     "kind": "layout",
+     "text": "Five rows of one height, all on the screen at once: a drawn figure about 85 across, the name at 26 and '0:45 each side' or '0:45' at 20 in grey."
+    },
+    {
+     "id": "pictures",
+     "kind": "art",
+     "text": "Each figure is doing that stretch, with the stretched muscle in red."
+    },
+    {
+     "id": "start",
+     "kind": "layout",
+     "text": "One gold START, 60 high, at the foot."
+    }
+   ]
+  },
+  "StretchSides": {
+   "board": "StretchSides",
+   "device": "iphone",
+   "slice": "24",
+   "picture": "b3f23a22a6a2af647f312e252b7883daedbe0499afd154eb28d9c48703b73210",
+   "title": "Getting into place for the other side",
+   "figures": "Seated hamstring, Right side, 5 of 8, 3 seconds to get into place, 41 with 844 to go, then Downward dog 0:45.",
+   "clock": "21:41",
+   "must": [
+    {
+     "id": "empty-ring",
+     "kind": "look",
+     "text": "The ring is dark all the way round, with '3' at its foot counting down from 5 and 'Get into place' under it."
+    },
+    {
+     "id": "paid-flash",
+     "kind": "motion",
+     "text": "For the first second and a half after a hold '+130 XP' is there in place of 'Get into place', in yellow, coming up large and fading."
+    },
+    {
+     "id": "other-side",
+     "kind": "art",
+     "text": "The figure of the shoulder and the chest stretch is turned about for the other side. The seated one, both legs out, is not."
+    },
+    {
+     "id": "one-button",
+     "kind": "behaviour",
+     "text": "'Skip' is the only button until the ring begins to fill, and has the whole width. HOLD LONGER comes up at its right then."
+    },
+    {
+     "id": "not-paid",
+     "kind": "behaviour",
+     "text": "The XP and the figure on the tile stand still while getting into place."
+    }
+   ]
+  },
+  "StretchHold": {
+   "board": "StretchHold",
+   "device": "iphone",
+   "slice": "24",
+   "picture": "30f5c23a2c73acd61ca98976fbc8789fd4a5ed4adc9678e892a9e599c1662682",
+   "title": "A stretch being held",
+   "figures": "Seated hamstring, Left side, 4 of 8, 0:17 left of 0:45, +81 XP, 41 with 893 to go, then Right side 0:45.",
+   "clock": "21:40",
+   "must": [
+    {
+     "id": "guided-title",
+     "kind": "words",
+     "text": "The top reads 'STRETCH' and '4 of 8', and the exercise's name has 'Left side' under it."
+    },
+    {
+     "id": "ring",
+     "kind": "look",
+     "text": "The ring is 280 across and 14 thick, green over dark green, about 62% filled with 0:17 of 0:45 left. The figure inside it is about 171 across, on whole pixels."
+    },
+    {
+     "id": "flexibility",
+     "kind": "art",
+     "text": "Under the ring are Flexibility's drawn icon and '+81', what this hold has paid so far. The tile below has the same icon."
+    },
+    {
+     "id": "tile-bar-clear",
+     "kind": "layout",
+     "text": "The level tile reads '41' and '893 to go' for Flexibility. Its green bar lies along the tile's bottom edge and never touches the picture above it."
+    },
+    {
+     "id": "guided-next",
+     "kind": "layout",
+     "text": "Below the ring a card reads 'Then', 'Right side' and '0:45', and the next hold follows by itself. On the last one it reads 'Finish'."
+    },
+    {
+     "id": "buttons",
+     "kind": "layout",
+     "text": "At the foot are two equal buttons 60 high: plain 'Skip', which keeps the seconds held and goes to the next, and gold 'HOLD LONGER', which gives 15 seconds more."
+    },
+    {
+     "id": "pause",
+     "kind": "layout",
+     "text": "A small plain 'Pause' stands at the top right, beside '4 of 8'. It is not on the agreed board Stretch: without it there was no way to stop."
+    },
+    {
+     "id": "after-a-lock",
+     "kind": "behaviour",
+     "text": "With the app away or closed the holds go on by the clock, and the right one is there on the way back."
+    }
+   ]
+  },
+  "StretchPaused": {
+   "board": "StretchPaused",
+   "device": "iphone",
+   "slice": "24",
+   "picture": "f609980949e135cc8cdb4c4ccba26b4bc6e00a7b6c561c14e402942197d87000",
+   "title": "Paused in the middle of a stretch",
+   "figures": "As StretchHold, paused for 0:48.",
+   "clock": "21:41",
+   "must": [
+    {
+     "id": "still",
+     "kind": "look",
+     "text": "The ring, the time left and the tile stand as they were. 'Paused 0:48' in gold is where the XP was, and 'Pause' is gone."
+    },
+    {
+     "id": "buttons",
+     "kind": "layout",
+     "text": "RESUME in gold at the left and plain 'Finish' at the right, as on a paused run."
+    },
+    {
+     "id": "back-into-place",
+     "kind": "behaviour",
+     "text": "RESUME gives five seconds to get into place, and then the same hold goes on from the time it had left."
+    }
+   ]
+  },
+  "StretchDone": {
+   "board": "StretchDone",
+   "device": "iphone",
+   "slice": "24",
+   "picture": "52031b85e9092072eafe675e8b82183ff20c0152e7b59dc095b65d1047b29dc8",
+   "title": "The finish of a stretch session",
+   "figures": "6:00 held, 6:40 in all, 1,038 XP waiting, Flexibility 41 with +1,038.",
+   "clock": "21:43",
+   "must": [
+    {
+     "id": "figure-top",
+     "kind": "art",
+     "text": "Where a run has its road is the drawn figure in the green light of the ring, on whole pixels. No road and no runner."
+    },
+    {
+     "id": "two-times",
+     "kind": "words",
+     "text": "'6:00' over 'Held' and '6:40' over 'In all'. Nothing asks how far."
+    },
+    {
+     "id": "one-skill",
+     "kind": "layout",
+     "text": "One row: Flexibility, 41, its bar and '+1,038'. The level does not move before Save."
+    },
+    {
+     "id": "by-itself",
+     "kind": "behaviour",
+     "text": "The page comes up by itself as the last hold ends."
+    },
+    {
+     "id": "buttons",
+     "kind": "behaviour",
+     "text": "SAVE WORKOUT and Discard. 'Keep going' is beside Discard only where it was finished before the last hold ended."
+    }
+   ]
+  },
+  "PadStretchReady": {
+   "board": "PadStretchReady",
+   "device": "ipad",
+   "slice": "24",
+   "picture": "6c04b6bef2ca6aaba93fae22fd052f958fabf6d55766825e93fb4f5220faecda",
+   "title": "Stretch on the iPad, beside the list",
+   "figures": "As StretchReady, with Stretch chosen in the list.",
+   "must": [
+    {
+     "id": "beside",
+     "kind": "layout",
+     "text": "The five stretches stand at the left where a run's target does, and the list and START at the right do not move when it is chosen."
+    },
+    {
+     "id": "chosen",
+     "kind": "look",
+     "text": "The row 'Stretch' has the gold edge and gold name of the one that is open."
+    },
+    {
+     "id": "five",
+     "kind": "layout",
+     "text": "All five rows are there at once, with figures 96 across on whole pixels."
+    }
+   ]
+  },
+  "PadStretch": {
+   "board": "PadStretch",
+   "device": "ipad",
+   "slice": "24",
+   "picture": "83369fff1abaf7aa5735619cb5f6f2bf1ad9b2878098d267fc433270f30f0568",
+   "title": "A stretch being held, on the iPad",
+   "figures": "As StretchHold. Shoulder stretch and Cat-cow are done.",
+   "must": [
+    {
+     "id": "list",
+     "kind": "layout",
+     "text": "At the left are the five stretches. The one in hand has a gold edge and its side under it, and those done have a green tick."
+    },
+    {
+     "id": "ring",
+     "kind": "look",
+     "text": "The ring is 410 across and 21 thick with the figure 256 across inside it, and the XP and the tile are at its right."
+    },
+    {
+     "id": "whole-window",
+     "kind": "layout",
+     "text": "It has the whole window, as a run does, with 'STRETCH' at the top left and '4 of 8' and 'Pause' at the top right."
+    },
+    {
+     "id": "upright",
+     "kind": "behaviour",
+     "text": "Upright, and in a narrow window, it is the iPhone's page in the middle."
     }
    ]
   }

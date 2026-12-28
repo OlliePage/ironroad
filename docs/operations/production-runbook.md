@@ -1686,7 +1686,7 @@ and deploy the same image. Workouts already paid keep what they earned.
 ### Train: take the tab away with its switch
 
 `IRONROAD_TRAIN_PARTS` in `fly.toml` names the parts of Train that are on, with commas
-between: `lift`, `run`, `watch`, `lockScreen`, `watchRun`, `machines`. A name the server
+between: `lift`, `run`, `watch`, `lockScreen`, `watchRun`, `machines`, `stretch`. A name the server
 does not know stops it starting. It has been `"lift"` since the first look
 (`sh-train-first-look`, 27 December 2026). Whatever it says, only the owner has any of it.
 
