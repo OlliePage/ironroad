@@ -1,0 +1,306 @@
+import IronroadCore
+import Observation
+import SwiftUI
+
+/// One result pouring into its skills. The clock is the time it started at, so
+/// an app that was away meanwhile comes back to the finished page.
+@MainActor @Observable
+final class WorkoutPourModel {
+    let outcome: WorkoutOutcomePayload
+    /// What this device knew as it was saved. Nil where the result was opened another way.
+    let summary: WorkoutFinishSummary?
+    private(set) var plan: WorkoutPourPlan
+    /// Its exercises, bests and runs. Without it the page only says less.
+    private(set) var detail: WorkoutDetailPayload?
+    /// Nil until it starts.
+    private(set) var startedAt: Date?
+    /// Played to its end, tapped to its end, or never to be played.
+    private(set) var isOver: Bool
+    /// The chest it came with. One opened here stays open on the page.
+    let chest: SealedRewardOpening?
+    @ObservationIgnored private var celebrated: [LevelUpNotificationPreview] = []
+    @ObservationIgnored private let now: () -> Date
+
+    /// How long a pour waits to be told of a run inside the workout.
+    static let detailWait: Duration = .seconds(2)
+
+    init(outcome: WorkoutOutcomePayload, summary: WorkoutFinishSummary?, pours: Bool, now: @escaping () -> Date = { Date() }) {
+        self.outcome = outcome
+        self.summary = summary
+        self.now = now
+        plan = WorkoutPourPlan(outcome, order: summary?.skills ?? [])
+        isOver = !pours || outcome.skillAwards.isEmpty
+        chest = SealedRewardReveal(reward: outcome.reward).map { SealedRewardOpening($0) }
+    }
+
+    /// The second time does nothing.
+    func start() { if startedAt == nil { startedAt = now() } }
+
+    func finishNow() { isOver = true }
+
+    func elapsed(at date: Date) -> TimeInterval {
+        if isOver { return plan.duration }
+        return startedAt.map { min(plan.duration, max(0, date.timeIntervalSince($0))) } ?? 0
+    }
+
+    func load(_ read: () async throws -> WorkoutDetailPayload) async {
+        guard detail == nil, let read = try? await read() else { return }
+        detail = read
+        plan = WorkoutPourPlan(outcome, order: summary?.skills ?? [], extraXP: extraLines.reduce(0) { $0 + $1.xp })
+    }
+
+    /// Reads the workout and pours. One with a run in it waits a moment for what the run was paid.
+    func play(_ read: (() async throws -> WorkoutDetailPayload)?) async {
+        guard let read, summary?.hasDistance == true, !isOver else {
+            start()
+            if let read { await load(read) }
+            return
+        }
+        let late = Task {
+            try? await Task.sleep(for: Self.detailWait)
+            start()
+        }
+        await load(read)
+        start()
+        late.cancel()
+    }
+
+    /// True once for each banner, however often its page is drawn.
+    func celebrates(_ notice: LevelUpNotificationPreview) -> Bool {
+        guard !isOver, !celebrated.contains(notice) else { return false }
+        celebrated.append(notice)
+        return true
+    }
+
+    var extraLines: [FinishExtraLine] { FinishExtraLine.lines(detail) }
+    var tiles: [FinishTile] { FinishTile.tiles(outcome, detail: detail, summary: summary) }
+
+    /// Last time's figure is of the lifts alone, so it is only set beside a workout of lifts.
+    var caption: String {
+        guard summary?.hasDistance != true, extraLines.isEmpty,
+              let more = WorkoutPourPlan.moreThanLastTime(total: outcome.totalXP, last: summary?.lastXP) else { return WorkoutLogCopy.xp }
+        return WorkoutLogCopy.moreThanLastTime(XPFormat.whole(more))
+    }
+}
+
+/// What the pour asks the rest of the app for.
+@MainActor
+struct WorkoutPourServices {
+    var readWorkout: ((String) async throws -> WorkoutDetailPayload)?
+    var openSealedReward: PhoneWorkoutOutcomeScreen.SealedRewardOpener?
+    var drops = WorkoutLogDrops.none
+    var itemLog: PhoneItemLogStore?
+    var settings: ConnectionSettings?
+}
+
+/// The XP of a workout logged here, going from the total into each skill, and
+/// then what else it brought. It stands where the finish stood.
+struct WorkoutPourScreen<List: View>: View {
+    let model: WorkoutPourModel
+    let services: WorkoutPourServices
+    let isPad: Bool
+    let contentPadding: CGFloat
+    /// Nil where the page has it for its title.
+    let words: String?
+    var hasList = false
+    /// The pour is over, or was never to be.
+    let ended: () -> Void
+    let close: () -> Void
+    @ViewBuilder let list: (_ isUpright: Bool) -> List
+
+    @State private var isChestOpen = false
+    @State private var isOnScreen = false
+    @State private var headHeight: CGFloat = 0
+    @State private var pageHeight: CGFloat = 0
+    @Environment(\.workoutMoment) private var moment
+    @Environment(\.celebrationFeedback) private var feedback
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// An upright iPad has a line for the chest alone. A wide one has it at the end of the prizes.
+    private var isTall: Bool { isPad && pageHeight >= 1_000 }
+    private var sizes: FinishSizes { isPad ? .pad : .phone }
+    /// As the Log has it, which another page may have opened since.
+    private var reveal: SealedRewardReveal? { model.chest?.reveal.asListed(in: services.drops) }
+    private var hasChest: Bool { services.openSealedReward != nil && reveal?.isShut == true }
+
+    var body: some View {
+        FinishColumns(isPad: isPad, contentPadding: contentPadding, hasList: hasList, list: list) {
+            if isChestOpen { chestPage } else { pour }
+        }
+        .contentShape(Rectangle())
+        // Anywhere at all: straight to the end.
+        .gesture(TapGesture().onEnded { model.finishNow() }, including: model.isOver ? .subviews : .all)
+        .onAppear { isOnScreen = true }
+        .onDisappear {
+            isOnScreen = false
+            model.chest?.leave()
+            ended()
+        }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { model.chest?.leave() } }
+        .onChange(of: model.isOver, initial: true) { _, isOver in if isOver { ended() } }
+        .task {
+            let id = model.outcome.workoutID
+            await model.play(services.readWorkout.flatMap { read in id.map { id in { try await read(id) } } })
+        }
+    }
+
+    // MARK: - The pour
+
+    private var pour: some View {
+        TimelineView(.animation(paused: model.isOver || moment != nil)) { timeline in
+            let elapsed = moment ?? model.elapsed(at: timeline.date), frame = model.plan.frame(at: elapsed)
+            page(frame, elapsed)
+                .onChange(of: frame.isFinished, initial: true) { _, isFinished in if isFinished { model.finishNow() } }
+                .onChange(of: frame.banner, initial: true) { _, banner in
+                    if let banner, model.celebrates(banner) { feedback.celebrate(.medium) }
+                }
+        }
+    }
+
+    private func page(_ frame: WorkoutPourPlan.Frame, _ elapsed: TimeInterval) -> some View {
+        let isSmall = frame.rows.count > FinishSizes.mostTallRows, head = isSmall ? sizes.smallHead : sizes.head
+        return VStack(spacing: 0) {
+            // Until a run's own XP is known there is no total to give.
+            FinishHeading(words: words, figure: frame.total >= 0.5 || !frame.isFinished ? XPFormat.whole(frame.total) : nil,
+                          caption: frame.isFinished ? model.caption : WorkoutLogCopy.xp, sizes: sizes)
+                .frame(minHeight: head, alignment: .top)
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { headHeight = $0 }
+            GeometryReader { proxy in
+                ScrollView { collected(frame, isSmall: isSmall, room: proxy.size.height) }
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
+                    // The ring goes past the first row's edge, and nothing else is out there then.
+                    .scrollClipDisabled(!frame.isFinished)
+            }
+            foot(isFinished: frame.isFinished)
+        }
+        .overlay {
+            if let pouring = frame.pouring, let row = frame.rows.firstIndex(where: { $0.skill == pouring }) {
+                let top = max(head, headHeight)
+                PourSquares(elapsed: elapsed, from: top - (isPad ? 83 : 80), to: top + 10 + CGFloat(row) * (isSmall ? sizes.smallRow : sizes.row),
+                            isPad: isPad)
+            }
+        }
+        .overlay(alignment: .top) {
+            if let banner = frame.banner {
+                let down = PourMotion.bannerDown(frame.bannerElapsed, of: model.plan.bannerTime)
+                PourBanner(notice: banner, isPad: isPad)
+                    .padding(.horizontal, isPad ? 0 : -4)
+                    .offset(y: (isPad ? 6 : -4) - 200 * (1 - down))
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(maxWidth: isPad ? 600 : .infinity)
+        .frame(maxWidth: .infinity)
+        // A wide iPad's page is lower than its picture, and a lift's name has to fit above the button.
+        .padding(.bottom, isPad ? (isTall ? sizes.foot : 24) : sizes.foot + 4)
+        .onGeometryChange(for: CGFloat.self, of: \.size.height) { pageHeight = $0 }
+    }
+
+    private func collected(_ frame: WorkoutPourPlan.Frame, isSmall: Bool, room: CGFloat) -> some View {
+        let isBeside = isPad && !isTall
+        let chest: CGFloat = isTall ? 276 : isPad ? 180 : 150
+        return VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                ForEach(frame.rows, id: \.skill) { row in
+                    FinishSkillRow(skill: row.skill, level: row.level, progress: row.progress, gain: "+" + XPFormat.whole(row.xp),
+                                   gainColour: IronroadStyle.figure, levelColour: row.hasRisen ? TrainPalette.good : IronroadStyle.figure,
+                                   risenFor: frame.banner?.subject.skill == row.skill ? frame.bannerElapsed : nil, sizes: sizes, isSmall: isSmall)
+                }
+            }
+            .padding(.horizontal, isPad ? 0 : 6)
+            // Laid out from the start, so that what is read late moves nothing above it.
+            Group {
+                if !model.extraLines.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(model.extraLines.indices, id: \.self) { FinishExtraRow(line: model.extraLines[$0], sizes: sizes, isSmall: isSmall) }
+                    }
+                    .padding(.horizontal, isPad ? 0 : 6)
+                    .padding(.top, 12)
+                }
+                FinishPrizes(tiles: model.tiles, sizes: isTall ? .tall : isPad ? .pad : .phone)
+                    .padding(.trailing, isBeside && hasChest ? 162 : 0)
+                    .padding(.top, isTall ? 32 : isSmall ? 12 : isPad ? 6 : 22)
+                if hasChest, !isBeside {
+                    Spacer(minLength: 8)
+                    chestPicture(chest)
+                        // The top quarter of the picture is empty.
+                        .padding(.top, -chest * 0.27)
+                        .padding(.bottom, isTall ? 58 : 0)
+                }
+            }
+            .modifier(FadesIn(isShown: frame.isFinished, isStill: moment != nil))
+        }
+        .frame(maxWidth: .infinity, minHeight: room, alignment: .top)
+        .overlay(alignment: .bottomTrailing) {
+            if hasChest, isBeside {
+                chestPicture(chest).padding(.bottom, 26).offset(x: 3)
+                    .modifier(FadesIn(isShown: frame.isFinished, isStill: moment != nil))
+            }
+        }
+    }
+
+    private func chestPicture(_ width: CGFloat) -> some View {
+        Image(RoadwardenCasketRig.closedImageName).resizable().scaledToFit().frame(width: width, height: width)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: openChest)
+    }
+
+    private func foot(isFinished: Bool) -> some View {
+        ZStack {
+            Color.clear
+            if isFinished {
+                Button(hasChest ? WorkoutLogCopy.openTheChest : WorkoutLogCopy.done) { if hasChest { openChest() } else { close() } }
+                    .buttonStyle(TrainStartButtonStyle(height: sizes.done, text: sizes.doneText))
+                    .accessibilityIdentifier(hasChest ? "train.finish.chest" : "train.finish.done")
+                    // It comes up where the tap that ended the pour may have been.
+                    .modifier(TapsOnceStill())
+                    .transition(.opacity)
+            }
+        }
+        .frame(height: sizes.done)
+        .padding(.top, isPad ? 4 : 8)
+        .animation(moment == nil ? .easeOut(duration: 0.25) : nil, value: isFinished)
+    }
+
+    // MARK: - The chest
+
+    @ViewBuilder
+    private var chestPage: some View {
+        if let chest = model.chest {
+            VStack(spacing: 12) {
+                PhoneSealedRewardPage(title: SealedRewardRevealCopy.name(chest.reveal.casket), chest: chest, isActive: true,
+                                      open: openChest, close: { isChestOpen = false })
+                // With no signal it stays shut. It is in the Log, so the player is not kept here.
+                if case .failed = chest.reveal.state {
+                    Button(WorkoutLogCopy.done, action: close)
+                        .buttonStyle(TrainStartButtonStyle(height: sizes.done, text: sizes.doneText))
+                        .accessibilityIdentifier("train.finish.done")
+                }
+            }
+            .frame(maxWidth: isPad ? 600 : .infinity)
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, isPad ? 24 : 0)
+        }
+    }
+
+    private func openChest() {
+        guard model.isOver || moment != nil, let chest = model.chest, let request = services.openSealedReward else { return }
+        isChestOpen = true
+        chest.open(settings: services.settings, itemLog: services.itemLog, feedback: feedback,
+                   isOnScreen: { isOnScreen && isChestOpen && scenePhase == .active }, request: request)
+    }
+}
+
+/// Keeps its place while it cannot be seen or tapped.
+private struct FadesIn: ViewModifier {
+    let isShown: Bool
+    let isStill: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isShown ? 1 : 0)
+            .allowsHitTesting(isShown)
+            .animation(isStill ? nil : .easeOut(duration: 0.25), value: isShown)
+    }
+}

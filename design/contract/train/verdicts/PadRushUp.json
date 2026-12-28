@@ -1,0 +1,41 @@
+{
+ "board": "e8aac69ab847a9148a46a0776ffb81feee274cc59e805e64bb46ed614301ebc6",
+ "source": "678baf85d5ee85352ca77fce21c900e1f492a802bc1475fe247f403ede8e30db",
+ "photo": "a2001f4c57fb594373f4048e6236eb08cda60cc635c26932e628a261a7e59128",
+ "commit": "3153eb70f531698e7c9bf3dbb84ab3e17ffc7d39",
+ "builtBy": "finish builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "banner-place": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The banner is as wide as the skill rows and 104 high, clear of the pill of figures above it by about 12 points. It hides the total completely and covers no skill row and none of the exercises."
+  },
+  "banner-words": {
+   "verdict": "match",
+   "note": "Seen for Quads on the practice server, and for Chest on PadRushUp.",
+   "asked": "It says 'Congratulations!' in blue (36 points) and beneath it 'Your Chest level is now 56.' in dark brown (27), with the drawn chest icon at the left (76)."
+  },
+  "banner-look": {
+   "verdict": "match",
+   "note": "The game's parchment, seen on the practice server and on PadRushUp.",
+   "asked": "It is the game's own parchment with a dark brown edge and a thin bronze line round it, the same banner as on the iPhone."
+  },
+  "level-at-the-end-of-bar": {
+   "verdict": "match",
+   "note": "Chest is a green 56 at +2,429 with its bar at the start. The board draws a sliver of bar (0.6%); the built bar is empty at that instant.",
+   "asked": "It drops as Chest's bar reaches its end. At that moment Chest turns to a green 56, its bar starts again at the left, and its gain reads +2,429."
+  },
+  "pour-stands-still": {
+   "verdict": "match",
+   "note": "Read from the plan of the pour, whose tests hold it, and seen in the whole workout played on the iPhone on the practice server.",
+   "asked": "While the banner is up, 2 seconds, no figure or bar moves and there are no gold squares. When it has gone Chest carries on from +2,429 to +4,078."
+  },
+  "slides-in": {
+   "verdict": "match",
+   "note": "The times are read from the code: 0.3 s of still page, 1.2 s a skill, 2 s a banner, 0.3 s of slide with rings from the icon, shortened together so that the whole takes about 8 s. Seen part way in the workout played on the practice server, not photographed frame by frame.",
+   "asked": "The banner slides down into place in about 0.3 seconds and leaves the same way, as on the iPhone (RushUp: banner-motion)."
+  }
+ }
+}

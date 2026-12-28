@@ -5,13 +5,13 @@ import IronroadCore
 /// `--ironroad-demo-activity-receipts` (wired like `--ironroad-demo-skills`,
 /// combined with `--ironroad-ui-smoke`): drives the real Adventure Log
 /// inside the full app shell without a server, for manual review and
-/// `IronroadActivityReceiptAcceptanceTests`. Two Hevy workouts: `Full body`,
+/// `IronroadJourneyTests`. Two Hevy workouts: `Full body`,
 /// whose fifth exercise is the 19 September row (performance distance,
 /// Conditioning credited, settled, one find), and `Leg day`, whose row has a
 /// pending "Same activity?" question. The 19 September row's credited XP is
 /// computed from `ScoringVersion.v6.levelMultiplier` and the app's own
 /// whole-XP formatter, never hard-coded, so this fixture and
-/// `IronroadActivityReceiptAcceptanceTests`' expectation cannot drift apart
+/// a test's expectation cannot drift apart
 /// (plan Task 3).
 /// An `actor`, not a `@MainActor` class: `PhoneAdventureLogViewModel` and
 /// `PhoneWorkoutDetailViewModel` capture its methods inside `@Sendable`

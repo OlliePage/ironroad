@@ -39,6 +39,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     /// Nil in previews/tests that construct the screen without a live
     /// connection; the sealed reward then simply opens nothing.
     private let settings: ConnectionSettings?
+    private let readWorkout: ((String) async throws -> WorkoutDetailPayload)?
 
     @Environment(\.dismiss) var dismiss
     @Environment(\.celebrationFeedback) private var feedback
@@ -46,6 +47,8 @@ struct PhoneWorkoutOutcomeScreen: View {
     @State private var detailsExpanded: Bool
     @State private var xpBySkillExpanded: Bool
     @State private var forgeFinishedID: String?
+    /// A workout logged here whose XP has not poured on this device yet.
+    @State private var pour: WorkoutPourModel?
     @State private var revealPhase = 0
     @State private var revealIdentity: PhoneOutcomeRenderTaskIdentity?
     @State private var sealedReward: (eventID: String, opening: SealedRewardOpening)?
@@ -73,7 +76,8 @@ struct PhoneWorkoutOutcomeScreen: View {
         revealImmediately: Bool = false,
         detailsExpandedInitially: Bool = false,
         xpBySkillExpandedInitially: Bool? = nil,
-        settings: ConnectionSettings? = nil
+        settings: ConnectionSettings? = nil,
+        readWorkout: ((String) async throws -> WorkoutDetailPayload)? = nil
     ) {
         self.detail = detail
         self.inbox = inbox
@@ -99,6 +103,15 @@ struct PhoneWorkoutOutcomeScreen: View {
         }
         _xpBySkillExpanded = State(initialValue: xpBySkillExpandedInitially ?? !raisedLevels)
         self.settings = settings
+        self.readWorkout = readWorkout
+        // Decided once, or the page would change as its own pour ends.
+        _pour = State(initialValue: revealImmediately ? nil : Self.pourOwed(detail, in: inbox))
+    }
+
+    /// The pour takes the place of a forge, and only for a workout logged here.
+    static func pourOwed(_ detail: PhoneOutcomeDetail, in inbox: PhoneOutcomeInbox) -> WorkoutPourModel? {
+        guard case .canonical(let outcome) = detail, inbox.owesPour(outcome) else { return nil }
+        return WorkoutPourModel(outcome: outcome, summary: nil, pours: true)
     }
 
     private var renderTaskIdentity: PhoneOutcomeRenderTaskIdentity {
@@ -120,7 +133,7 @@ struct PhoneWorkoutOutcomeScreen: View {
 
     /// The timed parts are still arriving, and Skip would bring them all.
     var canSkipReveal: Bool {
-        guard case .canonical = detail, !revealImmediately else { return false }
+        guard case .canonical = detail, !revealImmediately, pour == nil else { return false }
         return displayedPhase < PhoneOutcomeRevealPolicy.finalPhase
     }
 
@@ -135,7 +148,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private var shouldForge: Bool {
-        guard case .canonical(let outcome) = detail else { return false }
+        guard pour == nil, case .canonical(let outcome) = detail else { return false }
         return (outcome.kinetics?.eligibleUnits ?? 0) > 0 && inbox.pendingForgeIDs.contains(outcome.id) && forgeFinishedID != outcome.id
     }
 
@@ -149,7 +162,13 @@ struct PhoneWorkoutOutcomeScreen: View {
                 }
                 // One forge for every window, so that its clock and the strikes
                 // it has already struck outlive a change of width.
-                if let receipt = forging, case .canonical(let outcome) = detail {
+                if let pour {
+                    WorkoutPourScreen(model: pour, services: .init(readWorkout: readWorkout, openSealedReward: openSealedReward, drops: drops,
+                                                                   itemLog: itemLog, settings: settings),
+                                      isPad: isWide, contentPadding: 24, words: pour.outcome.workoutTitle,
+                                      ended: { inbox.finishForge(pour.outcome.id, identity: renderIdentity) }, close: { dismiss() }) { _ in EmptyView() }
+                        .padding(.top, isWide ? 24 : 0)
+                } else if let receipt = forging, case .canonical(let outcome) = detail {
                     PhoneKineticsForgeView(awards: outcome.skillAwards, totalXP: outcome.totalXP,
                         receipt: receipt, onContinue: { finishForge() },
                         isWide: isWide, close: { dismiss() }, skip: { finishForge() })

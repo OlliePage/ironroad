@@ -3,7 +3,7 @@ import IronroadCore
 import SwiftUI
 
 /// The whole first run with stand-ins for Apple, Hevy and the server, for
-/// review and `IronroadFirstRunTests`. It sends nothing and asks for no
+/// review and `IronroadJourneyTests`. It sends nothing and asks for no
 /// permission. Launched with `--ironroad-first-run`, and
 /// `--ironroad-first-run-step=<step>` to start on one screen. Add `/done` to
 /// arrive with its part played: three sets lifted, a night slept, Hevy

@@ -378,12 +378,6 @@ final class LampRitualReviewServer {
     static let shared = LampRitualReviewServer()
     private(set) var awarded: [Skill: Int] = [:]
     private var spent: [ItemID: Int] = [:]
-    /// The Watch's review can hold its iPhone's answer back until a test asks for it.
-    private var asking: CheckedContinuation<Void, Never>?
-    var isAsked: Bool { asking != nil }
-
-    func waitForTheTap() async { await withCheckedContinuation { asking = $0 } }
-    func answer() { asking?.resume(); asking = nil }
 
     func spend(_ quantity: Int, of item: ItemID, awarding xp: Int, to skill: Skill) {
         spent[item, default: 0] += quantity

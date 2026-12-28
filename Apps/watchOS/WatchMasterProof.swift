@@ -3,24 +3,6 @@ import Foundation
 import IronroadCore
 import SwiftUI
 
-/// In a corner while the lamp review's server is asked, so that a test says when
-/// it answers and no busy Mac can run out of time first.
-struct LampRitualReviewAnswer: View {
-    var body: some View {
-        if WatchMasterProof.lampReviewAnswersOnTap {
-            TimelineView(.periodic(from: .now, by: 1)) { _ in
-                if LampRitualReviewServer.shared.isAsked {
-                    Button { LampRitualReviewServer.shared.answer() } label: {
-                        Text("Answer").ironroadText(.label, size: 9).frame(width: 44, height: 28).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("lamp.review.answer")
-                }
-            }
-        }
-    }
-}
-
 /// Explicit simulator review fixture. It injects reads into the shipping models
 /// and opens the shipping routes. It never activates WC or loads saved secrets.
 @MainActor
@@ -44,7 +26,6 @@ enum WatchMasterProof {
     /// the real clock so the ritual's live-levels and fresh-stock gates open, and
     /// Quads at 27, one Lesser Lamp short of 28, as the approved frames draw it.
     static var lampRitualReview: Bool { ProcessInfo.processInfo.arguments.contains("--watch-lamp-ritual-review") }
-    static let lampReviewAnswersOnTap = ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_ANSWERS_ON_TAP"] == "1"
     static var kineticsBalance: Int64 {
         let args = ProcessInfo.processInfo.arguments
         guard let index = args.firstIndex(of: "--watch-proof-kinetics"), args.indices.contains(index + 1),
@@ -89,15 +70,11 @@ enum WatchMasterProof {
     static func hub(settings: ConnectionSettings, notifications: WatchNotificationCoordinator) -> WatchWorkoutHub {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("watch-master-" + UUID().uuidString)
         let review = lampRitualReview
-        let isLive = review || WatchGearProof.shared != nil
+        let isLive = review || WatchBoxProof.isResult
         let readDate: @Sendable () -> Date = { isLive ? Date() : date }
-        let readSeconds = ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_READ_SECONDS"].flatMap(Double.init) ?? 0
-        let read: @Sendable () async throws -> Void = {
-            if await !LampRitualReviewServer.shared.awarded.isEmpty { try await Task.sleep(for: .seconds(readSeconds)) }
-        }
         let skills = SkillGridViewModel(settings: settings,
             cache: .init(kind: "skills", rootURL: root, validate: ReadPayloadValidation.skills),
-            now: readDate, request: { _, _ in try await read(); return await skillsPayload })
+            now: readDate, request: { _, _ in await skillsPayload })
         let history = WatchWorkoutListViewModel(settings: settings,
             cache: .init(kind: "history", rootURL: root, validate: ReadPayloadValidation.workouts), now: { date },
             request: { _, _ in .init(workouts: [.init(id: "proof-push", title: "Push workout",
@@ -109,7 +86,7 @@ enum WatchMasterProof {
                 .init(configured: true, connectedAt: date.addingTimeInterval(-86_400), bootstrapCompletedAt: date,
                     lastSourceContactAt: date, lastCompletedSourceCheckAt: date, lastSuccessfulImportAt: date)
             })
-        let equipped = screen != "unarmed" && screen != "inventory" && WatchGearProof.shared == nil
+        let equipped = screen != "unarmed" && screen != "inventory"
         let equipment = WatchEquipmentReadModel(settings: settings, rootURL: root, now: { date }, request: { _, _ in
             .init(items: [.init(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "proof-push",
                 acquiredAt: date, isEquipped: equipped)])
@@ -117,13 +94,14 @@ enum WatchMasterProof {
         // A held lamp stack proves `sh-watch-bag-stack-art`'s Inventory fix
         // (real Roadwarden art and a count, not the empty reserved box) on a
         // real review capture rather than only in unit tests.
-        let bag = WatchBagReadModel(settings: settings, rootURL: root, now: readDate, request: { _, _ in try await read(); return await bagPayload })
+        let bag = WatchBagReadModel(settings: settings, rootURL: root, now: readDate, request: { _, _ in await bagPayload })
         // Real accounts get a `bag:lamp_lesser` slot from the phone's own
         // arrangement sync (`PhoneInventoryScreen.availableIDs`); this fixture
         // has no phone, so it seeds the same slot directly or the fixture bag
         // above never actually reaches a screen.
         var arrangement = InventoryArrangement()
-        arrangement.reconcile(availableIDs: ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant"]
+        arrangement.reconcile(availableIDs: ((WatchBoxProof.isResult ? [WatchBoxProof.shake.rawValue] : [])
+            + ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant"])
             .map { BagInventoryProjection.Row.id(for: ItemID(rawValue: $0)) } + ["ironbound_barbell@proof-push", "clue:proof-clue"])
         settings.saveInventoryArrangement(arrangement)
         let character = WatchScopedRead(settings: settings,
@@ -150,19 +128,17 @@ enum WatchMasterProof {
         }, requestOne: { _, _, _ in nil })
         return WatchWorkoutHub(settings: settings, notifications: notifications, skills: skills, history: history,
             source: source, results: results, equipment: equipment, bag: bag, character: character, journey: journey, quests: quests,
-            actions: WatchGearProof.shared?.actions(settings) ?? WatchBoxProof.actions(settings: settings),
-            outings: WatchOutingProof.store(settings), drops: { _, _ in try await WatchBoxProof.drops() },
+            actions: WatchBoxProof.actions(settings: settings),
+            outings: WatchOutingProof.store(settings), drops: { _, _ in await WatchBoxProof.drops() },
             // The hub reads everything again every half minute, which would hide a lamp page that forgets to.
             sleep: { try await Task.sleep(for: review ? .seconds(3_600) : $0) })
     }
     /// Three of each lamp, less those the lamp review has rubbed.
     private static var bagPayload: BagPayload {
-        if let gear = WatchGearProof.shared { return gear.bag }
-        let lamps: [ItemID] = ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant"]
-        let held = ProcessInfo.processInfo.environment["IRONROAD_LAMP_REVIEW_HELD"].flatMap(Int.init) ?? 3
-        return .init(stacks: lamps.compactMap { LampRitualReviewServer.shared.remaining(ItemStack(itemID: $0, quantity: held)) }
-                         + WatchBoxProof.gearFound,
-                     worn: [], coins: 0)
+        let kinds: [ItemID] = ["lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant"]
+        let lamps = kinds.compactMap { LampRitualReviewServer.shared.remaining(ItemStack(itemID: $0, quantity: 3)) }
+        return WatchBoxProof.isResult || WatchBoxProof.isEntry ? WatchBoxProof.bag(holding: lamps)
+            : .init(stacks: lamps, worn: [], coins: 0)
     }
     static func detail(settings: ConnectionSettings) -> WatchWorkoutDetailViewModel {
         if let entry = ApprovedLiftArtworkProof.selected {
@@ -209,7 +185,7 @@ enum WatchMasterProof {
         case "home": [.tab(.home)]
         case "skills": [.tab(.skills)]
         case "inventory": [.tab(.inventory)]
-        case "equipment", "unarmed", "gear-equipment": [.tab(.wornEquipment)]
+        case "equipment", "unarmed": [.tab(.wornEquipment)]
         case "settings", "celebration-notification": [.tab(.settings)]
         case "quest": [.tab(.quests)]
         case "energy": [.energy]
@@ -217,9 +193,7 @@ enum WatchMasterProof {
         case "resources": [.resources]
         case "move", "kinetics": [.journey]
         case "history": [.tab(.adventureLog)]
-        case "skill", "levelup", "item", "receipt", "notification", "forge", "entry-boxes", "question", "question-offline",
-            "entry-result": [.proof(screen!)]
-        case _ where WatchGearProof.shared != nil: [.proof(screen!)]
+        case "skill", "levelup", "item", "receipt", "notification", "forge", "entry": [.proof(screen!)]
         default: []
         }
     }

@@ -94,7 +94,7 @@ on the other Mac. Each is checked against its own volume UUID before anything is
 
 The exact clean source runs all script tests, the real Swift suite
 (`scripts/test.sh`) and the app check (`scripts/app_check.py`: every iPhone and
-Watch unit test and four screen tests, on simulators) beside a generic iOS
+Watch unit test and two journeys through the app, on simulators) beside a generic iOS
 Release archive. The app check makes two simulators the first time, "Ironroad
 release check" and "Ironroad release check Watch"; `IRONROAD_PHONE_SIMULATOR` and
 `IRONROAD_WATCH_SIMULATOR` name others. `make app-check-full` also makes "Ironroad
