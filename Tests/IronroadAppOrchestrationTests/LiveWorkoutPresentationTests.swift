@@ -21,13 +21,13 @@ struct LiveWorkoutPresentationTests {
         Array(repeating: LoggedSet(kind: kind, weightKilograms: kilograms, repetitions: repetitions), count: count)
     }
 
-    private static func page(_ lifts: [Lift], bodyMass: Double? = 82, _ change: (inout LiveWorkout) throws -> Void = { _ in }) throws -> LiveWorkoutPresentation {
+    private static func page(_ lifts: [Lift], bodyMass: Double? = 82, coreXP: Double? = nil, _ change: (inout LiveWorkout) throws -> Void = { _ in }) throws -> LiveWorkoutPresentation {
         var workout = LiveWorkout(TrainStartPayload(
             schemaVersion: 1, routineID: "r", title: "Push A",
             exercises: lifts.map { .init(templateID: $0.id, title: "\($0.id) (Barbell)", notes: nil, supersetID: $0.superset, restSeconds: 90, targets: $0.sets) },
             figures: .init(player: TrainPlayerFigures(schemaVersion: 1, scoringVersion: 9, instant: six, bodyMassKilograms: bodyMass,
                                                       energyMultiplier: 1, trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil,
-                                                      totalsBefore: []),
+                                                      totalsBefore: coreXP.map { [.init(skill: "core", earned: $0, granted: 0, decayed: 0, muscleMemory: 0)] } ?? []),
                            exercises: lifts.map { lift in
                 .init(templateID: lift.id, title: "\(lift.id) (Barbell)", shortName: lift.name, mark: lift.mark, entryKind: lift.kind, shares: lift.shares,
                       rollingBest: lift.best.map { .init(exerciseID: lift.id, peak: $0, referenceValue: $0, lastObservation: six.addingTimeInterval(-86_400)) },
@@ -218,5 +218,45 @@ struct LiveWorkoutPresentationTests {
     @Test("The row is bright at the tap and settled at 900 ms")
     func flash() {
         #expect(SetHitMotion.flash(0) == 1 && SetHitMotion.flash(0.4) > 0.1 && SetHitMotion.flash(0.4) < 0.7 && SetHitMotion.flash(0.9) == 0)
+    }
+
+    // MARK: - Under a hold's ring
+
+    private static func plank(_ sets: Int) -> Lift {
+        var lift = Lift("plank", .timed, name: "Plank", sets: Array(repeating: LoggedSet(kind: "normal", durationSeconds: 45), count: sets))
+        lift.shares = [.init(skill: "core", share: 1)]
+        return lift
+    }
+
+    @Test("The level counts down as the workout earns, and is not raised before Save")
+    func holdLevel() throws {
+        let next = Double(LevelCurve.xp(forLevel: 41))
+        func level(_ xp: Double, logging: Bool) throws -> LiveWorkoutPresentation.HoldLevel {
+            let page = try Self.page([Self.plank(2)], coreXP: xp) { if logging { try $0.log(.hold(seconds: 45), at: Self.six) } }
+            return try #require(page.level(page.workout.blocks[0]))
+        }
+        let before = try level(next - 3_000, logging: false), after = try level(next - 3_000, logging: true)
+        #expect(before.words == "3,000 to go" && before.skill == .core && before.level == 40)
+        #expect(after.level == 40 && after.progress > before.progress && after.words != before.words && after.words.hasSuffix(" to go"))
+        let passed = try level(next - 1, logging: true)
+        #expect(passed.level == 40 && passed.progress == 1 && passed.words == "41 when you save")
+        #expect(try level(Double(LevelCurve.xp(forLevel: 99)), logging: true).words == "The top level")
+    }
+
+    @Test("After a hold comes its next set, then the next exercise, then Finish")
+    func afterHold() throws {
+        func after(_ lifts: [Lift], logged: Int) throws -> [String?] {
+            let page = try Self.page(lifts) {
+                for set in 0..<logged { try $0.log(.hold(seconds: 45), at: Self.six.addingTimeInterval(Double(set) * 60)) }
+                $0.startHold(targetSeconds: 45, at: Self.six.addingTimeInterval(600))
+            }
+            let next = try #require(page.afterHold)
+            #expect(page.workout.hold != nil)
+            return [next.title, next.detail]
+        }
+        let press = Lift("press", name: "Bench Press", sets: Self.sets(3))
+        #expect(try after([Self.plank(3), press], logged: 1) == ["Set 3 of 3", "0:45"])
+        #expect(try after([Self.plank(3), press], logged: 2) == ["Bench Press", "3 sets, 80 kg"])
+        #expect(try after([Self.plank(1)], logged: 0) == ["Finish", nil])
     }
 }

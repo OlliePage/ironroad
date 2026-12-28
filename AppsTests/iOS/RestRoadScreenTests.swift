@@ -15,11 +15,13 @@ struct RestRoadScreenTests {
         CGSize(width: 834, height: 834), CGSize(width: 507, height: 570), CGSize(width: 640, height: 570), CGSize(width: 402, height: 300),
     ])
     func fits(size: CGSize) {
-        let layout = RestRoadLayout.make(size: size), view = CGRect(origin: .zero, size: size)
-        #expect(layout.frame(of: CGRect(origin: .zero, size: layout.painting.size)).insetBy(dx: -0.01, dy: -0.01).contains(view))
-        let heavy = PlateRule.load(303.75).eachSide
-        for piece in [LiftKit.barbell, .dumbbells, .stretching].flatMap({ layout.painting.pieces($0, plates: heavy) }) {
-            #expect(view.contains(layout.frame(of: piece.frame)), "\(piece.name)")
+        for displayScale in [CGFloat(2), 3] {
+            let layout = RestRoadLayout.make(size: size, displayScale: displayScale), view = CGRect(origin: .zero, size: size)
+            #expect(layout.frame(of: CGRect(origin: .zero, size: layout.painting.size)).insetBy(dx: -0.01, dy: -0.01).contains(view))
+            let heavy = PlateRule.load(303.75).eachSide
+            for piece in [LiftKit.barbell, .dumbbells, .stretching].flatMap({ layout.painting.pieces($0, plates: heavy) }) {
+                #expect(view.contains(layout.frame(of: piece.frame)), "\(piece.name) at \(displayScale)")
+            }
         }
     }
 

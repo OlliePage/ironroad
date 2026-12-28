@@ -383,10 +383,40 @@ enum ExercisePicture {
 struct ExercisePictureImage: View {
     let assetName: String
 
+    var body: some View { WholePixelImage(assetName: assetName, grid: 64) }
+}
+
+/// Pixel art in which every drawn pixel covers the same whole number of the
+/// screen's. Stretched to just any size some come out wider than others, which
+/// an iPad's larger pixels show. It may stand a little outside its frame.
+struct WholePixelImage: View {
+    let assetName: String
+    /// How many pixels were drawn along a side, whatever the file's size.
+    let grid: CGFloat
+    @Environment(\.displayScale) private var displayScale
+
     var body: some View {
-        Image(assetName)
-            .resizable()
-            .interpolation(.none)
-            .scaledToFit()
+        GeometryReader { proxy in
+            let side = Self.side(within: min(proxy.size.width, proxy.size.height), grid: grid, displayScale: displayScale)
+            Image(assetName)
+                .resizable()
+                .interpolation(.none)
+                .frame(width: side, height: side)
+                .offset(x: whole((proxy.size.width - side) / 2), y: whole((proxy.size.height - side) / 2))
+        }
+        .aspectRatio(1, contentMode: .fit)
+    }
+
+    private func whole(_ value: CGFloat) -> CGFloat { (value * displayScale).rounded() / displayScale }
+
+    /// The nearest whole multiple, but never more than a fifth larger than the
+    /// room for it. Art shown smaller than it was drawn is left as it is.
+    static func side(within room: CGFloat, grid: CGFloat, displayScale: CGFloat) -> CGFloat {
+        let times = room * displayScale / grid, up = times.rounded(.up)
+        guard times > 0 else { return 0 }
+        if up / times <= 1.2 { return up * grid / displayScale }
+        let down = times.rounded(.down)
+        // Between one and two, less than half of it would be left: it keeps its room.
+        return down / times < 0.7 ? room : down * grid / displayScale
     }
 }
