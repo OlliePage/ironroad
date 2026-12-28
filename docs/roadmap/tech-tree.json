@@ -827,7 +827,7 @@
       "id": "en-polish",
       "area": "energy",
       "title": "Personalisation and polish",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Phase 3 of the Energy design: calibration of the constants and the morning restoration moment.",
       "depends": [
@@ -837,7 +837,8 @@
       "evidence": [
         "docs/product/2026-09-02-energy-and-sleep-recovery.md#mvp-sequence"
       ],
-      "updated": "2026-09-05"
+      "updated": "2026-12-28",
+      "session": "claude/en-polish — The morning moment: the moon refills the boot on Home, on the iPad and on the Watch"
     },
     {
       "id": "en-workout-only-xp",
