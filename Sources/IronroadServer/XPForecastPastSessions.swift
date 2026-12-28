@@ -49,12 +49,18 @@ public struct XPForecastPastSession: Sendable, Equatable {
     public let title: String
     public let occurredAt: Date
     public let content: Content
+    /// The plan it was started from and the routine it was done from. Only a
+    /// workout logged in Ironroad says either; Hevy's and Health's have none.
+    public let planID: String?
+    public let routineID: String?
 
-    public init(id: String, title: String, occurredAt: Date, content: Content) {
+    public init(id: String, title: String, occurredAt: Date, content: Content, planID: String? = nil, routineID: String? = nil) {
         self.id = id
         self.title = title
         self.occurredAt = occurredAt
         self.content = content
+        self.planID = planID
+        self.routineID = routineID
     }
 
     public static func workoutID(_ workoutID: String) -> String { "workout:\(workoutID)" }

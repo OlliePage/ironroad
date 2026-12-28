@@ -1055,6 +1055,21 @@ private struct TodayFixture {
         try await score(database, titled(id, title, template: template, weight: 100, at: instant(time)), at: instant(time))
     }
 
+    /// One logged in Ironroad, which says what it was done from.
+    func finishHere(plan planID: String? = nil, routine routineID: String? = nil, endingAt time: String) async throws {
+        try await SQLiteAccountStore(database: database).prepareOwner(readKey: "the owner's read key", at: now)
+        let end = instant(time), set = LoggedSet(kind: "normal", weightKilograms: 100, repetitions: 8)
+        let sent = LoggedWorkoutSubmission(
+            schemaVersion: 1, id: UUID().uuidString.lowercased(), routineID: routineID, title: "Gym", startedAt: end.addingTimeInterval(-3_600),
+            endedAt: end, keepBoth: false, exercises: [.init(templateID: "SQUAT", title: "Squat", supersetID: nil, sets: [set, set])], planID: planID)
+        #expect(try await SQLiteLoggedWorkoutStore(database: database)
+            .record(sent, body: APIJSONCoding.encode(sent), receivedAt: end, for: .owner) == .recorded)
+        try await score(database, LoggedWorkoutAdapter.workout(sent, startedAt: sent.startedAt, endedAt: end), at: end)
+    }
+
+    /// The plans of the week still ahead at `time`, in their order.
+    func ahead(at time: String) async throws -> [String] { try await week(at: time).sessions.map(\.planID) }
+
     /// The week from Monday 5 October, or from the Monday given, as Home asks
     /// for it at `time`.
     func week(at time: String, from: String = "2026-10-04T23:00:00Z", to: String = "2026-10-11T23:00:00Z") async throws -> XPForecastPayload {
@@ -1285,7 +1300,7 @@ struct XPForecastDayRuleTests {
         #expect(lastWeek.plan.end == lastWeek.rest.end)
     }
 
-    @Test("A gym workout finished today settles all of today's plans, and no other day's")
+    @Test("A gym workout finished today settles the first of today's plans, and no other day's")
     func workoutSettlesToday() async throws {
         let fixture = try await TodayFixture()
         let morning = try await fixture.plan(at: "2026-10-07T09:00:00Z")
@@ -1295,8 +1310,104 @@ struct XPForecastDayRuleTests {
         #expect(Set(before.sessions.map(\.planID)) == [morning, evening, tomorrow])
         try await fixture.finishWorkout("gym", endingAt: "2026-10-07T11:00:00Z")
         let after = try await fixture.week(at: "2026-10-07T12:00:00Z")
-        #expect(after.sessions.map(\.planID) == [tomorrow])
+        #expect(after.sessions.map(\.planID) == [evening, tomorrow])
         #expect(after.actualDays.map(\.day) == ["2026-10-05", "2026-10-07"])
+    }
+
+    @Test("Each workout settles one plan, the day's first, and a second workout the next")
+    func eachFinishSettlesOne() async throws {
+        let fixture = try await TodayFixture()
+        // Added in the other order, and two for the same time in the order they were added.
+        let evening = try await fixture.plan("legs", at: "2026-10-07T17:00:00Z")
+        fixture.clock.set(now.addingTimeInterval(1))
+        let later = try await fixture.plan(at: "2026-10-07T17:00:00Z")
+        let morning = try await fixture.plan(at: "2026-10-07T09:00:00Z")
+        try await fixture.finishWorkout("one", endingAt: "2026-10-07T11:00:00Z")
+        #expect(try await Set(fixture.ahead(at: "2026-10-07T12:00:00Z")) == [evening, later], "\(morning) is done")
+        try await fixture.finishWorkout("two", endingAt: "2026-10-07T18:00:00Z")
+        #expect(try await fixture.ahead(at: "2026-10-07T18:30:00Z") == [later])
+        try await fixture.finishWorkout("three", endingAt: "2026-10-07T19:00:00Z")
+        try await fixture.finishWorkout("four", endingAt: "2026-10-07T20:00:00Z")
+        #expect(try await fixture.ahead(at: "2026-10-07T20:30:00Z").isEmpty)
+    }
+
+    @Test("A workout settles the plan it was started from, though another comes first")
+    func theOneItWasStartedFrom() async throws {
+        let fixture = try await TodayFixture()
+        let push = try await fixture.plan(at: "2026-10-07T09:00:00Z"), legs = try await fixture.plan("legs", at: "2026-10-07T17:00:00Z")
+        // Its routine says one and its plan the other: the plan is what was meant.
+        try await fixture.finishHere(plan: legs, routine: "push", endingAt: "2026-10-07T11:00:00Z")
+        #expect(try await fixture.ahead(at: "2026-10-07T12:00:00Z") == [push])
+        // A plan that has gone, or was settled already, leaves it as any other workout.
+        try await fixture.finishHere(plan: legs, endingAt: "2026-10-07T13:00:00Z")
+        #expect(try await fixture.ahead(at: "2026-10-07T14:00:00Z").isEmpty)
+    }
+
+    @Test("With no plan to go by, it settles one of the routine it was done from")
+    func elseTheSameRoutine() async throws {
+        let fixture = try await TodayFixture()
+        let push = try await fixture.plan(at: "2026-10-07T09:00:00Z")
+        _ = try await fixture.plan("legs", at: "2026-10-07T17:00:00Z")
+        try await fixture.finishHere(routine: "legs", endingAt: "2026-10-07T11:00:00Z")
+        #expect(try await fixture.ahead(at: "2026-10-07T12:00:00Z") == [push])
+        // One the day has no plan of settles the first there is.
+        try await fixture.finishHere(routine: "heavy", endingAt: "2026-10-07T13:00:00Z")
+        #expect(try await fixture.ahead(at: "2026-10-07T14:00:00Z").isEmpty)
+    }
+
+    @Test("A routine changed since it was planned is still the same routine")
+    func theSameRoutineUnderANewID() {
+        func plan(_ id: String, _ routineID: String, hour: Double) -> XPForecastPlanRecord {
+            let at = instant("2026-10-07T00:00:00Z").addingTimeInterval(hour * 3_600)
+            return XPForecastPlanRecord(id: id, routineID: routineID, folderTitle: nil, snapshot: HevyRoutine(id: routineID, title: routineID),
+                                        plannedAt: at, timeZone: london, overrides: [], createdAt: now, updatedAt: now)
+        }
+        let done = XPForecastPastSession(id: "workout:a", title: "Legs", occurredAt: instant("2026-10-07T11:00:00Z"),
+                                         content: .workout(HevyRoutine(id: "workout:a")), routineID: "ir-legs")
+        let plans = [plan("a", "push", hour: 9), plan("b", "legs", hour: 17)]
+        #expect(XPForecastService.waiting(plans, after: [done], standing: ["legs": "ir-legs", "ir-legs": "ir-legs"]).map(\.id) == ["a"])
+        #expect(XPForecastService.waiting(plans, after: [done]).map(\.id) == ["b"])
+        #expect(XPForecastService.waiting(plans.reversed(), after: []).map(\.id) == ["b", "a"])
+    }
+
+    @Test("The page of a plan already done is worked out beside the one still waiting")
+    func leavingOneOutChangesNoOther() async throws {
+        let fixture = try await TodayFixture()
+        let morning = try await fixture.plan(at: "2026-10-07T09:00:00Z")
+        let evening = try await fixture.plan("heavy", at: "2026-10-07T17:00:00Z")
+        try await fixture.finishWorkout("gym", endingAt: "2026-10-07T11:00:00Z")
+        func page() async throws -> Double {
+            fixture.clock.set(instant("2026-10-07T12:00:00Z"))
+            let detail = try await fixture.forecasts.routineDetail(
+                routineID: nil, planID: morning, plannedAt: instant("2026-10-07T21:00:00Z"), timeZone: london, energy: .normal, for: .owner)
+            return try #require(detail.session?.xp)
+        }
+        let calendar = XPForecastCalendar(timeZone: try #require(TimeZone(identifier: london)))
+        let others = try await fixture.forecasts.stillAhead(leavingOut: morning, at: instant("2026-10-07T12:00:00Z"), calendar: calendar, for: .owner)
+        #expect(others.map(\.plan.id) == [evening])
+        #expect(try await fixture.forecasts.stillAhead(leavingOut: evening, at: instant("2026-10-07T12:00:00Z"), calendar: calendar, for: .owner).isEmpty)
+        // The heavy bench of the evening comes first, so the page's own bench is worth less after it.
+        let beside = try await page()
+        try await fixture.forecasts.deletePlan(id: evening, for: .owner)
+        #expect(try await page() != beside)
+    }
+
+    @Test("A run from Health settles the planned run and no lift, however many wait")
+    func aRunLeavesTheLift() async throws {
+        let fixture = try await TodayFixture()
+        func run(_ uuid: String, endingAt time: String) async throws -> ActivityRecord {
+            try await recordHealthSwim(fixture.database, uuid: uuid, endingAt: instant(time), as: .running)
+        }
+        let saturday = try await run("81111111-2222-4333-8444-555555555555", endingAt: "2026-10-03T10:00:00Z")
+        let lifts = [try await fixture.plan(at: "2026-10-07T09:00:00Z"), try await fixture.plan("legs", at: "2026-10-07T10:00:00Z")]
+        _ = try await fixture.forecasts.createPlan(
+            .init(pastSessionID: "activity:" + ActivityAwards.activityID(foundingRecordID: saturday.recordID),
+                  plannedAt: instant("2026-10-07T17:00:00Z"), timeZone: london), for: .owner)
+        #expect(try await fixture.ahead(at: "2026-10-07T08:30:00Z").count == 3)
+        for (uuid, time) in [("82222222-2222-4333-8444-555555555555", "2026-10-07T11:00:00Z"), ("83333333-2222-4333-8444-555555555555", "2026-10-07T13:00:00Z")] {
+            _ = try await run(uuid, endingAt: time)
+        }
+        #expect(try await Set(fixture.ahead(at: "2026-10-07T14:00:00Z")) == Set(lifts))
     }
 
     @Test("Local midnight decides which day's plans a workout settles", arguments: [
@@ -1313,7 +1424,7 @@ struct XPForecastDayRuleTests {
         #expect(week.sessions.map(\.planID) == (thursdayIsAhead ? [thursday] : []))
     }
 
-    @Test("A plan added or moved to today after the workout stays ahead, until another workout settles it")
+    @Test("A plan added or moved to today after the workout stays ahead, until a workout of its own settles it")
     func savedAfterTheWorkout() async throws {
         let fixture = try await TodayFixture()
         let moved = try await fixture.plan("legs", at: "2026-10-09T17:00:00Z")
@@ -1327,8 +1438,8 @@ struct XPForecastDayRuleTests {
             #expect(Set(week.sessions.map(\.planID)) == [added, moved], "at \(time)")
         }
         try await fixture.finishWorkout("evening", endingAt: "2026-10-07T19:30:00Z")
-        let night = try await fixture.week(at: "2026-10-07T20:00:00Z")
-        #expect(night.sessions.isEmpty)
+        // Both were for 17:00. The one planned first is the one that is done.
+        #expect(try await fixture.ahead(at: "2026-10-07T20:00:00Z") == [added])
     }
 
     @Test("A change to a session's sets that arrives after its workout leaves it done")

@@ -60,12 +60,11 @@ extension XPForecastService {
         }
     }
 
-    /// The routine of the first plan still ahead today.
+    /// The routine of the first plan of a routine still ahead today.
     func routineIDPlannedToday(at instant: Date, timeZone: String, for user: UserID) async throws -> String? {
         let calendar = XPForecastCalendar(timeZone: try Self.zone(timeZone))
         let tomorrow = calendar.end(of: calendar.day(containing: instant))
-        return try await stillAhead(try await store.plans(for: user).filter { $0.kind == .routine }, at: instant,
-                                    calendar: calendar, for: user)
-            .filter { $0.doneAt < tomorrow }.min { $0.plan.plannedAt < $1.plan.plannedAt }?.plan.routineID
+        return try await stillAhead(at: instant, calendar: calendar, for: user)
+            .filter { $0.plan.kind == .routine && $0.doneAt < tomorrow }.min { $0.plan.plannedAt < $1.plan.plannedAt }?.plan.routineID
     }
 }

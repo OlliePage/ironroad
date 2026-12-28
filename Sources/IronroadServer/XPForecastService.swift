@@ -329,8 +329,7 @@ public struct XPForecastService: Sendable {
         var session: XPForecastSessionPayload?
         var exerciseXP: [Int: Double] = [:]
         if let date, date >= asOf {
-            let upcoming = try await stillAhead(plans.filter { $0.id != sessionID }, at: asOf,
-                                                calendar: XPForecastCalendar(timeZone: zone), for: user)
+            let upcoming = try await stillAhead(leavingOut: sessionID, at: asOf, calendar: XPForecastCalendar(timeZone: zone), for: user)
             let context = try await planningContext(asOf: asOf, energy: energy, for: user)
             let others = try await plannedSessions(upcoming, context: context, for: user)
             let candidate = if let activity {
@@ -466,7 +465,7 @@ public struct XPForecastService: Sendable {
         var estimates: [String: XPForecastRoutineEstimatePayload] = [:]
         if let plannedAt, plannedAt >= asOf {
             let calendar = XPForecastCalendar(timeZone: try Self.zone(timeZone))
-            let upcoming = try await stillAhead(try await store.plans(for: user), at: asOf, calendar: calendar, for: user)
+            let upcoming = try await stillAhead(at: asOf, calendar: calendar, for: user)
             let context = try await planningContext(asOf: asOf, energy: energy, for: user, creditsFrom: weekStart)
             let saved = try await plannedSessions(upcoming, context: context, for: user)
             let templates = try await templatesFor(sessions.compactMap {
@@ -573,7 +572,7 @@ public struct XPForecastService: Sendable {
     // MARK: Forecast
 
     /// What the screens read. A session planned for today stays ahead until
-    /// the day ends or a workout settles it (`stillAhead`), and a finished
+    /// the day ends or one finished workout settles it (`stillAhead`), and a finished
     /// workout makes its day done even when it earned nothing.
     public func forecast(from: Date, to: Date, timeZone: String, energy: RecoveryEnergyXPTier?,
                          for user: UserID) async throws -> XPForecastPayload {
@@ -583,14 +582,15 @@ public struct XPForecastService: Sendable {
     /// What the nudges read: only a session whose time is still to come is
     /// ahead, and only a day with credits is done. `moving` puts one saved
     /// plan at another instant, for the slipped-session nudge's "what if it
-    /// happens today". Nothing is saved.
+    /// happens today", and `only` leaves out every other plan. Nothing is saved.
     public func nudgeForecast(from: Date, to: Date, timeZone: String, energy: RecoveryEnergyXPTier?,
-                              moving: (planID: String, to: Date)?, for user: UserID) async throws -> XPForecastPayload {
-        try await forecast(from: from, to: to, timeZone: timeZone, energy: energy, moving: moving, forNudge: true, for: user)
+                              moving: (planID: String, to: Date)?, only: Set<String>? = nil,
+                              for user: UserID) async throws -> XPForecastPayload {
+        try await forecast(from: from, to: to, timeZone: timeZone, energy: energy, moving: moving, only: only, forNudge: true, for: user)
     }
 
     private func forecast(from: Date, to: Date, timeZone: String, energy: RecoveryEnergyXPTier?,
-                          moving: (planID: String, to: Date)?, forNudge: Bool,
+                          moving: (planID: String, to: Date)?, only: Set<String>? = nil, forNudge: Bool,
                           for user: UserID) async throws -> XPForecastPayload {
         let zone = try Self.zone(timeZone)
         guard to > from, to.timeIntervalSince(from) <= 62 * 86_400 else {
@@ -606,14 +606,13 @@ public struct XPForecastService: Sendable {
             boundaries.append(day.start)
             day = calendar.day(containing: calendar.end(of: day))
         }
-        let plans = try await store.plans(for: user).map { plan in
-            guard let moving, plan.id == moving.planID else { return plan }
-            return plan.with(plannedAt: moving.to)
-        }.sorted { $0.plannedAt < $1.plannedAt }
         // Workouts are read before the credits: one that lands in between
         // then shows with its XP, never as a day that earned nothing.
-        let upcoming = try await (forNudge ? plans.map { UpcomingPlan(plan: $0, doneAt: $0.plannedAt) }
-                                           : stillAhead(plans, at: asOf, calendar: calendar, for: user)).filter { $0.doneAt >= asOf }
+        let upcoming = try await (forNudge ? store.plans(for: user).map { plan in
+            let moved = moving?.planID == plan.id ? moving?.to : nil
+            return UpcomingPlan(plan: plan.with(plannedAt: moved), doneAt: moved ?? plan.plannedAt)
+        } : stillAhead(at: asOf, calendar: calendar, for: user))
+            .filter { $0.doneAt >= asOf && only?.contains($0.plan.id) ?? true }.sorted { $0.plan.plannedAt < $1.plan.plannedAt }
         let workouts = try await forNudge ? [] : finishedWorkouts(from: from, to: min(to, asOf), for: user)
         let context = try await planningContext(asOf: asOf, energy: energy, for: user,
                                                 checkpoints: boundaries + [from, to], creditsFrom: from)
@@ -631,7 +630,7 @@ public struct XPForecastService: Sendable {
         }
 
         let byID = Dictionary(uniqueKeysWithValues: sessions.map { ($0.id, $0) })
-        let plansByID = Dictionary(uniqueKeysWithValues: plans.map { ($0.id, $0) })
+        let plansByID = Dictionary(uniqueKeysWithValues: upcoming.map { ($0.plan.id, $0.plan) })
         // What Reset goes back to, for the plans that have changes.
         let changed = forNudge ? [] : upcoming.filter { !$0.plan.overrides.isEmpty }
         let unchanged = plannedSessions(changed.map { UpcomingPlan(plan: $0.plan.with(overrides: []), doneAt: $0.doneAt) },
@@ -813,28 +812,55 @@ public struct XPForecastService: Sendable {
 
     /// The saved plans still ahead for the screens. A later day's always is.
     /// Today's is until the local day ends, even once its time has passed,
-    /// unless a session has finished since that settles it. A plan left on an
-    /// earlier day was missed.
-    func stillAhead(_ plans: [XPForecastPlanRecord], at asOf: Date, calendar: XPForecastCalendar,
-                            for user: UserID) async throws -> [UpcomingPlan] {
+    /// unless a session finished today has settled it (`waiting`). A plan left
+    /// on an earlier day was missed.
+    ///
+    /// `planID` is left out of the answer and not of the matching: a workout
+    /// already done would settle another in its place.
+    func stillAhead(leavingOut planID: String? = nil, at asOf: Date, calendar: XPForecastCalendar,
+                    for user: UserID) async throws -> [UpcomingPlan] {
         let today = calendar.day(containing: asOf)
         let tomorrow = calendar.end(of: today)
-        let finished = try await store.pastSessions(from: today.start, to: asOf, for: user)
+        let plans = try await store.plans(for: user)
+        let todays = plans.filter { $0.plannedAt >= today.start && $0.plannedAt < tomorrow }
+        let finished = todays.isEmpty ? [] : try await store.pastSessions(from: today.start, to: asOf, for: user)
+        // Which routine it was matters only where there is more than one plan to choose from.
+        let standing = todays.count > 1 && finished.contains { $0.routineID != nil } ? try await currentLibrary(for: user)?.standing ?? [:] : [:]
+        let waiting = Set(Self.waiting(todays, after: finished, standing: standing).map(\.id))
         // A forecast starts from now, and a week that has ended runs up to
         // now, so a session whose time has passed waits at the day's end.
         let lastMoment = tomorrow.addingTimeInterval(-1)
         return plans.compactMap { plan in
+            if plan.id == planID { return nil }
             if plan.plannedAt >= tomorrow { return UpcomingPlan(plan: plan, doneAt: plan.plannedAt) }
-            if plan.plannedAt < today.start { return nil }
-            if finished.contains(where: { Self.settles($0, plan) }) { return nil }
+            guard waiting.contains(plan.id) else { return nil }
             if plan.plannedAt >= asOf { return UpcomingPlan(plan: plan, doneAt: plan.plannedAt) }
             return lastMoment > asOf ? UpcomingPlan(plan: plan, doneAt: lastMoment) : nil
         }
     }
 
-    /// A gym workout settles its day, whatever was planned. What only Health
-    /// recorded settles a plan for that activity and no other: a walk to work
-    /// should not cancel an evening session.
+    /// Those of one day's `plans` that no session of that day has settled, in
+    /// their order. Each session, the oldest first, settles one it may: the plan
+    /// it was started from, else one of the routine it was done from, else the
+    /// first of the day. `standing` has the ID a routine goes by now, for the two
+    /// may know it by different ones.
+    static func waiting(_ plans: [XPForecastPlanRecord], after sessions: [XPForecastPastSession],
+                        standing: [String: String] = [:]) -> [XPForecastPlanRecord] {
+        var left = plans.sorted { ($0.plannedAt, $0.createdAt, $0.id) < ($1.plannedAt, $1.createdAt, $1.id) }
+        for session in sessions.sorted(by: { ($0.occurredAt, $0.id) < ($1.occurredAt, $1.id) }) {
+            let may = left.filter { settles(session, $0) }
+            let routineID = session.routineID.map { standing[$0] ?? $0 }
+            let settled = may.first { $0.id == session.planID }
+                ?? may.first { routineID != nil && (standing[$0.routineID] ?? $0.routineID) == routineID } ?? may.first
+            left.removeAll { $0.id == settled?.id }
+        }
+        let waiting = Set(left.map(\.id))
+        return plans.filter { waiting.contains($0.id) }
+    }
+
+    /// A gym workout may settle any plan of its day. What only Health recorded
+    /// settles a plan for that activity and no other: a walk to work should not
+    /// cancel an evening session.
     private static func settles(_ session: XPForecastPastSession, _ plan: XPForecastPlanRecord) -> Bool {
         guard plan.updatedAt <= session.occurredAt else { return false }
         switch session.content {
@@ -970,7 +996,7 @@ public struct XPForecastService: Sendable {
         let asOf = now()
         if let plannedAt, plannedAt >= asOf {
             let calendar = XPForecastCalendar(timeZone: try Self.zone(timeZone))
-            let upcoming = try await stillAhead(try await store.plans(for: user), at: asOf, calendar: calendar, for: user)
+            let upcoming = try await stillAhead(at: asOf, calendar: calendar, for: user)
             let context = try await planningContext(asOf: asOf, energy: energy, for: user, creditsFrom: weekStart)
             let sessions = try await plannedSessions(upcoming, context: context, for: user)
             let horizon = max(weekEnd ?? plannedAt, plannedAt)
