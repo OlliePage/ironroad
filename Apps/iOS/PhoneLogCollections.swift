@@ -2,9 +2,9 @@ import IronroadCore
 import SwiftUI
 
 /// The Log's Collections: the item collection with the pets below it and, once
-/// the world is open, the bestiary below them, on one page. Each section watches only its own store, so one that is missing,
-/// reading or failing says so for itself and leaves the other alone
-/// (`LogCollectionsPresentation`).
+/// the world is open, the bestiary below them, on one page. Each section
+/// watches only its own store, so one that is missing, reading or failing says
+/// so for itself and leaves the others alone (`LogCollectionsPresentation`).
 struct PhoneLogCollections: View {
     let itemLog: PhoneItemLogStore?
     let pets: PhonePetStore?
