@@ -60,8 +60,7 @@ final class WrittenRace: RunSource {
     private var started = Date.distantPast
 
     init(_ board: TrainFixture.Board, at instant: Date, moment: Double?) {
-        // You go past at 4.00 km, and the words have come up half a second later.
-        let moment = moment ?? (board == .runPass ? 0.5 : 0)
+        let moment = moment ?? 0
         let isRide = board.isRide
         // Held, a run with medals has their switches too, which `MedalPause` shows. The other two were drawn with none.
         let isChosen = board.isOfMedals || [.runPause, .runGhost].contains(board)
