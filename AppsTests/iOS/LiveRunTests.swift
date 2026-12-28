@@ -67,7 +67,7 @@ struct LiveRunTests {
         schemaVersion: 1, scoringVersion: 9, instant: start, bodyMassKilograms: 80, energyMultiplier: 1, trainingMultiplier: nil,
         comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: [])
 
-    private final class Device {
+    @MainActor private final class Device {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("run-\(UUID().uuidString)", isDirectory: true)
         let defaults = UserDefaults(suiteName: "run-\(UUID().uuidString)")!
         let server = Server()

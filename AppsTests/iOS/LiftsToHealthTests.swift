@@ -79,7 +79,7 @@ struct LiftsToHealthTests {
                 TrainExerciseFigures(templateID: "press", title: "press", entryKind: .weighted, activity: nil,
                                      shares: [.init(skill: "chest", share: 1)])]), lastXP: nil)
 
-    private final class Device {
+    @MainActor private final class Device {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("health-\(UUID().uuidString)", isDirectory: true)
         let defaults = UserDefaults(suiteName: "health-\(UUID().uuidString)")!
         let server = Server(), health = Health()
