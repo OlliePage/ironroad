@@ -13544,8 +13544,8 @@
       ],
       "evidence": [
         "Tests/iOSUITests/TrainRunTests.swift",
+        "docs/operations/2026-12-28-train-v54-release.md",
         "docs/superpowers/plans/2026-12-27-train-0-programme.md",
-        "teardown 2026-12-28: freed 2.7 GB; worktree kept (resources remain in use, unverified, or failed to delete)",
         "teardown 2026-12-28: freed 4.4 GB; worktree removed"
       ],
       "updated": "2026-12-28",
