@@ -89,6 +89,9 @@ public struct RoutineDocument: Codable, Sendable, Equatable, Identifiable {
 
     public var isOwn: Bool { Self.isOwn(id) }
 
+    /// "16 sets": what a player counts, which is not the warm-ups.
+    public var workingSetCount: Int { exercises.reduce(0) { $0 + $1.sets.count { !$0.set.isWarmUp } } }
+
     /// The player's own copy. One of Hevy's is remembered as what it stands in
     /// place of; a ready-made one leaves nothing behind.
     public func ownVersion(id: String = RoutineDocument.newID(), at date: Date) -> RoutineDocument {
