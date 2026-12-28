@@ -144,9 +144,11 @@ final class WatchBesideSession: BesideHelping {
 
     func received(_ data: Data) {
         guard isHelping else { return }
-        (heardAt, lostAt) = (now, nil)
-        let isFirst = reader.state == nil
+        lostAt = nil
+        let before = reader.state, isFirst = before == nil
         for tap in reader.take(data) { services.haptic(tap == .record ? .record : .overtake) }
+        // One of another workout, or of an app too new to read, is no word about this one.
+        if reader.state != before { heardAt = now }
         guard reader.state?.ended != true else {
             letGo()
             return
