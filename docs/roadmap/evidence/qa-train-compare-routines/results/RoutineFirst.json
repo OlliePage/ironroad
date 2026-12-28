@@ -1,7 +1,7 @@
 {
   "heading": {
     "verdict": "match",
-    "note": "Read. These words in cream at 26 points. The number of lines waits for the photograph."
+    "note": "Seen. These words in cream on two lines."
   },
   "card-words": {
     "verdict": "match",
@@ -18,5 +18,17 @@
   "starters-leave": {
     "verdict": "match",
     "note": "Read. The server sends them only to a player with no routine of any kind. OwnRoutineLibraryTests.starters."
+  },
+  "three-cards": {
+    "verdict": "match",
+    "note": "Seen and measured. Push, Pull and Legs, 129 high."
+  },
+  "pictures": {
+    "verdict": "match",
+    "note": "Seen. Four on each, all drawn, and all its own."
+  },
+  "make-own": {
+    "verdict": "match",
+    "note": "Seen. One gold-bordered button, 60 high, at the foot."
   }
 }

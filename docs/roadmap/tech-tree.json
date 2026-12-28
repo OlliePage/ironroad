@@ -12665,6 +12665,20 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "qa-train-second-player",
+      "area": "quality",
+      "title": "A second player's Train, checked before 1.0",
+      "status": "active",
+      "size": "S",
+      "summary": "What a second player's Train may do and may not, on the server and in tests: their own run, priced by their own figures, and no lifting yet. And a saved workout sent twice still pays once.",
+      "session": "claude/qa-train-one-point-zero — the two server rules of Train 17 with their tests, the save sent twice, and the audit's list of permissions",
+      "depends": [
+        "qa-train-replay"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "qa-train-replay",
       "area": "quality",
       "title": "Every Train workout replayed together",

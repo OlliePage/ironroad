@@ -1,0 +1,26 @@
+{
+ "board": "ea1836e38be8cf9f68092d38a8c0e1a0d9c8a04f1ab23b89e05ede037ee5cd84",
+ "source": "6a1ee38485e592cb5eb1b828cf3021e643beea74f145b3fe44b3956cdf51655f",
+ "photo": "a7715bb96410743585a5e99fa73bb8f309e0dbfde4195f7bb923fe24b07e9d9e",
+ "commit": "eea754530",
+ "builtBy": "medals builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "joins-in-place": {
+   "verdict": "match",
+   "note": "MedalGhostsTests.midRun and LiveRunTests.medalsAlong.",
+   "asked": "One switched on part-way joins where it would really be by now, with no head start. One switched off leaves the road at once."
+  },
+  "empty": {
+   "verdict": "match",
+   "note": "By the code a free place is \"To win\", and with no medals there is no row.",
+   "asked": "A place with no medal is a dark coin, \"To win\". With no medals at all there is no row."
+  },
+  "switches": {
+   "verdict": "match",
+   "note": "Under the four choices and over RESUME, each with its coin and its pace. The runners are at the edge here and not beside you, because they run on while you stand.",
+   "asked": "The three switches stand under the ghost's own controls and over RESUME, each with its coin and its pace."
+  }
+ }
+}

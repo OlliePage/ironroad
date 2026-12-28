@@ -1,10 +1,10 @@
 {
  "board": "171fe160a092cb2aa61a05a8814bb045a64c8423e6dd0326e7ea5cee99be8275",
  "source": "bdbb947b751a1ebf3881ed059a699878ecc41db07e55496915859900610237d9",
- "photo": "17697444ccbd924fc8a0c0ca971c3c6665d80aea914d75005edf36abbac1b6ae",
- "commit": "3e6b81d2bacb75d5920503fd51b9c1ad51a6b0a3",
- "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height",
- "checkedBy": "a checker who built none of it; what it found was mended and looked at again",
+ "photo": "0037d300c13f5609ef96a03ed487927a7d20ae22e176d3c46655407cf0c82b40",
+ "commit": "eea754530",
+ "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height, and the builder of records for the rosette",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "opens-itself": {
@@ -34,8 +34,13 @@
   },
   "rest-as-mid": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "Picture: as drawn. The Last column has 62.5 × 8 where the board has 80 × 7: in the example that day a year ago is the last time.",
    "asked": "Everything else matches the board RestRoadMid."
+  },
+  "history-line": {
+   "verdict": "match",
+   "note": "Picture: 'Did you know?' then 'A year ago today your best here was 62.5 kg × 8.', with no exercise's name. It is made from last time's sets and their day (RestLine.swift, WorkoutLogCopy.history).",
+   "asked": "The strip can show the player's own past, as in this photo: 'Did you know?' then 'A year ago today your best here was 62.5 kg × 8.' There is no exercise's name in it."
   }
  }
 }

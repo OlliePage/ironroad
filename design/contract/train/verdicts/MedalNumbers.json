@@ -1,0 +1,26 @@
+{
+ "board": "b87ffb8bd753afbe19d53c981935c3c9db8ed498ac36a06eb443fa427ba2b01d",
+ "source": "b96d3891cc3913ed529806507883aba0e646293ee2888658f1fd892183a2ebfb",
+ "photo": "f1821818327e77106bae09fad256965fb294317d3e03c07f425a3a27100f0921",
+ "commit": "eea754530",
+ "builtBy": "medals builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "none-on": {
+   "verdict": "match",
+   "note": "By the code (TrainRunNumbers) the row and the shorter splits come only with a medal on. No test.",
+   "asked": "With no medal switched on the page is as it was."
+  },
+  "row": {
+   "verdict": "match",
+   "note": "-29 m in amber, +36 m and +74 m in green.",
+   "asked": "One row under the figures: each medal's coin with its gap, green when you are in front of it and amber when behind."
+  },
+  "three-splits": {
+   "verdict": "match",
+   "note": "Kilometres 2, 3 and 4.",
+   "asked": "The splits show the last three kilometres, not four, to make room."
+  }
+ }
+}

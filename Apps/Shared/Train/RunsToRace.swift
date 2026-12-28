@@ -92,7 +92,9 @@ final class RunsToRace {
     var ghost: Ghost? { offers.first { $0.row == chosen }.flatMap(ghost(for:)) }
 
     func ghost(for offer: GhostOffer) -> Ghost? {
-        GhostChoices.ghost(for: offer, track: offer.item.flatMap { kept.tracks[$0.id] }, activity: activity)
+        guard var ghost = GhostChoices.ghost(for: offer, track: offer.item.flatMap { kept.tracks[$0.id] }, activity: activity) else { return nil }
+        ghost.medal = MedalGhosts.withYou(medals?.holders ?? [], ghost: ghost)
+        return ghost
     }
 
     // MARK: - Medals
