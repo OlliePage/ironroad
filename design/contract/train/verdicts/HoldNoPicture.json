@@ -1,26 +1,41 @@
 {
- "board": "f30e9509b8032e5aaadffbb4272277aa5f538f642e13627d8c284922ff09efc9",
- "source": "51983354adca37c11593b96e8aa9062f26a50f2ba0d223170da7382a22e0a50e",
- "photo": "26f49f6be8f27b951ba8040c6834e4524c6a21092cdf8085277dea544f1400ae",
- "commit": "c52363fa52186462fa99e2331f1d74306630b578",
- "builtBy": "holds builder",
- "checkedBy": "the lead, who built none of it",
+ "board": "e9e571da874e6f757bad3d76d7037825596aaf8563902abdf882d5ffbfa8f988",
+ "source": "47f1eccaf0eed38df45dabccf4afb1c01935613c001ecfa54d14016646253485",
+ "photo": "89cd2b903c244c3dfdb6e80fae60bbae7cb1d04e2e76429bda17d2ea4bec4a2d",
+ "commit": "90858b976a51b22783aa2e7abd5741f3f84581b8",
+ "builtBy": "the lead",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "bare-dumbbell": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "The Train tab's dumbbell, 128 points wide to its outline against 127 drawn, same place, every drawn pixel 8 screen pixels.",
    "asked": "With no picture of the exercise, the Train tab's drawn dumbbell stands in the ring, 132 across."
   },
   "bare-name": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "The whole name on two lines, 'Long Lever Plank with' and 'Feet on the Rings', as drawn; the ring is where it is on Holding.",
    "asked": "The whole name is there, 'Long Lever Plank with Feet on the Rings', in two lines of about the same length, and the ring stays where it was."
   },
   "bare-same": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "The first comparison found the Core icon 14% smaller than drawn. The drawing was wrong: the app draws that icon at 0.86 everywhere. The board was redrawn, and measured again by the lead: icon and dumbbell agree with it.",
    "asked": "Everything else matches the board Holding."
+  },
+  "level-card": {
+   "verdict": "match",
+   "note": "Not seen moving in the running app: the practice exercise scores no XP. The falling figure is held by package tests and these photographs at two moments. Tile 200 by 72, '40' in yellow, '1,745 to go', bar 56% full.",
+   "asked": "Under the XP is a stone tile 200 by 72, in the middle, with the Core icon, the level '40' in yellow and '1,745 to go' under it; the green bar along its foot is about 56% full. The words count down as the hold goes on, and the level itself does not change before Save."
+  },
+  "then-card": {
+   "verdict": "match",
+   "note": "What it says after the last set of all (Finish) is held by a package test, not seen. Card 370 by 72, 'Then', 'Rope Pushdown', '3 sets, 27.5 kg', words and sizes as drawn. The comma in '3 sets, 27.5 kg' stops on the line the letters stand on; in the drawing it hangs below it.",
+   "asked": "Under that is a dark card 370 by 72: 'Then', 'Rope Pushdown' in cream and '3 sets, 27.5 kg' at the right. It says what comes after this hold: its next set, else the next exercise, else Finish."
+  },
+  "nothing-overlaps": {
+   "verdict": "match",
+   "note": "All parts stand apart and nothing is cut off. Every gap is within a point of the drawing.",
+   "asked": "The ring, the XP, the level, what comes next and the buttons stand apart; none covers another or is cut off."
   }
  }
 }

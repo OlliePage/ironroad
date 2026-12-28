@@ -1,26 +1,41 @@
 {
- "board": "5601135f239f1cecb531866550ba1e4328643baca703f83f2bf57aa08e30d2d0",
- "source": "d76dfe08f16917a8d8a19dbd5edb0ec4d876beddd8f7eb66f505a5016e96a6ae",
- "photo": "8f3e826b75b48523431e8d87de8181fb27dac2a8d8d47fe16121610d0214c609",
- "commit": "c52363fa52186462fa99e2331f1d74306630b578",
- "builtBy": "holds builder",
- "checkedBy": "the lead, who built none of it",
+ "board": "cff57133e086a3311b2cb695fc0e7bbd1efce091bdcc622967d69448ba5bebd4",
+ "source": "c7546656a46cf394e9dd4db6e3acac14db1c8ff14c0f211433a7ed2f89c22422",
+ "photo": "e5f2496766548020412ddbdcbc0d01c6a3cccce2612be49410d0b3a836dbed74",
+ "commit": "90858b976a51b22783aa2e7abd5741f3f84581b8",
+ "builtBy": "the lead",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "bare-dumbbell": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "The Train tab's dumbbell, 154 points wide to its outline against 155 drawn, same place, every drawn pixel 7 screen pixels.",
    "asked": "With no picture of the exercise, the Train tab's drawn dumbbell stands in the ring, 176 across."
   },
   "bare-name": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "The whole name on one line, 630 points wide, as drawn.",
    "asked": "The whole name is there, 'Long Lever Plank with Feet on the Rings', on one line."
   },
   "bare-same": {
    "verdict": "match",
-   "note": "As drawn.",
+   "note": "The first comparison found the Core icon 14% smaller than drawn. The drawing was wrong: the app draws that icon at 0.86 everywhere. The board was redrawn, and measured again by the lead: icon and dumbbell agree with it.",
    "asked": "Everything else matches the board PadHolding."
+  },
+  "level-card": {
+   "verdict": "match",
+   "note": "Not seen moving in the running app: the practice exercise scores no XP. The falling figure is held by package tests and these photographs at two moments. Tile 268 by 108, '40' in yellow, '1,745 to go', bar 56% full.",
+   "asked": "Under the XP is a stone tile the width of the space beside the ring and 108 high, with the Core icon, the level '40' in yellow and '1,745 to go' under it; the green bar along its foot is about 56% full. The words count down as the hold goes on, and the level itself does not change before Save."
+  },
+  "then-card": {
+   "verdict": "match",
+   "note": "What it says after the last set of all (Finish) is held by a package test, not seen. Card 699 by 80, 'Then', 'Rope Pushdown', '3 sets, 27.5 kg', words and sizes as drawn. The comma in '3 sets, 27.5 kg' stops on the line the letters stand on; in the drawing it hangs below it.",
+   "asked": "Under the ring, as wide as the buttons, is a dark card 698 by 80: 'Then', 'Rope Pushdown' in cream and '3 sets, 27.5 kg' at the right. It says what comes after this hold: its next set, else the next exercise, else Finish."
+  },
+  "nothing-overlaps": {
+   "verdict": "match",
+   "note": "All parts stand apart and nothing is cut off. The space between the 'Then' card and the buttons is 27 points against 50 drawn, because the app's buttons stand higher.",
+   "asked": "The ring, the XP, the level, what comes next and the buttons stand apart; none covers another or is cut off."
   }
  }
 }
