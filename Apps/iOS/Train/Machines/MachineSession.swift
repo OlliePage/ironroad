@@ -232,7 +232,8 @@ final class MachineSession {
         let now = clock()
         if let startedAt { log?.add(packet, at: now.timeIntervalSince(startedAt)) }
         guard part.kind == nil || part.kind == wanted else { return refuse() }
-        if part.kind != nil, !isRight { isRight = true }
+        // An old monitor does not say what it is, and a new one can be of a sort not known here. Then the player's word stands.
+        if part.kind != nil || packet.from == .pm5Status1, !isRight { isRight = true }
         if part.beatsPerMinute != nil { beatsAt = now }
         let whole = merger.take(part, at: now)
         if let whole { (reading, readingAt) = (whole, now) }
