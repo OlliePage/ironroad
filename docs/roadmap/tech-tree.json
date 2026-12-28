@@ -14421,7 +14421,8 @@
         "AppsTests/iOS/LiveWorkoutPresentationTests.swift",
         "teardown 2026-12-28: kept resources — The warm cache is used again by the next release's checks"
       ],
-      "updated": "2026-12-28"
+      "updated": "2026-12-28",
+      "releaseExemption": "Part of an addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-watch-run-adapters",
