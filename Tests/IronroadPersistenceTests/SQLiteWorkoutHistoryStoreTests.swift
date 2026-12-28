@@ -213,12 +213,15 @@ struct SQLiteWorkoutHistoryStoreTests {
             }
             let history = SQLiteWorkoutHistoryStore(database: database)
             #expect(try await history.recentWorkouts(limit: 10, for: .owner).map(\.badge) == [badge], "sets: \(keepsSets)")
+            let picture = keepsSets ? historyWorkout(id: id).exercises.first?.templateID : nil
+            #expect(try await history.recentWorkouts(limit: 10, for: .owner).map(\.pictureTemplateID) == [picture])
             #expect(try await history.workout(id: id, for: .owner)?.badge == badge, "sets: \(keepsSets)")
 
             _ = try await database.writer.write { db in
                 try captureInitialEnergyHistory(source: .init(kind: "award", id: id, capturedAt: historyDate), in: db, for: .owner)
             }
             #expect(try await history.recentWorkouts(limit: 10, for: .owner).map(\.badge) == [badge], "sets: \(keepsSets), kept")
+            #expect(try await history.recentWorkouts(limit: 10, for: .owner).map(\.pictureTemplateID) == [picture], "kept")
             let original = try #require(try await history.workout(id: id, frozenOriginal: true, for: .owner))
             #expect(original.badge == badge, "sets: \(keepsSets), kept")
         }

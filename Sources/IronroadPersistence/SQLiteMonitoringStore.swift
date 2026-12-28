@@ -88,7 +88,8 @@ public struct SQLiteMonitoringStore: MonitoringStore {
             reconciliationLastPassAt: Double?,
             unscoredWorkouts: Int,
             unscoredWorkoutsBeforeConnection: Int,
-            deadLetterPushes: Int
+            deadLetterPushes: Int,
+            hevy: HevySwitch
         ) in
             // `MAX(since)` restricted to `completed` rows (fixer pass H1):
             // `since` is rewritten by every state transition, including
@@ -170,7 +171,8 @@ public struct SQLiteMonitoringStore: MonitoringStore {
             // wanted, whatever its dates: it was given a later one in Hevy.
             // With no connection recorded, every comparison is null and
             // nothing is left out. Hevy's copy of a lift logged here is not
-            // missing either: it was paid under the other ID.
+            // missing either: it was paid under the other ID. Nor is one that
+            // finished while the player had Hevy switched off.
             let unscoredIsBeforeConnection = try Bool.fetchAll(
                 db,
                 sql: """
@@ -194,6 +196,10 @@ public struct SQLiteMonitoringStore: MonitoringStore {
                         AND NOT EXISTS (
                             SELECT 1 FROM logged_workout_repeat l
                             WHERE l.user_id = r.user_id AND l.workout_id = r.workout_id
+                        )
+                        AND NOT EXISTS (
+                            SELECT 1 FROM hevy_workout_left_out o
+                            WHERE o.user_id = r.user_id AND o.workout_id = r.workout_id
                         )
                     GROUP BY r.workout_id
                     """,
@@ -230,7 +236,7 @@ public struct SQLiteMonitoringStore: MonitoringStore {
                 reconciliationLastPassAt,
                 unscoredIsBeforeConnection.count(where: { !$0 }),
                 unscoredIsBeforeConnection.count(where: { $0 }),
-                deadLetterPushes
+                deadLetterPushes, try hevySwitch(in: db, for: user)
             )
         }
 
@@ -278,7 +284,9 @@ public struct SQLiteMonitoringStore: MonitoringStore {
             filesystemUsePercent: filesystemUsePercentValue,
             archiveCount: archiveCountValue,
             filesystemUseError: filesystemUseError,
-            archiveCountError: archiveCountError
+            archiveCountError: archiveCountError,
+            hevyIsOff: !rows.hevy.isOn,
+            hevyOnSince: rows.hevy.isOn ? rows.hevy.changedAt : nil
         )
     }
 }

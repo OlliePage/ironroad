@@ -103,6 +103,7 @@ struct OperatorSummaryTests {
                 forecasts: forecast, workouts: set.loggedWorkouts, history: set.workoutHistory,
                 templates: set.stores.playerTemplates, parts: [.lift, .run], now: { instant })),
             activityTracks: wired("activityTracks", set.activityTracks),
+            workoutSources: wired("workoutSources", set.workoutSources),
             now: { instant })
         return (router, writeStores)
     }

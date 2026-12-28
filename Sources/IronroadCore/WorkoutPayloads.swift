@@ -206,9 +206,12 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
     /// server is passed over. Missing from an older server and older kept pages.
     public let badge: String?
     public var logBadge: LogBadge? { badge.flatMap(LogBadge.init(rawValue:)) }
+    /// The exercise whose picture stands for this entry where it is listed.
+    /// Missing from an older server, and where nothing in the entry has one.
+    public let pictureTemplateID: String?
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusWeekend, comeback, drinks, bonusAttributions, historyAdjustments, badge
+        case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusWeekend, comeback, drinks, bonusAttributions, historyAdjustments, badge, pictureTemplateID
         case newBest = "hasNewBest"
     }
 
@@ -227,7 +230,8 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         drinks: [WorkoutDrinkPayload]? = nil,
         bonusAttributions: [WorkoutXPAttributionPayload]? = nil,
         historyAdjustments: [WorkoutHistoryAdjustmentPayload]? = nil,
-        badge: String? = nil
+        badge: String? = nil,
+        pictureTemplateID: String? = nil
     ) {
         self.newBest = nil
         self.id = id
@@ -246,6 +250,7 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         self.bonusAttributions = bonusAttributions
         self.historyAdjustments = historyAdjustments
         self.badge = badge
+        self.pictureTemplateID = pictureTemplateID
     }
 }
 

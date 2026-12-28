@@ -2728,6 +2728,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v97-activity-track") { db in
             try migrateActivityTracks(in: db)
         }
+        // `in-train-sources`: when Hevy was switched on and off, and what
+        // finished while it was off (`SQLiteWorkoutSourceStore`).
+        migrator.registerMigration("v98-workout-sources") { db in
+            try migrateWorkoutSources(in: db)
+        }
         return migrator
     }
 }

@@ -214,7 +214,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                         detailsAvailable: original.detailsAvailable, recoveryEnergyDebit: original.recoveryEnergyDebit,
                         recoveryEnergyXP: original.recoveryEnergyXP, bonusWeekend: original.bonusWeekend, comeback: original.comeback,
                         drinks: original.drinks, bonusAttributions: original.bonusAttributions,
-                        historyAdjustments: original.historyAdjustments, badge: original.badge)
+                        historyAdjustments: original.historyAdjustments, badge: original.badge,
+                        pictureTemplateID: try pictureTemplateID(ofEntry: workoutID, exercises: original.exercises, in: db, for: user))
                 }
                 let occurredAt: Double = row["occurred_at"]
                 let endedAt: Double? = row["ended_at"]
@@ -241,7 +242,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     comeback: try readComeback(sourceID: workoutID, in: db, for: user),
                     drinks: try readUsedDrinks(workoutID: workoutID, in: db, for: user),
                     bonusAttributions: try readWorkoutBonus(id: workoutID, activities: inside, stored: stored, in: db, for: user),
-                    badge: try logBadge(ofEntry: workoutID, in: db, for: user).rawValue
+                    badge: try logBadge(ofEntry: workoutID, in: db, for: user).rawValue,
+                    pictureTemplateID: try pictureTemplateID(ofEntry: workoutID, in: db, for: user)
                 )
             }
         }

@@ -113,6 +113,8 @@ public enum ScoringFact: Sendable, Equatable {
     /// Hevy's own copy of a workout logged in Ironroad. It is finished with and
     /// was paid under the other ID, so an edit or a deletion of it changes nothing.
     case repeatOfLogged
+    /// Finished while Hevy was switched off, and never brought in.
+    case leftOut
     /// Ironroad has never heard of this workout at all.
     case unknown
 }
@@ -247,6 +249,10 @@ public enum ReconciliationPass {
         public static let inFlight = "skipped_in_flight"
         /// `.updated` or `.deleted` for Hevy's copy of a workout logged here.
         public static let repeatOfLogged = "skipped_repeat_of_logged"
+        /// Any event of a workout that finished while Hevy was switched off.
+        public static let leftOut = "skipped_left_out"
+        /// Something done in Hevy while it was switched off here.
+        public static let hevyOff = "skipped_hevy_off"
         /// `.deleted` for an id Ironroad has never scored.
         public static let unknownDeletion = "skipped_unknown_deletion"
         /// `.updated` whose workout carried no id at all.
@@ -257,13 +263,25 @@ public enum ReconciliationPass {
 
     public static func classify(
         events: [HevyWorkoutEvent],
-        facts: [String: ScoringFact]
+        facts: [String: ScoringFact],
+        hevy: HevySwitch = HevySwitch()
     ) -> (revisions: [WorkoutRevision], skipped: [String: Int]) {
         var revisions: [WorkoutRevision] = []
         var skipped: [String: Int] = [:]
 
         func skip(_ reason: String) {
             skipped[reason, default: 0] += 1
+        }
+        // Not kept to be applied later: what is in the Log stays as it was. An
+        // event with no date is judged by how Hevy stands now.
+        func passesOver(_ workoutID: String, _ changedAt: Date?) -> Bool {
+            if facts[workoutID] == .leftOut {
+                skip(SkipReason.leftOut)
+                return true
+            }
+            guard !(changedAt.map(hevy.wasOn(at:)) ?? hevy.isOn) else { return false }
+            skip(SkipReason.hevyOff)
+            return true
         }
 
         for event in events {
@@ -273,6 +291,7 @@ public enum ReconciliationPass {
                     skip(SkipReason.missingWorkoutID)
                     continue
                 }
+                guard !passesOver(workoutID, HevyTimestamp.parse(workout.updatedAt)) else { continue }
                 switch facts[workoutID] ?? .unknown {
                 case .scored(let scoredAt):
                     guard let hevyUpdatedAt = HevyTimestamp.parse(workout.updatedAt) else {
@@ -293,6 +312,8 @@ public enum ReconciliationPass {
                     skip(SkipReason.inFlight)
                 case .repeatOfLogged:
                     skip(SkipReason.repeatOfLogged)
+                case .leftOut:
+                    skip(SkipReason.leftOut)
                 case .unknown:
                     revisions.append(WorkoutRevision(
                         workoutID: workoutID,
@@ -303,6 +324,7 @@ public enum ReconciliationPass {
                 }
 
             case .deleted(let id, let deletedAt):
+                guard !passesOver(id, HevyTimestamp.parse(deletedAt)) else { continue }
                 switch facts[id] ?? .unknown {
                 case .scored(let scoredAt):
                     revisions.append(WorkoutRevision(
@@ -315,6 +337,8 @@ public enum ReconciliationPass {
                     skip(SkipReason.inFlight)
                 case .repeatOfLogged:
                     skip(SkipReason.repeatOfLogged)
+                case .leftOut:
+                    skip(SkipReason.leftOut)
                 case .unknown:
                     skip(SkipReason.unknownDeletion)
                 }
@@ -354,6 +378,7 @@ public struct WorkoutReconciliationService: Service {
     private let now: Clock
     private let sleep: Sleep
     private let meter: UsageMeter?
+    private let hevy: @Sendable () async throws -> HevySwitch
     private let logger: Logger
 
     public init(
@@ -365,6 +390,7 @@ public struct WorkoutReconciliationService: Service {
         constants: ReconciliationConstants = .default,
         now: @escaping @Sendable () -> Date = Date.init,
         meter: UsageMeter? = nil,
+        hevy: @escaping @Sendable () async throws -> HevySwitch = { HevySwitch() },
         logger: Logger = Logger(label: "ironroad.reconciliation")
     ) {
         self.init(
@@ -377,6 +403,7 @@ public struct WorkoutReconciliationService: Service {
             now: now,
             sleep: { try await Task.sleep(for: $0) },
             meter: meter,
+            hevy: hevy,
             logger: logger
         )
     }
@@ -394,6 +421,7 @@ public struct WorkoutReconciliationService: Service {
         now: @escaping Clock,
         sleep: @escaping Sleep,
         meter: UsageMeter? = nil,
+        hevy: @escaping @Sendable () async throws -> HevySwitch = { HevySwitch() },
         logger: Logger = Logger(label: "ironroad.reconciliation")
     ) {
         precondition(interval > .zero, "Workout reconciliation interval must be positive.")
@@ -406,6 +434,7 @@ public struct WorkoutReconciliationService: Service {
         self.now = now
         self.sleep = sleep
         self.meter = meter
+        self.hevy = hevy
         self.logger = logger
     }
 
@@ -496,7 +525,7 @@ public struct WorkoutReconciliationService: Service {
 
         do {
             let facts = try await store.scoringFacts(workoutIDs: Array(workoutIDs), for: user)
-            let (revisions, skipped) = ReconciliationPass.classify(events: events, facts: facts)
+            let (revisions, skipped) = try await ReconciliationPass.classify(events: events, facts: facts, hevy: hevy())
             if !revisions.isEmpty {
                 try await store.record(revisions, observedAt: instant, for: user)
             }
