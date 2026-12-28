@@ -282,7 +282,7 @@ enum RunBoards {
     static func awards(_ activity: ActivityType) -> [Award] {
         if activity == .cycling { return [(.endurance, 13_036, 61, 18_490), (.quads, 4_302, 55, 3_500), (.glutes, 4_302, 51, 4_100)] }
         guard activity != .rowing else {
-            return [(.endurance, 12_167, 61, 18_490), (.back, 4_013, 56, 21_300), (.hamstrings, 4_014, 49, 1_450), (.core, 4_014, 44, 2_300)]
+            return [(.endurance, 12_167, 61, 18_490), (.back, 4_013, 56, 16_020), (.hamstrings, 4_014, 49, 1_450), (.core, 4_014, 44, 2_100)]
         }
         return activity == .walking
             ? [(.endurance, 8_602, 61, 18_490), (.calves, 2_839, 47, 5_905), (.quads, 2_839, 55, 3_500), (.glutes, 2_840, 51, 4_100)]

@@ -9,12 +9,14 @@
         "Before a run or a ride, every choice and all your medals now fit on the screen without scrolling.",
         "On a shared iPhone or iPad, your walks and runs no longer tick another player's diary.",
         "While you rest, Train now looks back further: your best set, your first time, your 50th day.",
-        "Update a planned workout just as you finish or remove it, and its page no longer gets stuck."
+        "Update a planned workout just as you finish or remove it, and its page no longer gets stuck.",
+        "On iPad too, an exercise you finish turns green in the list, with a tick and what it paid.",
+        "In a race, your heart rate is now larger beside your distance."
       ]
     },
     {
       "date": "2026-12-28",
-      "label": "Server v54",
+      "label": "Server v55",
       "notes": [
         "Ride in Train: outdoors by GPS, or on a gym bike with your distance and watts typed at the end.",
         "As a skill levels up after a workout, its new bar starts with a sliver of green, not empty.",
