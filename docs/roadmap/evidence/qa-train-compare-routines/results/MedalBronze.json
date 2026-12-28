@@ -1,0 +1,14 @@
+{
+  "words": {
+    "verdict": "match",
+    "note": "Read. MedalClimbTests has both lines."
+  },
+  "feel": {
+    "verdict": "match",
+    "note": "Read, not photographed in motion. 3.26 s with one hop, a tap as it lands and a firmer one with the medal. MedalClimbTests."
+  },
+  "once": {
+    "verdict": "match",
+    "note": "Read. Its start is kept with the run (owesClimb), so it never begins again. A tap goes to its end, and the XP begins there, or at once with no medal. LiveRunTests.climb."
+  }
+}

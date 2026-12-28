@@ -1,0 +1,30 @@
+{
+  "drag": {
+    "verdict": "match",
+    "note": "Read, not photographed in motion. The card lifts with a shadow and follows the finger, the others make way in 0.18 s, and the order stays. RoutineStoreTests.drag."
+  },
+  "no-save": {
+    "verdict": "match",
+    "note": "Read. Every change is on the device as it is made and goes to the server by itself. RoutineStoreTests.noSignal closes the app on one."
+  },
+  "tap-card": {
+    "verdict": "match",
+    "note": "Read. Its sets open in the card."
+  },
+  "delete-undo": {
+    "verdict": "match",
+    "note": "Read. Nothing is asked first. The page closes and \"Routine deleted\" with Undo stands on the list for six seconds, once the server has answered; with no signal nothing goes and it says so (plan 09). RoutineStoreTests.delete."
+  },
+  "hevy-kept": {
+    "verdict": "differs",
+    "note": "Read. The badge stands beside the sets and minutes, but \"Delete routine\" is there too. Ollie approved that after the board was drawn: \"Any routine can be changed, moved or deleted, wherever it came from\" (docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md, rule 5, 28 December 2026)."
+  },
+  "own-version": {
+    "verdict": "match",
+    "note": "Read. The badge goes from the page and the line is said; \"Delete routine\" was there before too. RoutineStoreTests.ownVersion. Rule 6 of docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md, approved later, says the badge \"stays after a change\": the lists keep it and this page does not."
+  },
+  "xp-counts": {
+    "verdict": "match",
+    "note": "Read, not photographed in motion. It counts to the new figure in 0.4 s."
+  }
+}

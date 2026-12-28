@@ -1,0 +1,10 @@
+{
+  "keyboard-over": {
+    "verdict": "match",
+    "note": "Read. The page takes no notice of the keyboard, so nothing moves. Its last key says done."
+  },
+  "muscle-closes": {
+    "verdict": "match",
+    "note": "Read. A tap on a muscle puts the keyboard away."
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "words": {
+    "verdict": "match",
+    "note": "Read. \"Gold, 6 km\" is in MedalClimbTests. \"Up from silver last time\" comes from the line of code that makes \"Up from bronze last time\", which is tested there."
+  },
+  "feel": {
+    "verdict": "match",
+    "note": "Read, not photographed in motion. 4.89 s, with three jumps and the fireworks. MedalClimbTests."
+  }
+}

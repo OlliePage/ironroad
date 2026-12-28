@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-29",
+      "notes": [
+        "A routine's long name now shows whole on iPhone, and one from Hevy has its badge on iPad."
+      ]
+    },
+    {
       "date": "2026-12-28",
       "label": "Server v54",
       "notes": [

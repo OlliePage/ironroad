@@ -1,6 +1,8 @@
+import CoreText
 import Foundation
 import IronroadCore
 import Testing
+import UIKit
 
 @testable import Ironroad
 
@@ -301,5 +303,19 @@ struct RoutineStoreTests {
         #expect(RoutineDrag.target(from: 0, offset: 500, heights: heights, gap: 8) == 2)
         #expect(RoutineDrag.target(from: 2, offset: -130, heights: heights, gap: 8) == 0)
         #expect((0..<3).map { RoutineDrag.shift(of: $0, from: 0, to: 1, by: 82) } == [0, -82, 0])
+    }
+
+    @Test("A name of sixty letters is whole on two lines between the way back and the pencil", arguments: [
+        "Upper Body Strength and Conditioning, Winter Block Week Thre", "Glutes, Hamstrings and Lower Back Strengthening Programme B1",
+        "Shoulders, Arms and a Bit of Core before the Long Weekend", "Shoulders, Arms and a Bit of Core",
+    ])
+    func longName(_ name: String) throws {
+        let face = try #require(IronroadStyle.runeScapeFontName)
+        let font = try #require(UIFont(name: face, size: RoutineName.fitted(name, size: 36, isPad: false)))
+        // An iPhone's 402 points, less its margins, the two buttons and the gaps beside them.
+        let room = CGRect(x: 0, y: 0, width: 402 - 32 - 36 - 36 - 16, height: 400)
+        let words = NSAttributedString(string: name, attributes: [.font: font])
+        let frame = CTFramesetterCreateFrame(CTFramesetterCreateWithAttributedString(words), CFRange(location: 0, length: 0), CGPath(rect: room, transform: nil), nil)
+        #expect((1...2).contains(CFArrayGetCount(CTFrameGetLines(frame))))
     }
 }

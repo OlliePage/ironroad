@@ -1,0 +1,22 @@
+{
+  "heading": {
+    "verdict": "match",
+    "note": "Read. These words in cream at 26 points. The number of lines waits for the photograph."
+  },
+  "card-words": {
+    "verdict": "match",
+    "note": "Read. Sets and minutes only."
+  },
+  "make-own-opens": {
+    "verdict": "match",
+    "note": "Read. Straight to the list of exercises; the routine is named by what is put in it. RoutineStoreTests.newRoutine."
+  },
+  "card-opens": {
+    "verdict": "match",
+    "note": "Read. Its own page, with START on it."
+  },
+  "starters-leave": {
+    "verdict": "match",
+    "note": "Read. The server sends them only to a player with no routine of any kind. OwnRoutineLibraryTests.starters."
+  }
+}
