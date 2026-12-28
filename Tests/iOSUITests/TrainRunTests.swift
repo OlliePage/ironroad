@@ -227,14 +227,7 @@ final class TrainRunTests: XCTestCase {
         sleep(3)
         photograph("51 On the bicycle")
         tap("train.run.finish")
-        for (identifier, words) in [("train.run.typed", "12.5"), ("train.run.typed-watts", "185")] {
-            let field = app.textFields[identifier]
-            XCTAssertTrue(field.waitForExistence(timeout: 10), identifier)
-            field.tap()
-            field.typeText(words + "\n")
-            if app.keyboards.firstMatch.exists { element("train.run.name").tap() }
-            XCTAssertEqual(field.value as? String, words)
-        }
+        type(["train.run.typed": "12.5", "train.run.typed-watts": "185"])
         photograph("52 A ride's finish")
         collect()
     }
@@ -342,10 +335,8 @@ final class TrainRunTests: XCTestCase {
         app.activate()
         let paid = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'XP'"), object: element("train.finish.caption"))
         XCTAssertEqual(XCTWaiter.wait(for: [paid], timeout: 90), .completed, "It was not paid when the signal came back")
-        let total = Int(element("train.finish.total").label.filter(\.isNumber))
         photograph("real-5 paid")
-        print("The run was paid \(total ?? 0) XP")
-        XCTAssertGreaterThan(total ?? 0, 0)
+        try await isOnEveryPage(of: server)
     }
 
     /// A treadmill run by time, put in today from the week, is what TRAIN then opens at, already
@@ -417,7 +408,7 @@ final class TrainRunTests: XCTestCase {
     /// it is joined and is back half a minute later, and the app is closed and opened in between.
     /// `tools/qa/check_train.py phone --routine r-legs-a --test TrainRunTests/testARowOnAMachineIsKeptAndPaid`.
     func testARowOnAMachineIsKeptAndPaid() async throws {
-        try startRow(on: "drop30")
+        let server = try startRow(on: "drop30")
         rowTo(20)
         photograph("row-1 on the river")
         XCTAssertTrue(app.staticTexts["Reconnecting"].firstMatch.waitForExistence(timeout: 90), "It does not say that the link is gone")
@@ -441,8 +432,81 @@ final class TrainRunTests: XCTestCase {
         tap("train.finish.save")
         let paid = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'XP'"), object: element("train.finish.caption"))
         XCTAssertEqual(XCTWaiter.wait(for: [paid], timeout: 90), .completed, "It was not paid")
-        XCTAssertGreaterThan(Int(element("train.finish.total").label.filter(\.isNumber)) ?? 0, 0)
         photograph("row-5 paid")
+        try await isOnEveryPage(of: server)
+    }
+
+    /// A gym's bike that says nothing is paid by the watts typed at the end, so it is ridden for a minute.
+    /// `tools/qa/check_train.py phone --routine r-legs-a --test TrainRunTests/testARideOnAGymsBikeIsKeptAndPaid`.
+    func testARideOnAGymsBikeIsKeptAndPaid() async throws {
+        let server = try PracticeServer()
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-home-first"]
+        app.launch()
+        try server.connect(app)
+        tap("phone.navigation.train")
+        tap("chooser.exercises")
+        tap("train.exercises.cycling.indoor")
+        tap("train.run.start")
+        allow(location: false)
+        if XCUIApplication(bundleIdentifier: "com.apple.Preferences").wait(for: .runningForeground, timeout: 5) { app.activate() }
+        see("train.run.finish")
+        sleep(60)
+        tap("train.run.finish")
+        type(["train.run.typed": "0.6", "train.run.typed-watts": "185"])
+        photograph("ride-1 finish")
+        tap("train.finish.save")
+        try await isOnEveryPage(of: server)
+    }
+
+    /// From its XP to the forge, the chest if it won one, Home, the Log and Skills: it is there once, with
+    /// what was poured, and the server has paid that.
+    private func isOnEveryPage(of server: PracticeServer) async throws {
+        let forge = app.buttons["train.run.forge"], skip = app.buttons["phone.forge.skip"], chest = app.buttons["train.finish.chest"]
+        func comes(_ identifiers: String) -> Bool {
+            app.buttons.matching(NSPredicate(format: "identifier IN \(identifiers)")).firstMatch.waitForExistence(timeout: 60)
+        }
+        XCTAssertTrue(comes("{'train.run.forge', 'train.finish.chest', 'train.finish.done'}"), "The pour did not end")
+        XCTAssertEqual(element("train.finish.caption").label, "XP")
+        let shown = try XCTUnwrap(Int(element("train.finish.total").label.filter(\.isNumber)))
+        XCTAssertGreaterThan(shown, 0)
+        // The first press may only end the pour.
+        for _ in 0..<2 where forge.exists && !skip.exists {
+            forge.tap()
+            _ = skip.waitForExistence(timeout: 5)
+        }
+        if skip.exists { skip.tap() }
+        XCTAssertTrue(comes("{'train.finish.chest', 'train.finish.done'}"), "Nothing came after the forge")
+        if chest.exists {
+            chest.tap()
+            tap("phone.outcome.reward-done")
+        }
+        tap("train.finish.done")
+        see("train.page")
+
+        tap("phone.navigation.home")
+        XCTAssertTrue(app.homeSays(shown), "Home does not have its \(shown) XP")
+        photograph("paid-1 Home")
+        tap("phone.navigation.adventure-log")
+        let logged = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.workout.row.activity-health-'"))
+        XCTAssertTrue(logged.firstMatch.waitForExistence(timeout: 40), "It is not in the Log")
+        XCTAssertEqual(logged.count, 1)
+        let row = logged.firstMatch.label.filter { $0 != "," }
+        XCTAssertTrue(row.contains("+\(shown)"), "\(shown) was poured: \(row)")
+        photograph("paid-2 the Log")
+        try await server.check(outings: 1, shown: shown, level: app.totalLevel())
+    }
+
+    /// Into each field its words. The number keys have no return on iPhone, so the name above the fields is touched.
+    private func type(_ words: KeyValuePairs<String, String>) {
+        for (identifier, words) in words {
+            let field = app.textFields[identifier]
+            XCTAssertTrue(field.waitForExistence(timeout: 10), identifier)
+            field.tap()
+            field.typeText(words + "\n")
+            if app.keyboards.firstMatch.exists { element("train.run.name").tap() }
+            XCTAssertEqual(field.value as? String, words)
+        }
     }
 
     /// Somebody left 2,000 m on the machine, and the player says nothing about them. Run as the one before.
@@ -486,7 +550,8 @@ final class TrainRunTests: XCTestCase {
     }
 
     /// From the list of ten to the road or the river, on a machine that is joined.
-    private func startRow(on script: String, _ exercise: String = "rowing.indoor", beforeStart: () -> Void = {}) throws {
+    @discardableResult
+    private func startRow(on script: String, _ exercise: String = "rowing.indoor", beforeStart: () -> Void = {}) throws -> PracticeServer {
         let server = try PracticeServer()
         app = XCUIApplication()
         app.launchArguments = ["--ironroad-home-first"]
@@ -509,6 +574,7 @@ final class TrainRunTests: XCTestCase {
         allow(location: false)
         if XCUIApplication(bundleIdentifier: "com.apple.Preferences").wait(for: .runningForeground, timeout: 5) { app.activate() }
         XCTAssertTrue(element("train.run.distance").waitForExistence(timeout: 30), "The machine's distance is not there")
+        return server
     }
 
     /// "1,234" on the page.
