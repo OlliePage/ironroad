@@ -55,7 +55,8 @@ extension XPForecastService {
     private func holdingSources(for user: UserID) async throws
         -> (found: [(workout: HoldingWorkout, source: XPForecastPastSession.Content)], templates: [String: HevyExerciseTemplate]) {
         let past = try await latestPastSessions(for: user)
-        let routines = (try await currentLibrary(for: user)?.library.folders ?? []).flatMap(\.routines).filter { $0.id != nil }
+        let library = try await currentLibrary(for: user)
+        let routines = try await offered((library?.library.folders ?? []).flatMap(\.routines).filter { $0.id != nil }, in: library, for: user)
         func key(_ title: String?) -> String { (title ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
         var lastDone: [String: Date] = [:]
         for session in past where session.source == .workout { lastDone[key(session.title)] = session.occurredAt }

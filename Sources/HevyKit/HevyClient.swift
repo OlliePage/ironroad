@@ -21,18 +21,23 @@ public actor HevyClient {
         public var maxAttempts: Int
         public var baseRetryDelay: Duration
         public var requestTimeout: Duration
+        /// How long after the first try another may still begin, where a player
+        /// is watching for the answer. Never a limit on a try already under way.
+        public var patience: Duration
 
         /// Attempts, not retries: 3 means one try and two retries.
         public init(
             baseURL: String = "https://api.hevyapp.com",
             maxAttempts: Int = 3,
             baseRetryDelay: Duration = .milliseconds(500),
-            requestTimeout: Duration = .seconds(10)
+            requestTimeout: Duration = .seconds(10),
+            patience: Duration = .seconds(3)
         ) {
             self.baseURL = baseURL
             self.maxAttempts = maxAttempts
             self.baseRetryDelay = baseRetryDelay
             self.requestTimeout = requestTimeout
+            self.patience = patience
         }
 
         public static let `default` = Configuration()
@@ -136,6 +141,10 @@ public actor HevyClient {
 
     // MARK: - Routines
 
+    // The two lists are read only while a player waits for them, and the app
+    // stops listening after 15 seconds. So a try that ran out of time is not
+    // made again: the player is told, and can press Refresh again.
+
     /// One page of saved routines. `pageSize` is capped at 10 by the API.
     /// The envelope is strict: an unreadable page throws rather than
     /// reading as an empty one.
@@ -143,7 +152,8 @@ public actor HevyClient {
         try await get(
             HevyRoutinesPage.self,
             path: "/v1/routines",
-            query: ["page": "\(page)", "pageSize": "\(min(pageSize, 10))"]
+            query: ["page": "\(page)", "pageSize": "\(min(pageSize, 10))"],
+            isAwaited: true
         ).value
     }
 
@@ -156,7 +166,8 @@ public actor HevyClient {
         try await get(
             HevyRoutineFoldersPage.self,
             path: "/v1/routine_folders",
-            query: ["page": "\(page)", "pageSize": "\(min(pageSize, 10))"]
+            query: ["page": "\(page)", "pageSize": "\(min(pageSize, 10))"],
+            isAwaited: true
         ).value
     }
 
@@ -179,7 +190,8 @@ public actor HevyClient {
     private func get<T: Decodable & Sendable>(
         _ type: T.Type,
         path: String,
-        query: [String: String] = [:]
+        query: [String: String] = [:],
+        isAwaited: Bool = false
     ) async throws -> T {
         var url = configuration.baseURL + path
         if !query.isEmpty {
@@ -195,7 +207,7 @@ public actor HevyClient {
         request.headers.add(name: "api-key", value: apiKey)
         request.headers.add(name: "accept", value: "application/json")
 
-        let body = try await executeWithRetry(request)
+        let body = try await executeWithRetry(request, isAwaited: isAwaited)
 
         do {
             return try decoder.decode(T.self, from: body)
@@ -209,8 +221,9 @@ public actor HevyClient {
         }
     }
 
-    private func executeWithRetry(_ request: HTTPClientRequest) async throws -> Data {
+    private func executeWithRetry(_ request: HTTPClientRequest, isAwaited: Bool) async throws -> Data {
         var lastError: HevyError?
+        let started = ContinuousClock.now
 
         for attempt in 1...configuration.maxAttempts {
             do {
@@ -224,7 +237,9 @@ public actor HevyClient {
                     throw error
                 }
 
-                try await Task.sleep(for: delay(for: error, attempt: attempt))
+                let wait = delay(for: error, attempt: attempt)
+                if isAwaited, ContinuousClock.now - started + wait > configuration.patience { throw error }
+                try await Task.sleep(for: wait)
             }
         }
 

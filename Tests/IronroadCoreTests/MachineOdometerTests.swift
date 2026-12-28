@@ -11,9 +11,9 @@ struct MachineOdometerTests {
         MachineReading(phase: .moving, metres: metres, machineSeconds: seconds)
     }
 
-    /// A workout joined to a machine that has 1,000 m on it, rowed in the last four minutes.
+    /// A workout joined to a machine that has 1,000 m on it, rowed in the last four minutes, and the player says that they are theirs.
     private static func joined(kind: MachineKind = .rowing, notBefore: Date? = nil) -> MachineOdometer {
-        var total = MachineOdometer(kind: kind, notBefore: notBefore)
+        var total = MachineOdometer(kind: kind, isOurs: true, notBefore: notBefore)
         total.take(moving(1_000, machine: 240), at: start)
         return total
     }
@@ -54,22 +54,65 @@ struct MachineOdometerTests {
         #expect(total.metres == 10)
     }
 
-    @Test("Joined part way, the whole piece is ours and began when the machine says")
+    /// It says that it is under way, its clock may run on, and it climbs at the next person's first stroke.
+    @Test("A piece somebody left unfinished is not ours, though it still says that it moves", arguments: [0.0, 5, 9])
+    func anUnfinishedPieceIsNotOurs(secondsAlready: Double) {
+        var total = MachineOdometer(kind: .rowing, secondsAlready: secondsAlready)
+        for (second, metres) in [800.0, 803, 807].enumerated() {
+            total.take(Self.moving(metres, machine: 400 + Double(second)), at: Self.start + Double(second))
+        }
+        #expect(total.metres == 7 && total.backdateSeconds == 0 && total.events == [.leftover(800)])
+    }
+
+    @Test("What was rowed since START, before the machine answered, is ours")
+    func begunAfterStart() {
+        var total = MachineOdometer(kind: .rowing, secondsAlready: 6)
+        total.take(Self.moving(15, machine: 5), at: Self.start)
+        #expect(total.metres == 15 && total.backdateSeconds == 0)
+    }
+
+    @Test("Joined part way, and the player says it is theirs: the whole piece counts, and began when the machine says")
     func joinedPartWay() {
         let total = Self.joined()
         #expect(total.metres == 1_000 && total.backdateSeconds == 240 && total.events == [.adopted(1_000)])
-        var late = MachineOdometer(kind: .rowing, activeSecondsAlready: 100)
+        var late = MachineOdometer(kind: .rowing, secondsAlready: 100, isOurs: true)
         late.take(Self.moving(1_000, machine: 240), at: Self.start)
         #expect(late.metres == 1_000 && late.backdateSeconds == 140)
     }
 
-    @Test("A first figure nobody could have rowed, or left running for hours, is not ours", arguments: [
+    @Test("A first figure nobody could have rowed, or left running for hours, is not ours, whatever the player says", arguments: [
         (1_000.0, 100.0 as Double?), (9_000, 3 * 3_600 + 1), (1_000, nil)
     ])
     func notBelieved(metres: Double, seconds: Double?) {
-        var total = MachineOdometer(kind: .rowing)
+        var total = MachineOdometer(kind: .rowing, isOurs: true)
         total.take(Self.moving(metres, machine: seconds), at: Self.start)
         #expect(total.metres == 0 && total.events == [.leftover(metres)])
+    }
+
+    @Test("After twenty minutes out of reach, a row that went on is ours, and what somebody else did meanwhile is not", arguments: [
+        (4_600.0, 1_320.0, 4_600.0), (1_600, 400, 1_000), (900, 230, 1_000)
+    ])
+    func outOfReach(metres: Double, machine: Double, expected: Double) {
+        var total = Self.joined()
+        total.take(Self.moving(metres, machine: machine), at: Self.start + 1_200)
+        #expect(total.metres == expected)
+        total.take(Self.moving(metres + 5, machine: machine + 1), at: Self.start + 1_201)
+        #expect(total.metres == expected + 5)
+    }
+
+    @Test("The player is asked only about a piece under way that could be theirs and was not saved before")
+    func whatIsAsked() {
+        func asked(_ reading: MachineReading, notBefore: Date? = nil, counted: MachineFigures? = nil) -> Double? {
+            MachineOdometer.underWay(reading, kind: .rowing, now: Self.start, notBefore: notBefore, counted: counted)?.metres
+        }
+        let piece = Self.moving(1_000, machine: 240)
+        #expect(asked(piece) == 1_000)
+        #expect(asked(Self.moving(4, machine: 3)) == nil)
+        #expect(asked(MachineReading(phase: .finished, metres: 2_000, machineSeconds: 480)) == nil)
+        #expect(asked(piece, notBefore: Self.start - 60) == nil)
+        // The monitor's clock can stand still while nobody rows, so the end of the last workout alone does not tell.
+        #expect(asked(piece, counted: MachineFigures(metres: 990, seconds: 238)) == nil)
+        #expect(asked(piece, counted: MachineFigures(metres: 5_000, seconds: 1_360)) == 1_000)
     }
 
     @Test("A piece whose first part was saved with the last workout is not taken again")
@@ -104,7 +147,7 @@ struct MachineOdometerTests {
 
     @Test("A treadmill that moves in steps of a hundredth of a mile is counted, and a small fall is held")
     func aFigureThatMovesInSteps() {
-        var total = MachineOdometer(kind: .running)
+        var total = MachineOdometer(kind: .running, isOurs: true)
         for half in 0...10 { total.take(Self.moving(1_000, machine: 360), at: Self.start + Double(half) / 2) }
         total.take(Self.moving(1_016), at: Self.start + 5.5)
         #expect(total.metres == 1_016 && total.events == [.adopted(1_000)])

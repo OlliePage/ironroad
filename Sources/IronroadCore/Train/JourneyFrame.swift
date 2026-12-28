@@ -46,8 +46,6 @@ public struct JourneyFrame: Sendable, Equatable {
 
     /// Art pixels a metre, the length of the ground's picture and of the hills'.
     public static let pixelsPerMetre = 29.0, groundLength = 268.0, hillsLength = 536.0, hillsSlower = 25.0
-    /// The figure's own picture, 72 by 56.
-    public static let figure = (width: 72.0, height: 56.0)
     public static let bursts = (drawings: 34, seconds: 0.069)
 
     public let size: (width: Double, height: Double)
@@ -56,6 +54,8 @@ public struct JourneyFrame: Sendable, Equatable {
     /// How far the ground and the hills have gone by, in art pixels.
     public let ground: Double, hills: Double
     public let you: Pose
+    /// The middle of your figure, in points from the left, and its head in art pixels up.
+    public let yourMiddle: Double, yourTop: Double
     /// Those on the screen, the furthest from you first, so the nearest is drawn
     /// over them, and whoever you run with last.
     public let ghosts: [Runner]
@@ -84,15 +84,28 @@ public struct JourneyFrame: Sendable, Equatable {
         hills = (gone / Self.hillsSlower).truncatingRemainder(dividingBy: Self.hillsLength)
         dusk = instant.dusk
         let cycles = yourCycles ?? instant.you / kit.metresPerCycle
-        you = instant.isStanding ? .standing : .stride(Self.drawing(cycles, of: kit.drawings))
+        you = instant.isStanding ? .standing : .stride(kit.drawing(cycles))
+        let isAfloat = kit.figure == .boat, pixel = Self.scale(width: width, height: height)
+        /// Points right of where a figure is, and art pixels up. A boat is drawn a little to the right of the middle.
+        func place(_ cycles: Double, isStanding: Bool) -> (x: Double, y: Double) {
+            guard isAfloat else { return (0, 0) }
+            let surge = isStanding ? (x: 0, y: 0) : kit.surge(cycles)
+            return ((5.5 + surge.x) * pixel, surge.y)
+        }
+        let here = place(cycles, isStanding: instant.isStanding)
+        yourMiddle = width / 2 + here.x
+        yourTop = (isAfloat ? 65 : 74) + here.y
 
         let ghosts = instant.ghosts.map { (ghost: $0, gap: instant.gap(to: $0)) }
             .sorted { $0.ghost.isMain == $1.ghost.isMain ? abs($0.gap) > abs($1.gap) : $1.ghost.isMain }
         self.ghosts = ghosts.filter { GhostScale.isOnScreen(gap: $0.gap) }.map { ghost, gap in
-            // One drawing on, so that side by side only a pale edge of it shows and you are still not one runner.
-            let drawing = (Self.drawing(ghost.metres / kit.metresPerCycle, of: kit.drawings) + 1) % kit.drawings
-            return Runner(ghost: ghost, pose: ghost.isStanding ? .standing : .stride(drawing),
-                          middle: width / 2 + GhostScale.offset(gap: gap, width: width), top: Self.top(ghost))
+            // A runner is one drawing on, so that side by side only a pale edge of the ghost shows and you are still not one runner.
+            // A boat is a third of a stroke on, for its drawings are too few for that.
+            let on = isAfloat ? 1.0 / 3 : 1 / Double(kit.drawings)
+            let cycles = ghost.metres / kit.metresPerCycle + on, there = place(cycles, isStanding: ghost.isStanding)
+            return Runner(ghost: ghost, pose: ghost.isStanding ? .standing : .stride(kit.drawing(cycles)),
+                          middle: width / 2 + GhostScale.offset(gap: gap, width: width) + there.x,
+                          top: Self.top(ghost) + (isAfloat ? 4 : 0) + there.y)
         }
         var rows: [Side: Int] = [:]
         let away: [Edge] = ghosts.reversed().filter { !GhostScale.isOnScreen(gap: $0.gap) }.map { ghost, gap in
@@ -111,7 +124,7 @@ public struct JourneyFrame: Sendable, Equatable {
             guard (0..<Self.bursts.drawings).contains(drawing) else { return nil }
             return Burst(middle: width / 2 + GhostScale.stoneOffset(gap: instant.you - burst.atMetres, width: width), drawing: drawing)
         }
-        dust = instant.isStanding ? [] : Self.dust(cycles: cycles)
+        dust = instant.isStanding || isAfloat ? [] : Self.dust(cycles: cycles)
     }
 
     /// A road narrower than this is a Watch's.
@@ -133,12 +146,6 @@ public struct JourneyFrame: Sendable, Equatable {
         }
     }
 
-    private static func drawing(_ cycles: Double, of count: Int) -> Int {
-        // A hair more, or 2.2 m lands just short of a whole stride.
-        let part = (cycles * Double(count) + 1e-6).truncatingRemainder(dividingBy: Double(count))
-        return min(max(Int(part), 0), count - 1)
-    }
-
     /// Two feet land in a cycle. Each leaves three grains, which stay where they
     /// fell while the ground goes by.
     private static func dust(cycles: Double) -> [Dust] {
@@ -154,7 +161,7 @@ public struct JourneyFrame: Sendable, Equatable {
 
     public static func == (one: JourneyFrame, other: JourneyFrame) -> Bool {
         one.size == other.size && one.scale == other.scale && one.ground == other.ground && one.hills == other.hills
-            && one.you == other.you && one.ghosts == other.ghosts && one.edges == other.edges && one.stones == other.stones
+            && one.you == other.you && one.yourMiddle == other.yourMiddle && one.yourTop == other.yourTop && one.ghosts == other.ghosts && one.edges == other.edges && one.stones == other.stones
             && one.fireworks == other.fireworks && one.dust == other.dust && one.dusk == other.dusk
     }
 }

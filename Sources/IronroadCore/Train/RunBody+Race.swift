@@ -52,6 +52,11 @@ extension RunBody {
         race?.step(isFaster: isFaster, present: present, atRaceSeconds: seconds)
     }
 
+    /// The strip under the road as it is just now. Nil in a run with no race in it.
+    public func strip(at now: Date) -> RunStrip? {
+        race.map { $0.strip($0.instant(atRaceSeconds: clock.raceSeconds(at: now)), flagMetres: flagMetres(at: now)) }
+    }
+
     /// The line under the figures. Nil with no distance.
     public func raceChart(at now: Date) -> [GapPoint]? {
         guard let race, let metres, metres > 0 else { return nil }

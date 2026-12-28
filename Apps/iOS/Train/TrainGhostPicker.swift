@@ -5,11 +5,12 @@ import SwiftUI
 struct TrainGhostPicker: View {
     @Bindable var runs: RunsToRace
     let openHistory: () -> Void
+    private var unit: PaceUnit { JourneyKit.kit(for: runs.activity).pace }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(runs.activity == .walking ? RaceWords.walkWith : RaceWords.runWith)
-                .font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
+            Text(RaceWords.with(runs.activity))
+                .font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
             ForEach(runs.offers) { row($0) }
             TrainAlsoOnTheRoad(runs: runs).padding(.top, 8)
         }
@@ -35,7 +36,7 @@ struct TrainGhostPicker: View {
                     Spacer(minLength: 8)
                     if let medal = offer.item?.medal { MedalMark(medal: medal, size: 92.0 / 3).padding(.trailing, 12) }
                     if let pace = offer.secondsPerKilometre {
-                        Text(verbatim: PaceUnit.perKilometre.figure(pace)).font(IronroadStyle.gameFont(size: 32))
+                        Text(verbatim: unit.figure(pace)).font(IronroadStyle.gameFont(size: 32))
                             .foregroundStyle(isChosen ? IronroadStyle.figure : IronroadStyle.cream).fixedSize()
                     }
                     if offer.row == .history {
@@ -67,12 +68,12 @@ struct TrainGhostPicker: View {
 
     private var stepper: some View {
         HStack(spacing: 10) {
-            Button("−") { runs.pace = PaceUnit.perKilometre.stepped(runs.pace, isFaster: true) }
+            Button("−") { runs.pace = unit.stepped(runs.pace, isFaster: true) }
                 .buttonStyle(TrainQuietButtonStyle(width: 74, height: 46, text: 28)).accessibilityIdentifier("train.run.pace.faster")
-            Text(RaceWords.stepsOfPace).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+            Text(RaceWords.steps(of: unit)).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
-            Button("+") { runs.pace = PaceUnit.perKilometre.stepped(runs.pace, isFaster: false) }
+            Button("+") { runs.pace = unit.stepped(runs.pace, isFaster: false) }
                 .buttonStyle(TrainQuietButtonStyle(width: 74, height: 46, text: 28)).accessibilityIdentifier("train.run.pace.slower")
         }
         .padding(.horizontal, 12).padding(.bottom, 12)
@@ -88,6 +89,7 @@ struct TrainRunHistoryPanel: View {
     @State private var isUp = false
     @Environment(\.workoutMoment) private var moment
     @Environment(\.workoutInstant) private var still
+    private var unit: PaceUnit { JourneyKit.kit(for: runs.activity).pace }
 
     init(runs: RunsToRace, order: RunHistoryList.Order = .newest, close: @escaping () -> Void) {
         self.runs = runs
@@ -125,8 +127,8 @@ struct TrainRunHistoryPanel: View {
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height > 60 { shut() } })
             HStack(spacing: 0) {
-                ForEach(RunHistoryList.Order.allCases.filter { $0 != .nearest || runs.plannedMetres != nil }, id: \.self) { each in
-                    Button(word(each)) { order = each }.buttonStyle(TrainPartStyle(isChosen: order == each, text: 20))
+                ForEach(RunHistoryList.Order.allCases.filter { $0 != .nearest || runs.target.metres != nil }, id: \.self) { each in
+                    Button { order = each } label: { IronroadStyle.wordsText(word(each), size: 20) }.buttonStyle(TrainPartStyle(isChosen: order == each, text: 20))
                         .accessibilityIdentifier("train.run.history.\(each.rawValue)")
                 }
             }
@@ -146,12 +148,12 @@ struct TrainRunHistoryPanel: View {
         switch order {
         case .newest: RaceWords.newest
         case .fastest: RaceWords.fastest
-        case .nearest: RaceWords.nearest(runs.plannedMetres ?? 0)
+        case .nearest: RaceWords.nearest(runs.target.metres ?? 0, runs.activity)
         }
     }
 
     private var list: some View {
-        let list = RunHistoryList(runs.runs, order: order, plannedMetres: runs.plannedMetres, activity: runs.activity, now: still ?? .now, calendar: .current)
+        let list = RunHistoryList(runs.alike, order: order, plannedMetres: runs.target.metres, activity: runs.activity, now: still ?? .now, calendar: .current)
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                 ForEach(list.sections) { section in
@@ -159,7 +161,7 @@ struct TrainRunHistoryPanel: View {
                         ForEach(section.rows) { row($0) }
                     } header: {
                         if let heading = section.heading {
-                            Text(verbatim: heading).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.figure)
+                            IronroadStyle.wordsText(heading, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.figure)
                                 .padding(.horizontal, 4).padding(.top, 10).padding(.bottom, 6)
                                 .frame(maxWidth: .infinity, alignment: .leading).background(Color(hex: 0x1C170F))
                         }
@@ -177,12 +179,12 @@ struct TrainRunHistoryPanel: View {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: row.day).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(colour)
-                    Text(verbatim: RaceWords.run(row.item)).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+                    IronroadStyle.wordsText(RaceWords.run(row.item, runs.activity), size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if let medal = row.item.medal { MedalMark(medal: medal, size: 92.0 / 3).padding(.trailing, 4) }
-                Text(verbatim: PaceUnit.perKilometre.figure(row.item.secondsPerKilometre)).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(colour)
+                Text(verbatim: unit.figure(row.item.secondsPerKilometre)).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(colour)
                     .fixedSize()
             }
             .padding(.horizontal, 12).frame(minHeight: 62)

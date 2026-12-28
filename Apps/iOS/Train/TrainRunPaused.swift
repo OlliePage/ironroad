@@ -12,16 +12,13 @@ struct TrainRunPaused: View {
         RunTimeline(read: read) { reading in
             let page = RunNumbers(reading)
             VStack(spacing: 0) {
-                RunHeldRoad(metres: reading.body.metres ?? 0, words: page.paused ?? "", size: 34, edge: 22)
+                RunHeldRoad(metres: reading.body.metres ?? 0, ground: reading.body.ground, words: page.paused ?? "", size: 34, edge: 22)
                     .frame(height: 318)
                 VStack(spacing: 0) {
                     if page.xp != nil { RunXPLine(page: page).padding(.top, 14) }
                     if page.distance != nil {
                         HStack(alignment: .bottom, spacing: 8) {
-                            HStack(alignment: .lastTextBaseline, spacing: 10) {
-                                RunBigFigure(words: page.distance ?? "", size: 92, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
-                                Text(RunCopy.kilometresHead).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.muted).fixedSize()
-                            }
+                            RunLead(page: page)
                             Spacer(minLength: 0)
                             Self.heart(page)
                         }
@@ -33,12 +30,13 @@ struct TrainRunPaused: View {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 4) {
                                 RunBigFigure(words: page.clock, size: 92, id: "train.run.clock").foregroundStyle(IronroadStyle.figure).frame(height: 78)
-                                Text(RunCopy.time).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+                                Text(page.ofTime ?? RunCopy.time).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
                             }
                             Spacer(minLength: 0)
                             Self.heart(page)
                         }
                         .padding(.top, 34)
+                        if let line = page.line { TrainRunStrip(strip: .line(line)).padding(.top, 24) }
                         Spacer(minLength: 0)
                     }
                 }
@@ -65,14 +63,16 @@ struct TrainRunPaused: View {
                     RunBigFigure(words: now, size: 52, id: "train.run.beats").foregroundStyle(IronroadStyle.cream)
                 }
                 .frame(height: 42)
-                HStack(alignment: .bottom, spacing: 4) {
-                    ForEach(page.zones, id: \.number) { zone in
-                        let colour = zone.isEmpty ? TrainPalette.line : RunZoneBars.colours[(zone.number - 1) % 5]
-                        RoundedRectangle(cornerRadius: 2).fill(colour.opacity(zone.isNow || zone.isEmpty ? 1 : 0.45))
-                            .frame(width: 25, height: max(4, 30 * zone.share))
+                if !page.zones.isEmpty {
+                    HStack(alignment: .bottom, spacing: 4) {
+                        ForEach(page.zones, id: \.number) { zone in
+                            let colour = zone.isEmpty ? TrainPalette.line : RunZoneBars.colours[(zone.number - 1) % 5]
+                            RoundedRectangle(cornerRadius: 2).fill(colour.opacity(zone.isNow || zone.isEmpty ? 1 : 0.45))
+                                .frame(width: 25, height: max(4, 30 * zone.share))
+                        }
                     }
+                    .frame(height: 30, alignment: .bottom)
                 }
-                .frame(height: 30, alignment: .bottom)
             }
         }
     }
@@ -81,11 +81,12 @@ struct TrainRunPaused: View {
 /// The road as it looks while a run is held, with how long that has been.
 struct RunHeldRoad: View {
     let metres: Double
+    var ground = JourneyKit.Ground.road
     let words: String
     let size: CGFloat, edge: CGFloat
 
     var body: some View {
-        RunRoad(metres: metres, isHeld: true)
+        RunRoad(metres: metres, ground: ground, isHeld: true)
             .overlay(alignment: .top) {
                 LinearGradient(colors: [Color(hex: 0x141109).opacity(0.8), Color(hex: 0x141109).opacity(0)], startPoint: .top, endPoint: .bottom)
                     .frame(height: 110)

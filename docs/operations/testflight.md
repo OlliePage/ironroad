@@ -248,6 +248,9 @@ What was accepted, word for word as read back from the exported app:
 | Watch | `UIBackgroundModes` | `remote-notification` |
 | Watch | `NSLocationWhenInUseUsageDescription` | Ironroad uses your location during a run to measure it and draw its map. It stays on your devices. |
 
+That table is the trial's. The app's Bluetooth words are in `project.yml`. One sentence has to be true of both uses: the Watch's
+heart rate passed to an iPad, and a rowing machine that is joined.
+
 In `project.yml` the Health words are the setting
 `INFOPLIST_KEY_NSHealthUpdateUsageDescription`; the others go under each app's `info`
 properties. The trial also had one plain Live Activity in the `IronroadSkillsWidget`

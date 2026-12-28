@@ -141,7 +141,7 @@ struct WatchRestScreen: View {
 
 /// The iPhone's own painting of the road and its nine lights, with the
 /// player's figure at the lower right. Each of its pixels is three of the screen's.
-private struct WatchRestRoad: View {
+struct WatchRestRoad: View {
     let light: Double
     let scale: WatchBoardScale
 

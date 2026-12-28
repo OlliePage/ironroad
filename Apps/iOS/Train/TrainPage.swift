@@ -28,8 +28,10 @@ struct TrainPage: View {
                     ScrollView { PhoneConnectPrompt() }
                 } else if let home = store.home, home.parts[.lift] {
                     page(home, in: proxy.size)
-                } else if let run {
-                    ScrollView { TrainRunTile(isPad: shellLayout.style == .pad, open: run) }
+                } else if place.exercises != nil, shellLayout.style == .pad {
+                    exercisesPage
+                } else if let openExercises {
+                    ScrollView { TrainExercisesTile(isPad: shellLayout.style == .pad, open: openExercises) }
                 }
             }
         }
@@ -45,7 +47,10 @@ struct TrainPage: View {
             if let id = routineRead.routineID { await store.read(routineID: id) }
         }
         .overlay(alignment: .bottom) {
-            if !place.isRoutineOpen || shellLayout.style == .pad { UndoStrip(store: store.routines).padding(.bottom, 10) }
+            if !place.isRoutineOpen || shellLayout.style == .pad {
+                // On iPhone the bar with the player's Health lies over the foot of the page.
+                UndoStrip(store: store.routines, update: store.updateWords).padding(.bottom, shellLayout.style == .pad ? 10 : 34)
+            }
         }
         // Deleted here, or on another device while it was open.
         .onChange(of: store.routines.page == nil) { _, isGone in
@@ -54,12 +59,15 @@ struct TrainPage: View {
         .containerIdentifier("train.page")
     }
 
-    /// The set-up of a run. Nil while it is switched off, where this device cannot
-    /// record one, and while a workout is going: there is one at a time.
-    private var run: (() -> Void)? {
-        guard store.home?.parts[.run] == true, place.run.source != nil, store.workout == nil else { return nil }
-        return place.run.setUp
+    /// Nil where there is no exercise to start, and while a workout is going: there is one at a time.
+    private var openExercises: (() -> Void)? {
+        let records = store.home?.parts[.run] == true && place.run.source != nil
+        let lifts = store.home?.parts[.lift] == true && canMake
+        guard records || lifts, store.workout == nil else { return nil }
+        return { place.exercises = .ten }
     }
+
+    private var exercisesPage: some View { ExercisesPage(store: store, place: place, isPad: true, openWorkout: openWorkout) }
 
     private var waitsForSignal: Bool { isInFront && store.homeProblem == .noSignal }
 
@@ -89,16 +97,18 @@ struct TrainPage: View {
         let chosen = Self.chosen(in: home, place: place)
         if place.isRoutineOpen, shellLayout.style == .pad {
             routine(layout)
+        } else if place.exercises != nil, shellLayout.style == .pad {
+            exercisesPage
         } else if place.isRoutineListOpen, shellLayout.style == .pad {
-            RoutineListPage(routines: home.routines, canMake: canMake, isPad: true, open: open, make: { place.makeRoutine(store) },
+            RoutineListPage(routines: home.routines, newIDs: store.newRoutineIDs, canMake: canMake, isPad: true, open: open, make: { place.makeRoutine(store) },
                             close: { place.isRoutineListOpen = false })
         } else if layout.columns == 2 {
-            PadTrainPage(home: home, chosen: chosen, snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open,
-                         startEmpty: startEmpty(home), openList: openList, run: run)
+            PadTrainPage(home: home, newIDs: store.newRoutineIDs, chosen: chosen, snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open,
+                         startEmpty: startEmpty(home), openList: openList, openExercises: openExercises)
         } else {
-            TrainScreen(home: home, chosen: chosen, snapshots: skills.snapshots,
+            TrainScreen(home: home, newIDs: store.newRoutineIDs, chosen: chosen, snapshots: skills.snapshots,
                         sizes: size.width < 500 ? .phone : .pad, start: start, choose: choose, open: open,
-                        startEmpty: startEmpty(home), openList: openList, run: run)
+                        startEmpty: startEmpty(home), openList: openList, openExercises: openExercises)
         }
     }
 
@@ -106,11 +116,12 @@ struct TrainPage: View {
     @ViewBuilder
     private func routine(_ layout: TrainPageLayout) -> some View {
         if let page = store.routines.page {
+            let shelf = RoutineShelf(store.home, page.document)
             if layout.columns == 2 {
-                PadTrainRoutine(store: store.routines, own: store.exerciseList, place: place, page: page, exercises: store.exerciseList.exercises, layout: layout,
+                PadTrainRoutine(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: shelf, exercises: store.exerciseList.exercises, layout: layout,
                                 start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
             } else {
-                RoutinePage(store: store.routines, own: store.exerciseList, place: place, page: page, exercises: store.exerciseList.exercises, showsName: false, margin: 0,
+                RoutinePage(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: shelf, exercises: store.exerciseList.exercises, showsName: false, margin: 0,
                             start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
             }
         }

@@ -25,6 +25,8 @@ struct WatchPulse: Equatable, Sendable {
     var stateChanged: (@MainActor () -> Void)? { get set }
     /// Both side buttons pressed together. Apple asks the app, and does nothing itself.
     var pauseAsked: (@MainActor () -> Void)? { get set }
+    /// Waited for before a session of the player's own begins.
+    var willStart: (@MainActor () async -> Void)? { get set }
     /// Whose session this is. Nil when there is none.
     var workoutID: String? { get }
     /// As Apple has it, which is what an app opened again must go by.
@@ -45,6 +47,16 @@ struct WatchPulse: Equatable, Sendable {
     func discard() async
     /// Takes up the session of this workout that was going when the app closed.
     func recover(workoutID: String) async -> Bool
+
+    // For a workout that is going on the iPhone (`WatchBesideSession`).
+
+    /// Begins a session for it. It is never finished, only discarded.
+    func help(_ kind: WorkoutRecordingKind?, at start: Date) async
+    /// Shows the session to the iPhone, which can then be heard and spoken to.
+    func mirror(received: @escaping @MainActor (Data) -> Void, lost: @escaping @MainActor () -> Void) async throws
+    func send(_ data: Data) async throws
+    /// Throws away one that was going when the app closed. A workout of the player's own is left alone.
+    func discardHelper() async
 }
 
 extension WatchWorkoutKeeping {
@@ -69,6 +81,9 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
     private(set) var latest: WatchPulse?
     @ObservationIgnored var stateChanged: (@MainActor () -> Void)?
     @ObservationIgnored var pauseAsked: (@MainActor () -> Void)?
+    @ObservationIgnored var willStart: (@MainActor () async -> Void)?
+    @ObservationIgnored private var received: (@MainActor (Data) -> Void)?
+    @ObservationIgnored private var lost: (@MainActor () -> Void)?
     @ObservationIgnored private var distanceVoice: AsyncStream<DistanceReading>.Continuation?
     @ObservationIgnored private var heartVoice: AsyncStream<HeartRateReading>.Continuation?
     @ObservationIgnored private let health = HKHealthStore()
@@ -78,6 +93,8 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
     @ObservationIgnored private var turn = 0
 
     nonisolated private static let way = HKQuantityType(.distanceWalkingRunning)
+    /// Stands where a workout's ID would, so that a helper's session is never taken for the player's own.
+    private static let helperID = "ironroad-beside"
 
     var workoutID: String? { builder?.metadata[HKMetadataKeyExternalUUID] as? String }
     var isPaused: Bool { session?.state == .paused }
@@ -93,23 +110,22 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
             read: Set([HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)] + (run == nil ? [] : [Self.way])))
     }
 
-    private static func configuration(_ run: WorkoutRecordingKind?) -> HKWorkoutConfiguration {
-        let configuration = HKWorkoutConfiguration()
-        configuration.activityType = run.map { $0.activity == .walking ? .walking : .running } ?? .traditionalStrengthTraining
-        configuration.locationType = run?.isIndoor == false ? .outdoor : .indoor
-        return configuration
+    func start(workoutID: String, run: WorkoutRecordingKind?, at start: Date) async {
+        await begin(workoutID, run, asking: run, at: start)
     }
 
-    func start(workoutID: String, run: WorkoutRecordingKind?, at start: Date) async {
+    /// `asking` says which of Health's questions it needs. A helper measures no distance and draws no route.
+    private func begin(_ workoutID: String, _ run: WorkoutRecordingKind?, asking: WorkoutRecordingKind?, at start: Date) async {
         guard session == nil else { return }
         guard HKHealthStore.isHealthDataAvailable() else { return state = .refused }
         turn += 1
         let own = turn
-        await ask(for: run)
+        await willStart?()
+        await ask(for: asking)
         // The player may have discarded it while the question was open.
         guard own == turn, session == nil else { return }
         guard health.authorizationStatus(for: .workoutType()) == .sharingAuthorized else { return state = .refused }
-        let configuration = Self.configuration(run)
+        let configuration = WorkoutConfiguration.make(run)
         do {
             let session = try HKWorkoutSession(healthStore: health, configuration: configuration)
             let builder = session.associatedWorkoutBuilder()
@@ -216,6 +232,40 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
         builder?.discardWorkout()
     }
 
+    // MARK: - Helping the iPhone
+
+    func help(_ kind: WorkoutRecordingKind?, at start: Date) async { await begin(Self.helperID, kind, asking: nil, at: start) }
+
+    func mirror(received: @escaping @MainActor (Data) -> Void, lost: @escaping @MainActor () -> Void) async throws {
+        guard let session else { throw HKError(.errorNoData) }
+        (self.received, self.lost) = (received, lost)
+        try await session.startMirroringToCompanionDevice()
+    }
+
+    func send(_ data: Data) async throws {
+        guard let session else { throw HKError(.errorNoData) }
+        try await session.sendToRemoteWorkoutSession(data: data)
+    }
+
+    func discardHelper() async {
+        guard session == nil, HKHealthStore.isHealthDataAvailable(),
+              let found = try? await health.recoverActiveWorkoutSession(), session == nil else { return }
+        let builder = found.associatedWorkoutBuilder()
+        guard builder.metadata[HKMetadataKeyExternalUUID] as? String == Self.helperID else { return }
+        found.end()
+        builder.discardWorkout()
+    }
+
+    private func hear(_ data: [Data], from which: ObjectIdentifier) {
+        guard session.map(ObjectIdentifier.init) == which else { return }
+        for message in data { received?(message) }
+    }
+
+    private func disconnected(_ which: ObjectIdentifier) {
+        guard session.map(ObjectIdentifier.init) == which else { return }
+        lost?()
+    }
+
     private func hold(_ session: HKWorkoutSession, _ builder: HKLiveWorkoutBuilder) {
         self.session = session
         self.builder = builder
@@ -227,6 +277,7 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
         session = nil
         builder = nil
         latest = nil
+        (received, lost) = (nil, nil)
         self.state = state
     }
 
@@ -273,6 +324,16 @@ extension WatchWorkoutSession: HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDel
         Task { @MainActor in self.askToPause(which) }
     }
 
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didReceiveDataFromRemoteWorkoutSession data: [Data]) {
+        let which = ObjectIdentifier(workoutSession)
+        Task { @MainActor in self.hear(data, from: which) }
+    }
+
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didDisconnectFromRemoteDeviceWithError error: (any Error)?) {
+        let which = ObjectIdentifier(workoutSession)
+        Task { @MainActor in self.disconnected(which) }
+    }
+
     nonisolated func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {}
 
     nonisolated func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>) {
@@ -298,6 +359,7 @@ final class ScriptedWatchSession: WatchWorkoutKeeping {
     var latest: WatchPulse? { didSet { if let latest { heartVoice?.yield(.init(beats: Double(latest.beatsPerMinute), at: latest.at)) } } }
     @ObservationIgnored var stateChanged: (@MainActor () -> Void)?
     @ObservationIgnored var pauseAsked: (@MainActor () -> Void)?
+    @ObservationIgnored var willStart: (@MainActor () async -> Void)?
     @ObservationIgnored private var distanceVoice: AsyncStream<DistanceReading>.Continuation?
     @ObservationIgnored private var heartVoice: AsyncStream<HeartRateReading>.Continuation?
     var isRefused = false
@@ -319,6 +381,7 @@ final class ScriptedWatchSession: WatchWorkoutKeeping {
 
     func ask(for run: WorkoutRecordingKind?) async {}
     func start(workoutID: String, run: WorkoutRecordingKind?, at start: Date) async {
+        await willStart?()
         started.append(workoutID)
         (self.workoutID, self.run, startedAt, isPaused) = (isRefused ? nil : workoutID, run, start, false)
         state = isRefused ? .refused : .running
@@ -358,5 +421,34 @@ final class ScriptedWatchSession: WatchWorkoutKeeping {
         if canRecover { (state, self.workoutID) = (.running, workoutID) } else { distanceVoice?.yield(.init(metres: 0, at: startedAt, signal: .refused)) }
         return canRecover
     }
+
+    // MARK: - Helping the iPhone
+
+    /// What it was asked to help with, in order. Nil is a lift.
+    private(set) var helped: [WorkoutRecordingKind?] = []
+    private(set) var mirrored = 0
+    var cannotMirror = false
+    /// What went to the iPhone.
+    private(set) var told: [Data] = []
+    /// A helper's session was going when the app closed.
+    var hasHelper = false
+    @ObservationIgnored private var received: (@MainActor (Data) -> Void)?
+    @ObservationIgnored private var lost: (@MainActor () -> Void)?
+
+    func help(_ kind: WorkoutRecordingKind?, at start: Date) async {
+        helped.append(kind)
+        startedAt = start
+        state = isRefused ? .refused : .running
+    }
+    func mirror(received: @escaping @MainActor (Data) -> Void, lost: @escaping @MainActor () -> Void) async throws {
+        mirrored += 1
+        if cannotMirror { throw CancellationError() }
+        (self.received, self.lost) = (received, lost)
+    }
+    func send(_ data: Data) async throws { told.append(data) }
+    func discardHelper() async { if hasHelper { (hasHelper, discarded) = (false, discarded + 1) } }
+    /// The iPhone says this, and then it cannot be heard.
+    func hear(_ state: BesideState) { if let data = state.data { received?(data) } }
+    func loseLink() { lost?() }
 }
 #endif

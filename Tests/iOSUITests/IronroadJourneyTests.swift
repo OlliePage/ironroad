@@ -160,6 +160,15 @@ final class IronroadJourneyTests: XCTestCase {
             nextExercise()
             for row in 1...3 { log(count, rows: row) }
         }
+        // The first one again, from the foot of the list. A set put right, and put
+        // back, is still one set, and the server pays what is shown.
+        tapInView("train.exercise.finished")
+        rows(are: 5)
+        for count in [9, 8] {
+            tap("train.correct")
+            rows(are: 4)
+            log(count, rows: 5)
+        }
         tap("train.finish")
         see("train.finish.save")
         let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))
@@ -274,7 +283,14 @@ final class IronroadJourneyTests: XCTestCase {
         tap("train.start-now")
         gone("train.rest-road")
         check(!element("train.rest").exists, "The rest goes on beside the run")
+        // It runs on its moving road, and the same clock goes on in the set's card.
+        see("train.set-road")
         read("train.time", "MATCHES '.*0:0[2-9].*'")
+        tap("train.set-road.shrink")
+        gone("train.set-road")
+        read("train.time", "MATCHES '.*0:(0[3-9]|[1-5][0-9]).*'")
+        tap("train.set-road.open")
+        see("train.set-road")
         tap("train.done")
         see("train.rest-road")
         seeWords("2 of 2")

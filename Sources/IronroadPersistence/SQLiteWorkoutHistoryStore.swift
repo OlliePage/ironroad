@@ -208,7 +208,8 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             return try rows.map { row in
                 let workoutID: String = row["workout_id"]
                 if let original = try readFrozenWorkout(id: workoutID, stored: stored, in: db, for: user) {
-                    return WorkoutSummaryPayload(id: original.id, title: original.title, startedAt: original.startedAt,
+                    return WorkoutSummaryPayload(
+                        id: original.id, title: original.title, startedAt: original.startedAt,
                         endedAt: original.endedAt, exerciseCount: original.exercises.count,
                         attributions: mergeAttributions(original.attributions, (original.activities ?? []).flatMap(\.credited)),
                         detailsAvailable: original.detailsAvailable, recoveryEnergyDebit: original.recoveryEnergyDebit,
@@ -230,7 +231,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 let inside = activities[workoutID] ?? []
                 return WorkoutSummaryPayload(
                     id: workoutID,
-                    title: title ?? "Workout",
+                    title: try shownTitle(title ?? "Workout", ofEntry: workoutID, in: db, for: user),
                     startedAt: startedAt.map(Date.init(timeIntervalSince1970:)),
                     endedAt: Date(timeIntervalSince1970: endedAt ?? occurredAt),
                     exerciseCount: exerciseCount,
@@ -369,7 +370,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
             }
             let detail = WorkoutDetailPayload(
                 id: workoutID,
-                title: title ?? "Workout",
+                title: try shownTitle(title ?? "Workout", ofEntry: workoutID, in: db, for: user),
                 startedAt: startedAt.map(Date.init(timeIntervalSince1970:)),
                 endedAt: Date(timeIntervalSince1970: endedAt ?? occurredAt),
                 attributions: attributions,

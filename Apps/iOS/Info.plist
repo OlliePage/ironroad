@@ -35,6 +35,8 @@
 	<string>$(APS_ENVIRONMENT)</string>
 	<key>IronroadSourceRevision</key>
 	<string>$(IRONROAD_SOURCE_REVISION)</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Ironroad uses Bluetooth to pass your Watch's heart rate from your iPhone to your own iPad, and to read the gym machine you pick.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
@@ -48,6 +50,8 @@
 	<array>
 		<string>remote-notification</string>
 		<string>location</string>
+		<string>bluetooth-central</string>
+		<string>bluetooth-peripheral</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>

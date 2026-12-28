@@ -18,7 +18,7 @@ struct WatchRunHost: View {
             case .finish: WatchRunFinish(run: run, done: leave)
             }
         }
-        .task { if art == nil { art = await JourneyArt.load() } }
+        .task { if art == nil { art = await JourneyArt.load(run.live.body?.race?.kit ?? .running) } }
     }
 }
 
@@ -148,7 +148,7 @@ private struct WatchRunRoad: View {
             if let pace = numbers.pace, !run.showsPause {
                 HStack(alignment: .firstTextBaseline, spacing: scale(3)) {
                     Text(pace).font(IronroadStyle.gameFont(size: scale(28))).foregroundStyle(numbers.isFast ? WatchTrainColour.done : WatchTrainColour.cream)
-                    Text(RunCopy.eachKilometre).font(IronroadStyle.gameFont(size: scale(15))).foregroundStyle(WatchTrainColour.quiet)
+                    Text(numbers.paceMark).font(IronroadStyle.gameFont(size: scale(15))).foregroundStyle(WatchTrainColour.quiet)
                 }
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .placed(scale, 128, 178, 76, 28, alignment: .leading)
@@ -158,11 +158,11 @@ private struct WatchRunRoad: View {
         }
     }
 
-    /// How far, and the next level. With nothing to measure by, the clock stands in its place.
+    /// How far, and the next level. With a time set, or nothing to measure by, the clock stands in its place.
     @ViewBuilder
     private func left(_ numbers: RunNumbers) -> some View {
-        if let distance = numbers.distance {
-            WatchRunDistance(distance: distance, size: 54, unit: 15, unitColour: WatchTrainColour.quiet, scale: scale)
+        if let distance = numbers.distance, !numbers.isTimed {
+            WatchRunDistance(distance: distance, head: numbers.distanceHead, size: 54, unit: 15, unitColour: WatchTrainColour.quiet, scale: scale)
                 .placed(scale, 12, 130, 104, 54, alignment: .leading)
             if let line = numbers.next ?? numbers.xp, !run.showsPause {
                 WatchTrainLine(words: line, sizes: [18, 15, 12.6], scale: scale)
@@ -176,8 +176,11 @@ private struct WatchRunRoad: View {
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .placed(scale, 12, 138, 102, 44, alignment: .leading)
                 .accessibilityIdentifier("watch.run.clock")
-            if !run.showsPause {
-                Text(numbers.isLooking ? RunCopy.lookingForYou : RunCopy.noDistance)
+            if let distance = numbers.distance, !run.showsPause {
+                WatchRunDistance(distance: distance, head: numbers.distanceHead, size: 26, unit: 15, unitColour: WatchTrainColour.quiet, scale: scale)
+                    .placed(scale, 12, 183, 104, 24, alignment: .leading)
+            } else if !run.showsPause {
+                Text(numbers.isLooking ? RunCopy.lookingForYou : numbers.ofTime ?? RunCopy.noDistance)
                     .font(IronroadStyle.gameFont(size: scale(16))).foregroundStyle(WatchTrainColour.quiet)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .placed(scale, 12, 185, 104, 20, alignment: .leading)
@@ -198,18 +201,36 @@ struct WatchRunHeart: View {
 /// "4.18 km", the largest thing on its page. Its box is as tall as its letters, or they shrink to fit it.
 struct WatchRunDistance: View {
     let distance: String
+    /// "km", or "m" of a row.
+    let head: String
     let size: CGFloat, unit: CGFloat
     let unitColour: Color
     let scale: WatchBoardScale
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: scale(3)) {
-            Text(distance).font(IronroadStyle.gameFont(size: scale(size))).foregroundStyle(WatchTrainColour.figure)
+            IronroadStyle.numberText(distance, size: scale(size)).font(IronroadStyle.gameFont(size: scale(size))).foregroundStyle(WatchTrainColour.figure)
                 .shadow(color: .black, radius: 0, x: scale(2), y: scale(2))
                 .accessibilityIdentifier("watch.run.distance")
-            Text(RunCopy.kilometresHead).font(IronroadStyle.gameFont(size: scale(unit))).foregroundStyle(unitColour)
+            Text(head).font(IronroadStyle.gameFont(size: scale(unit))).foregroundStyle(unitColour)
         }
         .lineLimit(1).minimumScaleFactor(0.6)
+    }
+}
+
+/// "10:30" with "of 15 min" beside it, where a time was set.
+struct WatchRunClock: View {
+    let clock: String, ofTime: String
+    let scale: WatchBoardScale
+
+    var body: some View {
+        HStack(spacing: scale(6)) {
+            Text(clock).font(IronroadStyle.gameFont(size: scale(56))).foregroundStyle(WatchTrainColour.figure)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .accessibilityIdentifier("watch.run.clock")
+            Text(ofTime).font(IronroadStyle.gameFont(size: scale(17))).foregroundStyle(WatchTrainColour.cream)
+                .lineLimit(2).frame(width: scale(48), alignment: .leading)
+        }
     }
 }
 
@@ -341,14 +362,19 @@ private struct WatchRunBadgePlace: Layout {
     }
 }
 
-/// The whole run in one line at the foot: what is done, you, and the levels on the way.
+/// The whole run in one line at the foot: what is done, you, and the levels on
+/// the way. Where nothing measures it a time that was set still fills it.
 struct WatchRunStrip: View {
     let reading: RunReading
     let scale: WatchBoardScale
 
+    private var strip: RunStrip? {
+        if let share = RunNumbers(reading).line { return .line(share) }
+        return reading.isMeasured ? reading.body.strip(at: reading.now) : nil
+    }
+
     var body: some View {
-        if reading.isMeasured, let race = reading.body.race {
-            let strip = race.strip(race.instant(atRaceSeconds: reading.body.clock.raceSeconds(at: reading.now)))
+        if let strip {
             ZStack(alignment: .topLeading) {
                 Color.clear
                 Capsule().fill(WatchTrainColour.well)
@@ -386,13 +412,16 @@ struct WatchRunWristDown: View {
                 let numbers = RunNumbers(reading)
                 ZStack(alignment: .topLeading) {
                     Color.black
+                    // What was set comes first: the time, or how far.
                     if let distance = numbers.distance {
-                        WatchRunDistance(distance: distance, size: 64, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
-                            .placed(scale, 16, 58, 180, 64, alignment: .leading)
+                        WatchRunDistance(distance: distance, head: numbers.distanceHead, size: numbers.isTimed ? 36 : 64, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
+                            .placed(scale, 16, numbers.isTimed ? 124 : 58, 180, numbers.isTimed ? 36 : 64, alignment: .leading)
                     }
                     Text(numbers.paused == nil ? RunCopy.minutes(reading.body.clock.activeSeconds(at: now)) : RunCopy.pausedHead)
-                        .font(IronroadStyle.gameFont(size: scale(36))).foregroundStyle(WatchTrainColour.cream)
-                        .placed(scale, 16, 124, 180, 36, alignment: .leading)
+                        .font(IronroadStyle.gameFont(size: scale(numbers.isTimed ? 56 : 36)))
+                        .foregroundStyle(numbers.isTimed ? WatchTrainColour.figure : WatchTrainColour.cream)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .placed(scale, 16, numbers.isTimed ? 58 : 124, 180, numbers.isTimed ? 64 : 36, alignment: .leading)
                     if let gap = numbers.gap {
                         Text("\(Text(verbatim: gap.name).foregroundStyle(JourneyScene.ghostName)) \(IronroadStyle.numberText(gap.words, size: scale(22)).foregroundStyle(gap.isInFront ? WatchTrainColour.done : WatchTrainColour.amber))")
                             .font(IronroadStyle.gameFont(size: scale(22))).lineLimit(1).minimumScaleFactor(0.6)

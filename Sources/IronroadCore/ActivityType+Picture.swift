@@ -6,6 +6,7 @@ extension ActivityType {
         case .walking, .hiking: "33EDD7DB"
         case .swimming: "B60A678F"
         case .rowing: "0222DB42"
+        case .cycling: "D8F7F851"
         default: nil
         }
     }

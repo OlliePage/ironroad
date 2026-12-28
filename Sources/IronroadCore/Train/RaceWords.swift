@@ -12,13 +12,18 @@ public enum RaceWords {
     public static let slower = "Slower", faster = "Faster"
     /// The orders of History.
     public static let newest = "Newest", fastest = "Fastest"
-    public static func nearest(_ metres: Double) -> String { "Nearest \(kilometres(metres))" }
+    public static func nearest(_ metres: Double, _ activity: ActivityType = .running) -> String { "Nearest \(distance(metres, activity))" }
+    public static let rowWith = "Row with"
+    /// One press of a pace.
+    public static func steps(of unit: PaceUnit) -> String { unit == .perKilometre ? stepsOfPace : "1 second at a time" }
+    public static func with(_ activity: ActivityType) -> String { activity == .walking ? walkWith : activity == .rowing ? rowWith : runWith }
 
     /// Every sentence there is, for the check on what the app says.
     public static let all = [lastTime, usual, setPace, nobody, justAhead, history, runWith, walkWith, justTheRoad, inFront, withYou, stepsOfPace,
                              alsoOnTheRoad, toWin,
-                             usualShort, bestShort, slower, faster, newest, fastest, nearest(6_000), gap(14), gap(-9), kilometre(4),
-                             finish(pace: 330, metres: 6_000), count(47, activity: .running), last(10, activity: .walking), best(6_000, kind: .running),
+                             usualShort, bestShort, slower, faster, newest, fastest, nearest(6_000), nearest(5_000, .rowing), rowWith, steps(of: .per500Metres),
+                             finish(pace: 274, metres: 5_000, .rowing), reach(pace: 274, seconds: 900, .rowing), gap(14), gap(-9), kilometre(4),
+                             finish(pace: 330, metres: 6_000), reach(pace: 330, seconds: 900), count(47, activity: .running), last(10, activity: .walking), best(6_000, kind: .running),
                              caption(ghost: nil, average: 341, unit: .perKilometre)]
 
     public static func best(_ metres: Double, kind: MedalKind) -> String { "Your best \(MedalWords.distance(metres, kind: kind))" }
@@ -30,8 +35,14 @@ public enum RaceWords {
     }
 
     /// "6 km in 33:48".
-    public static func run(_ item: RunHistoryItem) -> String { "\(kilometres(item.distanceMetres)) in \(time(item.raceSeconds))" }
+    public static func run(_ item: RunHistoryItem, _ activity: ActivityType = .running) -> String {
+        "\(distance(item.distanceMetres, activity)) in \(time(item.raceSeconds))"
+    }
 
+    /// "6 km". A row is told in metres, "5,000 m".
+    public static func distance(_ metres: Double, _ activity: ActivityType) -> String {
+        JourneyKit.kit(for: activity).pace == .per500Metres ? DiaryFormat.count(metres.rounded()) + " m" : kilometres(metres)
+    }
     public static func kilometres(_ metres: Double) -> String { DiaryFormat.trimmed(metres / 1_000, maximumDecimals: 1) + " km" }
     public static func time(_ seconds: Double) -> String { DiaryFormat.clock(seconds: seconds.rounded()) }
 
@@ -39,7 +50,14 @@ public enum RaceWords {
     public static func kilometre(_ number: Int) -> String { "Km \(number)" }
 
     /// "33:00 for 6 km".
-    public static func finish(pace: Double, metres: Double) -> String { "\(time(pace * metres / 1_000)) for \(kilometres(metres))" }
+    public static func finish(pace: Double, metres: Double, _ activity: ActivityType = .running) -> String {
+        "\(time(pace * metres / 1_000)) for \(distance(metres, activity))"
+    }
+
+    /// "2.7 km in 15 min".
+    public static func reach(pace: Double, seconds: Double, _ activity: ActivityType = .running) -> String {
+        "\(distance(seconds / pace * 1_000, activity)) in \(Int((seconds / 60).rounded())) min"
+    }
 
     public static func count(_ runs: Int, activity: ActivityType) -> String {
         "\(DiaryFormat.count(Double(runs))) \(outing(activity))\(runs == 1 ? "" : "s")"
@@ -51,7 +69,7 @@ public enum RaceWords {
         return "Last \(words[min(max(runs, 2), 10) - 2]) \(outing(activity))s"
     }
 
-    private static func outing(_ activity: ActivityType) -> String { activity == .walking ? "walk" : "run" }
+    private static func outing(_ activity: ActivityType) -> String { activity == .walking ? "walk" : activity == .rowing ? "row" : "run" }
 
     /// Under the chart: "Last time, 5:38 /km".
     public static func caption(ghost: Ghost?, average: Double?, unit: PaceUnit) -> String {

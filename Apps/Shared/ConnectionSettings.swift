@@ -1271,6 +1271,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
     #endif
 
     #if os(watchOS)
+        /// WatchConnectivity is up, which it is not yet when the app opens.
+        var phoneCanBeSentTo: (@MainActor () -> Void)?
+
         /// Where the grant is kept. `watchGrant` is what may be used of it.
         var watchGrantHolder: WatchGrantHolder
 
@@ -2086,9 +2089,13 @@ extension ConnectionSettings: WCSessionDelegate {
             Task { @MainActor [weak self] in
                 self?.isPhoneReachable = reachable
                 self?.requestPhoneConnectionSync()
+                self?.phoneCanBeSentTo?()
             }
         #endif
     }
+
+    /// What a file says it is, on its way from the Watch.
+    nonisolated static let trialRecordKey = "trialRecord"
 
     nonisolated func session(
         _ session: WCSession,
@@ -2201,7 +2208,20 @@ extension ConnectionSettings: WCSessionDelegate {
         #endif
     }
 
+    #if os(watchOS)
+        nonisolated func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: (any Error)?) {
+            guard error != nil, fileTransfer.file.metadata?[Self.trialRecordKey] != nil else { return }
+            WatchTrialRecordSending.forget(fileTransfer.file.fileURL)
+        }
+    #endif
+
     #if os(iOS)
+        /// The file is gone as soon as this returns.
+        nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+            guard file.metadata?[Self.trialRecordKey] != nil else { return }
+            TrialRecordFile.keep(fromTheWatch: file.fileURL)
+        }
+
         nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
 
         nonisolated func sessionDidDeactivate(_ session: WCSession) {

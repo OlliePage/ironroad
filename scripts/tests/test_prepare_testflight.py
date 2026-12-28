@@ -38,7 +38,8 @@ class PreparationTests(unittest.TestCase):
                             NSHealthUpdateUsageDescription='Ironroad does not write Health records.')
             if relative == '':
                 info.update(NSSupportsLiveActivities=True)
-                info.update(NSLocationWhenInUseUsageDescription='Measures a run.', UIBackgroundModes=['remote-notification', 'location'])
+                info.update(NSLocationWhenInUseUsageDescription='Measures a run.', NSBluetoothAlwaysUsageDescription='Reaches your iPad.',
+                            UIBackgroundModes=['remote-notification', 'location', 'bluetooth-central', 'bluetooth-peripheral'])
             if relative == 'Watch/Ironroad.app':
                 info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True, WKBackgroundModes=['workout-processing'],
                             NSLocationWhenInUseUsageDescription='Draws a route.', UIBackgroundModes=['remote-notification', 'location'])
@@ -228,6 +229,17 @@ class PreparationTests(unittest.TestCase):
         for change, fault in [({'NSLocationWhenInUseUsageDescription': ' '}, 'NSLocationWhenInUse'),
                               ({'UIBackgroundModes': ['remote-notification']}, 'missing: location'),
                               ({'UIBackgroundModes': ['location', 'workout-processing']}, 'workout-processing')]:
+            path.write_bytes(plistlib.dumps(plistlib.loads(original) | change))
+            with self.subTest(change=change), self.assertRaisesRegex(tf.UpdateError, fault):
+                tf.audit(app, SHA, '3000', signed=self.entitlements)
+
+    def test_bluetooth_needs_its_words_and_both_modes_on_the_iphone(self):
+        app = self.package()
+        path = app / 'Info.plist'
+        original = path.read_bytes()
+        for change, fault in [({'NSBluetoothAlwaysUsageDescription': ' '}, 'NSBluetoothAlwaysUsageDescription'),
+                              ({'UIBackgroundModes': ['remote-notification', 'location', 'bluetooth-peripheral']}, 'missing: bluetooth-central'),
+                              ({'UIBackgroundModes': ['remote-notification', 'location', 'bluetooth-central']}, 'missing: bluetooth-peripheral')]:
             path.write_bytes(plistlib.dumps(plistlib.loads(original) | change))
             with self.subTest(change=change), self.assertRaisesRegex(tf.UpdateError, fault):
                 tf.audit(app, SHA, '3000', signed=self.entitlements)

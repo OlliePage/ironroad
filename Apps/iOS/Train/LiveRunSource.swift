@@ -61,7 +61,7 @@ final class LiveRunSource: RunSource {
 
     func refusals(for kind: WorkoutRecordingKind) -> [String] {
         var lines: [String] = []
-        if !kind.isIndoor, RunRecording.measures, GPSDistanceSource.isRefused {
+        if kind.isMeasured, RunRecording.measures, GPSDistanceSource.isRefused {
             lines.append(RunCopy.locationIsOff(on: DeviceWords.kind))
         }
         if HKHealthStore.isHealthDataAvailable(), HKHealthStore().authorizationStatus(for: .workoutType()) == .sharingDenied {
@@ -78,21 +78,22 @@ final class LiveRunSource: RunSource {
 
     var race: RaceActions { RaceActions(step: run.stepGhost, choose: { [run] in run.race($0) }, medals: { [run] in run.race(medals: $0) }) }
 
-    /// Past runs are only of use where a run is measured.
+    var measures: Bool { RunRecording.measures }
+    var machine: MachineSession? { RunRecording.machine }
+
     func runsToRace(_ activity: ActivityType) -> RunsToRace? {
-        guard RunRecording.measures else { return nil }
-        return RunsToRace(activity: activity, plannedMetres: nil, services: .init(client: client, scope: { [run] in run.player }, health: { await HealthRunTrack.read($0) }))
+        RunsToRace(activity: activity, target: .none, services: .init(client: client, scope: { [run] in run.player }, health: { await HealthRunTrack.read($0) }))
     }
 
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
-        _ = await run.start(aim.kind, plannedMetres: aim.plannedMetres, against: ghost, medals: medals)
+        _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals)
     }
 
     /// What the finish sets this run beside. With no answer, or no earlier one, it has nothing.
     func readBefore() async {
         guard let body = run.body ?? run.ending, before?.runID != body.runID,
-              let page = try? await client()?.activityHistory(kind: body.activity, limit: 5),
-              let item = page.items.first(where: { $0.startedAt < body.clock.startedAt }) else { return }
+              let page = try? await client()?.activityHistory(kind: body.activity, limit: 20),
+              let item = ExercisePageCopy.own(body.kind, in: page.items).first(where: { $0.startedAt < body.clock.startedAt }) else { return }
         before = (body.runID, item)
     }
 

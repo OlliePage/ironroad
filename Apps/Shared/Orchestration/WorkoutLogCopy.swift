@@ -2,9 +2,18 @@ import Foundation
 import IronroadCore
 
 /// What a routine's page has to say about a change to it.
-enum RoutineNotice: CaseIterable {
-    case ownVersion, exerciseRemoved, routineDeleted, versionDeleted
-    case notSavedYet, changedElsewhere, deletedElsewhere, notDeleted, refused
+enum RoutineNotice: Equatable {
+    case ownVersion, exerciseRemoved, routineDeleted
+    /// To the folder of that name, or out of its folder.
+    case moved(String?)
+    /// Which of the two versions is the routine now.
+    case yoursStays, hevysNow
+    case notSavedYet, changedElsewhere, deletedElsewhere, notDeleted, notMoved, notChanged, notOpened, refused
+
+    static let all: [RoutineNotice] = [
+        .ownVersion, .exerciseRemoved, .routineDeleted, .moved("Winter block"), .moved(nil), .yoursStays, .hevysNow,
+        .notSavedYet, .changedElsewhere, .deletedElsewhere, .notDeleted, .notMoved, .notChanged, .notOpened, .refused
+    ]
 }
 
 /// The words of TRAIN and of a workout logged in Ironroad, in one table so
@@ -25,6 +34,8 @@ public enum WorkoutLogCopy {
     public static let finish = "Finish"
     public static let finishAll = "FINISH"
     public static let allSetsDone = "All sets done"
+    /// Under the name of an exercise with nothing left to do.
+    public static let finished = "Finished"
     public static let nextExercise = "NEXT EXERCISE"
     public static let addSet = "Add a set"
     public static let startNow = "START NOW"
@@ -59,6 +70,11 @@ public enum WorkoutLogCopy {
     /// Its row in Settings.
     public static let lockScreenPanel = "Lock Screen panel", whileLocked = "Your workout while the screen is locked."
     public static let liveActivitiesOff = "Live Activities are off for Ironroad in the Settings app."
+    /// The iPhone's switch that passes the Watch's reading to the player's iPad.
+    public static let padHeart = "Heart rate on your iPad", padHeartOff = "From your Watch, through this iPhone nearby."
+    public static let padHeartOn = "Keep this iPhone near. Both need iCloud Keychain."
+    public static let bluetoothOff = "Bluetooth is off for Ironroad in the Settings app."
+    public static let padHeartFailed = "It could not be turned on. Try again."
 
     /// At the head of the line on the rest road.
     public static func heading(_ kind: RestLine.Kind) -> String { kind == .note ? "Your note" : "Did you know?" }
@@ -149,13 +165,54 @@ public enum WorkoutLogCopy {
         case .ownVersion: "Your own version now. The one in Hevy stays as it was."
         case .exerciseRemoved: "Exercise removed"
         case .routineDeleted: "Routine deleted"
-        case .versionDeleted: "Your version is gone. The one from Hevy is back."
+        case .moved(let folder): folder.map { "Moved to \($0)" } ?? "Moved out of its folder"
+        case .yoursStays: "Yours stays."
+        case .hevysNow: "Hevy's version now."
         case .notSavedYet: "Not saved yet. It goes when there is signal."
         case .changedElsewhere: "Changed on another device. This is the newest copy."
         case .deletedElsewhere: "Deleted on another device."
         case .notDeleted: "Not deleted. That needs a signal."
+        case .notMoved: "Not moved. That needs a signal."
+        case .notChanged: "Not changed. That needs a signal."
+        case .notOpened: "That needs a signal."
         case .refused: "Ironroad could not keep that change."
         }
+    }
+
+    // Hevy's routines, which Ironroad keeps.
+    public static let newerInHevy = "Newer in Hevy", look = "LOOK", newRow = "New"
+    public static let hevysVersion = "HEVY'S VERSION", keepMine = "Keep mine", useHevys = "Use Hevy's"
+    public static let moveToFolder = "Move to a folder", noFolder = "No folder", newFolder = "New folder"
+    public static let nameTheFolder = "Name the folder", moveIn = "Move"
+    /// What a refresh brought. Nil from a server that does not say.
+    static func update(_ update: RoutineUpdate?, problem: Bool) -> String? {
+        if problem { return "Hevy did not answer. Your routines are as they were." }
+        guard let update else { return nil }
+        let parts = [(update.added.count, "added"), (update.updated, "updated"), (update.newer, "newer in Hevy")].filter { $0.0 > 0 }
+        return parts.isEmpty ? "Nothing new in Hevy" : parts.map { "\($0.0) \($0.1)" }.joined(separator: ", ")
+    }
+    /// The same of a refreshed list. A player whose Hevy was never read is not
+    /// told that it did not answer.
+    static func update(_ library: XPForecastRoutineLibraryPayload) -> String? {
+        update(library.update, problem: library.problem != nil && library.fetchedAt != nil)
+    }
+    /// Hevy's exercises in order, then those only the player has. The first of
+    /// an exercise is held against the first. `mark` says how the player's own
+    /// differs, and is nil where it does not: a weight alone is no difference.
+    static func hevysVersion(_ hevys: RoutineDocument, mine: RoutineDocument) -> [(exercise: RoutineDocument.Exercise, mark: String?)] {
+        var left = mine.exercises
+        func working(_ exercise: RoutineDocument.Exercise) -> Int { exercise.sets.count { !$0.set.isWarmUp } }
+        func contents(_ exercise: RoutineDocument.Exercise) -> [LoggedSet] {
+            exercise.sets.map { LoggedSet(kind: $0.set.kind, repetitions: $0.set.repetitions, durationSeconds: $0.set.durationSeconds, distanceMetres: $0.set.distanceMetres) }
+        }
+        let theirs = hevys.exercises.map { exercise -> (exercise: RoutineDocument.Exercise, mark: String?) in
+            guard let index = left.firstIndex(where: { $0.templateID == exercise.templateID }) else { return (exercise, "not in yours") }
+            let own = left.remove(at: index)
+            if working(own) != working(exercise) { return (exercise, "yours has \(working(own))") }
+            let isSame = contents(own) == contents(exercise) && own.restSeconds == exercise.restSeconds && (own.notes ?? "") == (exercise.notes ?? "")
+            return (exercise, isSame ? nil : "changed")
+        }
+        return theirs + left.map { ($0, "Only in yours") }
     }
 
     // The finish.
@@ -249,6 +306,9 @@ public enum WorkoutLogCopy {
 
     // On the Watch, whose pages have room for a word where the iPhone has a line.
     public static let newOnWatch = "New", saveOnWatch = "Save workout", startOnWatch = "Start"
+    /// While it helps with a workout on the iPhone.
+    public static let nextOnWatch = "Next", newRecord = "New record", waitingForPhone = "Waiting for iPhone"
+    public static let noHeartRate = "No heart rate. Allow it in the Health app."
     public static let discardThis = "Discard this workout?", doneOnWatch = "Done", keepOneOnWatch = "Keep one"
     public static func exercises(_ count: Int) -> String { count == 1 ? "1 exercise" : "\(count) exercises" }
     /// What Discard takes: "16 sets and 12,450 XP will go".
@@ -357,12 +417,12 @@ public enum WorkoutLogCopy {
     }
 
     static var all: [String] {
-        [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
-         finish, finishAll, allSetsDone, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger, then, topLevel, toGo("893"), levelAtSave(42),
+        [nextOnWatch, newRecord, waitingForPhone, noHeartRate, title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
+         finish, finishAll, allSetsDone, finished, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger, then, topLevel, toGo("893"), levelAtSave(42),
          firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
          eachHand, added, ofHelp, ready, lastSet, restIsOver,
-         restHead, logSet, open, fifteenMore, oneRepFewer, oneRepMore, aim(load: "80 kg", repetitions: 8) ?? "", count(1, of: 4), earned(1_747), lockScreenPanel, whileLocked, liveActivitiesOff, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
+         restHead, logSet, open, fifteenMore, oneRepFewer, oneRepMore, aim(load: "80 kg", repetitions: 8) ?? "", count(1, of: 4), earned(1_747), lockScreenPanel, whileLocked, liveActivitiesOff, padHeart, padHeartOff, padHeartOn, bluetoothOff, padHeartFailed, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
          size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),
          updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone"),
          updateToSend(on: "iPhone"), unsentCouldNotBeRead(on: "iPhone"), saveWorkout, keepGoing, keepGoingAlone, discard, noSetsYet, xpOnItsWay,
@@ -380,7 +440,10 @@ public enum WorkoutLogCopy {
                 .flatMap { [recordName($0), recordFigure($0), record($0)] }
             + LiftRecordKind.allCases.flatMap { [finishRecord($0, weightKilograms: 82.5), finishRecordNote($0, weightKilograms: 82.5)] }
             + [records(1), records(4), recordInReach(.init(templateID: "", title: "", weightKilograms: 82.5, repetitions: 9))]
-            + RoutineNotice.allCases.map(routineNotice) + exerciseList + besideTheBody + ownPast
+            + RoutineNotice.all.map(routineNotice) + exerciseList + besideTheBody + ownPast
+            + [newerInHevy, look, newRow, hevysVersion, keepMine, useHevys, moveToFolder, noFolder, newFolder, nameTheFolder, moveIn, "yours has 3", "not in yours", "changed",
+               "Only in yours", update(.init(added: ["a"], updated: 1, newer: 1), problem: false) ?? "",
+               update(.init(added: [], updated: 0, newer: 0), problem: false) ?? "", update(nil, problem: true) ?? ""]
     }
 
     /// The records of a lift done with the body and a weight, among `all`.

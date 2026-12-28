@@ -9,7 +9,7 @@ struct WatchTrainHost: View {
 
     var body: some View {
         ZStack {
-            if let run = train.run, let page = run.page { WatchRunHost(run: run, page: page, leave: leave) } else { switch train.page {
+            if let helper { WatchBesideScreen(train: train, helper: helper) } else if let run = train.run, let page = run.page { WatchRunHost(run: run, page: page, leave: leave) } else { switch train.page {
             case .routines: WatchRoutineListScreen(train: train)
             case .overview: WatchOverviewScreen(train: train)
             case .set(let row): WatchSetScreen(train: train, row: row).transition(.move(edge: .bottom))
@@ -24,9 +24,15 @@ struct WatchTrainHost: View {
         .animation(.easeOut(duration: 0.4), value: isResting)
         .onAppear {
             train.isOnScreen = true
+            train.besideFace.opened()
             train.settle()
         }
         .onDisappear { train.isOnScreen = false }
+    }
+
+    /// While it helps the iPhone, unless the player has gone back to the routines or has begun a workout of their own here.
+    var helper: WatchBesideSession? {
+        train.isBusy || train.besideFace.isPutAway ? nil : train.beside.flatMap { $0.isHelping ? $0 : nil }
     }
 
     /// Only the road opens over a set, and only a set comes up from beneath the road.
@@ -62,7 +68,7 @@ struct WatchKeptLifts: View {
         }
         ForEach((train.run?.live.unsent ?? []).filter { $0.runID != train.run?.live.ending?.runID }.reversed(), id: \.runID) { run in
             WatchMasterPanel {
-                Text(RunCopy.name(run.kind)).fixedSize(horizontal: false, vertical: true)
+                Text(run.kind.name).fixedSize(horizontal: false, vertical: true)
                 if let far = run.distance { Text("\(RunCopy.distance(far)) \(RunCopy.kilometresHead)").foregroundStyle(WatchMasterStyle.muted) }
                 Text(train.waitingWords(run)).foregroundStyle(WatchMasterStyle.muted).fixedSize(horizontal: false, vertical: true)
             }

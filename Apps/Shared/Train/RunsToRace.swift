@@ -30,8 +30,12 @@ final class RunsToRace {
     }
 
     let activity: ActivityType
-    /// Nil for "No distance".
-    var plannedMetres: Double?
+    /// The distance, the time or neither that is set, which the offers and the medals go by.
+    var target: WorkoutTarget
+    /// Nobody outdoors is raced by a run on a treadmill, nor the other way round.
+    var isIndoor = false {
+        didSet { if isIndoor != oldValue { settle() } }
+    }
     private(set) var chosen = GhostOffer.Row.setPace
     /// Of "Set a pace". Pressing it is a choice, and it is there next time.
     var pace: Double {
@@ -51,9 +55,9 @@ final class RunsToRace {
     private var hasChosen = false
     @ObservationIgnored private let services: Services
 
-    init(activity: ActivityType, plannedMetres: Double?, services: Services) {
+    init(activity: ActivityType, target: WorkoutTarget, services: Services) {
         self.activity = activity
-        self.plannedMetres = plannedMetres
+        self.target = target
         self.services = services
         medalsOn = Set((services.defaults.stringArray(forKey: Self.medalsKey(activity, services.scope())) ?? []).compactMap(Medal.init(rawValue:)))
         if let data = try? Data(contentsOf: file), let kept = try? JSONDecoder().decode(Kept.self, from: data), kept.version == 1 { self.kept = kept }
@@ -62,8 +66,8 @@ final class RunsToRace {
 
     #if DEBUG
     /// Made-up runs, for looking at the screens.
-    convenience init(activity: ActivityType, plannedMetres: Double?, written: [RunHistoryItem], now: Date) {
-        self.init(activity: activity, plannedMetres: plannedMetres, services: .init(
+    convenience init(activity: ActivityType, target: WorkoutTarget, written: [RunHistoryItem], now: Date) {
+        self.init(activity: activity, target: target, services: .init(
             client: { nil }, scope: { "written" }, directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
             defaults: UserDefaults(suiteName: "written-runs")!, now: { now }))
         kept.runs = written
@@ -73,9 +77,14 @@ final class RunsToRace {
     #endif
 
     var runs: [RunHistoryItem] { kept.runs }
+    /// Those done where this one is about to be. The medals go by them all.
+    var alike: [RunHistoryItem] { ExercisePageCopy.own(.init(activity: activity, isIndoor: isIndoor), in: kept.runs) }
+
+    /// Seconds a kilometre, by the last ten. Nil before there are two.
+    var usualPace: Double? { GhostChoices.usual(alike) }
 
     var offers: [GhostOffer] {
-        GhostChoices.offers(from: kept.runs, plannedMetres: plannedMetres, activity: activity, pace: pace, picked: pickedID, now: services.now(),
+        GhostChoices.offers(from: alike, target: target, activity: activity, pace: pace, picked: pickedID, now: services.now(),
                             calendar: .current)
     }
 
@@ -90,7 +99,7 @@ final class RunsToRace {
 
     /// The medals at today's distance, or at the nearest that has any. Nil before the first run.
     var medals: MedalOffer? {
-        MedalKind(activity, isIndoor: false).flatMap { GhostChoices.medals(from: kept.runs, plannedMetres: plannedMetres, kind: $0) }
+        MedalKind(activity, isIndoor: false).flatMap { GhostChoices.medals(from: kept.runs, plannedMetres: target.metres, kind: $0) }
     }
 
     /// Those that are switched on, ready to run from START.
@@ -135,8 +144,9 @@ final class RunsToRace {
     }
 
     private func settle() {
-        if pickedID.map({ id in !kept.runs.contains { $0.id == id } }) == true { pickedID = nil }
-        if !hasChosen { openPace = GhostChoices.openingPace(lastSet: lastPace, history: kept.runs, activity: activity) }
+        let alike = alike
+        if pickedID.map({ id in !alike.contains { $0.id == id } }) == true { pickedID = nil }
+        if !hasChosen { openPace = GhostChoices.openingPace(lastSet: lastPace, history: alike.isEmpty ? kept.runs : alike, activity: activity) }
         let offers = offers
         // A run that was chosen may have been deleted since.
         if !hasChosen || !offers.contains(where: { $0.row == chosen }) || chosen == .history && pickedID == nil { chosen = GhostChoices.first(of: offers) }

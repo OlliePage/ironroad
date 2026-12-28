@@ -85,6 +85,9 @@ public enum RecordLine: Equatable, Sendable {
 }
 
 extension LiveWorkout {
+    /// How many records this workout has said so far.
+    public var recordsSaid: Int { announced?.count ?? 0 }
+
     /// What to say of a set just logged, and remembers that it has been said:
     /// taken back and logged again, only a better figure is said twice.
     mutating public func announceRecord(_ row: RowReference) -> RecordLine? {
