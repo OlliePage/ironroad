@@ -104,5 +104,26 @@ two of `KinForge` and the one of `KinShort` under the map of `RunSavedRun`. They
 of `RunSavedRun` and its like, and `chest-after` of `PadRunDone`. The order is medal, XP, forge, chest
 (`docs/superpowers/specs/2026-12-28-medal-ghosts-design.md`, "Kinetics at the finish").
 
-`RunPickKind`, `RowPick` and `RowPickKind` were taken out on 28 December 2026: the kind is chosen from the ten Exercises, and each has a page
-of its own. Those pages are drawn in `design/concepts/2026-12-28-one-routine-screen/` (13, 15, 17 and 19), which Ollie approved that day.
+## The one routine screen
+
+Planning the week and TRAIN choose from one screen (`docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md`). Its drawings, in
+`design/concepts/2026-12-28-one-routine-screen/`, joined the contract on 28 December 2026: Ollie saw 01, 02 and 06 before approving the design, said "Build it" to
+07 to 12 and "Yes" to 13 to 18, and 19 follows from them. They come from another canvas, https://claude.ai/artifact/WgKyPZyjhdaHTrGFiLspUD , so `live` calls them
+gone from ours. Their files are that canvas's own, byte for byte. Its `Main.dc.html` is kept here as `PlanRoutines.dc.html`, because ours has a `Main` already.
+
+| Slice | Screens, by the numbers of the drawings |
+|---|---|
+| 22, the list | 01 `PlanRoutines`, 02 `TrainRoutines`, 03 `TrainLongest`, 04 `PlanAdded`, 05 `RoutineInTrain`, 06 `PadTrainRoutines`, 07 `Update`, 08 `Newer`, 09 `HevyVersion`, 10 `Folders`, 12 `PadUpdate` |
+| 23, one exercise | 13 `Exercises`, 14 `PlanExercises`, 15 `ExerciseRun`, 16 `RunTimed`, 17 `ExerciseSwim`, 18 `PlanBike`, 19 `PadExercises` |
+
+- 07 and 12 were drawn before Routines and Exercises stood at the top. Their lines ask for the top as 02 and 06 have it, and the picture is judged from the search down.
+- 11, a past swim that cannot be started, was dropped by 13 to 18 and is not here.
+- `PadNewer`, `PadHevyVersion` and `PadFolders` open in the app and were never drawn, so they are not here. `look` of `PadUpdate` asks where they stand.
+
+`Routines`, `RoutineFirst` and `PadRoutineList` were taken out that day, because the pages they draw are gone: TRAIN itself is now the list of routines, with New
+routine at its top (rule 6 of that design), and Push, Pull and Legs stand in it for a player who has none (rule 8). `Train`, `TrainHome`, `TrainNoSignal`, `TrainNoRoutine`,
+`PadTrainHome`, `PadTrainPick` and `PadTrainRecord` still draw the big card and the tiles that rule 6 takes from TRAIN. They stay until somebody
+decides what becomes of them: where they and the screens above disagree, the ones above are newer.
+
+`RunPickKind`, `RowPick` and `RowPickKind` were taken out on the same day: the kind is chosen from the ten Exercises, and each has a page
+of its own, as `Exercises`, `ExerciseRun`, `ExerciseSwim` and `PadExercises` draw them.
