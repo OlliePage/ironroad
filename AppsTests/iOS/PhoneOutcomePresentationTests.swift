@@ -210,9 +210,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
 
     func testContainedForgeReview() async throws {
         let outcome = try powerRewardReviewFixture()
-        for (name, time) in [("ready", 0.0), ("gather", 4.4), ("windup", 5.75),
-                             ("strike", 6.18), ("puck", 6.8), ("blank", 8.0),
-                             ("stamp", 8.54), ("coins", 9.8), ("collected", 10.55)] {
+        for (name, time) in [("counting", 1.0), ("blow", 5.0), ("result", 40.0)] {
             let receipt = try XCTUnwrap(outcome.kinetics)
             let host = try PhoneOutcomeTestHost(NavigationStack {
                 PhoneKineticsForgeView(awards: outcome.skillAwards, totalXP: outcome.totalXP,

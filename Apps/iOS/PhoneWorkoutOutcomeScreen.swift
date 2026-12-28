@@ -47,6 +47,8 @@ struct PhoneWorkoutOutcomeScreen: View {
     @State private var detailsExpanded: Bool
     @State private var xpBySkillExpanded: Bool
     @State private var forgeFinishedID: String?
+    /// The player asked to watch this workout's forge again. It pays nothing.
+    @State private var forgesAgain = false
     /// A workout logged here whose XP has not poured on this device yet.
     @State private var pour: WorkoutPourModel?
     @State private var revealPhase = 0
@@ -149,7 +151,8 @@ struct PhoneWorkoutOutcomeScreen: View {
 
     private var shouldForge: Bool {
         guard pour == nil, case .canonical(let outcome) = detail else { return false }
-        return (outcome.kinetics?.eligibleUnits ?? 0) > 0 && inbox.pendingForgeIDs.contains(outcome.id) && forgeFinishedID != outcome.id
+        guard (outcome.kinetics?.eligibleUnits ?? 0) > 0 else { return false }
+        return forgesAgain || (inbox.pendingForgeIDs.contains(outcome.id) && forgeFinishedID != outcome.id)
     }
 
     var body: some View {
@@ -316,6 +319,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     private func finishForge() {
+        forgesAgain = false
         forgeFinishedID = detail.id
         inbox.finishForge(detail.id, identity: renderIdentity)
     }
@@ -690,6 +694,11 @@ struct PhoneWorkoutOutcomeScreen: View {
                     }
                     if let receipt = outcome.kinetics {
                         KineticsWalletView(wallet: receipt.walletAfter)
+                        if receipt.eligibleUnits > 0 {
+                            Button("Watch the forge again") { forgesAgain = true }
+                                .buttonStyle(SettingsButtonStyle(weight: .quiet))
+                                .accessibilityIdentifier("phone.outcome.forge-again")
+                        }
                     }
                 }
             }
