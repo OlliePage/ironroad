@@ -1,0 +1,55 @@
+import Foundation
+
+/// The time of a run, as dates and never as a counter, so that it is right
+/// again after the app was asleep or closed.
+///
+/// It gives two times. The time shown, and paid, leaves pauses out. The race
+/// runs from START and never stops (Ollie, 28 December 2026), so a ghost, a
+/// medal and the ten-second track all go by `raceSeconds`.
+public struct ActiveClock: Codable, Sendable, Equatable {
+    public let startedAt: Date
+    /// Active time up to the pause or resume before now.
+    private var before = 0.0
+    /// Nil while paused.
+    private var runningSince: Date?
+    private var pausedAt: Date?
+    /// The latest instant it has been told of. A phone whose clock is put back
+    /// during a run waits here until the time has come round again.
+    private var latest: Date
+
+    public init(startedAt: Date) {
+        self.startedAt = startedAt
+        runningSince = startedAt
+        latest = startedAt
+    }
+
+    public var isPaused: Bool { runningSince == nil }
+
+    /// Tells it what time it is, so that neither time ever goes back.
+    public mutating func reach(_ at: Date) { latest = max(latest, at) }
+
+    public mutating func pause(at: Date) {
+        reach(at)
+        guard let since = runningSince else { return }
+        before += latest.timeIntervalSince(since)
+        (runningSince, pausedAt) = (nil, latest)
+    }
+
+    public mutating func resume(at: Date) {
+        reach(at)
+        guard isPaused else { return }
+        (runningSince, pausedAt) = (latest, nil)
+    }
+
+    public func activeSeconds(at: Date) -> Double {
+        before + (runningSince.map { max(latest, at).timeIntervalSince($0) } ?? 0)
+    }
+
+    /// From START, pauses and all.
+    public func raceSeconds(at: Date) -> Double { max(latest, at).timeIntervalSince(startedAt) }
+
+    /// How long this pause has lasted. Nil while running.
+    public func pausedFor(at: Date) -> Double? {
+        pausedAt.map { max(latest, at).timeIntervalSince($0) }
+    }
+}

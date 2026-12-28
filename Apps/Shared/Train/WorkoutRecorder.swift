@@ -1,0 +1,38 @@
+import Foundation
+import IronroadCore
+
+/// Records one workout with Apple Health on this device. Health refusing, or
+/// losing it, never stops the workout: it says so in `state` and that is all.
+@MainActor
+protocol WorkoutRecorder: AnyObject {
+    var state: WorkoutRecorderState { get }
+    /// Never throws. `workoutID` is Ironroad's own, kept in Health as the external ID.
+    func start(kind: WorkoutRecordingKind, workoutID: String, at: Date) async
+    func pause(at: Date)
+    func resume(at: Date)
+    /// Answers within ten seconds.
+    func finish(_ figures: RecordedFigures, at: Date) async -> WorkoutRecorderSave
+    /// Ends it and leaves nothing in Health.
+    func discard() async
+    /// Takes up a session Apple kept while this app was closed. False when there is none.
+    func recover() async -> Bool
+}
+
+/// Something that measures how far this run has gone. Its metres are the total
+/// since START, and never fall.
+@MainActor
+protocol RaceDistanceSource: AnyObject {
+    var kind: ActivityDistanceSource { get }
+    /// One stream for the life of the run. Ask for it before `start`.
+    func readings() -> AsyncStream<DistanceReading>
+    /// `metres` is 0 at START, and the total so far for a run taken up again.
+    func start(from metres: Double, at: Date) async
+    func pause(at: Date)
+    func resume(at: Date)
+    func stop()
+}
+
+@MainActor
+protocol HeartRateSource: AnyObject {
+    func readings() -> AsyncStream<HeartRateReading>
+}
