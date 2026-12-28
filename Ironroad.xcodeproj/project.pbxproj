@@ -495,6 +495,7 @@
 		74C5F16AE5BE6D2F67FAF377 /* PadSkillsSamples.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8C63F4A6740448B78F1649 /* PadSkillsSamples.swift */; };
 		74DAE3E8B661A1C916A3DD5E /* FightIntentPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C632CCDE5C0802C2B66CC93 /* FightIntentPanel.swift */; };
 		754A7DB37DFED1D83320D3CC /* PhoneDiaryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2084D90DEA9714465AC75DEC /* PhoneDiaryStore.swift */; };
+		75683E3AB58F944DBEDDF662 /* IronroadTrainRoutineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC8BE50B96A43561C349D3E /* IronroadTrainRoutineTests.swift */; };
 		756D97E0BE92D456183554BB /* PhoneFeedbackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2785BBE441EB5305DB2163A0 /* PhoneFeedbackTests.swift */; };
 		7597D88B281C97B9EF62C76A /* ReadSnapshotCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EB907FA7184BB9036DEA1A4 /* ReadSnapshotCache.swift */; };
 		75ACD70E09D4CA38BB0525AD /* ClueScrollBag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4203F914D8A3A55C7AAD07F4 /* ClueScrollBag.swift */; };
@@ -1639,6 +1640,7 @@
 		9A1D56F9E7648A4C89760583 /* XPForecastPhoneStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XPForecastPhoneStore.swift; sourceTree = "<group>"; };
 		9A9BB020FDED9D5F4C9729D7 /* SkillsPageLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsPageLayout.swift; sourceTree = "<group>"; };
 		9AA0E5DE33E1AF2F69287D65 /* FinishPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinishPresentation.swift; sourceTree = "<group>"; };
+		9AC8BE50B96A43561C349D3E /* IronroadTrainRoutineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadTrainRoutineTests.swift; sourceTree = "<group>"; };
 		9AD8DB78EE3FE3C8DB52229A /* CelebrationFeedbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CelebrationFeedbackTests.swift; sourceTree = "<group>"; };
 		9AF7F972D671D4B64ED8C7F9 /* PhoneBagItemMenuTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneBagItemMenuTests.swift; sourceTree = "<group>"; };
 		9B24C4B1651E781BE791A4F6 /* RepStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepStrip.swift; sourceTree = "<group>"; };
@@ -2713,6 +2715,7 @@
 				F0AB2F7C0B408114F4F343F4 /* IronroadJourneyTests.swift */,
 				B5773AB8C7E0622B71BECE85 /* IronroadNotificationSurfaceAcceptanceTests.swift */,
 				96F0483ADF15A8C53317C00B /* IronroadPadTests.swift */,
+				9AC8BE50B96A43561C349D3E /* IronroadTrainRoutineTests.swift */,
 				555D1F93BA46FFDD443734AE /* IronroadTrainTests.swift */,
 				62A298EB4EC87F58942BCA4B /* IronroadWorkoutOutcomeAcceptanceTests.swift */,
 				AAEEAA59EB1BFD9A7D581181 /* PracticeServer.swift */,
@@ -3516,6 +3519,7 @@
 				60230B2F501EF731EB64439A /* IronroadJourneyTests.swift in Sources */,
 				48F4398B012143F95DA88647 /* IronroadNotificationSurfaceAcceptanceTests.swift in Sources */,
 				B5E3261FE3BE293EBAF09209 /* IronroadPadTests.swift in Sources */,
+				75683E3AB58F944DBEDDF662 /* IronroadTrainRoutineTests.swift in Sources */,
 				9F85263D445FB1E1DC20D08B /* IronroadTrainTests.swift in Sources */,
 				31F4BFB515CAE6B1FCA09E04 /* IronroadWorkoutOutcomeAcceptanceTests.swift in Sources */,
 				31098F6C94D8C78187ADD31A /* PracticeServer.swift in Sources */,

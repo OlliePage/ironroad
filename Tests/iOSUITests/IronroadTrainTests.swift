@@ -262,7 +262,7 @@ final class IronroadTrainTests: XCTestCase {
         // And from a routine's own page.
         app.staticTexts["train.card.title"].tap()
         XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10))
-        XCTAssertTrue(element("train.session-pays").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("train.routine.total").waitForExistence(timeout: 10))
         XCTAssertTrue(wordsWithDrawnCommas().contains("4 sets 80 kg × 8"))
         photograph("ipad-routine")
         tap("train.start")
