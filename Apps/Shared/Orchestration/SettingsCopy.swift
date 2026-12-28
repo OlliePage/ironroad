@@ -34,8 +34,8 @@ public enum SettingsCopy {
 
     // MARK: Fading speed
 
-    public static let chooseFadingSpeed = "Choose how fast skills fade"
-    public static let fadingHeading = "FADING SPEED"
+    public static let chooseFadingSpeed = "Choose how fast skills atrophy"
+    public static let fadingHeading = "ATROPHY SPEED"
     public static let fadingSpeedStarts = "Starts today. You keep the levels you have."
     public static let lastKnownSpeed = "Showing the last known speed. Connect to change it."
     public static let fadingColumns = ["trained", "2 weeks", "4 weeks", "12 weeks"]
@@ -50,8 +50,8 @@ public enum SettingsCopy {
 
     public static func fadingRule(_ speed: SkillDecay.Speed) -> String {
         switch speed {
-        case .easy: "Fades after 2 weeks"
-        case .normal: "Fades after 1 week"
+        case .easy: "Atrophy after 2 weeks"
+        case .normal: "Atrophy after 1 week"
         case .hard: "1 week, then twice as fast"
         }
     }
@@ -65,8 +65,8 @@ public enum SettingsCopy {
     // MARK: Pause decay
 
     public static let allowanceUnknown = "Allowance not yet confirmed"
-    public static let aboutDecay = "About decay pauses"
-    public static let decayRule = "Pausing stops every skill's decay clock, for injury, illness or a planned deload. Four weeks a year. Workouts and rewards continue."
+    public static let aboutDecay = "About atrophy pauses"
+    public static let decayRule = "Pausing stops every skill's atrophy clock, for injury, illness or a planned deload. Four weeks a year. Workouts and rewards continue."
     public static let lastKnownPause = "Showing the last known pause. Connect to confirm its status."
 
     public static func allowance(remainingSeconds: Double) -> String {

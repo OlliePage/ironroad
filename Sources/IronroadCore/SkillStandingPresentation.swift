@@ -31,9 +31,9 @@ public struct SkillStandingPresentation: Equatable, Sendable {
             if remaining > 0, remaining.isFinite {
                 let days = min(remaining / 86_400, Double(Int.max / 2)).rounded(.up)
                 let count = Int(days)
-                decay = Box(value: "Safe", caption: "\(CountFormat.whole(count)) \(count == 1 ? "day" : "days") until decay")
+                decay = Box(value: "Safe", caption: "\(CountFormat.whole(count)) \(count == 1 ? "day" : "days") until atrophy")
             } else {
-                decay = Box(value: "Decaying", caption: decayedXP.map { "\(XPFormat.whole($0)) XP lost" } ?? "XP lost unavailable")
+                decay = Box(value: "In atrophy", caption: decayedXP.map { "\(XPFormat.whole($0)) XP lost" } ?? "XP lost unavailable")
             }
         } else {
             decay = Box(value: "Safe", caption: "No training yet")

@@ -83,12 +83,20 @@ extension WebhookRouter {
             } catch { return failure(error, "library read") }
         }
 
-        // The player's own workouts and the skills each keeps from fading, for
-        // Home's fading panel.
-        players.get("/forecast/holding", .read) { _, _, caller -> Response in
+        // The player's own workouts and the skills each keeps from atrophy, for
+        // Home. With `plannedAt` it also says what each would level up, and
+        // what is already planned; older apps send no day and get neither.
+        players.get("/forecast/holding", .read) { request, _, caller -> Response in
             guard let service else { return unavailable() }
-            do { return try apiJSONResponse(.ok, HoldingWorkoutsPayload(workouts: try await service.holdingWorkouts(for: caller.user))) }
-            catch { return failure(error, "holding workouts read") }
+            let query = ForecastQuery(request)
+            guard let energy = query.energy else {
+                return apiError(.badRequest, code: "invalid_request", message: "energy is not a known tier.")
+            }
+            do {
+                let user = caller.user
+                return try apiJSONResponse(.ok, try await service.holding(
+                    plannedAt: query.date("plannedAt"), timeZone: query.string("timeZone") ?? "UTC", energy: energy.value, for: user))
+            } catch { return failure(error, "holding workouts read") }
         }
 
         players.post("/forecast/routines/refresh", .appWrite, watch: .hevy) { request, _, caller -> Response in

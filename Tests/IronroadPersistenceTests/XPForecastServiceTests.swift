@@ -960,6 +960,30 @@ struct XPForecastPastSessionTests {
         #expect(workouts.first { $0.title == "Swimming" }?.skills.contains(.conditioning) == false)
     }
 
+    @Test("For a day, each workout says the levels it would bring, as its own page does, and what is planned is listed apart")
+    func holdingForADay() async throws {
+        let database = try await seededDatabase()
+        let source = LibrarySource(routines: [routine("push", title: "Push A", template: "BENCH", weight: 100),
+                                              routine("squat", title: "Legs A", template: "SQUAT", weight: 140)])
+        let forecast = service(database, source: source)
+        _ = try await forecast.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: london, energy: nil, for: .owner)
+        let legs = try await forecast.createPlan(.init(routineID: "squat", plannedAt: days(2), timeZone: london), for: .owner)
+
+        let answer = try await forecast.holding(plannedAt: days(1), timeZone: london, energy: .normal, for: .owner)
+        let push = try #require(answer.workouts.first { $0.id == "routine:push" })
+        let page = try await forecast.routineDetail(routineID: "push", planID: nil, plannedAt: days(1), timeZone: london, energy: .normal, for: .owner)
+        #expect(push.templateID == "BENCH")
+        #expect(push.levelUps?.isEmpty == false && push.levelUps == page.session?.levelUps)
+        #expect(answer.planned?.map(\.id) == [legs.id])
+        #expect(answer.planned?.first?.workout.id == "routine:squat")
+        #expect(answer.planned?.first?.workout.skills == [.quads, .glutes])
+        let planned = try await forecast.routineDetail(routineID: nil, planID: legs.id, plannedAt: nil, timeZone: london, energy: .normal, for: .owner)
+        #expect(answer.planned?.first?.workout.levelUps == planned.session?.levelUps && planned.session?.levelUps.isEmpty == false)
+        // An older app names no day.
+        let plain = try await forecast.holding(plannedAt: nil, timeZone: "UTC", energy: nil, for: .owner)
+        #expect(plain.planned == nil && plain.workouts.allSatisfy { $0.levelUps == nil })
+    }
+
     @Test("Listing and planning a past session change nothing but plans")
     func noLedgerMutation() async throws {
         let database = try await seededDatabase()

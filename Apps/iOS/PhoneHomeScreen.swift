@@ -25,6 +25,8 @@ struct PhoneHomeScreen: View {
     let forecast: XPForecastPhoneStore?
     /// Reads a workout opened from here. A demo has its own answer.
     let workoutRequest: @Sendable (URL, String, String) async throws -> WorkoutDetailPayload
+    /// TRAIN, for a workout opened from Home that can be started there.
+    let training: HomeTraining
 
     init(
         viewModel: SkillGridViewModel,
@@ -40,7 +42,8 @@ struct PhoneHomeScreen: View {
         outcomeInbox: PhoneOutcomeInbox? = nil,
         openFitnessWiki: @escaping () -> Void = {},
         forecast: XPForecastPhoneStore? = nil,
-        workoutRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)? = nil
+        workoutRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)? = nil,
+        training: HomeTraining = .init()
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -56,6 +59,7 @@ struct PhoneHomeScreen: View {
         self.openFitnessWiki = openFitnessWiki
         self.forecast = forecast
         self.workoutRequest = workoutRequest ?? PhoneActivityAPI.detail
+        self.training = training
     }
 
     /// The read of a workout that is open on Home, which `place` keeps.

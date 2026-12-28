@@ -13,7 +13,7 @@ struct SkillLedgerHeadlineTests {
         (row("activity-health-1", title: "Running"), "Recorded activity"),
         (row("derived-1", title: "Health session"), "Health workout"),
         (row("w", title: "Granted XP", kind: "granted"), "Granted XP"),
-        (row("night", title: "Nightly decay", kind: SkillLedgerEntryKind.decay), "Decay"),
+        (row("night", title: "Nightly atrophy", kind: SkillLedgerEntryKind.decay), "Atrophy"),
         (row("w", title: "Muscle memory · Push", kind: SkillLedgerEntryKind.muscleMemory), "Muscle memory · Push"),
         (row("key", title: "Award adjustment", kind: SkillLedgerEntryKind.awardAdjustment), "Award adjustment"),
         (row("key", title: "Progression adjustment", kind: SkillLedgerEntryKind.projectionAdjustment), "Progression adjustment"),

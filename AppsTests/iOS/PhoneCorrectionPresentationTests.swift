@@ -47,8 +47,8 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
             open: { inbox.selectBanner() }, dismiss: { inbox.dismissBanner(eventID: digest.id) },
             didRenderCanonical: { await inbox.didRenderCanonical($0) }))
         defer { host.close() }
-        let text = try await host.renderedText(test: self, name: "decay-digest-banner", until: { $0.contains("chest is fading") })
-        XCTAssertTrue(text.contains("chest is fading"), text)
+        let text = try await host.renderedText(test: self, name: "decay-digest-banner", until: { $0.contains("chest is in atrophy") })
+        XCTAssertTrue(text.contains("chest is in atrophy"), text)
         XCTAssertTrue(text.contains("level 3 drops to 2 by saturday"), text)
         inbox.selectBanner()
         XCTAssertEqual(inbox.presentedDetail?.id, digest.id)

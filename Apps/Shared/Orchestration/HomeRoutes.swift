@@ -13,6 +13,9 @@ enum HomeRoute: Hashable, Sendable {
     case inWorkout(id: String, LogRoute)
     case session(planID: String)
     case sets(planID: String, exerciseID: String)
+    /// One of the player's own workouts, by its `HoldingWorkout` id: what it
+    /// would level up and save from atrophy, on the day the player picks.
+    case holding(id: String)
     /// Which day is being planned, and what is open over it, is `PlanPlace`'s
     /// to keep. These are only their places among the iPhone's pages.
     case plan(day: Date)
@@ -109,6 +112,7 @@ enum HomeWork: Equatable, Sendable {
     case workout(id: String)
     /// A session with one exercise's sets beside it; without an exercise the page picks one.
     case session(planID: String, exerciseID: String?)
+    case holding(id: String)
 
     /// What the player opened, or nil while the page is left to itself.
     ///
@@ -124,6 +128,7 @@ enum HomeWork: Equatable, Sendable {
         case .session(let planID):
             self = showsBreakdownBeside && path.count == 1 ? .week(breakdown: planID) : .session(planID: planID, exerciseID: nil)
         case .sets(let planID, let exerciseID): self = .session(planID: planID, exerciseID: exerciseID)
+        case .holding(let id): self = .holding(id: id)
         case .plan, .planned, nil: return nil
         }
     }
@@ -131,12 +136,16 @@ enum HomeWork: Equatable, Sendable {
     var isForecast: Bool {
         switch self {
         case .week, .month, .compare, .session: true
-        case .energy, .workout: false
+        case .energy, .workout, .holding: false
         }
     }
 
     var isWorkout: Bool {
         if case .workout = self { true } else { false }
+    }
+
+    var holdingID: String? {
+        if case .holding(let id) = self { id } else { nil }
     }
 
     /// What Home opens on: this week's forecast; without one the latest

@@ -1103,6 +1103,13 @@ struct PhoneRootScreen: View {
         if shell.openDestination != .train { shell.select(.train) }
     }
 
+    /// "Start now" on a workout that Home opened. TRAIN says why when it cannot.
+    private func startFromHome(_ routineID: String) async {
+        let isStarted = (try? await liveWorkout.start(routineID: routineID)) != nil
+        openTrain()
+        if isStarted { place.train.isWorkoutOpen = true }
+    }
+
     private var randomEventNotice: RandomEventNotice? {
         guard let event = randomEvents.currentEvent else { return nil }
         return RandomEventNotice(event: event, bestMetres: randomEvents.bestMetres,
@@ -1153,7 +1160,7 @@ struct PhoneRootScreen: View {
     }
 
     private func pauseDescription(_ presentation: DecayPausePresentation) -> String {
-        if !presentation.isClosed { return "Skill decay resumed." }
+        if !presentation.isClosed { return "Atrophy has resumed." }
         guard let deadline = presentation.deadline else { return "Connect to check your pause." }
         let date = deadline.formatted(.dateTime.day().month(.wide))
         return presentation.isConfirmed ? "Until \(date)" : "Last checked: until \(date)"
@@ -1583,7 +1590,14 @@ struct PhoneRootScreen: View {
                     outcomeInbox: outcomeInbox,
                     openFitnessWiki: { wikiTopic = .fitness; openDestination(.wiki) },
                     forecast: XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled ? xpForecast : nil,
-                    workoutRequest: activityDetailRequest
+                    workoutRequest: activityDetailRequest,
+                    training: HomeTraining(
+                        card: { id in
+                            guard let train = liveWorkout.home, train.parts[.lift] else { return nil }
+                            return train.routines.first { $0.routineID == id } ?? train.suggested.flatMap { $0.routineID == id ? $0 : nil }
+                        },
+                        isGoing: { liveWorkout.workout != nil },
+                        start: startFromHome)
                 ),
                 place: place.home, plan: place.plan, isOpen: shell.openDestination == .home,
                 openLog: { id in

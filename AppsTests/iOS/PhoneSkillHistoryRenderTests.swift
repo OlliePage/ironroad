@@ -39,7 +39,7 @@ final class PhoneSkillHistoryRenderTests: XCTestCase {
                 renderer.scale = 1
                 let text = try PageReading.lines(in: XCTUnwrap(renderer.uiImage)).map(\.text).joined(separator: " ")
                 XCTAssertTrue(text.contains("training xp"), text)
-                let expected = state == "paused" ? "paused" : state == "decaying" ? "decaying" : "safe"
+                let expected = state == "paused" ? "paused" : state == "decaying" ? "atrophy" : "safe"
                 XCTAssertTrue(text.contains(expected), text)
                 XCTAssertTrue(text.contains(recovering ? "active" : "none"), text)
                 // Vision observed the pixel comma as a stop and Latin XP as

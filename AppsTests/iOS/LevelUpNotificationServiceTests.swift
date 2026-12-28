@@ -152,7 +152,7 @@ final class LevelUpNotificationServiceTests: XCTestCase {
         // ignores. It must still get its bundled art, proving the level-up-only
         // stricter gate above does not also block this category.
         let content = UNMutableNotificationContent()
-        content.title = "Chest is fading"
+        content.title = "Chest is in atrophy"
         content.body = "Level 5 drops to 4 by Friday. Any effort that earns Chest XP holds it."
         content.categoryIdentifier = WorkoutOutcomeCategoryIdentifier.decayWarning.rawValue
         content.userInfo = ["schema_version": 1, "event_id": phoneEventID(302), "route": "workout_outcome", "icon_token": "skill.chest"]
