@@ -10,7 +10,8 @@ enum LoggedWorkoutRefusal: Error, Equatable, Sendable {
     case alreadyInLog(AlreadyInLogPayload)
     /// This workout's name is known to the server with other sets in it.
     case conflict
-    case invalid
+    /// The name of the field the server would not have, where it gave one.
+    case invalid(reason: String?)
     case tooLarge
 }
 
@@ -48,7 +49,9 @@ extension SkillsAPIClient {
         // about a key, a fight or an Energy claim.
         switch http.statusCode {
         case 200..<300: break
-        case 400: throw LoggedWorkoutRefusal.invalid
+        case 400:
+            struct Refusal: Decodable { struct Failure: Decodable { let reason: String? }; let error: Failure }
+            throw LoggedWorkoutRefusal.invalid(reason: (try? JSONDecoder().decode(Refusal.self, from: data))?.error.reason)
         case 401: throw SkillsAPIError.unauthorised
         case 403: throw LoggedWorkoutRefusal.notOpenToThisPlayer
         case 409:

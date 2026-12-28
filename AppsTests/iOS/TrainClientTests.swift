@@ -35,11 +35,19 @@ struct TrainClientTests {
     }
 
     @Test("Each refusal of a saved workout has its own name", arguments: [
-        (400, LoggedWorkoutRefusal.invalid), (403, .notOpenToThisPlayer), (409, .conflict), (413, .tooLarge),
+        (400, LoggedWorkoutRefusal.invalid(reason: nil)), (403, .notOpenToThisPlayer), (409, .conflict), (413, .tooLarge),
     ])
     func refusals(status: Int, refusal: LoggedWorkoutRefusal) async {
         await #expect(throws: refusal) {
             _ = try await client(status, Self.failure("logged_workout_conflict")).saveLoggedWorkout(body: Data("{}".utf8))
+        }
+    }
+
+    @Test("A workout that is not valid comes back with the field that is wrong")
+    func invalidField() async {
+        let body = Data(#"{"error":{"code":"logged_workout_invalid","message":"No.","reason":"endedAt"}}"#.utf8)
+        await #expect(throws: LoggedWorkoutRefusal.invalid(reason: "endedAt")) {
+            _ = try await client(400, body).saveLoggedWorkout(body: Data("{}".utf8))
         }
     }
 

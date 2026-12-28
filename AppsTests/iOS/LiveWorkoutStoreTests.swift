@@ -416,22 +416,22 @@ struct LiveWorkoutStoreTests {
     @Test("Unsent workouts are a file each, byte for byte, the oldest first, and keep TRAIN's tab")
     func unsentFiles() throws {
         let device = Device(), files = device.files
-        #expect(try files.unsent(scope: "one") == [])
+        #expect(try files.unsent(scope: "one").workouts == [])
         var asked = Self.unsent("a", at: Self.six + 60)
         let older = Self.unsent("b")
         try files.write(asked, scope: "one")
         try files.write(older, scope: "one")
-        #expect(try files.unsent(scope: "one") == [older, asked])
+        #expect(try files.unsent(scope: "one").workouts == [older, asked])
         #expect(device.store().showsTrain)
         asked.question = AlreadyInLogPayload(error: .init(code: "already_in_log", message: "There."), workoutID: "w", title: "Push", startedAt: Self.six)
         try files.write(asked, scope: "one")
         try files.removeUnsent(id: "b", scope: "one")
-        #expect(try files.unsent(scope: "one") == [asked])
-        #expect(try files.unsent(scope: "two") == [])
-        // One of a newer app is neither shown nor touched.
+        #expect(try files.unsent(scope: "one").workouts == [asked])
+        #expect(try files.unsent(scope: "two").workouts == [])
+        // One of a newer app is told of (`SaveWorkoutTests.unreadable`) and not touched.
         let newer = try #require(device.kept.first).deletingLastPathComponent().appendingPathComponent("unsent-new.json")
         try Data(#"{"schemaVersion":2}"#.utf8).write(to: newer)
-        #expect(try files.unsent(scope: "one") == [asked])
+        #expect(try files.unsent(scope: "one").workouts == [asked])
         #expect(FileManager.default.fileExists(atPath: newer.path))
     }
 
