@@ -95,6 +95,24 @@ struct NearbyRelayTests {
         await bench.until { !bench.watch.ended.isEmpty }
         #expect(bench.watch.ended.count == 1)
     }
+
+    @Test("An iPad out of reach keeps the Watch for two minutes, and is helped again when it is back")
+    func outOfReach() async {
+        let pad = await bench.helped()
+        pad.radio.part(from: bench.iPhone)
+        bench.now += 119
+        bench.relay.tick()
+        await bench.rest()
+        #expect(bench.watch.ended.isEmpty)
+        bench.now += 1
+        bench.relay.tick()
+        await bench.until { !bench.watch.ended.isEmpty }
+        #expect(bench.watch.ended.map(\.workoutID) == ["a-lift"])
+
+        pad.radio.meet(bench.iPhone)
+        await bench.until { bench.watch.asked.count == 2 }
+        #expect(bench.watch.asked.map(\.workoutID) == ["a-lift", "a-lift"])
+    }
 }
 
 /// "Heart rate on your iPad" in the iPhone's Settings.

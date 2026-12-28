@@ -23,6 +23,8 @@ struct IronroadApp: App {
     private let lockScreenPanel: TrainPanelHost
     /// The Watch as a helper. No screen asks it yet. Nil where there can be none.
     private let watchBeside: BesideHost?
+    /// Passes the Watch's heart rate to the player's own iPad. Nil on an iPad, and while no screen shows it.
+    private let nearbyHeart: NearbyHeart?
     @State private var keyboard = ShellKeyboard()
     private let runsLiveRefreshes: Bool
     #if DEBUG
@@ -249,7 +251,9 @@ struct IronroadApp: App {
         TrainPanelBridge.handler = { action in await lockScreenHost.press(action) }
         lockScreenPanel = lockScreenHost
         // A Watch that was helping when the app closed may be what has started it again.
-        watchBeside = isUISmokeTest ? nil : BesideHost.make(settings: settings, store: liveWorkout, run: liveRun)
+        let watchBeside = isUISmokeTest ? nil : BesideHost.make(settings: settings, store: liveWorkout, run: liveRun)
+        self.watchBeside = watchBeside
+        nearbyHeart = watchBeside.flatMap { NearbyHeart.make(settings: settings, store: liveWorkout, run: liveRun, watch: $0.link) }
 
         // The same for the Watch asking for its own key.
         let watchGrantKeeper = WatchGrantKeeper(settings: settings, permitsWork: { !isUISmokeTest })
@@ -440,6 +444,7 @@ struct IronroadApp: App {
             .environment(\.lockScreenPanel, lockScreenPanel)
             .modifier(PhoneSignInUpkeep(settings: settings, isOn: runsLiveRefreshes))
             .modifier(RunUpkeep(run: liveRun, settings: settings))
+            .modifier(NearbyHeartUpkeep(heart: nearbyHeart, settings: settings))
             .preferredColorScheme(.dark)
             #if DEBUG
             .task(id: settings.configurationVersion) {
