@@ -6441,7 +6441,8 @@
       "status": "active",
       "size": "M",
       "summary": "Plan a run, walk, cycle, swim or row for a day, by distance or time.",
-      "session": "claude/sh-plan-exercises — Task 9 of the one routine screen plan",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-one-routine-screen-apps — planning a run or a swim in the apps, joined to the server's part",
       "depends": [
         "sh-train-exercises",
         "sh-one-routine-screen"
