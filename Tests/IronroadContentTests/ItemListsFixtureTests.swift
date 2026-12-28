@@ -57,6 +57,17 @@ struct ItemListsFixtureTests {
         #expect(ItemExamine.text(for: "no_such_item") == "Stored in your inventory.")
     }
 
+    @Test("Every item says something of its own, but for coins and the fragments")
+    func everyItemHasWords() {
+        // Coins left the game. What a fragment is for is still Ollie's to decide.
+        let waiting: Set<ItemID> = ["coins", "fragment_iron_frame", "fragment_ash_icons", "fragment_moor_palette"]
+        let without = Set(ItemCatalog.all.map(\.id).filter { ItemCatalog.details(of: $0)?.examine == nil })
+        #expect(without == waiting)
+        #expect(ItemExamine.text(for: "ironbound_barbell") == "A plate-loaded weapon wrapped for one more heavy lift.")
+        // No shake holds decay back, so the draft's second sentence stays out.
+        #expect(ItemExamine.text(for: "whey_shake") == "Shaken until smooth.")
+    }
+
     @Test("Every rarity recorded by 22 December 2026 is filled in, so a drop that had a small celebration keeps it")
     func rarities() throws {
         let recorded: [ItemID: ItemRarity] = [

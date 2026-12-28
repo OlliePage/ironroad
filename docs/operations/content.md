@@ -301,6 +301,21 @@ commit it. This is also the one check that runs only locally, against a captured
 your live Hevy account — it does not happen again when you publish, so it is worth running whenever a
 change touches a movement.
 
+## What is still missing, and whose every file is
+
+```
+python3 tools/content/inventory.py
+```
+
+This compiles nothing and takes about two seconds. It goes through every item, creature, place, exercise, skill, pet,
+visitor and diary, and says which have no words, numbers, way of being had, or picture, by the roadmap card that
+brings it. It also goes through every picture, sound and font the apps carry and says by what right. The answer is
+kept in `docs/operations/content-inventory.md`; after a change run it with `--write` and commit the table.
+
+`--check` refuses something missing that `tools/content/inventory-gaps.json` does not list, something listed that
+has since arrived, and a file that `tools/content/rights.json` does not account for. So a new picture needs an
+entry there first: what it is, who made it and with what, and where that is written down.
+
 ## Build storage
 
 The default scratch directory is `MacOffload/Development/Scratch/ironroad/content-tool` on whichever approved SSD is mounted, as for a TestFlight release: `/Volumes/2TB_SSD_Storage` on the M5 Mac mini, `/Volumes/1TB_SSD_Storage` on the other Mac. Before starting Swift, the helper requires that drive's own volume UUID (`scripts/approved_ssd.py`), write access and at least 5 GiB free. A missing or different drive stops the command; it never automatically builds inside the repository. A scratch, package-cache, module-cache or temporary-directory symlink that escapes the verified destination also stops it.
