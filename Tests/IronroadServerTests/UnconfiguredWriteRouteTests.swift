@@ -209,7 +209,12 @@ struct UnconfiguredWriteRouteTests {
         (.delete, "/train/exercises/own-3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
         (.put, "/workout-sources", .appWrite),
         (.delete, "/my-data/weight", .appWrite),
-        (.delete, "/my-data/weight/3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite)
+        (.delete, "/my-data/weight/3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
+        (.post, "/friends/invitations", .appWrite),
+        (.delete, "/friends/invitations/3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
+        (.post, "/friends/accept", .appWrite),
+        (.put, "/friends/3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
+        (.delete, "/friends/3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite)
     ]
 
     @Test("Every write route answers 503, not 401, when its write key is unconfigured",

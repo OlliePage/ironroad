@@ -2,8 +2,9 @@ import Foundation
 import Logging
 import ServiceLifecycle
 
-/// Ends the sign-ins that have run out and forgets old requests to join, when
-/// the server starts and then once a day at the hours `SkillDecayService` keeps
+/// Ends the sign-ins that have run out, and forgets old requests to join and old
+/// invitations to be friends, when the server starts and then once a day at the
+/// hours `SkillDecayService` keeps
 /// (`docs/superpowers/specs/2026-12-22-sign-in-design.md`, section 3).
 ///
 /// A key that has run out is refused without this. It is for the phones nobody
@@ -48,7 +49,8 @@ public struct AccountUpkeepService: Service {
                             if done != AccountUpkeep(signInsEnded: 0, requestsForgotten: 0) {
                                 logger.info("Tidied up accounts", metadata: [
                                     "signInsEnded": .stringConvertible(done.signInsEnded),
-                                    "requestsForgotten": .stringConvertible(done.requestsForgotten)
+                                    "requestsForgotten": .stringConvertible(done.requestsForgotten),
+                                    "invitationsForgotten": .stringConvertible(done.invitationsForgotten)
                                 ])
                             }
                         } catch is CancellationError {

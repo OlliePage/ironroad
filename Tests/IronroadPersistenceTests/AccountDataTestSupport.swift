@@ -43,6 +43,7 @@ enum AccountDataFixture {
                 })
             }
             try fillEmptyTables(database)
+            try befriend(in: database)
             try await database.writer.writeWithoutTransaction { _ = try $0.checkpoint(.truncate) }
             try database.writer.close()
             return (try Data(contentsOf: URL(fileURLWithPath: path)), empty)
@@ -328,6 +329,22 @@ enum AccountDataFixture {
             }
             for trigger in triggers { try db.execute(sql: trigger["sql"]) }
             try db.execute(sql: "PRAGMA ignore_check_constraints = OFF")
+        }
+    }
+
+    /// The two are friends, and each has asked somebody else. The accounts are
+    /// made-up rows too, and closed, so `SQLiteFriendStore` would refuse them.
+    private static func befriend(in database: IronroadDatabase) throws {
+        try database.writer.write { db in
+            try db.execute(sql: "DELETE FROM friendship; DELETE FROM friend_invitation")
+            for (user, other, name, code) in [(UserID.owner, friend, "Rowan as owner has it", nil),
+                                              (friend, .owner, "Alex as friend has it", "BCDFGHJK")] as [(UserID, UserID, String, String?)] {
+                try db.execute(sql: "INSERT INTO friendship (user_id, friend_id, link_id, name, made_at, accepted_code) VALUES (?, ?, ?, ?, ?, ?)",
+                    arguments: [user.rawValue, other.rawValue, "5e0c1f52-7a3b-4d86-9f21-b04c7d9e6a18", name, day(-3).timeIntervalSince1970, code])
+                try db.execute(sql: "INSERT INTO friend_invitation (code, user_id, request_id, name, made_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
+                    arguments: [user == .owner ? "MNPQRSTV" : "WXYZ2345", user.rawValue, "9b7d43a0-2c65-4f18-8e3d-61f0a5b2c97e", "Kit, asked by \(user)",
+                                day(-2).timeIntervalSince1970, day(12).timeIntervalSince1970])
+            }
         }
     }
 

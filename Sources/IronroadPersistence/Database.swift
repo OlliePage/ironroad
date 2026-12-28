@@ -2754,8 +2754,13 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v102-sign-in-devices") { db in
             try migrateSignInDevices(in: db)
         }
+        // `sh-friends`: who is friends with whom, and the codes that make it so
+        // (`SQLiteFriendStore`).
+        migrator.registerMigration("v103-friends") { db in
+            try migrateFriends(in: db)
+        }
         // `pl-data-deletion`: what a player deleted that their phone could send
-        // again (`SQLiteDataLeftOut`). 103 is the friends' (`sh-friends`).
+        // again (`SQLiteDataLeftOut`).
         migrator.registerMigration("v104-data-left-out") { db in
             try migrateDataLeftOut(in: db)
         }

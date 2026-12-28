@@ -107,6 +107,10 @@ enum AccountTableManifest {
             """, columns: ["id", "title", "type", "primary_muscle_group", "secondary_muscle_groups", "is_custom", "fetched_at"]),
         .account("fight"),
         .account("fight_drop"),
+        .account("friend_invitation"),
+        // Each row is one player's side of it. An erase also deletes the
+        // other side, which names this account (`SQLiteAccountErasure`).
+        .account("friendship"),
         .account("game_event"),
         .account("game_event_presentation"),
         .account("game_event_progression"),
@@ -213,6 +217,10 @@ enum AccountTableManifest {
                   reason: "The name of this player's files on their own phone. For the first player it is a fingerprint of a key."),
         Redaction(table: "device_push_registration", column: "token",
                   reason: "The address Apple delivers this device's notifications to."),
+        Redaction(table: "friend_invitation", column: "code",
+                  reason: "A code that would make whoever uses it this player's friend."),
+        Redaction(table: "friendship", column: "accepted_code",
+                  reason: "The code this player used to become friends. It was the other player's."),
         Redaction(table: "recovery_energy_check", column: "challenge",
                   reason: "The one-time code a phone returns with its Energy reading."),
         Redaction(table: "recovery_energy_xp_outcome", column: "challenge",
