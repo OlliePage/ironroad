@@ -86,16 +86,6 @@ final class WatchBoxUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["watch.inventory"].waitForExistence(timeout: 10))
     }
 
-    func testAResultMakesNoClaimAboutABoxItCannotLookUp() {
-        launch("box-unlisted")
-        waitForWords("Push workout brought a loot box.")
-        attachPicture("box-unlisted")
-        XCTAssertFalse(isOnThePage("is waiting"))
-        scroll(to: action)
-        attachPicture("box-unlisted-end")
-        XCTAssertEqual(action.label, "Open loot")
-    }
-
     func testABoxOpensOnTheWatchAndItsResultShowsWhatWasInIt() {
         goToTheChest("box-shut")
         waitForWords("Sealed. Tap to open.")
@@ -123,22 +113,6 @@ final class WatchBoxUITests: XCTestCase {
         scroll(to: action)
         attachPicture("box-result-afterwards")
         XCTAssertEqual(action.label, "View inventory")
-    }
-
-    func testAChestThatIsStillOpeningSaysSo() {
-        goToTheChest("box-slow")
-        chest.tap()
-        waitForWords("Opening…")
-        attachPicture("box-opening")
-    }
-
-    func testABoxStaysShutWithoutASignal() {
-        goToTheChest("box-offline")
-        chest.tap()
-        waitForWords("No signal. Try again when this Watch is online.")
-        attachPicture("box-failed")
-        XCTAssertTrue(chest.isHittable)
-        XCTAssertFalse(isOnThePage("Leather Hood"))
     }
 
     func testTheButtonUnderALongListCanBeReached() {

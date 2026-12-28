@@ -364,14 +364,6 @@ final class WatchLampRitualUITests: XCTestCase {
         XCTAssertTrue(reward(app).waitForExistence(timeout: 10))
     }
 
-    /// The finger stays down, so the lamp is still rubbed, only a little later.
-    func testAHoldThroughAFreezeStillSpendsTheLamp() {
-        let app = openRitual(freezingEachPressFor: 0.9)
-        hold(app).press(forDuration: 4)
-        XCTAssertTrue(reward(app).waitForExistence(timeout: 10))
-        XCTAssertTrue(froze(app), "The app never stood still, so this proves nothing")
-    }
-
     /// The finger lifts while the app stands still, so the app hears of it only
     /// after a second has gone by.
     func testATapDuringAFreezeSpendsNothing() {

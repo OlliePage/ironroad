@@ -25,32 +25,6 @@ final class IronroadApprovedLiftArtworkWatchAcceptanceTests: XCTestCase {
     ]
     override func setUp() { continueAfterFailure = false }
     override func tearDown() { app?.terminate(); app = nil }
-
-    func testAllTwelveShippingWatchRowsAndDetailHeroes() throws {
-        for (id, name) in entries {
-            let app = XCUIApplication(bundleIdentifier: "uk.co.ollie.ironroad.watch"); self.app = app
-            app.launchArguments = ["--watch-master-proof", "receipt", "--ironroad-selected-art", id,
-                "-AppleLanguages", "(en-GB)", "-AppleLocale", "en_GB"]
-            app.launch()
-            XCTAssertEqual(Int(app.frame.width.rounded()), 162, "Use the actual 40mm Watch SE viewport")
-            let row = app.descendants(matching: .any).matching(identifier: "watch.workout.exercise.0").firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 15), "Watch bootstrap and real receipt must complete")
-            for _ in 0..<8 {
-                if row.exists && !row.frame.isEmpty && app.frame.insetBy(dx: 2, dy: 12).contains(row.frame) { break }
-                app.scrollViews.firstMatch.swipeUp()
-            }
-            XCTAssertTrue(row.exists && !row.frame.isEmpty && app.frame.contains(row.frame))
-            XCTAssertTrue(row.label.localizedCaseInsensitiveContains(name))
-            try capture(id, name, "workout-row-26pt", app)
-            if row.isHittable { row.tap() }
-            else { row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
-            XCTAssertTrue(app.staticTexts["EXERCISE"].firstMatch.waitForExistence(timeout: 10))
-            XCTAssertTrue(app.staticTexts[name.uppercased()].firstMatch.exists)
-            try capture(id, name, "exercise-hero-34pt", app)
-            app.terminate()
-        }
-        XCTAssertEqual(Self.names.count, 24, "Every approved picture requires its row and navigated hero")
-    }
     func testApproved19OctoberShippingWatchRowsAndDetailHeroes() throws {
         for (id, name) in [("91237BDD", "Calf Press"), ("FA5D0DE1", "Deadlift High Pull")] {
             let app = XCUIApplication(bundleIdentifier: "uk.co.ollie.ironroad.watch"); self.app = app

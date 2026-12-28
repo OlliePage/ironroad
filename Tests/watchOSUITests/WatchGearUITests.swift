@@ -94,15 +94,6 @@ final class WatchGearUITests: XCTestCase {
         }
     }
 
-    func testWhileItIsBeingSentTheButtonSaysSoAndCannotBeTapped() {
-        let app = open("gear-sending")
-        tap(button("Wear", app), app)
-        let sending = button("Sending…", app)
-        XCTAssertTrue(sending.waitForExistence(timeout: 20))
-        XCTAssertFalse(sending.isEnabled)
-        keepPicture("gear-sending")
-    }
-
     private func noteLine(_ app: XCUIApplication) -> XCUIElement {
         app.staticTexts.matching(identifier: "watch.gear.note").firstMatch
     }

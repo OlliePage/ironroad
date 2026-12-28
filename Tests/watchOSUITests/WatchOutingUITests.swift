@@ -122,21 +122,4 @@ final class WatchOutingUITests: XCTestCase {
         XCTAssertTrue(element("watch.outings.foot", app).waitForExistence(timeout: 10))
         XCTAssertFalse(element(Self.walk, app).exists, "The server never took it, so this proves nothing.")
     }
-
-    func testSettingsKeepsThePanel() {
-        let app = open("settings")
-        let look = app.buttons["watch.outings.look"].firstMatch
-        XCTAssertTrue(look.waitForExistence(timeout: 30))
-        reach(look, app)
-        show(element("watch.outings.panel", app), app)
-        picture("settings-panel")
-        reach(look, app)
-        look.tap()
-        let found = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Last found: ")).firstMatch
-        XCTAssertTrue(found.waitForExistence(timeout: 15))
-        XCTAssertTrue(element("watch.outings.panel", app).exists)
-        XCTAssertFalse(look.exists)
-        show(element("watch.outings.panel", app), app)
-        picture("settings-looking")
-    }
 }

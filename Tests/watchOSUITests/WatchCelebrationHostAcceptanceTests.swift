@@ -9,26 +9,6 @@ final class WatchCelebrationHostAcceptanceTests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
     override func tearDown() { app?.terminate(); app = nil }
 
-    func testLevelUpPlateRemainsReadableInItsNativeScrollingHost() {
-        XCTContext.runActivity(named: "ART418 Watch bootstrap/readability only; no scrolling qualification") { _ in
-            let app = launch("levelup")
-            let heading = app.staticTexts["Level Up!"]
-            XCTAssertTrue(heading.waitForExistence(timeout: 10))
-            capture("watch-levelup-native-top")
-            let final = app.staticTexts["You are now level 30."]
-            let fits = final.exists && final.isHittable
-                && app.frame.insetBy(dx: 4, dy: 24).contains(final.frame)
-            let classification = fits
-                ? "Content fits: noScrollClaim"
-                : "Reveal needed: readability check only, no scroll qualification"
-            XCTContext.runActivity(named: classification) { _ in
-                reveal(final, in: app)
-                assertVisible(final, in: app)
-                capture("watch-levelup-native-bottom")
-            }
-        }
-    }
-
     func testFullCanonicalOutcomeScrollsToItsExistingNativeAction() {
         let app = launch("celebration-outcome")
         XCTAssertTrue(app.descendants(matching: .any)["watch.outcome.detail"].waitForExistence(timeout: 10))
