@@ -1303,7 +1303,7 @@ final class WatchChangesSettingsPresentationTests: XCTestCase {
         phone.keeper.setOn(true)
         phone.connect(full: "")
         await phone.keeper.finishWork()
-        var said = try await expect(phone, "needs-full-code", "watch can make changes", "full setup code")
+        var said = try await expect(phone, "needs-full-code", "watch can make changes", "sign in with apple")
         XCTAssertFalse(said.contains("without this iphone"), said)
         phone.server.mode = .notOffered
         phone.connect(full: "full-2")
