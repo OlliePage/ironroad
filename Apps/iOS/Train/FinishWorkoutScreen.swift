@@ -65,8 +65,10 @@ struct FinishWorkoutScreen: View {
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.finish.page" : "train.finish.shrunk")
         .task(id: store.isSaved) {
+            // A board is held at its moment, and says for itself whether it has waited.
+            guard moment == nil else { return }
             hasWaited = false
-            guard store.isSaved, moment == nil else { return }
+            guard store.isSaved else { return }
             do { try await Task.sleep(for: store.resultWait) } catch { return }
             hasWaited = true
         }
@@ -79,7 +81,8 @@ struct FinishWorkoutScreen: View {
 
     private var work: some View {
         VStack(spacing: 0) {
-            heading.frame(height: sizes.head, alignment: .top)
+            // A long name takes another line, and the skills go down with it.
+            heading.fixedSize(horizontal: false, vertical: true).frame(minHeight: sizes.head, alignment: .top)
             if page.foot == .empty {
                 Image("NavTrain").resizable().interpolation(.none).scaledToFit().frame(width: 150, height: 150)
                     .padding(.top, isPad ? 0 : 100)
@@ -114,7 +117,7 @@ struct FinishWorkoutScreen: View {
                 if let total = page.total {
                     IronroadStyle.numberText(total, size: sizes.total).font(IronroadStyle.gameFont(size: sizes.total))
                 } else {
-                    Text(page.foot == .empty ? WorkoutLogCopy.noSetsYet : WorkoutLogCopy.xpWaiting)
+                    IronroadStyle.numberText(page.foot == .empty ? WorkoutLogCopy.noSetsYet : WorkoutLogCopy.xpWaiting, size: sizes.noSets)
                         .font(IronroadStyle.gameFont(size: sizes.noSets))
                 }
             }
@@ -128,7 +131,7 @@ struct FinishWorkoutScreen: View {
             .padding(.top, sizes.totalTop)
             .accessibilityIdentifier("train.finish.total")
             if page.total != nil {
-                Text(page.caption)
+                IronroadStyle.numberText(page.caption, size: sizes.caption)
                     .font(IronroadStyle.gameFont(size: sizes.caption))
                     .foregroundStyle(IronroadStyle.figure)
                     .padding(.top, sizes.captionTop)
@@ -146,7 +149,7 @@ struct FinishWorkoutScreen: View {
                     Text("\(Text(row.skill.displayName).foregroundStyle(IronroadStyle.cream)) \(Text(String(row.level)).foregroundStyle(IronroadStyle.figure))")
                         .font(IronroadStyle.gameFont(size: sizes.name))
                     Spacer(minLength: 0)
-                    IronroadStyle.numberText(row.gain, size: sizes.name)
+                    IronroadStyle.numberText(row.toPay, size: sizes.name)
                         .font(IronroadStyle.gameFont(size: sizes.name))
                         .foregroundStyle(IronroadStyle.muted)
                         .fixedSize()

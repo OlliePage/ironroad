@@ -18,7 +18,7 @@ struct FinishPresentation {
         let skill: Skill
         /// As they stand before the workout is paid.
         let level: Int, progress: Double
-        let gain: String
+        let toPay: String
         var id: Skill { skill }
     }
 
@@ -84,7 +84,7 @@ struct FinishPresentation {
             let totals = SkillTotals(skill: skill, earned: before?.earned ?? 0, granted: before?.granted ?? 0,
                                      decayed: before?.decayed ?? 0, muscleMemory: before?.muscleMemory ?? 0)
             return SkillRow(skill: skill, level: totals.level,
-                            progress: LevelCurve.progressThroughLevel(fromXP: Int(min(totals.total, 1e15))), gain: XPFormat.signed(xp))
+                            progress: LevelCurve.progressThroughLevel(fromXP: Int(min(totals.total, 1e15))), toPay: XPFormat.signed(xp))
         }
     }
 

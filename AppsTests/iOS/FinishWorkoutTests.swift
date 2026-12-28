@@ -48,8 +48,8 @@ struct FinishWorkoutTests {
         #expect(rows.map(\.skill) == [.chest, .triceps, .shoulders])
         #expect(rows.map(\.level) == [55, 50, 52])
         let reading = try #require(finish.reading)
-        #expect(rows.map(\.gain) == [Skill.chest, .triceps, .shoulders].map { XPFormat.signed(reading.xpBySkill[$0] ?? 0) })
-        #expect(rows.allSatisfy { $0.gain.hasPrefix("+") && (0..<1).contains($0.progress) && $0.progress > 0 })
+        #expect(rows.map(\.toPay) == [Skill.chest, .triceps, .shoulders].map { XPFormat.signed(reading.xpBySkill[$0] ?? 0) })
+        #expect(rows.allSatisfy { $0.toPay.hasPrefix("+") && (0..<1).contains($0.progress) && $0.progress > 0 })
     }
 
     @Test("With nothing logged there is nothing to save")
