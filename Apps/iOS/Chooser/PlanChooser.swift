@@ -16,7 +16,7 @@ struct PlanChooser: View {
     @Environment(LiveWorkoutStore.self) private var live: LiveWorkoutStore?
 
     var body: some View {
-        let model = store.chooser(for: day, matching: plan.search)
+        let model = store.chooser(for: day, matching: plan.search, home: live?.home)
         ChooserScreen(model: model, look: store.look(day: day), search: $plan.search, list: model.takesExercises ? $plan.list : nil,
                       actions: ChooserActions(
                         tick: store.tick, open: open,

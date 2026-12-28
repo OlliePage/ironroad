@@ -691,14 +691,15 @@ final class XPForecastPhoneStore {
     func tick(_ pick: ChooserPick) { ticked.formSymmetricDifference([pick]) }
 
     /// The list for `day`: the routines, the past sessions, and what the ticked ones add to its week.
-    func chooser(for day: Date, matching search: String = "") -> ChooserModel {
+    /// `home` is TRAIN's, which has the levels in reach.
+    func chooser(for day: Date, matching search: String = "", home: TrainHomePayload? = nil) -> ChooserModel {
         // Another week's total has no place under this one's name.
         let isItsWeek = libraryDate.map { calendar.week(containing: $0).first?.start == calendar.week(containing: day).first?.start } == true
         let shown = library.map {
             isItsWeek ? $0 : XPForecastRoutineLibraryPayload(fetchedAt: $0.fetchedAt, problem: $0.problem, folders: $0.folders, weekXP: nil, weekKinetics: nil,
                                                              takesExercises: $0.takesExercises, takesLifts: $0.takesLifts)
         }
-        return ChooserModel(way: .planning(day: day), home: nil, library: shown, past: pastSessions, ticked: ticked, search: search,
+        return ChooserModel(way: .planning(day: day), home: home, library: shown, past: pastSessions, ticked: ticked, search: search,
                             newIDs: newRoutineIDs, now: today, calendar: calendar)
     }
 

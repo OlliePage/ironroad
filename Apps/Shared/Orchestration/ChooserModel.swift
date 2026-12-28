@@ -79,10 +79,11 @@ public struct ChooserModel: Equatable, Sendable {
     public let weekHead: String
     /// How many of those ticked are not in `xp` whole.
     public let notEstimated: Int
-    /// The levels the ticked one would bring if it were done now, two at most.
+    /// The levels that the ticked would bring if they were done now, two at most.
     public let inReach: [XPForecastLevelUpPayload]
 
-    /// `library` as it was read for the day being planned, or, in training, for
+    /// Planning asks `home` only for the levels in reach, which are then the same
+    /// in both. `library` as it was read for the day being planned, or, in training, for
     /// today: leave out one read for another day. `past` is read with it, and
     /// with no `library` its rows have no XP. `ticked` is one place's alone, and
     /// nil until the player ticks something there.
@@ -198,7 +199,19 @@ public struct ChooserModel: Equatable, Sendable {
         week = library?.weekXP.map { XPForecastText.estimate(max(0, $0 + difference)) }
         weekKinetics = library?.weekKinetics(adding: difference).map { "+\($0)" }
         notEstimated = library == nil ? 0 : chosen.filter { worth[$0]?.isWhole != true }.count
-        inReach = isTraining ? Array(chosen.first.flatMap { pick in routines.first { .routine($0.id) == pick } }?.inReach.prefix(2) ?? []) : []
+        func levels(of pick: ChooserPick) -> [XPForecastLevelUpPayload] {
+            home?.routines.first { ChooserPick.routine($0.routineID) == pick }?.inReach ?? []
+        }
+        // Two of them may reach the same skill, which is said once, at the higher level.
+        var reached: [XPForecastLevelUpPayload] = []
+        for level in chosen.flatMap(levels) {
+            if let index = reached.firstIndex(where: { $0.skill == level.skill }) {
+                if level.to > reached[index].to { reached[index] = level }
+            } else {
+                reached.append(level)
+            }
+        }
+        inReach = Array(reached.prefix(2))
 
         self.ticked = marks
         startsPlan = chosen.first.flatMap { planned[$0] }.flatMap { $0.isActivity ? nil : $0.planID }
@@ -289,7 +302,6 @@ private struct Routine {
     let isFromHevy, isNewer: Bool
     var firstSkill: String?
     var lastDoneAt: Date?
-    var inReach: [XPForecastLevelUpPayload] = []
 
     init(_ summary: XPForecastRoutineSummaryPayload) {
         id = summary.id
@@ -310,7 +322,6 @@ private struct Routine {
         isNewer = card.isNewerInHevy == true
         firstSkill = card.skills.first
         lastDoneAt = card.lastDoneAt
-        inReach = card.inReach
     }
 }
 

@@ -87,7 +87,7 @@ struct PadPlanRoutines: View {
     }
 
     private var list: some View {
-        let isBeside = layout.isBeside, model = store.chooser(for: day, matching: plan.search), look = store.look(day: day, isTight: isTight)
+        let isBeside = layout.isBeside, model = store.chooser(for: day, matching: plan.search, home: live?.home), look = store.look(day: day, isTight: isTight)
         let head = isBeside ? AnyLayout(VStackLayout(alignment: .leading, spacing: 11)) : AnyLayout(HStackLayout(spacing: 18))
         return VStack(alignment: .leading, spacing: 11) {
             let takesExercises = model.takesExercises, showsExercises = takesExercises && plan.list == .exercises

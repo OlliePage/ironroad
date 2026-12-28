@@ -122,6 +122,9 @@ struct ChooserModelTests {
         let several = Self.model(planning, ticked: [push, old, .routine("gone")])
         #expect(several.ticked == [push, old] && several.canPress && several.xp == "≈ 15,000" && several.week == "≈ 65,000")
         #expect(several.weekKinetics == "+16" && several.notEstimated == 0)
+        // As TRAIN has them. One that two of the ticked reach is said once.
+        #expect(several.inReach.map(\.skill) == ["chest", "back"] && Self.model(planning, home: nil, ticked: [push]).inReach.isEmpty)
+        #expect(Self.model(planning, ticked: [push, .routine("pull")]).inReach.map(\.to) == [41, 41] && Self.model(planning, ticked: [old]).inReach.isEmpty)
         #expect(several.groups.map(\.summary) == ["3 routines · 1 ticked", "1 routine", "3 sessions · 1 ticked"])
         // The list stays where it opened.
         let other = Self.model(ticked: [push])
