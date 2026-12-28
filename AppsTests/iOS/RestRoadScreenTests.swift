@@ -131,7 +131,7 @@ struct RestRoadScreenTests {
         // The sets are under the road until it has faded in, and have some of its words.
         try await Task.sleep(for: .seconds(TrainPlace.roadFadeTime + 0.3))
         // It closes some gaps of the house font: "2of 3".
-        var left = words.map { $0.filter { $0 != " " } }, read = ""
+        var left: [String] = words.map { $0.replacingOccurrences(of: " ", with: "") }, read = ""
         for scale in PageReading.scales where !left.isEmpty {
             read = try PageReading(shell.host.window, scale: scale).text.lowercased().filter { !$0.isWhitespace }
             left.removeAll { read.contains($0) }

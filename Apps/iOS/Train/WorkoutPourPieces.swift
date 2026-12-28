@@ -190,7 +190,7 @@ struct FinishSkillRow: View {
                 .overlay(alignment: .leading) {
                     TrainPalette.good
                         .overlay(alignment: .top) { Color(hex: 0x8BF5B2).frame(height: light) }
-                        .frame(width: max(least, proxy.size.width * progress))
+                        .frame(width: max(least, proxy.size.width * CGFloat(progress)))
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 4))
         }
