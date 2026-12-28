@@ -405,9 +405,11 @@ struct XPForecastPlanTotals: View {
                     .font(IronroadStyle.font(.body, size: isLarge ? 15 : 13)).tracking(isLarge ? 1 : 1.6)
                     .foregroundStyle(IronroadStyle.muted)
                 HStack(spacing: 4) {
-                    Text("Power \(week.powerBeforePlan) ›").font(IronroadStyle.gameFont(size: figureSize)).foregroundStyle(IronroadStyle.cream)
-                    Text("\(week.plan.end.power)").font(IronroadStyle.gameFont(size: figureSize))
-                        .foregroundStyle(week.plan.end.power > week.powerBeforePlan ? IronroadStyle.progress : IronroadStyle.cream)
+                    let power = week.powerBeforePlan, end = week.plan.end.power
+                    Text(end == power ? "Power \(power)" : "Power \(power) ›").font(IronroadStyle.gameFont(size: figureSize)).foregroundStyle(IronroadStyle.cream)
+                    if end != power {
+                        Text("\(end)").font(IronroadStyle.gameFont(size: figureSize)).foregroundStyle(end > power ? IronroadStyle.progress : IronroadStyle.cream)
+                    }
                 }
             }
             Spacer(minLength: 4)
