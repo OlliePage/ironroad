@@ -1,0 +1,22 @@
+{
+ "four-buttons": {
+  "verdict": "match",
+  "note": "WatchTrainActions draws four buttons and no fifth: \"Add exercise\", \"Swap exercise\", \"Finish\", \"Discard\", in that order."
+ },
+ "swap-wording": {
+  "verdict": "match",
+  "note": "The words are always \"Swap exercise\". With nothing left to swap the button is dim, and never a question or a name."
+ },
+ "routine-name": {
+  "verdict": "match",
+  "note": "The workout's own title in gold at 18 points, at the top left of the foot of the page."
+ },
+ "below-the-workout": {
+  "verdict": "match",
+  "note": "It is the foot of the same scrolling page as the workout, so the crown reaches it and turning back changes nothing."
+ },
+ "where-each-goes": {
+  "verdict": "match",
+  "note": "Finish opens the finish and saves nothing. Discard asks first where a set is logged, as here, and only its own button throws the workout away. With no set logged it goes at once (WatchTrain.askToDiscard), as FinishEmpty has it on the iPhone."
+ }
+}

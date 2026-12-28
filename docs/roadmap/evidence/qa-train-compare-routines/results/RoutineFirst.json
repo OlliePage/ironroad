@@ -1,0 +1,34 @@
+{
+  "heading": {
+    "verdict": "match",
+    "note": "Seen. These words in cream on two lines."
+  },
+  "card-words": {
+    "verdict": "match",
+    "note": "Read. Sets and minutes only."
+  },
+  "make-own-opens": {
+    "verdict": "match",
+    "note": "Read. Straight to the list of exercises; the routine is named by what is put in it. RoutineStoreTests.newRoutine."
+  },
+  "card-opens": {
+    "verdict": "match",
+    "note": "Read. Its own page, with START on it."
+  },
+  "starters-leave": {
+    "verdict": "match",
+    "note": "Read. The server sends them only to a player with no routine of any kind. OwnRoutineLibraryTests.starters."
+  },
+  "three-cards": {
+    "verdict": "match",
+    "note": "Seen and measured. Push, Pull and Legs, 129 high."
+  },
+  "pictures": {
+    "verdict": "match",
+    "note": "Seen. Four on each, all drawn, and all its own."
+  },
+  "make-own": {
+    "verdict": "match",
+    "note": "Seen. One gold-bordered button, 60 high, at the foot."
+  }
+}

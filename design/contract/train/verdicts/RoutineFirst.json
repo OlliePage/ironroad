@@ -1,0 +1,51 @@
+{
+ "board": "e78acfc79827a9dd6d9a0d041d2e6a532a06b501a06f3e38f4f3532737b16810",
+ "source": "fff5c5400e3dbbbdcd3fc041f5635c3454f91cab77be0687a11490b016e775a4",
+ "photo": "f05d3d158f69c4dfdb47f916071cf59d9d69a753fb390374229b2642d4a35684",
+ "commit": "eea754530",
+ "builtBy": "the routines' builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "heading": {
+   "verdict": "match",
+   "note": "Seen. These words in cream on two lines.",
+   "asked": "Under the gold heading 'Routines' it says 'Three to start you off. Change anything you like.' in cream, about 26 points, on two lines."
+  },
+  "card-words": {
+   "verdict": "match",
+   "note": "Read. Sets and minutes only.",
+   "asked": "Each card's second line has the form '13 sets, about 38 min'. No card says 'starter', 'example' or 'template'."
+  },
+  "make-own-opens": {
+   "verdict": "match",
+   "note": "Read. Straight to the list of exercises; the routine is named by what is put in it. RoutineStoreTests.newRoutine.",
+   "asked": "MAKE YOUR OWN opens the exercise list, ready to choose from, with no form or name to fill in first."
+  },
+  "card-opens": {
+   "verdict": "match",
+   "note": "Read. Its own page, with START on it.",
+   "asked": "Tapping a card opens that routine's page, where START works at once."
+  },
+  "starters-leave": {
+   "verdict": "match",
+   "note": "Read. The server sends them only to a player with no routine of any kind. OwnRoutineLibraryTests.starters.",
+   "asked": "Once the player has any routine, their own or one from Hevy, the three starters and this sentence are gone."
+  },
+  "three-cards": {
+   "verdict": "match",
+   "note": "Seen and measured. Push, Pull and Legs, 129 high.",
+   "asked": "Three cards follow in the order Push, Pull, Legs, each the full width and about 130 high: name in gold, sets and minutes in muted text, then a row of pictures."
+  },
+  "pictures": {
+   "verdict": "match",
+   "note": "Seen. Four on each, all drawn, and all its own.",
+   "asked": "Each card shows four drawn exercise pictures, all of its own exercises, with none repeated from a stand-in or left blank."
+  },
+  "make-own": {
+   "verdict": "match",
+   "note": "Seen. One gold-bordered button, 60 high, at the foot.",
+   "asked": "One gold-bordered button about 60 high, MAKE YOUR OWN, stands fixed at the foot."
+  }
+ }
+}

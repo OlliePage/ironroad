@@ -1,0 +1,58 @@
+{
+ "board": "e2b799a6a6fece7855af40776ed6d0544ef7823dea102f84581abc91630f4e5d",
+ "source": "54f6683d4b1ca09dd291142c02b72a91d642506b05f828ce3c807462a2032367",
+ "photo": "50d060ef11dc7c4e2042ca38ba07cb7e1dfae34c041f570f5e23ea4db84648c1",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 5",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "title": {
+   "verdict": "match",
+   "note": "\"Swap exercise\" at 34 and \"Cancel\". No words on the page have a name in them.",
+   "asked": "'Swap exercise' stands at the top left in yellow (34) with 'Cancel' at the right. No title, sentence or button on the screen has an exercise's name inside it, such as 'Instead of Bench Press'."
+  },
+  "same-muscles": {
+   "verdict": "match",
+   "note": "\"Works the same muscles\" and at the right the muscles of the one that leaves.",
+   "asked": "The heading 'Works the same muscles' sits above the choices, with three small drawn muscle pictures (28) at the right: chest, triceps and shoulders."
+  },
+  "card-lines": {
+   "verdict": "match",
+   "note": "One of the three. ExerciseListPresentationTests has them.",
+   "asked": "The line under a name is exactly one of: 'Last time 65 kg × 10', 'Later today: do it now', or 'New to you'."
+  },
+  "all-exercises": {
+   "verdict": "match",
+   "note": "\"All exercises\" opens the whole list with its search.",
+   "asked": "A full-width button 'All exercises', about 56 high, sits at the foot and opens the whole list with search."
+  },
+  "one-tap-swaps": {
+   "verdict": "match",
+   "note": "One tap and it is done. The sets logged stay with the old one, the new one brings its own last time, and the rest is the place's.",
+   "asked": "One tap on a card swaps and closes: no second question. Sets already logged stay with the old exercise, the new one brings its own last time, and the rest time is kept."
+  },
+  "later-today": {
+   "verdict": "match",
+   "note": "The two change places, and it is in the workout once.",
+   "asked": "Choosing the card marked 'Later today: do it now' makes the two exercises change places. It does not appear twice in the workout."
+  },
+  "leaving-card": {
+   "verdict": "agreed",
+   "note": "The order and the arrows are as drawn. Two things are not: the picture is 64, not 68, and the card has a red Remove, which the board has not.",
+   "asked": "First comes one card for the exercise being replaced: its drawn picture (68), 'Bench Press' and 'Set 1 of 4'. Beneath it a pair of bronze arrows, one down and one up, points to the choices.",
+   "ollieSaid": "28 December 2026, asked \"How big should the exercise pictures be when swapping?\": \"Smaller and sharp\" (docs/product/2026-12-28-owner-answers-train.md, 7); 28 December 2026, asked \"Should the exercise being replaced have a red Remove button?\": \"Keep Remove\" (docs/product/2026-12-28-owner-answers-train.md, 8)"
+  },
+  "choice-cards": {
+   "verdict": "agreed",
+   "note": "Four cards of 88 in one column, names 26, all in sight with the button. The pictures are 64, not 76, so that each drawn pixel is the same size on the screen.",
+   "asked": "Four cards in one column, each at least 88 high with a drawn picture (76) at the left, the name at 26 and one line under it. At this size all four and the button beneath fit without scrolling.",
+   "ollieSaid": "28 December 2026, asked \"How big should the exercise pictures be when swapping?\": \"Smaller and sharp\" (docs/product/2026-12-28-owner-answers-train.md, 7)"
+  },
+  "real-pictures": {
+   "verdict": "match",
+   "note": "Machine, incline bench, floor and flat bench, each its own drawing. No grey box and no symbol.",
+   "asked": "Each picture is the drawn figure doing that exercise with its kit: machine, bench, floor, dumbbells. None is a grey box, a system symbol or the same picture repeated. Only an exercise with no drawing may use the plain icon."
+  }
+ }
+}

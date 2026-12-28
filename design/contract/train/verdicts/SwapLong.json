@@ -1,0 +1,48 @@
+{
+ "board": "cd4d542828cca9b87f09d14bcb89e56f297f92e89b500a07e0bace93cb9272cd",
+ "source": "ff25581d33f6d0650e360fc3f143b5dd7633cc8243cfd5d6ec56bf839a9c3182",
+ "photo": "3b81844c0fa82c03234af73b12d1f619a1a60fa3be55273ef0215a81c5d3b223",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 5",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "line-stays": {
+   "verdict": "match",
+   "note": "A line of its own under the name, however long that is.",
+   "asked": "The line underneath ('Last time 55 kg × 10', 'New to you') still stands on its own below a two-line name."
+  },
+  "same-wording": {
+   "verdict": "match",
+   "note": "The same words whatever the name.",
+   "asked": "The title is still 'Swap exercise' and the heading 'Works the same muscles'; no wording changes because the name is long."
+  },
+  "whole-names": {
+   "verdict": "match",
+   "note": "Both long names are whole on two lines, and so is every other.",
+   "asked": "Every name is readable to its last letter, including 'Chest Supported Incline Row (Dumbbell)' and 'Seated Cable Row - Bar Wide Grip'. There is no '…' and no name is cut off or run off the card."
+  },
+  "wraps-to-two": {
+   "verdict": "match",
+   "note": "The second line is at the same size, 26, and starts under the first, beside the picture.",
+   "asked": "A long name breaks between words on to a second line at the same size as the short ones (26), and stays left-aligned beside the picture."
+  },
+  "card-grows": {
+   "verdict": "agreed",
+   "note": "Nothing is squeezed and nothing overlaps, but the picture is 64, not 76, as on Swap.",
+   "asked": "A card with a two-line name is taller. Its picture stays 76 by 76 and is not squeezed, and nothing overlaps the next card.",
+   "ollieSaid": "28 December 2026, asked \"How big should the exercise pictures be when swapping?\": \"Smaller and sharp\" (docs/product/2026-12-28-owner-answers-train.md, 7)"
+  },
+  "its-own-muscles": {
+   "verdict": "match",
+   "note": "Back, biceps and forearm.",
+   "asked": "The small drawn muscles beside the heading are now back, biceps and forearm, because the exercise is a row."
+  },
+  "rest-as-swap": {
+   "verdict": "agreed",
+   "note": "As Swap in the app, so with its two differences from the board: pictures of 64, and Remove on the first card.",
+   "asked": "Everything else matches the board Swap.",
+   "ollieSaid": "28 December 2026, asked \"How big should the exercise pictures be when swapping?\": \"Smaller and sharp\" (docs/product/2026-12-28-owner-answers-train.md, 7); 28 December 2026, asked \"Should the exercise being replaced have a red Remove button?\": \"Keep Remove\" (docs/product/2026-12-28-owner-answers-train.md, 8)"
+  }
+ }
+}

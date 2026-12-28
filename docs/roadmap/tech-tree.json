@@ -1831,7 +1831,7 @@
       "id": "wd-coins-shop",
       "area": "world",
       "title": "Coins, shop and reforging",
-      "status": "dark",
+      "status": "paused",
       "size": "M",
       "summary": "Built as a coin economy (GET /shop, sell, buy, daily rotation); coins are gone and Kinetics is the one currency, so every trade is refused until wd-move-point-economy gives it prices. The routes and the daily rotation stay.",
       "depends": [
@@ -1839,12 +1839,14 @@
         "it-bag-server"
       ],
       "evidence": [
+        "Sources/IronroadPersistence/SQLiteShopStore.swift",
         "Tests/IronroadPersistenceTests/SQLiteShopStoreTests.swift",
         "docs/product/2026-09-02-world-map-and-journey-progression.md#coins-and-the-shop",
         "master 288b5e2 (PR #21)"
       ],
-      "updated": "2026-12-27",
-      "switchedOffBy": "The world, its fights and its shop stay hidden until the 3D world is finished."
+      "updated": "2026-12-28",
+      "branch": "master",
+      "pauseReason": "It could not be switched on even with the world open: the server refuses every sale and every purchase, because coins are gone. All of it is on master. Next: wd-move-point-economy gives things prices in Kinetics, then wd-shop-ui draws the stall."
     },
     {
       "id": "wd-reforge",
@@ -2184,19 +2186,21 @@
       "id": "ch-app-loader",
       "area": "character",
       "title": "S1/S4 atlas loader and journey placement",
-      "status": "dark",
+      "status": "paused",
       "size": "M",
-      "summary": "Stills consumer: the atlas loader feeds the widget, the complication and notification frames; journey placement and camp state move to ch-realitykit. Decision 13.",
+      "summary": "Stills consumer: the atlas loader is to feed the widget, the complication and notification frames; journey placement and camp state move to ch-realitykit. Decision 13. Built: the loader, which draws the traveller on the map marker and the equipment picture, in test builds only. Not built: the widget, the complication and the notification frames.",
       "depends": [
         "ch-swift-port",
         "ch-bake"
       ],
       "evidence": [
         "Apps/Shared/Avatar",
+        "Apps/Shared/Avatar/BakedAvatarToggle.swift",
         "docs/superpowers/plans/2026-09-04-app-avatar-plan.md"
       ],
-      "updated": "2026-12-27",
-      "switchedOffBy": "The world, its fights and its shop stay hidden until the 3D world is finished."
+      "updated": "2026-12-28",
+      "branch": "master",
+      "pauseReason": "The loader is on master and a released app never uses it. Next: approved stills of the player's own traveller (ch-watch-portrait), then the widget, the complication and the notification frames."
     },
     {
       "id": "ch-bake-location",
@@ -2671,15 +2675,16 @@
       "title": "Death, the pile and the walk back",
       "status": "dark",
       "size": "M",
-      "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. Engine and store built; no screen. The pile is still ordered by the old coin price until wd-move-point-economy prices items in Kinetics.",
+      "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. The engine, the store and the routes are built, and the fight's last screen shows what was kept and what was left. Nothing on the phone shows where the pile lies or picks it up yet. The pile is still ordered by the old coin price until wd-move-point-economy prices items in Kinetics.",
       "depends": [
         "fi-core"
       ],
       "evidence": [
+        "Apps/iOS/Fight/FightEndingView.swift",
         "Sources/IronroadCore/DeathResolution.swift",
         "Tests/IronroadCoreTests/DeathResolutionTests.swift"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "switchedOffBy": "The world, its fights and its shop stay hidden until the 3D world is finished."
     },
     {
@@ -3582,7 +3587,7 @@
       "id": "pl-dev-forwarder",
       "area": "platform",
       "title": "Production forwards a copy",
-      "status": "designed",
+      "status": "paused",
       "size": "M",
       "summary": "After the scoring transaction commits, production posts the workout it already fetched to the dev server and drives its ingest. Strictly fire-and-forget: a slow or dead dev server can neither delay Hevy's five-second acknowledgement nor fail an ingest, and a failure is logged and never retried into the real ledger.",
       "depends": [
@@ -3590,10 +3595,14 @@
         "in-webhook"
       ],
       "evidence": [
+        "Sources/IronroadServer/DevForwarding.swift",
+        "Sources/IronroadServer/DevServerClient.swift",
         "docs/superpowers/plans/2026-12-22-next-features/forwarder.md"
       ],
-      "updated": "2026-12-25",
-      "releaseExemption": "Optional development fixture forwarding, not a player-facing release requirement."
+      "updated": "2026-12-28",
+      "releaseExemption": "Optional development fixture forwarding, not a player-facing release requirement.",
+      "branch": "master",
+      "pauseReason": "Half built, and all of it on master since 7 September 2026: the sender and the hook that calls it once a workout is scored. Nothing connects them, so production sends nothing. Next, as forwarder.md says: the bounded queue, the owner's workouts only, the server's wiring and its network call. Two secrets then switch it on."
     },
     {
       "id": "pl-dev-deploy",
@@ -5056,23 +5065,24 @@
       "id": "sh-watch-character-home",
       "area": "shell",
       "title": "Character-led Watch Home",
-      "status": "paused",
+      "status": "live",
       "size": "M",
-      "summary": "Compose the existing Home around total level, the actual character, recent gains and latest outcome; retain the honeycomb and shared routes.",
+      "summary": "The Watch's Home leads with Power level, with Total level beneath, beside the traveller, then four skills, the latest workout and the results. The honeycomb and the shared routes stay. The traveller is one of two ready-made pictures, chosen by what is worn; the player's own traveller there is a card of its own, ch-watch-portrait.",
       "depends": [
         "sh-watch-resource-island",
         "ch-watch-portrait"
       ],
       "evidence": [
+        "Apps/watchOS/WatchCharacterHomeScreen.swift",
         "design/reviews/2026-09-09-watch-native-master/README.md",
         "docs/art/2026-09-09-watch-assets.md",
+        "docs/operations/2026-12-28-train-v54-release.md",
         "docs/product/2026-09-09-watch-native-implementation.md",
         "docs/product/2026-09-09-watch-visual-contract.md",
-        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
+        "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md",
+        "https://github.com/OlliePage/ironroad/pull/62"
       ],
-      "updated": "2026-09-09",
-      "branch": "codex/watch-native-master",
-      "pauseReason": "Native Home built with equipment-driven illustration; level-driven body appearance contract remains open."
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-watch-skill-receipts",
@@ -5242,11 +5252,12 @@
       "area": "character",
       "title": "Iron Road icon and brand exploration",
       "releaseExemption": "Optional identity exploration; this node explicitly does not install or approve a production identity.",
-      "status": "branch",
+      "status": "done",
       "size": "M",
-      "summary": "A reviewable icon and identity proposal centred on the barbell maul, with existing-art audit, visual concepts and small-size previews. Does not install or approve a production identity.",
+      "summary": "An icon and identity proposal centred on the barbell maul, with an audit of the existing art, visual concepts and small-size previews. Ollie approved its fifth revision on 8 September 2026, and sh-brand-icon put it in the apps. The proposal's own files are only on codex/iron-road-brand-concepts, which stays until Ollie says it may go (question 52).",
       "depends": [],
       "evidence": [
+        "design/branding/README.md",
         "design/concepts/branding/2026-09-08/README.md",
         "design/concepts/branding/2026-09-08/index.html",
         "design/concepts/branding/2026-09-08/revision-03/README.md",
@@ -5257,8 +5268,7 @@
         "design/concepts/branding/2026-09-08/revision-05/iron-road-rpg-icon-v5.png",
         "design/concepts/branding/2026-09-08/validation.md"
       ],
-      "updated": "2026-09-08",
-      "branch": "codex/iron-road-brand-concepts"
+      "updated": "2026-12-28"
     },
     {
       "id": "wd-movement-markers",
@@ -5488,7 +5498,7 @@
       "id": "qa-two-user-isolation",
       "area": "quality",
       "title": "Two-account isolation across the whole game",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "Two independent users: ingest/history/XP, journey/spends, fights, bag/pile, drops, pets, outbox/tokens, export and deletion. Cross-user ids/credentials cannot read or mutate another account. Signing out clears what the phone and Watch hold, except unsent progress, which waits for the same person; the friends page is the one deliberate read across accounts, of levels only; dev fixtures/reset cannot expose or mutate production.",
       "depends": [
@@ -5499,11 +5509,13 @@
         "pl-data-deletion"
       ],
       "evidence": [
+        "Tests/IronroadQATests/TwoPlayersTests.swift",
         "docs/roadmap/2026-09-08-full-game-audit.md",
         "docs/superpowers/plans/2026-12-22-next-features/isolation.md"
       ],
-      "updated": "2026-12-25",
-      "releaseRequired": true
+      "updated": "2026-12-28",
+      "releaseRequired": true,
+      "session": "claude/qa-two-user-isolation — Proof that two players on one server never see or change each other's data: every route, every table, and the phone's kept data"
     },
     {
       "id": "pl-friend-build",
@@ -5774,7 +5786,7 @@
       "id": "ch-watch-portrait",
       "area": "character",
       "title": "Current-character portrait export for Watch",
-      "status": "open",
+      "status": "designed",
       "size": "M",
       "summary": "Stills of the player's own traveller for the Watch's Home and Equipment pages and the Skills widget. Built already: the Watch shows one of two ready-made pictures, with the Barbell or without, by what the server says is worn. Approved: the body, how it grows, and six poses for a widget nobody has opened for a while (4 October 2026). It waits for the face, the clothes and a drawing tool good enough to make them.",
       "depends": [
@@ -5786,7 +5798,7 @@
         "docs/art/2026-09-09-watch-assets.md",
         "docs/superpowers/plans/2026-09-09-watch-visual-delivery.md"
       ],
-      "updated": "2026-12-24"
+      "updated": "2026-12-28"
     },
     {
       "id": "ch-kinetics-pouch-lore",
@@ -6009,7 +6021,7 @@
       "id": "nt-source-plugins",
       "area": "outcomes",
       "title": "Every activity app is a swappable plugin",
-      "status": "designed",
+      "status": "paused",
       "size": "S",
       "summary": "Stage 2 of docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md: each app (Hevy, Apple Health, future Strava or Garmin) becomes an adapter that reports a recorded activity with its evidence; one commit path replaces the Hevy and Health paths; rewards declare the evidence they need; workout wire names gain versioned activity aliases. Asked for by Ollie on 22 September 2026. The activity stages delivered the core of it: one activity record, an adapter for each app, one path that links and settles, and rewards that depend on evidence. What is left is renaming fields that installed apps read strictly, and merging the lifting path; neither gives a player anything.",
       "depends": [
@@ -6017,9 +6029,12 @@
         "pr-activity-scoring"
       ],
       "evidence": [
-        "docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md"
+        "docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md",
+        "https://github.com/OlliePage/ironroad/pull/228"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28",
+      "branch": "claude/activity-stage5",
+      "pauseReason": "The core is live with the activity stages. Next: versioned names for the fields installed apps read strictly, then the lifting path joined to the shared one. Neither gives a player anything."
     },
     {
       "id": "nt-train-lock-press",
@@ -6324,7 +6339,7 @@
       "id": "pl-equipment-progression-release",
       "area": "platform",
       "title": "Equipment progression release proof",
-      "status": "designed",
+      "status": "paused",
       "size": "L",
       "summary": "E5: integrate and rehearse the forward-only release, Fly ingestion and physical phone/Watch rewards, equip, next-workout XP and push; declare PB scope explicitly.",
       "depends": [
@@ -6334,9 +6349,12 @@
         "it-pilot-art-test-fix"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-outfits-release.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-12-28",
+      "branch": "claude/keen-dirac-1qeos2",
+      "pauseReason": "The forward-only release is done: rehearsed on a copy of the live data, then Server v39 and TestFlight build 3608 on 23 December 2026 (pull request 428). Next: what in-equipment-xp-loot still lacks, then the proof on a real iPhone and Watch: open, equip, the next workout's XP and its notification."
     },
     {
       "id": "pl-device-updater",
@@ -6461,9 +6479,9 @@
       "id": "sh-phone-progression-items",
       "area": "shell",
       "title": "Phone progression inventory and equipment",
-      "status": "designed",
+      "status": "live",
       "size": "M",
-      "summary": "E3: existing phone inventory/equipment/results consume the canonical server item contract and perform reliable open/equip mutations.",
+      "summary": "E3: the iPhone opens loot and puts gear on and takes it off against the server's own item list. Opening the same loot twice pays once, a refusal shows the server's own words, an answer for another account is dropped, and the XP an outfit adds is shown. Complete with Server v39 and TestFlight build 3608 of 23 December 2026.",
       "depends": [
         "it-progression-contracts",
         "sh-bag-item-menu",
@@ -6471,9 +6489,13 @@
         "it-lifting-outfits"
       ],
       "evidence": [
+        "Apps/iOS/PhoneBagStore.swift",
+        "AppsTests/iOS/PhoneBagStoreTests.swift",
+        "Tests/IronroadAppOrchestrationTests/SealedRewardOpeningTests.swift",
+        "docs/operations/2026-12-23-outfits-release.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-plan-exercises",
@@ -6510,17 +6532,21 @@
       "id": "sh-watch-progression-items",
       "area": "shell",
       "title": "Native Watch reward and equipment actions",
-      "status": "designed",
+      "status": "live",
       "size": "L",
-      "summary": "E4: loot opened and gear worn on the Watch itself, in Ironroad's own honeycomb and look. The Watch's narrow key, opening, wearing and what it says with no signal moved to sh-watch-first on 27 December 2026. What is left is E4's checklist gone through on a real Watch with the iPhone away.",
+      "summary": "E4: loot opened and gear worn on the Watch itself, in Ironroad's own honeycomb and look. It was built and released as sh-watch-first: the Watch's narrow key, opening, wearing and what it says with no signal. Live since Server v42 and TestFlight build 3611 of 27 December 2026. Nobody has tried it on a real Watch: E4's checklist with the iPhone away is still to be gone through, on the phone-off test evening.",
       "depends": [
         "it-progression-contracts",
         "sh-watch-first"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+        "Not tried by anyone on a real Watch as of 28 December 2026; tried in the simulator with the iPhone switched off",
+        "docs/operations/2026-12-27-watch-by-itself-release.md",
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md",
+        "docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md",
+        "https://github.com/OlliePage/ironroad/pull/451"
       ],
-      "updated": "2026-12-27"
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-kinetics-forge-concept",
@@ -7084,21 +7110,21 @@
       "id": "pl-health-results-release",
       "area": "platform",
       "title": "Release Apple Health results parity to server and devices",
-      "status": "blocked",
+      "status": "done",
       "size": "S",
-      "summary": "Take a Fly snapshot, restore it to an isolated volume and non-serving Machine, download the database, rehearse migrations up to v42-health-outcome-source on a disposable copy, then deploy the server and update the phone and Watch. The rehearsal runs from Ollie's laptop (flyctl) through scripts/snapshot_rehearsal.py, which prints every command and confirms before each production mutation. Authorised by Ollie on 23 September 2026 (prepare the rehearsal); deployment still needs his go-ahead. Later server releases have overtaken this one. What is left is one check: an Apple Health result shown on Ollie's Watch (question 9).",
+      "summary": "The release that let an Apple Health session show its result: a snapshot of the live data, a rehearsal of the migrations up to v42-health-outcome-source on a copy, then the server and the apps. Server v12 went out on 25 September 2026 and the iPhone was updated that day. The Watch app was to follow by cable; it has come by TestFlight since, last with build 3640. Not known: whether a session recorded on the Watch has shown its result there (question 9).",
       "depends": [
         "nt-source-neutral-outcomes",
         "pl-backups"
       ],
       "evidence": [
         "docs/operations/2026-09-23-health-results-release.md",
+        "docs/operations/2026-12-28-train-v54-release.md",
         "https://github.com/OlliePage/ironroad/pull/128",
         "scripts/snapshot_rehearsal.py"
       ],
-      "updated": "2026-12-22",
-      "releaseExemption": "Owner-specific rollout receipt for nt-source-neutral-outcomes; the feature and its production release path are tracked there.",
-      "blocker": "Server released as Fly v12 on 25 Sep 2026 and the iPhone updated (pl-release-0925). Remaining: pair the Watch with the M5 Mac mini (connect it through the iPhone with Developer Mode on), then make update --only watch and a Health-session acceptance on the Watch."
+      "updated": "2026-12-28",
+      "releaseExemption": "Owner-specific rollout receipt for nt-source-neutral-outcomes; the feature and its production release path are tracked there."
     },
     {
       "id": "it-random-events",
@@ -7338,19 +7364,22 @@
       "id": "pr-activity-scoring",
       "area": "progression",
       "title": "Score activities the same from Hevy and Health",
-      "status": "designed",
+      "status": "live",
       "size": "L",
-      "summary": "Phases 2 to 4 of the activity-scoring plan, built in five stages to Ollie's signed-off calibration: pr-activity-scorer, in-hevy-activity, pr-health-activity, in-activity-identity and sh-activity-receipts. All five have been live since 2 October. Left: in-health-outings-paid, and finding out whether the one 19 September correction was ever run (question 10).",
+      "summary": "Phases 2 to 4 of the activity-scoring plan, built in five stages to Ollie's signed-off calibration: pr-activity-scorer, in-hevy-activity, pr-health-activity, in-activity-identity and sh-activity-receipts. All five have been live since 2 October 2026. The fix that followed, for Apple Health outings that were never paid, is a card of its own and live too: in-health-outings-paid. Not known: whether the one correction of 19 September was ever run (question 10).",
       "depends": [
         "pr-activity-calibration",
         "sh-activity-receipts",
         "in-health-outings-paid"
       ],
       "evidence": [
+        "docs/operations/2026-12-23-october-fixes-release.md",
         "docs/superpowers/plans/2026-09-19-source-agnostic-activity-scoring.md",
-        "docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md"
+        "docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md",
+        "fly.toml",
+        "https://github.com/OlliePage/ironroad/pull/228"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28"
     },
     {
       "id": "qa-pr105-qualification",
@@ -8458,17 +8487,20 @@
       "id": "sh-number-comma",
       "area": "shell",
       "title": "The comma in big numbers hangs where it should",
-      "status": "paused",
+      "status": "live",
       "size": "S",
-      "summary": "The comma in figures such as 1,745 sits too high and reads like a raised mark; it should hang just below the line.",
+      "summary": "The comma in figures such as 1,745 sat too high and read like a raised mark. It now hangs just below the line, on iPhone and Watch.",
       "depends": [
         "sh-train-hold-cards"
       ],
-      "evidence": [],
+      "evidence": [
+        "Apps/Shared/IronroadStyle.swift",
+        "AppsTests/Shared/HouseCommaTests.swift",
+        "docs/operations/2026-12-28-train-v54-release.md",
+        "https://github.com/OlliePage/ironroad/pull/518"
+      ],
       "updated": "2026-12-28",
-      "releaseExemption": "A small fault in how figures are drawn; the iPhone game does not wait for it.",
-      "branch": "claude/sh-number-comma",
-      "pauseReason": "Fix and test pushed, never run in the app: the day's 30 test minutes ran out. Next: run HouseCommaTests before and after the fix on iPhone and Watch, photograph a page of figures."
+      "releaseExemption": "A small fault in how figures are drawn; the iPhone game does not wait for it."
     },
     {
       "id": "it-coins-removed",
@@ -9400,9 +9432,9 @@
       "id": "ch-lift-art-batch-27",
       "area": "character",
       "title": "Lift art batch 27",
-      "status": "paused",
+      "status": "live",
       "size": "M",
-      "summary": "Eight full-body conditioning lift candidates in approved recurring-man pixel style; review before integration",
+      "summary": "Eight conditioning lift pictures in the approved recurring-man pixel style. Seven are in the app: the three burpees and Clean and Press (AD-045), Deadlift High Pull (AD-046), Clean Pull and Clean and Jerk (AD-047). The eighth, Clean, still needs a drawing Ollie approves and has a card of its own: ch-clean-front-rack-correction.",
       "depends": [
         "ch-exercise-pictures-routines",
         "ch-held-lift-source-preservation",
@@ -9410,11 +9442,12 @@
         "ch-held-lift-technical-review"
       ],
       "evidence": [
-        "design/reviews/2026-10-16-lift-support-corrections/README.md"
+        "Apps/Shared/ExercisePictures.xcassets",
+        "design/reviews/2026-10-16-lift-support-corrections/README.md",
+        "docs/art/2026-12-22-approved-eight-lift-art.json",
+        "docs/art/decision-log.md"
       ],
-      "updated": "2026-12-22",
-      "branch": "codex/lift-support-corrections-20261015",
-      "pauseReason": "Seven of the eight have a picture in the app: the three burpees and Clean and Press (AD-045), Deadlift High Pull (AD-046), Clean Pull and Clean and Jerk (AD-047). Clean still needs a new drawing: ch-clean-front-rack-correction. Draft PR 218 is closed."
+      "updated": "2026-12-28"
     },
     {
       "id": "ch-lift-art-batch-26",
@@ -9440,20 +9473,21 @@
       "id": "ch-lift-art-batch-28",
       "area": "character",
       "title": "Lift artwork batch 28",
-      "status": "paused",
+      "status": "live",
       "size": "M",
-      "summary": "Eight full-body exercise candidates with original and 64px review assets.",
+      "summary": "Eight exercise pictures in the approved recurring-man pixel style. Seven are in the app: Downward Dog, Farmers Walk, Handstand Hold and Dumbbell Snatch (AD-045), Front Lever Hold, Front Lever Raise and Hang Snatch (AD-047). The eighth, Hang Clean, still needs a drawing Ollie approves and has a card of its own: ch-clean-front-rack-correction.",
       "depends": [
         "ch-exercise-pictures-routines",
         "ch-held-lift-source-preservation",
         "ch-held-lift-technical-review"
       ],
       "evidence": [
-        "design/reviews/2026-10-16-lift-support-corrections/README.md"
+        "Apps/Shared/ExercisePictures.xcassets",
+        "design/reviews/2026-10-16-lift-support-corrections/README.md",
+        "docs/art/2026-12-22-approved-eight-lift-art.json",
+        "docs/art/decision-log.md"
       ],
-      "updated": "2026-12-22",
-      "branch": "codex/lift-support-corrections-20261015",
-      "pauseReason": "Seven of the eight have a picture in the app: Downward Dog, Farmers Walk, Handstand Hold and Dumbbell Snatch (AD-045), Front Lever Hold, Front Lever Raise and Hang Snatch (AD-047). Hang Clean still needs a new drawing: ch-clean-front-rack-correction. Draft PR 220 is closed."
+      "updated": "2026-12-28"
     },
     {
       "id": "ch-lift-art-approved-integration",
@@ -10303,7 +10337,7 @@
       "id": "nt-pet-won",
       "area": "outcomes",
       "title": "A pet you win says so",
-      "status": "open",
+      "status": "active",
       "size": "S",
       "summary": "A workout that wins a skill pet says nothing about it today. After the level-ups, the phone names the pet in its own banner with the large celebration feel, the result shows it as a card, and the Watch names it in a line. The full-screen scene, with the traveller and the pet on a stage, waits for its art and stays with nt-celebrations.",
       "depends": [
@@ -10315,7 +10349,8 @@
         "docs/superpowers/specs/2026-10-03-celebrations-design.md",
         "docs/superpowers/plans/2026-12-22-next-features/petwon.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/nt-pet-won — After the level-ups the phone names a won pet in its own banner with the large feel, the result shows it as a card, and the Watch names it in a line"
     },
     {
       "id": "nt-reward-haptics",
@@ -11966,15 +12001,47 @@
       "updated": "2026-12-23"
     },
     {
+      "id": "qa-train-canvas-rest",
+      "area": "quality",
+      "title": "The last boards of the Train canvas compared",
+      "status": "branch",
+      "size": "S",
+      "summary": "Six boards of the Train canvas never joined the build contract, so nobody has compared them with the app: KinForge, KinShort, KinWatch, RestRoad, PadRest and RunDone. For each, say which contract states already cover its moments, check what they leave out, above all the motion between them, and join the rest to the contract.",
+      "depends": [
+        "sh-train-run"
+      ],
+      "evidence": [
+        "Apps/iOS/Train/TrainRunFinish.swift",
+        "design/contract/train/README.md",
+        "design/contract/train/contract.json"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/qa-train-canvas-rest"
+    },
+    {
       "id": "qa-train-compare",
       "area": "quality",
       "title": "Train's joined screens compared",
       "status": "active",
       "size": "M",
       "summary": "Every screen of the joined release beside its drawing, by somebody who built none of it, and what differs mended.",
-      "session": "claude/qa-train-compare — photographing the built screens",
+      "session": "claude/qa-train-compare-watch — comparing records, swap and the Lock Screen with their drawings",
       "depends": [
         "pl-release-1228"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
+      "id": "qa-train-compare-wrist",
+      "area": "quality",
+      "title": "The Watch's Train screens match their drawings",
+      "status": "active",
+      "size": "S",
+      "summary": "The Watch's lifting pages, a workout shared by Watch and iPhone, and runs on the Watch beside their drawings, checked by somebody who built none of it, with small differences mended.",
+      "session": "claude/qa-train-compare-wrist — comparing 47 screens and mending what differs",
+      "depends": [
+        "sh-train-watch"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -12230,9 +12297,9 @@
         "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-12-22",
+      "updated": "2026-12-28",
       "branch": "codex/lift-mechanics-controlled-20261025",
-      "pauseReason": "No progress since 25 October 2026 and its branch never reached GitHub. The eight pictures went into the app on 22 December (AD-047), so this is now an improvement, not a gap."
+      "pauseReason": "Ten redrawn lifts have passed the drawing checks and wait for Ollie's choice: these eight, and Clean and Hang Clean for ch-clean-front-rack-correction. They reached GitHub on this branch on 28 December 2026, in design/reviews/2026-10-25-lift-mechanics-controlled/gallery.md. The eight went into the app with their small faults on 22 December (AD-047), so this is an improvement, not a gap. Next: Ollie looks at the ten, then the chosen ones go into the app."
     },
     {
       "id": "ch-approved-lift-art-8",
@@ -12600,14 +12667,18 @@
       "id": "qa-practice-server-command",
       "area": "quality",
       "title": "One command runs the tests that need a practice server or a helper",
-      "status": "open",
+      "status": "paused",
       "size": "M",
       "summary": "Ten screen tests and one test inside the iPhone app need a practice server on the Mac, and an eleventh screen test, for the notifications, brings a helper of its own. Nothing runs them between releases, so they go stale unseen: five of the eight screen tests run on 25 December 2026 no longer fitted the app. One command should start the server, set up each player (a beginner, a strong one, one that has been out running, one whose Prayer is about to fade), run the tests one after the other and say what passed. The Energy cycle needs its runner, and the two of the skill history their fixture, in the repository first.",
       "depends": [
         "qa-screen-tests-dec25"
       ],
-      "evidence": [],
-      "updated": "2026-12-25"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/593"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/qa-practice-server-command",
+      "pauseReason": "Written on 28 December 2026 and set aside for the Train canvas, as draft pull request 593; only its --list has been run. Next: mend the six tests in tools/qa/test_check_train.py that fail, test the new command, run every journey once on a simulator, remove scripts/fight-acceptance.sh, and correct this summary, which names three tests that are gone."
     },
     {
       "id": "qa-roadmap-live-truth",
@@ -12666,6 +12737,20 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "qa-train-second-player",
+      "area": "quality",
+      "title": "A second player's Train, checked before 1.0",
+      "status": "active",
+      "size": "S",
+      "summary": "What a second player's Train may do and may not, on the server and in tests: their own run, priced by their own figures, and no lifting yet. And a saved workout sent twice still pays once.",
+      "session": "claude/qa-train-one-point-zero — the two server rules of Train 17 with their tests, the save sent twice, and the audit's list of permissions",
+      "depends": [
+        "qa-train-replay"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
     },
     {
       "id": "qa-train-replay",
@@ -14203,6 +14288,22 @@
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-medals-everywhere",
+      "area": "shell",
+      "title": "Medals on the river, the iPad and the map",
+      "status": "active",
+      "size": "M",
+      "summary": "Three boards of the Train canvas that the build contract never took in: MedalRow (the medals as boats on the river), MedalPad (the iPad's road with the medals on the corner map as well) and MedalMap (small medals at their true place on the route, stacked by MarkerStack). Each joins the contract, gets an example page in the app, is compared with the board line by line, and what is missing or differs is built.",
+      "session": "claude/sh-train-medals-everywhere — Comparing the three medal boards with the app, and building what differs",
+      "depends": [
+        "sh-train-medals-road",
+        "sh-train-map"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-medals-fit",
       "area": "shell",
       "title": "The medals fit above START",
@@ -14237,6 +14338,22 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-needs-distance",
+      "area": "shell",
+      "title": "Say how far you went before you save",
+      "status": "active",
+      "size": "S",
+      "summary": "With no distance measured, Save stays grey on every device until the player says how far they went, and no XP is shown.",
+      "session": "claude/sh-train-needs-distance — Save waits for a distance on iPhone, iPad and Watch",
+      "depends": [
+        "sh-train-watch-row-ride",
+        "sh-train-exercises"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "A rule Ollie decided on 28 December 2026 for his own app; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-log-iphone",
@@ -14886,6 +15003,21 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-set-pace-road",
+      "area": "shell",
+      "title": "The road keeps the pace you set",
+      "status": "active",
+      "size": "S",
+      "summary": "When a joined machine turns out to share no distance, the road goes on at the pace that was set, as its drawing says, and not at an ordinary one.",
+      "session": "claude/qa-train-compare-rides — The road keeps a set pace when the machine shares no distance",
+      "depends": [
+        "sh-train-treadmill"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "A mend of an addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-lifts-health",
       "area": "shell",
       "title": "Lifts in Apple Health",
@@ -14939,6 +15071,22 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-watch-medals",
+      "area": "shell",
+      "title": "Medals on the Watch",
+      "status": "active",
+      "size": "M",
+      "summary": "Gold, silver and bronze run along on the Watch's road and its strip, by the switches last set on the iPhone. A medal won has the record's own screen, after the XP.",
+      "session": "claude/sh-train-watch-medals — the road, the strip and the medal's screen on the wrist",
+      "depends": [
+        "sh-train-watch-run",
+        "sh-train-medals-road"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-watch-mend",
       "area": "shell",
       "title": "The Watch's Train screens match their drawings",
@@ -14960,7 +15108,7 @@
       "id": "sh-train-beside-link",
       "area": "shell",
       "title": "Watch and iPhone share one workout",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "The two talk during a workout, and either can go quiet without harm.",
       "depends": [
@@ -14974,7 +15122,8 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/pl-train-tonight"
+      "branch": "claude/sh-train-beside-switch",
+      "session": "claude/sh-train-beside-switch — the link between iPhone and Watch, checked step by step against Apple's own pages, and mended where it differs"
     },
     {
       "id": "sh-train-drawn-bar",
@@ -15207,6 +15356,25 @@
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
       "branch": "claude/pl-train-tonight"
+    },
+    {
+      "id": "sh-train-map-mends",
+      "area": "shell",
+      "title": "The painted map passes its tests",
+      "status": "branch",
+      "size": "S",
+      "summary": "Three faults that the tests found on 28 December 2026 in the painted map of a run: a level foretold, the rails of a bridge, and a name that the scan for system sheets took for one.",
+      "depends": [
+        "sh-train-map"
+      ],
+      "evidence": [
+        "Apps/iOS/Train/RunMap.swift",
+        "AppsTests/iOS/InkedMapPainterTests.swift",
+        "Tests/IronroadCoreTests/MapLevelsTests.swift"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-map-mends"
     },
     {
       "id": "sh-train-map-painter",

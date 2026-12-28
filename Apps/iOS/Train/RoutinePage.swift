@@ -34,8 +34,13 @@ struct RoutineName: View {
     @State private var typed: String?
     @FocusState private var isTyping: Bool
 
+    /// A name of sixty letters, the most there may be, is whole on two lines.
+    static func fitted(_ title: String, size: CGFloat, isPad: Bool) -> CGFloat {
+        title.count > 48 && !isPad ? 20 : title.count > 24 ? 22 : title.count > 16 ? min(28, size) : size
+    }
+
     var body: some View {
-        let shown = typed ?? title, fitted = title.count > 24 ? 22 : title.count > 16 ? min(28, size) : size
+        let shown = typed ?? title, fitted = Self.fitted(title, size: size, isPad: isPad)
         HStack(spacing: 8) {
             RoutineBackButton(action: back)
             // A field takes all the room there is, so on iPad the name itself says how much.
@@ -62,7 +67,10 @@ struct RoutineName: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("train.routine.rename")
-            if isPad { Spacer(minLength: 0) }
+            if isPad {
+                if store.page?.isFromHevy == true { HevyMark() }
+                Spacer(minLength: 0)
+            }
         }
         .frame(minHeight: 50)
         .onChange(of: isTyping) { _, isTyping in typed = isTyping ? title : nil }
@@ -122,13 +130,15 @@ struct RoutinePencil: Shape {
 /// How long it is, what it pays, and the skills it raises.
 private struct RoutineSummary: View {
     let page: RoutineStore.Page
+    /// Off where it stands beside the name.
+    let showsBadge: Bool
 
     var body: some View {
         let plan = page.plan, skills = Array(plan.skills.prefix(4)), most = skills.first?.xp ?? 0
         VStack(spacing: 6) {
             HStack(spacing: 10) {
                 RoutineSize(page: page, size: 20)
-                if page.isHevys { HevyMark() }
+                if showsBadge, page.isFromHevy { HevyMark() }
                 Spacer(minLength: 0)
                 if plan.total >= 0.5 {
                     CountingXP(xp: plan.total, isPartial: plan.isPartial, unit: " XP", size: 32)
@@ -241,7 +251,7 @@ struct RoutineCards<Card: View>: View {
 
 /// What a routine's page is for: START, or a day of the week to add it to.
 struct RoutineButton {
-    let words: String
+    let title: String
     let press: () -> Void
 }
 
@@ -279,7 +289,7 @@ struct RoutinePage: View {
                 if showsName {
                     RoutineName(store: store, title: page.document.title, size: 36, back: close)
                 }
-                RoutineSummary(page: page)
+                RoutineSummary(page: page, showsBadge: showsName)
                 if shelf.isNewerInHevy, store.answeredID != page.document.id {
                     NewerInHevyBand { place.showOver(.hevysVersion) }.padding(.top, 6)
                 }
@@ -309,7 +319,7 @@ struct RoutinePage: View {
         }
         .overlay(alignment: .bottom) {
             if !isOpen, !page.document.exercises.isEmpty {
-                Button(button.words, action: button.press)
+                Button(button.title, action: button.press)
                     .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
                     .accessibilityIdentifier("train.start")
                     .padding(EdgeInsets(top: 20, leading: margin, bottom: 8, trailing: margin))
@@ -613,7 +623,7 @@ struct RoutineHost: ViewModifier {
     private var page: some View {
         let close = { place.closeRoutine(store, forecast) }
         if let past = place.pastPage {
-            PastWorkoutPage(store: store, page: past, button: place.button(store, forecast).words, margin: 16,
+            PastWorkoutPage(store: store, page: past, button: place.button(store, forecast).title, margin: 16,
                             press: { place.pressPast($0, store, forecast) }, close: close)
         } else if let page = store.routines.page {
             RoutinePage(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: RoutineShelf(store.home, page.document),
@@ -681,9 +691,9 @@ extension TrainPlace {
     /// What the page's button says and does.
     func button(_ store: LiveWorkoutStore, _ forecast: XPForecastPhoneStore?) -> RoutineButton {
         guard let planningDay, let forecast else {
-            return RoutineButton(words: WorkoutLogCopy.start) { self.startRoutine(store) }
+            return RoutineButton(title: WorkoutLogCopy.start) { self.startRoutine(store) }
         }
-        return RoutineButton(words: ChooserCopy.add(to: planningDay, in: forecast.calendar)) {
+        return RoutineButton(title: ChooserCopy.add(to: planningDay, in: forecast.calendar)) {
             // It is ticked in the list, where the day is pressed for all of them.
             if let id = store.routines.page?.document.id { forecast.pickedRoutineIDs.insert(id) }
             self.closeRoutine(store, forecast)

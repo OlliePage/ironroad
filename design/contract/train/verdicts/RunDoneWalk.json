@@ -1,0 +1,31 @@
+{
+ "board": "d3419493c8bc24b6c7f8547c848490a58485808545bcc511d70ee53b65614a89",
+ "source": "a25fd6c4d3df45b395158151628742965e38206b6a85768a3a82da499784ead0",
+ "photo": "94da290ddf1671c318284a3755f2a3e1a149367b59f71d5c9673dcc2ca55b19d",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-as-run": {
+   "verdict": "match",
+   "note": "Picture: same order, sizes, 'XP waiting', muted gains and three buttons as RunDoneRun.",
+   "asked": "Order, sizes, 'XP waiting', muted gains and the three buttons match the run's finish (RunDoneRun: order, xp-waiting, nothing-paid, buttons)."
+  },
+  "walk-words": {
+   "verdict": "match",
+   "note": "Code: the heading is the kind's own name, \"Outdoor walk\", and every sentence that can say run says walk (RunCopy.outing).",
+   "asked": "The heading is 'Outdoor walk', and the word 'run' appears nowhere on the page."
+  },
+  "walk-figures": {
+   "verdict": "match",
+   "note": "Code: kilometres to two places, the time, \"Pace /km\" and the metres on Last time in green, as a run's (test \"Four figures, and nothing about sets\"). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "The four figures are '4.40 km', '50:10' Time, '11:24' Pace /km and '+140 m' Last time in green."
+  },
+  "walk-skills": {
+   "verdict": "match",
+   "note": "Picture: Endurance, Calves, Quads, Glutes, and no Conditioning.",
+   "asked": "Four rows: Endurance, Calves, Quads, Glutes. Conditioning is not among them."
+  }
+ }
+}

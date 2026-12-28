@@ -1,0 +1,31 @@
+{
+ "board": "d29924a407a5591ff7979e5301d0b70649bc43ecaa8ff5d2c0f82beaebabf43a",
+ "source": "a9ee15773ed8bc8c280fff00885ccb8470adac460804a7f8b94a3a6752966749",
+ "photo": "7028fc8f03a4deb439849d962740d8e5dc22666613dd0043925bece43e7c5b98",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "heart-first": {
+   "verdict": "match",
+   "note": "Picture: the red heart and 142 in cream are the largest thing, with 26:10 in yellow beneath.",
+   "asked": "The heart and its figure are the largest thing on the page, in cream. The time of the workout is beneath in yellow."
+  },
+  "next-name": {
+   "verdict": "match",
+   "note": "\"Next\" in grey over the name, on two lines at most at the largest size that holds it.",
+   "asked": "'Next' in grey over the exercise of the next set, on two lines at most, at the foot."
+  },
+  "no-buttons": {
+   "verdict": "match",
+   "note": "The way back is the only button on the page.",
+   "asked": "The way back is the only thing to press. Nothing on the page logs, changes or ends the workout."
+  },
+  "back-hides": {
+   "verdict": "match",
+   "note": "The routines come back while the Watch goes on helping, and TRAIN shows this page again. WatchBesideScreenTests has it.",
+   "asked": "The way back opens the routines while the Watch goes on helping. Opening TRAIN again shows this page."
+  }
+ }
+}
