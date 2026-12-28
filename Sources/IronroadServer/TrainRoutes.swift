@@ -39,6 +39,10 @@ extension WebhookRouter {
             case XPForecastServiceError.invalidRequest(let field): return invalid(field)
             case XPForecastServiceError.routineNotFound:
                 return apiError(.notFound, code: "routine_not_found", message: "That routine is not in your routines.")
+            case XPForecastServiceError.planNotFound:
+                return apiError(.notFound, code: "plan_not_found", message: "That plan was not found.")
+            case XPForecastServiceError.pastSessionNotFound:
+                return apiError(.notFound, code: "past_session_not_found", message: "That session is not one of your recent sessions.")
             default:
                 logger.error("Train \(what) failed", metadata: ["error": .string(String(describing: error))])
                 return trainUnavailable()
@@ -66,6 +70,27 @@ extension WebhookRouter {
             }
             do {
                 return try apiJSONResponse(.ok, try await service.start(routineID: routineID, energy: energy.value, for: caller.user))
+            } catch { return failure(error, "start") }
+        }
+
+        // The same for a plan, with the changes made for its day, and for a
+        // workout already done.
+        players.get("/train/plans/:planID", .read) { request, context, caller -> Response in
+            let (service, refusal) = open([.lift], to: caller)
+            guard let service else { return refusal }
+            guard let planID = context.parameters.get("planID"), let energy = ForecastQuery(request).energy else { return invalid() }
+            do {
+                return try apiJSONResponse(.ok, try await service.start(planID: planID, energy: energy.value, for: caller.user))
+            } catch { return failure(error, "start") }
+        }
+        players.get("/train/past/:pastSessionID", .read) { request, context, caller -> Response in
+            let (service, refusal) = open([.lift], to: caller)
+            guard let service else { return refusal }
+            // Its colon may be sent as it is or escaped.
+            guard let pastSessionID = context.parameters.get("pastSessionID")?.removingPercentEncoding,
+                  let energy = ForecastQuery(request).energy else { return invalid() }
+            do {
+                return try apiJSONResponse(.ok, try await service.start(pastSessionID: pastSessionID, energy: energy.value, for: caller.user))
             } catch { return failure(error, "start") }
         }
 

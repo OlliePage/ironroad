@@ -121,7 +121,7 @@ extension TrainStartPayload {
                 .init(templateID: $0.templateID, title: $0.title, notes: $0.notes, supersetID: $0.supersetID, restSeconds: $0.restSeconds,
                       targets: $0.sets.map(\.set))
             },
-            figures: figures, lastXP: lastXP, document: document, recentSeconds: recentSeconds)
+            figures: figures, lastXP: lastXP, document: document, recentSeconds: recentSeconds, planID: planID)
     }
 }
 

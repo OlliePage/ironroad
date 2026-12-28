@@ -121,6 +121,8 @@ struct TrainServiceTests {
         }
 
         func start(_ id: String) async throws -> TrainStartPayload { try await train.start(routineID: id, energy: nil, for: .owner) }
+        func start(plan id: String) async throws -> TrainStartPayload { try await train.start(planID: id, energy: nil, for: .owner) }
+        func start(past id: String) async throws -> TrainStartPayload { try await train.start(pastSessionID: id, energy: nil, for: .owner) }
         func home() async throws -> TrainHomePayload { try await train.home(energy: nil, timeZone: "Europe/London", for: .owner) }
         func figures(_ ids: [String] = [], startedAt: Date? = nil, at: Date? = nil) async throws -> TrainFiguresPayload {
             try await train.figures(ids: ids, startedAt: startedAt, at: at, energy: nil, for: .owner)
@@ -214,6 +216,138 @@ struct TrainServiceTests {
     @Test("A routine that has gone is not found")
     func gone() async throws {
         await #expect(throws: XPForecastServiceError.routineNotFound) { try await World().start("push") }
+    }
+
+    // MARK: START of what was planned, or of what was done
+
+    /// A plan for today, a few `hours` from now, as it was saved then.
+    private static func planned(_ id: String, _ routine: HevyRoutine, hours: Double = 9, _ changes: [RoutinePlanOverride] = []) -> XPForecastPlanRecord {
+        XPForecastPlanRecord(id: id, routineID: routine.id ?? "", folderTitle: nil, snapshot: routine, plannedAt: now.addingTimeInterval(hours * 3_600),
+                             timeZone: "Europe/London", overrides: changes, createdAt: now, updatedAt: now)
+    }
+
+    private static func benches(_ count: Int, _ kilograms: Double = 80) -> HevyRoutineExercise {
+        exercise("BENCH", Array(repeating: set(kilograms, 8), count: count), rest: 90)
+    }
+
+    @Test("START does the plan with the changes made for its day, and what is sent names the plan")
+    func theDaysChangesAreStarted() async throws {
+        let world = try await World([Self.routine("push", [Self.benches(3), Self.exercise("EC2510CD", [Self.set(seconds: 40)])])])
+        let id = try await world.forecasts.createPlan(
+            .init(routineID: "push", plannedAt: Self.now.addingTimeInterval(3_600), timeZone: "Europe/London"), for: .owner).id
+        _ = try await world.forecasts.updatePlan(id: id, .init(
+            plannedAt: Self.now.addingTimeInterval(3_600), timeZone: "Europe/London", overrides: [
+                .init(exerciseIndex: 0, setIndex: 0, weightKilograms: 82.5, repetitions: 8, kind: "normal"),
+                .init(exerciseIndex: 0, setIndex: 1, weightKilograms: nil, repetitions: 5, kind: "failure"),
+                .init(exerciseIndex: 0, setIndex: 3, weightKilograms: nil, repetitions: 6, kind: nil),
+                .init(exerciseIndex: 1, setIndex: 0, weightKilograms: nil, repetitions: 10, kind: nil),
+            ], refreshSource: false), for: .owner)
+        let start = try await world.start(plan: id), bench = start.exercises[0].targets
+        #expect(start.planID == id && start.routineID == "push" && start.title == "push" && start.exercises[0].restSeconds == 90)
+        #expect(bench.map(\.weightKilograms) == [82.5, 80, 80, 80] && bench.map(\.repetitions) == [8, 5, 8, 6])
+        #expect(bench.map(\.kind) == ["normal", "failure", "normal", "normal"])
+        // A hold is planned in repetitions, and done by the clock.
+        let tempo = try #require(world.forecasts.scoringVersion.lifting.holdSecondsPerRepetition)
+        #expect(start.exercises[1].targets.map(\.durationSeconds) == [10 * tempo] && start.exercises[1].targets[0].repetitions == nil)
+        // The routine itself is not changed, nor what its own START begins.
+        #expect(start.document?.exercises[0].sets.map(\.set.weightKilograms) == [80, 80, 80])
+        let own = try await world.start("push")
+        #expect(own.planID == nil && own.exercises[0].targets.map(\.weightKilograms) == [80, 80, 80])
+
+        var workout = LiveWorkout(start, id: UUID(), at: Self.now)
+        try workout.log(.repetitions(8), at: Self.now)
+        #expect(workout.submission(finishedAt: Self.now, keepBoth: false)?.planID == id)
+        #expect(start.carrying(start.routine).planID == id)
+    }
+
+    @Test("The changes follow their exercise in a routine changed since, and go with sets that are no longer there")
+    func aChangedRoutineTakesThemAlong() async throws {
+        let dip = Self.exercise("DIP", [Self.set(10, 8)]), heavier = RoutinePlanOverride(exerciseIndex: 0, setIndex: 0, weightKilograms: 82.5)
+        let world = try await World([Self.routine("push", [dip, Self.benches(3)])])
+        for (id, sets, first) in [("same", 3, 82.5), ("fewer", 4, 80)] {
+            try await world.forecasts.store.insertPlan(Self.planned(id, Self.routine("push", [Self.benches(sets)]), [heavier]), for: .owner)
+            let start = try await world.start(plan: id)
+            #expect(start.exercises.map(\.templateID) == ["DIP", "BENCH"], "\(id)")
+            #expect(start.exercises.map { $0.targets.map(\.weightKilograms) } == [[10], [first, 80, 80]], "\(id)")
+        }
+    }
+
+    @Test("A plan whose routine has been deleted is still named, and starts its own copy with the weights last lifted")
+    func aDeletedRoutineStillStarts() async throws {
+        let world = try await World([Self.routine("legs", [Self.exercise("DIP", [Self.set(10, 8)])])])
+        try await world.done("Elsewhere", [Self.benches(3, 85)], at: Self.days(-2))
+        try await world.forecasts.store.insertPlan(
+            Self.planned("p", Self.routine("push", [Self.benches(3)]), [.init(exerciseIndex: 0, setIndex: 0, weightKilograms: 82.5)]), for: .owner)
+        let home = try await world.home(), plan = try #require(home.planned?.first)
+        #expect(home.planned?.count == 1 && plan.planID == "p" && plan.routineID == nil && plan.pastSessionID == nil && plan.title == "push")
+        #expect(home.suggested?.routineID == "legs", "an older app has only routines to open on")
+        let start = try await world.start(plan: "p")
+        #expect(start.planID == "p" && start.routineID.isEmpty && start.title == "push" && start.lastXP == nil)
+        #expect(start.exercises[0].targets.map(\.weightKilograms) == [82.5, 85, 85] && start.exercises[0].restSeconds == 90)
+        #expect(LiveWorkout(start, id: UUID(), at: Self.now).routineID == nil)
+        // Its page has no routine to save, and starts what START does.
+        #expect(start.document?.id == "" && start.carrying(start.routine).exercises == start.exercises)
+    }
+
+    @Test("Today's plans are named in their order with the week's XP, and only those still waiting")
+    func twoToday() async throws {
+        let world = try await World([Self.routine("push", [Self.benches(3)]), Self.routine("dips", [Self.exercise("DIP", [Self.set(10, 8)])])])
+        #expect(try await world.home().planned == [])
+        func plan(_ routineID: String, hours: Double) async throws -> String {
+            try await world.forecasts.createPlan(
+                .init(routineID: routineID, plannedAt: Self.now.addingTimeInterval(hours * 3_600), timeZone: "Europe/London"), for: .owner).id
+        }
+        let evening = try await plan("dips", hours: 9), morning = try await plan("push", hours: 1)
+        _ = try await plan("push", hours: 30)
+        _ = try await world.forecasts.updatePlan(id: morning, .init(
+            plannedAt: Self.now.addingTimeInterval(3_600), timeZone: "Europe/London",
+            overrides: [.init(exerciseIndex: 0, setIndex: 0, weightKilograms: 100, repetitions: 8, kind: "normal")], refreshSource: false), for: .owner)
+        let home = try await world.home(), planned = try #require(home.planned)
+        #expect(planned.map(\.planID) == [morning, evening] && planned.map(\.routineID) == ["push", "dips"] && planned.map(\.title) == ["push", "dips"])
+        #expect(planned.map(\.plannedAt) == [1, 9].map { Self.now.addingTimeInterval($0 * 3_600) } && home.suggested?.routineID == "push")
+        let week = try await world.forecasts.forecast(
+            from: Self.days(-3), to: Self.days(4), timeZone: "Europe/London", energy: nil, for: .owner).sessions
+        for (plan, session) in zip(planned, week) {
+            #expect(plan.planID == session.planID && abs(try #require(plan.xp) - session.xp) < 1e-6 && session.xp > 0)
+        }
+        try await world.done("push", [Self.benches(3)], at: Self.now)
+        let after = try await world.home()
+        #expect(after.planned?.map(\.planID) == [evening] && after.suggested?.routineID == "dips")
+    }
+
+    @Test("A past workout starts again with its own sets and repetitions, at the weights last lifted")
+    func aPastWorkoutAgain() async throws {
+        let world = try await World([Self.routine("push", [Self.benches(3)])])
+        let fives = Self.exercise("BENCH", Array(repeating: Self.set(80, 5), count: 4))
+        try await world.done("push", [fives], at: Self.days(-3))
+        try await world.done("Elsewhere", [Self.benches(4, 90)], at: Self.days(-1))
+        let id = "workout:push-\(Self.days(-3).timeIntervalSince1970)", start = try await world.start(past: id)
+        #expect(start.exercises[0].targets.map(\.repetitions) == [5, 5, 5, 5] && start.exercises[0].targets.map(\.weightKilograms) == [90, 90, 90, 90])
+        // It is a "last time" of the routine Hevy calls the same, whose rest it takes too.
+        #expect(start.routineID == "push" && start.planID == nil && start.lastXP != nil && start.exercises[0].restSeconds == 90)
+        #expect(start.document?.id == "")
+        #expect(try await world.start(past: "workout:Elsewhere-\(Self.days(-1).timeIntervalSince1970)").routineID.isEmpty)
+        await #expect(throws: XPForecastServiceError.pastSessionNotFound) { try await world.start(past: "workout:nobody") }
+
+        // Planned for today, it is named as the past workout it is.
+        let plan = try await world.forecasts.createPlan(
+            .init(pastSessionID: id, plannedAt: Self.now.addingTimeInterval(3_600), timeZone: "Europe/London"), for: .owner).id
+        let home = try await world.home(), named = try #require(home.planned?.first)
+        #expect(named.planID == plan && named.pastSessionID == id && named.routineID == nil && home.suggested?.routineID == "push")
+        let again = try await world.start(plan: plan)
+        #expect(again.planID == plan && again.routineID == "push" && again.exercises == start.exercises)
+    }
+
+    @Test("Nobody starts another player's plan or past workout")
+    func anothersPlan() async throws {
+        let world = try await World([Self.routine("push", [Self.benches(3)])]), friend = try UserID("friend")
+        try await world.done("push", [Self.benches(3)], at: Self.days(-3))
+        try await world.forecasts.store.insertPlan(Self.planned("p", Self.routine("push", [Self.benches(3)])), for: .owner)
+        #expect(try await world.start(plan: "p").planID == "p")
+        await #expect(throws: XPForecastServiceError.planNotFound) { try await world.train.start(planID: "p", energy: nil, for: friend) }
+        await #expect(throws: XPForecastServiceError.pastSessionNotFound) {
+            try await world.train.start(pastSessionID: "workout:push-\(Self.days(-3).timeIntervalSince1970)", energy: nil, for: friend)
+        }
     }
 
     // MARK: Figures

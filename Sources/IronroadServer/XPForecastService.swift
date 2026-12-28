@@ -184,7 +184,7 @@ public struct XPForecastService: Sendable {
     public static let pastSessionDays = 90
 
     let store: any XPForecastStore
-    private let templates: PlayerExerciseTemplates
+    let templates: PlayerExerciseTemplates
     private let fetchLibrary: FetchLibrary
     let bonusWeekends: (any BonusWeekendStore)?
     private let connection: String
@@ -508,7 +508,7 @@ public struct XPForecastService: Sendable {
 
     /// Any session in the window, not only the latest of its kind, so a
     /// plan made from a list read a moment ago still finds it.
-    private func pastSession(id: String, at asOf: Date, for user: UserID) async throws -> XPForecastPastSession {
+    func pastSession(id: String, at asOf: Date, for user: UserID) async throws -> XPForecastPastSession {
         guard let past = try await recentPastSessions(at: asOf, for: user).first(where: { $0.id == id }) else {
             throw XPForecastServiceError.pastSessionNotFound
         }
