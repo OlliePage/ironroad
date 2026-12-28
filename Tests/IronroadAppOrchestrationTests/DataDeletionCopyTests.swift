@@ -47,6 +47,16 @@ struct DataDeletionCopyTests {
         #expect(DataDeletionCopy.confirm(answer(.hevy, count: 2, routines: 0)) == "Delete 2 workouts")
     }
 
+    @Test("What may be Ironroad's own stays, and the question says how many and why")
+    func unsure() {
+        for (count, words) in [(1, "1 more came in the last 30 days and stays for now"), (12, "12 more came in the last 30 days and stay for now")] {
+            let lines = question(.all(.healthWorkouts), PlayerDataDeletionPayload(
+                kind: .healthWorkouts, count: 3, unsure: count, firstAt: Self.newYear, lastAt: Self.newYear, xpBefore: 1_200, xpAfter: 1_100,
+                levels: [], stamp: "s"))
+            #expect(lines.count == 5 && lines[3].hasPrefix(words) && lines[3].contains("Ironroad may have recorded"))
+        }
+    }
+
     @Test("Every kind has a question, says who keeps a copy where somebody does, and is in plain words", arguments: PlayerDataKind.allCases)
     func everyKind(kind: PlayerDataKind) {
         let lines = question(.all(kind), answer(kind, count: 2, routines: kind == .hevy ? 1 : nil))

@@ -4,8 +4,8 @@ import Foundation
 /// own, as the privacy policy names them.
 public enum PlayerDataKind: String, Codable, CaseIterable, Sendable {
     case weight
-    /// What Apple Health brought. A run or walk recorded in Ironroad reaches the
-    /// server through Health too, and is not one of these.
+    /// What Apple Health brought. A run, ride or row recorded in Ironroad reaches
+    /// the server the same way, and is not one of these.
     case healthWorkouts = "health-workouts"
     case mindfulness
     case energy
@@ -56,6 +56,9 @@ public struct PlayerDataDeletionPayload: Codable, Sendable, Equatable {
     public let count: Int
     /// The routines that go with Hevy's workouts. Nil for the other kinds.
     public let routines: Int?
+    /// Workouts that stay for now, because an older app sent them lately without
+    /// saying whether Ironroad recorded them itself.
+    public let unsure: Int
     public let firstAt: Date?
     public let lastAt: Date?
     public let xpBefore: Double
@@ -64,12 +67,13 @@ public struct PlayerDataDeletionPayload: Codable, Sendable, Equatable {
     public let levels: [Level]
     public let stamp: String
 
-    public init(kind: PlayerDataKind, count: Int, routines: Int? = nil, firstAt: Date?, lastAt: Date?, xpBefore: Double, xpAfter: Double,
+    public init(kind: PlayerDataKind, count: Int, routines: Int? = nil, unsure: Int = 0, firstAt: Date?, lastAt: Date?, xpBefore: Double, xpAfter: Double,
                 levels: [Level], stamp: String) {
         schemaVersion = 1
         self.kind = kind
         self.count = count
         self.routines = routines
+        self.unsure = unsure
         self.firstAt = firstAt
         self.lastAt = lastAt
         self.xpBefore = xpBefore
@@ -83,6 +87,8 @@ public struct PlayerDataDeletionPayload: Codable, Sendable, Equatable {
 /// deleted.
 public enum PlayerDataRefusal: String, Error, Sendable, CaseIterable {
     case nothingThere = "nothing_there"
+    /// All there is may be Ironroad's own (`PlayerDataDeletionPayload.unsure`).
+    case notSureYet = "not_sure_yet"
     /// Hevy would send its workouts and routines again.
     case hevyIsOn = "hevy_is_on"
     /// Something arrived, or changed, since the player was asked.

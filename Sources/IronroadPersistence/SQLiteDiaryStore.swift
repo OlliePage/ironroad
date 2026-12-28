@@ -92,7 +92,9 @@ public struct SQLiteDiaryStore: DiaryStore {
             var duplicates = 0
             var conflicts: [String] = []
             for outing in submission.outings {
-                if try isLeftOut(outing.id, endedAt: outing.endedAt, kind: .healthWorkouts, in: db, for: user) {
+                let session = EndedSession(kind: outing.kind.session, endedAt: outing.endedAt.timeIntervalSince1970)
+                if try isLeftOut(outing.id, session: session, kind: .healthWorkouts, in: db, for: user),
+                   try !isRecordedHere(outing, in: db, for: user) {
                     duplicates += 1
                     continue
                 }

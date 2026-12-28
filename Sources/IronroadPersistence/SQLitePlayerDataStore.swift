@@ -84,6 +84,8 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
         var ids: Set<String> = []
         var times: [Double] = []
         var routines: Int?
+        /// Workouts that stay because they may be Ironroad's own.
+        var unsure = 0
     }
 
     private func remove(_ target: PlayerDataTarget, at now: Date, in db: Database, for user: UserID) throws -> PlayerDataDeletionPayload {
@@ -107,10 +109,12 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
         // XP fades by the second, and a question may stand for a minute. What
         // was earned is the same however long it stands.
         func earned(_ totals: some Sequence<SkillTotals>) -> Double { whole(totals.reduce(0) { $0 + $1.total + $1.decayed }) }
-        let said = [target.path.joined(separator: "/"), "\(gone.routines ?? 0)", "\(earned(before))", "\(earned(after.values))"]
-            + levels.map { "\($0.skill) \($0.before) \($0.after)" } + gone.ids.sorted()
+        var said = [target.path.joined(separator: "/"), "\(gone.routines ?? 0)", "\(gone.unsure)"]
+        said += ["\(earned(before))", "\(earned(after.values))"]
+        said += levels.map { "\($0.skill) \($0.before) \($0.after)" }
+        said += gone.ids.sorted()
         return PlayerDataDeletionPayload(
-            kind: target.kind, count: gone.ids.count, routines: gone.routines,
+            kind: target.kind, count: gone.ids.count, routines: gone.routines, unsure: gone.unsure,
             firstAt: gone.times.min().map(Date.init(timeIntervalSince1970:)), lastAt: gone.times.max().map(Date.init(timeIntervalSince1970:)),
             xpBefore: xpBefore, xpAfter: xpAfter, levels: levels, stamp: SHA256.hexDigest(Array(said.joined(separator: "\n").utf8)))
     }
@@ -122,19 +126,29 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
         var entries: Set<String> = []
         /// Recordings of an activity, whichever app the activity began in.
         var records: Set<String> = []
-        /// Everything of it by the other app's id, and when it ended.
-        var samples: [String: Double] = [:]
+        /// Everything of it by the other app's id.
+        var samples: [String: EndedSession] = [:]
         var outings: [String] = []
+        /// How many stay because they may be Ironroad's own.
+        var unsure = 0
     }
 
-    private func sessions(_ kind: PlayerDataKind, in db: Database, for user: UserID) throws -> Sessions {
+    /// 28 December 2026. No app could record a run itself before then.
+    private static let firstRecordedHere: Double = 1_798_416_000
+    /// The app sends a run's track straight after the run. Where that fails it
+    /// tries again whenever it is opened, and this is how long it is waited for.
+    private static let trackWaitSeconds: Double = 30 * 86_400
+    private static let recordable = Set(WorkoutRecordingKind.exercises.joined().map(\.activity.rawValue))
+
+    private func sessions(_ kind: PlayerDataKind, at now: Date, in db: Database, for user: UserID) throws -> Sessions {
         var found = Sessions()
         func addAwards(_ condition: String) throws {
             for row in try Row.fetchAll(db, sql: "SELECT award_id, occurred_at FROM derived_award WHERE user_id = ? AND source \(condition) ?",
                                         arguments: [user.rawValue, mindfulSource]) {
                 let id: String = row["award_id"]
                 found.entries.insert(id)
-                found.samples[String(id.dropFirst(DerivedAwardConstants.awardIDPrefix.count)).lowercased()] = row["occurred_at"]
+                found.samples[String(id.dropFirst(DerivedAwardConstants.awardIDPrefix.count)).lowercased()] =
+                    EndedSession(kind: kind == .mindfulness ? DiaryOutingKind.mindful.session : nil, endedAt: row["occurred_at"])
             }
         }
         switch kind {
@@ -142,22 +156,48 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
             try addAwards("=")
         case .healthWorkouts:
             try addAwards("<>")
-            // A run recorded in Ironroad came through Health as well, and its
-            // track is what says so.
-            for row in try Row.fetchAll(db, sql: """
-                SELECT record_id, source_workout_id, window_end FROM activity_record record
-                WHERE user_id = ? AND source = 'health' AND NOT EXISTS (
-                    SELECT 1 FROM activity_track track WHERE track.user_id = record.user_id AND track.record_id = record.record_id)
-                """, arguments: [user.rawValue]) {
-                found.records.insert(row["record_id"])
-                found.samples[(row["source_workout_id"] as String).lowercased()] = row["window_end"]
+            // A run recorded in Ironroad arrives as Health's do, and stays. One
+            // whose app did not say which it is, and whose track may still be on
+            // its way, stays too, and the player is told.
+            let since = now.timeIntervalSince1970 - Self.trackWaitSeconds
+            func mayBeOurs(_ session: EndedSession, receivedAt: Double) -> Bool {
+                receivedAt >= since && session.endedAt >= Self.firstRecordedHere && session.kind.map(Self.recordable.contains) == true
             }
-            let recordedHere = try Set(String.fetchAll(db, sql: "SELECT record_id FROM activity_track WHERE user_id = ?", arguments: [user.rawValue]))
-            for row in try Row.fetchAll(db, sql: "SELECT outing_id, ended_at FROM diary_outing WHERE user_id = ?", arguments: [user.rawValue]) {
-                let id: String = row["outing_id"]
-                guard !recordedHere.contains(ActivityAwards.healthRecordID(workoutUUID: id)) else { continue }
+            var staying: Set<String> = []
+            for row in try Row.fetchAll(db, sql: """
+                SELECT record_id, source_workout_id, activity_type, window_end, recorded_at, \(recordedHereSQL) AS is_ours
+                FROM activity_record record WHERE user_id = ? AND source = 'health'
+                """, arguments: [user.rawValue]) {
+                let recordID: String = row["record_id"], session = EndedSession(kind: row["activity_type"], endedAt: row["window_end"])
+                switch row["is_ours"] as Bool? {
+                case true?:
+                    staying.insert(recordID)
+                case nil where mayBeOurs(session, receivedAt: row["recorded_at"]):
+                    staying.insert(recordID)
+                    found.unsure += 1
+                default:
+                    found.records.insert(recordID)
+                    found.samples[(row["source_workout_id"] as String).lowercased()] = session
+                }
+            }
+            for row in try Row.fetchAll(db, sql: """
+                SELECT outing_id, kind, started_at, ended_at, distance_metres, recorded_at FROM diary_outing WHERE user_id = ?
+                """, arguments: [user.rawValue]) {
+                let id: String = row["outing_id"], name: String = row["kind"], kind = DiaryOutingKind(rawValue: name)
+                let session = EndedSession(kind: kind?.session ?? name, endedAt: row["ended_at"])
+                let recordID = try kind.flatMap {
+                    try recordingOfOuting(id, kind: $0, start: Date(timeIntervalSince1970: row["started_at"]),
+                                          end: Date(timeIntervalSince1970: session.endedAt), distanceMetres: row["distance_metres"], in: db, for: user)
+                }
+                if let recordID {
+                    guard !staying.contains(recordID) else { continue }
+                } else if found.samples[id.lowercased()] == nil, mayBeOurs(session, receivedAt: row["recorded_at"]) {
+                    // The run itself may still be on the phone or the Watch.
+                    found.unsure += 1
+                    continue
+                }
                 found.outings.append(id)
-                found.samples[id.lowercased()] = row["ended_at"]
+                found.samples[id.lowercased()] = session
             }
         case .hevy:
             func isHevys(_ id: String) -> Bool {
@@ -172,14 +212,14 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
                 // One deleted before has nothing left but its id.
                 guard try !isCleared(row["workout_id"], in: db, for: user) else { continue }
                 found.entries.insert(row["workout_id"])
-                found.samples[row["workout_id"]] = row["ended_at"]
+                found.samples[row["workout_id"]] = EndedSession(endedAt: row["ended_at"])
             }
             for row in try Row.fetchAll(db, sql: """
                 SELECT record_id, source_workout_id, window_end FROM activity_record WHERE user_id = ? AND source = 'hevy'
                 """, arguments: [user.rawValue]) where isHevys(row["source_workout_id"]) {
                 found.records.insert(row["record_id"])
                 let workoutID: String = row["source_workout_id"]
-                if found.samples[workoutID] == nil { found.samples[workoutID] = row["window_end"] }
+                if found.samples[workoutID] == nil { found.samples[workoutID] = EndedSession(endedAt: row["window_end"]) }
             }
         case .weight, .energy:
             break
@@ -197,8 +237,8 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
     }
 
     private func removeSessions(_ kind: PlayerDataKind, at now: Date, in db: Database, for user: UserID) throws -> Gone {
-        let found = try sessions(kind, in: db, for: user)
-        var gone = Gone(ids: Set(found.samples.keys), times: Array(found.samples.values))
+        let found = try sessions(kind, at: now, in: db, for: user)
+        var gone = Gone(ids: Set(found.samples.keys), times: found.samples.values.map(\.endedAt), unsure: found.unsure)
         if kind == .hevy {
             for row in try Row.fetchAll(db, sql: "SELECT workout_id, ended_at FROM lift_history_workout WHERE user_id = ?", arguments: [user.rawValue]) {
                 gone.ids.insert(row["workout_id"])
@@ -208,7 +248,9 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
         }
         let hasLibrary = try kind == .hevy && Bool.fetchOne(
             db, sql: "SELECT EXISTS (SELECT 1 FROM xp_forecast_library WHERE user_id = ?)", arguments: [user.rawValue]) == true
-        guard !gone.ids.isEmpty || (gone.routines ?? 0) > 0 || hasLibrary else { throw PlayerDataRefusal.nothingThere }
+        guard !gone.ids.isEmpty || (gone.routines ?? 0) > 0 || hasLibrary else {
+            throw gone.unsure > 0 ? PlayerDataRefusal.notSureYet : .nothingThere
+        }
         if kind == .hevy, try hevySwitch(in: db, for: user).isOn { throw PlayerDataRefusal.hevyIsOn }
 
         let visible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
@@ -256,11 +298,11 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
         try capturePublishedActivityEnergyHistory(excluding: visible, at: now, in: db, for: user)
 
         if kind == .hevy {
-            for (id, endedAt) in found.samples {
+            for (id, session) in found.samples {
                 try db.execute(sql: """
                     INSERT INTO hevy_workout_left_out (user_id, workout_id, ended_at, left_out_at) VALUES (?, ?, ?, ?)
                     ON CONFLICT(user_id, workout_id) DO NOTHING
-                    """, arguments: [user.rawValue, id, endedAt, now.timeIntervalSince1970])
+                    """, arguments: [user.rawValue, id, session.endedAt, now.timeIntervalSince1970])
             }
         } else {
             try leaveOut(found.samples, kind: kind, at: now, in: db, for: user)
@@ -297,7 +339,7 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
             let reading: String = row["reading_id"], source: String = row["source"]
             try db.execute(sql: "DELETE FROM body_mass_reading WHERE user_id = ? AND reading_id = ?", arguments: [user.rawValue, reading])
             if source == BodyMassSource.healthKit.rawValue {
-                try leaveOut([reading: row["measured_at"]], kind: .weight, at: now, in: db, for: user)
+                try leaveOut([reading: EndedSession(endedAt: row["measured_at"])], kind: .weight, at: now, in: db, for: user)
             }
             for event in try String.fetchAll(db, sql: "SELECT event_id FROM correction_event WHERE user_id = ? AND cause_key = ?",
                                              arguments: [user.rawValue, "body-mass:\(source):\(reading)"]) {

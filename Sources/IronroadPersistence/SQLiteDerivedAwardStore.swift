@@ -141,8 +141,10 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
             // One the player deleted from this server is worth nothing, and the
             // phone is told so in place of a refusal, which it would send again.
             let sample = String(submitted.awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count))
-            if try isLeftOut(sample, endedAt: submitted.occurredAt, kind: source.id == mindfulSource ? .mindfulness : .healthWorkouts,
-                             in: db, for: user) {
+            // The older way of sending a workout does not say what it was.
+            let sitting = source.id == mindfulSource
+                ? EndedSession(kind: DiaryOutingKind.mindful.session, endedAt: submitted.occurredAt.timeIntervalSince1970) : nil
+            if try isLeftOut(sample, session: sitting, kind: sitting == nil ? .healthWorkouts : .mindfulness, in: db, for: user) {
                 return .duplicate(try totals(for: submitted.skill, in: db, for: user), xp: 0)
             }
             if let existing = try Row.fetchOne(

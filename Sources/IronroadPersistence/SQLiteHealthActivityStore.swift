@@ -65,12 +65,16 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
         _ submission: HealthActivitySubmission, record: ActivityRecord, receivedAt: Date, for user: UserID
     ) async throws -> HealthActivityRecordResult {
         try await database.writer.write { db in
-            if try isLeftOut(record.sourceWorkoutID, kind: .healthWorkouts, in: db, for: user) {
+            // One that Ironroad recorded was never among Health's to delete, and
+            // may have waited on the phone until now.
+            let isOurs = submission.isRecordedHere == true
+            if !isOurs, try isLeftOut(record.sourceWorkoutID, kind: .healthWorkouts, in: db, for: user) {
                 return .duplicate(Self.leftOut(submission, record: record))
             }
             if let repeated = try answerToARepeat(submission, record: record, receivedAt: receivedAt, in: db, for: user) { return repeated }
             // Another device's copy, which has an id of its own.
-            if try isLeftOut(record.sourceWorkoutID, endedAt: record.windowEnd, kind: .healthWorkouts, in: db, for: user) {
+            let session = EndedSession(kind: record.activity.rawValue, endedAt: record.windowEnd.timeIntervalSince1970)
+            if !isOurs, try isLeftOut(record.sourceWorkoutID, session: session, kind: .healthWorkouts, in: db, for: user) {
                 return .duplicate(Self.leftOut(submission, record: record))
             }
             guard try !anotherPlayerSent(healthSample: record.sourceWorkoutID, than: user, in: db) else { return .conflict }
@@ -86,6 +90,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
                 bodyMassResolver: bodyMassResolver,
                 in: db, for: user
             )
+            try noteRecordedHere(submission.isRecordedHere, recordID: record.recordID, in: db, for: user)
             if let anchor = resolution.replayAnchor {
                 try performReplay(anchor: anchor, reason: .derivedAward, now: receivedAt,
                                   in: db, for: user, bodyMassResolver: bodyMassResolver)
@@ -158,6 +163,9 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
         guard let linkState = ActivityLinkState(rawValue: row["link_state"] as String) else {
             throw SQLiteHealthActivityStoreError.unknownStoredActivity(activityID)
         }
+        // Health's copy of a run may have come before the run itself. That it is
+        // Health's says nothing of the one that is here.
+        if submission.isRecordedHere == true { try noteRecordedHere(true, recordID: firstID, in: db, for: user) }
         logRepeat(of: first, sent: record, isSameID: isSameID)
         if let anchor = try raiseToFullerReading(firstID, with: record, at: receivedAt, in: db, for: user) {
             try performReplay(anchor: anchor, reason: .activityRevision, now: receivedAt,

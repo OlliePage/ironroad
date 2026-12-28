@@ -116,7 +116,7 @@ struct PlayerDataRouteTests {
 
     @Test("A refusal has its own code, and a fault says nothing of what it was about")
     func refusals() async throws {
-        for (refusal, status) in [(PlayerDataRefusal.nothingThere, 404), (.hevyIsOn, 409), (.changedSinceAsked, 409)] {
+        for (refusal, status) in [(PlayerDataRefusal.nothingThere, 404), (.notSureYet, 409), (.hevyIsOn, 409), (.changedSinceAsked, 409)] {
             let answer = try await send(.get, "/my-data/hevy", Self.readKey, to: Store(failing: refusal))
             #expect(answer.0.code == status && answer.1.contains(#""code":"\#(refusal.rawValue)""#))
         }

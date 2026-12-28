@@ -41,6 +41,8 @@ struct LiveRunTests {
                 guard hasFigures else { return reply(500) }
                 return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: LiveRunTests.player, exercises: [])))
             case "/activities/health":
+                // Or deleting Apple Health's workouts could take it with them.
+                #expect(request.value(forHTTPHeaderField: HealthActivitySubmission.recordedHereHeader) == "1")
                 with { _runs.append(body); _keys.append(request.value(forHTTPHeaderField: "Authorization") ?? "") }
                 let sent = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
                 switch answer {

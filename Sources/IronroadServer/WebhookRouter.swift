@@ -2817,9 +2817,10 @@ public enum WebhookRouter {
             let receivedAt = now()
             do {
                 let data = try await collectHealthActivityBody(request)
-                let submission = try decodeSubsetJSON(
+                var submission = try decodeSubsetJSON(
                     HealthActivitySubmission.self, from: data, allowedKeys: Set(HealthActivities.keys)
                 )
+                submission.isRecordedHere = request.headers[.init(HealthActivitySubmission.recordedHereHeader)!].map { $0 == "1" }
                 let record: ActivityRecord
                 do {
                     record = try HealthActivities.validate(submission, now: receivedAt)

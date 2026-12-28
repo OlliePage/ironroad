@@ -176,10 +176,12 @@ What stays, so that you know:
 
 - Your XP is worked out again without what you deleted. Loot you had already opened stays, and so does a note that
   a workout once cost Energy.
-- I keep the id number and end time of each thing you delete, so that your devices or Hevy cannot have it counted
-  again. For a workout, the server's list keeps those two and the word "Workout", with no name and nothing you did.
+- I keep the id number and end time of each thing you delete, and whether it was a run, a ride or something else, so
+  that your devices or Hevy cannot have it counted again. The list of your workouts keeps the id number, the end time
+  and the word "Workout", with no name and nothing you did.
 - Workouts, runs and routines you recorded or made in Ironroad are not part of these. Remove one in the app, or
-  write to me.
+  write to me. If an older version of the app sent a workout in the last 30 days, my server may not know yet whether
+  Ironroad recorded it. It then stays, Ironroad tells you so, and you can delete it a month later.
 - After you delete Energy readings, your iPhone goes on sending new ones, because each workout's XP depends on one.
 - Apple Health and Hevy keep their own copies. Only you can delete those.
 

@@ -309,15 +309,18 @@ Added 28 December 2026 (`pl-data-deletion`).
 - **Deleted:** the sessions, with their exercises, sets, figures, results and notices (`DeletedSessions.swift` lists every
   table, and a test fails when a new one is on no list), and XP is worked out again without them. A session that two
   apps recorded keeps the other app's half.
-- **Kept:** each one's id and end time, so that it is not counted again (`data_left_out`, `hevy_workout_left_out`); an entry in
-  `workout_log` with those and the title "Workout"; what it won and what it cost in Energy. Deleting every weigh-in
+- **Kept:** each one's id, end time and kind of exercise, so that it is not counted again (`data_left_out`, and
+  `hevy_workout_left_out` without the kind); an entry in
+  `workout_log` with the id, the time and the title "Workout"; what it won and what it cost in Energy. Deleting every weigh-in
   leaves one row that says so, and lifts of the body are then counted at 80 kg, or at the server's own `BODY_MASS_KG` for `owner`.
 - **Not touched:** what was recorded or made in Ironroad, plans, backups, and files in the webhook archive.
 - **Correcting** a weigh-in is deleting the wrong one and recording it again. One wrong workout is removed in the app, which
   takes its XP away (entry 7).
-- **Two limits.** A copy from another device is known by its end time, to within two seconds, so a different session that
-  ended in the same two seconds would be left out as well. A run recorded in Ironroad is known by its track, so one whose
-  track has not arrived yet goes with Apple Health's.
+- **Whose a workout is.** The app says with every run, ride or row whether it recorded it or read it in Apple Health
+  (`activity_record.recorded_here`), and a track says so too. Ironroad's own never go. Where an older app said neither, one
+  that arrived in the last 30 days stays, because its track may still be on its way, and the question says how many those
+  are. After 30 days it counts as Apple Health's.
+- **Another device's copy** of something deleted is known by its kind and its end time, to within two seconds.
 
 ## Exercises made in Ironroad
 

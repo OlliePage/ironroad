@@ -209,6 +209,110 @@ struct PlayerDataDeletionTests {
         }
     }
 
+    private struct Conflict: Error {}
+
+    /// One of what Ironroad can record itself, which ends at `end`.
+    private func send(_ activity: ActivityType, _ id: String, endedAt end: Date, at received: Date? = nil, isRecordedHere: Bool?, for user: UserID,
+                      in database: IronroadDatabase) async throws -> HealthActivityReceiptPayload {
+        var sent = HealthActivitySubmission(
+            submissionID: ActivityAwards.healthRecordID(workoutUUID: id), workoutUUID: id, sourceRevision: 1, activity: activity,
+            startedAt: end.addingTimeInterval(-1_800), endedAt: end, activeSeconds: 1_800, distanceMetres: 5_000, averageWatts: nil,
+            method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+        sent.isRecordedHere = isRecordedHere
+        let received = received ?? end.addingTimeInterval(60)
+        let result = try await SQLiteHealthActivityStore(database: database, bodyMassResolver: { _, _, _ in 80 }, dropRoll: { 0.999 },
+                                                         pilotDropRoll: { 0.999 })
+            .record(sent, record: HealthActivities.validate(sent, now: received), receivedAt: received, for: user)
+        switch result {
+        case .recorded(let receipt), .duplicate(let receipt): return receipt
+        case .conflict: throw Conflict()
+        }
+    }
+
+    private static func outing(_ kind: DiaryOutingKind, _ id: String, endedAt end: Date) -> DiaryOutingPayload {
+        DiaryOutingPayload(id: id, kind: kind, startedAt: end.addingTimeInterval(-1_800), endedAt: end, durationSeconds: 1_800,
+                           distanceMetres: 5_000, ascentMetres: nil)
+    }
+
+    /// The run is here and its track is not: the app closed between the two, or
+    /// there was no signal for the second.
+    @Test("What Ironroad recorded stays while its track is still on its way", arguments: [ActivityType.running, .cycling, .rowing], Fixture.users)
+    func trackStillWaiting(activity: ActivityType, user: UserID) async throws {
+        try await played { database, set in
+            let end = Self.now.addingTimeInterval(-7_200), kind = try #require(DiaryOutingKind(rawValue: activity.rawValue))
+            let ours = Self.uuid(40, of: user), quiet = Self.uuid(41, of: user), healths = Self.uuid(42, of: user)
+            // One the app read in Health, one from an app that did not say, and one of ours.
+            _ = try await send(activity, healths, endedAt: end.addingTimeInterval(-172_800), isRecordedHere: false, for: user, in: database)
+            _ = try await send(activity, quiet, endedAt: end.addingTimeInterval(-86_400), isRecordedHere: nil, for: user, in: database)
+            _ = try await send(activity, ours, endedAt: end, isRecordedHere: true, for: user, in: database)
+            // Health's copy of a run that is still on the Watch.
+            let waiting = Self.uuid(43, of: user), late = end.addingTimeInterval(-259_200)
+            _ = try await set.diaries.recordOutings(
+                DiaryOutingSubmission(outings: [Self.outing(kind, ours, endedAt: end), Self.outing(kind, waiting, endedAt: late)]),
+                at: end.addingTimeInterval(60), for: user)
+
+            let asked = try await set.playerData.preview(.all(.healthWorkouts), at: Self.now, for: user)
+            #expect(asked.count == 5 && asked.unsure == 2)
+            _ = try await set.playerData.delete(.all(.healthWorkouts), stamp: asked.stamp, at: Self.now, for: user)
+
+            func records() async throws -> Set<String> { try await ids("activity_record", "source_workout_id", of: user, in: database) }
+            let left = try await records()
+            #expect(left.isSuperset(of: [ours, quiet]) && !left.contains(healths))
+            #expect(try await ids("diary_outing", "outing_id", of: user, in: database) == [ours, waiting])
+            #expect(try await paid(user, in: database).isSuperset(of: [ours, quiet].map {
+                ActivityAwards.activityID(foundingRecordID: ActivityAwards.healthRecordID(workoutUUID: $0))
+            }))
+            // And the run itself is taken when it comes.
+            let receipt = try await send(activity, waiting, endedAt: late, at: Self.now, isRecordedHere: true, for: user, in: database)
+            #expect(!receipt.duplicate && !receipt.baseXP.isEmpty)
+            await #expect(throws: PlayerDataRefusal.notSureYet) {
+                try await set.playerData.preview(.all(.healthWorkouts), at: Self.now, for: user)
+            }
+        }
+    }
+
+    @Test("A month on, one that nothing says is Ironroad's goes, and a run that comes even later is still taken")
+    func afterAMonth() async throws {
+        try await played { database, set in
+            let user = Fixture.friend, end = Self.now.addingTimeInterval(-3_600), later = Self.now.addingTimeInterval(31 * 86_400)
+            let quiet = Self.uuid(41, of: user), copy = Self.uuid(43, of: user)
+            _ = try await send(.running, quiet, endedAt: end, isRecordedHere: nil, for: user, in: database)
+            _ = try await set.diaries.recordOutings(
+                DiaryOutingSubmission(outings: [Self.outing(.running, copy, endedAt: end.addingTimeInterval(-86_400))]), at: end, for: user)
+            let asked = try await set.playerData.preview(.all(.healthWorkouts), at: later, for: user)
+            #expect(asked.count == 6 && asked.unsure == 0)
+            _ = try await set.playerData.delete(.all(.healthWorkouts), stamp: asked.stamp, at: later, for: user)
+            #expect(try await !ids("activity_record", "source_workout_id", of: user, in: database).contains(quiet))
+
+            // The Watch it was recorded on has been in a drawer, and gives it
+            // its own id. Its outing then comes under Health's.
+            let ours = Self.uuid(44, of: user), copyEnded = end.addingTimeInterval(-86_400)
+            let receipt = try await send(.running, ours, endedAt: copyEnded, at: later, isRecordedHere: true, for: user, in: database)
+            #expect(!receipt.duplicate)
+            _ = try await set.diaries.recordOutings(DiaryOutingSubmission(outings: [Self.outing(.running, copy, endedAt: copyEnded)]),
+                                                    at: later, for: user)
+            #expect(try await ids("diary_outing", "outing_id", of: user, in: database) == [copy])
+        }
+    }
+
+    @Test("Only the same kind of session ending in the same two seconds is a copy of one that was deleted")
+    func anotherKindIsNotACopy() async throws {
+        try await played { database, set in
+            let user = Fixture.friend, end = Self.now.addingTimeInterval(-7_200)
+            _ = try await send(.cycling, Self.uuid(45, of: user), endedAt: end, isRecordedHere: false, for: user, in: database)
+            let asked = try await set.playerData.preview(.all(.healthWorkouts), at: Self.now, for: user)
+            _ = try await set.playerData.delete(.all(.healthWorkouts), stamp: asked.stamp, at: Self.now, for: user)
+
+            let near = end.addingTimeInterval(1)
+            let ride = try await send(.cycling, Self.uuid(46, of: user), endedAt: near, at: Self.now, isRecordedHere: false, for: user, in: database)
+            let row = try await send(.rowing, Self.uuid(47, of: user), endedAt: near, at: Self.now, isRecordedHere: false, for: user, in: database)
+            #expect(ride.duplicate && !row.duplicate)
+            let outings = [Self.outing(.indoorCycling, Self.uuid(48, of: user), endedAt: near), Self.outing(.rowing, Self.uuid(49, of: user), endedAt: near)]
+            _ = try await set.diaries.recordOutings(DiaryOutingSubmission(outings: outings), at: Self.now, for: user)
+            #expect(try await ids("diary_outing", "outing_id", of: user, in: database) == [Self.uuid(49, of: user)])
+        }
+    }
+
     @Test("Hevy's workouts and routines go, and lifts logged in Ironroad stay", arguments: Fixture.users)
     func hevy(user: UserID) async throws {
         try await played { database, set in

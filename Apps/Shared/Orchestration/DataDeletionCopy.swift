@@ -32,6 +32,7 @@ public enum DataDeletionCopy {
     public static func refused(_ refusal: PlayerDataRefusal) -> String {
         switch refusal {
         case .nothingThere: "There is nothing here to delete."
+        case .notSureYet: "What is here came in the last 30 days, and Ironroad may have recorded it itself. Ask again in a month."
         case .hevyIsOn: "Switch Hevy off first. While it is on, your routines come straight back."
         case .changedSinceAsked: "Something has changed since you were asked, so nothing was deleted. This is how it stands now."
         }
@@ -41,7 +42,7 @@ public enum DataDeletionCopy {
     /// that it is for good.
     public static func question(_ target: PlayerDataTarget, _ answer: PlayerDataDeletionPayload,
                                 timeZone: TimeZone = .current) -> [String] {
-        ["This deletes \(what(answer))\(when(answer, timeZone))."] + change(answer) + [stays(target), forGood]
+        ["This deletes \(what(answer))\(when(answer, timeZone))."] + change(answer) + [stays(target)] + unsure(answer) + [forGood]
     }
 
     public static func confirm(_ answer: PlayerDataDeletionPayload) -> String { "Delete \(things(answer))" }
@@ -90,13 +91,22 @@ public enum DataDeletionCopy {
         return [xp, "Levels that change: \(levels.joined(separator: ", "))."]
     }
 
+    /// An app from before this one did not say which workouts were its own.
+    private static func unsure(_ answer: PlayerDataDeletionPayload) -> [String] {
+        switch answer.unsure {
+        case 0: []
+        case 1: ["1 more came in the last 30 days and stays for now, because Ironroad may have recorded it itself. Ask again in a month."]
+        default: ["\(XPFormat.whole(answer.unsure)) more came in the last 30 days and stay for now, because Ironroad may have recorded them itself. Ask again in a month."]
+        }
+    }
+
     private static func stays(_ target: PlayerDataTarget) -> String {
         switch target {
         case .weighIn: "Your workouts are counted again without it."
         case .all(.weight):
             "Exercises that lift your own body are then counted at a standard weight. Apple Health keeps its own copy."
         case .all(.healthWorkouts):
-            "Runs recorded in Ironroad stay, and so does loot you have opened. Apple Health keeps its own copy, and these are not counted again."
+            "Workouts recorded in Ironroad stay, and so does loot you have opened. Apple Health keeps its own copy, and these are not counted again."
         case .all(.mindfulness): "Apple Health keeps its own copy, and these are not counted again."
         case .all(.energy): "New readings are still sent, because each workout's XP depends on one."
         case .all(.hevy):

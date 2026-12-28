@@ -32,6 +32,7 @@ extension WebhookRouter {
             } catch let refusal as PlayerDataRefusal {
                 let message = switch refusal {
                 case .nothingThere: "There is nothing here to delete."
+                case .notSureYet: "Ironroad may have recorded these itself."
                 case .hevyIsOn: "Switch Hevy off first."
                 case .changedSinceAsked: "Something has changed. Nothing was deleted."
                 }
