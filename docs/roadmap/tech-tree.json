@@ -12527,14 +12527,15 @@
       "id": "qa-practice-server-command",
       "area": "quality",
       "title": "One command runs the tests that need a practice server or a helper",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "Ten screen tests and one test inside the iPhone app need a practice server on the Mac, and an eleventh screen test, for the notifications, brings a helper of its own. Nothing runs them between releases, so they go stale unseen: five of the eight screen tests run on 25 December 2026 no longer fitted the app. One command should start the server, set up each player (a beginner, a strong one, one that has been out running, one whose Prayer is about to fade), run the tests one after the other and say what passed. The Energy cycle needs its runner, and the two of the skill history their fixture, in the repository first.",
       "depends": [
         "qa-screen-tests-dec25"
       ],
       "evidence": [],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/qa-practice-server-command — One Python command that runs the journeys needing a practice server, side by side, with a time limit on each"
     },
     {
       "id": "qa-roadmap-live-truth",
