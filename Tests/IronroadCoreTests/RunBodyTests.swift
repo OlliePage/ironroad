@@ -4,6 +4,11 @@ import Testing
 
 private let start = Date(timeIntervalSince1970: 1_800_000_000)
 private func at(_ seconds: Double) -> Date { start.addingTimeInterval(seconds) }
+private func changed(_ data: Data, _ change: (inout [String: Any]) throws -> Void) throws -> Data {
+    var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    try change(&json)
+    return try JSONSerialization.data(withJSONObject: json)
+}
 
 @Suite("The time of a run")
 struct ActiveClockTests {
@@ -224,12 +229,6 @@ struct RunBodyTests {
             distanceMetres: body.distance ?? 0, isIndoor: false, distanceSource: .gps, metres: body.track)
         #expect(sent.metres.count == 123 && sent.validate() == nil)
     }
-
-    private func changed(_ data: Data, _ change: (inout [String: Any]) throws -> Void) throws -> Data {
-        var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        try change(&json)
-        return try JSONSerialization.data(withJSONObject: json)
-    }
 }
 
 @Suite("Kilometres and pace")
@@ -289,5 +288,125 @@ struct HeartZonesTests {
         clock = try JSONDecoder().decode(HeartZoneClock.self, from: JSONEncoder().encode(clock))
         clock.add(10, zone: nil)
         #expect(clock.seconds == [20, 0, 70, 0, 0] && clock.hasReadings)
+    }
+}
+
+/// A lift that is left open ends half an hour after its last set. So does everything else.
+@Suite("Left going")
+struct LeftGoingTests {
+    private static let hour = 3_600.0
+
+    private static func body(_ activity: ActivityType = .running, isIndoor: Bool = false) -> RunBody {
+        RunBody(runID: UUID(), activity: activity, isIndoor: isIndoor, plannedMetres: nil, startedAt: start, distanceSource: .gps)
+    }
+
+    /// Three metres a second, told every ten.
+    private static func go(_ body: inout RunBody, from: Double, to: Double) {
+        for second in stride(from: from + 10, through: to, by: 10) { body.reach((body.metres ?? 0) + 30, at: at(second)) }
+    }
+
+    @Test("A run left going all night ended half an hour after its last metre, and nothing after that goes with it")
+    func allNight() {
+        var body = Self.body()
+        Self.go(&body, from: 0, to: 1_800)
+        // GPS wanders a little all night, and in the morning the phone goes to the kitchen.
+        for hour in 1...8 { body.reach((body.metres ?? 0) + 60, at: at(1_800 + Double(hour) * Self.hour)) }
+        Self.go(&body, from: 9 * Self.hour, to: 9 * Self.hour + 120)
+        body.zones.add(9 * Self.hour + 120, zone: 4)
+        body.finish(at: at(9 * Self.hour + 120))
+        let active = body.clock.activeSeconds(at: at(9 * Self.hour + 120))
+        #expect(active >= 3_600 && active <= 3_600 + 9 * 240 && body.asksHowLong && body.leftGoing?.reason == .silent)
+        #expect(body.finishPressedAt == at(active) && body.longestActiveSeconds == 9 * Self.hour + 120)
+        body.cutToItsEnd()
+        #expect(body.track.count == Int(active / 10) && abs(body.zones.seconds.reduce(0, +) - active) < 0.001)
+        #expect(body.clock.raceSeconds(at: body.finishPressedAt ?? start) == active)
+    }
+
+    @Test("Nobody's outing is cut short while it goes on", arguments: ["a long stop", "the app closed", "a long pause", "hardly moving"])
+    func goesOn(how: String) {
+        var body = Self.body(.walking), end = 0.0
+        Self.go(&body, from: 0, to: 1_800)
+        switch how {
+        case "a long stop":
+            Self.go(&body, from: 2 * Self.hour, to: 2 * Self.hour + 900)
+            end = 2 * Self.hour + 900
+        case "the app closed":
+            body.reach(9_000, at: at(5_400))
+            end = 5_400
+        case "a long pause":
+            body.clock.pause(at: at(1_800))
+            body.signs?.waited(from: at(1_800), to: at(6_000))
+            body.clock.resume(at: at(6_000))
+            Self.go(&body, from: 6_000, to: 6_300)
+            end = 6_300
+        default:
+            for second in stride(from: 1_810.0, through: 9_000, by: 10) { body.reach((body.metres ?? 0) + 3, at: at(second)) }
+            end = 9_000
+        }
+        body.finish(at: at(end))
+        #expect(body.leftGoing == nil && !body.asksHowLong && body.finishPressedAt == at(end))
+        #expect(body.clock.activeSeconds(at: at(end)) == (how == "a long pause" ? 2_100 : end))
+    }
+
+    @Test("What nothing measures is as long as it says, is asked about after three hours, and is never longer than a day",
+          arguments: [(0.75, 0.75, nil), (9, 9, .neverMeasured), (30, 24, .aDay)] as [(Double, Double, LeftGoing.Reason?)])
+    func neverMeasured(hours: Double, kept: Double, reason: LeftGoing.Reason?) {
+        var body = Self.body(.cycling, isIndoor: true)
+        body.signs?.pressed(at: at(60))
+        body.finish(at: at(hours * Self.hour))
+        #expect(body.clock.activeSeconds(at: at(hours * Self.hour)) == kept * Self.hour && body.leftGoing?.reason == reason)
+        #expect(body.asksHowLong == (reason != nil))
+    }
+
+    @Test("The player puts the time right, either way, and Keep going has lost nothing")
+    func putRight() {
+        var body = Self.body()
+        Self.go(&body, from: 0, to: 600)
+        body.clock.pause(at: at(600))
+        body.signs?.waited(from: at(600), to: at(900))
+        body.clock.resume(at: at(900))
+        Self.go(&body, from: 900, to: 1_200)
+        body.finish(at: at(4 * Self.hour))
+        #expect(body.clock.activeSeconds(at: start) == 2_700 && body.finishPressedAt == at(3_000))
+        body.put(activeSeconds: 900)
+        #expect(body.clock.activeSeconds(at: start) == 900 && body.finishPressedAt == at(1_200))
+        #expect(body.clock.pauses(until: at(1_200)) == [DateInterval(start: at(600), end: at(900))])
+        body.put(activeSeconds: 7_200)
+        #expect(body.clock.activeSeconds(at: start) == 7_200 && body.finishPressedAt == at(7_500))
+        // No longer than until Finish was pressed.
+        body.put(activeSeconds: 80_000)
+        #expect(body.clock.activeSeconds(at: start) == 4 * Self.hour - 300)
+        body.takeBackTheEnd()
+        #expect(body.leftGoing == nil && body.finishPressedAt == at(4 * Self.hour) && body.clock.activeSeconds(at: start) == 4 * Self.hour - 300)
+    }
+
+    @Test("A ride is paid by the watts up to its end, and not by a bike that has stood still since")
+    func watts() {
+        var body = Self.body(.cycling, isIndoor: true), power = PowerAverage()
+        for second in 0...7_200 { power.take(MachineReading(watts: second <= 1_800 ? 200 : 0), at: at(Double(second)), paused: false) }
+        body.power = power
+        body.signs?.saw(at: at(1_800))
+        body.finish(at: at(7_200))
+        body.put(activeSeconds: 1_800)
+        #expect(abs((body.averageWatts ?? 0) - 200) < 0.5)
+        body.cutToItsEnd()
+        #expect(abs((body.power?.averageWatts ?? 0) - 200) < 0.5)
+    }
+
+    /// Nothing that was earned, or begun, before this rule changes by it.
+    @Test("One that was begun before this rule ends when Finish is pressed, as it did then")
+    func begunBefore() throws {
+        var body = Self.body(.cycling, isIndoor: true)
+        Self.go(&body, from: 0, to: 600)
+        let data = try changed(RunDraft(deviceID: "d", revision: 1, updatedAt: at(600), body: body).data()) { json in
+            var body = try #require(json["body"] as? [String: Any])
+            body["signs"] = nil
+            json["body"] = body
+        }
+        var old = try JSONDecoder().decode(RunDraft.self, from: data).body
+        old.reach(1_900, at: at(700))
+        old.finish(at: at(9 * Self.hour))
+        old.cutToItsEnd()
+        #expect(old.clock.activeSeconds(at: start) == 9 * Self.hour && old.finishPressedAt == at(9 * Self.hour) && old.leftGoing == nil)
     }
 }

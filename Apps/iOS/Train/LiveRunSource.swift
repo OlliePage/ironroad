@@ -72,7 +72,8 @@ final class LiveRunSource: RunSource {
 
     var actions: RunActions {
         RunActions(pause: run.pause, resume: run.resume, finish: { [run] in Task { await run.finish() } }, keepGoing: run.keepGoing,
-                   type: { [run] in run.type(metres: $0) }, typeWatts: { [run] in run.type(watts: $0) }, save: { [run] in Task { await run.save() } },
+                   type: { [run] in run.type(metres: $0) }, typeWatts: { [run] in run.type(watts: $0) }, typeSeconds: { [run] in run.type(seconds: $0) },
+                   save: { [run] in Task { await run.save() } },
                    discard: { [run] in Task { await run.discard() } }, leave: run.leaveFinish)
     }
 

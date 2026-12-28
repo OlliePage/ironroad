@@ -590,6 +590,59 @@ struct LiveRunTests {
         #expect(run.body?.save == .running && run.body?.finishPressedAt == nil)
     }
 
+    @Test("Left going all night it ended half an hour after the last metre, and the player can say better, or go on", arguments: [false, true])
+    func leftGoing(isPaused: Bool) async throws {
+        let device = Device(), run = device.open(Self.steady(100))
+        #expect(await run.start(Self.outdoors, target: .none))
+        await device.pass(run, through: 100)
+        device.now += 9 * 3_600
+        // The app was away all night, or the first thing pressed in the morning is PAUSE.
+        run.tick()
+        if isPaused { run.pause() }
+        await run.finish()
+        #expect(run.asksHowLong && run.body?.clock.activeSeconds(at: device.now) == 1_900)
+        run.keepGoing()
+        #expect(!run.asksHowLong && run.body?.clock.activeSeconds(at: device.now) == 32_500)
+
+        await run.finish()
+        #expect(!run.asksHowLong)
+        run.type(seconds: 60)
+        #expect(run.body?.clock.activeSeconds(at: device.now) == 32_500, "they said they were at it all along")
+        await run.discard()
+    }
+
+    @Test("What is sent of one left going is as long as the player said, and so are its track and its place in Health")
+    func leftGoingIsSent() async throws {
+        let device = Device(), run = device.open(Self.steady(100))
+        #expect(await run.start(Self.outdoors, target: .none))
+        await device.pass(run, through: 100)
+        device.now += 9 * 3_600
+        await run.finish()
+
+        // The app is closed on the page, and opened.
+        let again = device.open()
+        await again.load()
+        #expect(again.asksHowLong)
+        again.type(seconds: 120)
+        await again.save()
+        let sent = try #require(try device.server.submissions().first)
+        let track = try APIJSONCoding.decode(ActivityTrackSubmission.self, from: try #require(device.server.tracks.first))
+        #expect(sent.activeSeconds == 120 && track.activeSeconds == 120 && track.metres.count == 12 && track.validate() == nil)
+        #expect(track.endedAt == Self.start + 120 && sent.distanceMetres == 300)
+    }
+
+    @Test("A heart at work is a sign that it goes on, and one at rest is none")
+    func heartAtWork() async {
+        let device = Device()
+        device.isMeasured = false
+        device.reference = .init(maximumHeartRate: 190, restingHeartRate: 60)
+        let run = device.open(heart: [.init(second: 10, beats: 150), .init(second: 60, beats: 62)])
+        _ = await run.start(.init(activity: .cycling, isIndoor: true), target: .none)
+        await device.pass(run, through: 70)
+        #expect((run.body?.signs?.last).map { $0 >= Self.start + 10 && $0 < Self.start + 60 } == true)
+        await run.discard()
+    }
+
     @Test("Finish pressed and never saved is offered again, and never sent by itself")
     func leftOnTheFinish() async {
         let device = Device()

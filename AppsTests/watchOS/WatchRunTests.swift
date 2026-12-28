@@ -120,6 +120,31 @@ struct WatchRunTests {
         #expect(track.distanceMetres == 100 && track.metres.isEmpty && track.validate() == nil)
     }
 
+    @Test("Left going all night the crown puts the time right, and a ride's distance too where nothing measured it")
+    func leftGoing() async throws {
+        let practice = WatchTrainPractice(), (_, run) = try await started(practice)
+        await go(run, practice, 60) { $0 * 3 }
+        practice.now += 9 * 3_600
+        await run.finish()
+        #expect(run.turnsTime && !run.live.asksHowFar && run.minutesDrum.value == 31 && run.minutesDrum.range == 1...541)
+        run.turnTyped(by: -30)
+        #expect(run.live.body?.clock.activeSeconds(at: practice.now) == 60 && run.live.body?.typedMetres == nil)
+        run.keepGoing()
+        #expect(!run.turnsTime && run.live.body?.clock.activeSeconds(at: practice.now) == 32_460)
+        await run.discard()
+
+        practice.session.isRefused = true
+        #expect(await run.live.start(.init(activity: .cycling, isIndoor: true), target: .none))
+        practice.now += 9 * 3_600
+        await run.finish()
+        #expect(run.turnsTime && run.live.asksHowFar && run.minutesDrum.value == 540)
+        run.turnTyped(by: -500)
+        run.choose(time: false)
+        run.turnTyped(by: 3)
+        #expect(run.live.body?.clock.activeSeconds(at: practice.now) == 2_400 && run.live.body?.typedMetres == 300)
+        await run.discard()
+    }
+
     @Test("A finish pressed at once has no time to pay by, and is not saved")
     func noTime() async throws {
         let practice = WatchTrainPractice()

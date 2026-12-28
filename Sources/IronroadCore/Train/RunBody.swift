@@ -15,7 +15,7 @@ public struct RunBody: Codable, Sendable, Equatable {
     /// Nil while nothing measures it.
     public private(set) var metres: Double?
     /// The total at every ten seconds of race time, pauses and all.
-    public private(set) var track: [Double] = []
+    public internal(set) var track: [Double] = []
     public private(set) var pace = RunSplits()
     public var zones = HeartZoneClock()
     public var finishPressedAt: Date?
@@ -47,6 +47,10 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var turns: TurnCount?
     /// The machine this one is joined to, and its running total (`SavedMachine`). Nil without one.
     public var machine: SavedMachine?
+    /// When it was last known to go on. Nil in a run begun by an older build, which ends when Finish is pressed.
+    public internal(set) var signs: OutingSigns?
+    /// Finish was pressed long after it was over. Nil in every other run.
+    public internal(set) var leftGoing: LeftGoing?
     /// What came on the machine long after the last press (`MachineTurn`), until the player says whose it was.
     public var unclaimed: Unclaimed?
     /// Race time at the last reading.
@@ -64,6 +68,7 @@ public struct RunBody: Codable, Sendable, Equatable {
         clock = ActiveClock(startedAt: startedAt)
         self.distanceSource = distanceSource
         self.figures = figures
+        signs = OutingSigns(startedAt: startedAt)
         pace = RunSplits(splitMetres: JourneyKit.kit(for: activity).splitMetres)
     }
 
@@ -71,7 +76,7 @@ public struct RunBody: Codable, Sendable, Equatable {
     public static let wattsAnybodyHolds = 1.0...999
 
     /// Of a ride, over the seconds ridden. Nil when nobody knows, which is never nought.
-    public var averageWatts: Double? { typedWatts ?? power?.averageWatts }
+    public var averageWatts: Double? { typedWatts ?? power?.averageWatts(until: leftGoing == nil ? nil : finishPressedAt) }
 
     /// A ride indoors is paid by its watts and its time. How far it went is the
     /// machine's own guess, is raced and kept, and is worth nothing.
@@ -167,6 +172,7 @@ public struct RunBody: Codable, Sendable, Equatable {
         }
         if distanceSource == .watch, metres == nil || to > from { measuredAt = min(seconds, max(0, now.timeIntervalSince(clock.startedAt))) }
         metres = to
+        signs?.reach(to, at: now)
         reachedSeconds = max(reachedSeconds, seconds)
         pace.add(metres: to, activeSeconds: clock.activeSeconds(at: now))
     }
@@ -191,6 +197,7 @@ extension RunBody {
         guard let asked = unclaimed else { return }
         unclaimed = nil
         guard isOurs else { return }
+        takeBackTheEnd()
         asked.since.forEach { clock.countAfterAll(from: $0) }
         // Finish was pressed over the question, and ended it then.
         if let end = finishPressedAt { clock.pause(at: end) }
