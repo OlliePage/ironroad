@@ -7,11 +7,14 @@ struct UndoStrip: View {
     let store: RoutineStore
     var update: String?
 
-    var body: some View {
-        NoticeStrip(notice: store.notice.map { notice in
-            .init(id: notice.id, words: WorkoutLogCopy.routineNotice(notice.kind), undo: notice.canUndo ? { Task { await store.undo() } } : nil)
-        } ?? update.map { .init(id: $0, words: $0, undo: nil, identifier: "train.routines.update") })
+    private var notice: NoticeStrip.Notice? {
+        if let notice = store.notice {
+            return .init(id: notice.id, words: WorkoutLogCopy.routineNotice(notice.kind), undo: notice.canUndo ? { Task { await store.undo() } } : nil)
+        }
+        return update.map { NoticeStrip.Notice(id: $0, words: $0, undo: nil, identifier: "train.routines.update") }
     }
+
+    var body: some View { NoticeStrip(notice: notice) }
 }
 
 /// The strip itself, for whatever has just been done.

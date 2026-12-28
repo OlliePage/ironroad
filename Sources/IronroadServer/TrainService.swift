@@ -77,7 +77,7 @@ public struct TrainService: Sendable {
                 // Hevy's version was taken again, counts as well.
                 let source = document.map(\.sourceRoutineID) ?? id
                 let titles = hevys.flatMap { library?.kept.titles(of: $0) } ?? [routine.title ?? "Routine"]
-                let others = source.map { source in titles.map { (source, $0) } + (library?.kept.versions[source] ?? []).map { ($0, "") } } ?? []
+                let others = source.map { source -> [(String, String)] in titles.map { (source, $0) } + (library?.kept.versions[source] ?? []).map { ($0, "") } } ?? []
                 return Routine(routine: routine, folder: (folder.id, folder.title), source: document == nil ? .hevy : .ironroad,
                                isFromHevy: source != nil, sent: hevys?.sent, document: document,
                                names: (document == nil ? [] : [(id, "")]) + others.filter { document == nil || $0.0 != id })
