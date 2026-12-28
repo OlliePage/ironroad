@@ -11873,6 +11873,20 @@
       "updated": "2026-12-23"
     },
     {
+      "id": "qa-train-compare",
+      "area": "quality",
+      "title": "Train's joined screens compared",
+      "status": "active",
+      "size": "M",
+      "summary": "Every screen of the joined release beside its drawing, by somebody who built none of it, and what differs mended.",
+      "session": "claude/qa-train-compare — photographing the built screens",
+      "depends": [
+        "pl-release-1228"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "tf-coin-pouch-size",
       "area": "items",
       "title": "Kinetics pouch back to full size beside its count",
@@ -13435,7 +13449,7 @@
       "id": "pl-release-1228",
       "area": "platform",
       "title": "Train's joined release of 28 December",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Mend the two checks that stopped the app release of 28 December, let a release from the M4 Mac mini find its own build folder, and put the joined Train parts on TestFlight.",
       "depends": [
@@ -13448,8 +13462,7 @@
         "docs/operations/2026-12-28-train-joined-release.md",
         "scripts/tests/test_app_check.py"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/pl-release-1228"
+      "updated": "2026-12-28"
     },
     {
       "id": "pl-train-capabilities",
