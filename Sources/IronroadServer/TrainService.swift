@@ -16,15 +16,20 @@ public struct TrainService: Sendable {
     let workouts: any LoggedWorkoutStore
     private let history: any WorkoutHistoryStore
     private let templates: PlayerExerciseTemplates
+    private let library: (any TrainExerciseStore)?
+    private let countsHistory: Bool
     let on: Set<TrainPart>
     private let now: @Sendable () -> Date
 
     public init(forecasts: XPForecastService, workouts: any LoggedWorkoutStore, history: any WorkoutHistoryStore,
-                templates: PlayerExerciseTemplates, parts: Set<TrainPart>, now: @escaping @Sendable () -> Date = Date.init) {
+                templates: PlayerExerciseTemplates, library: (any TrainExerciseStore)? = nil, countsHistory: Bool = false,
+                parts: Set<TrainPart>, now: @escaping @Sendable () -> Date = Date.init) {
         self.forecasts = forecasts
         self.workouts = workouts
         self.history = history
         self.templates = templates
+        self.library = library
+        self.countsHistory = countsHistory
         on = parts
         self.now = now
     }
@@ -197,6 +202,15 @@ public struct TrainService: Sendable {
                 modifiers: scoring.modifiers.filter { $0.exerciseID == id },
                 lastSets: last[id]?.sets ?? [], lastDoneAt: last[id]?.doneAt, restSeconds: rests[id])
         })
+    }
+
+    // MARK: Every exercise
+
+    /// Nil on a server with nowhere to read them.
+    public func exercises(for user: UserID) async throws -> TrainExerciseListPayload? {
+        guard let library else { return nil }
+        return TrainExerciseListPayload(schemaVersion: 1, exercises: TrainExerciseOrder.matching(
+            "", in: try await library.exercises(historyEnabled: countsHistory, for: user).compactMap(TrainExerciseListing.init)))
     }
 
     // MARK: Small things

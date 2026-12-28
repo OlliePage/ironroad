@@ -83,6 +83,7 @@ public struct SQLiteStoreSet: Sendable {
     public let watchKeys: SQLiteWatchKeyStore
     public let usage: SQLiteUsageStore
     public let loggedWorkouts: SQLiteLoggedWorkoutStore
+    public let trainExercises: SQLiteTrainExerciseStore
     public let activityTracks: SQLiteActivityTrackStore
 
     public init(
@@ -165,6 +166,7 @@ public struct SQLiteStoreSet: Sendable {
         self.watchKeys = SQLiteWatchKeyStore(database: database)
         self.usage = SQLiteUsageStore(database: database)
         self.loggedWorkouts = SQLiteLoggedWorkoutStore(database: database)
+        self.trainExercises = SQLiteTrainExerciseStore(database: database)
         self.activityTracks = SQLiteActivityTrackStore(database: database)
         self.mixing = SQLiteItemMixStore(database: database)
         self.drinking = SQLiteItemDrinkStore(database: database)
@@ -408,7 +410,8 @@ public struct SQLiteStoreSet: Sendable {
             watchKeys: watchKeys,
             usage: usage,
             loggedWorkouts: loggedWorkouts,
-            activityTracks: activityTracks
+            activityTracks: activityTracks,
+            trainExercises: trainExercises
         )
     }
 }

@@ -139,6 +139,8 @@ public struct ServerStores: Sendable {
     public let loggedWorkouts: (any LoggedWorkoutStore)?
     /// Every ten seconds of a recorded run. Nil serves its routes as 503.
     public let activityTracks: (any ActivityTrackStore)?
+    /// Every exercise for a workout to choose from. Nil serves its route as 503.
+    public let trainExercises: (any TrainExerciseStore)?
     public let signIns: (any SignInStore)?
     /// `POST` and `DELETE /watch/key`, and every request made with such a key.
     /// Without it a Watch has none, as with `WATCH_KEYS_ENABLED` off.
@@ -203,7 +205,8 @@ public struct ServerStores: Sendable {
         watchKeys: (any WatchKeyStore)? = nil,
         usage: (any UsageStore)? = nil,
         loggedWorkouts: (any LoggedWorkoutStore)? = nil,
-        activityTracks: (any ActivityTrackStore)? = nil
+        activityTracks: (any ActivityTrackStore)? = nil,
+        trainExercises: (any TrainExerciseStore)? = nil
     ) {
         self.projection = projection
         self.bodyMass = bodyMass
@@ -218,6 +221,7 @@ public struct ServerStores: Sendable {
         self.usage = usage
         self.loggedWorkouts = loggedWorkouts
         self.activityTracks = activityTracks
+        self.trainExercises = trainExercises
         self.collectionLog = collectionLog
         self.liftRecords = liftRecords
         self.liftHistoryImport = liftHistoryImport

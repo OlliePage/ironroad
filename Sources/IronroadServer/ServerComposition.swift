@@ -493,7 +493,8 @@ public struct ServerComposition {
         var train: TrainService?
         if let xpForecast, let loggedWorkouts = stores.loggedWorkouts {
             train = TrainService(forecasts: xpForecast, workouts: loggedWorkouts, history: stores.workoutHistory,
-                                 templates: stores.playerTemplates, parts: trainParts, now: now)
+                                 templates: stores.playerTemplates, library: stores.trainExercises,
+                                 countsHistory: settings.liftHistoryImportEnabled, parts: trainParts, now: now)
         }
 
         let router = WebhookRouter.build(

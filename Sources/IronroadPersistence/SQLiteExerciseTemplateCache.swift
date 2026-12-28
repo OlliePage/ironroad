@@ -230,7 +230,7 @@ func readCachedExerciseTemplates(ids: Set<String>, in db: Database) throws -> [S
     return try rows.reduce(into: [:]) { result, row in result[row["id"]] = try decodeCachedExerciseTemplate(row) }
 }
 
-private func decodeCachedExerciseTemplate(_ row: Row) throws -> HevyExerciseTemplate {
+func decodeCachedExerciseTemplate(_ row: Row) throws -> HevyExerciseTemplate {
     let id: String = row["id"]
     let secondaryRaw: String? = row["secondary_muscle_groups"]
     let secondary: [String]

@@ -12675,7 +12675,7 @@
       "id": "in-train-exercise-list",
       "area": "ingest",
       "title": "The list of every exercise",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "The app can ask for the exercises, with the player's own first.",
       "depends": [
@@ -12684,8 +12684,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-05-any-exercise.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-swap — the list of every exercise, for swapping and adding"
     },
     {
       "id": "in-train-track",
@@ -14296,7 +14297,7 @@
       "id": "sh-train-swap",
       "area": "shell",
       "title": "Swap, add and load the bar",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Swap or add an exercise during a workout, and change the weight on a drawn bar.",
       "depends": [
@@ -14305,8 +14306,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-05-any-exercise.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-swap — swapping and adding exercises during a workout"
     },
     {
       "id": "sh-train-run-recorder",
