@@ -65,6 +65,10 @@ struct TrainRunFinish: View {
     let saved: RunSaved
     /// What the server paid for it, once that has come.
     let result: PhoneClaimedResult?
+    /// The medal it has won. Its climb comes before the XP, and only once.
+    let win: MedalWin?
+    let owesClimb: Bool
+    let climbStarted: () -> Void
     let isPad: Bool
     let services: WorkoutPourServices
     let actions: RunActions
@@ -75,6 +79,8 @@ struct TrainRunFinish: View {
     var asksToDiscard = false
 
     @State private var pour: WorkoutPourModel?
+    @State private var isClimbing = false
+    @State private var pictureFrame = CGRect.zero
     @State private var hasForged = false
     @State private var isForging = false
     @State private var isChestOpen = false
@@ -102,6 +108,13 @@ struct TrainRunFinish: View {
                 }
                 // An iPad's pages are measured from the edges of its window, as its boards are.
                 .ignoresSafeArea(edges: isPad ? .all : [])
+                // Over either way to stand, so that turning an iPad does not begin it again.
+                if let win, let kind = MedalKind(reading.body.activity, isIndoor: reading.body.isIndoor) {
+                    MedalClimbView(climb: MedalClimb(win: win), kind: kind, picture: pictureFrame, isOver: !isClimbing && (!owesClimb || pour != nil)) {
+                        isClimbing = false
+                        begin()
+                    }
+                }
             }
             if isForging { forge.transition(.opacity) }
         }
@@ -117,6 +130,7 @@ struct TrainRunFinish: View {
             pour?.chest?.leave()
         }
         .onChange(of: scenePhase) { _, phase in if phase != .active { pour?.chest?.leave() } }
+        .onChange(of: win, initial: true) { _, _ in begin() }
         .onChange(of: result?.outcome.id, initial: true) { _, _ in begin() }
         // The forge's pictures take a moment to make. By the time it opens they are there.
         .task(id: result?.outcome.id) {
@@ -126,9 +140,15 @@ struct TrainRunFinish: View {
         .containerIdentifier("train.run.done")
     }
 
-    /// A medal's climb goes before this, over the picture: it calls `pour.start()` as it ends.
+    /// A medal's climb first, and the XP as it ends. With no medal, or with one
+    /// heard of once the XP has begun, the XP waits for nothing.
     private func begin() {
-        guard pour == nil, let result else { return }
+        guard pour == nil, !isClimbing else { return }
+        if win != nil, owesClimb {
+            isClimbing = true
+            return climbStarted()
+        }
+        guard let result else { return }
         let outcome = result.outcome
         let model = WorkoutPourModel(outcome: outcome, summary: WorkoutFinishSummary(
             workoutID: outcome.workoutID ?? outcome.id, title: page.name, minutes: 0, sets: 0, lastXP: nil, setsBeaten: 0,
@@ -147,7 +167,8 @@ struct TrainRunFinish: View {
             picture(sizes)
                 // The question of how far needs the room.
                 .frame(height: page.asksHowFar ? sizes.picture - 68 : sizes.picture)
-                .overlay(alignment: .bottomLeading) { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) }
+                // A medal and its words take its place.
+                .overlay(alignment: .bottomLeading) { if win == nil { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) } }
                 .padding(.bottom, 8)
             facts(sizes).padding(.horizontal, sizes.side)
             paid(sizes)
@@ -174,6 +195,7 @@ struct TrainRunFinish: View {
     private func picture(_ sizes: RunFinishSizes) -> some View {
         let dark = Color(hex: 0x141109)
         return RunRoad(metres: reading.body.distance ?? 0, figure: .arrives)
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { pictureFrame = $0 }
             .overlay(alignment: .top) {
                 LinearGradient(colors: [dark.opacity(0.85), dark.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 70)
             }

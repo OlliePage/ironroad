@@ -44,12 +44,13 @@ final class WrittenRace: RunSource {
     private var started = Date.distantPast
 
     init(_ board: TrainFixture.Board, at instant: Date, moment: Double) {
-        let written = Self.pastRuns(instant)
+        let written = board.isOfMedals ? Self.ranked(instant) : Self.pastRuns(instant)
         runs = RunsToRace(activity: .running, plannedMetres: 6_000, written: written, now: instant)
         switch board {
         case .pickNobody: runs.choose(.nobody)
         case .pickDone, .pickRun: runs.pick(written[4])
         case .pickPace: runs.pace = 330; runs.choose(.setPace)
+        case .medalHistory: runs.pace = 335; runs.choose(.setPace)
         default: runs.choose(.lastTime)
         }
         guard !board.setsUpRun else { return }
@@ -74,6 +75,18 @@ final class WrittenRace: RunSource {
             let date = Calendar.current.date(from: DateComponents(year: 2026, month: day[1], day: day[0], hour: 8)) ?? instant
             return RunHistoryItem(id: String(part[0]), recordID: nil, title: "Run", startedAt: date, activeSeconds: Double(part[2]) ?? 0,
                                   raceSeconds: Double(part[2]) ?? 0, distanceMetres: (Double(part[1]) ?? 0) * 1_000, hasTrack: false, source: "health")
+        }
+    }
+
+    /// The same runs with the medals the server would give them.
+    private static func ranked(_ instant: Date) -> [RunHistoryItem] {
+        let runs = pastRuns(instant), medals = Medals(runs.map {
+            MedalEffort(id: $0.id, workoutID: $0.id, startedAt: $0.startedAt, raceSeconds: $0.raceSeconds, metres: $0.distanceMetres)
+        }, kind: .running).all
+        return runs.map { run in
+            RunHistoryItem(id: run.id, recordID: nil, title: run.title, startedAt: run.startedAt, activeSeconds: run.activeSeconds, raceSeconds: run.raceSeconds,
+                           distanceMetres: run.distanceMetres, hasTrack: false, source: run.source, workoutID: run.id,
+                           medal: medals.first { $0.effort.id == run.id }?.medal, distance: MedalKind.running.distance(of: run.distanceMetres))
         }
     }
 

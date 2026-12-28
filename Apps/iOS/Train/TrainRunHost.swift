@@ -22,6 +22,10 @@ protocol RunSource: AnyObject, Observable {
     func reading(at now: Date) -> RunReading?
     /// What was paid, where it does not come by the inbox.
     var result: PhoneClaimedResult? { get }
+    /// The medal a saved run has won, and whether its climb is still to be played.
+    var win: MedalWin? { get }
+    var owesClimb: Bool { get }
+    func climbStarted()
     var actions: RunActions { get }
     /// The last change is not on the disk, or the disk could not be read.
     var problem: String? { get }
@@ -38,6 +42,9 @@ protocol RunSource: AnyObject, Observable {
 }
 
 extension RunSource {
+    var win: MedalWin? { nil }
+    var owesClimb: Bool { false }
+    func climbStarted() {}
     var problem: String? { nil }
     var settles: String { "" }
     var race: RaceActions { RaceActions() }
@@ -191,7 +198,8 @@ struct TrainRunHost: ViewModifier {
             leave()
             if let shown { finishClosed(shown) }
         }
-        return TrainRunFinish(reading: reading, saved: saved, result: result, isPad: isPad, services: services, actions: actions,
+        return TrainRunFinish(reading: reading, saved: saved, result: result, win: source.win, owesClimb: source.owesClimb,
+                              climbStarted: source.climbStarted, isPad: isPad, services: services, actions: actions,
                               answer: source.answer, seen: { outcome in
             inbox.finishForge(outcome.id, identity: inbox.presentationIdentity)
         }, asksToDiscard: desk.isChoosing)

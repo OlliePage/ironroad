@@ -69,6 +69,12 @@ enum TrainFixture {
         case padRunPick = "PadRunPick", padRunPlain = "PadRunPlain", padRunHeart = "PadRunHeart", padRunTall = "PadRunTall"
         case padRunNarrow = "PadRunNarrow", padRunHeld = "PadRunHeld", padRunDone = "PadRunDone", padRunDoneAsk = "PadRunDoneAsk"
         case padRunDoneNoSignal = "PadRunDoneNoSignal", padRunDoneSame = "PadRunDoneSame", padRunSaved = "PadRunSaved"
+        case medalLog = "MedalLog", medalPage = "MedalPage", medalHistory = "MedalHist"
+        case medalBronze = "MedalBronze", medalSilver = "MedalSilver", medalGold = "MedalGold", medalFirst = "MedalFirst", medalDone = "MedalDone"
+        case padMedalGold = "PadMedalGold", padMedalDone = "PadMedalDone"
+
+        /// Its runs have their medals. The boards drawn before there were any have none.
+        var isOfMedals: Bool { rawValue.contains("Medal") }
     }
 
     private static let arguments = ProcessInfo.processInfo.arguments
@@ -112,6 +118,10 @@ enum TrainFixture {
         // As dark as it gets, and long after the two presses.
         case .runPause: 0.4
         case .runGhost: 42
+        // Of the climb: each with its medal in the sky.
+        case .medalBronze: 2
+        case .medalSilver: 2.9
+        case .medalGold, .medalFirst, .padMedalGold: 3.4
         case .some(let board) where board.isRace && !board.setsUpRun: 0
         case .some(let board) where board.isPaid || board.isRun: 60
         default: nil
@@ -124,7 +134,7 @@ enum TrainFixture {
         switch board {
         case nil: nil
         case .shrunkOnHome: .home
-        case .shrunkOnLog, .logRow, .logDetail, .logRowWaiting: .adventureLog
+        case .shrunkOnLog, .logRow, .logDetail, .logRowWaiting, .medalLog, .medalPage: .adventureLog
         case .choice: .settings
         default: .train
         }
@@ -141,7 +151,7 @@ enum TrainFixture {
             place.run.source = board.isRace ? WrittenRace(board, at: instant, moment: moment ?? 0) : RunProof(board, at: instant)
             // The boards of the numbers are the slice before the road's.
             place.run.showsRoad = board.isRace && board != .runPlain
-            place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest][board]
+            place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
             place.run.isChoosing = board == .runDoneDiscard
             if board.setsUpRun {
                 var aim = RunAim()

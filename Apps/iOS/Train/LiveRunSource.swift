@@ -43,6 +43,9 @@ final class LiveRunSource: RunSource {
     }
 
     var result: PhoneClaimedResult? { nil }
+    var win: MedalWin? { run.win }
+    var owesClimb: Bool { run.owesClimb }
+    func climbStarted() { run.climbStarted() }
 
     var problem: String? {
         switch run.problem {

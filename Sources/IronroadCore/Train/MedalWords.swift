@@ -53,6 +53,17 @@ public enum MedalWords {
         }
     }
 
+    /// "5:35 /km", "1:52 /500 m", "28.4 km/h".
+    public static func paceWithUnit(_ effort: MedalEffort, kind: MedalKind) -> String {
+        let unit = switch kind {
+        case .running, .walking: "/km"
+        case .rowing: "/500 m"
+        case .swimming: "/100 m"
+        case .outdoorCycling, .indoorCycling: "km/h"
+        }
+        return pace(effort, kind: kind) + " " + unit
+    }
+
     private static func inSentence(_ metres: Double, kind: MedalKind) -> String {
         switch metres {
         case 21_097.5: "a half marathon"

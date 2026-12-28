@@ -62,6 +62,10 @@ final class LiveRun {
     /// The run just saved, for its page alone, until `leaveFinish`.
     private(set) var ending: RunBody?
     private(set) var saved: Saved?
+    /// The medal the run just saved has won, and whether its climb is still to
+    /// be played: once, however often its finish is drawn.
+    private(set) var win: MedalWin?
+    private(set) var owesClimb = false
     /// Nil when nothing measures this run: then there is a clock and no distance.
     private(set) var signal: DistanceReading.Signal?
     /// The last one. Show it only while it `isFresh`.
@@ -457,9 +461,12 @@ final class LiveRun {
     func leaveFinish() {
         ending = nil
         saved = nil
+        (win, owesClimb) = (nil, false)
         if let claimed { services.release(claimed) }
         claimed = nil
     }
+
+    func climbStarted() { owesClimb = false }
 
     // MARK: - Sending
 
@@ -485,6 +492,7 @@ final class LiveRun {
             saved = .asked(receipt)
         } else {
             saved = .accepted(activityID: receipt.activityID)
+            (win, owesClimb) = (receipt.medal, receipt.medal != nil)
         }
     }
 

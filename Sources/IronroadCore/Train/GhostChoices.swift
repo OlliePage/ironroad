@@ -108,7 +108,7 @@ public enum GhostChoices {
 
     private static func best(_ history: [RunHistoryItem], plannedMetres: Double?, kind: MedalKind) -> (distance: Double, item: RunHistoryItem)? {
         let efforts = history.map {
-            MedalEffort(id: $0.id, workoutID: $0.id, startedAt: $0.startedAt, raceSeconds: $0.raceSeconds, metres: $0.distanceMetres)
+            MedalEffort(id: $0.id, workoutID: $0.workoutID ?? $0.id, startedAt: $0.startedAt, raceSeconds: $0.raceSeconds, metres: $0.distanceMetres)
         }
         guard let offer = Medals(efforts, kind: kind).offer(planned: plannedMetres),
               let item = history.first(where: { $0.id == offer.best.id }) else { return nil }

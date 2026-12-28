@@ -15,10 +15,12 @@ struct LiveRunTests {
     private final class Server: @unchecked Sendable {
         enum Answer { case ok, pending, another, conflict, invalid, noSignal, lost }
         private let lock = NSLock()
-        private var _answer = Answer.ok, _track = 201, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = []
+        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = []
 
         private func with<Value>(_ body: () -> Value) -> Value { lock.withLock(body) }
         var answer: Answer { get { with { _answer } } set { with { _answer = newValue } } }
+        /// What the run wins.
+        var medal: MedalWin? { get { with { _medal } } set { with { _medal = newValue } } }
         /// The status a track is answered with.
         var track: Int { get { with { _track } } set { with { _track = newValue } } }
         var hasFigures: Bool { get { with { _figures } } set { with { _figures = newValue } } }
@@ -48,10 +50,12 @@ struct LiveRunTests {
                 default: break
                 }
                 let founder = answer == .another ? "health-other" : sent.submissionID
-                return try reply(200, APIJSONCoding.encode(HealthActivityReceiptPayload(
+                var receipt = HealthActivityReceiptPayload(
                     submissionID: sent.submissionID, activityID: ActivityAwards.activityID(foundingRecordID: founder),
                     linkState: answer == .pending ? .pending : .founding, method: .performanceDistance, explanation: "", baseXP: [],
-                    duplicate: answer == .another)))
+                    duplicate: answer == .another)
+                receipt.medal = medal
+                return try reply(200, APIJSONCoding.encode(receipt))
             case "/activities/track":
                 with { _tracks.append(body) }
                 return reply(track)
@@ -408,6 +412,39 @@ struct LiveRunTests {
         #expect(device.recorded.ids == [own, other])
         run.leaveFinish()
         #expect(device.claims.last == "-" + other)
+    }
+
+    @Test("A medal's climb is owed once, on the finish of the run that won it, whichever answer brings it")
+    func climb() async throws {
+        let win = Medals([1_900.0, 1_800].enumerated().map {
+            MedalEffort(id: "\($0)", workoutID: "\($0)", startedAt: Self.start, raceSeconds: $1, metres: 5_000)
+        }, kind: .running).win(ofWorkout: "1")
+        let device = Device()
+        device.server.medal = win
+        device.server.answer = .lost
+        let run = await finished(device)
+        await run.save()
+        #expect(run.win == nil && !run.owesClimb)
+        // The server had it, and says so when it is asked again.
+        device.server.answer = .another
+        await run.sendUnsent()
+        #expect(run.win == win && run.owesClimb)
+        run.climbStarted()
+        await run.sendUnsent()
+        #expect(run.win == win && !run.owesClimb)
+        run.leaveFinish()
+        #expect(run.win == nil)
+
+        // Closed before the answer: it has its medal in the Log, and no finish to climb on.
+        let second = Device()
+        second.server.medal = win
+        second.server.answer = .noSignal
+        await finished(second).save()
+        second.server.answer = .ok
+        let again = second.open()
+        await again.load()
+        await again.sendUnsent()
+        #expect(try second.server.submissions().count == 1 && again.win == nil && !again.owesClimb)
     }
 
     @Test("A run that must be asked about pours nothing")

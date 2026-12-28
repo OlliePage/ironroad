@@ -7,23 +7,37 @@ import SwiftUI
 struct MedalClimbView: View {
     let climb: MedalClimb
     let kind: MedalKind
-    var ended: () -> Void = {}
+    /// The finish's picture on the screen (`.global`). Nil is the top of an iPhone.
+    let picture: CGRect?
+    let ended: () -> Void
 
     @State private var art: MedalClimbArt?
     @State private var started: Date?
-    @State private var isOver = false
+    @State private var isOver: Bool
     @Environment(\.workoutMoment) private var moment
     @Environment(\.celebrationFeedback) private var feedback
+    @Environment(\.displayScale) private var displayScale
+
+    /// `isOver`: it has been played, and only what it left is shown.
+    init(climb: MedalClimb, kind: MedalKind, picture: CGRect? = nil, isOver: Bool = false, ended: @escaping () -> Void = {}) {
+        self.climb = climb
+        self.kind = kind
+        self.picture = picture
+        self.ended = ended
+        _isOver = State(initialValue: isOver)
+    }
 
     var body: some View {
         GeometryReader { proxy in
-            let scale = proxy.size.width / MedalClimb.width
+            let page = proxy.frame(in: .global)
+            let place = MedalClimbPlace(picture: picture?.offsetBy(dx: -page.minX, dy: -page.minY)
+                ?? CGRect(x: 0, y: 0, width: page.width, height: MedalClimbPlace.foot), displayScale: displayScale)
             TimelineView(.animation(paused: isOver || moment != nil)) { timeline in
                 if let art {
-                    let frame = climb.frame(at: moment ?? (isOver ? climb.seconds : started.map(timeline.date.timeIntervalSince) ?? 0))
+                    let frame = climb.frame(at: isOver ? climb.seconds : moment ?? started.map(timeline.date.timeIntervalSince) ?? 0)
                     ZStack(alignment: .topLeading) {
-                        MedalClimbScene(frame: frame, art: art, medal: climb.win.medal, kind: kind, scale: scale)
-                        if let prize = frame.prize { words(frame, prize, scale) }
+                        MedalClimbScene(frame: frame, art: art, medal: climb.win.medal, kind: kind, place: place)
+                        if let prize = frame.prize { words(frame, prize, place) }
                     }
                 }
             }
@@ -45,7 +59,7 @@ struct MedalClimbView: View {
     private func play() async {
         // Its clock starts once there is something to see, or the run in would be missed.
         art = await MedalClimbArt.load()
-        guard moment == nil else { return }
+        guard moment == nil, !isOver else { return }
         started = .now
         for (second, cue) in climb.cues {
             guard await reaches(second) else { return }
@@ -60,8 +74,8 @@ struct MedalClimbView: View {
         return !Task.isCancelled && !isOver
     }
 
-    private func words(_ frame: MedalClimb.Frame, _ prize: MedalClimb.Frame.Prize, _ scale: CGFloat) -> some View {
-        let settled = frame.settled, title = MedalWords.title(climb.win, kind: kind)
+    private func words(_ frame: MedalClimb.Frame, _ prize: MedalClimb.Frame.Prize, _ place: MedalClimbPlace) -> some View {
+        let settled = frame.settled, scale = place.scale, corner = place.onPage(place.corner(of: prize, settled: settled)), title = MedalWords.title(climb.win, kind: kind)
         // "Bronze, Half marathon" is too long for the full size beside the medal.
         let large = title.count > 16 ? 34.0 : 40
         return VStack(alignment: .leading, spacing: 0) {
@@ -72,7 +86,7 @@ struct MedalClimbView: View {
                 .foregroundStyle(IronroadStyle.cream)
         }
         .opacity(frame.words)
-        .offset(x: (prize.corner.x + prize.width + 12) * scale, y: (prize.corner.y + (prize.height - (62 - 12 * settled)) / 2) * scale)
+        .offset(x: corner.x + (prize.width + 12) * scale, y: corner.y + (prize.height - (62 - 12 * settled)) / 2 * scale)
     }
 
     /// The sky behind it moves from dark to bright, so it has an edge all round.
@@ -84,6 +98,54 @@ struct MedalClimbView: View {
             .shadow(color: .black, radius: 0, x: 2, y: 2)
             .fixedSize()
             .frame(height: height)
+    }
+}
+
+/// Where the climb is in the finish's picture. It keeps a whole number of the
+/// screen's pixels to each of its own, so on an iPad it stands in the middle of
+/// a wider and taller picture, and the hills and the ground go on around it.
+struct MedalClimbPlace: Equatable {
+    /// The foot of an iPhone's map, in the climb's own points.
+    static let foot: CGFloat = 318
+
+    let picture: CGRect
+    let scale: CGFloat
+    /// The room at its left and over its sky, in its own points.
+    let left, top: CGFloat
+    /// From its own foot down to the picture's, which is higher where the finish asks how far it was.
+    let drop: CGFloat
+    /// The screen's pixels in one of its points.
+    private let pixels: CGFloat
+
+    init(picture: CGRect, displayScale: CGFloat) {
+        self.picture = picture
+        // The steps go on below the map, over what the run was.
+        let room = min(picture.width / MedalClimb.width, (picture.height + MedalClimb.height - Self.foot) / Self.foot)
+        pixels = max(1, (room * displayScale + 0.01).rounded(.down))
+        scale = pixels / displayScale
+        let below = picture.height / scale - Self.foot
+        left = (max(0, picture.width / scale - MedalClimb.width) / 2 * pixels).rounded(.down) / pixels
+        top = (max(0, below) * pixels).rounded(.down) / pixels
+        drop = min(0, below)
+    }
+
+    /// Everything the scene fills, in its own points.
+    var all: CGRect { CGRect(x: -left, y: -top, width: picture.width / scale, height: top + MedalClimb.height) }
+
+    func onPage(_ point: CGPoint) -> CGPoint {
+        CGPoint(x: picture.minX + (left + point.x) * scale, y: picture.minY + (top + point.y) * scale)
+    }
+
+    func whole(_ value: CGFloat) -> CGFloat { (value * pixels).rounded() / pixels }
+
+    /// It ends in the picture's own corner.
+    func corner(of prize: MedalClimb.Frame.Prize, settled: CGFloat) -> CGPoint {
+        CGPoint(x: whole(prize.corner.x - left * settled), y: whole(prize.corner.y + drop * settled))
+    }
+
+    /// The run in begins off the picture's own edge.
+    func feet(_ you: MedalClimb.Point) -> MedalClimb.Point {
+        MedalClimb.Point(x: you.x - left * max(0, (34 - you.x) / 104), y: you.y)
     }
 }
 
@@ -108,29 +170,34 @@ private struct MedalClimbScene: View {
     let art: MedalClimbArt
     let medal: Medal
     let kind: MedalKind
-    let scale: CGFloat
+    let place: MedalClimbPlace
 
+    @Environment(\.displayScale) private var displayScale
     private static let dark = Color(hex: 0x141109)
-    private static let picture = CGRect(x: 0, y: 0, width: MedalClimb.width, height: MedalClimb.height)
 
     var body: some View {
+        let all = place.all
         Canvas { context, size in
-            let below = CGRect(x: 0, y: Self.picture.maxY * scale, width: size.width, height: max(0, size.height - Self.picture.maxY * scale))
-            context.fill(Path(below), with: .color(Self.dark.opacity(frame.shade)))
-            context.scaleBy(x: scale, y: scale)
+            // The rest of the page, on every side of the scene.
+            var rest = Path(CGRect(origin: .zero, size: size))
+            rest.addRect(CGRect(origin: place.onPage(all.origin), size: CGSize(width: place.picture.width, height: all.height * place.scale)))
+            context.fill(rest, with: .color(Self.dark.opacity(frame.shade)), style: FillStyle(eoFill: true))
+            let corner = place.onPage(.zero)
+            context.translateBy(x: corner.x, y: corner.y)
+            context.scaleBy(x: place.scale, y: place.scale)
             if frame.scene > 0 {
                 var picture = context
-                picture.clip(to: Path(Self.picture))
+                picture.clip(to: Path(all))
                 picture.opacity = frame.scene
                 picture.drawLayer(content: scene)
             }
             if frame.settled > 0 {
-                let foot = CGRect(x: 0, y: 204, width: Self.picture.width, height: 116)
-                context.fill(Path(foot), with: .linearGradient(
+                let top = 204 + place.drop
+                context.fill(Path(CGRect(x: all.minX, y: top, width: all.width, height: 116)), with: .linearGradient(
                     Gradient(colors: [Self.dark.opacity(0), Self.dark.opacity(frame.settled)]),
-                    startPoint: CGPoint(x: 0, y: 204), endPoint: CGPoint(x: 0, y: 299)))
+                    startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: top + 95)))
                 // The map ends there and the steps go on below it, so what is left of them darkens too.
-                let grass = CGRect(x: 0, y: 320, width: Self.picture.width, height: Self.picture.maxY - 320)
+                let grass = CGRect(x: all.minX, y: top + 116, width: all.width, height: all.maxY - top - 116)
                 context.fill(Path(grass), with: .color(Self.dark.opacity(frame.settled * frame.scene)))
             }
             for spark in frame.sparks {
@@ -143,8 +210,9 @@ private struct MedalClimbScene: View {
                 context.fill(Path(box), with: .color(colour.opacity(spark.opacity)))
             }
             if let prize = frame.prize {
+                let corner = place.corner(of: prize, settled: frame.settled)
                 var spinning = context
-                spinning.translateBy(x: prize.corner.x + prize.width / 2, y: prize.corner.y)
+                spinning.translateBy(x: corner.x + prize.width / 2, y: corner.y)
                 // Both its faces have the number, so it is never seen backwards.
                 spinning.scaleBy(x: max(abs(prize.turn), 0.05), y: 1)
                 spinning.draw(art[medal.picture], in: CGRect(x: -prize.width / 2, y: 0, width: prize.width, height: prize.height))
@@ -153,15 +221,23 @@ private struct MedalClimbScene: View {
     }
 
     private func scene(_ context: inout GraphicsContext) {
-        context.fill(Path(Self.picture), with: .color(Self.dark))
-        context.draw(art["TrainRunFar"], in: CGRect(x: -653, y: -8, width: 1_072, height: 360))
+        let all = place.all
+        context.fill(Path(all), with: .color(Self.dark))
+        row(context, "TrainRunFar", of: 1_072, from: -653, top: -8, height: 360)
+        if all.minY < -8 {
+            // More sky over a taller picture: the same clouds, turned over so that they join.
+            var over = context
+            over.translateBy(x: 0, y: -8)
+            over.scaleBy(x: 1, y: -1)
+            row(over, "TrainRunFar", of: 1_072, from: -653, top: 0, height: 360)
+        }
         if frame.rays > 0 { rays(context) }
         shadows(context)
         for firework in frame.fireworks {
             cut(context, "TrainRunFireworks", of: 34, showing: firework.drawing,
-                in: CGRect(x: firework.corner.x, y: firework.corner.y, width: 240, height: 240))
+                in: CGRect(x: place.whole(firework.corner.x), y: place.whole(firework.corner.y), width: 240, height: 240))
         }
-        context.draw(art["TrainRunGround"], in: CGRect(x: -40, y: 322, width: 536, height: 132))
+        row(context, "TrainRunGround", of: 536, from: -40, top: 322, height: 132)
         context.draw(art["TrainMedalSteps"], in: CGRect(x: 84, y: 244, width: 320, height: 112))
         for (step, box) in zip(frame.steps, Self.blocks) { draw(step, box, context) }
         let glow = CGPoint(x: frame.glowCentre.x, y: frame.glowCentre.y)
@@ -171,12 +247,23 @@ private struct MedalClimbScene: View {
             var tinted = context
             tinted.opacity = ghost.opacity
             tinted.addFilter(.colorMatrix(ghost.medal.tint))
-            tinted.draw(art["TrainRunPaused"], in: Self.figure(ghost.feet))
+            tinted.draw(art["TrainRunPaused"], in: figure(ghost.feet))
         }
+        let you = figure(place.feet(frame.you))
         if let stride = frame.stride {
-            cut(context, "TrainRunStride", of: 12, showing: stride, in: Self.figure(frame.you))
+            cut(context, "TrainRunStride", of: 12, showing: stride, in: you)
         } else {
-            context.draw(art["TrainRunPaused"], in: Self.figure(frame.you))
+            context.draw(art["TrainRunPaused"], in: you)
+        }
+    }
+
+    /// One picture beside another, as far as the scene goes on either side.
+    private func row(_ context: GraphicsContext, _ name: String, of width: CGFloat, from start: CGFloat, top: CGFloat, height: CGFloat) {
+        var left = start
+        while left > place.all.minX { left -= width }
+        while left < place.all.maxX {
+            context.draw(art[name], in: CGRect(x: left, y: top, width: width, height: height))
+            left += width
         }
     }
 
@@ -184,7 +271,9 @@ private struct MedalClimbScene: View {
     private static let blocks = [CGRect(x: 84, y: 316, width: 100, height: 40), CGRect(x: 184, y: 280, width: 100, height: 76),
                                  CGRect(x: 284, y: 244, width: 118, height: 112)]
 
-    private static func figure(_ feet: MedalClimb.Point) -> CGRect { CGRect(x: feet.x - 72, y: feet.y - 110, width: 144, height: 112) }
+    private func figure(_ feet: MedalClimb.Point) -> CGRect {
+        CGRect(x: place.whole(feet.x - 72), y: place.whole(feet.y - 110), width: 144, height: 112)
+    }
 
     /// One drawing out of a row of them.
     private func cut(_ context: GraphicsContext, _ name: String, of count: Int, showing index: Int, in box: CGRect) {
@@ -195,17 +284,17 @@ private struct MedalClimbScene: View {
 
     private func draw(_ step: MedalClimb.Frame.Step, _ box: CGRect, _ context: GraphicsContext) {
         if step.glow > 0 { context.fill(Path(box), with: .color(step.medal.colour.opacity(step.glow))) }
-        let side = 68.0 / 3
+        let side = WholePixelImage.side(within: 68.0 / 3 * place.scale, grid: 17, displayScale: displayScale) / place.scale
         guard let holder = step.holder else {
             var unwon = context
             unwon.addFilter(.colorMatrix(.unwon))
-            unwon.draw(art[step.medal.coin], in: CGRect(x: box.midX - side / 2, y: box.minY + 12, width: side, height: side))
+            unwon.draw(art[step.medal.coin], in: CGRect(x: place.whole(box.midX - side / 2), y: box.minY + 12, width: side, height: side))
             return
         }
         let words = Text(MedalWords.pace(holder, kind: kind)).font(IronroadStyle.gameFont(size: 22))
         let face = context.resolve(words.foregroundStyle(IronroadStyle.cream)), shadow = context.resolve(words.foregroundStyle(.black))
         let width = side + 6 + face.measure(in: box.size).width
-        let left = box.midX - width / 2, middle = box.minY + 12 + side / 2
+        let left = place.whole(box.midX - width / 2), middle = box.minY + 12 + side / 2
         context.draw(art[step.medal.coin], in: CGRect(x: left, y: box.minY + 12, width: side, height: side))
         context.draw(shadow, at: CGPoint(x: left + side + 8, y: middle + 2), anchor: .leading)
         context.draw(face, at: CGPoint(x: left + side + 6, y: middle), anchor: .leading)
@@ -229,10 +318,11 @@ private struct MedalClimbScene: View {
 
     /// Dark behind the clock and behind the words.
     private func shadows(_ context: GraphicsContext) {
-        context.fill(Path(CGRect(x: 0, y: 0, width: Self.picture.width, height: 72)), with: .linearGradient(
-            Gradient(colors: [Self.dark.opacity(0.8), Self.dark.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: 72)))
+        let all = place.all
+        context.fill(Path(CGRect(x: all.minX, y: all.minY, width: all.width, height: 72)), with: .linearGradient(
+            Gradient(colors: [Self.dark.opacity(0.8), Self.dark.opacity(0)]), startPoint: all.origin, endPoint: CGPoint(x: all.minX, y: all.minY + 72)))
         var oval = context
-        oval.clip(to: Path(CGRect(x: 0, y: 0, width: Self.picture.width, height: 300)))
+        oval.clip(to: Path(CGRect(x: all.minX, y: all.minY, width: all.width, height: 300 - all.minY)))
         oval.translateBy(x: 90, y: 100)
         oval.scaleBy(x: 330 / 170, y: 1)
         let shade = Self.dark.opacity(0.77)
