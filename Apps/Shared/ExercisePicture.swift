@@ -382,7 +382,7 @@ enum ExercisePicture {
 /// exercise's name is always beside it.
 struct ExercisePictureImage: View {
     let assetName: String
-    /// `WholePixelImage.inside` where a border is drawn round it.
+    /// `WholePixelImage.inside` where a border or a name is close to it.
     var most: CGFloat = 1.2
 
     var body: some View { WholePixelImage(assetName: assetName, grid: 64, most: most) }
@@ -392,7 +392,7 @@ struct ExercisePictureImage: View {
 /// screen's. Stretched to just any size some come out wider than others, which
 /// an iPad's larger pixels show. It may stand a little outside its frame.
 struct WholePixelImage: View {
-    /// For a picture in a box with a border, which it must not cross.
+    /// For a picture close to a border or a name, which it must not touch.
     static let inside: CGFloat = 1
 
     let assetName: String

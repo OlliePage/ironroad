@@ -6,7 +6,7 @@
       "label": "Server v53",
       "notes": [
         "Row by itself in Train: press Run, pick Rowing machine, and type how far you went at the end.",
-        "Characters on Train's cards now stay inside their boxes.",
+        "Exercise characters now stay inside their boxes and clear of the names beside them.",
         "Start a row inside a routine and you now pull a boat down the river while the clock runs.",
         "Start a run or walk inside a routine and the moving road now opens, not just a clock.",
         "Each lift's page now lists its four records, and Train shows a record you could beat today.",
