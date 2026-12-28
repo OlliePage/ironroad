@@ -6009,6 +6009,11 @@
      "id": "rest-as-runpause",
      "kind": "layout",
      "text": "Everything else matches RunPause (time-word, ghost-control, four-choices, buttons), with Ride's figures above."
+    },
+    {
+     "id": "medals-have-room",
+     "kind": "layout",
+     "text": "The board has no medals, because its figures have none. In the app a ride at a distance that has some shows their three switches under the four choices, where MedalPause has them for a run: 8 below the choices and 18 above RESUME, touching neither. With no medals there is no row and the controls stand where the board has them."
     }
    ]
   },
@@ -6868,6 +6873,11 @@
      "id": "rest-as-runpause",
      "kind": "layout",
      "text": "Everything else matches RunPause (time-word, ghost-control, four-choices, buttons), with Row's figures above."
+    },
+    {
+     "id": "medals-have-room",
+     "kind": "layout",
+     "text": "The board has no medals, because its figures have none. In the app a row at a distance that has some shows their three switches under the four choices, where MedalPause has them for a run: 8 below the choices and 18 above RESUME, touching neither. With no medals there is no row and the controls stand where the board has them."
     }
    ]
   },
