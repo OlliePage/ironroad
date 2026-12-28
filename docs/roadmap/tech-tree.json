@@ -281,6 +281,22 @@
       "updated": "2026-09-02"
     },
     {
+      "id": "in-routine-library",
+      "area": "ingest",
+      "title": "Ironroad keeps the routine library",
+      "status": "designed",
+      "size": "L",
+      "summary": "Every routine and folder is copied from Hevy once and kept in Ironroad. After that Hevy only adds to it: it never undoes a change or a deletion made here, and nothing is sent back to it.",
+      "depends": [
+        "in-train-routines"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "in-read-api",
       "area": "ingest",
       "title": "Authenticated read API",
@@ -3050,6 +3066,23 @@
         "docs/superpowers/specs/2026-10-04-welcome-frames-design.md"
       ],
       "updated": "2026-12-22"
+    },
+    {
+      "id": "sh-one-routine-screen",
+      "area": "shell",
+      "title": "One screen for choosing a routine",
+      "status": "designed",
+      "size": "L",
+      "summary": "Planning the week and TRAIN open the same Your routines screen, with the same folders, search, XP and past sessions. Only the line at the top, what is already ticked and the button differ.",
+      "depends": [
+        "in-routine-library",
+        "sh-train-routines-new"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-complication",
@@ -13780,7 +13813,8 @@
         "sh-train-watch-run",
         "sh-train-watch-run-adapters",
         "sh-train-watch-session",
-        "sh-train-pad-rows"
+        "sh-train-pad-rows",
+        "sh-one-routine-screen"
       ],
       "evidence": [
         "docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md",
