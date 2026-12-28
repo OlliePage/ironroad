@@ -51,7 +51,7 @@ struct WatchTrainTests {
         practice.result = try WatchTrainPractice.outcome(workoutID: id, at: practice.now)
         await train.save()
         #expect(practice.sent.map(\.id) == [sentID])
-        #expect(practice.sent.first?.exercises.flatMap(\.sets).count == 11)
+        #expect(practice.sent.first?.exercises.flatMap(\.sets).count == 16)
         #expect(practice.claims == [id] && practice.seen == ["watch-practice-result"])
         #expect(practice.session.started == [sentID] && practice.session.finished == 1 && practice.session.discarded == 0)
         train.leave()
@@ -194,7 +194,7 @@ struct WatchTrainTests {
 
     @Test("A hold logs what was held, and a distance the time its clock ran")
     func holdAndDistance() async throws {
-        let practice = WatchTrainPractice(), train = try await begun(practice, "legs")
+        let practice = WatchTrainPractice(), train = try await begun(practice, "every")
         let blocks = try #require(train.workout?.blocks)
         train.open(blocks[0])
         train.tick()
@@ -234,7 +234,7 @@ struct WatchTrainTests {
         practice.titles["pull-c"] = "Pull C"
         await train.refreshFromHevy()
         #expect(train.newRoutines == ["pull-c"] && train.refresh == .still)
-        #expect(train.listed.map(\.routineID) == ["push-a", "pull-c", "pull-b", "legs", "shoulders"])
+        #expect(train.listed.map(\.routineID) == ["push-a", "pull-c", "pull-a", "day-1", "shoulders"])
         practice.hasSignal = false
         await train.refreshFromHevy()
         #expect(train.refresh == .failed(WorkoutLogCopy.noSignal) && train.listed.count == 5)

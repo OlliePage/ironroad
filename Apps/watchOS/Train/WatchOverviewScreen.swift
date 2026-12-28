@@ -5,12 +5,11 @@ import SwiftUI
 /// of them the ways to end it.
 struct WatchOverviewScreen: View {
     let train: WatchTrain
-    @State private var isAsking = false
 
     var body: some View {
-        if isAsking, let workout = train.workout {
+        if train.isAskingToDiscard, let workout = train.workout {
             WatchDiscardScreen(sets: workout.setsDone, xp: train.store.reading.map { XPFormat.whole($0.total) },
-                               discard: { Task { await train.discard() } }, keep: { isAsking = false })
+                               discard: { Task { await train.discard() } }, keep: { train.isAskingToDiscard = false })
         } else if let page = train.presentation() {
             WatchTrainPage { scale in
                 ScrollView {
@@ -23,19 +22,16 @@ struct WatchOverviewScreen: View {
                                 .accessibilityIdentifier("watch.train.exercise.\(block.templateID)")
                         }
                         WatchTrainActions(title: page.workout.title, scale: scale, finish: { Task { await train.beginFinish() } },
-                                          discard: { ask(page.workout) })
+                                          discard: { train.askToDiscard() })
                     }
                     .frame(maxWidth: .infinity)
                 }
                 .scrollIndicators(.hidden)
+                .defaultScrollAnchor(train.opensAtActions ? .bottom : .top)
+                .id(train.opensAtActions)
             }
             .containerIdentifier("watch.train.overview")
         }
-    }
-
-    /// With nothing logged there is nothing to lose, so nothing is asked.
-    private func ask(_ workout: LiveWorkout) {
-        if workout.hasLoggedSets { isAsking = true } else { Task { await train.discard() } }
     }
 
     private func ordered(_ workout: LiveWorkout) -> [LiveWorkout.Block] {
@@ -55,7 +51,7 @@ struct WatchOverviewScreen: View {
                     .foregroundStyle(WatchTrainColour.figure)
                 Spacer(minLength: 0)
                 TimelineView(.periodic(from: page.workout.startedAt, by: 1)) { moment in
-                    Text(WorkoutLogCopy.clock(train.store.elapsed(at: moment.date)))
+                    Text(WorkoutLogCopy.clock(train.time(moment.date).timeIntervalSince(page.workout.startedAt)))
                         .font(IronroadStyle.gameFont(size: scale(16)))
                         .foregroundStyle(WatchTrainColour.quiet)
                 }

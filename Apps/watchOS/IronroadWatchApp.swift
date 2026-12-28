@@ -360,8 +360,8 @@ struct IronroadWatchApp: App {
     /// Off a finished workout: to the box it brought while that is shut, and otherwise to the launcher.
     private func leaveTrain(_ outcome: WorkoutOutcomePayload?) {
         guard let outcome, workouts.boxes.box(for: outcome).button == .openBox,
-              let dropID = SealedRewardReveal(reward: outcome.reward)?.dropID else { return outcomePath = [] }
-        outcomePath = [.box(dropID: dropID, entryID: outcome.workoutID)]
+              let dropID = SealedRewardReveal(reward: outcome.reward)?.dropID, let workoutID = outcome.workoutID else { return outcomePath = [] }
+        outcomePath = [.box(dropID: dropID, entryID: workoutID)]
     }
 
     private func openResult(_ eventID: String) {

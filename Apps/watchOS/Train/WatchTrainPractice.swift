@@ -15,8 +15,8 @@ final class WatchTrainPractice {
     var answer = Answer.pending
     var hasSignal = true
     var parts: TrainParts = .init([.lift, .watch])
-    var titles = ["push-a": "Push A", "pull-b": "Pull B", "legs": "Legs", "shoulders": "Shoulders, Arms and a Bit of Core"]
-    var order = ["push-a", "pull-b", "legs", "shoulders"]
+    var titles = ["push-a": "Push A", "pull-a": "Pull A", "day-1": "Day 1: Upper (Strength)", "shoulders": "Shoulders"]
+    var order = ["push-a", "pull-a", "day-1", "shoulders"]
     var obstacle: WatchNotSent?
     var result: ProgressionInboxItem?
     private(set) var sent: [LoggedWorkoutSubmission] = []
@@ -117,9 +117,10 @@ final class WatchTrainPractice {
     }
 
     private var home: TrainHomePayload {
-        let templates = ["push-a": ["79D0BB3A", "07B38369", "7B8D84E8", "422B08F1", "94B7239B"], "pull-b": ["55E6546F", "6A6C31A5", "F1E57334", "37FCC2BB", "7E3BC8B6"],
-                         "legs": ["D04AC939", "B8127AD1", "AA52E8D2"], "shoulders": ["7B8D84E8", "422B08F1", "7E3BC8B6"]]
-        let xp = ["push-a": 11_571.0, "pull-b": 11_908]
+        let templates = ["push-a": ["79D0BB3A", "07B38369", "7B8D84E8", "422B08F1", "94B7239B"], "pull-a": ["F1E57334", "6A6C31A5", "55E6546F", "37FCC2BB", "7E3BC8B6", "94B7239B"],
+                         "day-1": ["0393F233", "79D0BB3A", "6A6C31A5", "7B8D84E8", "422B08F1", "37FCC2BB", "94B7239B"],
+                         "shoulders": ["7B8D84E8", "422B08F1", "7E3BC8B6", "94B7239B"]]
+        let xp = ["push-a": 12_627.0]
         let cards = order.map { id in
             TrainRoutineCard(routineID: id, title: titles[id] ?? id, folderTitle: nil, source: "hevy", exerciseCount: templates[id]?.count ?? 1,
                              setCount: 16, minutes: 52, lastXP: xp[id], lastDoneAt: nil, skills: [Skill.chest.rawValue],
@@ -144,13 +145,17 @@ final class WatchTrainPractice {
 
     private func start(_ id: String) -> TrainStartPayload {
         let push = [
-            Lift(id: "79D0BB3A", name: "Bench Press", mark: "BB", best: 101.34, shares: [(.chest, 1.00023), (.triceps, 0.98558), (.shoulders, 0.35733)],
-                 targets: Self.sets(1, 40, 10, kind: "warmup") + Self.sets(4, 80, 8)),
+            Lift(id: "79D0BB3A", name: "Bench Press", mark: "BB", best: 101.34, shares: [(.chest, 1.19911), (.triceps, 1.0844), (.shoulders, 0.38849)],
+                 targets: Self.sets(4, 80, 8)),
             Lift(id: "07B38369", name: "Incline Press", mark: "DB", best: 38.5, shares: [(.chest, 0.79328), (.triceps, 0.78166), (.shoulders, 0.2834)],
                  targets: Self.sets(3, 28, 10)),
-            Lift(id: "7B8D84E8", name: "Standing Overhead Press with a Barbell", mark: "BB", best: 59, shares: [(.shoulders, 0.91344), (.triceps, 0.34291)],
+            Lift(id: "7B8D84E8", name: "Overhead Press", mark: "BB", best: 59, shares: [(.shoulders, 0.91344), (.triceps, 0.34291)],
                  targets: Self.sets(3, 45, 8)),
+            Lift(id: "422B08F1", name: "Lateral Raise", mark: "DB", best: 16, shares: [(.shoulders, 0.79982)], targets: Self.sets(3, 10, 15)),
+            Lift(id: "94B7239B", name: "Rope Pushdown", best: 40, shares: [(.triceps, 0.88475)], targets: Self.sets(3, 27.5, 12)),
         ]
+        let pull = [Lift(id: "F1E57334", name: "Chest Supported Incline Row (Dumbbell)", mark: "DB", best: 101.34, shares: [(.back, 1.2), (.biceps, 0.6)],
+                         targets: Self.sets(4, 80, 8))]
         let every = [
             Lift(id: "C6C9B8A0", name: "Plank", kind: .timed, best: 110, shares: [(.core, 0.70057)],
                  targets: Array(repeating: LoggedSet(kind: "normal", durationSeconds: 45), count: 2), rest: 60),
@@ -158,7 +163,7 @@ final class WatchTrainPractice {
             Lift(id: "392887AA", name: "Push Up", kind: .bodyweight, best: 125, shares: [(.chest, 0.80032), (.triceps, 0.7886), (.shoulders, 0.28591)],
                  targets: Self.sets(2, nil, 15)),
         ]
-        let lifts = id == "legs" ? every : push
+        let lifts = id == "every" ? every : id == "pull-a" ? pull : push
         let player = TrainPlayerFigures(
             schemaVersion: 1, scoringVersion: 9, instant: now, bodyMassKilograms: 82, energyMultiplier: 1, trainingMultiplier: nil,
             comebackMultiplier: nil, drinkMultiplier: nil,
@@ -179,9 +184,14 @@ final class WatchTrainPractice {
     static func outcome(workoutID: String, at date: Date) throws -> ProgressionInboxItem {
         let gains: [(Skill, Double)] = [(.chest, 4_078), (.triceps, 5_155), (.shoulders, 3_217)]
         let awards = gains.map { skill, xp in
-            let before = Double(LevelCurve.xp(forLevel: 56) - (skill == .chest ? 2_429 : 9_000))
+            func total(_ level: Int) -> Double { Double(LevelCurve.xp(forLevel: level)) }
+            let before = switch skill {
+            case .chest: total(56) - 2_429
+            case .triceps: total(51) - 4_900
+            default: total(54) + (total(55) - total(54)) * 0.5 - xp
+            }
             return WorkoutOutcomeSkillAward(skill: skill, xpAwarded: xp, totalXPBefore: before, totalXPAfter: before + xp,
-                                            levelBefore: LevelCurve.level(forXP: before), levelAfter: LevelCurve.level(forXP: before + xp))
+                                            levelBefore: LevelCurve.level(forXP: Int(before)), levelAfter: LevelCurve.level(forXP: Int(before + xp)))
         }
         let others = Skill.allCases.count - awards.count
         return .outcome(try WorkoutOutcomePayload(
@@ -196,71 +206,126 @@ final class WatchTrainPractice {
     }
 }
 
-/// `--ironroad-train-state <page>`, beside `--watch-master-proof train`, opens
-/// the real screens at that page with their clocks standing. `play` leaves them
-/// running, against the practice server.
+/// `--ironroad-train-state <board>` opens the real screens at that board of the
+/// contract, with its figures and its clocks standing. Pages without a board
+/// have names of their own (`Page`). `play` leaves everything running, against
+/// the practice server.
 @MainActor
 enum WatchTrainProof {
-    private static var practice: WatchTrainPractice?
-    static let state: String? = {
+    enum Page: String {
+        case home = "WatchHome", homeDown = "WatchHomeDown", routines = "WatchRoutines", routinesNew = "WatchRoutinesNew", routinesTurn = "WatchRoutinesTurn"
+        case overview = "WatchOverview", actions = "WatchActions", discard = "WatchDiscard", set = "WatchSet", long = "WatchLong"
+        case strike = "WatchStrike", rest = "WatchRest", save = "WatchSave", saved = "WatchSaved"
+        case play, undo, weight, ready, hold, holding, distance, running, bodyweight, waiting, twice, empty
+
+        /// The boards of a workout whose sixteen sets are all done.
+        var isWhole: Bool { [.actions, .discard, .save, .saved, .waiting, .twice].contains(self) }
+    }
+
+    static let state: Page? = {
         let arguments = ProcessInfo.processInfo.arguments
-        return arguments.firstIndex(of: "--ironroad-train-state").flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
+        return arguments.firstIndex(of: "--ironroad-train-state")
+            .flatMap { arguments.indices.contains($0 + 1) ? Page(rawValue: arguments[$0 + 1]) : nil }
     }()
 
     static func make() -> WatchTrain? {
         guard let state else { return nil }
         let practice = WatchTrainPractice()
-        self.practice = practice
-        if state == "play" { practice.now = Date() }
+        if state == .play { practice.now = Date() }
+        if state == .routinesTurn { practice.order.removeAll { $0 == "pull-a" } }
         let train = practice.make()
-        Task { await arrange(train, practice, state) }
+        // The boards' own figures for the sets on them. Everything else is scored.
+        if state != .play { train.store.asDrawn = drawn }
+        Task {
+            await arrange(train, practice, state)
+            withExtendedLifetime(practice) {}
+        }
+        kept = practice
         return train
     }
+    private static var kept: WatchTrainPractice?
 
-    private static func arrange(_ train: WatchTrain, _ practice: WatchTrainPractice, _ state: String) async {
-        if state == "play" {
+    private static func drawn(_ templateID: String, _ kilograms: Double?, _ count: Int) -> Double? {
+        switch (templateID, kilograms, count) {
+        case ("79D0BB3A", 80, 8): 1_747
+        case ("79D0BB3A", 80, 9): 2_014
+        case ("07B38369", 28, 10): 919
+        case ("7B8D84E8", 45, 8): 560
+        case ("422B08F1", 10, 15): 100
+        case ("94B7239B", 27.5, 12): 458.0 / 3
+        default: nil
+        }
+    }
+
+    private static func arrange(_ train: WatchTrain, _ practice: WatchTrainPractice, _ state: Page) async {
+        if state == .play {
             // Its clock is the wall's from here on.
             Task { while true { try? await Task.sleep(for: .milliseconds(100)); await practice.pass(Date().timeIntervalSince(practice.now)) } }
             return await train.becameActive()
         }
         await train.becameActive()
         await train.openedList()
-        guard state != "routines", state != "home" else { return train.pose(shown: nil, newRoutines: ["legs"]) }
-        await train.start(["hold", "holding", "distance"].contains(state) ? "legs" : "push-a")
-        practice.session.latest = .init(beatsPerMinute: 118, at: practice.now)
-        guard let workout = train.workout else { return }
-        func open(_ index: Int) { if train.workout?.blocks.indices.contains(index) == true { train.open(workout.blocks[index]) } }
+        switch state {
+        case .home, .homeDown: return
+        case .routines, .routinesNew: return train.pose(shown: nil, newRoutines: ["pull-a"])
+        case .routinesTurn: return train.pose(shown: nil, refresh: .turning)
+        default: break
+        }
+        await train.start([.hold, .holding, .distance, .running, .bodyweight].contains(state) ? "every" : state == .long ? "pull-a" : "push-a")
+        guard let blocks = train.workout?.blocks else { return }
         func set() async {
             train.tick()
             await practice.pass(2.1)
+            train.leaveRest()
+            await practice.pass(60)
         }
+        func beat(_ beats: Int) { practice.session.latest = .init(beatsPerMinute: beats, at: practice.now) }
+        train.open(blocks[state == .distance || state == .running ? 1 : state == .bodyweight ? 2 : 0])
         switch state {
-        case "overview": train.showOverview()
-        case "long": open(2)
-        case "hold": open(0)
-        case "distance": open(1)
-        case "holding":
-            open(0)
+        case .long, .hold, .distance, .bodyweight, .empty: break
+        case .holding:
             train.tick()
             practice.now += 20
+        case .running:
+            train.tick()
+            practice.now += 47
         default:
-            open(0)
-            for _ in 0..<2 { await set(); train.leaveRest(); await practice.pass(60) }
-            if state == "weight" { train.lit = .first; train.turn(by: 1) }
-            if state == "undo" { train.move(-1) }
-            if ["strike", "rest", "restMid", "ready"].contains(state) { train.tick() }
-            if state != "strike" { await practice.pass(state == "ready" ? 150.5 : state == "restMid" ? 75 : 2.1) }
+            train.turn(by: 1)
+            await set()
+            guard !state.isWhole else {
+                while train.workout?.setsDone ?? 16 < 15 { await set() }
+                train.tick()
+                await practice.pass(2.1)
+                break
+            }
+            await set()
+            if state == .undo { train.move(-1) }
+            if state == .weight { train.lit = .first; train.turn(by: 1) }
+            if [.strike, .rest, .ready].contains(state) { train.tick() }
+            if state == .rest || state == .ready { await practice.pass(state == .rest ? 54 : 150.5) }
         }
-        practice.session.latest = .init(beatsPerMinute: 118, at: practice.now)
         let strike = train.strike
-        if ["save", "saved", "waiting", "twice", "asking"].contains(state) {
-            await train.beginFinish()
-            practice.answer = state == "waiting" ? .noSignal : state == "twice" ? .alreadyInLog : .pending
-            if state == "saved" { practice.result = try? WatchTrainPractice.outcome(workoutID: "practice", at: practice.now) }
-            if state != "save" { Task { await train.save() }; try? await Task.sleep(for: .milliseconds(600)) }
+        if state == .overview || state == .actions {
+            train.showOverview()
+            if state == .actions { for _ in 0..<100 where train.store.finish == nil { try? await Task.sleep(for: .milliseconds(10)) }; train.keepGoing() }
+            if let started = train.workout?.startedAt { practice.now = started + 1_122 }
         }
-        practice.now += state == "saved" ? 60 : 0
-        train.pose(shown: train.shown, strike: strike, result: train.result, resultAt: train.resultAt, pulseAtSet: 120)
+        if state.isWhole || state == .empty, state != .actions {
+            await train.beginFinish()
+            practice.answer = state == .waiting ? .noSignal : state == .twice ? .alreadyInLog : .pending
+            if state == .saved { practice.result = try? WatchTrainPractice.outcome(workoutID: "practice", at: practice.now) }
+            if [.saved, .waiting, .twice].contains(state) {
+                Task { await train.save() }
+                try? await Task.sleep(for: .milliseconds(600))
+                // The end of the pour.
+                practice.now += 60
+            }
+        }
+        beat(121)
+        train.isAskingToDiscard = state == .discard
+        train.pose(shown: state == .overview || state == .actions ? nil : train.shown, strike: strike, result: train.result,
+                   resultAt: train.resultAt, pulseAtSet: 114)
+        train.opensAtActions = state == .actions
     }
 }
 #endif

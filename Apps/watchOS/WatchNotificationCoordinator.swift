@@ -737,7 +737,7 @@ final class WatchNotificationCoordinator: ObservableObject {
     }
 
     private func keepsQuiet(_ item: ProgressionInboxItem) -> Bool {
-        isWorkoutOnScreen() || item.workoutOutcome.map { claimedWorkoutIDs.contains($0.workoutID) } == true
+        isWorkoutOnScreen() || item.workoutOutcome?.workoutID.map(claimedWorkoutIDs.contains) == true
     }
 
     /// From now on a notice for it that nobody taps leaves it alone, however it was opened: a new

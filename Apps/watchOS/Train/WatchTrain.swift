@@ -81,6 +81,10 @@ final class WatchTrain {
     /// Since the list was last on this screen.
     private(set) var newRoutines: Set<String> = []
     private(set) var startProblem: String?
+    /// "Discard this workout?" is on the page.
+    var isAskingToDiscard = false
+    /// The workout's page opens turned down to its last part, for a board's photograph.
+    var opensAtActions = false
 
     /// Its page is the one on the screen.
     @ObservationIgnored var isOnScreen = false
@@ -110,6 +114,9 @@ final class WatchTrain {
     }
 
     private var now: Date { services.now() }
+    /// A board's photograph is of one moment. Everywhere else the time is the time.
+    private var frozen: Date?
+    func time(_ date: Date) -> Date { frozen ?? date }
     var workout: LiveWorkout? { store.workout }
 
     /// Both parts on, as last read for this account, or a workout that is still somebody's.
@@ -518,7 +525,13 @@ final class WatchTrain {
         settle()
     }
 
+    /// With nothing logged there is nothing to lose, so nothing is asked.
+    func askToDiscard() {
+        if workout?.hasLoggedSets == true { isAskingToDiscard = true } else { Task { await discard() } }
+    }
+
     func discard() async {
+        isAskingToDiscard = false
         if store.isSaved { return await answer(saveBoth: false) }
         store.discard()
         guard store.workout == nil else { return }
@@ -619,6 +632,7 @@ final class WatchTrain {
               newRoutines: Set<String> = [], refresh: Refresh = .still, pulseAtSet: Int? = nil) {
         (self.shown, self.strike, self.result, self.resultAt) = (shown, strike, result, resultAt)
         (self.newRoutines, self.refresh, self.pulseAtSet) = (newRoutines, refresh, pulseAtSet)
+        frozen = now
         clock?.cancel()
     }
     #endif

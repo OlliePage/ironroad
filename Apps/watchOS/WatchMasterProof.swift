@@ -8,6 +8,7 @@ import SwiftUI
 @MainActor
 enum WatchMasterProof {
     static var screen: String? {
+        if WatchTrainProof.state != nil { return "train" }
         let args = ProcessInfo.processInfo.arguments
         guard let index = args.firstIndex(of: "--watch-master-proof"), args.indices.contains(index + 1) else { return nil }
         return args[index + 1]
@@ -183,7 +184,7 @@ enum WatchMasterProof {
     static var path: [WatchOutcomeDestination] {
         switch screen {
         case "home": [.tab(.home)]
-        case "train": WatchTrainProof.state == "home" ? [] : [.tab(.train)]
+        case "train": WatchTrainProof.state == .home || WatchTrainProof.state == .homeDown ? [] : [.tab(.train)]
         case "skills": [.tab(.skills)]
         case "inventory": [.tab(.inventory)]
         case "equipment", "unarmed": [.tab(.wornEquipment)]

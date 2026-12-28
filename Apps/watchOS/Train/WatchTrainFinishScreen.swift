@@ -8,7 +8,6 @@ struct WatchTrainFinishScreen: View {
     let finish: LiveWorkoutStore.Finish
     /// Leaves the page, by way of the box if the workout brought one.
     let done: (WorkoutOutcomePayload?) -> Void
-    @State private var isAsking = false
 
     private var page: FinishPresentation {
         FinishPresentation(finish: finish, saved: train.store.saved, isSaved: train.store.isSaved, hasWaited: train.hasWaited, device: "Watch")
@@ -18,9 +17,9 @@ struct WatchTrainFinishScreen: View {
         if let outcome = train.result?.workoutOutcome {
             WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: WorkoutFinishSummary.order(finish.workout, finish.figures)),
                              since: train.resultAt ?? .now, time: train.time) { leave(outcome) }
-        } else if isAsking {
+        } else if train.isAskingToDiscard {
             WatchDiscardScreen(sets: finish.workout.setsDone, xp: finish.reading.map { XPFormat.whole($0.total) },
-                               discard: { Task { await train.discard() } }, keep: { isAsking = false })
+                               discard: { Task { await train.discard() } }, keep: { train.isAskingToDiscard = false })
         } else {
             WatchTrainPage { scale in
                 head(scale)
@@ -78,7 +77,7 @@ struct WatchTrainFinishScreen: View {
             .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 184, height: 36))
             .placed(scale, 12, 154, 184, 36)
             .accessibilityIdentifier("watch.train.keepGoing")
-        Button(WorkoutLogCopy.discard) { if canSave { isAsking = true } else { Task { await train.discard() } } }
+        Button(WorkoutLogCopy.discard) { train.askToDiscard() }
             .buttonStyle(WatchTrainButtonStyle(look: .red, scale: scale, width: 184, height: 36))
             .placed(scale, 12, 196, 184, 36)
             .accessibilityIdentifier("watch.train.finish.discard")
