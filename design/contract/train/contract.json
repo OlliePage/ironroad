@@ -193,7 +193,22 @@
    "WatchRunDone.dc.html": "7662cfb3aa8a75be2baf2a28ead901e34d457b78678611aa94accfaa09a146d0",
    "WatchRunDoneAsk.dc.html": "d31689a0dd5cf43548b1b2fac69ca20cca367ab3c857b85f31ff8d43f0445267",
    "WatchRunWaiting.dc.html": "339a3f74db72d4197e1901a63a3b8a5b65325ad715cd8fd8987b24d1ad6b265f",
-   "WatchRunSame.dc.html": "adc1e090f620de53161d0a62f18733ca188e1f0989744fd627b27ca74940455b"
+   "WatchRunSame.dc.html": "adc1e090f620de53161d0a62f18733ca188e1f0989744fd627b27ca74940455b",
+   "WatchBesideSet.dc.html": "a9ee15773ed8bc8c280fff00885ccb8470adac460804a7f8b94a3a6752966749",
+   "WatchBesideRest.dc.html": "778d2315a5588a62c84cbfc7daf645ad11d838087bc2463dd64af37f6f283a91",
+   "WatchBesideReady.dc.html": "fc02d882f11d00a5b0d153400a2e2febce6f05c17a140ab968a5ae97942ef748",
+   "WatchBesideRecord.dc.html": "1f29c9950be36c4dff11860cc1f243aff57d3eafbcfaaf790cd26240780f36a5",
+   "WatchBesideRun.dc.html": "017c5fcdbca5155a6d1b09a1088eb7da5f30b2530ff571d40ae44601c9c83187",
+   "WatchBesidePaused.dc.html": "38e20ed772adda3b1bea2e714ad306a3c77580749400f4d86f10fe4b5962b45f",
+   "WatchBesideGone.dc.html": "01bfdbf771aa4c199c546a6f58c9dbf575dfe500be9971267eae3af15df5a8b5",
+   "WatchBesideNoHeart.dc.html": "d7d4e3614ac2c30d6a577c06558a2fab7c295b949eb225b8dbb8eb80ad3666f5",
+   "WatchBesideDown.dc.html": "e7f6b9200c9b64072a0406750abee59fb22491d8c981b7169ba2c9c7593e0c82",
+   "WatchBesideLong.dc.html": "cb2d8205840f7991f7bceea15815dce5d2d4001efe41ab520a912bb00a0626c0",
+   "SetsHeart.dc.html": "81f45af0529f9a22510459f89aa7293c111ba4e40d8afa4b3d8a34670e537cb7",
+   "SetsHeartLost.dc.html": "90f9f92d29bd2a81f083a45e1fee5eac66f7e5428031b7b5d0aa48342dba14f3",
+   "SetsHeartAsking.dc.html": "3bef0dff7a8a15b522bdcf0ce34c80fc20a33e252e175910dc6f98b2b68f8b6f",
+   "PadRunTallHeart.dc.html": "3c8142a42a273c8dcdad5584bc773070fb9e2ba4299fa8567ed63749b677cf04",
+   "PadRunNarrowHeart.dc.html": "85a4b8f6521e97ccde3104219aa200a8c0bb02ead5d952eace8b3ba92e2bd8ad"
   },
   "notScreens": [
    "Count.dc.html",
@@ -11989,6 +12004,328 @@
      "text": "Either answer is sent and closes the finish. Left alone, it is asked again in the Log."
     }
    ]
+  },
+  "WatchBesideSet": {
+   "board": "WatchBesideSet",
+   "device": "watch",
+   "slice": "12",
+   "picture": "d29924a407a5591ff7979e5301d0b70649bc43ecaa8ff5d2c0f82beaebabf43a",
+   "title": "The Watch while it helps with a workout on the iPhone, a set in hand",
+   "figures": "Clock 18:30. Push A on the iPhone, 26:10 gone, heart rate 142, next Overhead Press.",
+   "must": [
+    {
+     "id": "heart-first",
+     "kind": "layout",
+     "text": "The heart and its figure are the largest thing on the page, in cream. The time of the workout is beneath in yellow."
+    },
+    {
+     "id": "next-name",
+     "kind": "words",
+     "text": "'Next' in grey over the exercise of the next set, on two lines at most, at the foot."
+    },
+    {
+     "id": "no-buttons",
+     "kind": "behaviour",
+     "text": "The way back is the only thing to press. Nothing on the page logs, changes or ends the workout."
+    },
+    {
+     "id": "back-hides",
+     "kind": "behaviour",
+     "text": "The way back opens the routines while the Watch goes on helping. Opening TRAIN again shows this page."
+    }
+   ]
+  },
+  "WatchBesideRest": {
+   "board": "WatchBesideRest",
+   "device": "watch",
+   "slice": "12",
+   "picture": "3cb4d5a3f3ab1a5fff2a84006da64ec7dad43b76c061213384b8e4bcbfd1d6bc",
+   "title": "The Watch while it helps, at rest",
+   "figures": "Clock 18:06. 1:36 left of 2:30, heart rate 121, next Bench Press.",
+   "must": [
+    {
+     "id": "the-road",
+     "kind": "look",
+     "text": "The road at rest of a workout on the Watch itself: the same painting and light, the figure at the lower right, and the time left round the screen's edge in amber."
+    },
+    {
+     "id": "beside-back",
+     "kind": "layout",
+     "text": "The way back at the top left with the heart rate beside it, clear of the clock."
+    },
+    {
+     "id": "green",
+     "kind": "look",
+     "text": "The heart rate is green once it is back where it was as the last set began."
+    },
+    {
+     "id": "one-tap",
+     "kind": "behaviour",
+     "text": "The wrist is tapped once at the end. The iPhone then makes no sound of its own."
+    }
+   ]
+  },
+  "WatchBesideReady": {
+   "board": "WatchBesideReady",
+   "device": "watch",
+   "slice": "12",
+   "picture": "6874f401ef8800aa96d0e1b403eaf4cd0ab98cead6b55d506a66d7fbb09a46d1",
+   "title": "The Watch while it helps, as a rest ends",
+   "figures": "Clock 18:08. Ready, heart rate 109 in green, next Bench Press.",
+   "must": [
+    {
+     "id": "two-seconds",
+     "kind": "behaviour",
+     "text": "'Ready' stands for two seconds, and then the page of the next set."
+    },
+    {
+     "id": "daylight",
+     "kind": "look",
+     "text": "It is day on the road and nothing is left of the line round the edge."
+    }
+   ]
+  },
+  "WatchBesideRecord": {
+   "board": "WatchBesideRecord",
+   "device": "watch",
+   "slice": "12",
+   "picture": "67689202fac267abe0b094b8cd5a763d8d1d860c5796718704bf8d9ad7936132",
+   "title": "The Watch while it helps, a record on the iPhone",
+   "figures": "Clock 18:06. A record was just logged on the iPhone.",
+   "must": [
+    {
+     "id": "rosette",
+     "kind": "look",
+     "text": "The blue rosette in its warm light on the stone with 'New record' beneath in yellow. Which record it was is on the iPhone."
+    },
+    {
+     "id": "leaves",
+     "kind": "behaviour",
+     "text": "The wrist is tapped once, and the page leaves by itself after three seconds."
+    }
+   ]
+  },
+  "WatchBesideRun": {
+   "board": "WatchBesideRun",
+   "device": "watch",
+   "slice": "12",
+   "picture": "66eef426b6fd37dea8c55f0ed8580e303065d6db88196561759d6dffac2d9223",
+   "title": "The Watch while it helps with a run on the iPhone",
+   "figures": "Clock 07:21. Heart rate 159, zone 4, 4.18 km, 23:28.",
+   "must": [
+    {
+     "id": "zone",
+     "kind": "look",
+     "text": "Five small bars under the heart rate, one for each zone, with only the present one bright and its number beneath in its colour."
+    },
+    {
+     "id": "distance",
+     "kind": "layout",
+     "text": "The distance in yellow, as the iPhone has it, and the time beneath in cream. A run that nothing measures has the time in the distance's place."
+    },
+    {
+     "id": "no-maximum",
+     "kind": "behaviour",
+     "text": "Without the maximum heart rate there are no bars and no zone."
+    }
+   ]
+  },
+  "WatchBesidePaused": {
+   "board": "WatchBesidePaused",
+   "device": "watch",
+   "slice": "12",
+   "picture": "cef03fb2ae57b01aecd40f40f4b6039a9d8139b1601bea620ec5269edbc30f84",
+   "title": "The Watch while it helps, the run paused",
+   "figures": "Clock 07:21. Paused, heart rate 128, 4.18 km, 23:28.",
+   "must": [
+    {
+     "id": "paused",
+     "kind": "words",
+     "text": "'Paused' in amber where the zone was."
+    },
+    {
+     "id": "stands",
+     "kind": "behaviour",
+     "text": "The time is grey and stands still."
+    }
+   ]
+  },
+  "WatchBesideGone": {
+   "board": "WatchBesideGone",
+   "device": "watch",
+   "slice": "12",
+   "picture": "93cc9b44569ee80476db30b98a1afffb909cf7eba288482fadc4ea585e62f0f7",
+   "title": "The Watch while it helps, the iPhone out of reach",
+   "figures": "Clock 18:30. Push A on the iPhone, 26:10 gone, heart rate 142.",
+   "must": [
+    {
+     "id": "waiting",
+     "kind": "words",
+     "text": "'Waiting for iPhone' in amber in the place of the next exercise. The time and the heart rate go on."
+    },
+    {
+     "id": "not-from-silence",
+     "kind": "behaviour",
+     "text": "It shows only when Apple says that the iPhone is gone. An iPhone with nothing to say is not gone."
+    }
+   ]
+  },
+  "WatchBesideNoHeart": {
+   "board": "WatchBesideNoHeart",
+   "device": "watch",
+   "slice": "12",
+   "picture": "d849f9dbef9eb7f946ff33366bd59defb1e3295a99ab2e9298fe0e94f06c186d",
+   "title": "The Watch while it helps, with no heart rate",
+   "figures": "Clock 18:30. Push A on the iPhone, 26:10 gone, no heart rate, next Overhead Press.",
+   "must": [
+    {
+     "id": "says-where",
+     "kind": "words",
+     "text": "'No heart rate. Allow it in the Health app.' in grey under the time."
+    },
+    {
+     "id": "clock-takes-place",
+     "kind": "layout",
+     "text": "The time is larger and has the place of the heart rate. No empty place and no dash."
+    }
+   ]
+  },
+  "WatchBesideDown": {
+   "board": "WatchBesideDown",
+   "device": "watch",
+   "slice": "12",
+   "picture": "7cbb1f095003cf7ce2bec221abe7721c8809f622c0c7a0ab72979471a06be9ce",
+   "title": "The Watch while it helps, with the wrist down",
+   "figures": "Clock 18:30. 26 min, next Overhead Press.",
+   "must": [
+    {
+     "id": "no-seconds",
+     "kind": "words",
+     "text": "Whole minutes and no seconds, because the screen is drawn once a minute. No heart rate, which would be old."
+    },
+    {
+     "id": "dark",
+     "kind": "look",
+     "text": "Black, with no stone and no picture."
+    }
+   ]
+  },
+  "WatchBesideLong": {
+   "board": "WatchBesideLong",
+   "device": "watch",
+   "slice": "12",
+   "picture": "36ea20c56a737939afede78a9e2e51f0a94dda82352e7cc6ef4dd6dee37262c2",
+   "title": "The Watch while it helps, with the longest exercise name",
+   "figures": "Clock 18:30. Push A on the iPhone, 26:10 gone, heart rate 142, next Chest Supported Incline Row (Dumbbell).",
+   "must": [
+    {
+     "id": "name-whole",
+     "kind": "words",
+     "text": "The whole name shows on two lines in smaller type, on the smallest Watch too. No dots and nothing cut."
+    }
+   ]
+  },
+  "SetsHeart": {
+   "board": "SetsHeart",
+   "device": "iphone",
+   "slice": "12",
+   "picture": "1f430fd089374522650796878b31574247e6571f579fdd06e390ea6a552b8a15",
+   "title": "Heart rate while a set is on",
+   "figures": "SetsBody's own figures with heart rate 142 between last time and the total.",
+   "must": [
+    {
+     "id": "heart-place",
+     "kind": "layout",
+     "text": "A small dark pill with the red heart and '142' in cream stands between 'Last time 11,571' and the total, on their line. The total keeps its size."
+    },
+    {
+     "id": "heart-absent",
+     "kind": "behaviour",
+     "text": "With no reading from the last ten seconds there is no pill, and the page is SetsBody exactly."
+    },
+    {
+     "id": "heart-elsewhere",
+     "kind": "behaviour",
+     "text": "The same pill stands in the same place on an iPad."
+    }
+   ]
+  },
+  "SetsHeartLost": {
+   "board": "SetsHeartLost",
+   "device": "iphone",
+   "slice": "12",
+   "picture": "49e1735093a13999e6114fb53d96ec8250a2df057a0b3345e8ef9f741cf531c2",
+   "title": "Heart rate gone: a tap asks the Watch again",
+   "figures": "SetsBody's own figures.",
+   "must": [
+    {
+     "id": "ask-again",
+     "kind": "look",
+     "text": "The heart is grey, with two turning arrows in place of the figure."
+    },
+    {
+     "id": "only-after-help",
+     "kind": "behaviour",
+     "text": "It shows only when the Watch was helping with this workout and cannot be heard. A Watch that never answered leaves no trace."
+    }
+   ]
+  },
+  "SetsHeartAsking": {
+   "board": "SetsHeartAsking",
+   "device": "iphone",
+   "slice": "12",
+   "picture": "0a6db451294f07cda4b755503e1bac5e0023fe422d673bb9b986e7102bc4dea4",
+   "title": "Heart rate asked for again",
+   "figures": "SetsBody's own figures.",
+   "must": [
+    {
+     "id": "asking",
+     "kind": "look",
+     "text": "The heart is grey, with three dots in place of the figure."
+    },
+    {
+     "id": "only-after-tap",
+     "kind": "behaviour",
+     "text": "It shows after a tap on the grey heart, and not at START."
+    }
+   ]
+  },
+  "PadRunTallHeart": {
+   "board": "PadRunTallHeart",
+   "device": "ipad-upright",
+   "slice": "12",
+   "picture": "de0350278926260c8c37405ff1d019a29e9fdd80d6af8d32ff866b8065470b44",
+   "title": "A run on an iPad held upright, with heart rate",
+   "figures": "PadRunHeart's own figures: 23:28, heart rate 159, zones 3:46, 6:24, 12:03, 1:15 and 0:00.",
+   "must": [
+    {
+     "id": "column-larger",
+     "kind": "layout",
+     "text": "The iPhone's clock, heart rate and five zones, 1.8 times as large, in the middle of the page. Without a reading it is PadRunTall."
+    },
+    {
+     "id": "zones-add-up",
+     "kind": "behaviour",
+     "text": "The five times add up to the clock."
+    }
+   ],
+   "clock": "07:21"
+  },
+  "PadRunNarrowHeart": {
+   "board": "PadRunNarrowHeart",
+   "device": "ipad-window",
+   "slice": "12",
+   "picture": "762b7c2c735e2586772b6c790fce9d10aeb66411e4f3ea3bc85c873d2b184c86",
+   "title": "A run in a narrow window, with heart rate",
+   "figures": "PadRunHeart's own figures.",
+   "must": [
+    {
+     "id": "column-larger",
+     "kind": "layout",
+     "text": "As PadRunTallHeart at 507 by 834. Nothing is cut. Without a reading it is PadRunNarrow."
+    }
+   ],
+   "clock": "07:21"
   }
  }
 }
