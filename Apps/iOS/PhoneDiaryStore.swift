@@ -86,6 +86,9 @@ final class PhoneDiaryStore: ObservableObject {
     private var lastRefreshedAt: Date?
     /// Marked seen here since that read began, so its answer may still list them.
     private var seenSinceAsking: Set<String> = []
+    /// The one-off send of older workouts. The store's own, because years of
+    /// them take a while: no page waits for it, and leaving one does not stop it.
+    private(set) var olderOutingsTask: Task<Void, Never>?
     private var scope: String?
     private var loadedCacheForScope: String?
     private var generation = 0
@@ -192,7 +195,7 @@ final class PhoneDiaryStore: ObservableObject {
                 scope: scope, connection: connection, evidenceSince: payload.evidenceSince,
                 owner: owner, configurationVersion: configurationVersion)
             if payload.wantsOlderOutings == true, accepts(owner, scope: scope, configurationVersion: configurationVersion) {
-                await uploadOlderOutingsOnce(scope: scope, connection: connection, before: payload.evidenceSince)
+                sendOlderOutings(scope: scope, connection: connection, before: payload.evidenceSince)
             }
         } catch SkillsAPIError.diariesDisabled {
             guard accepts(owner, scope: scope, configurationVersion: configurationVersion) else { return }
@@ -373,6 +376,14 @@ final class PhoneDiaryStore: ObservableObject {
         } catch {
             // Left exactly as it was; the caller retries.
             return false
+        }
+    }
+
+    private func sendOlderOutings(scope: String, connection: (url: URL, key: String), before evidenceSince: Date?) {
+        guard olderOutingsTask == nil else { return }
+        olderOutingsTask = Task { [weak self] in
+            await self?.uploadOlderOutingsOnce(scope: scope, connection: connection, before: evidenceSince)
+            self?.olderOutingsTask = nil
         }
     }
 

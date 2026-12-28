@@ -442,20 +442,29 @@ struct PhoneDiaryStoreTests {
                 })
         }
 
-        await store(asked: false).refresh()
-        await store(asked: true, on: false).refresh()
+        func visit(_ store: PhoneDiaryStore) async {
+            await store.refresh()
+            await store.olderOutingsTask?.value
+        }
+
+        await visit(store(asked: false))
+        await visit(store(asked: true, on: false))
         #expect(await sent.all().isEmpty)
 
         // The signal goes after the first batch, so the next visit sends them all.
-        await store(asked: true, failingCall: 2).refresh()
+        await visit(store(asked: true, failingCall: 2))
         #expect(await sent.all().count == 50)
-        await store(asked: true).refresh()
+        // Left at once: the page's own task is cancelled, and the send goes on.
+        let last = store(asked: true)
+        await Task { await last.refresh(); withUnsafeCurrentTask { $0?.cancel() } }.value
+        #expect(!last.isLoading)
+        await last.olderOutingsTask?.value
         let all = await sent.all()
         #expect(all.count == 110)
         #expect(Set(all.map(\.id)) == Set(runs.map(\.id)))
         #expect(all.allSatisfy { $0.ascentMetres == nil && $0.distanceMetres == 5_000 && $0.durationSeconds == 1_700 })
 
-        await store(asked: true).refresh()
+        await visit(store(asked: true))
         #expect(await sent.all().count == 110)
     }
 
