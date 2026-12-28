@@ -166,7 +166,8 @@ Ollie wrote these on [the page of four questions](https://claude.ai/artifact/RNX
 | Keep the small muscle marks on the XP line while lifting? | "A": as it is now | Nothing changes. Do not remove them |
 | Show exercises you have finished? | "B": still listed | On iPhone a finished exercise stays at the bottom of the list, in green, with its XP and a tick; a tap opens it to fix a weight or add a set. Board `design/canvas/train/DoneListed.dc.html`. Card `sh-train-finished-list`, by whoever holds the lift screen |
 | Should slice 12 be built next? | "All of it in parallel." | The slices that are left are built side by side, one builder for each piece that stands alone. What needs another slice still waits for it, and the build and test limits stand |
-| Do the maps look like maps somebody drew of those runs? | Not answered. "So those red mountains are when there are level-ups in that specific run. How does this scale and generalise? What if there are no levels to be had? What if the user would level up 5 times, or 15 times, or 25 times? How does it scale?" | Slice 16 is **held**: its plan has the question and what is proposed |
+| Do these run maps look like maps somebody drew? (asked again at about 20:46, with `design/concepts/train/map-proof/sheet.png`) | "Yes" | Slice 16 is built, starting that night. This settles the look, not how the red mountains scale |
+| How do the red mountains scale? (asked by Ollie, in answer to the same question the first time) | Open. "So those red mountains are when there are level-ups in that specific run. How does this scale and generalise? What if there are no levels to be had? What if the user would level up 5 times, or 15 times, or 25 times? How does it scale?" | Only the choice of mountains, their size and their names waits: slice 16's plan has the question and what is proposed |
 
 ## Decided by Claude, told once
 

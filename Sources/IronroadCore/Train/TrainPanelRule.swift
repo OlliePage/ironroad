@@ -16,7 +16,7 @@ public enum TrainPanelRule {
     /// and a second tap must not log that.
     public static let secondsBetweenSets = 5.0
 
-    public enum Decision: Equatable, Sendable {
+    public enum Decision: String, Sendable {
         case go, noWorkout, notThisSet, noRest, tooSoon, openInstead
         /// It would have gone, and could not be written.
         case notKept

@@ -50,6 +50,8 @@ final class RestEndAnnouncer: RestAlerting {
     private let awake: any AwakeHolding
     private let now: () -> Date
     private let wait: @MainActor (TimeInterval) async throws -> Void
+    /// For the trial record: what was said of the rest that ends then.
+    var said: (_ event: TrialEvent, _ endsAt: Date) -> Void = { _, _ in }
     /// Whether what the Watch last said is still fresh at an instant (`WatchBeside`).
     var watchIsHeard: (Date) -> Bool = { _ in false }
     /// The rest to be told of, whoever tells it.
@@ -85,15 +87,15 @@ final class RestEndAnnouncer: RestAlerting {
         voice = RestEndVoice.choose(endsAt: endsAt, now: now(), appIsActive: false, panelIsShown: panel.isShown, awakeFor: awake.secondsLeft,
                                     watchIsHeard: watchIsHeard(endsAt))
         switch voice {
-        case .none: break
-        case .notice: notice.set(endsAt: endsAt, title: title, body: body)
+        case .none: if endsAt > now() { said(.rest(.leftToWatch), endsAt) }
+        case .notice: leaveToNotice(endsAt: endsAt, title: title, body: body)
         case .panel:
             awake.hold { [weak self] in
                 // Once the panel is speaking the notice would be a second voice.
                 guard let self, let waiting = self.waiting else { return }
                 waiting.cancel()
                 self.waiting = nil
-                notice.set(endsAt: endsAt, title: title, body: body)
+                leaveToNotice(endsAt: endsAt, title: title, body: body)
             }
             waiting = Task { await speak(at: endsAt, title: title, body: body) }
         }
@@ -111,12 +113,21 @@ final class RestEndAnnouncer: RestAlerting {
         awake.release()
     }
 
+    private func leaveToNotice(endsAt: Date, title: String, body: String) {
+        notice.set(endsAt: endsAt, title: title, body: body)
+        said(.rest(.leftToNotice), endsAt)
+    }
+
     private func speak(at endsAt: Date, title: String, body: String) async {
         try? await wait(endsAt.timeIntervalSince(now()))
         guard !Task.isCancelled else { return }
         waiting = nil
-        // Swiped away meanwhile: the notice comes at once instead.
-        if await !panel.restIsOver(.init(title: title, body: body)) { notice.set(endsAt: endsAt, title: title, body: body) }
+        if await panel.restIsOver(.init(title: title, body: body)) {
+            said(.restIsOver(by: .panel, endsAt: endsAt, now: now()), endsAt)
+        } else {
+            // Swiped away meanwhile: the notice comes at once instead.
+            leaveToNotice(endsAt: endsAt, title: title, body: body)
+        }
         // A rest begun as this one was spoken of holds the app for itself.
         if waiting == nil { awake.release() }
     }

@@ -198,7 +198,9 @@ let package = Package(
             // `#filePath`, not bundled.
             exclude: ["typography-allowlist.txt", "house-number-allowlist.txt", "presentation-allowlist.txt",
                       // A recorded rowing machine, read the same way by `MachineRecording`.
-                      "Fixtures/machines"],
+                      "Fixtures/machines",
+                      // The run map's made-up routes, read by `MapRoutes` here and by the app's own tests.
+                      "Fixtures/train-map"],
             // Fixtures/ is a symlink to ../Fixtures: the fixture is shared
             // with the app's Xcode-based tests (Task 3), so it lives at the
             // repo-level Tests/Fixtures/, not inside this target's own
