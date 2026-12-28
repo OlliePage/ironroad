@@ -84,9 +84,20 @@ final class PhoneFightCoordinator: ObservableObject {
         /// A nil result is the demo: the fight was local and nothing was recorded.
         case ended(FightSession, FightResultPayload?)
         case failed(String)
+
+        /// A fight the traveller lost, whether or not the server has heard:
+        /// they are on their way back to a campfire, so no walk goes on.
+        var isKnockOut: Bool {
+            switch self {
+            case .ended(let session, _), .submitFailed(let session, _): session.outcome == .knockedOut
+            default: false
+            }
+        }
     }
 
     @Published private(set) var phase: Phase = .idle
+    /// The leg the card now open is on.
+    private var leg: Int?
 
     private let makeClient: (() throws -> SkillsAPIClient)?
     private let finished: FinishedFightFile?
@@ -139,10 +150,12 @@ final class PhoneFightCoordinator: ObservableObject {
 
     // MARK: Opening
 
-    /// A den was tapped. An encounter already open on the server comes first,
-    /// whichever den it was: nothing else may begin until it ends.
-    func beginEncounter(speciesID: String) async {
+    /// A den was tapped, or a walk met something. An encounter already open on
+    /// the server comes first, wherever it was: nothing else may begin until
+    /// it ends.
+    func beginEncounter(speciesID: String, leg: Int? = nil) async {
         guard case .idle = phase else { return }
+        self.leg = leg
         phase = .opening(speciesID: speciesID)
         do {
             let client = try client()
@@ -183,7 +196,7 @@ final class PhoneFightCoordinator: ObservableObject {
             phase = .opening(speciesID: speciesID)
             do {
                 let client = try client()
-                switch try await client.openFight(speciesID: speciesID) {
+                switch try await client.openFight(speciesID: speciesID, leg: leg) {
                 case .opened(let ticket):
                     guard case .opening = phase else { return }
                     start(ticket, reveal: reveal)

@@ -2675,7 +2675,7 @@
       "title": "Death, the pile and the walk back",
       "status": "dark",
       "size": "M",
-      "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. The engine, the store and the routes are built, and the fight's last screen shows what was kept and what was left. Nothing on the phone shows where the pile lies or picks it up yet. The pile is still ordered by the old coin price until wd-move-point-economy prices items in Kinetics.",
+      "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. The engine, the store and the routes are built, and the fight's last screen shows what was kept and what was left. The map shows where the pile lies, a walk stops at it, and it can be picked up once the traveller has come that far again (built with fi-wild-encounters, not yet compiled). The pile is still ordered by the old coin price until wd-move-point-economy prices items in Kinetics.",
       "depends": [
         "fi-core"
       ],
@@ -2775,9 +2775,9 @@
       "id": "fi-wild-encounters",
       "area": "fights",
       "title": "Wild encounters",
-      "status": "designed",
+      "status": "active",
       "size": "S",
-      "summary": "The per-leg roll off the spend-log entry that interrupts the walk with a lesser species of the biome, reproducible on replay; the engine's roll exists, the wiring into the spend does not.",
+      "summary": "The per-leg roll off the spend-log entry that interrupts the walk with a lesser species of the biome, reproducible on replay; built: every leg walked rolls once, except the road to a den or a boss, on a walk's answer and again on the next read.",
       "depends": [
         "fi-core",
         "wd-nodes"
@@ -2786,7 +2786,8 @@
         "docs/product/2026-09-03-fights-monsters-and-loot.md",
         "docs/superpowers/plans/2026-12-22-next-features/wild.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/fi-wild-encounters — The roll on every leg walked, on the arrival and after a lost answer; and the way back to a dropped pile"
     },
     {
       "id": "fi-open-encounter",
