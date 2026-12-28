@@ -111,10 +111,12 @@ struct ExercisePage: View {
             if let machine { FinishSheet(isOpen: isFindingMachine, putAway: putAway) { MachineListPanel(session: machine, done: putAway) } }
         } else if let anchor, let machine, isFindingMachine {
             GeometryReader { proxy in
-                let size = CGSize(width: min(420, proxy.size.width - 16), height: min(MachineListPanel.height, proxy.size.height - 16))
+                // On an iPad on its side there is less room under the button than the list would take.
+                let button = proxy[anchor], room = max(button.minY, proxy.size.height - button.maxY) - 24
+                let size = CGSize(width: min(420, proxy.size.width - 16), height: min(MachineListPanel.height, room))
                 Color.black.opacity(0.6).ignoresSafeArea().contentShape(Rectangle()).onTapGesture(perform: putAway)
                     .accessibilityIdentifier("train.panel.scrim")
-                PadPanelCard(anchor: proxy[anchor], page: proxy.size, size: size, side: .above) {
+                PadPanelCard(anchor: button, page: proxy.size, size: size, side: .above) {
                     MachineListPanel(session: machine, width: size.width, done: putAway)
                 }
             }
