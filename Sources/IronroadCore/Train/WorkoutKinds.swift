@@ -55,6 +55,17 @@ extension WorkoutRecordingKind {
     /// Whether it is drawn on its way. There is no picture of a ride or a swim that moves.
     public var hasRoad: Bool { [.running, .walking, .rowing].contains(activity) }
 
+    /// The exercise that is drawn doing this, as `ActivityType.pictureTemplateID`. Hevy has no row outdoors.
+    public var pictureTemplateID: String? {
+        switch (activity, isIndoor) {
+        case (.running, false): "AC1BB830"
+        case (.running, true), (.walking, true): "243710DE"
+        case (.cycling, true): "213AB238"
+        case (.rowing, false): "outdoor-row"
+        default: activity.pictureTemplateID
+        }
+    }
+
     /// Hevy's exercise that is this one. Hevy has one swim and one row, and calls the row a machine.
     public init?(templateID: String) {
         switch templateID {

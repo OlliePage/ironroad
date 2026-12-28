@@ -102,18 +102,23 @@ func logBadge(ofEntry entryID: String, in db: Database, for user: UserID) throws
     return .ironroad
 }
 
-/// "Treadmill run", for a workout recorded here: only its track says where it
-/// was. Any other entry keeps `title`. It is worked out when it is read, and
-/// what was saved stands.
-func shownTitle(_ title: String, ofEntry entryID: String, in db: Database, for user: UserID) throws -> String {
+/// Which exercise an entry is, for one recorded here: only its track says where it was.
+func recordedKind(ofEntry entryID: String, in db: Database, for user: UserID) throws -> WorkoutRecordingKind? {
     guard ActivityAwards.isActivityAwardID(entryID), let row = try Row.fetchOne(db, sql: """
         SELECT track.activity_type, track.is_indoor FROM activity_track track
         JOIN activity_record record ON record.user_id = track.user_id AND record.record_id = track.record_id
         WHERE track.user_id = ? AND record.activity_id = ? AND record.link_state <> 'pending'
         ORDER BY track.received_at, track.record_id LIMIT 1
         """, arguments: [user.rawValue, entryID]),
-          let activity = ActivityType(rawValue: row["activity_type"]), title == ActivityDisplayCopy.title(for: activity) else { return title }
-    return WorkoutRecordingKind(activity: activity, isIndoor: row["is_indoor"]).name
+          let activity = ActivityType(rawValue: row["activity_type"]) else { return nil }
+    return WorkoutRecordingKind(activity: activity, isIndoor: row["is_indoor"])
+}
+
+/// "Treadmill run", for a workout recorded here. Any other entry keeps `title`.
+/// It is worked out when it is read, and what was saved stands.
+func shownTitle(_ title: String, ofEntry entryID: String, in db: Database, for user: UserID) throws -> String {
+    guard let kind = try recordedKind(ofEntry: entryID, in: db, for: user), title == ActivityDisplayCopy.title(for: kind.activity) else { return title }
+    return kind.name
 }
 
 /// How far and when, never where, and no heart rate.

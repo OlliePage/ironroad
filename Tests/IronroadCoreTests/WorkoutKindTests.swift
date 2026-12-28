@@ -26,6 +26,12 @@ struct WorkoutKindTests {
         #expect(names == ["Outdoor run", "Treadmill run", "Outdoor walk", "Outdoor cycle", "Gym bike", "Gym bike", "Pool swim", "Rowing machine", nil])
     }
 
+    @Test("Every one of them has its picture in the app")
+    func everyKindHasAPicture() {
+        let pictures = WorkoutRecordingKind.exercises.flatMap { $0 }.map(\.pictureTemplateID)
+        #expect(pictures.allSatisfy { !ExerciseArtworkCoverage.needsArtwork(templateID: $0) } && Set(pictures).count == 8)
+    }
+
     @Test("Each is told by the speed its own sport uses")
     func eachHasItsSpeed() {
         func words(_ metres: Double, _ minutes: Double, _ activity: ActivityType) -> String {

@@ -232,7 +232,7 @@ struct SQLiteActivityTrackStoreTests {
         #expect(try await log.workout(id: runs[1].id, for: .owner)?.badge == "ironroad")
         #expect(try await log.recentWorkouts(limit: 10, for: .owner).first { $0.id == runs[1].id }?.badge == "ironroad")
         #expect(try await log.recentWorkouts(limit: 10, for: .owner).first { $0.id == runs[1].id }?.pictureTemplateID
-                == ActivityType.running.pictureTemplateID, "a run is shown with the picture of running")
+                == WorkoutRecordingKind(activity: .running, isIndoor: false).pictureTemplateID, "a run outdoors is shown with the runner")
         #expect(try await log.removeWorkout(id: runs[1].id, for: .owner))
         #expect(try await world.history().items.map(\.id) == [1, 7, 3, 4, 5].map { "activity-health-\(Self.uuid($0))" })
         #expect(try await world.store.track(recordID: "health-\(Self.uuid(2))", for: .owner) == nil)
