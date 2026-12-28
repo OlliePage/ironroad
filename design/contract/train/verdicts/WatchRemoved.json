@@ -1,0 +1,31 @@
+{
+ "board": "20bd60e652f26a4475fb6db76b1631d68794157b52e856186a145c952baa3484",
+ "source": "cb0556e5cb12456a5669eab005d635a2ada8fe872e31002a3e862329a4132cdc",
+ "photo": "f46de43e763e579e3fd03b510d485eda2e3806b3d15fa5a48d9876768a54862a",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 20",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "says": {
+   "verdict": "match",
+   "note": "Picture: \"Set removed\" in cream, and straight under it, quieter, 80 kg × 8.",
+   "asked": "'Set removed' in cream, and straight under it, quieter, what the set was: 80 kg × 8."
+  },
+  "undo": {
+   "verdict": "match",
+   "note": "Picture: \"Undo\" is the dark button of a set's own page, in the same place and at the same size, and nothing else is on the page.",
+   "asked": "'Undo' is the dark button a set's own Undo is, in the same place and at the same size. Nothing else is on the page."
+  },
+  "put-back": {
+   "verdict": "match",
+   "note": "The same set goes back between the same neighbours, with its figures and its time. Nothing is said of it and no rest begins.",
+   "asked": "Undo puts the same set back in its place with its figures and its time, and shows it. No rest starts, and no page of XP or of a record comes."
+  },
+  "goes": {
+   "verdict": "match",
+   "note": "It goes after six seconds or at a touch elsewhere. A set still to do is taken out with no such page. WatchTrainTests has it.",
+   "asked": "It goes by itself after six seconds, or at a touch anywhere else, and the next set is on the page. A set still to do has no such page."
+  }
+ }
+}

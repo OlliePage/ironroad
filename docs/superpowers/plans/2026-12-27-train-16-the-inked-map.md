@@ -291,8 +291,10 @@ RunView { road, map, figures }                                             // Ru
   to read them was wrong. Apple lets an app read what it saved itself, and nothing else without the player's leave. A route that the Watch app
   recorded may count as another app's; then the map is a new route's. To read it, the iPhone would have to ask to read `HKSeriesType.workoutRoute()`:
   Apple's own Health sheet, once more, with one switch for workout routes, over the sentence in `project.yml`. Ollie decides that.
-- Medals that run along are coins at their own places, and step off the road where they would cover you or each other.
-- Held, the strip stays, as on `RunNear`. With medals to switch as well it gives way to them, and what is under the map scrolls if it must.
+- Medals that run along are coins at their own places, and step off the road where they would cover you or each other: straight up in front of you,
+  straight down behind, by the strip's own rule (`MarkerStack`) at the sizes of `MedalMap`. On a road that runs down the page a step up can end
+  behind you or on another coin, which the board would do; the app goes one step further. A ghost that holds a medal is its coin, with no dot.
+- Held, the strip stays, as on `RunNear`. With medals to switch as well the map slides up by 76, as on `MedalMap`, and nothing scrolls.
 - The map is brought up to the run every 2 s, less often if that takes long, and nothing is drawn while nobody moves. Whoever moves goes there in
   a step for each point of the screen, eight at most: one or two at a run's own pace. Nothing runs while the app is not in front of the player
   (the iPhone locked, another app) or while the road or the figures alone are shown.
