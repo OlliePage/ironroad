@@ -2672,7 +2672,7 @@
       "title": "A full fight on the phone",
       "status": "done",
       "size": "M",
-      "summary": "Played from the phone against the QA rig by scripts/fight-acceptance.sh: a fresh ledger is knocked out (fight 1, fingerprint 4f0df8438a4f98ad) and a levelled one wins with the spoils credited (fight 3, f5c2dc8992c4fc22); every ending passes the server's replay. Flight stays locked until cardio XP exists (the escape statistic is the cardio level). The run found and fixed the avatar marker swallowing taps on the node it stands on.",
+      "summary": "Played from the phone against the QA rig by a script (now `check_train.py journeys IronroadFightAcceptanceTests`): a fresh ledger is knocked out (fight 1, fingerprint 4f0df8438a4f98ad) and a levelled one wins with the spoils credited (fight 3, f5c2dc8992c4fc22); every ending passes the server's replay. Flight stays locked until cardio XP exists (the escape statistic is the cardio level). The run found and fixed the avatar marker swallowing taps on the node it stands on.",
       "depends": [
         "fi-screens",
         "fi-den",
@@ -2681,8 +2681,7 @@
       "evidence": [
         "Apps/iOS/WorldMap/WorldMapView.swift",
         "Tests/iOSUITests/IronroadFightAcceptanceTests.swift",
-        "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md",
-        "scripts/fight-acceptance.sh"
+        "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md"
       ],
       "updated": "2026-12-27"
     },
@@ -12682,18 +12681,21 @@
       "id": "qa-practice-server-command",
       "area": "quality",
       "title": "One command runs the tests that need a practice server or a helper",
-      "status": "paused",
+      "status": "branch",
       "size": "M",
-      "summary": "Ten screen tests and one test inside the iPhone app need a practice server on the Mac, and an eleventh screen test, for the notifications, brings a helper of its own. Nothing runs them between releases, so they go stale unseen: five of the eight screen tests run on 25 December 2026 no longer fitted the app. One command should start the server, set up each player (a beginner, a strong one, one that has been out running, one whose Prayer is about to fade), run the tests one after the other and say what passed. The Energy cycle needs its runner, and the two of the skill history their fixture, in the repository first.",
+      "summary": "python3 tools/qa/check_train.py journeys runs the screen tests that need a practice server on the Mac, or a helper of their own: those whose code the branch changed, or the ones named. They skip themselves in every other run, so they went stale unseen: five of the eight that were run on 25 December 2026 no longer fitted the app. Each gets a server, a player (eight weeks of training, a beginner, a strong one, one that has been out running, one whose Prayer is about to fade), a Simulator and a time limit, and the command says in one line whether it passed or what failed where. It names a new test that nobody gave a row. It replaces scripts/fight-acceptance.sh. No journey has been run with it on a Simulator yet.",
       "depends": [
         "qa-screen-tests-dec25"
       ],
       "evidence": [
-        "https://github.com/OlliePage/ironroad/pull/593"
+        "docs/operations/qa-rig.md",
+        "tools/qa/check_train.py",
+        "tools/qa/journeys.py",
+        "tools/qa/test_check_train.py",
+        "tools/qa/test_journeys.py"
       ],
       "updated": "2026-12-28",
-      "branch": "claude/qa-practice-server-command",
-      "pauseReason": "Written on 28 December 2026 and set aside for the Train canvas, as draft pull request 593; only its --list has been run. Next: mend the six tests in tools/qa/test_check_train.py that fail, test the new command, run every journey once on a simulator, remove scripts/fight-acceptance.sh, and correct this summary, which names three tests that are gone."
+      "branch": "claude/qa-practice-server-command"
     },
     {
       "id": "qa-roadmap-live-truth",
