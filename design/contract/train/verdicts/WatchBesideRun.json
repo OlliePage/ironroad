@@ -1,0 +1,26 @@
+{
+ "board": "66eef426b6fd37dea8c55f0ed8580e303065d6db88196561759d6dffac2d9223",
+ "source": "017c5fcdbca5155a6d1b09a1088eb7da5f30b2530ff571d40ae44601c9c83187",
+ "photo": "64a5c2ae74bf702ed43abf30aeb54d8e7b16d2ca6cedb4e3bfbe6603bb5a4744",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "zone": {
+   "verdict": "match",
+   "note": "Picture: five small bars, only the fourth bright, and \"Zone 4\" beneath in its orange.",
+   "asked": "Five small bars under the heart rate, one for each zone, with only the present one bright and its number beneath in its colour."
+  },
+  "distance": {
+   "verdict": "match",
+   "note": "Picture: 4.18 km in yellow and 23:28 beneath in cream. From the code: with no distance the time has its place.",
+   "asked": "The distance in yellow, as the iPhone has it, and the time beneath in cream. A run that nothing measures has the time in the distance's place."
+  },
+  "no-maximum": {
+   "verdict": "match",
+   "note": "The zone is worked out from the maximum the iPhone sends. Without one there are no bars and no word.",
+   "asked": "Without the maximum heart rate there are no bars and no zone."
+  }
+ }
+}

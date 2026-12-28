@@ -16,13 +16,13 @@ struct WatchHoneycombCanvas<Content: View>: View {
             ScrollView {
                 ZStack {
                     anchor(.home, geometry.point(for: .centre))
-                    anchor(.foot, geometry.point(for: .secondaryBottom))
+                    anchor(.foot, CGPoint(x: geometry.contentWidth / 2, y: geometry.contentHeight - 0.5))
                     content
                 }
                 .frame(width: geometry.contentWidth, height: geometry.contentHeight)
             }
             .scrollIndicators(.hidden)
-            .defaultScrollAnchor(UnitPoint(x: 0.5, y: geometry.homeShare), for: .initialOffset)
+            .defaultScrollAnchor(UnitPoint(x: 0.5, y: opensAtFoot ? 1 : geometry.homeShare), for: .initialOffset)
             .frame(width: geometry.size.width, height: geometry.size.height)
             .onAppear { centreLauncher(proxy) }
             .onChange(of: geometry.contentSize) { centreLauncher(proxy) }
@@ -39,7 +39,7 @@ struct WatchHoneycombCanvas<Content: View>: View {
     private func centreLauncher(_ proxy: ScrollViewProxy) {
         guard geometry.contentWidth > 0, geometry.contentHeight > 0 else { return }
         proxy.scrollTo(opensAtFoot ? WatchLauncherScrollAnchor.foot : .home,
-                       anchor: UnitPoint(x: 0.5, y: (opensAtFoot ? geometry.footY : geometry.homeY) / geometry.size.height))
+                       anchor: UnitPoint(x: 0.5, y: opensAtFoot ? 1 : geometry.homeY / geometry.size.height))
     }
 }
 
@@ -129,9 +129,8 @@ struct WatchLauncherGeometry {
     /// Of the strip along the foot, over the cells.
     let statusHeight: CGFloat
     let statusY: CGFloat
-    /// Where the middle cell stands as the launcher opens, and the last row with the list turned all the way down.
+    /// Where the middle cell stands as the launcher opens.
     let homeY: CGFloat
-    let footY: CGFloat
     /// How much of the list's whole turn the opening one is.
     let homeShare: CGFloat
     private let mould: WatchHoneycombMetrics
@@ -168,7 +167,6 @@ struct WatchLauncherGeometry {
         contentWidth = CGFloat(mould.contentWidth)
         contentHeight = CGFloat(mould.contentHeight)
         homeY = CGFloat(mould.centreY - mould.homeOffset)
-        footY = CGFloat(mould.footRest)
         homeShare = CGFloat(mould.homeOffset / max(1, mould.contentHeight - mould.viewportHeight))
         statusHeight = CGFloat(mould.statusHeight)
         statusY = CGFloat(mould.statusTop) + statusHeight / 2

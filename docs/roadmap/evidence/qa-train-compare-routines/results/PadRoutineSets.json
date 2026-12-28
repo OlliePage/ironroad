@@ -18,5 +18,21 @@
   "weight-steps": {
     "verdict": "match",
     "note": "Read. 2 for a dumbbell and 2.5 for the rest (LoadEntry.step)."
+  },
+  "routine-stays-left": {
+    "verdict": "match",
+    "note": "Seen. Bench Press bordered in yellow, no grips, and a dashed \"+ Add exercises\" in the place of \"Delete routine\"."
+  },
+  "exercise-at-top": {
+    "verdict": "match",
+    "note": "Seen. The picture 92 wide in a place of 100, the name large, \"4 sets, 80 kg × 8\" and 6,825."
+  },
+  "one-set-open": {
+    "verdict": "match",
+    "note": "Seen. Set 1 is a framed panel with its weight and the strip, the others plain rows, and nothing is green or ticked."
+  },
+  "no-rosette": {
+    "verdict": "match",
+    "note": "Seen. There is none."
   }
 }

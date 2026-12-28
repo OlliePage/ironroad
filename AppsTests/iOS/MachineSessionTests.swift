@@ -330,6 +330,26 @@ struct MachineSessionTests {
         #expect(run.asksHowFar)
     }
 
+    /// Board `PadRun`, nothing-made-up: "the road still moves, at the set pace or else at 6:00 a kilometre".
+    @Test("On a treadmill that never says how far, the road goes on at the pace that was set, with nobody on it")
+    func theRoadKeepsASetPace() async throws {
+        let gym = Gym(.running), run = gym.open()
+        gym.join()
+        #expect(await run.start(Self.treadmill, target: .metres(5_000), against: .pace(300, kit: .running)))
+        for second in 1...20 {
+            gym.now = gym.now.addingTimeInterval(1)
+            gym.link.onPacket?(ScriptedMachineLink.treadmill(speed: 4, metres: nil, seconds: Double(second)))
+            gym.session.tick()
+            await gym.settle()
+            run.tick()
+        }
+        let body = try #require(run.body), race = try #require(body.race), road = race.instant(atRaceSeconds: 20)
+        // 5:00 a kilometre, and not the belt's own 4 m a second.
+        #expect(abs(road.you - 20 / 0.3) < 1 && !road.isStanding)
+        #expect(body.metres == nil && road.ghosts.isEmpty && road.name == nil && race.gap(at: 20) == nil)
+        await run.discard()
+    }
+
     @Test("What the player wears is believed before the machine's own heart rate")
     func heart() async {
         let gym = Gym(), run = gym.open(heart: [.init(second: 3, beats: 150)])

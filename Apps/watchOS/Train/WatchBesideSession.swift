@@ -58,7 +58,6 @@ final class WatchBesideSession: BesideHelping {
     @ObservationIgnored private var turn = 0
     @ObservationIgnored private var heardAt = Date.distantPast
     @ObservationIgnored private var lookedAt = Date.distantPast
-    @ObservationIgnored private var isLooking = false
     @ObservationIgnored private var toldAt: Date?
     /// The end of the last rest that is done with, tapped or slept through.
     @ObservationIgnored private var restTapped: Date?
@@ -108,12 +107,20 @@ final class WatchBesideSession: BesideHelping {
         await session.help(kind, at: began)
         // Let go meanwhile: the player began a workout here, or Health said no.
         guard own == turn else { return false }
-        guard session.state == .running, await mirror(), own == turn else {
+        guard session.state == .running else {
+            letGo()
+            return false
+        }
+        // Health's question may have been open for minutes, and only now is there a heart to wait for.
+        // The clock runs before Apple answers, because it has been seen never to.
+        let runs = now
+        (beganAt, heardAt, lookedAt) = (runs, runs, runs)
+        follow()
+        guard await mirror(), own == turn else {
             if own == turn { letGo() }
             return false
         }
         note(.link(.helping))
-        follow()
         return true
     }
 
@@ -207,15 +214,20 @@ final class WatchBesideSession: BesideHelping {
             letGo()
             return
         }
-        if lostAt != nil, !isLooking, now.timeIntervalSince(lookedAt) >= Self.looksEvery {
-            (lookedAt, isLooking) = (now, true)
-            Task {
-                // It is back once the iPhone has said something.
-                _ = await mirror()
-                isLooking = false
-            }
+        if isUnheard, now.timeIntervalSince(lookedAt) >= Self.looksEvery {
+            lookedAt = now
+            // It is back once the iPhone has said something. One look that is never answered does not hold up the next.
+            Task { _ = await mirror() }
         }
         follow()
+    }
+
+    /// The iPhone has gone, or has said nothing yet, though it says at once how the workout stands.
+    private var isUnheard: Bool { lostAt != nil || reader.state == nil }
+
+    /// Whether it taps for the rest that ends about now. With that rest never heard of, it does not.
+    func tapsForRest(at now: Date) -> Bool {
+        isHelping && [reader.state?.rest?.endsAt, restTapped].contains { $0.map { abs(now.timeIntervalSince($0)) <= RestTap.within } ?? false }
     }
 
     /// Sleeps until the next thing is due.
@@ -224,7 +236,7 @@ final class WatchBesideSession: BesideHelping {
         guard isHelping else { return }
         let now = now
         let rest = reader.state?.rest.flatMap { $0.endsAt == restTapped ? nil : $0.endsAt }
-        let look = lostAt == nil ? nil : lookedAt.addingTimeInterval(Self.looksEvery)
+        let look = isUnheard ? lookedAt.addingTimeInterval(Self.looksEvery) : nil
         guard let next = [heardAt.addingTimeInterval(Self.givesUpAfter), rest, look].compactMap({ $0 }).min() else { return }
         let wait = max(0, next.timeIntervalSince(now)), sleep = services.sleep
         clock = Task { [weak self] in
@@ -287,6 +299,12 @@ extension WatchTrain {
         guard !isStarting, !isSaving, store.workout == nil, store.problem != .couldNotOpen, session.state != .running else { return false }
         guard let run else { return true }
         return !run.isStarting && !run.isSaving && run.live.body == nil && run.live.problem != .couldNotOpen
+    }
+
+    /// Whether the wrist is tapped for this from here, so that the system's notice of it would be a second tap. The iPhone's
+    /// come here as well, and one of something this Watch knows nothing of is the only word of it.
+    func taps(for category: String, at now: Date) -> Bool {
+        isBusy || category == RestAlert.category && beside?.tapsForRest(at: now) == true
     }
 
     /// After `recoverSession`. A run that waits to be saved may still need the session that is there.
