@@ -284,6 +284,8 @@ struct IronroadApp: App {
                     AvatarRuntimeProofScreen()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-forge") {
                     PhoneForgeProof()
+                } else if ProcessInfo.processInfo.arguments.contains(MedalClimbReview.argument) {
+                    MedalClimbReview()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-mindful-detail-proof") {
                     PhoneMindfulDetailProofScreen(settings: settings)
                 } else if ProcessInfo.processInfo.arguments.contains(
