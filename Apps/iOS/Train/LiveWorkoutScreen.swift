@@ -303,10 +303,14 @@ struct LiveWorkoutScreen: View {
     }
 
     /// Over an iPad's keyboard there may be no room for the whole of the set.
-    /// Then the figure being typed is whole, and the foot of the button under it is not.
+    /// Then what is being typed is whole, and the foot of what is under it is not.
     private func anchor(_ sizes: SetTableSizes, in height: CGFloat) -> UnitPoint? {
-        guard isPad, case .entry? = place.panel, height < sizes.panel else { return nil }
-        return .top
+        guard isPad, height < sizes.panel else { return nil }
+        return switch place.panel {
+        case .entry: .top
+        case .weight: sizes.typingWeight(in: height)
+        default: nil
+        }
     }
 
     private func note(_ block: LiveWorkout.Block) -> String? { block.notes.flatMap { $0.isEmpty ? nil : $0 } }

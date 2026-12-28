@@ -54,6 +54,7 @@ struct TrainGapChart: View {
     let points: [GapPoint]
     /// None where there is no room for it.
     let caption: String?
+    var captionSize: CGFloat = 17
     /// How far along its width the line has come: the part of the distance that is done.
     var reaches = 1.0
     /// Thin lines in their own metals. The scale is yours alone, and a medal beyond it waits at the edge.
@@ -68,7 +69,7 @@ struct TrainGapChart: View {
         VStack(alignment: .leading, spacing: 0) {
             Canvas { context, size in draw(context, size) }.frame(minHeight: 60, maxHeight: 131)
             if let caption {
-                IronroadStyle.wordsText(caption, size: 17).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(Self.ghost)
+                IronroadStyle.wordsText(caption, size: captionSize).font(IronroadStyle.gameFont(size: captionSize)).foregroundStyle(Self.ghost)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("train.run.chart.caption")
             }
