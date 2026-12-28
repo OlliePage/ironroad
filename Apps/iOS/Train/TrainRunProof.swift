@@ -212,7 +212,7 @@ extension TrainFixture.Board {
     /// Somebody can be raced on it.
     var isRace: Bool { [.runPick, .runPlain, .run, .runMap, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun, .medalRun, .medalNumbers, .medalPause,
                                .ridePick, .ride, .rideBehind, .rideLevel, .ridePause, .rideGhost, .ridePlain, .runNear, .rideMap,
-                               .padRun, .padRunMap, .padRunGhost, .padRide, .padRideMap].contains(self) || picksGhost }
+                               .padRunMap, .padRunGhost, .padRideMap].contains(self) || picksGhost }
     var isPaidRun: Bool { [.runSavedRun, .runSavedWalk, .runSavedRow, .runDonePlain, .padRunSaved, .medalDone, .padMedalDone].contains(self) }
     /// What it wins, in `MedalClimbReview`'s words.
     var medal: String? {

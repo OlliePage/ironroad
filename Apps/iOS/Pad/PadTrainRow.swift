@@ -1,9 +1,9 @@
 import IronroadCore
 import SwiftUI
 
-/// A row that is measured, on a wide iPad: the river over the figures, the map
-/// (`PadTrainMap`), or the figures alone, going and held (boards `PadRow`,
-/// `PadRowPause` and `PadRowPlain`). A narrower window has the iPhone's column.
+/// A row that is measured, on a wide iPad: the river over the figures, or the
+/// figures alone, going and held (boards `PadRow`, `PadRowPause` and
+/// `PadRowPlain`). A narrower window has the iPhone's column.
 struct PadTrainRow: View {
     /// The whole of it, under the bars as well.
     let window: CGSize
@@ -22,6 +22,7 @@ struct PadTrainRow: View {
     /// Nil where there is no map.
     @Environment(RunDesk.self) private var desk: RunDesk?
 
+    /// The third way to see it, which is a page of its own (`PadTrainMap`).
     private var showsMap: Bool { desk?.view == .map }
     /// The square stands over the road, which is too low for it in a low window.
     private var hasSquare: Bool { desk != nil && showsRoad && window.height >= 720 }

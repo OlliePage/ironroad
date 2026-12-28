@@ -78,7 +78,6 @@ final class LiveRunSource: RunSource {
 
     var race: RaceActions { RaceActions(step: run.stepGhost, choose: { [run] in run.race($0) }, medals: { [run] in run.race(medals: $0) }) }
 
-    var routeFile: URL? { run.routeFile }
     var measures: Bool { RunRecording.measures }
     var machine: MachineSession? { RunRecording.machine }
 
@@ -90,6 +89,8 @@ final class LiveRunSource: RunSource {
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
         _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals)
     }
+
+    var routeFile: URL? { run.routeFile }
 
     /// What the finish sets this run beside. With no answer, or no earlier one, it has nothing.
     func readBefore() async {

@@ -88,13 +88,19 @@ final class WrittenRace: RunSource {
         for second in stride(from: 1.0, to: opened, by: 1) { reach(started.addingTimeInterval(second)) }
         let here = started.addingTimeInterval(opened)
         reach(here)
-        if [.runPause, .runGhost, .runLockPause, .medalPause, .ridePause, .rideGhost, .runNear, .padRunGhost].contains(board) { hold(at: here) }
-        if board == .runNear { body?.race(.justAhead(kit: .running), at: here.addingTimeInterval(1)) }
-        if [.runGhost, .padRunGhost].contains(board) {
+        if [.runPause, .runGhost, .runLockPause, .medalPause, .ridePause, .rideGhost].contains(board) { hold(at: here) }
+        if board == .runGhost {
             body?.stepRace(isFaster: true, at: here.addingTimeInterval(1))
             body?.stepRace(isFaster: true, at: here.addingTimeInterval(1.1))
         }
         if board == .rideGhost { body?.stepRace(isFaster: true, at: here.addingTimeInterval(1)) }
+        // The two that are held on the map.
+        if [.runNear, .padRunGhost].contains(board) { hold(at: here) }
+        if board == .runNear { body?.race(.justAhead(kit: .running), at: here.addingTimeInterval(1)) }
+        if board == .padRunGhost {
+            body?.stepRace(isFaster: true, at: here.addingTimeInterval(1))
+            body?.stepRace(isFaster: true, at: here.addingTimeInterval(1.1))
+        }
         for second in stride(from: 1.0, through: moment, by: 1) { reach(here.addingTimeInterval(second)) }
         if Self.plays { Task { await play() } }
     }
@@ -148,8 +154,9 @@ final class WrittenRace: RunSource {
         (started, last, stood) = (start, start, 0)
         var made = RunBody(runID: UUID(), activity: runs.activity, isIndoor: isRide, plannedMetres: runs.target.metres, startedAt: start,
                            distanceSource: isRide ? .machine : .gps)
-        let levels: [Skill: Int] = isRide ? [.endurance: 61, .quads: 55, .glutes: 51] : [.endurance: 61, .calves: calves]
-        made.race = RaceState(activity: runs.activity, plannedMetres: runs.target.metres, ghost: ghost, medals: medals, levels: levels)
+        let levels: [Skill: Int] = isRide ? [.endurance: 61, .quads: 55, .glutes: 51] : [.endurance: 61, .calves: 49]
+        made.race = RaceState(activity: runs.activity, plannedMetres: runs.target.metres, ghost: ghost, medals: medals,
+                              levels: isRide ? levels : levels.merging([.calves: calves]) { $1 })
         if isRide { made.turns = TurnCount() }
         body = made
     }

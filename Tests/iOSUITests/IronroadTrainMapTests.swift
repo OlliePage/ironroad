@@ -37,27 +37,21 @@ final class IronroadTrainMapTests: XCTestCase {
         button.tap()
     }
 
-    /// The road, the map in its place, held there with a quicker ghost, and the figures, with one square for the way there and back.
+    /// The map, the road in its place, and the figures, with one square for the way there and back. Held on the map, the ghost is made quicker.
     func testTheSquareSwapsTheRoadAndTheMap() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "Only a wide iPad has the square")
         XCUIDevice.shared.orientation = .landscapeLeft
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-train-state", "PadRun", "--ironroad-race-plays"]
+        app.launchArguments = ["--ironroad-train-state", "PadRunMap", "--ironroad-race-plays"]
         app.launch()
 
         let square = app.buttons["train.map.corner"], figures = app.buttons["train.run.show-figures"]
-        XCTAssertTrue(square.waitForExistence(timeout: 30), "The road has no map in its corner")
-        XCTAssertFalse(element("train.run.map").exists)
-        let places = [square.frame, figures.frame]
-        sleep(4)
-        photograph("1 on the road")
-
-        square.tap()
+        XCTAssertTrue(square.waitForExistence(timeout: 30), "The map has no road in its corner")
         see("train.run.map")
-        XCTAssertEqual([square.frame, figures.frame], places, "The square or the switch moved")
+        let places = [square.frame, figures.frame]
         XCTAssertLessThanOrEqual(element("train.run.map").frame.maxX, square.frame.minX)
-        sleep(3)
-        photograph("2 on the map")
+        sleep(4)
+        photograph("1 on the map")
 
         tap("train.run.pause")
         see("train.run.ghost-pace")
@@ -65,12 +59,18 @@ final class IronroadTrainMapTests: XCTestCase {
         tap("train.run.faster")
         XCTAssertNotEqual(element("train.run.ghost-pace").label, pace, "The ghost is no quicker")
         sleep(2)
-        photograph("3 held on the map")
+        photograph("2 held on the map")
         tap("train.run.resume")
 
         square.tap()
-        XCTAssertTrue(element("train.run.map").waitForNonExistence(timeout: 10), "The road did not come back")
+        XCTAssertTrue(element("train.run.map").waitForNonExistence(timeout: 10), "The road did not come")
         XCTAssertEqual([square.frame, figures.frame], places, "The square or the switch moved")
+        sleep(3)
+        photograph("3 on the road")
+        square.tap()
+        see("train.run.map")
+        XCTAssertEqual([square.frame, figures.frame], places, "The square or the switch moved")
+
         figures.tap()
         XCTAssertTrue(square.waitForNonExistence(timeout: 10), "The square stands over the figures")
         tap("train.view.map")
