@@ -1,0 +1,46 @@
+{
+ "board": "ea0646cd4d11566963876b22211b2e1e6425d24353658ad4af4ecf1788b1245b",
+ "source": "543f260600cff5100835068c9382b005551146744539966be0230e587226b0cc",
+ "photo": "5cb45470f6ecbc8ca12931eec0cb2fd754575d5c7763f6c3872217004ddc91c7",
+ "commit": "eea754530",
+ "builtBy": "the medals' builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "words": {
+   "verdict": "match",
+   "note": "Read. MedalClimbTests has both lines.",
+   "asked": "\"Bronze, 6 km\" in gold, and under it \"Up from fourth last time\". The medal stands before both."
+  },
+  "feel": {
+   "verdict": "match",
+   "note": "Read, not photographed in motion. 3.26 s with one hop, a tap as it lands and a firmer one with the medal. MedalClimbTests.",
+   "asked": "It lasts 3.3 seconds: a run in, one hop, dust and a bronze glow where you land, and the medal turning as it flies to its place."
+  },
+  "once": {
+   "verdict": "match",
+   "note": "Read. Its start is kept with the run (owesClimb), so it never begins again. A tap goes to its end, and the XP begins there, or at once with no medal. LiveRunTests.climb.",
+   "asked": "It plays once for a run, whatever is turned, left or opened again. A tap anywhere goes to its end. The XP begins as it ends, or at once when there is no medal."
+  },
+  "steps": {
+   "verdict": "match",
+   "note": "Seen beside the board. Three steps in that order, each with its coin and the board's own pace, before the hills at dusk, the wall and the grass.",
+   "asked": "Three stone steps in the top of the screen, bronze lowest at the left, silver, then gold at the right, before the road's own hills at dusk, wall and grass. Each has its small medal and its pace."
+  },
+  "page-dimmed": {
+   "verdict": "match",
+   "note": "Seen. Dark but there: the total, \"XP waiting\" and the five skills, none paid, and no button. The example's total is 36,426, as on RunSavedRun, and the board's 36,420.",
+   "asked": "Under the steps the rest of the page is dark but still there: the total, \"XP waiting\" and the five skills, none of them paid yet. No button shows."
+  },
+  "sharp": {
+   "verdict": "match",
+   "note": "Measured in the photograph: each pixel of the medal is 9 of the screen's, across and down. The figures and coins have hard edges.",
+   "asked": "The medal, its number and every figure stand on whole pixels of the screen, none blurred or uneven."
+  },
+  "you-stand": {
+   "verdict": "match",
+   "note": "Seen. You on the lowest step in the bronze glow. Nobody else is on it.",
+   "asked": "You stand on the lowest step. The run that held it has stepped down and gone."
+  }
+ }
+}
