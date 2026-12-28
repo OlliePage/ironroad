@@ -367,7 +367,7 @@ enum TrainFixture {
     case .padPlan: TrainBoards.planned
     case .routine, .routineEdit, .routineLoad, .padRoutine, .padRoutineSets, .pick: TrainBoards.own(TrainBoards.planned)
     case .some(let board) where board.isOwnInRoutine: TrainBoards.own(TrainBoards.planned)
-    case .routineStart: TrainBoards.own(TrainBoards.starter)
+    case .routineStart: TrainBoards.starter.carrying(StarterRoutines.all[1].document(at: instant))
     case .newer, .hevysVersion, .folders, .padNewer, .padHevysVersion, .padFolders: TrainBoards.own(TrainBoards.planned, id: "push-a")
     default: nil
     }
