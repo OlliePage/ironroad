@@ -111,11 +111,13 @@ struct TrainRunRace: View {
         .padding(.top, 18)
         RaceFigures(page: page).padding(.top, 18)
         if body.clock.isPaused {
+            let hasMedals = medals?.holders.isEmpty == false
             TrainGhostControls(ghost: body.race?.race.ghost, offers: offers, step: race.step,
                                choose: { ghost($0).map(race.choose) }, stayAhead: { race.choose(.justAhead(kit: .kit(for: body.activity))) })
                 .padding(.horizontal, isPad ? 0 : -6)
-                .padding(.top, 46)
-            if let medals, !medals.holders.isEmpty, let race = body.race {
+                // The medals' switches need the room, and RESUME stays where Pause was.
+                .padding(.top, hasMedals ? 14 : 46)
+            if hasMedals, let medals, let race = body.race {
                 MedalSwitches(offer: medals, on: Set(race.medals.map(\.medal)), withYou: MedalGhosts.withYou(medals.holders, ghost: race.race.ghost),
                               hasDates: false, turn: turn)
                     .padding(.horizontal, isPad ? 0 : -6)
