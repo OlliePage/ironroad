@@ -196,13 +196,14 @@ private func service(
         pageSize: 10, pagePause: .seconds(0), retryInterval: .seconds(0),
         idleInterval: .seconds(0), rescanInterval: .seconds(7 * 86_400), maximumPagesPerPass: 60
     ),
-    sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in }
+    sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in },
+    rescans: @escaping @Sendable () async throws -> Bool = { true }
 ) -> LiftHistoryImportService {
     LiftHistoryImportService(
         store: store, user: .owner,
         fetchPage: { page, size in try await source.fetch(page: page, size: size) },
         fetchWorkout: { id in try await workouts.fetch(id) },
-        constants: constants, now: { clock.now }, sleep: sleep
+        constants: constants, now: { clock.now }, sleep: sleep, rescans: rescans
     )
 }
 
@@ -294,6 +295,30 @@ struct LiftHistoryImportServiceTests {
         try await svc.runOnce()
         #expect(await store.rescansBegun == 1)
         #expect(await source.pageCalls == [1])
+    }
+
+    @Test("While Hevy is switched off a due re-scan is not begun, and is asked about again after the retry interval")
+    func switchedOffHoldsTheRescan() async throws {
+        let store = FakeLiftHistoryImportStore(completedAt: firstDay, scansCompleted: 2)
+        let source = ScriptedPageSource(), recorder = SleepRecorder()
+        let constants = LiftHistoryImportConstants(retryInterval: .seconds(900))
+        let svc = service(store: store, source: source, clock: SteppingClock(firstDay.addingTimeInterval(8 * day)), constants: constants,
+                          sleep: { try await recorder.sleep($0); throw CancellationError() }, rescans: { false })
+        try await svc.run()
+        #expect(await recorder.calls == [.seconds(900)])
+        #expect(await source.pageCalls.isEmpty)
+        #expect(await store.rescansBegun == 0)
+        // Its records stand: a scan that has begun leaves none until it ends.
+        #expect(await store.current.scanCompletedAt == firstDay)
+    }
+
+    @Test("A scan already begun when Hevy is switched off goes on to its end")
+    func switchedOffFinishesTheScan() async throws {
+        let store = FakeLiftHistoryImportStore()
+        let source = ScriptedPageSource()
+        await source.set(1, [.success(HevyPage(page: 1, pageCount: 1, items: [hevyWorkout("h1", endedAt: firstDay)]))])
+        let state = try await service(store: store, source: source, rescans: { false }).runOnce()
+        #expect(state.scanCompletedAt != nil)
     }
 
     @Test("The first completed scan is followed at once by a confirming second scan")

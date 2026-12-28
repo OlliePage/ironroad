@@ -23,9 +23,9 @@ struct PadSettingsDetail: View {
             }
         case .sleep:
             if let store = screen.energyStore { pane { PadSettingsSleep(store: store) } }
-        case .workoutsFromHealth:
+        case .everyWorkoutCounts:
             if let store = screen.cardioStore {
-                pane { PadSettingsWorkouts(store: store, entry: form.cardio, layout: layout) }
+                pane { PadSettingsWorkouts(screen: screen, store: store, entry: form.cardio, layout: layout) }
             }
         case .mindfulness:
             if let store = screen.prayerStore { pane { PadSettingsMindfulness(store: store) } }
@@ -169,29 +169,18 @@ private struct PadSettingsDecay: View {
     }
 }
 
-// MARK: - Workouts from Health
+// MARK: - Every workout counts
 
 private struct PadSettingsWorkouts: View {
+    let screen: SettingsScreen
     @ObservedObject var store: CardioAwardStore
     @Bindable var entry: HeartRateEntry
     let layout: SettingsPadLayout
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            PadSettingsLabel(SettingsCopy.cardio)
-            Toggle(isOn: Binding(get: { store.enabled }, set: { on in Task { await store.setEnabled(on) } })) {
-                HStack(spacing: 14) {
-                    IconAsset(.heart).frame(width: 40, height: 40)
-                    VStack(alignment: .leading, spacing: 2) {
-                        PadSettingsWords(SettingsCopy.recordedWorkouts, size: PadPanes.Size.button)
-                        PadSettingsWords(store.state.title, size: PadPanes.Size.caption, colour: IronroadStyle.muted)
-                    }
-                }
-            }
-            .toggleStyle(PadSettingsSwitchStyle(tint: IronroadStyle.progress))
-            .accessibilityIdentifier("phone.settings.cardio.toggle")
-        }
-        .padSettingsCard()
+        EveryWorkoutCounts(health: store, hevy: screen.hevySwitch, log: screen.workoutHistory, isWide: layout.hasTwoColumns,
+                           logsHere: screen.logsHere)
+        PadSettingsLabel(WorkoutLogCopy.appleHealth).padding(.top, 14)
         if store.enabled {
             // One above the other where two would leave no room to type.
             let sideBySide = layout.hasTwoColumns

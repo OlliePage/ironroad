@@ -1149,7 +1149,7 @@ final class CardioSettingsPresentationTests: XCTestCase {
         XCTAssertEqual(harness.store.state.detail,
             "Heart-rate readings stay on this iPhone. Your server gets the type, times, distance, climb and power, plus one XP figure if heart rate is used.")
         for width: CGFloat in [375, 320] {
-            let host = try WorkoutViewHost(PhoneSettingsPage(title: "Workouts from Health", identifier: "cardio-test") {
+            let host = try WorkoutViewHost(PhoneSettingsPage(title: "Every workout counts", identifier: "cardio-test") {
                 SettingsCardioSection(store: harness.store)
             }.frame(width: width).preferredColorScheme(.dark))
             defer { host.close() }
@@ -1171,7 +1171,7 @@ final class CardioSettingsPresentationTests: XCTestCase {
         await harness.store.setEnabled(true)
         for entry in ["Set a maximum in bpm", "Set a resting rate in bpm"] {
             let host = try WorkoutViewHost.settingsPanel(
-                PhoneSettingsPage(title: "Workouts from Health", identifier: "cardio-test") {
+                PhoneSettingsPage(title: "Every workout counts", identifier: "cardio-test") {
                     SettingsCardioSection(store: harness.store)
                 })
             defer { host.close() }
@@ -1187,7 +1187,7 @@ final class CardioSettingsPresentationTests: XCTestCase {
         harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600), beatsPerMinute: 136)]
         await harness.store.start()
         await harness.store.setEnabled(true)
-        let host = try WorkoutViewHost(PhoneSettingsPage(title: "Workouts from Health", identifier: "cardio-test") {
+        let host = try WorkoutViewHost(PhoneSettingsPage(title: "Every workout counts", identifier: "cardio-test") {
             SettingsCardioSection(store: harness.store)
         }.preferredColorScheme(.dark))
         defer { host.close() }

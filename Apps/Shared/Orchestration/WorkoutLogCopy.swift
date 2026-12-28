@@ -137,6 +137,43 @@ public enum WorkoutLogCopy {
     public static let refusedAsTooLarge = "This workout is too big to send, so it has no XP."
     public static let refusedAsConflict = "Ironroad already has this workout with other sets in it."
 
+    // Settings, where the player chooses whose workouts count.
+    public static let everyWorkoutCounts = "Every workout counts"
+    public static let logHere = "Log here", bringInTheRest = "Bring in the rest"
+    public static let paysAsYouGo = "Pays as you go"
+    public static let appleHealth = "Apple Health"
+    public static let healthBrings = "Swims, rides, anything your Watch records"
+    public static let healthIsOff = "Off. What you have stays."
+    public static let hevyBrings = "Any workout you save there"
+    public static let hevyCameBackOn = "Workouts you finished while it was off stay out."
+    /// Ends "To choose which workouts count, reconnect with a full setup code".
+    static let chooseWhatCounts = "choose which workouts count"
+    public static let notChangedWithoutSignal = "Not changed. Try again when you have signal."
+    public static let notChanged = "Not changed. Ironroad isn't answering."
+    /// `since` is nil until the server has said.
+    static func hevyIsOff(since: Date?, now: Date, calendar: Calendar = .current) -> String {
+        guard let since else { return "Off. What you have stays, and so do your routines." }
+        let day = calendar.isDate(since, inSameDayAs: now) ? "today" : shortDate(since, now: now, calendar)
+        return "Off since \(day). What you have stays, and so do your routines."
+    }
+
+    /// The day a workout was done: "Today", "Friday" within the week, and "3 Jan" before it.
+    static func dayDone(_ instant: Date, now: Date, calendar: Calendar = .current) -> String {
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: instant), to: calendar.startOfDay(for: now)).day ?? 0
+        if days <= 0 { return "Today" }
+        guard days < 7 else { return shortDate(instant, now: now, calendar) }
+        var weekday = Date.FormatStyle.dateTime.weekday(.wide)
+        weekday.timeZone = calendar.timeZone
+        return instant.formatted(weekday)
+    }
+
+    private static func shortDate(_ instant: Date, now: Date, _ calendar: Calendar) -> String {
+        var day = Date.FormatStyle.dateTime.day().month(.abbreviated)
+        if !calendar.isDate(instant, equalTo: now, toGranularity: .year) { day = day.year() }
+        day.timeZone = calendar.timeZone
+        return instant.formatted(day)
+    }
+
     public static func discard(sets count: Int) -> String { "Discard \(sets(count))?" }
     /// Of the sets, and of a workout that is to be removed.
     public static func cannotBeBroughtBack(_ count: Int) -> String {

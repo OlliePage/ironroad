@@ -78,7 +78,7 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
 
 ### 1. Recorded workouts
 
-- **From:** Health, with "Recorded workouts" on: kind, start, end, active time, distance, energy burned,
+- **From:** Health, with its switch on in Settings › Every workout counts ("Recorded workouts" until 28 December 2026): kind, start, end, active time, distance, energy burned,
   average cycling power and whether it was indoors (`HealthKitWorkoutClient.swift:418-446`), and the climb
   (`HealthKitDiaryOutingClient.swift:127-136`). Turning it on looks back 14 days
   (`CardioAwardStore.swift:49,256`).
@@ -225,6 +225,10 @@ Added 27 December 2026. Switched off until `IRONROAD_TRAIN_PARTS` names `lift`, 
   are kept (`SQLiteWorkoutReingestion.swift:60-80`). A deletion takes away the XP and leaves the details
   (`SQLiteWorkoutReingestion.swift:84-115`), except that an older workout's copy goes at a weekly check
   (`LiftHistoryImportService.swift:40,322-331`).
+- **Switched off in Settings › Every workout counts:** the server still reads Hevy's list of what has changed, and scores
+  none of what finished while it was off. It keeps when Hevy was switched on and off (`hevy_source_change`), and
+  the id and end time of each workout left out (`hevy_workout_left_out`), so that it stays out afterwards. Erasing the account
+  clears both (`SQLiteWorkoutSourceStore.swift`, `AccountTableManifest.swift`).
 - **Who else:** Apple sees titles in notifications (entry 18).
 - **Erased:** removing a workout in the app takes its XP away, but its details stay on the server until the
   account is erased (`WebhookRouter.swift:388`, `SQLiteWorkoutReingestion.swift:104-115`).

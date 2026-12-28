@@ -47,6 +47,19 @@ paid, and no permission asked for: `TrainClientTests` and `LiveWorkoutStoreTests
 asks `LiveWorkoutStore.canLog` first. `IronroadJourneyTests/testALiftFromStartToPaid` plays a workout against a practice server
 ("Play a whole workout" in [the QA rig](docs/operations/qa-rig.md)): the XP on the finish must be what the server paid.
 
+**EVERY WORKOUT COUNTS, 2026-12-28 (`sh-train-any-exercise`, server half `in-train-sources`).** Settings › Every workout counts
+(it was "Workouts from Health") shows the latest four workouts from every app and a switch each for Apple Health and Hevy.
+The rules of a source that is off, which a later change must keep:
+- **What the player has, they keep.** The Log, its XP and the routines are untouched; the page only dims those rows.
+- **A Hevy workout that finished while Hevy was off never comes in**, then or after it is on again. One that finished before
+  still counts, however late it arrives. `HevySwitch.wasOn(at:)` is the one judge, by when the workout ended.
+- **An edit or a deletion made in Hevy while it was off does nothing here.**
+- The server keeps the switch (`hevy_source_change`) and each workout it left out (`hevy_workout_left_out`), so the search for
+  missed workouts neither brings one back nor calls it missing. The Apple Health switch is still each device's own, and turning it on reads the
+  last 14 days again; what was already counted is not paid twice.
+- **What Ironroad saved to Apple Health itself** (a lift, a run) is never paid from there or asked about: `HealthWorkoutMapping` leaves it out on every device.
+- `GET` and `PUT /workout-sources` are for every player, but only the owner's Hevy is read, so only the owner sees its switch.
+
 **A WORKOUT KEPT ON THE DEVICE, 2026-12-27 (`sh-train-set-table`).**
 `LiveWorkoutStore.change` is the one way a workout is changed: it works out the XP, writes the draft, then moves
 what is on screen, so a closed app loses nothing. The files are in Application Support, `Ironroad/Train`, a folder
@@ -1279,7 +1292,7 @@ activation, heart-rate query bounded strictly by each workout, trailing-year
 maximum as a statistics query, age formula as fallback, background delivery)
 feeds `CardioAwardStore` (protected per-scope document, byte-stable outbox,
 `POST /awards/derived` with the app-write key), with a "Workouts from Health"
-toggle under Settings › Your preferences and the Adventure Log naming a derived
+toggle (now the Apple Health switch in "Every workout counts") under Settings › Your preferences and the Adventure Log naming a derived
 award as recorded in Health. Read the [S5 plan](docs/superpowers/plans/2026-09-07-cardio-on-device.md)
 for the design; Tasks 1 and 6 of it are what this branch delivers, without the
 ascent deletion (Task 1's) or the modality map, migration and widened route

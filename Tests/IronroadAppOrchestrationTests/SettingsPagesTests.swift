@@ -11,7 +11,7 @@ struct SettingsPagesTests {
     func order() {
         let list = SettingsList()
         #expect(list.sections.map(\.title) == ["YOUR PREFERENCES", "CONNECTION & SUPPORT"])
-        #expect(list.sections[0].rows == [.page(.bodyWeight), .page(.sleep), .page(.workoutsFromHealth),
+        #expect(list.sections[0].rows == [.page(.bodyWeight), .page(.sleep), .page(.everyWorkoutCounts),
                                           .page(.mindfulness), .page(.fadingSpeed), .page(.decay), .page(.notifications),
                                           .sound])
         #expect(list.sections[1].rows == [.page(.connection), .page(.diagnostics), .page(.whatsNew), .welcome])
@@ -28,7 +28,7 @@ struct SettingsPagesTests {
     @Test("A row whose part of the app is not running is left out, and the others stay")
     func missing() {
         let list = SettingsList(missing: [.sleep, .decay])
-        #expect(list.pages == [.bodyWeight, .workoutsFromHealth, .mindfulness, .fadingSpeed, .notifications,
+        #expect(list.pages == [.bodyWeight, .everyWorkoutCounts, .mindfulness, .fadingSpeed, .notifications,
                                .connection, .diagnostics, .whatsNew])
         #expect(list.sections[0].rows.last == .sound)
         #expect(list.sections[1].rows.last == .welcome)
