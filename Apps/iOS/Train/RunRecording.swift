@@ -28,7 +28,7 @@ enum RunRecording {
                 if !kind.isIndoor, measures { await GPSDistanceSource.ask() }
             },
             claim: { inbox.claimResult(workoutID: $0) }, release: { inbox.releaseClaim(workoutID: $0) },
-            trial: TrialRecordFile()))
+            trial: .shared))
         current = run
         return run
     }

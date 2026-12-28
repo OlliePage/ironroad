@@ -1,4 +1,5 @@
 import Foundation
+import HealthKit
 import IronroadCore
 import WatchKit
 @preconcurrency import UserNotifications
@@ -43,7 +44,16 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
 
     /// The app closed in the middle of a workout, and Apple's session went on without it.
     func handleActiveWorkoutRecovery() {
-        Task { @MainActor in await Self.train?.recoverSession() }
+        Task { @MainActor in
+            await Self.train?.recoverSession()
+            await Self.train?.throwAwayHelper()
+        }
+    }
+
+    /// START was pressed on the iPhone, which would have this Watch help.
+    func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
+        let kind = WorkoutConfiguration.kind(workoutConfiguration)
+        Task { @MainActor in await Self.train?.beside?.asked(kind) }
     }
 
     func didRegisterForRemoteNotifications(withDeviceToken deviceToken: Data) {

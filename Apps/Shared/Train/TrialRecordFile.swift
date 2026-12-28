@@ -5,6 +5,9 @@ import IronroadCore
 /// here is worth an error.
 @MainActor
 final class TrialRecordFile {
+    /// The app's one. A second would write over what the first has written.
+    static let shared = TrialRecordFile()
+
     let url: URL
     private var record: TrialRecord
     private var startedAt = Date()
@@ -30,6 +33,13 @@ final class TrialRecordFile {
     func add(_ event: TrialEvent, at now: Date) {
         record.add(event, seconds: now.timeIntervalSince(startedAt))
         write()
+    }
+
+    /// The same for something that writes beside a run, or where nothing else
+    /// does: a workout with no header yet has one first.
+    func add(_ event: TrialEvent, kind: String, startedAt: Date, at now: Date) {
+        if abs(self.startedAt.timeIntervalSince(startedAt)) > 1 || record.lines.isEmpty { begin(kind: kind, startedAt: startedAt) }
+        add(event, at: now)
     }
 
     private func write() {

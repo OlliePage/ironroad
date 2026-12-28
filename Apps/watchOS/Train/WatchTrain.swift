@@ -73,6 +73,8 @@ final class WatchTrain {
     let session: any WatchWorkoutKeeping
     /// A run or a walk, which has the same session, the same place on the disk and the page while there is one.
     var run: WatchRun?
+    /// This Watch as a helper of a workout on the iPhone, which has a session of its own.
+    @ObservationIgnored var beside: WatchBesideSession?
     /// The set on the page. Nil is the overview.
     private(set) var shown: LiveWorkout.RowReference?
     private(set) var strike: Strike?
