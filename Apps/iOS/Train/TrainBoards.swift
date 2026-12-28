@@ -474,7 +474,7 @@ enum TrainBoards {
             var scene = holding(plank, after: 2, tapped: 52)
             scene.workout.holdLonger(now: TrainFixture.instant.addingTimeInterval(-10))
             return scene
-        case .bodyweight: return Scene(workout: make([bench, incline(), overhead(), pushUp, rope], threeDone + [[Done(15), Done(16)]]))
+        case .bodyweight, .setsHeart, .setsHeartLost, .setsHeartAsking: return Scene(workout: make([bench, incline(), overhead(), pushUp, rope], threeDone + [[Done(15), Done(16)]]))
         case .firstTime: return Scene(workout: make([bench, floorPress, overhead(), lateral(), rope], [benchDone, [Done(10), Done(10)]]))
         case .firstTimeSum:
             return Scene(workout: make([bench, floorPress, overhead(), lateral(), rope], [benchDone, [Done(10), Done(10)]]), tap: .repetitions(10))
@@ -526,6 +526,31 @@ enum TrainBoards {
         // The rest boards are `restScene`'s.
         default: return nil
         }
+    }
+}
+
+extension TrainFixture.Board {
+    /// The Watch beside a lift, on the boards that have one.
+    @MainActor
+    func watchBeside(_ store: LiveWorkoutStore) -> WatchBeside? {
+        let heart: (beats: Double, isBack: Bool)? = switch self {
+        case .restStart, .padRestStart, .setsHeart: (142, false)
+        case .restMid, .restNoLine, .padRestTall, .padRestNarrow: (121, false)
+        case .restDumbbell, .restNoPicture: (119, false)
+        case .padRestMid: (114, true)
+        case .restCable, .restSprint: (113, true)
+        case .padRestEnd: (112, true)
+        case .restEnd, .padRestReady: (109, true)
+        default: nil
+        }
+        guard heart != nil || self == .setsHeartLost || self == .setsHeartAsking else { return nil }
+        let link = ScriptedBesideLink(self == .setsHeartLost ? .lost : self == .setsHeartAsking ? .asking : .helping)
+        // Asked again, as it is when the page opens, it stays as it is drawn.
+        link.answer = link.state
+        if let heart { link.say(heart.beats, at: TrainFixture.instant) }
+        let beside = WatchBeside(store: store, host: BesideHost(WorkoutInHand(store: store, run: nil), link: link))
+        beside.pose(beatsAtSet: heart.map { Int($0.beats) - ($0.isBack ? 0 : 1) })
+        return beside
     }
 }
 #endif

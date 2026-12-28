@@ -26,7 +26,7 @@ final class WatchBeside {
     @ObservationIgnored private let run: LiveRun?
     @ObservationIgnored private let host: BesideHost
     @ObservationIgnored private let restEnd: RestEndAnnouncer?
-    private var link: any BesideLink { host.link }
+    var link: any BesideLink { host.link }
 
     /// The workout in hand, and whether the Watch is told of it.
     @ObservationIgnored private var workoutID: UUID?
@@ -61,6 +61,19 @@ final class WatchBeside {
         follow()
     }
 
+    /// The app's own: an iPhone's own Watch, or an iPad's through the player's iPhone nearby.
+    static func make(settings: ConnectionSettings, store: LiveWorkoutStore, run: LiveRun?, heart: WatchFirstHeart,
+                     restEnd: RestEndAnnouncer, panel: TrainPanelHost, permitsWork: Bool) -> WatchBeside? {
+        #if DEBUG
+        if let board = TrainFixture.board { return board.watchBeside(store) }
+        #endif
+        guard permitsWork else { return nil }
+        let pad = RunRecording.measures ? nil : BesideHost(WorkoutInHand(store: store, run: run), link: PadBesideLink.make(settings: settings))
+        guard let host = BesideHost.make(settings: settings, store: store, run: run) ?? pad else { return nil }
+        heart.join(host.link)
+        return WatchBeside(store: store, run: run, host: host, restEnd: restEnd, panel: panel)
+    }
+
     private var now: Date { store.now }
 
     // MARK: - To the Watch
@@ -69,16 +82,17 @@ final class WatchBeside {
         let inHand = store.workout?.id ?? run?.body?.runID
         if inHand != workoutID {
             (workoutID, isTold, hasHelped, wasPaused, began, beatsAtSet) = (inHand, false, false, false, nil, nil)
+            // It has been saved or thrown away, and the Watch may go.
+            if inHand == nil { host.follow() }
         }
-        guard inHand != nil else { return host.follow() }
+        guard inHand != nil else { return }
         noteSet()
-        if !isTold {
+        // A Watch that was helping when the app closed goes on with it, whoever opened the app.
+        if !isTold, link.state != .helping {
             // One found on the disk by an app that nobody opened waits until somebody does, and one that is over needs no Watch.
             guard store.parts[.watch], store.isAway == false, store.workout?.finishedAt == nil, run?.isFinishing != true else { return }
-            isTold = true
-        } else if link.state == .helping {
-            hasHelped = true
         }
+        isTold = true
         host.follow()
         let isPaused = run?.body?.clock.isPaused == true
         // A run's page has no place for a tap that asks again, so going on asks.
@@ -107,7 +121,11 @@ final class WatchBeside {
         noteSet()
         guard isHelping != (state == .helping) else { return }
         isHelping = state == .helping
-        if isHelping { hasHelped = workoutID != nil }
+        if isHelping {
+            hasHelped = workoutID != nil
+            // The workout may have gone on while the Watch was opening its app.
+            follow()
+        }
         restEnd?.watchChanged()
     }
 
@@ -136,8 +154,8 @@ final class WatchBeside {
     }
 
     #if DEBUG
-    /// For a board's photograph.
-    func pose(beatsAtSet: Int?, hasHelped: Bool) { (self.beatsAtSet, self.hasHelped) = (beatsAtSet, hasHelped) }
+    /// For a board's photograph, and a test of one page: it has helped with the workout in hand.
+    func pose(beatsAtSet: Int?) { (self.beatsAtSet, hasHelped) = (beatsAtSet, true) }
     #endif
 }
 
@@ -150,25 +168,48 @@ extension EnvironmentValues {
 /// Watch says nothing new.
 @MainActor
 final class WatchFirstHeart: HeartRateSource {
-    private let watch: any BesideLink
-    private let strap: any HeartRateSource
+    var strap: (any HeartRateSource)?
+    private var watch: (any BesideLink)?
+    private var last: HeartRateReading?
     private let now: () -> Date
+    /// The run being heard. Each run asks for a stream of its own.
+    private var voice: AsyncStream<HeartRateReading>.Continuation?
+    private var hearing: Task<Void, Never>?
 
-    init(watch: any BesideLink, strap: any HeartRateSource, now: @escaping () -> Date = Date.init) {
-        self.watch = watch
+    init(strap: (any HeartRateSource)? = nil, now: @escaping () -> Date = Date.init) {
         self.strap = strap
         self.now = now
     }
 
+    /// The link has the run to go by, so it is made after it.
+    func join(_ watch: any BesideLink) {
+        self.watch = watch
+        listen()
+    }
+
     func readings() -> AsyncStream<HeartRateReading> {
+        voice?.finish()
+        hearing?.cancel()
         let (stream, voice) = AsyncStream.makeStream(of: HeartRateReading.self)
-        let fromWatch = watch.readings(), fromStrap = strap.readings(), watch = watch, now = now
-        let listening = [
-            // One that was long on its way must not stand over the strap's.
-            Task { for await reading in fromWatch where reading.isFresh(at: now()) { voice.yield(reading) } },
-            Task { for await reading in fromStrap where watch.heart(at: now()) == nil { voice.yield(reading) } },
-        ]
-        voice.onTermination = { _ in listening.forEach { $0.cancel() } }
+        self.voice = voice
+        if let fromStrap = strap?.readings() {
+            hearing = Task { [weak self] in for await reading in fromStrap { self?.hear(reading) } }
+        }
         return stream
+    }
+
+    private func hear(_ reading: HeartRateReading) {
+        if watch?.heart(at: now()) == nil { voice?.yield(reading) }
+    }
+
+    /// By what the link shows, and not by its stream, which an iPad's workout may have taken.
+    private func listen() {
+        let latest = withObservationTracking { watch?.latest } onChange: { [weak self] in
+            Task { @MainActor [weak self] in self?.listen() }
+        }
+        guard let latest, latest != last else { return }
+        last = latest
+        // One that was long on its way must not stand over the strap's.
+        if latest.isFresh(at: now()) { voice?.yield(latest) }
     }
 }

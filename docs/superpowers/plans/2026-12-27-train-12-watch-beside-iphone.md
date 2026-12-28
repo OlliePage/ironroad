@@ -240,6 +240,16 @@ public enum NearbyParcel {                                         // CryptoKit'
   Watch has a
   workout of its own, and lets the iPad go when one starts. Each pulse is passed on with its own time, so the 10-second rule holds.
 - `ended`, or 15 minutes' silence, ends it, as in Task 3. The iPad's rest and records then tap the wrist by the same rules.
+- **As built, 28 December 2026** (where it differs from the lines above, this wins):
+  - The key is each player's own: its Keychain account is a hash of `accountScope`, so a family's shared iPad reads only the heart of the
+    player signed in on it. No entitlement is needed: iPhone and iPad are one app with one Keychain group.
+  - A parcel also holds when it was sealed, and opens for a minute. Its length goes up in steps of 256 bytes, or 99 beats could be told from 100.
+  - The iPhone's first word to whoever listens is a sealed nothing. An iPad that can open it knows its own iPhone by it, and only then says
+    anything. A stranger's iPhone is let go after five seconds. A reading is sent to the iPad whose workout it is and to no other.
+  - `NearbyRadio` stands between the rules and Bluetooth, with `BluetoothHost` (iPhone), `BluetoothSeeker` (iPad) and a scripted one in the tests.
+  - The iPad says `.helping` only once a reading has come, and `.lost` after 20 seconds without one, so it falls back to its own end-of-rest alert.
+    Its state is said again every five minutes, for a long set. The iPhone asks a silent Watch again once a minute at most.
+  - The switch counts only on the iPhone where it was turned on. It is `NearbyHeart`; its row stands under the Lock Screen's.
 - [ASSUMPTION] An iPhone woken by Bluetooth in the background may open the Watch app (`startWatchApp`). No simulator has Bluetooth, so the
   hands-on list proves it. If it may not, the row's second line says "Keep Ironroad open on your iPhone."
 - [ ] Failing `NearbyParcelTests`: a message of 1,024 bytes in pieces of 180 joins again; out of order too; a piece lost gives nothing and

@@ -21,8 +21,10 @@ struct IronroadApp: App {
     @State private var liveRun: LiveRun?
     @StateObject private var watchGrantKeeper: WatchGrantKeeper
     private let lockScreenPanel: TrainPanelHost
-    /// The Watch as a helper. No screen asks it yet. Nil where there can be none.
-    private let watchBeside: BesideHost?
+    /// The Watch as a helper. Nil where there can be none.
+    private let watchBeside: WatchBeside?
+    /// Nil on an iPad, which only listens.
+    private let nearbyHeart: NearbyHeart?
     @State private var keyboard = ShellKeyboard()
     private let runsLiveRefreshes: Bool
     #if DEBUG
@@ -214,6 +216,7 @@ struct IronroadApp: App {
         _lampSpends = StateObject(wrappedValue: lampSpends)
         // Rest ends once: on the Lock Screen's panel, or by an ordinary notice.
         let lockScreen = TrainPanelController(panels: TrainPanelActivities(), defaults: .standard)
+        let restEnd = RestEndAnnouncer(notice: LocalRestAlert(), panel: lockScreen, awake: AppAwake())
         let trainServices = LiveWorkoutStore.Services(
             client: {
                 settings.configuration.map {
@@ -223,7 +226,7 @@ struct IronroadApp: App {
             scope: { settings.accountScope },
             energy: { energyStore.isKnown ? RecoveryEnergyXPCalculator.tier(for: energyStore.balance) : nil },
             isReady: TrainBuild.isReady && !isUISmokeTest,
-            restAlert: RestEndAnnouncer(notice: LocalRestAlert(), panel: lockScreen, awake: AppAwake()),
+            restAlert: restEnd,
             askForAlerts: {
                 await notifications.requestPermissionFromUser()
                 return notifications.authorizationState.permitsDelivery
@@ -236,7 +239,8 @@ struct IronroadApp: App {
         let liveWorkout = LiveWorkoutStore(trainServices)
         #endif
         _liveWorkout = State(initialValue: liveWorkout)
-        let liveRun = isUISmokeTest ? nil : RunRecording.make(settings: settings, cardio: cardioStore, inbox: notifications.inbox)
+        let runHeart = WatchFirstHeart()
+        let liveRun = isUISmokeTest ? nil : RunRecording.make(settings: settings, cardio: cardioStore, inbox: notifications.inbox, heart: runHeart)
         _liveRun = State(initialValue: liveRun)
         #if DEBUG
         let panelledRun: (any PanelledRun)? = RunLockProof.make() ?? liveRun
@@ -249,7 +253,10 @@ struct IronroadApp: App {
         TrainPanelBridge.handler = { action in await lockScreenHost.press(action) }
         lockScreenPanel = lockScreenHost
         // A Watch that was helping when the app closed may be what has started it again.
-        watchBeside = isUISmokeTest ? nil : BesideHost.make(settings: settings, store: liveWorkout, run: liveRun)
+        let beside = WatchBeside.make(settings: settings, store: liveWorkout, run: liveRun, heart: runHeart, restEnd: restEnd, panel: lockScreenHost,
+                                      permitsWork: !isUISmokeTest)
+        watchBeside = beside
+        nearbyHeart = isUISmokeTest ? nil : beside.flatMap { NearbyHeart.make(settings: settings, store: liveWorkout, run: liveRun, watch: $0.link) }
 
         // The same for the Watch asking for its own key.
         let watchGrantKeeper = WatchGrantKeeper(settings: settings, permitsWork: { !isUISmokeTest })
@@ -438,6 +445,8 @@ struct IronroadApp: App {
             .environmentObject(settings)
             .environment(\.watchGrantKeeper, watchGrantKeeper)
             .environment(\.lockScreenPanel, lockScreenPanel)
+            .environment(\.watchBeside, watchBeside)
+            .modifier(NearbyHeartUpkeep(heart: nearbyHeart, settings: settings))
             .modifier(PhoneSignInUpkeep(settings: settings, isOn: runsLiveRefreshes))
             .modifier(RunUpkeep(run: liveRun, settings: settings))
             .preferredColorScheme(.dark)

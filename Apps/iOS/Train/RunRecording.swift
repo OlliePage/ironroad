@@ -13,9 +13,10 @@ enum RunRecording {
     /// An iPad is propped up beside a treadmill, not carried.
     static var measures: Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
-    static func make(settings: ConnectionSettings, cardio: CardioAwardStore, inbox: PhoneOutcomeInbox) -> LiveRun? {
+    static func make(settings: ConnectionSettings, cardio: CardioAwardStore, inbox: PhoneOutcomeInbox, heart: WatchFirstHeart) -> LiveRun? {
         guard #available(iOS 26.0, *) else { return nil }
-        let heart = SessionHeartRateSource(), recorder = AppleWorkoutRecorder(heart: heart)
+        let strap = SessionHeartRateSource(), recorder = AppleWorkoutRecorder(heart: strap)
+        heart.strap = strap
         let run = LiveRun(.init(
             client: { settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) } },
             scope: { settings.accountScope },
