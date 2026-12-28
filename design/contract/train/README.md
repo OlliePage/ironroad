@@ -45,8 +45,11 @@ The devices are `iphone` (17 Pro), `ipad` (11-inch, on its side), `ipad-upright`
 `simctl` cannot turn an iPad. Boot it, then run `IronroadTrainTests/testTurnAnIPadOnItsSide` with `TEST_RUNNER_IRONROAD_TURN=1` first: it leaves it on its side.
 
 `gate --slice N` covers the screens of slice N and of every slice the roadmap already calls built, on every device. A screen that has moved since it was accepted needs a new
-verdict, so a later slice cannot spoil an earlier one unnoticed. `scripts/test.sh` runs `check`, which refuses a slice the roadmap
-calls built when any of its screens has no passing verdict.
+verdict, so a later slice cannot spoil an earlier one unnoticed. `check` refuses a slice the roadmap calls built when any of its
+screens has no passing verdict: that is the list of what is still to compare. `scripts/test.sh` runs `whole`, which refuses a
+contract that is itself broken and only counts the screens that wait. Until 28 December 2026 it ran `check`, and 166 screens not yet
+compared stopped a release. Asked "Can releases go out before every built screen has been compared with its drawing?", Ollie
+answered "Yes, release now": comparing goes on beside a release, and faults are fixed in the next one.
 
 `gate` with `--photos` looks square by square, so a missing tick is noticed. That only works if a `--ironroad-train-state` screen is
 still: its clocks stand at the board's figures and anything moving is held at the board's moment. Motion is judged in the running app.
@@ -75,6 +78,7 @@ The three of slice 20 were made from the boards' own files on 28 December 2026 a
 The three of slice 21 (`PadDoneListed`, `PadDoneListedTall`, `PadDoneListedNarrow`) were made that day from `PadSetsAllDone`, `PadTrainPortrait`
 and `PadTrainNarrow` with the figures of `PadSetsDumbbell`, and are not on the canvas yet. They are newer than every older iPad board that shows a
 finished exercise in brown (`PadSetsDumbbell`, `PadSetsCable`, `PadSetsAllDone` and others): there the finished rows are now green with a tick, as here.
+
 `WatchSetResting` (a set looked at while the rest runs on, slice 8) was made the same day from `WatchSet`'s own file and is not on the canvas yet.
 The two dots of the rest's page are in its words, because the picture of `WatchRest` is older than they are.
 

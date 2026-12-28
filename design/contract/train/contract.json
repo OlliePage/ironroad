@@ -10627,51 +10627,6 @@
     }
    ]
   },
-  "WatchSetResting": {
-   "board": "WatchSetResting",
-   "device": "watch",
-   "slice": "8",
-   "picture": "b9380bc1e5cfdffc5b531e6c3e040f88350d8de432f44c9a705d7a85cac01137",
-   "title": "Looking at the sets while a rest runs on",
-   "figures": "Clock 18:06. Bench Press, set 4 of 4, 80 kg × 8, three logged. 1:36 left of a 2:30 rest. The reps drum is the lit one, untouched.",
-   "must": [
-    {
-     "id": "as-watch-set",
-     "kind": "layout",
-     "text": "The page is WatchSet's: the back button and the blocks, the name, the two drums, the two arrows and the gold tick, each in its place and at its size."
-    },
-    {
-     "id": "time-under-clock",
-     "kind": "look",
-     "text": "What is left of the rest, \"1:36\", stands in amber (#E8A33D) right under the system's clock and ends where the clock does, in 17-point letters. It counts down each second, is \"Ready\" for the two seconds after the rest, and is then gone with the dots."
-    },
-    {
-     "id": "two-dots",
-     "kind": "look",
-     "text": "Two small cream dots are at the right edge, one above the other, level with the name. The lower one is lit here. On the rest's own page (WatchRest, whose still picture leaves them out) they are at the same height, just inside the amber line, with the upper one lit. With no rest running a set has none."
-    },
-    {
-     "id": "there-and-back",
-     "kind": "behaviour",
-     "text": "On the rest's page a swipe up brings the set up from below, and the rest runs on. On the set's page a swipe down, or a touch on the time, brings the road back with the right time. This can be done as often as is liked."
-    },
-    {
-     "id": "tap-still-ends-rest",
-     "kind": "behaviour",
-     "text": "A tap on the rest's page still ends the rest and opens the set, as before, and then the set has no time and no dots."
-    },
-    {
-     "id": "wrist-still-tapped",
-     "kind": "behaviour",
-     "text": "With a set on the page as the rest ends, the wrist is tapped once, as on the road, and the page stays where it is."
-    },
-    {
-     "id": "tick-ends-rest",
-     "kind": "behaviour",
-     "text": "The tick logs the set while the rest runs. Its XP is shown and its own rest begins, on the road."
-    }
-   ]
-  },
   "WatchChange": {
    "board": "WatchChange",
    "device": "watch",
@@ -13350,6 +13305,51 @@
      "id": "opens",
      "kind": "behaviour",
      "text": "A tap on the green row opens it beside the list (above it in one column) with all its sets ticked. A tap on a set there puts its weight or count right, and 'Add a set' adds one. The total, the rest clock and the set that comes next stay as they were."
+    }
+   ]
+  },
+  "WatchSetResting": {
+   "board": "WatchSetResting",
+   "device": "watch",
+   "slice": "8",
+   "picture": "b9380bc1e5cfdffc5b531e6c3e040f88350d8de432f44c9a705d7a85cac01137",
+   "title": "Looking at the sets while a rest runs on",
+   "figures": "Clock 18:06. Bench Press, set 4 of 4, 80 kg × 8, three logged. 1:36 left of a 2:30 rest. The reps drum is the lit one, untouched.",
+   "must": [
+    {
+     "id": "as-watch-set",
+     "kind": "layout",
+     "text": "The page is WatchSet's: the back button and the blocks, the name, the two drums, the two arrows and the gold tick, each in its place and at its size."
+    },
+    {
+     "id": "time-under-clock",
+     "kind": "look",
+     "text": "What is left of the rest, \"1:36\", stands in amber (#E8A33D) right under the system's clock and ends where the clock does, in 17-point letters. It counts down each second, is \"Ready\" for the two seconds after the rest, and is then gone with the dots."
+    },
+    {
+     "id": "two-dots",
+     "kind": "look",
+     "text": "Two small cream dots are at the right edge, one above the other, level with the name. The lower one is lit here. On the rest's own page (WatchRest, whose still picture leaves them out) they are at the same height, just inside the amber line, with the upper one lit. With no rest running a set has none."
+    },
+    {
+     "id": "there-and-back",
+     "kind": "behaviour",
+     "text": "On the rest's page a swipe up brings the set up from below, and the rest runs on. On the set's page a swipe down, or a touch on the time, brings the road back with the right time. This can be done as often as is liked."
+    },
+    {
+     "id": "tap-still-ends-rest",
+     "kind": "behaviour",
+     "text": "A tap on the rest's page still ends the rest and opens the set, as before, and then the set has no time and no dots."
+    },
+    {
+     "id": "wrist-still-tapped",
+     "kind": "behaviour",
+     "text": "With a set on the page as the rest ends, the wrist is tapped once, as on the road, and the page stays where it is."
+    },
+    {
+     "id": "tick-ends-rest",
+     "kind": "behaviour",
+     "text": "The tick logs the set while the rest runs. Its XP is shown and its own rest begins, on the road."
     }
    ]
   }
