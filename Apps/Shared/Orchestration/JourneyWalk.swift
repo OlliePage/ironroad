@@ -162,9 +162,12 @@ public enum JourneySpendReply: Sendable, Equatable {
 /// there, if anything, before walking on.
 public struct JourneyArrivalStep: Sendable, Equatable {
     public enum Show: Sendable, Equatable {
-        /// A den or boss: its encounter card, which never issues a seed
-        /// until the player presses Fight (decision 10).
+        /// A den, a boss, or something met on the road: its encounter card,
+        /// which never issues a seed until the player presses Fight
+        /// (decision 10).
         case encounter(speciesID: String)
+        /// What a lost fight left here.
+        case pile(JourneyPile)
         case notice(JourneyArrivalNotice)
     }
 
@@ -188,37 +191,50 @@ public struct JourneyArrivalNotice: Sendable, Equatable {
 }
 
 public enum JourneyArrivalSteps {
-    /// Every node walked through, in leg order, each with what it shows.
+    /// Every node walked through, in leg order, each with what it shows. A
+    /// leg with a wild encounter stops for that first and then for the node,
+    /// because the creature was on the road there.
     /// `bossDefeated` is the journey's: a beaten boss is walked past in silence.
     public static func steps(
         for arrivals: [JourneyArrivalPayload], region: WorldMapRegion, bossDefeated: Bool? = nil
     ) -> [JourneyArrivalStep] {
         let chart = ParchmentMapProjection(region: region, avatarLegIndex: 0)
-        return arrivals.sorted { $0.leg < $1.leg }.map { arrival in
-            let node = region.node(atLegIndex: arrival.leg)
-            if let speciesID = node?.speciesToFight(bossDefeated: bossDefeated) {
-                return JourneyArrivalStep(leg: arrival.leg, show: .encounter(speciesID: speciesID))
+        return arrivals.sorted { $0.leg < $1.leg }.flatMap { arrival -> [JourneyArrivalStep] in
+            let atNode = nodeShow(arrival, region: region, chart: chart, bossDefeated: bossDefeated)
+            guard let wild = arrival.wildSpeciesID else {
+                return [JourneyArrivalStep(leg: arrival.leg, show: atNode)]
             }
-            guard let outcome = arrival.outcome,
-                  let lines = JourneyWalkCopy.lines(for: outcome) else {
-                return JourneyArrivalStep(leg: arrival.leg, show: nil)
-            }
-            let title = node.map { chart.title(for: $0) } ?? region.name
-            return JourneyArrivalStep(
-                leg: arrival.leg, show: .notice(JourneyArrivalNotice(title: title, lines: lines))
-            )
+            let met = JourneyArrivalStep(leg: arrival.leg, show: .encounter(speciesID: wild))
+            return atNode == nil ? [met] : [met, JourneyArrivalStep(leg: arrival.leg, show: atNode)]
         }
     }
 
+    private static func nodeShow(
+        _ arrival: JourneyArrivalPayload, region: WorldMapRegion, chart: ParchmentMapProjection, bossDefeated: Bool?
+    ) -> JourneyArrivalStep.Show? {
+        let node = region.node(atLegIndex: arrival.leg)
+        if let speciesID = node?.speciesToFight(bossDefeated: bossDefeated) {
+            return .encounter(speciesID: speciesID)
+        }
+        guard let outcome = arrival.outcome, let lines = JourneyWalkCopy.lines(for: outcome) else { return nil }
+        let title = node.map { chart.title(for: $0) } ?? region.name
+        return .notice(JourneyArrivalNotice(title: title, lines: lines))
+    }
+
     /// A walk with nothing reported: the demo journey, or a spend whose
-    /// answer was lost after it landed. Every leg is walked through; only
-    /// the nodes with a species to fight still stop the walk.
+    /// answer was lost after it landed. Every leg is walked through; only the
+    /// nodes with a species to fight still stop the walk, and what the read
+    /// says the latest walk met on the road (`recentEncounters`).
     public static func passThrough(
-        from fromLeg: Int, to toLeg: Int, region: WorldMapRegion, bossDefeated: Bool? = nil
+        from fromLeg: Int, to toLeg: Int, region: WorldMapRegion, bossDefeated: Bool? = nil,
+        met: [JourneyRecentEncounterPayload]? = nil
     ) -> [JourneyArrivalStep] {
         guard toLeg > fromLeg else { return [] }
+        let wild = Dictionary((met ?? []).map { ($0.leg, $0.speciesID) }, uniquingKeysWith: { first, _ in first })
         return steps(
-            for: ((fromLeg + 1)...toLeg).map { JourneyArrivalPayload(leg: $0, kind: "waypoint") },
+            for: ((fromLeg + 1)...toLeg).map {
+                JourneyArrivalPayload(leg: $0, kind: "waypoint", wildSpeciesID: wild[$0])
+            },
             region: region, bossDefeated: bossDefeated
         )
     }
@@ -228,6 +244,29 @@ public enum JourneyArrivalSteps {
 /// phone, memory in tests.
 public protocol JourneyPendingSpendStore: AnyObject {
     var pendingSpend: JourneyPendingSpend? { get set }
+}
+
+/// One player's, so that somebody else's walk on the same phone is never sent
+/// under theirs.
+public final class UserDefaultsJourneyPendingSpendStore: JourneyPendingSpendStore {
+    private let key: String
+    private let defaults: UserDefaults
+
+    public init(player: String, defaults: UserDefaults) {
+        key = "ironroad.journey.pendingSpend.\(player)"
+        self.defaults = defaults
+    }
+
+    public var pendingSpend: JourneyPendingSpend? {
+        get { defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(JourneyPendingSpend.self, from: $0) } }
+        set {
+            if let newValue, let data = try? JSONEncoder().encode(newValue) {
+                defaults.set(data, forKey: key)
+            } else {
+                defaults.removeObject(forKey: key)
+            }
+        }
+    }
 }
 
 /// What one attempt to walk came to.
@@ -316,7 +355,8 @@ public enum JourneySpender {
             return .alreadySettled(
                 landed: landed, after,
                 JourneyArrivalSteps.passThrough(
-                    from: state.position, to: after.position, region: region, bossDefeated: after.bossDefeated
+                    from: state.position, to: after.position, region: region, bossDefeated: after.bossDefeated,
+                    met: after.recentEncounters
                 )
             )
         }

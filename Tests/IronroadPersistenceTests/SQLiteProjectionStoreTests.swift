@@ -15,7 +15,7 @@ import Testing
 /// `worldStateNeverReplays` is the contract every later card checks itself
 /// against: `journey_spend`, `journey_node_event`, `journey_gather`, `fight`,
 /// `bag_item`, `worn_gear_record`, `pile_item`, `shop_transaction`,
-/// `skill_pet` and an opened `session_drop` never move.
+/// `kinetics_ledger`, `skill_pet` and an opened `session_drop` never move.
 /// `replayReproducesIngestExactly` is the other load-bearing test: if the fold
 /// and the materialiser disagree about what a column stores, this is where it
 /// shows up.
@@ -608,6 +608,14 @@ struct SQLiteProjectionStoreTests {
             )
             try db.execute(
                 sql: """
+                    INSERT INTO kinetics_ledger
+                        (user_id, transaction_id, kind, item_id, quantity, thousandths, occurred_at)
+                    VALUES (?, 'txn-2', 'buy', 'bread', 1, -1000, 100.0)
+                    """,
+                arguments: ["owner"]
+            )
+            try db.execute(
+                sql: """
                     INSERT INTO skill_pet
                         (user_id, skill, source_workout_id, peak_earned_xp_before,
                          peak_earned_xp_after, roll, chance, acquired_at)
@@ -681,6 +689,14 @@ struct SQLiteProjectionStoreTests {
                 """
                 SELECT id, user_id, transaction_id, kind, item_id, quantity, coins, day, occurred_at
                 FROM shop_transaction WHERE user_id = ?
+                """,
+                ["owner"]
+            ),
+            (
+                "kinetics_ledger",
+                """
+                SELECT id, user_id, transaction_id, kind, item_id, quantity, thousandths, occurred_at
+                FROM kinetics_ledger WHERE user_id = ?
                 """,
                 ["owner"]
             ),

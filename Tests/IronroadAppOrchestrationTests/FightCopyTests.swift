@@ -235,6 +235,27 @@ struct FightCopyTests {
         }
     }
 
+    @Test("A former self's card says when and by how much, its trait line that nothing is hidden, and a win the margin")
+    func formerSelf() throws {
+        let former = FormerSelf(
+            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil, armourDefence: 0,
+            totalLevel: 512, totalLevelNow: 1_553
+        )
+        #expect(FightCopy.formerSelfLine == "As you were 90 days ago")
+        #expect(FightCopy.formerSelfTotals(former) == "Total level 512 then, 1,553 now.")
+        #expect(FightCopy.formerSelfMargin(totalLevel: 512, totalLevelNow: 553) == "Beaten by 41 total levels.")
+        #expect(FightCopy.formerSelfMargin(totalLevel: 512, totalLevelNow: 513) == "Beaten by 1 total level.")
+
+        let species = former.species(rules: .default)
+        let sight = AuraSight.sight(prayerLevel: 1, revealState: .killedRepeatedly)
+        let traits = FightCopy.traitText(for: FightSession.TraitLine(species: species, sight: sight))
+        #expect(traits.hasSuffix("WEAK: NONE • RESISTS: NONE"))
+        #expect(FightCopy.weaponLine(nil, against: species, sight: sight) == "Bare hands: crush. It has no weakness.")
+        for text in [FightCopy.formerSelfLine, FightCopy.formerSelfTotals(former), traits] {
+            #expect(FightSurfaceStyle.violations(in: text).isEmpty, "\(text)")
+        }
+    }
+
     @Test("registerDisplayStrings() samples every FightCopy.line event kind, across every species, into the fightCopy context, and every sample passes the app-wide speech rule")
     func registersWithTheDisplayCopyRegistry() {
         FightCopy.registerDisplayStrings()

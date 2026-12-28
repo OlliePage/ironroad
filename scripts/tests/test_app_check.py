@@ -31,10 +31,10 @@ class CommandTests(unittest.TestCase):
     def only(self, command):
         return [part.split(':', 1)[1] for part in command if part.startswith('-only-testing:')]
 
-    def test_a_release_waits_for_every_unit_test_and_two_journeys(self):
+    def test_a_release_waits_for_every_unit_test_and_three_journeys(self):
         phone, watch = app_check.commands('P', 'W', Path('/out'))
         self.assertEqual(self.only(phone[1]), ['IronroadTests', *app_check.SCREENS])
-        self.assertEqual(len(app_check.SCREENS), 2)
+        self.assertEqual(len(app_check.SCREENS), 3)
         self.assertEqual(self.only(watch[1]), ['IronroadWatchTests'])
 
     def test_the_full_run_leaves_nothing_out(self):
@@ -158,6 +158,22 @@ class SimulatorTests(unittest.TestCase):
                 order.append('tests')
             self.assertEqual(order, expected)
 
+    def test_only_its_own_iphone_is_made_as_new(self):
+        # The keychain of a simulator that somebody named may hold a sign-in.
+        for named, secrets, expected in ((False, False, ['uninstall P uk.co.ollie.ironroad', 'keychain P reset']),
+                                         (True, False, []), (False, True, [])):
+            order = []
+            with tempfile.TemporaryDirectory() as folder, patch.object(app_check, 'ROOT', Path(folder)), \
+                    patch.dict(os.environ, {'IRONROAD_PHONE_SIMULATOR': 'Mine'} if named else {}), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                if not named:
+                    os.environ.pop('IRONROAD_PHONE_SIMULATOR', None)
+                if secrets:
+                    (Path(folder) / 'Secrets').mkdir()
+                    (Path(folder) / 'Secrets/worlds.json').touch()
+                told = app_check.as_new('P', lambda *arguments: order.append(' '.join(arguments)))
+            self.assertEqual((order, bool(told)), (expected, bool(expected)))
+
     def test_one_that_will_not_stop_does_not_fail_its_tests(self):
         def simctl(*arguments):
             if arguments[0] == 'shutdown':
@@ -187,6 +203,7 @@ class RunTests(unittest.TestCase):
             self.started.append(simulator)
             yield
         self.enterContext(patch.object(app_check, 'running', running))
+        self.made_new = self.enterContext(patch.object(app_check, 'as_new', return_value={'TEST_RUNNER_NEW_PHONE': '1'}))
 
     def run_check(self, codes, *arguments):
         codes, ran = list(codes), []
@@ -200,6 +217,7 @@ class RunTests(unittest.TestCase):
     def test_both_devices_must_pass(self):
         self.assertEqual(self.run_check([0, 0]), (0, 2))
         self.assertEqual(self.run_check([0, 65]), (1, 2))
+        self.assertEqual([call.args for call in self.made_new.call_args_list], [('P',), ('P',)])
         self.assertEqual(self.started, ['P', 'W', 'P', 'W'])
 
     def test_a_release_stops_at_the_first_failure_and_the_full_run_carries_on(self):

@@ -48,5 +48,5 @@ public enum OutfitCopy {
     }
 
     /// Never reaches a thousand, so it needs no comma for the house face to draw.
-    private static func percent(_ multiplier: Double) -> String { "+\(String(format: "%.0f", (multiplier - 1) * 100))%" }
+    static func percent(_ multiplier: Double) -> String { "+\(String(format: "%.0f", (multiplier - 1) * 100))%" }
 }

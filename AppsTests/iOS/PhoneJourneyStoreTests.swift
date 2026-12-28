@@ -1,0 +1,121 @@
+import Foundation
+import IronroadCore
+import Testing
+@testable import Ironroad
+
+/// The walk on the phone, stopped by what is met on the road and by what a
+/// lost fight left there. The rules are `JourneyWalk`'s and `JourneyPile`'s;
+/// this is what the store does when one of them closes.
+@MainActor
+@Suite("Phone journey store")
+struct PhoneJourneyStoreTests {
+    private static let fell = Date(timeIntervalSince1970: 1_788_270_000)
+
+    /// Who is signed in on the phone.
+    private final class SignedIn {
+        var name = "owner"
+    }
+
+    private func store(_ stub: FightServerStub, for player: SignedIn = SignedIn()) throws -> PhoneJourneyStore {
+        let defaults = try #require(UserDefaults(suiteName: "journey-store-\(UUID().uuidString)"))
+        return PhoneJourneyStore(region: .lowlands, defaults: defaults, player: { player.name }, makeClient: {
+            SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read",
+                            appWriteKey: "write", transport: { try await stub.send($0) })
+        })
+    }
+
+    private func state(position: Int, ordinal: Int64) -> JourneyStatePayload {
+        JourneyStatePayload(balance: 9, position: position, regionID: "lowlands", spendable: 9,
+                            lastSpendOrdinal: ordinal, movePointsPerLeg: 1)
+    }
+
+    private func pile(onLeg leg: Int) -> PilePayload {
+        let items = [ItemStack(itemID: "bread", quantity: 1)]
+        return PilePayload(fightID: 3, speciesID: "reeve", droppedAt: Self.fell, remaining: items, piles: [
+            FallenPilePayload(fightID: 3, speciesID: "reeve", regionID: "lowlands", leg: leg, isReached: false,
+                              droppedAt: Self.fell, nextLossAt: Self.fell.addingTimeInterval(86_400), items: items)
+        ])
+    }
+
+    /// A store that has walked from leg 2 to leg 5 and met a bandit on leg 3.
+    private func stoppedOnLegThree(_ stub: FightServerStub) async throws -> PhoneJourneyStore {
+        await stub.reply("GET", "/journey", status: 200, body: try APIJSONCoding.encode(state(position: 2, ordinal: 1)))
+        let answer = JourneySpendResponsePayload(state: state(position: 5, ordinal: 2), arrivals: [
+            JourneyArrivalPayload(leg: 3, kind: "merchant", wildSpeciesID: "moor_bandit"),
+            JourneyArrivalPayload(leg: 4, kind: "gather"),
+            JourneyArrivalPayload(leg: 5, kind: "treasure")
+        ])
+        await stub.reply("POST", "/journey/spend", status: 200, body: try APIJSONCoding.encode(answer))
+        let journey = try store(stub)
+        await journey.refresh()
+        let cache = try #require(WorldMapRegion.lowlands.node(atLegIndex: 5))
+        await journey.tap(cache)
+        await journey.confirm()
+        return journey
+    }
+
+    @Test("Walking on from what was met goes on up the road; being knocked out by it does not")
+    func aKnockOutEndsTheWalk() async throws {
+        let walkedOn = try await stoppedOnLegThree(FightServerStub())
+        #expect(walkedOn.waitingEncounter == PhoneJourneyStore.WaitingEncounter(speciesID: "moor_bandit", leg: 3))
+        await walkedOn.encounterClosed()
+        #expect(walkedOn.phase == .idle)
+        #expect(walkedOn.displayedLeg == 5)
+
+        let stub = FightServerStub()
+        let fell = try await stoppedOnLegThree(stub)
+        await fell.encounterClosed(knockedOut: true)
+        #expect(fell.phase == .idle)
+        #expect(fell.displayedLeg == 3, "not up the road, where the last read still has the traveller")
+    }
+
+    @Test("A pile come to on a walk is offered, picked up once and gone; a failure keeps the card and says so")
+    func aPileIsPickedUp() async throws {
+        let stub = FightServerStub()
+        await stub.reply("GET", "/journey", status: 200, body: try APIJSONCoding.encode(state(position: 4, ordinal: 1)))
+        await stub.reply("GET", "/pile", status: 200, body: try APIJSONCoding.encode(pile(onLeg: 5)))
+        await stub.reply("GET", "/pile", status: 200, body: try APIJSONCoding.encode(PilePayload.empty))
+        await stub.reply("POST", "/journey/spend", status: 200, body: try APIJSONCoding.encode(
+            JourneySpendResponsePayload(state: state(position: 5, ordinal: 2),
+                                        arrivals: [JourneyArrivalPayload(leg: 5, kind: "treasure")])))
+        await stub.reply("POST", "/pile/recover", status: 503)
+        await stub.reply("POST", "/pile/recover", status: 200, body: try APIJSONCoding.encode(pile(onLeg: 5)))
+        let journey = try store(stub)
+        await journey.refresh()
+        #expect(journey.pile?.legsAhead == 1)
+
+        // Seen from the map, it cannot be picked up from here.
+        journey.openPile()
+        await journey.pickUpPile()
+        #expect(await stub.requests("POST", "/pile/recover").isEmpty)
+        await journey.leavePile()
+        #expect(journey.phase == .idle)
+
+        let cache = try #require(WorldMapRegion.lowlands.node(atLegIndex: 5))
+        await journey.tap(cache)
+        await journey.confirm()
+        guard case .pile(let found, failure: nil) = journey.phase else { Issue.record("expected the pile, got \(journey.phase)"); return }
+        #expect(found.isInReach)
+        await journey.pickUpPile()
+        #expect(journey.phase == .pile(found, failure: JourneyPileCopy.failed))
+        await journey.pickUpPile()
+        #expect(journey.phase == .idle)
+        #expect(journey.pile == nil)
+    }
+    @Test("What one player dropped is not the next one's to pick up, though the card was open when they signed in")
+    func aPileIsOnePlayers() async throws {
+        let stub = FightServerStub()
+        await stub.reply("GET", "/journey", status: 200, body: try APIJSONCoding.encode(state(position: 5, ordinal: 1)))
+        await stub.reply("GET", "/pile", status: 200, body: try APIJSONCoding.encode(pile(onLeg: 5)))
+        await stub.reply("GET", "/pile", status: 200, body: try APIJSONCoding.encode(PilePayload.empty))
+        let phone = SignedIn()
+        let journey = try store(stub, for: phone)
+        await journey.refresh()
+        journey.openPile()
+        phone.name = "friend"
+        await journey.pickUpPile()
+        #expect(await stub.requests("POST", "/pile/recover").isEmpty)
+        #expect(journey.phase == .idle)
+        #expect(journey.pile == nil)
+    }
+}

@@ -44,6 +44,8 @@ final class WatchRun {
     let session: any WatchWorkoutKeeping
     /// What is being set before START. Nil when that page is shut.
     private(set) var aim: RunAim?
+    /// Today's plan that it was opened from.
+    @ObservationIgnored private var planID: String?
     /// The list under "Run with" is open.
     var isChoosing = false
     private(set) var lit = Drum.target
@@ -55,6 +57,8 @@ final class WatchRun {
     var showsPause = false
     var isAskingToDiscard = false
     private(set) var isSaving = false
+    /// Nil until the player has touched the one or the other.
+    private var choosesTime: Bool?
     private(set) var result: ProgressionInboxItem?
     private(set) var resultAt: Date?
     private(set) var hasWaited = false
@@ -145,8 +149,10 @@ final class WatchRun {
 
     private func place(_ what: String, _ activity: ActivityType) -> String { "ironroad.watch.run.\(what).\(activity.rawValue)" }
 
-    /// As it was last time, or as it is `planned` for today.
-    func open(_ activity: ActivityType, planned: PlannedExercisePayload? = nil) {
+    /// As it was last time, or as it is planned for today.
+    func open(_ activity: ActivityType, plan: TrainPlannedToday? = nil) {
+        planID = plan?.planID
+        let planned = plan?.exercise
         var aim = RunAim.kept(in: services.defaults)
         aim.kind = planned?.kind ?? .init(activity: activity, isIndoor: services.defaults.bool(forKey: place("indoors", activity)))
         if let planned { aim.target = planned.target }
@@ -231,7 +237,7 @@ final class WatchRun {
         (showsNumbers, showsPause, turnedAt) = (false, false, nil)
         forgetFinish()
         let races = runsToRace(aim.kind.activity), medals = races.medalGhosts(services.medals(aim.kind.activity))
-        guard await live.start(aim.kind, target: aim.target, against: races.ghost, medals: medals) else {
+        guard await live.start(aim.kind, target: aim.target, against: races.ghost, medals: medals, planID: planID) else {
             startProblem = live.problem == .couldNotOpen ? WorkoutLogCopy.couldNotOpen(on: "Watch") : nil
             return
         }
@@ -303,21 +309,34 @@ final class WatchRun {
         if runsToRace(activity).runs.isEmpty { await runsToRace(activity).refresh() }
     }
 
+    /// Whether the finish's drum turns how long it was. Where it can also turn how far, a touch on the other changes it, and it
+    /// opens at the one that pays: the time of a ride indoors, and the distance of everything else.
+    var turnsTime: Bool { live.asksHowLong && (!live.asksHowFar || (choosesTime ?? (live.body?.isPaidByPower == true))) }
+    func choose(time: Bool) { choosesTime = time }
+
+    /// How long it was, in minutes, where it was left going.
+    var minutesDrum: CrownDrum {
+        CrownDrum(value: live.body.map { ($0.clock.activeSeconds(at: $0.end(at: now)) / 60).rounded() } ?? 1, step: 1,
+                  range: 1...max(1, ((live.body?.longestActiveSeconds ?? 60) / 60).rounded(.down)))
+    }
+
     /// How far it was, where nothing measured it to the end: tenths of a kilometre.
     var typedDrum: CrownDrum { CrownDrum(value: live.body?.distance ?? 0, step: Self.typedStep, range: 0...Self.furthestTyped) }
 
     func turnTyped(by notches: Int) {
-        guard live.asksHowFar, !isAskingToDiscard else { return }
+        guard !isAskingToDiscard else { return }
+        if turnsTime { return live.type(seconds: minutesDrum.turned(by: notches).value * 60) }
+        guard live.asksHowFar else { return }
         live.type(metres: typedDrum.turned(by: notches).value)
     }
 
     func keepGoing() {
-        isAskingToDiscard = false
+        (isAskingToDiscard, choosesTime) = (false, nil)
         live.keepGoing()
     }
 
     func discard() async {
-        isAskingToDiscard = false
+        (isAskingToDiscard, choosesTime) = (false, nil)
         await live.discard()
         sendRecord()
     }
@@ -410,7 +429,10 @@ final class WatchRun {
         forgetFinish()
     }
 
-    private func forgetFinish() { (result, resultAt, hasWaited, question, hasPoured, isLeaving) = (nil, nil, false, nil, false, false) }
+    private func forgetFinish() {
+        (result, resultAt, hasWaited, question, hasPoured, isLeaving) = (nil, nil, false, nil, false, false)
+        choosesTime = nil
+    }
 
     // MARK: - The app comes and goes
 

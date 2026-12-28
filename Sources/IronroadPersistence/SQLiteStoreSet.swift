@@ -80,6 +80,7 @@ public struct SQLiteStoreSet: Sendable {
     public let contentFallback: (version: Int, problems: [ContentProblem])?
     public let lamps: SQLiteLampStore
     public let signIns: SQLiteSignInStore
+    public let accountDeletion: SQLiteAccountDeletionStore
     public let watchKeys: SQLiteWatchKeyStore
     public let usage: SQLiteUsageStore
     public let loggedWorkouts: SQLiteLoggedWorkoutStore
@@ -120,6 +121,8 @@ public struct SQLiteStoreSet: Sendable {
         // value comes from; `.default` keeps every existing call site
         // (fixtures, tests) unchanged.
         shopRules: ShopRules = .default,
+        // `IRONROAD_SHOP_OPEN`: shut, the shop refuses every trade.
+        shopOpen: Bool = false,
         // The event node's one configurable rule — see `ServerConfiguration`'s
         // `IRONROAD_JOURNEY_EVENT_LAMP_PER_MILLE`, which is where a real
         // deployment's value comes from; `.default` keeps every existing
@@ -156,7 +159,7 @@ public struct SQLiteStoreSet: Sendable {
         // The lifting outfits that count for XP. Give `ServerComposition.build`
         // the same ones.
         outfits: OutfitLadder? = nil,
-        refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
+        refreshExerciseTemplates: (@Sendable () async throws -> [HevyExerciseTemplate])?
     ) {
         let bodyMassProvider = SQLiteBodyMassProvider(database: database, configured: projectionBodyMassResolver)
         let datedBodyMassResolver = bodyMassProvider.resolver
@@ -166,6 +169,7 @@ public struct SQLiteStoreSet: Sendable {
         self.decayPause = SQLiteDecayPauseStore(database: database)
         self.decaySpeed = SQLiteDecaySpeedStore(database: database)
         self.signIns = SQLiteSignInStore(database: database)
+        self.accountDeletion = SQLiteAccountDeletionStore(database: database)
         self.watchKeys = SQLiteWatchKeyStore(database: database)
         self.usage = SQLiteUsageStore(database: database)
         self.loggedWorkouts = SQLiteLoggedWorkoutStore(database: database)
@@ -229,7 +233,8 @@ public struct SQLiteStoreSet: Sendable {
         self.notificationPreferences = SQLiteNotificationPreferenceStore(database: database)
         self.devicePushRegistrations = SQLiteDevicePushRegistrationStore(database: database)
         self.notificationOutbox = SQLiteProgressionNotificationOutbox(database: database)
-        self.fights = SQLiteFightStore(database: database, equipment: self.equipment, outfits: outfits)
+        self.fights = SQLiteFightStore(database: database, equipment: self.equipment, outfits: outfits,
+            bodyMassResolver: datedBodyMassResolver)
         self.skillDecay = SQLiteSkillDecayStore(database: database, bodyMassResolver: datedBodyMassResolver)
         self.decayDigest = SQLiteDecayDigestStore(database: database, enabled: decayDigestEnabled,
             deliveryCreationEnabled: deliveryCreationEnabled, bodyMassResolver: datedBodyMassResolver)
@@ -251,10 +256,12 @@ public struct SQLiteStoreSet: Sendable {
                     db: db, user: user, at: at, source: .event, sourceRef: sourceRef,
                     rules: clueScrollRules
                 )?.sourceRef
-            }
+            },
+            bodyMassResolver: datedBodyMassResolver
         )
         self.collectionLog = SQLiteCollectionLogStore(database: database)
-        self.liftRecords = SQLiteLiftRecordsStore(database: database, bodyMass: datedBodyMassResolver)
+        self.liftRecords = SQLiteLiftRecordsStore(database: database, bodyMass: datedBodyMassResolver,
+                                                  hasHevy: refreshExerciseTemplates != nil)
         self.liftHistoryImport = SQLiteLiftHistoryImportStore(database: database)
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMassProvider)
         self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,
@@ -286,7 +293,7 @@ public struct SQLiteStoreSet: Sendable {
         self.itemLog = SQLiteItemLogStore(database: database, mixingEnabled: mixingEnabled)
         self.sessionDrops = SQLiteSessionDropStore(database: database)
         self.equipmentDiscoveries = SQLiteEquipmentDiscoveryStore(database: database)
-        self.shop = SQLiteShopStore(database: database, rules: shopRules)
+        self.shop = SQLiteShopStore(database: database, rules: shopRules, isOpen: shopOpen)
         self.reconciliation = SQLiteReconciliationStore(database: database)
         self.clueScrolls = SQLiteClueScrollStore(database: database, rules: clueScrollRules)
         self.monitoring = SQLiteMonitoringStore(
@@ -413,6 +420,7 @@ public struct SQLiteStoreSet: Sendable {
             mixing: mixing,
             drinking: drinking,
             signIns: signIns,
+            accountDeletion: accountDeletion,
             watchKeys: watchKeys,
             usage: usage,
             loggedWorkouts: loggedWorkouts,

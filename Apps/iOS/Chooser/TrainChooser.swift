@@ -59,8 +59,8 @@ struct TrainChooser: View {
         VStack(spacing: 10) {
             ScrollView {
                 ExercisesList(chosen: isTight ? place.run.aim.kind : nil, isPlanned: { model?.planned($0) != nil }, records: records, open: { kind in
-                    let target = model?.planned(kind)
-                    if isTight { place.run.choose(kind, target: target) } else { place.run.setUp(kind, target: target) }
+                    let plan = model?.planned(kind)
+                    if isTight { place.run.choose(kind, plan: plan) } else { place.run.setUp(kind, plan: plan) }
                 },
                               openAll: store.exerciseList.exercises.isEmpty ? nil : { place.isEveryExerciseOpen = true })
                     .padding(.bottom, isTight ? 0 : 20)

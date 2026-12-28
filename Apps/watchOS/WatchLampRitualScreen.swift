@@ -82,6 +82,9 @@ struct WatchLampRitualScreen: View {
                         id: "watch.lamp.check-result") {
                     Task {
                         await store.checkResult()
+                        if case .confirmed(let response) = store.status {
+                            SystemWatchHaptics().play(WatchOutcomeFeedback.haptic(for: response, isCheck: true))
+                        }
                         await readAgain()
                     }
                 }
@@ -278,7 +281,8 @@ struct WatchLampRitualScreen: View {
             gate.reset()
             heldSkill = nil
             switch store.status {
-            case .confirmed: WKInterfaceDevice.current().play(.success)
+            case .confirmed(let response):
+                SystemWatchHaptics().play(WatchOutcomeFeedback.haptic(for: response, isCheck: false))
             case .notSent, .refused, .pending: WKInterfaceDevice.current().play(.failure)
             default: break
             }

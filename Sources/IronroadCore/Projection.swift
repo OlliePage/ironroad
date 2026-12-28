@@ -373,6 +373,11 @@ public struct DerivedAwardEntry: Sendable, Equatable {
     public let trainingMultiplier: Double
     /// Immutable comeback factor, kept apart so a receipt can name each.
     public let comebackMultiplier: Double
+    /// What the player had on when it was first recorded, in its slots. What
+    /// they put on afterwards never reaches back to it.
+    public let worn: [WornSlot: ItemID]
+    /// Nil for a mindful sitting, and for an award from before activities.
+    public let activity: ActivityType?
 
     public init(
         id: String,
@@ -382,7 +387,9 @@ public struct DerivedAwardEntry: Sendable, Equatable {
         source: String,
         energyMultiplier: Double? = 1,
         trainingMultiplier: Double = 1,
-        comebackMultiplier: Double = 1
+        comebackMultiplier: Double = 1,
+        worn: [WornSlot: ItemID] = [:],
+        activity: ActivityType? = nil
     ) {
         self.id = id
         self.occurredAt = occurredAt
@@ -392,6 +399,8 @@ public struct DerivedAwardEntry: Sendable, Equatable {
         self.energyMultiplier = energyMultiplier
         self.trainingMultiplier = trainingMultiplier
         self.comebackMultiplier = comebackMultiplier
+        self.worn = worn
+        self.activity = activity
     }
 }
 
@@ -722,8 +731,11 @@ private struct Fold {
         for skill in award.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             advanceDecay(skill, upTo: award.occurredAt)
         }
-        let graded = try WorkoutScoring.grade(baseXPBySkill: award.xpBySkill, version: version, totalsBefore: currentTotals(),
-                                              creditedMultiplier: factor * (award.energyMultiplier ?? 1))
+        let before = currentTotals()
+        let graded = try WorkoutScoring.grade(
+            baseXPBySkill: award.xpBySkill, version: version, totalsBefore: before,
+            creditedMultiplier: factor * (award.energyMultiplier ?? 1),
+            gear: version.gearMultipliers(worn: award.worn, activity: award.activity, totalsBefore: before))
         for skill in graded.progressionBeforeEnergy.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             credit(skill: skill, progressionBeforeEnergy: graded.progressionBeforeEnergy[skill].map { $0 * factor },
                    rawBonus: (graded.rawMuscleMemoryBonus[skill] ?? 0) * factor, energy: energy,
