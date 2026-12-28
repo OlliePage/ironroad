@@ -11634,7 +11634,7 @@
       "status": "active",
       "size": "M",
       "summary": "Eight walks through the iPhone app, each as a player would take it, stand in for the many slow screen tests. What only a fast check should hold moves to one, and the old tests go.",
-      "session": "claude/qa-journeys-iphone — Writing the journeys, then deleting what they replace",
+      "session": "claude/qa-journeys-iphone — 71 iPhone screen tests that faster tests cover are gone; writing the eight journeys that replace the rest",
       "depends": [
         "qa-short-checks"
       ],
