@@ -23,9 +23,10 @@
    "asked": "In the place of the suggested routine is a card 348 wide and 236 high with 'EMPTY WORKOUT' in yellow at 34, the drawn dumbbell at 96 points in the middle and the same gold-edged START button, 62 high."
   },
   "no-empty-boxes": {
-   "verdict": "differs",
-   "note": "No IN REACH TODAY, no zeros and no empty list. But below the Hevy row stand two tiles, Exercises and Routines, where the board has plain ground. They came with the ten exercises. For Ollie to say.",
-   "asked": "There is no 'IN REACH TODAY', no zeros, no empty list and no dimmed copy of a routine. Below the Hevy row is plain dark ground."
+   "verdict": "agreed",
+   "note": "No IN REACH TODAY, no zeros and no empty list. But below the Hevy row stand two tiles, Exercises and Routines, where the board has plain ground. The approved design has those two choices on TRAIN; its picture has them as a switch at the top.",
+   "asked": "There is no 'IN REACH TODAY', no zeros, no empty list and no dimmed copy of a routine. Below the Hevy row is plain dark ground.",
+   "ollieSaid": "28 December 2026, to the drawings of the Exercises pages: \"Yes\" (docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md:106)"
   }
  }
 }
