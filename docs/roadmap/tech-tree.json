@@ -3640,6 +3640,22 @@
       "releaseExemption": "Optional developer-only second app; the production game does not require it."
     },
     {
+      "id": "sh-diary-outings-one-player",
+      "area": "shell",
+      "title": "Outings stay in their own player's diary",
+      "status": "active",
+      "size": "S",
+      "summary": "Where two players sign in on one iPhone or iPad, a walk or run from Health counts in the diary of the player it was read for, and never in the other's.",
+      "session": "claude/sh-diary-outings-one-player — keeping each player's Health outings out of the other's diary",
+      "depends": [
+        "it-diaries",
+        "in-health-outings-paid"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "Part of an addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-drawer-quick-press",
       "area": "shell",
       "title": "Pages stay whole when tabs are pressed quickly",

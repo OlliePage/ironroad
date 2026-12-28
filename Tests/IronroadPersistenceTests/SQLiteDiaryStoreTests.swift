@@ -606,6 +606,41 @@ struct SQLiteDiaryStoreTests {
         #expect(task(payloadA, "test.easy.short-run")?.completedAt == nil)
     }
 
+    /// One phone can sign in as two people, and reads the same Health for both.
+    @Test("An outing belongs to the player who was paid for it, or else to the first to send it")
+    func outingBelongsToOnePlayer() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let friend = try UserID("friend"), store = makeStore(database, source: try makeSource())
+        func end(_ number: Int) -> Date { now.addingTimeInterval(Double(-number) * 3_600) }
+        func send(_ number: Int, for user: UserID) async throws -> DiaryOutingReceipt {
+            try await store.recordOutings(.init(outings: [
+                outing(id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa\(number)", kind: .running, endedAt: end(number),
+                       durationSeconds: 900, distanceMetres: 1_500)
+            ]), at: now, for: user)
+        }
+        func pay(_ number: Int, to user: UserID) async throws {
+            let source = HealthSessionTestSupport.endurance
+            _ = try await SQLiteDerivedAwardStore(database: database).record(
+                DerivedAwardRequest(awardID: "derived-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa\(number)", source: source.id,
+                                    skill: .endurance, xp: 500, occurredAt: end(number), formulaVersion: 1),
+                source: source, receivedAt: now, for: user)
+        }
+
+        #expect(try await send(1, for: friend).recorded == 1)
+        let refused = try await send(1, for: .owner)
+        #expect(refused.recorded == 0 && refused.conflicts.count == 1 && refused.newlyCompleted.isEmpty)
+        #expect(try await outingRowCount(database) == 0)
+
+        // Sent under the friend's name by mistake, and still the owner's.
+        #expect(try await send(2, for: friend).recorded == 1)
+        try await pay(2, to: .owner)
+        #expect(try await send(2, for: .owner).recorded == 1)
+
+        try await pay(3, to: .owner)
+        #expect(try await send(3, for: friend).conflicts.count == 1)
+        #expect(try await outingRowCount(database, for: friend) == 2)
+    }
+
     // MARK: - Body mass (Important: the bridge from the store's SQLiteBodyMassProvider to the judge)
 
     @Test("A configured body mass verifies a load-for-repetitions task")
