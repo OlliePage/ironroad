@@ -207,8 +207,8 @@ enum TrainBoards {
             return form
         }
         switch board {
-        case .own, .padOwnTall: return filled()
-        case .padOwn, .padOwnWorkout: return filled("Zercher Carry", [.core, .back])
+        case .own: return filled()
+        case .padOwn, .padOwnWorkout, .padOwnTall: return filled("Zercher Carry", [.core, .back])
         case .ownBlank: return OwnExerciseForm()
         case .ownTyping: return filled("Zerch", [])
         case .ownFull: return filled("Zercher Carry", [.core, .back, .biceps, .shoulders, .forearms, .quads])
@@ -331,7 +331,7 @@ enum TrainBoards {
         typealias Board = TrainFixture.Board
         // On an iPad on its side the boards are two minutes later.
         let gone: TimeInterval = [Board.padSet, .padCable, .padDumbbell, .padSprint, .padRestTable, .padHoldBefore, .padHoldGetReady, .padHolding, .padHoldLonger,
-                                  .padHoldFirstTime, .padHoldNoPicture].contains(board) ? 1_570
+                                  .padHoldFirstTime, .padHoldNoPicture, .padOwnWorkout].contains(board) ? 1_570
             : [.allDone, .padAllDone].contains(board) ? 3_080 : board == .finishEmpty ? 180 : board.isFinish ? 3_100 : 1_450
         var workout = LiveWorkout(payload ?? Self.payload(lifts), id: UUID(), at: TrainFixture.instant.addingTimeInterval(-gone))
         var left = done.joined().count
@@ -416,7 +416,8 @@ enum TrainBoards {
                            targets: sets(3, 24, 10))
             let workout = make([row, lateral(), rope], [], rested: nil)
             return Scene(workout: workout, panel: workout.blocks.first.map { .swap($0.id) })
-        case .pick, .padOwnWorkout: return Scene(workout: make(push, [started]), panel: .addExercises)
+        case .pick, .padOwnTall: return Scene(workout: make(push, [started]), panel: .addExercises)
+        case .padOwnWorkout: return Scene(workout: make(push, [started], rested: nil), panel: .addExercises)
         case .kind:
             let workout = make(push, [started + [Done(9)]])
             return Scene(workout: workout, panel: .kind(.init(block: workout.blocks[0].id, row: workout.blocks[0].rows[1].id)))

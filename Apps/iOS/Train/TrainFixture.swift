@@ -32,7 +32,7 @@ enum TrainFixture {
 
         /// An exercise of the player's own, made or corrected from a routine.
         var isOwnInRoutine: Bool {
-            [.own, .ownBlank, .ownTyping, .ownFull, .ownNoSignal, .ownCorrect, .ownRow, .ownUndo, .padOwn, .padOwnTall].contains(self)
+            [.own, .ownBlank, .ownTyping, .ownFull, .ownNoSignal, .ownCorrect, .ownRow, .ownUndo, .padOwn].contains(self)
         }
         case padPlan = "PadPlan", shrunkOnHome = "Home", shrunkOnLog = "PadTrainShrunk"
         case logRow = "LogRowIronroad", logDetail = "LogDetailIronroad"

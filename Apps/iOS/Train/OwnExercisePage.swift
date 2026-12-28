@@ -30,7 +30,7 @@ struct OwnExercisePage: View {
                         if form.kept == nil { count } else { line(WorkoutLogCopy.counted(form.counted), size: 23).foregroundStyle(IronroadStyle.cream) }
                         if form.kept != nil { remove }
                     }
-                    .padding(EdgeInsets(top: 14, leading: 16, bottom: 16, trailing: 16))
+                    .padding(EdgeInsets(top: isPad ? 10 : 18, leading: 16, bottom: 16, trailing: 16))
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
@@ -42,6 +42,9 @@ struct OwnExercisePage: View {
         .contentShape(Rectangle())
         .onTapGesture { isTyping = false }
         .containerIdentifier("train.own")
+        #if DEBUG
+        .onAppear { if TrainFixture.board == .ownTyping { isTyping = true } }
+        #endif
     }
 
     private var heading: some View {
@@ -102,9 +105,12 @@ struct OwnExercisePage: View {
 
     // MARK: - What it works
 
+    /// All eleven, in the board's order.
+    private static let muscles: [Skill] = [.chest, .back, .shoulders, .biceps, .triceps, .forearms, .core, .quads, .hamstrings, .glutes, .calves]
+
     private func muscles(columns: Int) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
-            ForEach(Skill.allCases.filter(\.isLifting), id: \.self) { muscle($0) }
+            ForEach(Self.muscles, id: \.self) { muscle($0) }
         }
     }
 
