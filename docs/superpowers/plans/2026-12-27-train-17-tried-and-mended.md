@@ -233,7 +233,7 @@ fails the same way, change the adapter, run every recording, one pull request.
       must read 1.0.0 in all six bundles. The build number carries on: `next_number` in `scripts/testflight_upload.py` counts across versions.
 - [ ] Do the steps in "The contract for this slice": every screen of slices 1 to 16 looked at once more on the build that becomes 1.0, with
       `gate --slice 16 --photos <photos>`, and no line left `differs`.
-- [ ] One review, `make app-check-full` once, merge, release server then app, live check, `shipped.py`, teardown. Then tell Ollie it is 1.0, and
+- [ ] One review, the programme's short check, merge, release server then app, live check, `shipped.py`, teardown. Then tell Ollie it is 1.0, and
       what is not in it.
 
 ## Server, storage and release notes

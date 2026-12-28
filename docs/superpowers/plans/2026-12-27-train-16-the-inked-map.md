@@ -307,7 +307,7 @@ struct InkedMapView: View { init(pictures: InkedMapPictures, progress: MapProgre
   of one core
       between redraws, no more than one land drawing every 5 s.
 - [ ] Do the steps in "The contract for this slice", on iPhone and iPad.
-- [ ] One review of the branch, `make app-check-full` once, `./scripts/test.sh`, merge, release by the runbook, release `sh-train-map`,
+- [ ] One review of the branch, the programme's short check, merge, release by the runbook, release `sh-train-map`,
       `shipped.py`, teardown.
 
 ## Server, storage and release notes
