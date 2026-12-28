@@ -58,7 +58,7 @@ struct LiveSetTable: View {
 
     var body: some View {
         let rows = page.rows(block)
-        let lastLogged = rows.last { $0.state == .logged }?.id
+        let lastLogged = rows.last { $0.state == .logged }?.id, isOpenAgain = page.workout.reopened?.block == block.id
         VStack(spacing: 0) {
             ForEach(rows) { row in
                 if row.state == .current {
@@ -70,11 +70,12 @@ struct LiveSetTable: View {
                         .id(Self.currentID)
                 } else {
                     SetRowView(row: row, hit: hit?.row == row.id ? hit : nil, sizes: sizes, place: place,
-                               undo: row.id == lastLogged ? { undo() } : nil)
+                               undo: !isOpenAgain && row.id == lastLogged ? { undo() } : nil,
+                               correct: isOpenAgain && row.state == .logged ? { correct(row.id) } : nil)
                         .padding(.bottom, sizes.rowGap)
                 }
             }
-            if page.workout.current == nil { allDone.id(Self.currentID) }
+            if page.workout.current == nil, page.workout.correcting == nil { allDone.id(Self.currentID) }
             Button {
                 place.panel = nil
                 store.change { $0.addSet(to: block.id, id: UUID()) }
@@ -95,6 +96,11 @@ struct LiveSetTable: View {
     private func undo() {
         place.panel = nil
         store.undoLast(in: block.id)
+    }
+
+    private func correct(_ row: LiveWorkout.RowReference) {
+        place.panel = nil
+        store.change { $0.correct(row) }
     }
 
     private var allDone: some View {
@@ -244,15 +250,17 @@ private struct SetRowView: View {
     let place: TrainPlace
     /// Only the last finished row can be taken back.
     let undo: (() -> Void)?
+    /// Any row of a finished exercise that is open again, to be put right where it stands.
+    let correct: (() -> Void)?
 
     private var isLogged: Bool { row.state == .logged }
 
     var body: some View {
         ZStack {
-            if let undo {
-                Button(action: undo) { figures.contentShape(Rectangle()) }
+            if let act = undo ?? correct {
+                Button(action: act) { figures.contentShape(Rectangle()) }
                     .buttonStyle(.plain)
-                    .accessibilityIdentifier("train.undo")
+                    .accessibilityIdentifier(undo == nil ? "train.correct" : "train.undo")
             } else {
                 figures
             }
@@ -341,7 +349,9 @@ struct CurrentSetPanel: View {
 
     private var kind: LiftEntryKind { page.kind(block) }
     /// The seconds are being typed, or the kind chosen that only the strip leads to.
-    private var isTyped: Bool { place.panel == .typedHold(row.id) || place.panel == .kind(row.id) }
+    private var isTyped: Bool { place.panel == .typedHold(row.id) || place.panel == .kind(row.id) || isPutRight }
+    /// It is logged, and says something else from now on.
+    private var isPutRight: Bool { page.workout.correcting == row.id }
 
     var body: some View {
         if kind == .distance {
@@ -371,7 +381,7 @@ struct CurrentSetPanel: View {
                 .padding(.leading, sizes.panelPadding.leading)
                 Spacer(minLength: 0)
                 RepStrip(xp: store.strip, step: kind == .timed ? LiveWorkoutScorer.holdStep : 1, aim: page.aim(row.id),
-                         record: LiveRecords.rosette(page.workout, through: store.strip.count), sizes: sizes, log: log)
+                         record: isPutRight ? nil : LiveRecords.rosette(page.workout, through: store.strip.count), sizes: sizes, log: log)
                     .modifier(TapsOnceStill())
                     // Another set starts its own strip, at its own aim. A new weight does not.
                     .id(row.id)
@@ -383,7 +393,8 @@ struct CurrentSetPanel: View {
 
     private func log(_ count: Int) {
         place.panel = nil
-        store.log(kind == .timed ? .hold(seconds: Double(count * LiveWorkoutScorer.holdStep)) : .repetitions(count))
+        let entry: LiveWorkout.Entry = kind == .timed ? .hold(seconds: Double(count * LiveWorkoutScorer.holdStep)) : .repetitions(count)
+        if isPutRight { store.putRight(entry) } else { store.log(entry) }
     }
 
     private var weight: some View {
@@ -463,7 +474,7 @@ private struct DistanceCard: View {
             .frame(maxHeight: .infinity)
             Button(isTimed ? WorkoutLogCopy.done : WorkoutLogCopy.startNow) {
                 place.panel = nil
-                if isTimed { store.logDistance(row) } else { store.change { $0.startClock(at: store.now) } }
+                if page.workout.correcting == row { store.putRight() } else if isTimed { store.logDistance(row) } else { store.change { $0.startClock(at: store.now) } }
             }
             .buttonStyle(TrainStartButtonStyle(height: sizes.button, text: sizes.buttonText))
             .modifier(TapsOnceStill())

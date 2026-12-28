@@ -43,6 +43,7 @@ enum TrainFixture {
         case loadDumbbell = "LoadDumbbell", loadMachine = "LoadMachine", dumbbell = "SetsDumbbell", padDumbbell = "PadSetsDumbbell"
         case cable = "SetsCable", padCable = "PadSetsCable", hold = "SetsHold", bodyweight = "SetsBody"
         case firstTime = "SetsFirst", firstTimeSum = "SetsFirstSum", lastOfExercise = "SetsLastOfExercise", outOfOrder = "SetsOutOfOrder"
+        case doneListed = "DoneListed"
         case allDone = "SetsAllDone", padAllDone = "PadSetsAllDone"
         case save = "Save", finishEmpty = "FinishEmpty", finishDiscard = "FinishDiscard", finishNoSignal = "FinishNoSignal"
         case finishWaiting = "FinishWaiting", finishTwice = "FinishTwice", logRowWaiting = "LogRowWaiting"

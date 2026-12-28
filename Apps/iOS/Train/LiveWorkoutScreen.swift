@@ -29,7 +29,7 @@ struct LiveWorkoutScreen: View {
     private var hasLanded: Bool { moment.map { $0 >= SetHitMotion.landing } ?? (store.hit?.id == landed) }
     private var inHand: LiveWorkout.Block? { workout.inHand.flatMap(workout.block) }
     /// One with nothing in it yet is not done.
-    private var isAllDone: Bool { workout.current == nil && !workout.blocks.isEmpty }
+    private var isAllDone: Bool { workout.current == nil && workout.correcting == nil && !workout.blocks.isEmpty }
     private var showsRoad: Bool { place.showsRoad(workout) }
 
     var body: some View {
@@ -72,7 +72,7 @@ struct LiveWorkoutScreen: View {
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
         .task(id: store.hit?.id) { await followHit() }
-        .task(id: RoadTurn(workout: workout, isBlocked: place.panel != nil, waits: store.roadWaitsUntil, isPad: isPad)) { await followRest() }
+        .task(id: RoadTurn(workout: workout, isBlocked: place.panel != nil || workout.reopened != nil, waits: store.roadWaitsUntil, isPad: isPad)) { await followRest() }
         .task(id: restEnd) { await goOnWhenRestEnds() }
         .task(id: workout.hold) { await followHold() }
         .task(id: workout.unpriced) { await priceNew() }
@@ -109,7 +109,10 @@ struct LiveWorkoutScreen: View {
 
     /// At once, and then at each moment of the rest that can change it.
     private func followRest() async {
-        func follow() { place.followRest(workout, now: store.now, isPad: isPad, isBlocked: store.roadWaitsUntil.map { $0 > store.now } ?? false) }
+        func follow() {
+            let waits = store.roadWaitsUntil.map { $0 > store.now } ?? false
+            place.followRest(workout, now: store.now, isPad: isPad, isBlocked: waits || workout.reopened != nil)
+        }
         follow()
         guard moment == nil, let rest = workout.rest else { return }
         let turns = [rest.startedAt.addingTimeInterval(RestRoad.secondsBeforeOpening), store.roadWaitsUntil, rest.endsAt,
@@ -122,8 +125,9 @@ struct LiveWorkoutScreen: View {
         }
     }
 
-    /// Only while a finished exercise waits for the player to go on.
-    private var restEnd: Date? { workout.next == nil ? nil : workout.rest?.endsAt }
+    /// Only while the exercise just finished waits for the player to go on. One
+    /// the player opened again stays until they leave it.
+    private var restEnd: Date? { workout.next == nil || workout.reopened != nil ? nil : workout.rest?.endsAt }
 
     /// The next exercise opens on its button, or by itself as the rest ends. A
     /// finished one opened after that, to put a set right, stays open, and so
@@ -225,6 +229,7 @@ struct LiveWorkoutScreen: View {
                 // Opened again, or come to its end, it stands where it was left.
                 .onAppear { reader.scrollTo(shownID) }
                 .onChange(of: workout.current) { show(reader) }
+                .onChange(of: workout.correcting) { show(reader) }
                 .onChange(of: place.panel) { _, panel in if panel != nil { show(reader) } }
                 // A window that turns, or a keyboard, takes room from the sets.
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) {
@@ -258,7 +263,7 @@ struct LiveWorkoutScreen: View {
     /// What has to be in view: the set in hand, or the exercise that comes next.
     /// The one after that is under its card, and with both there the card is whole.
     private var shownID: String {
-        isPad || workout.next == nil || page.stillToCome.isEmpty ? LiveSetTable.currentID : Self.afterNextID
+        isPad || workout.next == nil || page.toDo.isEmpty ? LiveSetTable.currentID : Self.afterNextID
     }
 
     /// Only as far as it takes to have that in view.
@@ -314,15 +319,20 @@ struct LiveWorkoutScreen: View {
             }
         } else {
             VStack(spacing: 0) {
-                if workout.next == nil, !page.stillToCome.isEmpty { TrainPalette.line.frame(height: 1).padding(.bottom, 4) }
-                ForEach(page.stillToCome) { block in
+                if workout.next == nil, !(page.toDo + page.finished).isEmpty { TrainPalette.line.frame(height: 1).padding(.bottom, 4) }
+                ForEach(page.toDo) { block in
                     Button { open(block.id) } label: { other(block, page: page) }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("train.exercise")
                         // The clock's line may touch the foot of it, where nothing is drawn.
                         .background(alignment: .top) {
-                            if block.id == page.stillToCome.first?.id { Color.clear.frame(height: 70).id(Self.afterNextID) }
+                            if block.id == page.toDo.first?.id { Color.clear.frame(height: 70).id(Self.afterNextID) }
                         }
+                }
+                ForEach(page.finished) { block in
+                    Button { open(block.id) } label: { finished(block, page: page) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("train.exercise.finished")
                 }
                 addButton.padding(.top, 8)
             }
@@ -352,6 +362,43 @@ struct LiveWorkoutScreen: View {
         }
         .frame(minHeight: 72)
         .contentShape(Rectangle())
+    }
+
+    /// Done, as a set is: green to the edges of the sets, with what it paid and
+    /// a tick. A long name makes it taller.
+    private func finished(_ block: LiveWorkout.Block, page: LiveWorkoutPresentation) -> some View {
+        HStack(spacing: 12) {
+            TrainExerciseArt(templateID: block.templateID).frame(width: 54, height: 54)
+            VStack(alignment: .leading, spacing: 0) {
+                IronroadStyle.wordsText(page.name(block), size: 26)
+                    .foregroundStyle(IronroadStyle.cream)
+                Text(WorkoutLogCopy.finished)
+                    .font(IronroadStyle.gameFont(size: 17))
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            HStack(spacing: 10) {
+                if let xp = page.paidOrToCome(block) {
+                    IronroadStyle.numberText(xp, size: 26)
+                        .font(IronroadStyle.gameFont(size: 26))
+                        .foregroundStyle(IronroadStyle.figure)
+                } else {
+                    Text(WorkoutLogCopy.xpWaiting)
+                        .font(IronroadStyle.gameFont(size: 17))
+                        .foregroundStyle(TrainPalette.loggedLast)
+                }
+                TrainCheck().stroke(TrainPalette.good, lineWidth: 3).padding(2).frame(width: 20, height: 16)
+            }
+            .fixedSize()
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: 64)
+        .background(TrainPalette.logged)
+        .contentShape(Rectangle())
+        .padding(.horizontal, -10)
+        .padding(.top, 4)
     }
 
     /// iPad: every exercise down the left, with Finish beneath.

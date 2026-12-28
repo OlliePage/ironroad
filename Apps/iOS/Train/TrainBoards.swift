@@ -479,8 +479,8 @@ enum TrainBoards {
         case .firstTimeSum:
             return Scene(workout: make([bench, floorPress, overhead(), lateral(), rope], [benchDone, [Done(10), Done(10)]]), tap: .repetitions(10))
         case .lastOfExercise: return Scene(workout: make(push, [benchDone], rested: 0))
-        case .outOfOrder:
-            var workout = make(push, [benchDone, [Done(10)]])
+        case .outOfOrder, .doneListed:
+            var workout = make(push, [benchDone, [Done(10)]], rested: board == .outOfOrder ? 54 : nil)
             workout.bringForward(workout.blocks[2].id)
             return Scene(workout: workout)
         case .allDone, .padAllDone:

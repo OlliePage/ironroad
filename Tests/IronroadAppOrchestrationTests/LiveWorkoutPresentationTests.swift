@@ -212,6 +212,41 @@ struct LiveWorkoutPresentationTests {
         #expect(page.workout.inHand == page.workout.blocks[2].id)
         // The exercise before them is done and gone from it.
         #expect(page.stillToCome.map(\.templateID) == ["a", "c"])
+        // On iPhone both are with the finished ones, by the one rule.
+        #expect(page.toDo.map(\.templateID) == ["c"] && page.finished.map(\.templateID) == ["z", "a"])
+    }
+
+    @Test("A finished exercise says what it was paid, one of the player's own too, and opened again its set is the one in the panel")
+    func finishedAgain() throws {
+        let lifts: [Lift] = [
+            Lift("a", sets: Self.sets(2), last: Self.sets(2, 80, 7)), Lift("own-0d0a3b52", best: nil, sets: Self.sets(2, 40, 10)),
+            Lift("hold", .timed, sets: [LoggedSet(kind: "normal", durationSeconds: 45)]), Lift("c", sets: Self.sets(1)),
+        ]
+        func done(_ workout: inout LiveWorkout) throws {
+            try Self.log(&workout, 8, 9, 10, 10)
+            try workout.log(.hold(seconds: 60), at: Self.six.addingTimeInterval(300))
+            workout.bringForward(workout.blocks[3].id)
+        }
+        let before = try Self.page(lifts, done), blocks = before.workout.blocks
+        #expect(before.finished.map(\.id) == blocks.prefix(3).map(\.id) && before.toDo.isEmpty)
+        for block in blocks.prefix(2) { #expect(before.paidOrToCome(block) != nil, "\(block.templateID)") }
+
+        func opened(_ block: Int) throws -> LiveWorkoutPresentation {
+            try Self.page(lifts) { workout in
+                try done(&workout)
+                workout.bringForward(workout.blocks[block].id)
+                workout.correct(.init(block: workout.blocks[block].id, row: workout.blocks[block].rows[0].id))
+            }
+        }
+        var page = try opened(0)
+        let row = try #require(Self.rows(page).first)
+        #expect(Self.rows(page).map(\.state) == [.current, .logged] && row.last == "80 × 7" && page.aim(row.id) == 8)
+        // What the Lock Screen and the Watch name as next is still next, and the list has it back.
+        #expect(page.nextUp?.name == before.nextUp?.name && page.nextUp?.place == before.nextUp?.place)
+        #expect(page.toDo.map(\.templateID) == ["c"] && page.finished.map(\.templateID) == ["own-0d0a3b52", "hold"])
+        // A hold opens on what was held, not on what was planned.
+        page = try opened(2)
+        #expect(page.aim(try #require(page.rows(page.workout.blocks[2]).first).id) == 12)
     }
 
     // MARK: - A set logged, moment by moment
