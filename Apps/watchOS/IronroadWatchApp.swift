@@ -155,7 +155,8 @@ struct IronroadWatchApp: App {
                         WatchEquipmentScreen(model: workouts.equipment, bag: workouts.bag, gear: workouts.gear,
                             refresh: { await workouts.refreshEquipment() })
                     case .tab(.quests):
-                        WatchQuestsScreen(model: workouts.quests, refresh: { await workouts.refresh() })
+                        WatchQuestsScreen(model: workouts.quests, visits: workouts.visits,
+                            refresh: { await workouts.refresh() })
                     case .journey:
                         WatchJourneyScreen(skills: workouts.skills)
                     case .resources:
@@ -212,8 +213,7 @@ struct IronroadWatchApp: App {
                                     outcomePath = [.workout(id)]
                                 } else { outcomePath = [.results] }
                             case .viewVisitor:
-                                // No visitor board on the Watch yet (it-random-events-ui).
-                                outcomePath = [.results]
+                                outcomePath = [.tab(.quests)]
                             case .viewEquipment:
                                 outcomePath = [.discovery(workoutID: nil, findID: captured.item.id)]
                             case .viewBonusWeekend:

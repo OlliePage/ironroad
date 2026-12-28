@@ -206,13 +206,14 @@ struct PhoneRootScreen: View {
         }
         let sharedCardioStore = cardioStore ?? CardioAwardStore(settings: settings)
         _cardioStore = StateObject(wrappedValue: sharedCardioStore)
-        _prayerStore = StateObject(wrappedValue: prayerStore ?? PrayerAwardStore(settings: settings))
+        let sharedPrayerStore = prayerStore ?? PrayerAwardStore(settings: settings)
+        _prayerStore = StateObject(wrappedValue: sharedPrayerStore)
         _bodyMassHealthSync = StateObject(wrappedValue: bodyMassHealthSync ?? BodyMassHealthSyncStore(settings: settings))
         _decayPause = StateObject(wrappedValue: pauseStore?() ?? PhoneDecayPauseStore(settings: settings))
         _fadingSpeed = StateObject(wrappedValue: PhoneFadingSpeedStore(settings: settings))
         _hevySwitch = StateObject(wrappedValue: PhoneHevySwitchStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: randomEvents ?? PhoneRandomEventStore(
-            settings: settings, cardioAwards: sharedCardioStore))
+            settings: settings, cardioAwards: sharedCardioStore, prayerAwards: sharedPrayerStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
         _lampSpends = ObservedObject(wrappedValue: lampSpends)
@@ -831,6 +832,10 @@ struct PhoneRootScreen: View {
             guard runsLiveRefreshes else { return }
             Task { await randomEvents.refresh() }
         }
+        .onChange(of: prayerStore.isEnabled) { _, _ in
+            guard runsLiveRefreshes else { return }
+            Task { await randomEvents.refresh() }
+        }
     }
 
     /// On iPhone the player drags the figures to where they like them. On iPad
@@ -1075,6 +1080,7 @@ struct PhoneRootScreen: View {
         .onChange(of: prayerStore.awardRevision) { _, _ in
             guard runsLiveRefreshes else { return }
             workoutCoordinator.progressionDidChange()
+            Task { await randomEvents.refresh() }
         }
         // A Health weigh-in reaching the server moves the recorded average
         // the Body weight screen shows; join the same follow-up refresh
@@ -1138,7 +1144,7 @@ struct PhoneRootScreen: View {
         guard let event = randomEvents.currentEvent else { return nil }
         return RandomEventNotice(event: event, bestMetres: randomEvents.bestMetres,
             checking: randomEvents.checking, isDeparture: randomEvents.isDepartureFarewell,
-            measuredHere: cardioStore.enabled)
+            measuredHere: event.visitorID == .floatingLlama ? prayerStore.isEnabled : cardioStore.enabled)
     }
 
     private var canPresentRandomEvent: Bool {
