@@ -14309,7 +14309,7 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-swap — swapping and adding exercises during a workout"
+      "session": "claude/sh-train-swap — The live workout can swap and add exercises, with the list on screen; not yet compiled or tested"
     },
     {
       "id": "sh-train-run-recorder",
