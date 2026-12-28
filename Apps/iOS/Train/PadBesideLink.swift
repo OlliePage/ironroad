@@ -154,7 +154,7 @@ final class PadBesideLink: BesideLink {
         guard workout != nil else { return }
         switch event {
         case .joined(let peer, let limit):
-            guard let key = key() else { return }
+            guard iPhone == nil, let key = key() else { return dismiss(peer) }
             peers[peer] = Peer(limit: limit, joiner: .init(key: key), since: now())
         case .piece(let peer, let piece):
             guard let message = peers[peer]?.joiner.take(piece, now: now()) else { return }
