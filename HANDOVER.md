@@ -51,6 +51,11 @@ paid, and no permission asked for: `TrainClientTests` and `LiveWorkoutStoreTests
 asks `LiveWorkoutStore.canLog` first. `IronroadJourneyTests/testALiftFromStartToPaid` plays a workout against a practice server
 ("Play a whole workout" in [the QA rig](docs/operations/qa-rig.md)): the XP on the finish must be what the server paid.
 
+**ONE COMMAND RUNS THE JOURNEYS, 2026-12-28 (`qa-practice-server-command`).** The tests that need a practice server skip
+themselves in every other run, so they went stale unseen. `python3 tools/qa/check_train.py journeys` runs those whose code the
+branch changed, with a server, a player and a Simulator each, and says in one line what failed and where. A new test that calls
+`PracticeServer()` gets a row in `tools/qa/journeys.py`.
+
 **EVERY WORKOUT COUNTS, 2026-12-28 (`sh-train-any-exercise`, server half `in-train-sources`).** Settings › Every workout counts
 (it was "Workouts from Health") shows the latest four workouts from every app and a switch each for Apple Health and Hevy.
 The rules of a source that is off, which a later change must keep:
@@ -2253,8 +2258,8 @@ that session owed were then run here, on Xcode 26.6, in its order:
    35 unit tests and 8 UI tests, including `testDemoFightShowsTheHandAndSwapsMapForBag`
    and the new `testTappingTheDenUnderTheAvatarReachesTheFight`; on the Apple
    Watch Series 11 (46mm) simulator, 12 unit tests. All passed.
-3. **The fight, played from the phone** (Task 10 Step 7) as
-   `scripts/fight-acceptance.sh`, against the QA rig: `IronroadFightAcceptanceTests`
+3. **The fight, played from the phone** (Task 10 Step 7) against the QA rig, by a
+   script that `check_train.py journeys` has since replaced: `IronroadFightAcceptanceTests`
    points Settings at `https://localhost:8443`, launches on the moor den's leg,
    taps the den, plays attack-or-breathe to the ending, then opens a second
    fight to flee. On a fresh rig (total level 15) the ledger was **knocked

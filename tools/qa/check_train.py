@@ -376,14 +376,16 @@ def run_test(settings: dict[str, str], options: argparse.Namespace, log: Path, b
     environment = {name: value for name, value in os.environ.items() if not name.startswith('TEST_RUNNER_IRONROAD_')}
     environment.update(settings)
     command = xcode_command(journeys.identifier(options.test), options.simulator, derived_data, bundle)
+    limit = journeys.time_limit(journeys.SECONDS)
     # Xcode records what the test types, the setup code with it: the log is private.
     with os.fdopen(os.open(log, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as output:
         try:
             finished = subprocess.run(command, cwd=REPOSITORY, env=environment, stdout=output,
-                                      stderr=subprocess.STDOUT, timeout=journeys.SECONDS)
+                                      stderr=subprocess.STDOUT, timeout=limit)
         except subprocess.TimeoutExpired:
-            raise SystemExit(f'Practice run stopped: the test was still running after {journeys.SECONDS} seconds. See {log}') from None
-    require(finished.returncode == 0 and bundle.is_dir(), f'the test failed. See {log} and {bundle}')
+            raise SystemExit(f'Practice run stopped: the test was still running after {limit:.0f} seconds. See {log}') from None
+    require(finished.returncode == 0 and bundle.is_dir(),
+            '\n'.join(['the test failed.', *journeys.faults(log)[:1], f'See {log} and {bundle}']))
     summary, tree = (json.loads(subprocess.check_output(
         ['xcrun', 'xcresulttool', 'get', 'test-results', kind, '--path', str(bundle)])) for kind in ('summary', 'tests'))
     require_one_pass(summary, tree, options.test)

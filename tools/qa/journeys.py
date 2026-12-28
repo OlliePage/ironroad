@@ -3,7 +3,7 @@
 It takes the ones it is given, or those whose code this branch changed. It compiles nothing
 unless told to, signs the server, makes the certificate and the Simulators, and gives each
 journey a server and a player of its own. Those that can stand it run two at a time, the
-others in turn. None gets more than SECONDS, and each says how it went in one line.
+others in turn. None gets more than its seconds, and each says how it went in one line.
 """
 import argparse
 from collections import deque
@@ -25,8 +25,9 @@ import time
 from practice_world import REPOSITORY, built_tests, require, runnable
 
 sys.path += [str(REPOSITORY / 'scripts'), str(REPOSITORY / 'tools/roadmap')]
-import app_check   # noqa: E402
-import storage     # noqa: E402
+import app_check                 # noqa: E402
+import storage                   # noqa: E402
+from slow_mac import time_limit  # noqa: E402
 
 SECONDS = 300
 # From here on a second Simulator makes both slower: it was tried on 24 and 25 December 2026.
@@ -43,6 +44,7 @@ class Journey:
     device: str = 'iPhone'
     alone: bool = False          # It goes by a clock, by GPS or on the Lock Screen, so a busy Mac fails it.
     script: str = 'check_train.py'
+    seconds: int = SECONDS       # With its server and its player.
 
 
 JOURNEYS = (
@@ -52,13 +54,14 @@ JOURNEYS = (
     Journey('IronroadJourneyTests/testTheAppClosedBeforeTheResult', 'Outbox|Pour|SavedResult|OutcomeInbox|OutcomeBanner', LEGS),
     Journey('IronroadTrainOwnExerciseTests/testAnExerciseOfYourOwnFromItsNameToItsXP',
             'OwnExercise|ExerciseList|TrainExercise|RoutinePage|RoutineExercise|OwnRoutine'),
+    Journey('TrainRunTests/testARunPlannedForTodayIsWhatTrainOpensAt', 'Chooser|XPForecast|ExercisesPage', LEGS),
     Journey('TrainRunTests/testTheLastPersonsMetresAreNotMine', 'Machine', LEGS),
     Journey('IronroadFightAcceptanceTests/testFightToTheEndingThisLedgerEarns', '/Fight|Combat|Species|Damage', ('--player', 'beginner')),
     Journey('IronroadFightAcceptanceTests/testFightToTheEndingThisLedgerEarns', '/Fight|Combat|Species|Damage|DropRoll',
-            ('--player', 'strong')),
+            ('--player', 'strong'), seconds=480),   # Sixty workouts first: 108 seconds beside a release on 28 December 2026.
     Journey('IronroadFightAcceptanceTests/testFleeingReturnsToTheMapWithTheDenStillThere', '/Fight|/Flee', ('--player', 'runner')),
     Journey('IronroadDecayWarningAcceptanceTests/testMarkerAppearsForTheForecastSkillAndPauseRetiresIt',
-            'Decay|Fading|SkillGrid', ('--player', 'fading')),
+            'Decay|Fading|Atrophy|SkillGrid', ('--player', 'fading')),
     Journey('PhoneEnergyLifecycleTests/realPhoneStoreUploadsToQAServer', 'RecoveryEnergy(Store|Persistence|Snapshot|Local|Device)'),
     Journey('IronroadPadTests/testAWholeLift', '/PadTrain|/PadResult|/PadLog|LiveWorkout', LEGS, device='iPad'),
     Journey('IronroadJourneyTests/testRestsOnTheRoad', 'Rest(?![a-z])|SetRoad', ('--routines', 'qa/practice/short-rests.json'), alone=True),
@@ -68,8 +71,10 @@ JOURNEYS = (
     Journey('TrainRunTests/testARealRunIsKeptAndPaid', r'/(Live|Train|Pad|Recorded)?Run(?!ner)|GPS|WorkoutRecorder|ActivityTrack|HealthActiv',
             (*LEGS, '--walking'), alone=True),
     Journey('TrainRunTests/testARowOnAMachineIsKeptAndPaid', 'Machine|TrainRow|WrittenRow', LEGS, alone=True),
+    Journey('TrainRunTests/testATreadmillRunIsKeptAndPaid', 'Machine', LEGS, alone=True),
     Journey('IronroadWorkoutOutcomeAcceptanceTests/testRealWorkoutSkipAndStoredLevelActionReachStats',
-            'WorkoutOutcome|OutcomeInbox|KineticsForge|BodyMass|WorkoutCorrection', alone=True, script='check_workout_phone.py'),
+            'WorkoutOutcome|OutcomeInbox|KineticsForge|BodyMass|Correction(Outcome|Store)', alone=True, script='check_workout_phone.py',
+            seconds=600),   # Four to five minutes on 25 December 2026, on a cool Mac.
     Journey('IronroadNotificationSurfaceAcceptanceTests/testSeparateSkillBannersExpandParchmentAndOpenApp',
             '/Notification(Content|Service|Support)/|LevelUpNoti', alone=True, script='check_notification_surfaces.py'),
 )
@@ -110,6 +115,18 @@ def chosen(options: argparse.Namespace) -> list[Journey]:
     for name, those in zip(options.names, found):
         require(those, f'no journey is called {name}. They are:\n' + '\n'.join(map(label, JOURNEYS)))
     return [journey for journey in JOURNEYS if any(journey in those for those in found)]
+
+
+def unlisted() -> list[str]:
+    """The tests that ask for a practice server, themselves or through a helper of their file, and are in no row above."""
+    found = []
+    for file in sorted((REPOSITORY / 'Tests/iOSUITests').glob('*Tests.swift')):
+        # Each function with what is in it, up to the next one of the class.
+        functions = dict(re.findall(r'^    (?:\w+ )*func (\w+)(.*?)(?=^    (?:\w+ )*func |\Z)', file.read_text(), re.M | re.S))
+        asking = {name for name, body in functions.items() if 'PracticeServer(' in body}
+        asking |= {name for name, body in functions.items() if any(f'{helper}(' in body for helper in asking)}
+        found += [f'{file.stem}/{name}' for name in functions if name in asking and name.startswith('test')]
+    return [test for test in found if test not in {journey.test for journey in JOURNEYS}]
 
 
 # MARK: What is built
@@ -246,7 +263,7 @@ class Run:
                                      stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
             self._children.add(child)
         try:
-            child.wait(SECONDS)
+            child.wait(time_limit(journey.seconds))
         except subprocess.TimeoutExpired:
             hung = True
             end(child)
@@ -282,6 +299,8 @@ def add_options(parser: argparse.ArgumentParser) -> None:
 
 def main(options: argparse.Namespace) -> None:
     began, those = time.monotonic(), chosen(options)
+    for test in unlisted():
+        print(f'NOT LISTED    {test} needs a practice server too: give it a row in {Path(__file__).name}.', flush=True)
     if not those:
         print('This branch changed nothing that a journey goes through.')
         return
