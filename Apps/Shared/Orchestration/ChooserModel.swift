@@ -61,6 +61,8 @@ public struct ChooserModel: Equatable, Sendable {
     /// for the day are done and the finished workout settles it. Nil when it is
     /// a run or a swim, which has no sets.
     public let startsPlan: String?
+    /// The exercise START opens, for a run or a swim that has no sets.
+    public let startsExercise: WorkoutRecordingKind?
     /// What is ticked, and the week with it. Nil without a reading.
     public let xp, week, weekKinetics: String?
     /// How many of those ticked are not in `xp` whole.
@@ -181,6 +183,11 @@ public struct ChooserModel: Equatable, Sendable {
 
         self.ticked = marks
         startsPlan = chosen.first.flatMap { planned[$0] }.flatMap { $0.isActivity ? nil : $0.planID }
+        // What only Health recorded, by what the list calls it.
+        let activity = !isTraining ? nil : chosen.first.flatMap { pick in
+            sessions.first { .pastSession($0.id) == pick && $0.source == .activity }?.title ?? planned[pick].flatMap { $0.isActivity ? $0.title : nil }
+        }
+        startsExercise = activity.flatMap { ChooserText.recorded[$0] }
         opensAt = isTraining ? chosen.first : nil
         goesBack = !isTraining
         switch way {
@@ -188,10 +195,7 @@ public struct ChooserModel: Equatable, Sendable {
             topLine = WorkoutLogCopy.trainNow
             button = WorkoutLogCopy.start
             // Of what only Health recorded, START begins what Ironroad records too.
-            canPress = chosen.first.map { pick in
-                let title = sessions.first { .pastSession($0.id) == pick && $0.source == .activity }?.title ?? planned[pick].flatMap { $0.isActivity ? $0.title : nil }
-                return title.map(ChooserText.recorded.contains) ?? true
-            } ?? false
+            canPress = !chosen.isEmpty && (activity == nil || startsExercise != nil)
         case .planning(let day):
             let title = calendar.dayTitle(calendar.day(containing: day))
             topLine = "ADD TO \(title.uppercased())"
@@ -308,7 +312,10 @@ private enum ChooserText {
     }
 
     /// What the list calls the activities that Ironroad can record itself.
-    static let recorded = Set(RunAim.kinds.map { ActivityDisplayCopy.title(for: $0.activity) })
+    static let recorded: [String: WorkoutRecordingKind] = Dictionary(uniqueKeysWithValues: WorkoutRecordingKind.exercises.map { kinds in
+        // Its row does not say where it was done: most swim in a pool and row on a machine.
+        (ActivityDisplayCopy.title(for: kinds[0].activity), kinds[0].activity.isToldInMetres ? kinds[1] : kinds[0])
+    })
 }
 
 private extension TrainPlannedToday {

@@ -692,6 +692,8 @@ final class LiveWorkoutStore {
 
     /// What the last refresh brought, for six seconds.
     private(set) var updateWords: String?
+    /// The player asked for one, and its answer is not in yet.
+    private(set) var isRefreshingRoutines = false
     /// Hevy's IDs of the routines that came with it, marked until the next one
     /// or until the app is closed.
     private(set) var newRoutineIDs: Set<String> = []
@@ -712,6 +714,8 @@ final class LiveWorkoutStore {
         guard services.isReady else { return nil }
         hasAskedForRoutines = true
         let asked = scope
+        isRefreshingRoutines = true
+        defer { if asked == scope { isRefreshingRoutines = false } }
         var words: String?
         if let client = services.client() {
             // Whether or not Hevy answers, the page is read again and says what is wrong.
@@ -748,32 +752,62 @@ final class LiveWorkoutStore {
         }
     }
 
-    /// Reads a routine for its own page. The last one stays until this one is in.
-    func read(routineID: String) async {
-        _ = try? await payload(routineID: routineID)
+    /// What START can begin.
+    enum Start: Hashable {
+        case routine(String)
+        /// Today's, with the changes made for the day.
+        case plan(String)
+        /// A workout done before, as it was done.
+        case pastSession(String)
     }
 
-    private func payload(routineID: String) async throws -> TrainStartPayload {
+    /// Reads a routine for its own page. The last one stays until this one is in.
+    func read(routineID: String) async { await read(.routine(routineID)) }
+
+    /// Reads what START would begin, so that it does with no signal.
+    func read(_ start: Start) async {
+        _ = try? await payload(start)
+    }
+
+    private func ask(_ client: SkillsAPIClient, for start: Start, patience: TimeInterval?) async throws -> TrainStartPayload {
+        let energy = services.energy()
+        return switch start {
+        case .routine(let id): try await client.trainStart(routineID: id, energy: energy, patience: patience)
+        case .plan(let id): try await client.trainStart(planID: id, energy: energy, patience: patience)
+        case .pastSession(let id): try await client.trainStart(pastSessionID: id, energy: energy)
+        }
+    }
+
+    private func payload(_ start: Start) async throws -> TrainStartPayload {
         let asked = scope
         // As it was when it was last read here. Its weights and figures may be
         // older, and that is better than no workout.
-        let kept = canLog ? services.files.keptStart(routineID: routineID, scope: asked) : nil
+        let kept: TrainStartPayload? = switch start {
+        case .routine(let id) where canLog: services.files.keptStart(routineID: id, scope: asked)
+        case .plan(let id) where canLog: services.files.keptStart(planID: id, scope: asked)
+        default: nil
+        }
         do {
             guard let client = services.client() else { throw SkillsAPIError.notConfigured }
             // A gym's weak signal can take a quarter of a minute to say no.
-            let payload = routines.applied(to: try await client.trainStart(routineID: routineID, energy: services.energy(),
-                                                                           patience: kept == nil ? nil : 5))
+            let payload = routines.applied(to: try await ask(client, for: start, patience: kept == nil ? nil : 5))
             // Another player's now, or a routine nobody waits for any more.
             guard asked == scope, !Task.isCancelled else { throw CancellationError() }
-            if canLog { services.files.keep(start: payload, scope: asked) }
-            // Its own page may be waiting for it, with no signal until now.
-            routines.show(payload, for: routineID)
+            switch start {
+            case .routine(let id):
+                if canLog { services.files.keep(start: payload, scope: asked) }
+                // Its own page may be waiting for it, with no signal until now.
+                routines.show(payload, for: id)
+            case .plan: if canLog { services.files.keep(start: payload, scope: asked) }
+            // One of many, and nobody plans to do it with no signal.
+            case .pastSession: break
+            }
             return payload
         } catch {
             guard asked == scope, !Task.isCancelled else { throw error }
             // It has been deleted in Hevy, or lifting is switched off for this
             // player, so the page is out of date and is read again.
-            if error is XPForecastRoutineIsGone || error as? SkillsAPIError == .unauthorised {
+            if error is XPForecastRoutineIsGone || error as? SkillsAPIError == .unauthorised || error as? SkillsAPIError == .server(status: 404) {
                 await refreshHome()
                 throw error
             }
@@ -785,10 +819,13 @@ final class LiveWorkoutStore {
 
     /// Starts `routineID`. A workout already going is never replaced, on screen
     /// or on disk. Once this returns there is a workout to open; otherwise it throws.
-    func start(routineID: String) async throws {
+    func start(routineID: String) async throws { try await start(.routine(routineID)) }
+
+    /// The same for a plan or a past workout.
+    func start(_ start: Start) async throws {
         guard canLog else { throw CancellationError() }
         guard try mayStart() else { return }
-        let payload = try await payload(routineID: routineID)
+        let payload = try await payload(start)
         guard try mayStart() else { return }
         begin(LiveWorkout(payload, id: UUID(), at: now))
     }
@@ -877,6 +914,7 @@ final class LiveWorkoutStore {
         hasAskedForRoutines = false
         say(update: nil)
         newRoutineIDs = []
+        isRefreshingRoutines = false
         forgetWorkout()
         ending = nil
         outbox.load(scope: next)
