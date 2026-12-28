@@ -81,6 +81,7 @@ struct TrainRunFinish: View {
     @State private var pour: WorkoutPourModel?
     @State private var isClimbing = false
     @State private var pictureFrame = CGRect.zero
+    @State private var figuresFoot: CGFloat = 0
     @State private var hasForged = false
     @State private var isForging = false
     @State private var isChestOpen = false
@@ -110,7 +111,8 @@ struct TrainRunFinish: View {
                 .ignoresSafeArea(edges: isPad ? .all : [])
                 // Over either way to stand, so that turning an iPad does not begin it again.
                 if let win, let kind = MedalKind(reading.body.activity, isIndoor: reading.body.isIndoor) {
-                    MedalClimbView(climb: MedalClimb(win: win), kind: kind, picture: pictureFrame, isOver: !isClimbing && (!owesClimb || pour != nil)) {
+                    MedalClimbView(climb: MedalClimb(win: win), kind: kind, picture: pictureFrame, figuresFoot: figuresFoot,
+                                   isOver: !isClimbing && (!owesClimb || pour != nil)) {
                         isClimbing = false
                         begin()
                     }
@@ -239,6 +241,7 @@ struct TrainRunFinish: View {
             }
             if page.asksHowFar { howFar(sizes) }
         }
+        .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) { figuresFoot = $0 }
     }
 
     private func colour(_ figure: RunFinish.Figure) -> Color {

@@ -139,9 +139,16 @@ app sends the older ones there: runs, walks, rides, rows and swims with a distan
 
 - [x] Failing tests, then code: `SQLiteDiaryStoreTests`, `TrainRouteTests`, `PhoneDiaryStoreTests`. Release as `dark`, switched off by "running is not switched on yet".
 - [ ] Slice 7, Task 4, when it reads the list: two devices' copies of one run are two rows **in the same table**, under different IDs. They are one effort there too
-  (starts and ends within 2 s), or one run takes gold and silver.
+  (starts and ends within 2 s), or one run takes gold and silver. (Done with Task 3 below.)
 
 ### Task 3: The server says which
+
+> **As built, 28 December 2026** (card `sh-train-medals`), where slices 6 and 7 had moved the code:
+> - `readActivityEfforts` is gone. `readPastEfforts` is the one read, and `medalEfforts(_:_:)` makes the efforts of one kind from it. `PastEffort` and `RunHistoryItem` also know the ID the Log
+>   lists the workout under (`entryID`, `workoutID`), so a run that is part of a Hevy workout has its medal on that workout's row.
+> - `MedalHolder` carries its `kind`, so a page can say "2,000 m". `MedalReading` is part of `ActivityTrackStore`, and `MedalReplies` (`Sources/IronroadServer/`) puts the medals on the Log, on a
+>   page and on the answer to a saved run. Only a player whose Train has `run` on is given any, so nobody new sees them. A reading that fails is logged, and the reply goes without.
+> - Two devices' copies of one run are told by their times alone (both ends within 2 s). The first stands, unless their distances clearly differ: then the later one is a correction and stands.
 
 **Files:** create `Sources/IronroadPersistence/SQLiteMedals.swift`; modify `Sources/IronroadCore/WorkoutPayloads.swift`, `ActivityTrack.swift`, `HealthActivities.swift`,
 `SQLiteActivityTrackStore.swift`, `Sources/IronroadServer/ActivityTrackStore.swift`, `WebhookRouter.swift`, the route that answers `POST /activities/health`; tests
@@ -169,9 +176,13 @@ protocol MedalReading { func medals(among entryIDs: [String], for user: UserID) 
 
 - [x] (28 December 2026, card `sh-train-medal-climb`) Take the seven from the boards' own drawings, clean them to the art checklist, pass `python3 tools/art/validate_art.py`, look at each at its real size on the road's and the Log's
   background, and send Ollie one sheet. The dark "To win" coin and the ghosts' tints are made in code from these and slice 7's figure, so they need no picture.
-- [ ] Add every board named in the spec to `design/contract/train/`, with what each must show, under this plan's two cards. Commit.
+- [x] Add every board named in the spec to `design/contract/train/`, with what each must show, under this plan's two cards. Commit. (Slices 17 and 18 there. `MedalPage`, `PadMedalGold` and
+  `PadMedalDone` were never on the canvas and are drawn from the app's own art. `MedalMap`, `MedalRow`, `MedalWatch` and `MedalPad` join with the slices that build them.)
 
 ### Task 5: The Log and History
+
+> **As built:** History and the picker are both in `TrainGhostPicker.swift`; there is no `TrainRunHistory.swift`. `MedalWords` is in `Sources/IronroadCore/Train/` and its tests are `MedalWinTests`.
+> A page's line also gives the pace, "5:35 /km", from the drawing `MedalPage`, which no board had.
 
 **Files:** create `Apps/iOS/Train/MedalMark.swift`, `Apps/Shared/Train/MedalWords.swift`; modify `Apps/iOS/PhoneAdventureLogScreen.swift`, `Apps/iOS/Pad/PadLogParts.swift`, `Apps/iOS/Train/TrainRunHistory.swift`,
 `Apps/iOS/Train/TrainGhostPicker.swift`, `Apps/Shared/Orchestration/RunCopy.swift`; test `AppsTests/iOS/MedalWordsTests.swift`.
@@ -191,6 +202,9 @@ protocol MedalReading { func medals(among entryIDs: [String], for user: UserID) 
 > also has slices 6 and 7's `TrainRunFar`, `TrainRunGround`, `TrainRunPaused`, `TrainRunStride` and `TrainRunFireworks` under the names their plans give, so those slices add only `TrainRunStone`.
 > Look at it with `--ironroad-ui-smoke --ironroad-demo-medal-climb <bronze|silver|gold|first>`, and `--ironroad-train-moment <ms>` to hold it still. What is left here is its place in the
 > finish: `RunSaveStep`, `MedalDone`, iPad and the photographs beside the boards with the real finish round them.
+> **As built in the finish:** "climb owed" lives in memory with the finish page (`LiveRun.owesClimb`), not in `RunSaveStep`. The finish never comes back once the app has been closed, so nothing
+> could play it later. An answer that was lost and asked for again still plays it once. On an iPad on its side the whole climb is inside the picture (`PadMedalGold`), each of its pixels a
+> whole number of the screen's (`MedalClimbPlace`). In one column it goes on below the picture as on iPhone, far enough to hide the run's figures whole.
 > Three things differ from the boards: the spinning medal never shows its number backwards, the steps have no gaps between their bricks, and the fireworks have no faint disc behind them.
 
 **Files:** create `Sources/IronroadCore/Train/MedalClimb.swift`, `Apps/iOS/Train/MedalClimbView.swift`; modify `Apps/iOS/Train/TrainRunFinish.swift`, slice 6's `RunSaveStep.swift`; tests

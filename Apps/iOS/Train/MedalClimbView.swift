@@ -9,6 +9,8 @@ struct MedalClimbView: View {
     let kind: MedalKind
     /// The finish's picture on the screen (`.global`). Nil is the top of an iPhone.
     let picture: CGRect?
+    /// The foot of the run's figures under the picture. The climb goes far enough down to hide them whole.
+    let figuresFoot: CGFloat
     let ended: () -> Void
 
     @State private var art: MedalClimbArt?
@@ -19,10 +21,11 @@ struct MedalClimbView: View {
     @Environment(\.displayScale) private var displayScale
 
     /// `isOver`: it has been played, and only what it left is shown.
-    init(climb: MedalClimb, kind: MedalKind, picture: CGRect? = nil, isOver: Bool = false, ended: @escaping () -> Void = {}) {
+    init(climb: MedalClimb, kind: MedalKind, picture: CGRect? = nil, figuresFoot: CGFloat = 0, isOver: Bool = false, ended: @escaping () -> Void = {}) {
         self.climb = climb
         self.kind = kind
         self.picture = picture
+        self.figuresFoot = figuresFoot
         self.ended = ended
         _isOver = State(initialValue: isOver)
     }
@@ -31,7 +34,7 @@ struct MedalClimbView: View {
         GeometryReader { proxy in
             let page = proxy.frame(in: .global)
             let place = MedalClimbPlace(picture: picture?.offsetBy(dx: -page.minX, dy: -page.minY)
-                ?? CGRect(x: 0, y: 0, width: page.width, height: MedalClimbPlace.foot), displayScale: displayScale)
+                ?? CGRect(x: 0, y: 0, width: page.width, height: 318), figuresFoot: figuresFoot - page.minY, displayScale: displayScale)
             TimelineView(.animation(paused: isOver || moment != nil)) { timeline in
                 if let art {
                     let frame = climb.frame(at: isOver ? climb.seconds : moment ?? started.map(timeline.date.timeIntervalSince) ?? 0)
@@ -102,35 +105,39 @@ struct MedalClimbView: View {
 }
 
 /// Where the climb is in the finish's picture. It keeps a whole number of the
-/// screen's pixels to each of its own, so on an iPad it stands in the middle of
-/// a wider and taller picture, and the hills and the ground go on around it.
+/// screen's pixels to each of its own. On an iPad's wide page it is all inside
+/// the picture, with more sky and hills round it. Anywhere else the picture is
+/// shorter than the climb, so its steps go on below, over what the run was.
 struct MedalClimbPlace: Equatable {
-    /// The foot of an iPhone's map, in the climb's own points.
-    static let foot: CGFloat = 318
+    /// This much of its sky may go: nothing happens there.
+    private static let spare: CGFloat = 32
+    /// Where the foot of an iPhone's picture is, in the climb's own points. The medal comes to rest above it.
+    private static let foot: CGFloat = 318
 
     let picture: CGRect
     let scale: CGFloat
-    /// The room at its left and over its sky, in its own points.
+    /// From the picture's own edges to the climb's, in its own points. `top` is less than nothing where some of its sky is gone.
     let left, top: CGFloat
-    /// From its own foot down to the picture's, which is higher where the finish asks how far it was.
+    /// Everything the scene fills, in its own points.
+    let all: CGRect
+    /// How much lower than on an iPhone the picture's foot is.
     let drop: CGFloat
     /// The screen's pixels in one of its points.
     private let pixels: CGFloat
 
-    init(picture: CGRect, displayScale: CGFloat) {
+    init(picture: CGRect, figuresFoot: CGFloat, displayScale: CGFloat) {
         self.picture = picture
-        // The steps go on below the map, over what the run was.
-        let room = min(picture.width / MedalClimb.width, (picture.height + MedalClimb.height - Self.foot) / Self.foot)
+        let isInside = picture.height >= MedalClimb.height - Self.spare
+        let room = isInside ? min(picture.width / MedalClimb.width, picture.height / (MedalClimb.height - Self.spare)) : 1
         pixels = max(1, (room * displayScale + 0.01).rounded(.down))
         scale = pixels / displayScale
-        let below = picture.height / scale - Self.foot
+        let height = picture.height / scale
         left = (max(0, picture.width / scale - MedalClimb.width) / 2 * pixels).rounded(.down) / pixels
-        top = (max(0, below) * pixels).rounded(.down) / pixels
-        drop = min(0, below)
+        top = ((isInside ? height - MedalClimb.height : max(0, height - Self.foot)) * pixels).rounded(.down) / pixels
+        drop = height - top - Self.foot
+        let foot = isInside ? height : max(top + MedalClimb.height, (figuresFoot - picture.minY) / scale)
+        all = CGRect(x: -left, y: -top, width: picture.width / scale, height: foot)
     }
-
-    /// Everything the scene fills, in its own points.
-    var all: CGRect { CGRect(x: -left, y: -top, width: picture.width / scale, height: top + MedalClimb.height) }
 
     func onPage(_ point: CGPoint) -> CGPoint {
         CGPoint(x: picture.minX + (left + point.x) * scale, y: picture.minY + (top + point.y) * scale)
@@ -197,7 +204,7 @@ private struct MedalClimbScene: View {
                     Gradient(colors: [Self.dark.opacity(0), Self.dark.opacity(frame.settled)]),
                     startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: top + 95)))
                 // The map ends there and the steps go on below it, so what is left of them darkens too.
-                let grass = CGRect(x: all.minX, y: top + 116, width: all.width, height: all.maxY - top - 116)
+                let grass = CGRect(x: all.minX, y: top + 116, width: all.width, height: max(0, all.maxY - top - 116))
                 context.fill(Path(grass), with: .color(Self.dark.opacity(frame.settled * frame.scene)))
             }
             for spark in frame.sparks {
