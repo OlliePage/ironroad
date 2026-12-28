@@ -37,6 +37,8 @@ kinds. The page an indoor run has today, a clock with nothing to measure, serves
 - **The rowing machine is already written.** `claude/sh-train-row`, after `claude/sh-train-river`, adds it as the fifth kind, `rowing` indoors, named "Rowing machine", with its distance in
   metres, its pace for 500 m, its typed distance and the boat on the river. This plan starts from those once they are on master, and adds to them: it does not write them again. Release 2's
   list takes the place of the panel they add it to. Reading a rowing machine (`sh-train-machines`) joins whichever list is on master.
+- **What was last set is kept.** `RunAim.kilometresByKind` holds whole kilometres on foot, but steps of 500 m for a row, so a kept 10 is 5,000 m. The new `RunAim` reads both as they were
+  meant (task 2: `aKeptAimOpensAsItWas()`: running 10 → 10 km; rowing 10 → 5,000 m; 0 → No target).
 - Builds, tests and waiting: 30 minutes for each release. Run only the filters named here. App code is built once, at the release's own check.
 - First opening of each, unless kept from last time:
 
