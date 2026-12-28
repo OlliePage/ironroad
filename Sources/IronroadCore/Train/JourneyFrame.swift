@@ -57,7 +57,7 @@ public struct JourneyFrame: Sendable, Equatable {
     public let stones: [Stone]
     public let fireworks: [Burst]
     public let dust: [Dust]
-    public let isPaused: Bool
+    public let dusk: Double
 
     public var middle: Double { size.width / 2 }
 
@@ -69,7 +69,7 @@ public struct JourneyFrame: Sendable, Equatable {
         let gone = max(0, instant.you) * Self.pixelsPerMetre
         ground = gone.truncatingRemainder(dividingBy: Self.groundLength)
         hills = (gone / Self.hillsSlower).truncatingRemainder(dividingBy: Self.hillsLength)
-        isPaused = instant.isPaused
+        dusk = instant.dusk
         let cycles = yourCycles ?? instant.you / kit.metresPerCycle
         you = instant.isStanding ? .standing : .stride(Self.drawing(cycles, of: kit.drawings))
 
@@ -81,7 +81,7 @@ public struct JourneyFrame: Sendable, Equatable {
                           middle: width / 2 + GhostScale.offset(gap: gap, width: width))
         }
         edges = ghosts.filter { !GhostScale.isOnScreen(gap: $0.gap) }.map { Edge(ghost: $0.ghost, side: $0.gap > 0 ? .behind : .ahead) }
-        let room = Self.stoneWidth(scale: scale)
+        let room = 30 * Self.stoneScale(scale)
         stones = instant.stones.map {
             Stone(skill: $0.skill, level: $0.level, middle: width / 2 + GhostScale.stoneOffset(gap: instant.you - $0.atMetres, width: width))
         }.filter { $0.middle > -room && $0.middle < width + room }
@@ -98,8 +98,9 @@ public struct JourneyFrame: Sendable, Equatable {
         width >= 900 ? 2.5 : width < 260 ? 1 : 2
     }
 
-    /// A stone stands further off than the runners, so it is smaller than they are.
-    public static func stoneWidth(scale: Double) -> Double { 60 * scale * 0.73 }
+    /// Points to one of a stone's own pixels. It stands further off than the
+    /// runners, so it is smaller, and still a whole number of the screen's.
+    public static func stoneScale(_ scale: Double) -> Double { scale == 2.5 ? 2 : scale * 2 / 3 }
 
     private static func drawing(_ cycles: Double, of count: Int) -> Int {
         // A hair more, or 2.2 m lands just short of a whole stride.
@@ -123,6 +124,6 @@ public struct JourneyFrame: Sendable, Equatable {
     public static func == (one: JourneyFrame, other: JourneyFrame) -> Bool {
         one.size == other.size && one.scale == other.scale && one.ground == other.ground && one.hills == other.hills
             && one.you == other.you && one.ghosts == other.ghosts && one.edges == other.edges && one.stones == other.stones
-            && one.fireworks == other.fireworks && one.dust == other.dust && one.isPaused == other.isPaused
+            && one.fireworks == other.fireworks && one.dust == other.dust && one.dusk == other.dusk
     }
 }

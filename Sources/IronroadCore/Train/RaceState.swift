@@ -48,7 +48,8 @@ public struct RaceInstant: Sendable, Equatable {
     public var name: String?
     /// Beside the name: you minus the ghost, by the readings.
     public var gap = 0.0
-    public var isPaused = false
+    /// How dark it has grown since you stopped, from 0 to 1.
+    public var dusk = 0.0
     public var stones: [Stone] = []
     public var bursts: [Burst] = []
     /// Seconds since you went past.
@@ -77,6 +78,7 @@ public struct RaceState: Codable, Sendable, Equatable {
 
     /// How long a changed ghost takes to its new place.
     public static let slideSeconds = 0.45
+    public static let duskSeconds = 0.3
     /// Fireworks last this long, one level's after another's.
     public static let burstSeconds = 2.35
 
@@ -93,6 +95,8 @@ public struct RaceState: Codable, Sendable, Equatable {
     private var passedAt: Double?
     private var bursts: [Burst] = []
     private var slide: Slide?
+    /// When you last stopped or went on.
+    private var turnedAt: Double?
 
     public init(activity: ActivityType, plannedMetres: Double?, ghost: Ghost?, levels: [Skill: Int] = [:]) {
         self.activity = activity
@@ -137,11 +141,13 @@ public struct RaceState: Codable, Sendable, Equatable {
 
     public mutating func pause(atRaceSeconds seconds: Double) {
         isPaused = true
+        turnedAt = seconds
         glide.read(metres: glide.drawn(at: seconds), at: seconds, speed: 0)
     }
 
     public mutating func resume(atRaceSeconds seconds: Double) {
         isPaused = false
+        turnedAt = seconds
         slide = nil
         let isJoining = race.isWaiting
         race.resume(atRaceSeconds: seconds, you: metres)
@@ -185,7 +191,8 @@ public struct RaceState: Codable, Sendable, Equatable {
     public func instant(atRaceSeconds seconds: Double) -> RaceInstant {
         let you = glide.drawn(at: seconds)
         var instant = RaceInstant(you: you)
-        instant.isPaused = isPaused
+        let turned = turnedAt.map { min(max((seconds - $0) / Self.duskSeconds, 0), 1) } ?? 1
+        instant.dusk = isPaused ? turned : 1 - turned
         instant.isStanding = isPaused || !glide.isMoving(at: seconds)
         guard isMeasured else { return instant }
         if let shown = shownGap(at: seconds, you: you) {
