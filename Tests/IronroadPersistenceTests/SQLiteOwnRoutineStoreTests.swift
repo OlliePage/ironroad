@@ -88,12 +88,14 @@ struct SQLiteOwnRoutineStoreTests {
         #expect(try await world.store.delete(id: routine.id, at: Self.at, for: .owner))
         #expect(try await world.store.delete(id: routine.id, at: Self.at, for: .owner))
         #expect(try await world.titles() == [])
-        #expect(try await world.save(routine) == .gone && world.save(routine, base: 1) == .gone)
+        #expect(try await world.save(routine) == .gone)
+        #expect(try await world.save(routine, base: 1) == .gone)
         #expect(try await world.store.restore(id: routine.id, for: .owner) == .saved(kept))
         #expect(try await world.titles() == ["Push A"])
         #expect(try await world.save(Self.routine(), base: 4) == .gone)
         let nobody = RoutineDocument.newID()
-        #expect(try await !world.store.delete(id: nobody, at: Self.at, for: .owner) && world.store.restore(id: nobody, for: .owner) == nil)
+        #expect(try await world.store.delete(id: nobody, at: Self.at, for: .owner) == false)
+        #expect(try await world.store.restore(id: nobody, for: .owner) == nil)
     }
 
     @Test("The newest made is first, a hundred is the most, and a deleted one makes room")
