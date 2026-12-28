@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v51, TestFlight build 3627",
-      "commit": "8f5b3690a / 7c918542e",
+      "label": "Server v51, TestFlight build 3628",
+      "commit": "4719ee555 / 7c918542e",
       "date": "2026-12-28"
     }
   },
@@ -6634,7 +6634,7 @@
       "id": "sh-forge-again-in-log",
       "area": "shell",
       "title": "Watch the forge again from the Log",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A workout's page in the Log plays its forge again, from Workout details. It pays nothing.",
       "depends": [
