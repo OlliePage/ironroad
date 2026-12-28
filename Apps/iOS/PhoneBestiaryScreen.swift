@@ -43,6 +43,7 @@ struct PhoneCreatureArt: View {
 
     var body: some View {
         PixelIcon(rows: FightPixelArt.enemySilhouette)
+            .grayscale(1)
             .colorMultiply(isMet ? IronroadStyle.muted : .black)
             .opacity(isMet ? 1 : 0.55)
     }
@@ -157,16 +158,19 @@ struct PhoneBestiaryDetail: View {
                         .frame(width: 34, height: 34)
                     Text(drop.name).font(IronroadStyle.gameFont(size: 16))
                         .foregroundStyle(drop.isSeen ? IronroadStyle.figure : IronroadStyle.cream)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
-                    if let quantity = drop.quantity {
-                        Text(quantity).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.muted)
+                    Group {
+                        if let quantity = drop.quantity {
+                            Text(quantity).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.muted)
+                        }
+                        if let rate = drop.rate {
+                            Text(rate).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.cream)
+                                .frame(minWidth: 40, alignment: .trailing)
+                        }
                     }
-                    if let rate = drop.rate {
-                        Text(rate).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.cream)
-                            .frame(minWidth: 44, alignment: .trailing)
-                    }
+                    .fixedSize()
                 }
-                .lineLimit(1)
             }
             if let note = card.drops.note {
                 Text(note).font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.muted)
