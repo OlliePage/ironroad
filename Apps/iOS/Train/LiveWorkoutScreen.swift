@@ -34,7 +34,10 @@ struct LiveWorkoutScreen: View {
     /// A road of either kind covers the sets.
     private var isUnderRoad: Bool { showsRoad || !isPad && roadClock != nil }
     /// The clock of a run or a walk that is open on its moving road.
-    private var roadClock: LiveWorkout.DistanceClock? { workout.distanceClock.flatMap { page.setRoad == nil || place.isShrunk($0) ? nil : $0 } }
+    /// None while a finished exercise is open again: its sets are what the player asked to see.
+    private var roadClock: LiveWorkout.DistanceClock? {
+        workout.distanceClock.flatMap { page.setRoad == nil || place.isShrunk($0) || workout.reopened != nil ? nil : $0 }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
