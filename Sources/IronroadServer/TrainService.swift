@@ -140,7 +140,7 @@ public struct TrainService: Sendable {
                                                    historyEnabled: historyEnabled, for: user) ?? [:]
         var cards: [TrainRoutineCard] = []
         for (entry, levels) in zip(startable, levels) {
-            cards.append(try await card(entry, document: document(of: entry, templates: templates, last: last), templates: templates,
+            cards.append(try await self.card(entry, document: document(of: entry, templates: templates, last: last), templates: templates,
                                         inReach: Array(levels.prefix(2)),
                                         recordInReach: Self.recordInReach(entry, templates: templates, last: last, marks: marks), for: user))
         }
