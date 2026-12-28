@@ -20,7 +20,7 @@ final class IronroadTrainTests: XCTestCase {
 
     private func launch(_ more: String...) {
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-train-fixture"] + more
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-train-fixture"] + more
         app.launch()
     }
 
@@ -35,9 +35,21 @@ final class IronroadTrainTests: XCTestCase {
     }
 
     private func startWorkout() {
-        tap("phone.navigation.train")
+        // A tap on the tab of the page in front closes it.
+        if !element("train.page").exists { tap("phone.navigation.train") }
         tap("train.start")
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10), "START did not open the workout")
+    }
+
+    /// Leaves an iPad on its side for the boards' photographs, which `simctl`
+    /// cannot do. Only `TEST_RUNNER_IRONROAD_TURN=1 xcodebuild test` asks for it.
+    func testTurnAnIPadOnItsSide() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["IRONROAD_TURN"] != nil, "Only before photographing the boards")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        launch()
+        XCTAssertTrue(element("phone.navigation.rail").waitForExistence(timeout: 20))
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        app = nil
     }
 
     func testAWorkoutShrinksAndComesBack() throws {
@@ -68,7 +80,7 @@ final class IronroadTrainTests: XCTestCase {
         app.swipeUp()
         tap("train.routine.shoulders")
         let title = app.staticTexts["train.card.title"]
-        XCTAssertEqual(title.label, "Shoulders, Arms and a Bit of Core")
+        XCTAssertTrue(title.waitForExistence(timeout: 10) && title.label.hasPrefix("Shoulders"), title.label)
         // The page's own top edge: what has scrolled past it is cut off there.
         let top = element("train.page").frame.minY
         let isInView = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in title.frame.minY >= top }, object: nil)
@@ -248,6 +260,81 @@ final class IronroadTrainTests: XCTestCase {
         reopen()
         waitForRows(2, "opened again")
         XCTAssertEqual(total, before)
+    }
+
+    /// iPhone and iPad: only a tap on a count logs, and only a choice changes a set.
+    func testLookingChangesNothing() throws {
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        launch()
+        startWorkout()
+        let before = "\(total)", aim = app.buttons["train.rep.10"]
+        XCTAssertTrue(aim.waitForExistence(timeout: 10))
+        // Slowly, from one cell to another: a tap that wanders is not one.
+        let start = aim.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -170, dy: 0)))
+        waitForRows(0, "a swipe")
+        XCTAssertEqual(total, before)
+        XCTAssertLessThan(aim.frame.midX, element("train.set").frame.midX - 60, "The strip did not move")
+        // Another weight leaves it where it was swiped to.
+        let place = aim.frame.midX
+        tap("train.weight")
+        tap("train.weight.more")
+        XCTAssertEqual(aim.frame.midX, place, accuracy: 1)
+        app.buttons["train.weight"].tap()
+        XCTAssertTrue(app.buttons["train.weight.more"].waitForNonExistence(timeout: 5), "The weight did not close")
+        // So does a tap on nothing, and the new weight stays.
+        tap("train.weight")
+        XCTAssertTrue(app.buttons["train.weight.more"].waitForExistence(timeout: 5))
+        let chosen = app.buttons["train.weight"].label
+        element("train.total").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["train.weight.more"].waitForNonExistence(timeout: 5), "A tap outside did not close the weight")
+        XCTAssertEqual(app.buttons["train.weight"].label, chosen)
+
+        let block = app.buttons.matching(identifier: "train.block").element(boundBy: 0), mark = block.label
+        block.tap()
+        XCTAssertTrue(element("train.panel.kind").waitForExistence(timeout: 5))
+        photograph("kind-open")
+        element("train.panel.scrim").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).tap()
+        XCTAssertTrue(element("train.panel.kind").waitForNonExistence(timeout: 5), "The dark did not close the kinds")
+        XCTAssertEqual(block.label, mark)
+
+        // Another exercise and back: the half done one waits as it was.
+        log(10, rows: 1)
+        app.descendants(matching: .any).matching(identifier: "train.exercise").element(boundBy: 1).tap()
+        waitForRows(0, "another exercise")
+        XCTAssertTrue(element("train.rest-bar").exists, "The rest stopped as another exercise was opened")
+        app.descendants(matching: .any).matching(identifier: "train.exercise").element(boundBy: 0).tap()
+        waitForRows(1, "back again")
+    }
+
+    /// The exercise that comes next opens as the rest ends, with nobody touching it.
+    func testTheNextExerciseOpensByItself() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The same on both")
+        launch()
+        startWorkout()
+        for count in 1...6 { log(8, rows: count) }
+        let next = app.buttons["train.next-exercise"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(next.frame.maxY, element("train.rest-bar").frame.minY, "The rest clock covers the button")
+        photograph("next-exercise")
+        for _ in 1...7 { tap("train.rest.less") }
+        XCTAssertTrue(next.exists)
+        XCTAssertTrue(next.waitForNonExistence(timeout: 50), "The next exercise did not open as the rest ended")
+        waitForRows(0, "the next exercise")
+    }
+
+    /// iPhone and iPad.
+    func testOneMoreSetAfterTheLast() throws {
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-train-state", UIDevice.current.userInterfaceIdiom == .pad ? "PadSetsAllDone" : "SetsAllDone"]
+        app.launch()
+        waitForRows(3, "all done")
+        XCTAssertEqual(app.buttons.matching(identifier: "train.finish").count, 1, "FINISH is there twice")
+        XCTAssertFalse(element("train.rest-bar").exists)
+        tap("train.add-set")
+        XCTAssertTrue(app.buttons["train.weight"].waitForExistence(timeout: 5), "No panel for the added set")
+        XCTAssertTrue(app.buttons["train.finish"].waitForExistence(timeout: 5))
     }
 
     /// `TrainShellTests.windows` has the sizes between; this turns the real iPad.
@@ -468,11 +555,30 @@ final class IronroadTrainTests: XCTestCase {
         shot.name = name; shot.lifetime = .keepAlways; add(shot)
     }
 
+    /// Every line on the screen, none of which may use the face's own comma: it
+    /// reads as a full stop. One that is drawn is a picture, and a line reads
+    /// without it.
+    private func wordsWithDrawnCommas(line: UInt = #line) -> [String] {
+        let words = app.staticTexts.allElementsBoundByIndex.map(\.label)
+        XCTAssertEqual(words.filter { $0.contains(",") }, [], "These read as if they had a full stop", line: line)
+        return words.map { $0.filter { !"\u{2060}\u{FFFC}".contains($0) } }
+    }
+
+    /// The routine with a comma in its own name, chosen into the card.
+    private func chooseTheLongName(_ name: String) {
+        if !element("train.page").exists { tap("phone.navigation.train") }
+        XCTAssertTrue(element("train.routine.shoulders").waitForExistence(timeout: 20))
+        tap("train.routine.shoulders")
+        XCTAssertTrue(wordsWithDrawnCommas().contains("Shoulders Arms and a Bit of Core"))
+        photograph(name)
+        tap("train.routine.push-a")
+    }
+
     /// Everything the look holds, that it asks nothing, and that Leave is its end.
-    private func lookRound(planned: String? = "4 sets, 80 kg × 8") {
+    private func lookRound(planned: String? = "4 sets 80 kg × 8") {
         XCTAssertEqual(app.staticTexts["train.first-look"].label, "You can log your sets here in the next update. Nothing is saved yet.")
         XCTAssertEqual(app.staticTexts.matching(identifier: "train.first-look").count, 1)
-        if let planned { XCTAssertTrue(app.staticTexts[planned].exists, "The planned sets are missing") }
+        if let planned { XCTAssertTrue(wordsWithDrawnCommas().contains(planned), "The planned sets are missing") }
         XCTAssertFalse(app.alerts.firstMatch.exists)
         XCTAssertFalse(XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch.exists, "The look asked for a permission")
     }
@@ -488,6 +594,9 @@ final class IronroadTrainTests: XCTestCase {
     func testAFirstLookIsShrunkOpenedAndLeft() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The iPad has its own test")
         launch("--ironroad-train-first-look")
+        tap("phone.navigation.train")
+        XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
+        photograph("first-look-iphone-train")
         startWorkout()
         lookRound()
         photograph("first-look-iphone")
@@ -510,12 +619,23 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertTrue(app.buttons["train.start"].waitForExistence(timeout: 20))
         XCTAssertFalse(app.buttons["train.bar"].exists)
         XCTAssertFalse(element("train.workout").exists)
+        chooseTheLongName("first-look-iphone-long-name")
     }
 
     func testAFirstLookOnIPadIsShrunkOpenedAndLeft() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "These need an iPad")
         XCUIDevice.shared.orientation = .landscapeLeft
         launch("--ironroad-train-first-look")
+        chooseTheLongName("first-look-ipad-long-name")
+        // Another routine changes the card beside the list, and moves nothing in the list.
+        let rows = { ["push-a", "pull-b", "legs", "shoulders"].map { self.element("train.routine.\($0)").frame } }
+        let stood = rows()
+        for (id, name) in [("shoulders", "Shoulders"), ("pull-b", "Pull B"), ("push-a", "Push A")] {
+            tap("train.routine.\(id)")
+            XCTAssertTrue(app.staticTexts["train.card.title"].label.hasPrefix(name), name)
+            XCTAssertEqual(rows(), stood, "Choosing \(name) moved the list")
+            XCTAssertFalse(element("train.workout").exists, "Choosing \(name) started it")
+        }
         startWorkout()
         lookRound()
         photograph("first-look-ipad")
@@ -534,6 +654,8 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10))
         // Its exercises cannot be tapped yet, so they stand as they do in the workout, without a frame.
         XCTAssertTrue(element("train.exercise").waitForExistence(timeout: 10), "The exercises look like buttons")
+        XCTAssertTrue(wordsWithDrawnCommas().contains("4 sets 80 kg × 8"))
+        photograph("first-look-ipad-routine")
         tap("train.start")
         XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
         leaveFor("train.routine-page")

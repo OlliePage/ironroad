@@ -15,11 +15,11 @@ struct SetKindPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             if !isCard {
-                Capsule().fill(TrainPalette.quietEdge).frame(width: 44, height: 5).padding(.top, 10)
+                Capsule().fill(TrainPalette.quietEdge).frame(width: 44, height: 5).padding(.top, 11)
                 Text(WorkoutLogCopy.setType)
                     .font(IronroadStyle.gameFont(size: 26))
                     .foregroundStyle(IronroadStyle.muted)
-                    .frame(height: 53)
+                    .frame(height: 52)
             }
             row(mark("warmup"), "warmup", WorkoutLogCopy.warmUp)
             row(mark("normal"), "normal", WorkoutLogCopy.normalSet)
@@ -55,7 +55,9 @@ struct SetKindPanel: View {
                     .foregroundStyle(IronroadStyle.cream)
                 Spacer(minLength: 0)
                 if let kind, kind == kinds[index] {
-                    TrainCheck().stroke(TrainPalette.good, lineWidth: 4).frame(width: 18, height: 13)
+                    TrainCheck().stroke(TrainPalette.good, lineWidth: isCard ? 4 : 3.7)
+                        .frame(width: isCard ? 22 : 17, height: isCard ? 16 : 12)
+                        .padding(.trailing, isCard ? 2 : 2.5)
                 }
             }
             .frame(height: isCard ? 62 : 58)

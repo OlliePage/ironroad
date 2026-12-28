@@ -1,0 +1,36 @@
+{
+ "board": "63da05116ad47307586e5ddef936f648bf267f0c0a0b3f3457f270bc17f95e0b",
+ "source": "fdd519d5bb36dccad6897159b48799351a9f29fbcb518a3de06e2a79ed693961",
+ "photo": "7e80e62970cbeccb9c6c7d00757fc5db07236aa5b40a16228d6b52db6a780969",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "help-words": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The panel reads '17.5 kg' with just 'of help' in grey beneath, between '−2.5' and '+2.5'. Plus means more help and minus means less."
+  },
+  "minus-sign": {
+   "verdict": "match",
+   "note": "-20 x 8, -20, -17.5 kg and -17.5, level with the reps.",
+   "asked": "In the table the help has a minus sign: '−20 × 8' under Last, '−20' under kg, '−17.5 kg' on the weight button and '−17.5' in the dim third set. The figures stand level with the reps beside them; the sign does not push them down."
+  },
+  "less-help-pays-more": {
+   "verdict": "match",
+   "note": "1,349 at 20 and 1,519 at 17.5. Below 0 is refused.",
+   "asked": "Less help pays more: 8 reps pay 1,349 at 20 kg of help and 1,519 at 17.5. The help never goes below 0."
+  },
+  "long-name-wraps": {
+   "verdict": "match",
+   "note": "Two lines 26 apart, with the room for Swap kept beside them; the table 22 lower. Mended: it had stood on one line.",
+   "asked": "'Triceps Dip (Assisted)' takes two lines, 26 points apart, and is not cut. 'Rest 2:30' stands clear beneath it, and the table moves down by 22."
+  },
+  "typing": {
+   "verdict": "match",
+   "note": "The same panel as Load, whose figure was tapped and typed in the running app. No minus is asked for.",
+   "asked": "Tapping the big figure opens the number keys. No minus sign has to be typed."
+  }
+ }
+}

@@ -53,8 +53,7 @@ struct PadExerciseRow: View {
         HStack(spacing: isUpright ? 8 : 10) {
             TrainExerciseArt(templateID: templateID).frame(width: isUpright ? 48 : 60, height: isUpright ? 48 : 60)
             VStack(alignment: .leading, spacing: 2) {
-                Text(name)
-                    .font(IronroadStyle.gameFont(size: isUpright ? 19 : 21))
+                IronroadStyle.wordsText(name, size: isUpright ? 19 : 21)
                     .foregroundStyle(isInFront ? IronroadStyle.figure : IronroadStyle.cream)
                 facts
                     .font(IronroadStyle.gameFont(size: 17))

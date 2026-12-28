@@ -7,6 +7,36 @@ struct PanelAnchorKey: PreferenceKey {
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
 }
 
+/// What the columns of an exercise's sets hold.
+struct SetTableHeads: View {
+    let heads: LiveWorkoutPresentation.Heads
+    let sizes: SetTableSizes
+
+    var body: some View {
+        SetColumns(sizes: sizes) {
+            head(WorkoutLogCopy.setHead).frame(width: sizes.block, alignment: .leading)
+        } last: {
+            head(WorkoutLogCopy.lastHead)
+        } load: {
+            if let load = heads.load { head(load) }
+        } count: {
+            head(heads.count)
+        } xp: {
+            head(WorkoutLogCopy.xpHead)
+        } check: {
+            EmptyView()
+        }
+        .frame(height: sizes.head)
+    }
+
+    private func head(_ words: String) -> some View {
+        Text(words)
+            .font(IronroadStyle.gameFont(size: sizes.headText))
+            .foregroundStyle(TrainPalette.heads)
+            .fixedSize()
+    }
+}
+
 /// The sets of the exercise in hand: the finished ones, the one being done in
 /// its framed panel, those still to do, and what comes once there are none.
 struct LiveSetTable: View {
@@ -24,12 +54,11 @@ struct LiveSetTable: View {
         let rows = page.rows(block)
         let lastLogged = rows.last { $0.state == .logged }?.id
         VStack(spacing: 0) {
-            heads
             ForEach(rows) { row in
                 if row.state == .current {
                     CurrentSetPanel(store: store, place: place, page: page, block: block, row: row, sizes: sizes)
                         .padding(.top, row.id == rows.first?.id ? 2 : 0)
-                        .padding(.bottom, sizes.rowGap)
+                        .padding(.bottom, sizes.panelGap)
                         .anchorPreference(key: HitPlaceKey.self, value: .bounds) { [.panel: $0] }
                         .id(Self.currentID)
                 } else {
@@ -61,31 +90,6 @@ struct LiveSetTable: View {
         store.undoLast(in: block.id)
     }
 
-    private var heads: some View {
-        let heads = page.heads(block)
-        return SetColumns(sizes: sizes) {
-            head(WorkoutLogCopy.setHead).frame(width: sizes.block, alignment: .leading)
-        } last: {
-            head(WorkoutLogCopy.lastHead)
-        } load: {
-            if let load = heads.load { head(load) }
-        } count: {
-            head(heads.count)
-        } xp: {
-            head(WorkoutLogCopy.xpHead)
-        } check: {
-            EmptyView()
-        }
-        .frame(height: sizes.head)
-    }
-
-    private func head(_ words: String) -> some View {
-        Text(words)
-            .font(IronroadStyle.gameFont(size: sizes.headText))
-            .foregroundStyle(TrainPalette.heads)
-            .fixedSize()
-    }
-
     private var allDone: some View {
         VStack(spacing: 0) {
             Text(WorkoutLogCopy.allSetsDone)
@@ -96,8 +100,8 @@ struct LiveSetTable: View {
                 .buttonStyle(TrainStartButtonStyle(height: sizes.button, text: sizes.finishText))
                 .accessibilityIdentifier("train.finish")
         }
-        .modifier(SetPanel(sizes: sizes))
-        .padding(.bottom, sizes.rowGap)
+        .modifier(SetPanel(sizes: sizes, padding: EdgeInsets(top: 0, leading: sizes.cardPadding.leading, bottom: sizes.doneFoot, trailing: sizes.cardPadding.trailing)))
+        .padding(.bottom, sizes.panelGap)
     }
 
     /// The next exercise, in the place of the set that would be done now.
@@ -106,8 +110,7 @@ struct LiveSetTable: View {
             HStack(spacing: 12) {
                 TrainExerciseArt(templateID: next.templateID).frame(width: sizes.nextPicture, height: sizes.nextPicture)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(page.name(next))
-                        .font(IronroadStyle.gameFont(size: sizes.name - 4))
+                    IronroadStyle.wordsText(page.name(next), size: sizes.name - 4)
                         .foregroundStyle(IronroadStyle.cream)
                     IronroadStyle.wordsText(page.facts(next), size: sizes.headText)
                         .font(IronroadStyle.gameFont(size: sizes.headText))
@@ -130,6 +133,7 @@ struct LiveSetTable: View {
             .accessibilityIdentifier("train.next-exercise")
         }
         .modifier(SetPanel(sizes: sizes, padding: sizes.nextPadding, height: sizes.panel - 12, isGrowing: true))
+        .padding(.top, 2)
         .padding(.bottom, 8)
     }
 }
@@ -177,10 +181,10 @@ struct SetColumns<Block: View, Last: View, Load: View, Count: View, XP: View, Ch
             ZStack { Color.clear; load }.frame(width: sizes.loadColumn)
             ZStack { Color.clear; count }.frame(width: sizes.countColumn)
             ZStack(alignment: .trailing) { Color.clear; xp }.frame(maxWidth: .infinity)
-            ZStack { Color.clear; check }.frame(width: sizes.tickColumn).padding(.leading, sizes.tickGap)
+            ZStack(alignment: sizes.checkPlace) { Color.clear; check }.frame(width: sizes.tickColumn).padding(.leading, sizes.tickGap)
         }
         .padding(.leading, sizes.inset)
-        .padding(.trailing, sizes.inset * 0.4)
+        .padding(.trailing, sizes.trailing)
     }
 }
 
@@ -261,6 +265,7 @@ private struct SetRowView: View {
                     .font(IronroadStyle.gameFont(size: last == WorkoutLogCopy.firstTime ? sizes.lastText * 0.9 : sizes.lastText))
                     .foregroundStyle(row.beatsLast ? TrainPalette.good : isLogged ? TrainPalette.loggedLast : TrainPalette.toDo)
                     .fixedSize()
+                    .offset(y: last.contains("×") ? sizes.timesDrop : 0)
             }
         } load: {
             figure(row.load)
@@ -285,7 +290,8 @@ private struct SetRowView: View {
             if isLogged {
                 TrainCheck()
                     .stroke(TrainPalette.good, lineWidth: sizes.checkLine)
-                    .frame(width: sizes.check.width - 4, height: sizes.check.height - 4)
+                    .padding(2)
+                    .frame(width: sizes.check.width, height: sizes.check.height)
             }
         }
     }
@@ -327,6 +333,7 @@ private struct CurrentSetPanel: View {
                                 .font(IronroadStyle.gameFont(size: last == WorkoutLogCopy.firstTime ? sizes.lastText * 0.9 : sizes.lastText))
                                 .foregroundStyle(TrainPalette.heads)
                                 .fixedSize()
+                                .offset(y: last.contains("×") ? sizes.timesDrop : 0)
                         }
                     }
                     .frame(width: sizes.lastColumn)
@@ -353,19 +360,20 @@ private struct CurrentSetPanel: View {
     private var weight: some View {
         let isOpen = place.panel == .weight(row.id)
         return Button { place.panel = isOpen ? nil : .weight(row.id) } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: sizes.weightGap) {
                 // A lift with no weight yet has only its unit to tap.
-                HStack(spacing: sizes.figure * 0.32) {
+                HStack(spacing: sizes.weightText * 0.32) {
                     if let load = row.load { Text(load) }
                     Text(WorkoutLogCopy.kilogramsHead)
                 }
-                .font(IronroadStyle.gameFont(size: sizes.figure))
+                .font(IronroadStyle.gameFont(size: sizes.weightText))
                 .foregroundStyle(IronroadStyle.cream)
                 .fixedSize()
-                TrainChevron().stroke(IronroadStyle.muted, lineWidth: 2)
-                    .frame(width: sizes.figure * 0.4, height: sizes.figure * 0.2)
+                TrainChevron().stroke(IronroadStyle.muted, lineWidth: sizes.chevronLine)
+                    .padding(EdgeInsets(top: sizes.chevronLine / 2, leading: sizes.chevronLine / 2, bottom: sizes.chevronLine, trailing: sizes.chevronLine / 2))
+                    .frame(width: sizes.chevron.width, height: sizes.chevron.height)
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, isOpen ? 14 : 13)
             .frame(minWidth: sizes.weight.width, minHeight: sizes.weight.height, maxHeight: sizes.weight.height)
             .background {
                 let shape = RoundedRectangle(cornerRadius: sizes.weightCorner)
@@ -410,16 +418,17 @@ private struct DistanceCard: View {
                     }
                     Spacer(minLength: 0)
                     VStack(alignment: .trailing, spacing: 0) {
-                        figure(.distance, size: sizes.cardFacts, colour: IronroadStyle.cream) { Text(distance) }
+                        figure(.distance, size: sizes.cardFacts, colour: IronroadStyle.cream) { Text(distance) }.frame(height: sizes.cardFacts * 0.923)
                         Text(last)
                             .font(IronroadStyle.gameFont(size: sizes.cardFacts))
                             .foregroundStyle(IronroadStyle.muted)
                             .fixedSize()
+                            .frame(height: sizes.cardFacts * 0.923)
                     }
                 } else {
                     figure(.distance, size: sizes.distance, colour: IronroadStyle.figure) { Text(distance) }
                     Spacer(minLength: 0)
-                    figure(.time, size: sizes.cardFacts, colour: IronroadStyle.muted) { Text(last) }
+                    figure(.time, size: sizes.cardFacts, colour: IronroadStyle.muted) { Text(last) }.offset(y: sizes.factsDrop)
                 }
             }
             .frame(maxHeight: .infinity)

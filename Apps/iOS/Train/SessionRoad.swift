@@ -84,6 +84,7 @@ struct WorkoutTotals: View {
                 .fixedSize()
                 .scaleEffect(time.map(SetHitMotion.swell) ?? 1, anchor: UnitPoint(x: 1, y: 0.6))
         }
+        .offset(y: 0.7)
         .accessibilityIdentifier("train.total")
         .anchorPreference(key: HitPlaceKey.self, value: .bounds) { [.total: $0] }
     }
@@ -97,6 +98,12 @@ struct SessionRoad: View {
     let road: LiveWorkoutScorer.Road?
     let sizes: SetTableSizes
 
+    /// Where a level's ring has its centre.
+    static func ring(at xp: Double, end: Double, across width: CGFloat, sizes: SetTableSizes) -> CGFloat {
+        let farthest = sizes.marker / 2 - sizes.ringPast
+        return min(width - farthest, max(farthest, width * xp / end))
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let end = road?.end ?? 0
@@ -105,7 +112,7 @@ struct SessionRoad: View {
                 // Its own height, or the rings would stretch it to theirs.
                 Capsule().fill(TrainPalette.roadGround).frame(height: sizes.road)
                 Capsule().fill(IronroadStyle.figure).frame(width: place(total), height: sizes.road)
-                ForEach(road?.levels ?? [], id: \.ring) { level in
+                ForEach(end > 0 ? road?.levels ?? [] : [], id: \.ring) { level in
                     SkillIcon(skill: level.skill)
                         .frame(width: sizes.markerIcon, height: sizes.markerIcon)
                         .frame(width: sizes.marker, height: sizes.marker)
@@ -113,7 +120,7 @@ struct SessionRoad: View {
                         .overlay {
                             Circle().strokeBorder(total >= level.at ? TrainPalette.good : TrainPalette.edge, lineWidth: sizes.markerEdge)
                         }
-                        .offset(x: place(level.at) - sizes.marker / 2)
+                        .offset(x: Self.ring(at: level.at, end: end, across: proxy.size.width, sizes: sizes) - sizes.marker / 2)
                 }
                 // Over the rings, or one that stands there would hide it.
                 if let last, end > 0 {
@@ -149,10 +156,10 @@ struct HitPlate: View {
                     .font(IronroadStyle.gameFont(size: sizes.plateText))
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: Color(hex: 0x1A120C), radius: 0, x: 2, y: 2)
-                    .padding(.horizontal, sizes.plate * 0.31)
+                    .padding(.horizontal, sizes.platePadding)
                     .frame(height: sizes.plate)
                     .background {
-                        let shape = RoundedRectangle(cornerRadius: 9)
+                        let shape = RoundedRectangle(cornerRadius: sizes.plateCorner)
                         shape.fill(Color(hex: 0x3D2F18)).overlay { shape.strokeBorder(Color(hex: 0xC89A4A), lineWidth: 2) }
                             .shadow(color: .black.opacity(0.6), radius: 6, y: 4)
                     }

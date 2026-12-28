@@ -11,27 +11,30 @@ struct TrainSizes {
     let tile: CGFloat, tileGap: CGFloat, tilePadding: CGFloat, tileIcon: CGFloat, level: CGFloat, levelXP: CGFloat, bar: CGFloat
     let barInset: (side: CGFloat, foot: CGFloat)
     let row: CGFloat, rowGap: CGFloat, rowPicture: CGFloat, rowFacts: CGFloat
-    let rowPadding: EdgeInsets
+    /// `words` is above and below a row's words, whose picture needs none.
+    let rowInset: (leading: CGFloat, trailing: CGFloat, words: CGFloat), rowWordsGap: CGFloat
 
+    // A board's inset starts inside its border. Here the border is drawn over
+    // the inset, so each inset at a side holds the border as well.
     static let phone = TrainSizes(
-        cardPadding: EdgeInsets(top: 14, leading: 16, bottom: 20, trailing: 16),
+        cardPadding: EdgeInsets(top: 14, leading: 17, bottom: 20, trailing: 17),
         title: 34, facts: 17, skill: 34, skillGap: 2, factsGap: 4,
-        picture: 60, pictureInset: 3, pictureCorner: 6, pictureGaps: (12, 14),
+        picture: 60, pictureInset: 3, pictureCorner: 6, pictureGaps: (11, 14),
         start: 62, startText: 28, lastTime: 17, lastTimeGap: 9,
-        heading: 20, headingGaps: (12, 8),
+        heading: 20, headingGaps: (12, 6),
         tile: 66, tileGap: 8, tilePadding: 10, tileIcon: 34, level: 25, levelXP: 14, bar: 5, barInset: (4, 3),
         row: 56, rowGap: 6, rowPicture: 48, rowFacts: 17,
-        rowPadding: EdgeInsets(top: 3, leading: 8, bottom: 3, trailing: 12))
+        rowInset: (9, 13, 4), rowWordsGap: 1)
 
     static let pad = TrainSizes(
-        cardPadding: EdgeInsets(top: 22, leading: 24, bottom: 20, trailing: 24),
+        cardPadding: EdgeInsets(top: 22, leading: 25, bottom: 20, trailing: 25),
         title: 46, facts: 22, skill: 56, skillGap: 6, factsGap: 4,
         picture: 118, pictureInset: 5, pictureCorner: 8, pictureGaps: (18, 20),
         start: 80, startText: 36, lastTime: 22, lastTimeGap: 14,
-        heading: 26, headingGaps: (24, 12),
+        heading: 26, headingGaps: (22, 12),
         tile: 104, tileGap: 12, tilePadding: 16, tileIcon: 62, level: 42, levelXP: 21, bar: 7, barInset: (5, 5),
         row: 84, rowGap: 8, rowPicture: 64, rowFacts: 17,
-        rowPadding: EdgeInsets(top: 11, leading: 8, bottom: 11, trailing: 14))
+        rowInset: (9, 15, 12), rowWordsGap: 3)
 }
 
 /// The browns TRAIN is painted in, from the boards.
@@ -105,12 +108,10 @@ struct TrainRoutineBigCard: View {
         VStack(spacing: 0) {
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: sizes.factsGap) {
-                    Text(card.title)
-                        .font(IronroadStyle.gameFont(size: sizes.title))
+                    IronroadStyle.wordsText(card.title, size: sizes.title)
                         .foregroundStyle(IronroadStyle.figure)
                         .accessibilityIdentifier("train.card.title")
-                    Text(WorkoutLogCopy.size(sets: card.setCount, minutes: card.minutes))
-                        .font(IronroadStyle.gameFont(size: sizes.facts))
+                    IronroadStyle.wordsText(WorkoutLogCopy.size(sets: card.setCount, minutes: card.minutes), size: sizes.facts)
                         .foregroundStyle(IronroadStyle.muted)
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -145,20 +146,20 @@ struct TrainRoutineBigCard: View {
     /// The first five of its exercises, in the routine's order.
     private var pictures: some View {
         HStack(spacing: 0) {
-            let shown = Array(card.templateIDs.prefix(5).enumerated())
-            ForEach(shown, id: \.offset) { index, templateID in
+            // Always five places, so that fewer pictures stand together at the left, not spread across the card.
+            ForEach(0..<5, id: \.self) { index in
                 if index > 0 { Spacer(minLength: 4) }
-                TrainExerciseArt(templateID: templateID)
+                let isShown = index < card.templateIDs.count
+                TrainExerciseArt(templateID: isShown ? card.templateIDs[index] : nil)
                     .padding(sizes.pictureInset)
                     // Smaller where five would not fit, as on an iPad held upright.
                     .frame(maxWidth: sizes.picture)
                     .aspectRatio(1, contentMode: .fit)
                     .background(TrainPalette.picture, in: RoundedRectangle(cornerRadius: sizes.pictureCorner))
                     .overlay { RoundedRectangle(cornerRadius: sizes.pictureCorner).strokeBorder(TrainPalette.edge) }
+                    .opacity(isShown ? 1 : 0)
                     .layoutPriority(1)
             }
-            // Fewer than five stand together at the left, not spread across the card.
-            if shown.count < 5 { Spacer(minLength: 0) }
         }
     }
 }
@@ -220,7 +221,7 @@ struct TrainInReach: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, sizes.tilePadding)
+        .padding(.horizontal, sizes.tilePadding + 2)
         .padding(.bottom, sizes.bar + sizes.barInset.foot + 3)
         .frame(maxWidth: .infinity)
         .frame(height: sizes.tile)

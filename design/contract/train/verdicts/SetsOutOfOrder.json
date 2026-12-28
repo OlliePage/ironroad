@@ -1,0 +1,36 @@
+{
+ "board": "1611488a46f666f5de5cc49ca2bba7e935f0f4981a15a280c27e5a368a0d9efe",
+ "source": "2bc02d90c41bee4bab81b458d03c03da542302212ffcca0ea2c613280bb28daa",
+ "photo": "e18717bc6c00d6bfe3952f62de82f2204de7b718a18f0cff5a69a856dbdc7b90",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "opened-exercise": {
+   "verdict": "match",
+   "note": "At the top, set 1 in hand, 2 and 3 dim.",
+   "asked": "The exercise that was tapped is now the one at the top, with its first set current directly under the heads and sets 2 and 3 as dim rows."
+  },
+  "half-done-waits": {
+   "verdict": "match",
+   "note": "Set 2 of 3, 28 kg and 1,502, with no mark of its own.",
+   "asked": "The exercise left half done is first in the list below and says 'Set 2 of 3, 28 kg', with 1,502 in grey: only the XP still to come. It has no warning, badge or colour of its own."
+  },
+  "tap-back": {
+   "verdict": "match",
+   "note": "Used in the running app: another exercise was opened and the first came back with its set still ticked, nothing asked.",
+   "asked": "Tapping it brings it back at set 2 with set 1 still ticked. Nothing asks for confirmation either way."
+  },
+  "next-after": {
+   "verdict": "match",
+   "note": "Held by a test.",
+   "asked": "When the opened exercise is finished, the one offered next is the half-done one."
+  },
+  "rest-carries-on": {
+   "verdict": "match",
+   "note": "Used in the running app: the rest went on as another exercise was opened.",
+   "asked": "The rest clock carries on across the change, and the total does not move."
+  }
+ }
+}

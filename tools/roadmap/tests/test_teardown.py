@@ -1107,6 +1107,25 @@ class GitWorktreeRemovalTests(GitFixtureMixin, unittest.TestCase):
         self.assertTrue(removed, reason)
         self.assertFalse(path.exists())
 
+    def test_the_two_built_roadmap_pages_do_not_hold_a_worktree_but_a_neighbour_does(
+        self,
+    ):
+        roadmap = self.main / "docs" / "roadmap"
+        roadmap.mkdir(parents=True)
+        (roadmap / "tech-tree.json").write_text("{}")
+        (self.main / ".gitignore").write_text(GITIGNORE + "\ndocs/roadmap/*.html\n")
+        self.git(self.main, "add", ".")
+        self.git(self.main, "commit", "-q", "-m", "a roadmap with ignored pages")
+        self.git(self.main, "push", "-q", "origin", "master")
+        for name, extra in (("pl-pages", ()), ("pl-pages-and-more", ("notes.html",))):
+            path = self.add_worktree(name)
+            for page in ("index.html", "tech-tree.html", *extra):
+                (path / "docs" / "roadmap" / page).write_text("x")
+            removed, reason = teardown.remove_worktree(path, cwd=self.main)
+            self.assertEqual(removed, not extra, reason)
+            if extra:
+                self.assertTrue(reason.endswith(": docs/roadmap/notes.html"), reason)
+
     def test_worktree_with_a_nested_worktree_is_kept(self):
         path = self.add_worktree("pl-outer")
         nested = path / ".claude" / "worktrees" / "inner"

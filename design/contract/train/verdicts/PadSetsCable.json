@@ -1,0 +1,36 @@
+{
+ "board": "c8304d8b4677d9aef409be62bdc072948f84ddfe80a2b65b7043756a555a9377",
+ "source": "1581147e2b6a60431ae896ce07e2575f2e83c74f44d1ead1e920467c789c4b1a",
+ "photo": "3a5abeb605da9b81e46af3de04a707b12c11930fca776da710a6c3f7d2336cfe",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "same-as-dumbbell": {
+   "verdict": "match",
+   "note": "Laid over it: the same.",
+   "asked": "The page matches PadSetsDumbbell, including its \"rest-along-foot\", \"clock-size\" and \"amber-line\"."
+  },
+  "past-last-time": {
+   "verdict": "match",
+   "note": "12,087, the tick still seen.",
+   "asked": "The yellow line has gone past the white tick for last time (12,087 against 11,571), and the tick can still be seen on it."
+  },
+  "triceps-waits": {
+   "verdict": "match",
+   "note": "Chest green, triceps dull.",
+   "asked": "The chest circle, which the line has passed, is ringed green. The triceps circle at the end of the line is still dull, because the line has not reached it."
+  },
+  "part-weights": {
+   "verdict": "match",
+   "note": "27.5 kg on both.",
+   "asked": "The weight reads \"27.5 kg\" in full, on the button and in the finished row, with no rounding."
+  },
+  "last-exercise-of-list": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Rope Pushdown is the last in the list and is the one with the yellow border; the four finished ones above it still show the XP they made."
+  }
+ }
+}

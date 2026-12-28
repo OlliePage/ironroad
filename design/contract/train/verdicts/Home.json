@@ -1,0 +1,56 @@
+{
+ "board": "a1fc32533670bd3e526aa611e9addf57a47447b353691d58703cc1beabb90c0c",
+ "source": "32a7fb9afd23cee9416d36a90459f315fd141d3f009ab431229a79033665a188",
+ "photo": "5c520d1f5e8aa341f86e16480dd704b70446da7a0bebc04333f3bbdedb8ca1da",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "bar-place": {
+   "verdict": "match",
+   "note": "358 x 50 over the page, about 2 lower than drawn, which is the app's own place for the pill. The pill is not there with it.",
+   "asked": "A rounded bar about 358 wide and 50 high floats just above the bottom tabs, over the page, where the four-figure pill otherwise sits. The pill and the bar are never both there."
+  },
+  "bar-look": {
+   "verdict": "match",
+   "note": "The ground, the 2-point border and round ends.",
+   "asked": "The bar has a dark brown ground #241d13, a 2-point bronze #8B6A35 border and fully rounded ends."
+  },
+  "bar-words": {
+   "verdict": "match",
+   "note": "The picture, the name, Set 4 of 4 and 1:36, nothing else.",
+   "asked": "From the left it holds the exercise's drawn picture (40 points), 'Bench Press' in gold with 'Set 4 of 4' in cream beneath, and '1:36' at the far right. No other control or word is in it."
+  },
+  "bar-clock": {
+   "verdict": "match",
+   "note": "The largest text in the bar; counts down while Home is open.",
+   "asked": "The rest clock is the largest text in the bar, about 32 points in gold, and counts down once a second while Home is open."
+  },
+  "bar-name-whole": {
+   "verdict": "match",
+   "note": "A test draws the bar with this name: it grows, the name wraps and every word is there.",
+   "asked": "With a long name such as 'Seated Cable Row - Bar Wide Grip' the bar grows and the name wraps. It is never cut, dotted or in capitals."
+  },
+  "one-tap-back": {
+   "verdict": "match",
+   "note": "Used in the running app: left for the Log and back by one tap, with the same rows and total.",
+   "asked": "One tap on the bar opens the workout exactly where it was, with the same set, reps and clock."
+  },
+  "home-untouched": {
+   "verdict": "match",
+   "note": "Home is the app's own and this work does not touch it. It heads its tiles RECENT PROGRESS when there is some, so the photo says that where the board says STRONGEST SKILLS.",
+   "asked": "Nothing else on Home has changed or gone: YOUR PROGRESS, POWER LEVEL, XP FORECAST, ENERGY, STRONGEST SKILLS and LATEST WORKOUT stand in the order they have today."
+  },
+  "tabs-as-train": {
+   "verdict": "match",
+   "note": "The app's own tabs, HOME lit.",
+   "asked": "The bottom tabs match the board Train (Train: tab-order, train-icon), with the same drawn dumbbell for TRAIN and HOME the one lit."
+  },
+  "no-early-level": {
+   "verdict": "match",
+   "note": "Home reads the server's levels; a workout under way is only on the device.",
+   "asked": "Home's levels, bars and XP are the ones held before the workout began. Logging sets, shrinking the workout and looking at Home changes none of them."
+  }
+ }
+}

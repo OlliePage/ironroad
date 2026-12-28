@@ -1,0 +1,41 @@
+{
+ "board": "be4b8a9836c4d416c962836b2893ec0e779dd6b1ded3ade95a0d7c6f4d3c702b",
+ "source": "29829b779ed56f0970534d03f564dd7772d542895c9ab79d9dd93622c8d34d89",
+ "photo": "854f3bd868064f08433aac8ad0285b1a1dd14a496c15d35db5d0a0fe6d03acb4",
+ "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "builtBy": "set table builder",
+ "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "reps-only": {
+   "verdict": "match",
+   "note": "Set, Last, reps and XP; 15, then 14.",
+   "asked": "The heads are Set, Last, reps and XP. There is no kg head, no dash, no zero and no word such as 'bodyweight'. Last is a single number: 15, then 14."
+  },
+  "columns-hold": {
+   "verdict": "match",
+   "note": "As on a weighted exercise, kg blank.",
+   "asked": "Reps, XP and ticks stay in the same columns as on a weighted exercise; the kg column is simply blank."
+  },
+  "no-weight-button": {
+   "verdict": "match",
+   "note": "390 x 164 with no weight button.",
+   "asked": "The current set's panel keeps its 390 by 164 size and holds only the set number, last time's reps and the strip. No weight button is drawn and no weight panel can be opened."
+  },
+  "strip": {
+   "verdict": "match",
+   "note": "13 to 17, 15 in the middle. The same strip as Main, where one tap logs.",
+   "asked": "The strip shows five whole cells, 13 to 17, with XP beneath and a cut, faded cell at each side; 15 is in the middle with a yellow edge. One tap logs."
+  },
+  "beat-last": {
+   "verdict": "match",
+   "note": "+1 rep in green.",
+   "asked": "A set that beats last time says '+1 rep' in green in the Last column."
+  },
+  "road-passed": {
+   "verdict": "match",
+   "note": "Both green, and past the mark.",
+   "asked": "Both muscle markers have green rings and the yellow bar has gone past them and past the cream mark for last time."
+  }
+ }
+}
