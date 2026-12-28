@@ -14487,6 +14487,21 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-rest-alert-off-main",
+      "area": "shell",
+      "title": "The rest's alert never holds the app up",
+      "status": "active",
+      "size": "S",
+      "summary": "Setting or taking away the alert of a rest asked the phone's notification service on the main thread and waited for it. On a slow device iOS can stop an app for that. It is asked in the background now, one request after the other.",
+      "session": "claude/sh-train-rest-alert-off-main — The rest's alert is set and taken away off the main thread",
+      "depends": [
+        "sh-train-rest-road"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "A mend of an addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-lift-page",
       "area": "shell",
       "title": "Records at the finish, in reach, and on a lift's own page",
