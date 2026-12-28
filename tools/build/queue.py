@@ -12,10 +12,13 @@
   queue.py result <n> <log> [<log> ...] [--tests]
         Reads what the builder's compile printed, or with --tests what its tests did. Each error goes to the branch that brought
         it. Those branches are taken out and the rest is pushed as claude/batch-<n>-2, to be compiled again.
+  queue.py run
+        All of that by itself, on the Mac it is started on: joins, compiles, blames, compiles again, runs the tests asked for.
+        One at a time, and never beside a release. It stops itself after 30 minutes of compiling and testing in one batch.
 
 The queue is a folder of small files: waiting/<branch>.json, done/<branch>.json, and one line for each thing that happened in
 LOG.md. `settings.json` beside them, or IRONROAD_QUEUE for another folder, is what differs from one Mac to the next."""
-import argparse, contextlib, datetime, fcntl, importlib.util, json, os, re, subprocess, sys, tempfile
+import argparse, contextlib, datetime, fcntl, importlib.util, json, os, platform, re, shutil, signal, subprocess, sys, tempfile, time
 from pathlib import Path
 
 HOME = Path(os.environ.get('IRONROAD_QUEUE', '/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/builders/queue'))
@@ -24,6 +27,24 @@ SETTINGS = {
     'repository': '/Users/olliepage/Developer/ironroad', 'remote': 'origin', 'base': 'claude/pl-train-next',
     # The queue's own, where the branches are joined. Nobody else works in it.
     'worktree': '/Volumes/1TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/build-queue',
+    # The rest is for `run`. A second worktree, which only ever goes from one batch's commit to the next, so that what is the same is not compiled again.
+    'building': '/Volumes/1TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/build-queue-compiles',
+    'scratch': '/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/build-queue',
+    'packages': '/Volumes/1TB_SSD_Storage/MacOffload/Development/Cache/ironroad-release-swiftpm',
+    'products': '~/Library/Caches/ironroad-build-queue',
+    # From the queue's own folder. Null where a Mac has none.
+    'release': '../RELEASE-PID', 'turn': '../turn.py',
+    # From nothing for every batch: right for a Mac that compiles it all in four minutes. In a folder that lasts, a test now and then
+    # crashes because a saved type has changed its shape.
+    'fresh': False,
+    'side by side': False, 'jobs': {'package': 6, 'iphone': 6, 'watch': 6},
+    # Behind everything else that wants the processor.
+    'low': True,
+    'minutes': 30, 'free gigabytes': 15,
+    'simulators': {'iphone': ['build-queue iPhone', 'iPhone 17 Pro', 'com.apple.CoreSimulator.SimRuntime.iOS-27-2'],
+                   'watch': ['build-queue Watch', 'Apple Watch Series 11 (46mm)', 'com.apple.CoreSimulator.SimRuntime.watchOS-27-0']},
+    # In place of those in `steps`: {"compile": {"app": ["compile.sh", "{commit}"]}, "test": {"package": ["test.sh", "{tests}"]}}.
+    'commands': {},
 }
 BY = {'GIT_AUTHOR_NAME': 'Claude', 'GIT_AUTHOR_EMAIL': 'noreply@anthropic.com', 'GIT_COMMITTER_NAME': 'Claude', 'GIT_COMMITTER_EMAIL': 'noreply@anthropic.com'}
 SIGNED = '\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>'
@@ -85,6 +106,9 @@ class Queue:
 
     def batches(self):
         return sorted((self.read(file) for file in (self.home / 'batches').glob('[!.]*.json')), key=lambda batch: batch['number'])
+
+    def keep(self, batch):
+        self.write(self.home / 'batches' / f'{batch["number"]}.json', batch)
 
     def finish(self, entry, state, **more):
         self.write(self.home / 'done' / self.name(entry['branch']), {**entry, 'state': state, 'at': now(), **more})
@@ -287,10 +311,15 @@ def put_aside(queue, entry, files, others, name):
 def push(queue, batch):
     where = Path(queue.settings['worktree'])
     git(where, 'push', '-q', queue.settings['remote'], f'{batch["commit"]}:refs/heads/{batch["name"]}')
-    queue.write(queue.home / 'batches' / f'{batch["number"]}.json', batch)
+    queue.keep(batch)
 
 
-def make(queue):
+def make(queue, by=None):
+    with queue.lock('joining'):
+        return made_of_all(queue, by)
+
+
+def made_of_all(queue, by):
     entries, remote = queue.waiting(), queue.settings['remote']
     if not entries:
         print('Nobody waits')
@@ -307,7 +336,7 @@ def make(queue):
     fresh = [entry for entry in entries if git(where, 'merge-base', '--is-ancestor', entry['commit'], base, check=False).returncode]
     joined, clashes, commit = join(queue, fresh, name, base)
     batch = {'number': number, 'round': 1, 'name': name, 'base': base, 'commit': commit, 'joined': joined, 'tests': asked_for(joined),
-             'state': 'to compile', 'made': now()}
+             'state': 'to compile', 'made': now(), 'by': by}
     if joined:
         push(queue, batch)
     with queue.lock():
@@ -435,6 +464,11 @@ def unseen(where, commit, words, text):
 
 
 def result(queue, number, logs, is_test=False):
+    with queue.lock('joining'):
+        return read_of(queue, number, logs, is_test)
+
+
+def read_of(queue, number, logs, is_test):
     batch = queue.read(queue.home / 'batches' / f'{number}.json')
     if not batch:
         raise Stop(f'there is no batch {number}')
@@ -466,7 +500,7 @@ def result(queue, number, logs, is_test=False):
             says = f'compiles in batch {number}' + (', its tests are next' if has_tests else ', and its tests passed before' if entry.get('tested') else ', and asked for no tests')
             queue.finish(entry, 'passed' if entry.get('tested') and not has_tests else 'compiles', batch=name, says=says)
             queue.log(f'{entry["branch"]} {entry["commit"][:9]} {says}')
-    queue.write(queue.home / 'batches' / f'{number}.json', batch)
+    queue.keep(batch)
     queue.log(f'{name} {batch["commit"][:9]}: {batch["state"]}')
     return batch
 
@@ -484,7 +518,7 @@ def failed(queue, batch, where, found, tested):
         queue.log(f'{batch["name"]}, and nobody in it wrote it: {error}')
     if not theirs:
         batch['state'] = 'stuck: ' + nobodys[0]
-        queue.write(queue.home / 'batches' / f'{number}.json', batch)
+        queue.keep(batch)
         queue.log(f'{batch["name"]} is stuck. The base may be broken by itself, or it is the join')
         return batch
     for entry in batch['joined']:
@@ -495,7 +529,7 @@ def failed(queue, batch, where, found, tested):
     rest = [entry for entry in batch['joined'] if entry['branch'] not in theirs]
     if not rest:
         batch.update(state='nobody left', joined=[])
-        queue.write(queue.home / 'batches' / f'{number}.json', batch)
+        queue.keep(batch)
         return batch
     if tested is not None:
         # What passed is not run again. Only what no log named is still to be run.
@@ -511,7 +545,188 @@ def failed(queue, batch, where, found, tested):
         push(queue, batch)
         queue.log(f'{name} {commit[:9]} is to be compiled again, without {", ".join(theirs)}')
     else:
-        queue.write(queue.home / 'batches' / f'{number}.json', batch)
+        queue.keep(batch)
+    return batch
+
+
+# Compiling on this Mac
+
+def steps(settings, batch, testing):
+    """{name: command} for this batch, with the tests that its branches asked for."""
+    products = os.path.expanduser(settings['products'])
+    given = settings['commands'].get('test' if testing else 'compile')
+    if given is not None:
+        fill = {**{name: settings[name] for name in ('building', 'scratch')}, 'products': products, 'commit': batch['commit']}
+        return {name: [part.format(**fill, tests='|'.join(batch['tests'].get(name, []))) for part in command]
+                for name, command in given.items() if not testing or batch['tests'].get(name)}
+
+    def xcode(kind, scheme, destination, action):
+        return ['xcodebuild', action, '-project', 'Ironroad.xcodeproj', '-scheme', scheme, '-configuration', 'Debug', '-destination', destination,
+                # Two at once in one folder wait for each other or fail.
+                '-jobs', str(settings['jobs'][kind]), '-derivedDataPath', f'{products}/{kind}', '-clonedSourcePackagesDirPath', f'{settings["scratch"]}/packages-{kind}',
+                '-packageCachePath', settings['packages'], '-disableAutomaticPackageResolution', '-onlyUsePackageVersionsFromResolvedFile',
+                # Xcode's own "Continue building after errors", so that one compile finds them all.
+                '-IDEBuildingContinueBuildingAfterErrors=YES', 'COMPILER_INDEX_STORE_ENABLE=NO', 'ONLY_ACTIVE_ARCH=YES', 'ARCHS=arm64']
+
+    package = ['--scratch-path', f'{settings["scratch"]}/spm', '--cache-path', f'{settings["scratch"]}/cache', '--jobs', str(settings['jobs']['package'])]
+    if not testing:
+        return {'package': ['swift', 'build', '--build-tests', *package],
+                'iphone': xcode('iphone', 'Ironroad', 'generic/platform=iOS Simulator', 'build-for-testing'),
+                'watch': xcode('watch', 'IronroadWatch', 'generic/platform=watchOS Simulator', 'build-for-testing')}
+    asked = batch['tests']
+    found = {'package': ['./scripts/test.sh', *package, '--filter', '|'.join(asked['package'])]} if asked['package'] else {}
+    for kind, scheme, system, bundle in (('iphone', 'Ironroad', 'iOS', 'IronroadTests'), ('watch', 'IronroadWatch', 'watchOS', 'IronroadWatchTests')):
+        if asked[kind]:
+            only = [f'-only-testing:{word if "/" in word else f"{bundle}/{word}"}' for word in asked[kind]]
+            found[kind] = [*xcode(kind, scheme, f'platform={system} Simulator,name={settings["simulators"][kind][0]}', 'test-without-building'),
+                           '-collect-test-diagnostics', 'never', '-parallel-testing-enabled', 'NO', *only]
+    return found
+
+
+class Builder:
+    def __init__(self, queue):
+        self.queue, self.settings, self.running = queue, queue.settings, []
+        self.where, self.scratch = Path(self.settings['building']), Path(self.settings['scratch'])
+        self.products = Path(self.settings['products']).expanduser()
+
+    def releasing(self):
+        """RELEASE-PID holds the process of a release for as long as it lives."""
+        try:
+            os.kill(int((self.queue.home / self.settings['release']).read_text()), 0)
+            return True
+        except PermissionError:
+            return True
+        except (OSError, ValueError, TypeError):
+            return False
+
+    @contextlib.contextmanager
+    def turn(self):
+        """This Mac's line of builders, for as long as some still build by themselves."""
+        tool = self.settings['turn'] and self.queue.home / self.settings['turn']
+        if not tool or not tool.exists():
+            yield
+            return
+        subprocess.run([sys.executable, tool, 'take', 'build-queue'], check=True, stdout=subprocess.DEVNULL)
+        try:
+            yield
+        finally:
+            subprocess.run([sys.executable, tool, 'drop', 'build-queue'], stdout=subprocess.DEVNULL)
+
+    def ready(self, batch):
+        if not self.where.exists():
+            git(self.settings['repository'], 'worktree', 'add', '-q', '--detach', self.where, batch['commit'])
+        git(self.where, 'checkout', '-q', '-f', '--detach', batch['commit'])
+        if self.settings['fresh'] and batch['state'] == 'to compile' or batch.pop('afresh', False):
+            for folder in (self.products, self.scratch / 'spm'):
+                shutil.rmtree(folder, ignore_errors=True)
+        self.products.mkdir(parents=True, exist_ok=True), self.scratch.mkdir(parents=True, exist_ok=True)
+        if shutil.disk_usage(self.products).free < self.settings['free gigabytes'] * 1e9:
+            raise Stop(f'less than {self.settings["free gigabytes"]} GB is free for {self.products}')
+
+    def carry_out(self, batch):
+        """{name: its log}, and the names of what the batch's minutes did not reach."""
+        testing = batch['state'] == 'to test'
+        todo, logs = steps(self.settings, batch, testing), {}
+        for group in [list(todo)] if self.settings['side by side'] else [[name] for name in todo]:
+            if batch.get('seconds', 0) >= self.settings['minutes'] * 60:
+                return logs, [name for name in todo if name not in logs]
+            with self.turn():
+                began, spent = time.time(), batch.get('seconds', 0)
+                try:
+                    for name in group:
+                        logs[name] = self.scratch / f'{batch["name"].split("/")[-1]}-{"test" if testing else "compile"}-{name}.log'
+                        with open(logs[name], 'w') as out:
+                            self.running.append(subprocess.Popen(
+                                ['nice', '-n', '19', *todo[name]] if self.settings['low'] else todo[name], cwd=self.where, stdin=subprocess.DEVNULL, stdout=out,
+                                stderr=subprocess.STDOUT, start_new_session=True, env={**os.environ, 'SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH': '4'}))
+                    while any(process.poll() is None for process in self.running):
+                        if self.releasing():
+                            raise Stop(f'a release began, so {batch["name"]} has stopped. The next `run` goes on with it')
+                        if spent + time.time() - began > self.settings['minutes'] * 60:
+                            over = [name for name, process in zip(group, self.running) if process.poll() is None]
+                            for name in over:
+                                logs.pop(name)
+                            return logs, [name for name in todo if name not in logs]
+                        time.sleep(0.2)
+                finally:
+                    self.stop()
+                    batch['seconds'] = spent + time.time() - began
+                    self.queue.keep(batch)
+        return logs, []
+
+    def stop(self):
+        for process in self.running:
+            if process.poll() is None:
+                os.killpg(process.pid, signal.SIGTERM)
+                try:
+                    process.wait(20)
+                except subprocess.TimeoutExpired:
+                    os.killpg(process.pid, signal.SIGKILL)
+        self.running = []
+
+    @contextlib.contextmanager
+    def simulators(self, batch):
+        """Its own, by their names, and off again afterwards."""
+        mine = [] if 'test' in self.settings['commands'] else [self.settings['simulators'][kind] for kind in ('iphone', 'watch') if batch['tests'][kind]]
+        there = subprocess.run(['xcrun', 'simctl', 'list', 'devices'], capture_output=True, text=True).stdout if mine else ''
+        for name, model, system in mine:
+            if f'{name} (' not in there:
+                subprocess.run(['xcrun', 'simctl', 'create', name, model, system], check=True, stdout=subprocess.DEVNULL)
+        try:
+            yield
+        finally:
+            for name, _, _ in mine:
+                subprocess.run(['xcrun', 'simctl', 'shutdown', name], capture_output=True)
+
+
+CRASHED = re.compile(r'unexpected signal|Restarting after unexpected exit|Crash: ')
+
+
+def run(queue):
+    builder, here = Builder(queue), platform.node()
+    if builder.releasing():
+        raise Stop('a release is on this Mac')
+    going = ('to compile', 'to test')
+    # One that it was stopped in goes first. Another Mac's are not its own.
+    batch = next((batch for batch in queue.batches() if batch['state'] in going and batch.get('by') == here), None) or make(queue, here)
+    while batch and batch['state'] in going:
+        testing = batch['state'] == 'to test'
+        if testing and not steps(queue.settings, batch, True):
+            return hand_on(queue, batch, [])
+        builder.ready(batch)
+        with builder.simulators(batch) if testing else contextlib.nullcontext():
+            logs, missed = builder.carry_out(batch)
+        texts = {name: log.read_text(errors='replace') for name, log in logs.items()}
+        if missed:
+            queue.log(f'{batch["name"]} has had its {queue.settings["minutes"]} minutes, without {", ".join(missed)}')
+        if testing and not queue.settings['fresh'] and not batch.get('crashed') and not missed and any(CRASHED.search(text) for text in texts.values()):
+            batch.update(state='to compile', crashed=True, afresh=True)
+            queue.keep(batch)
+            queue.log(f'{batch["name"]} crashed in a test. That may be the lasting build folder, so it is compiled from nothing')
+            continue
+        files = set(git(builder.where, 'ls-files').splitlines())
+        if missed and not any(errors(text, files) for text in texts.values()):
+            return hand_on(queue, batch, missed)
+        batch = result(queue, batch['number'], list(logs.values()), testing)
+    return batch
+
+
+def hand_on(queue, batch, missed):
+    """What a batch had no time for goes into the next, once. After that it is only told. No Mac can run a journey here yet, so those are only told."""
+    compiled = batch['state'] == 'to test'
+    for entry in batch['joined']:
+        left = {kind: words if not compiled or kind in missed else [] for kind, words in entry['tests'].items()}
+        untested = [word for kind, words in entry['tests'].items() if words and (kind in missed or kind == 'journeys' or not compiled) for word in words]
+        path = queue.home / 'waiting' / queue.name(entry['branch'])
+        with queue.lock():
+            goes_on = not entry.get('again') and (not compiled or any(left.values())) and not path.exists()
+            if goes_on:
+                queue.write(path, {'branch': entry['branch'], 'commit': entry['commit'], 'tests': left, 'since': datetime.datetime.now().isoformat(), 'again': True})
+        says = (f'compiles in batch {batch["number"]}' if compiled else f'was not compiled in batch {batch["number"]}') + (f', and did not run: {" ".join(untested)}' if untested else '')
+        queue.finish(entry, 'untested' if untested or not compiled else 'passed', batch=batch['name'], says=says, untested=untested)
+        queue.log(f'{entry["branch"]} {entry["commit"][:9]} {says}' + ('. It is in the next one' if goes_on else ''))
+    batch['state'] = 'out of time' if missed else 'untested'
+    queue.keep(batch)
     return batch
 
 
@@ -522,7 +737,7 @@ def status(queue):
         asked = '; '.join(f'{kind} {" ".join(entry["tests"][kind])}' for kind in KINDS if entry['tests'][kind])
         print(f'  {entry["branch"]} {entry["commit"][:9]}, since {entry["since"][11:16]}: {asked or "no tests asked for"}')
     for batch in queue.batches():
-        if batch['state'] not in ('passed', 'nobody left'):
+        if batch['state'] not in ('passed', 'nobody left', 'untested', 'out of time'):
             print(f'{batch["name"]} {batch["commit"][:9]}, {batch["state"]}: {", ".join(entry["branch"] for entry in batch["joined"])}')
             if batch['state'] == 'to test':
                 print(''.join(f'  {kind}: {"|".join(words)}\n' for kind, words in batch['tests'].items() if words), end='')
@@ -532,9 +747,14 @@ def status(queue):
             print(f'{entry["state"]}: {entry["branch"]} {entry["commit"][:9]}')
             print(''.join(f'  {told(error)}{" (with " + ", ".join(error["with"]) + ")" if error["with"] else ""}\n' for error in entry.get('errors', []))
                   or f'  {entry["says"]}\n', end='')
-    passed = [entry['branch'] for entry in done if entry['state'] == 'passed']
-    if passed:
-        print('passed: ' + ', '.join(passed))
+        if entry['state'] == 'untested':
+            print(f'untested: {entry["branch"]} {entry["says"]}')
+    today = sum(batch.get('seconds', 0) for batch in queue.batches() if batch['made'][:10] == now()[:10])
+    if today:
+        print(f'{today / 60:.0f} minutes of compiling and testing by `run` today, in all batches together')
+    for state in ('compiles', 'passed'):
+        if branches := [entry['branch'] for entry in done if entry['state'] == state]:
+            print(f'{state}: {", ".join(branches)}')
 
 
 def main(arguments):
@@ -545,6 +765,7 @@ def main(arguments):
         handing.add_argument(f'--{kind}', action='append', default=[])
     verbs.add_parser('status')
     verbs.add_parser('batch')
+    verbs.add_parser('run')
     telling = verbs.add_parser('result')
     telling.add_argument('number', type=int)
     telling.add_argument('logs', nargs='+')
@@ -553,9 +774,13 @@ def main(arguments):
     queue = Queue()
     if asked.verb == 'submit':
         submit(queue, Path.cwd(), {kind: getattr(asked, kind) for kind in KINDS})
-    elif asked.verb in ('batch', 'result'):
-        with queue.lock('joining', waits=False):
-            make(queue) if asked.verb == 'batch' else result(queue, asked.number, asked.logs, asked.tests)
+    elif asked.verb == 'batch':
+        make(queue)
+    elif asked.verb == 'result':
+        result(queue, asked.number, asked.logs, asked.tests)
+    elif asked.verb == 'run':
+        with queue.lock(f'builder-{platform.node()}', waits=False):
+            run(queue)
     else:
         status(queue)
 

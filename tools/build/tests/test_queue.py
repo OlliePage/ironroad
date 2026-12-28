@@ -1,4 +1,4 @@
-import importlib.util, json, shutil, subprocess, tempfile, unittest
+import importlib.util, json, os, shutil, subprocess, sys, tempfile, time, unittest
 from pathlib import Path
 
 # By its path: the standard library has a `queue` of its own.
@@ -200,6 +200,85 @@ class ResultTests(QueueCase):
                              "\x1b[1m/x/Tests/ThreeTests.swift:9:1: \x1b[31merror: switch must be exhaustive\n  |- note: add missing case: '.gone'\n", {'Tests/ThreeTests.swift'})
         self.assertEqual([(error['file'], error['line']) for error in found], [('Tests/ThreeTests.swift', 3), ('Tests/ThreeTests.swift', 9)])
         self.assertIn('.gone', found[1]['more'])
+
+
+class RunningTests(QueueCase):
+    # The compiler is unhappy with whatever holds BAD, and each test it is asked for passes.
+    compiler = 'grep -Hn BAD Sources/* | sed -E "s|^([^:]*:[0-9]*):.*|$PWD/\\1:1: error: this is BAD|"; grep -q BAD Sources/* || echo "Build complete! (1s)"; echo >> ../compiled'
+    tester = 'echo "Test $1 passed"; echo "✔ Test run with 1 tests passed"; echo "$1" >> ../tested'
+
+    def setUp(self):
+        super().setUp()
+        self.release = self.folder / 'RELEASE-PID'
+        self.queue.settings = {**build.SETTINGS, **self.queue.settings, 'building': str(self.folder / 'building'), 'scratch': str(self.folder / 'scratch'), 'products': str(self.folder / 'products'),
+                               'turn': None, 'free gigabytes': 0}
+        self.compiles(self.compiler)
+
+    def compiles(self, script):
+        self.queue.settings['commands'] = {'compile': {'package': ['sh', '-c', script.replace('{', '{{').replace('}', '}}')]}, 'test': {'package': ['sh', '-c', self.tester, 'test', '{tests}']}}
+
+    def count(self, name):
+        return (self.folder / name).read_text().split() if name == 'tested' else (self.folder / name).read_text().count('\n')
+
+    def test_all_of_it_by_itself(self):
+        self.branch('claude/one', {'Sources/One.swift': 'fine\nBAD\n'}, package=['OneTests'])
+        self.branch('claude/two', {'Sources/Two.swift': 'fine\n'}, package=['TwoTests'])
+        self.assertEqual(build.run(self.queue)['state'], 'passed')
+        self.assertEqual(self.done('claude/one')['says'], 'Sources/One.swift:2 this is BAD')
+        self.assertEqual((self.done('claude/two')['state'], self.count('compiled'), self.count('tested')), ('passed', 2, ['TwoTests']))
+        self.assertIsNone(build.run(self.queue))
+
+    def test_never_beside_a_release(self):
+        self.branch('claude/one', {'Sources/One.swift': 'fine\n'})
+        self.release.write_text(str(os.getpid()))
+        with self.assertRaisesRegex(build.Stop, 'release'):
+            build.run(self.queue)
+        self.assertEqual(len(self.queue.waiting()), 1)
+        self.release.unlink()
+        # One that begins in the middle stops it, and it goes on afterwards.
+        self.compiles(f'echo {os.getpid()} > {self.release}; sleep 60')
+        began = time.time()
+        with self.assertRaisesRegex(build.Stop, 'release began'):
+            build.run(self.queue)
+        self.assertLess(time.time() - began, 30)
+        self.release.unlink()
+        self.compiles(self.compiler)
+        self.assertEqual(build.run(self.queue)['name'], 'claude/batch-1')
+        self.assertEqual(self.done('claude/one')['state'], 'compiles')
+
+    def test_at_the_end_of_its_minutes_it_stops_and_the_rest_waits_for_the_next_once(self):
+        self.branch('claude/one', {'Sources/One.swift': 'fine\n'}, package=['OneTests'])
+        self.queue.settings['minutes'] = 0.01
+        self.compiles('sleep 60')
+        self.assertEqual(build.run(self.queue)['state'], 'out of time')
+        self.assertEqual([entry['tests']['package'] for entry in self.queue.waiting()], [['OneTests']])
+        self.assertEqual(build.run(self.queue)['name'], 'claude/batch-2')
+        self.assertEqual((self.queue.waiting(), self.done('claude/one')['untested']), ([], ['OneTests']))
+
+    def test_only_what_was_asked_for_is_run_and_each_app_has_its_own_folder(self):
+        batch = {'commit': 'abc', 'tests': {'package': [], 'iphone': ['LiveRunTests', 'IronroadUITests/TrainRunTests/testAll'], 'watch': [], 'journeys': []}}
+        settings = {**build.SETTINGS, 'commands': {}}
+        test = build.steps(settings, batch, True)
+        self.assertEqual((list(test), test['iphone'][-2:]), (['iphone'], ['-only-testing:IronroadTests/LiveRunTests', '-only-testing:IronroadUITests/TrainRunTests/testAll']))
+        folders = [command[command.index('-derivedDataPath') + 1] for name, command in build.steps(settings, batch, False).items() if name != 'package']
+        self.assertEqual(len(set(folders)), 2)
+
+    def test_a_journey_is_said_to_be_untested(self):
+        self.branch('claude/one', {'Sources/One.swift': 'fine\n'}, journeys=['testAll'])
+        build.run(self.queue)
+        self.assertEqual((self.done('claude/one')['state'], self.done('claude/one')['untested']), ('untested', ['testAll']))
+
+    def test_a_builder_that_is_killed_leaves_no_lock(self):
+        script = f'import importlib.util as u, time; s = u.spec_from_file_location("q", {str(ROOT / "tools/build/queue.py")!r}); q = u.module_from_spec(s); s.loader.exec_module(q)\n' \
+                 f'with q.Queue({str(self.queue.home)!r}).lock("builder"): print("mine", flush=True); time.sleep(60)'
+        other = subprocess.Popen([sys.executable, '-c', script], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(other.stdout.close)
+        other.stdout.readline()
+        with self.assertRaises(build.Stop), self.queue.lock('builder', waits=False):
+            pass
+        other.kill(), other.wait()
+        with self.queue.lock('builder', waits=False):
+            pass
 
 
 if __name__ == '__main__':
