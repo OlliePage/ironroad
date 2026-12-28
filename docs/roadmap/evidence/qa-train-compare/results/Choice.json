@@ -1,0 +1,18 @@
+{
+ "and-not-or": {
+  "verdict": "match",
+  "note": "Two switches that know nothing of each other, and logging here has none."
+ },
+ "rest-cards": {
+  "verdict": "match",
+  "note": "\"Bring in the rest\", \"Swims, rides, anything your Watch records\" and \"Any workout you save there\", each with its switch."
+ },
+ "off-keeps": {
+  "verdict": "match",
+  "note": "What it brought is dimmed and stays, with its XP, and brightens again. EveryWorkoutCountsTests has it."
+ },
+ "switch-motion": {
+  "verdict": "match",
+  "note": "The knob slides and the ground changes in 0.2 seconds, from #1a150d to #2f8f56."
+ }
+}

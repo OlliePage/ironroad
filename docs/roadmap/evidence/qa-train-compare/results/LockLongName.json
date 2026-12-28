@@ -1,0 +1,6 @@
+{
+ "rest-clock": {
+  "verdict": "match",
+  "note": "\"Rest\" over the time left in orange, which the system itself counts down to 0:00."
+ }
+}

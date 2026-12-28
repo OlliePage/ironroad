@@ -1,0 +1,30 @@
+{
+ "pill-says-little": {
+  "verdict": "match",
+  "note": "The record and its figure and nothing else: \"Best weight\", \"Most reps\", \"Biggest set\" in the same pill. RecordPopUpTimelineTests has it."
+ },
+ "light-goes-round": {
+  "verdict": "match",
+  "note": "From 0.3 seconds it goes clockwise from above the rosette and meets its tail at 1.65 with the spark, the glow and the jump. Gold until 2.15, and gone by 2.70. RecordPopUpTimelineTests has it."
+ },
+ "one-lap": {
+  "verdict": "match",
+  "note": "The edge is drawn once from 0.3 to 1.65 seconds and never again."
+ },
+ "comes-and-goes": {
+  "verdict": "match",
+  "note": "Down in 0.32 seconds, up from 2.74 to 3.00, by itself. RecordPopUpTimelineTests has it."
+ },
+ "after-the-xp": {
+  "verdict": "match",
+  "note": "The plate is gone at 1.05 seconds and the pill starts at 1.06."
+ },
+ "rosette-moves-on": {
+  "verdict": "match",
+  "note": "The next set is judged against the one just done, so the rosette goes to the first count that beats it. LiftRecordRulesTests has it."
+ },
+ "road-waits": {
+  "verdict": "match",
+  "note": "The road waits for the pill's end and 0.64 seconds more. The rest runs from the tap."
+ }
+}

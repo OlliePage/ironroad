@@ -1,0 +1,10 @@
+{
+ "start-empty": {
+  "verdict": "match",
+  "note": "A workout with nothing in it, with \"Add exercises\" on it."
+ },
+ "where-routines-come-from": {
+  "verdict": "match",
+  "note": "\"Your routines show here\" beside the Hevy badge, and no other line of explanation."
+ }
+}

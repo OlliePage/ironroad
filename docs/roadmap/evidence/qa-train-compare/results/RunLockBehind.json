@@ -1,0 +1,6 @@
+{
+ "no-light": {
+  "verdict": "match",
+  "note": "Only the moment you take the lead lights the screen, once a minute at most. RunPanelPacingTests has it."
+ }
+}

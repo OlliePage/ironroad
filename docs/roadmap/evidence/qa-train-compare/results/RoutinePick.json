@@ -1,0 +1,34 @@
+{
+ "muscle-filter": {
+  "verdict": "match",
+  "note": "Only those it is a main muscle of. A second tap shows all."
+ },
+ "yours-first": {
+  "verdict": "match",
+  "note": "Those done before, newest first, then the rest by name. TrainExerciseListTests has it."
+ },
+ "last-time": {
+  "verdict": "match",
+  "note": "\"Last time 60 kg x 10\", \"Last time 8 reps\" or \"New to you\". ExerciseListPresentationTests has them."
+ },
+ "long-names": {
+  "verdict": "match",
+  "note": "Names wrap with no limit and are never shortened, and the row grows."
+ },
+ "renumber": {
+  "verdict": "match",
+  "note": "The others number again from 1. Search and muscle do not touch the choice. ExerciseListPresentationTests has it."
+ },
+ "add-button": {
+  "verdict": "match",
+  "note": "Nothing at the foot until one is chosen, then \"ADD 2\" as they are tapped, in the order tapped."
+ },
+ "disc-motion": {
+  "verdict": "match",
+  "note": "The disc grows in the ring in 0.2 seconds with its number in it."
+ },
+ "already-in": {
+  "verdict": "match",
+  "note": "At half strength with \"In this routine\", and it takes no tap. RoutineStoreTests has it."
+ }
+}

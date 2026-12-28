@@ -1,0 +1,26 @@
+{
+ "title": {
+  "verdict": "match",
+  "note": "\"Swap exercise\" at 34 and \"Cancel\". No words on the page have a name in them."
+ },
+ "same-muscles": {
+  "verdict": "match",
+  "note": "\"Works the same muscles\" and at the right the muscles of the one that leaves."
+ },
+ "card-lines": {
+  "verdict": "match",
+  "note": "One of the three. ExerciseListPresentationTests has them."
+ },
+ "all-exercises": {
+  "verdict": "match",
+  "note": "\"All exercises\" opens the whole list with its search."
+ },
+ "one-tap-swaps": {
+  "verdict": "match",
+  "note": "One tap and it is done. The sets logged stay with the old one, the new one brings its own last time, and the rest is the place's."
+ },
+ "later-today": {
+  "verdict": "match",
+  "note": "The two change places, and it is in the workout once."
+ }
+}

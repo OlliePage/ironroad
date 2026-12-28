@@ -1,0 +1,14 @@
+{
+ "counted-tile": {
+  "verdict": "match",
+  "note": "\"4 records\" in yellow with nothing under it. One alone keeps the other tile. WorkoutPourPlanTests has both."
+ },
+ "by-lift": {
+  "verdict": "match",
+  "note": "Each lift's name by itself in cream, and its records under it, one to a line, words left and figure right."
+ },
+ "longer-scrolls": {
+  "verdict": "match",
+  "note": "All above the button is one list that scrolls when it is longer than its room. The button is outside it."
+ }
+}
