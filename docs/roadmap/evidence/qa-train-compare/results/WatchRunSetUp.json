@@ -1,7 +1,7 @@
 {
  "crown": {
-  "verdict": "match",
-  "note": "A notch up is a kilometre further. \"No distance\" below 1 has gone: since the exercises of 28 December (Task 5) the button over the drum goes from \"Distance\" to \"Time\" to \"No target\", and the drum stops at 1 km."
+  "verdict": "differs",
+  "note": "A notch up is a kilometre further, but the drum stops at 1 km (WatchRunSetUp.swift:23, WatchRun.changeTarget). No distance is chosen with the button over the drum, which goes Distance, Time, No target. The plan of 28 December for the exercises lists that under \"Calls made without asking\", so Ollie has not said so. WatchRunTests has the button."
  },
  "ghost": {
   "verdict": "match",

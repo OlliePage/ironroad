@@ -106,7 +106,7 @@ struct WatchRestScreen: View {
     private func heart(_ now: Date, _ scale: WatchBoardScale) -> some View {
         if let pulse = train.session.pulse(at: now) {
             HStack(spacing: scale(5)) {
-                SkillIcon(skill: .conditioning).frame(width: scale(20), height: scale(20))
+                WatchRunHeart(size: scale(20))
                 Text(String(pulse)).font(IronroadStyle.gameFont(size: scale(22)))
                     .foregroundStyle(train.pulseAtSet.map { pulse <= $0 } == true ? WatchTrainColour.done : WatchTrainColour.cream)
                     .outlined(scale(1))

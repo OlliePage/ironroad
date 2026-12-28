@@ -11907,6 +11907,20 @@
       "updated": "2026-12-28"
     },
     {
+      "id": "qa-train-compare-wrist",
+      "area": "quality",
+      "title": "The Watch's Train screens match their drawings",
+      "status": "active",
+      "size": "S",
+      "summary": "The Watch's lifting pages, a workout shared by Watch and iPhone, and runs on the Watch beside their drawings, checked by somebody who built none of it, with small differences mended.",
+      "session": "claude/qa-train-compare-wrist — comparing 47 screens and mending what differs",
+      "depends": [
+        "sh-train-watch"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "tf-coin-pouch-size",
       "area": "items",
       "title": "Kinetics pouch back to full size beside its count",

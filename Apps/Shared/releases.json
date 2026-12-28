@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-29",
+      "notes": [
+        "In Train on your Watch, the pictures of your exercises now fill their frames."
+      ]
+    },
+    {
       "date": "2026-12-28",
       "label": "Server v54",
       "notes": [
