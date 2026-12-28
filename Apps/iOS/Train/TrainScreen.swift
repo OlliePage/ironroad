@@ -58,7 +58,7 @@ struct TrainExerciseArt: View {
         if let name = ExercisePicture.assetName(templateID: templateID) {
             ExercisePictureImage(assetName: name)
         } else {
-            WholePixelImage(assetName: "NavTrain", grid: 50)
+            WholePixelImage(assetName: "NavTrain", grid: 50, most: 1.1)
         }
     }
 }

@@ -393,11 +393,13 @@ struct WholePixelImage: View {
     let assetName: String
     /// How many pixels were drawn along a side, whatever the file's size.
     let grid: CGFloat
+    /// How much larger than its room it may be drawn. A picture has clear space round it; an icon fills its own.
+    var most: CGFloat = 1.2
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         GeometryReader { proxy in
-            let side = Self.side(within: min(proxy.size.width, proxy.size.height), grid: grid, displayScale: displayScale)
+            let side = Self.side(within: min(proxy.size.width, proxy.size.height), grid: grid, displayScale: displayScale, most: most)
             Image(assetName)
                 .resizable()
                 .interpolation(.none)
@@ -409,12 +411,11 @@ struct WholePixelImage: View {
 
     private func whole(_ value: CGFloat) -> CGFloat { (value * displayScale).rounded() / displayScale }
 
-    /// The nearest whole multiple, but never more than a fifth larger than the
-    /// room for it. Art shown smaller than it was drawn is left as it is.
-    static func side(within room: CGFloat, grid: CGFloat, displayScale: CGFloat) -> CGFloat {
+    /// The nearest whole multiple that is no more than `most` times its room. Art shown smaller than it was drawn is left as it is.
+    static func side(within room: CGFloat, grid: CGFloat, displayScale: CGFloat, most: CGFloat = 1.2) -> CGFloat {
         let times = room * displayScale / grid, up = times.rounded(.up)
         guard times > 0 else { return 0 }
-        if up / times <= 1.2 { return up * grid / displayScale }
+        if up / times <= most { return up * grid / displayScale }
         let down = times.rounded(.down)
         // Between one and two, less than half of it would be left: it keeps its room.
         return down / times < 0.7 ? room : down * grid / displayScale

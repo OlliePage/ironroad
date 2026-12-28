@@ -236,11 +236,11 @@ struct LiveWorkoutPresentationTests {
             return try #require(page.level(page.workout.blocks[0]))
         }
         let before = try level(next - 3_000, logging: false), after = try level(next - 3_000, logging: true)
-        #expect(before.words == "3,000 to go" && before.skill == .core && before.level == 40)
-        #expect(after.level == 40 && after.progress > before.progress && after.words != before.words && after.words.hasSuffix(" to go"))
+        #expect(before.xpToGo == "3,000 to go" && before.skill == .core && before.level == 40)
+        #expect(after.level == 40 && after.progress > before.progress && after.xpToGo != before.xpToGo && after.xpToGo.hasSuffix(" to go"))
         let passed = try level(next - 1, logging: true)
-        #expect(passed.level == 40 && passed.progress == 1 && passed.words == "41 when you save")
-        #expect(try level(Double(LevelCurve.xp(forLevel: 99)), logging: true).words == "The top level")
+        #expect(passed.level == 40 && passed.progress == 1 && passed.xpToGo == "41 when you save")
+        #expect(try level(Double(LevelCurve.xp(forLevel: 99)), logging: true).xpToGo == "The top level")
     }
 
     @Test("After a hold comes its next set, then the next exercise, then Finish")

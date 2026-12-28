@@ -178,7 +178,7 @@ struct LiveWorkoutPresentation {
         /// How far through its level the skill is with this workout's XP, 0 to 1.
         let progress: Double
         /// "893 to go".
-        let words: String
+        let xpToGo: String
     }
 
     /// The level the exercise works towards most, counted down by what the
@@ -189,14 +189,14 @@ struct LiveWorkoutPresentation {
         let totals = SkillTotals(skill: skill, earned: before?.earned ?? 0, granted: before?.granted ?? 0,
                                  decayed: before?.decayed ?? 0, muscleMemory: before?.muscleMemory ?? 0)
         let level = totals.level, now = totals.total + max(0, reading?.xpBySkill[skill] ?? 0)
-        guard level < LevelCurve.maximumLevel else { return HoldLevel(skill: skill, level: level, progress: 1, words: WorkoutLogCopy.topLevel) }
+        guard level < LevelCurve.maximumLevel else { return HoldLevel(skill: skill, level: level, progress: 1, xpToGo: WorkoutLogCopy.topLevel) }
         let from = Double(LevelCurve.xp(forLevel: level)), next = Double(LevelCurve.xp(forLevel: level + 1)), left = (next - now).rounded(.up)
         guard left > 0 else {
             let reached = LevelCurve.level(forXP: Int(min(now, 1e15)))
-            return HoldLevel(skill: skill, level: level, progress: 1, words: WorkoutLogCopy.levelAtSave(reached))
+            return HoldLevel(skill: skill, level: level, progress: 1, xpToGo: WorkoutLogCopy.levelAtSave(reached))
         }
         return HoldLevel(skill: skill, level: level, progress: min(1, max(0, (now - from) / (next - from))),
-                         words: WorkoutLogCopy.toGo(XPFormat.whole(left)))
+                         xpToGo: WorkoutLogCopy.toGo(XPFormat.whole(left)))
     }
 
     /// What comes after the hold going on: "Set 3 of 3" and its length, or the

@@ -318,7 +318,7 @@ private struct HoldLevelCard: View {
                     .foregroundStyle(IronroadStyle.figure)
                     .fixedSize()
                     .accessibilityIdentifier("train.hold.level")
-                IronroadStyle.numberText(level.words, size: sizes.toGo)
+                IronroadStyle.numberText(level.xpToGo, size: sizes.toGo)
                     .font(IronroadStyle.gameFont(size: sizes.toGo))
                     .foregroundStyle(TrainPalette.onStone)
                     .fixedSize()
