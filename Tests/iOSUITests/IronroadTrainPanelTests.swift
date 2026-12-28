@@ -19,10 +19,12 @@ final class IronroadTrainPanelTests: XCTestCase {
         see(app, "train.start", 20)
         if !element(app, "train.card.title").label.hasPrefix("Legs A") { tap(app, "train.routine.r-legs-a") }
         tap(app, "train.start")
+        allowHealth()
         tap(app, "train.rep.8")
         let allow = system.buttons["Allow"].firstMatch
         if allow.waitForExistence(timeout: 5) { allow.tap() }
         see(app, "train.rest-road")
+        photographTheIsland()
         app.terminate()
 
         // The warm-up is done, so the panel has the first of the four sets.
@@ -30,18 +32,18 @@ final class IronroadTrainPanelTests: XCTestCase {
         see(system, "train.panel.log")
         seeOnPanel("Set 1 of 4")
         photograph("panel-before")
-        // Each of these starts the app again by itself. The set is six at 97.5 kg.
-        for (button, words) in [("more", "× 7"), ("fewer", "× 6"), ("fewer", "× 5"), ("more", "× 6")] {
-            app.terminate()
-            element(system, "train.panel." + button).tap()
-            seeOnPanel(words)
-        }
-        app.terminate()
+        // Each of these starts the app again by itself. The time first, while there is plenty of it.
         let before = secondsLeft()
         element(system, "train.panel.rest").tap()
         let isLonger = expectation(for: NSPredicate { [self] _, _ in secondsLeft() > before }, evaluatedWith: nil)
         wait(for: [isLonger], timeout: 15)
         photograph("panel-after-15")
+        // The set is six at 97.5 kg.
+        for (button, words) in [("more", "× 7"), ("fewer", "× 6"), ("fewer", "× 5"), ("more", "× 6")] {
+            app.terminate()
+            element(system, "train.panel." + button).tap()
+            seeOnPanel(words)
+        }
         app.terminate()
         // The second lands on the button of the set after, which the first has just put there.
         let logSet = element(system, "train.panel.log").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -108,7 +110,7 @@ final class IronroadTrainPanelTests: XCTestCase {
     }
 
     /// The contract's photographs, which `train_contract.py capture` cannot take of a locked iPhone. Run it with
-    /// `TEST_RUNNER_IRONROAD_LOCK_PHOTOS=<folder>`: one of each `Lock` board there, and of the Dynamic Island for three.
+    /// `TEST_RUNNER_IRONROAD_LOCK_PHOTOS=<folder>`: one of each `Lock` board there.
     func testPhotographTheLockScreen() throws {
         let folder = try photographs()
         for name in ["LockScreen", "LockRestOver", "LockNoRest", "LockAllDone", "LockWaiting", "LockHold", "LockLongName", "LockBodyWeight"] {
@@ -116,14 +118,6 @@ final class IronroadTrainPanelTests: XCTestCase {
             lock()
             wait(until: drawn)
             try save(name, in: folder)
-            guard ["LockScreen", "LockNoRest", "LockLongName"].contains(name) else { continue }
-            system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.998))
-                .press(forDuration: 0.05, thenDragTo: system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
-            wait(until: Date() + 2)
-            try save(name + "-island", in: folder)
-            system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.036)).press(forDuration: 1.2)
-            wait(until: Date() + 1)
-            try save(name + "-island-open", in: folder)
         }
     }
 
@@ -162,6 +156,30 @@ final class IronroadTrainPanelTests: XCTestCase {
     }
 
     // MARK: - Steps
+
+    /// The first START asks whether lifts may be saved to Apple Health, over the workout.
+    private func allowHealth() {
+        let all = app.cells["UIA.Health.AuthSheet.AllCategoryButton"].firstMatch
+        guard all.waitForExistence(timeout: 5) else { return }
+        photograph("health-sheet")
+        all.tap()
+        let allow = app.buttons["UIA.Health.Allow.Button"].firstMatch
+        for _ in 0..<3 where !allow.isHittable { app.swipeUp() }
+        allow.tap()
+        XCTAssertTrue(allow.waitForNonExistence(timeout: 10), "Health's question is still there")
+    }
+
+    /// Small, and held open, with the app behind the Home Screen. Only looked at: nothing here is asserted.
+    private func photographTheIsland() {
+        XCUIDevice.shared.press(.home)
+        wait(until: Date() + 2)
+        photograph("island")
+        system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.036)).press(forDuration: 1.2)
+        wait(until: Date() + 1)
+        photograph("island-open")
+        XCUIDevice.shared.press(.home)
+        wait(until: Date() + 1)
+    }
 
     /// No test can lock an iPhone. This is the same cover with the same panels on it.
     private func pullDownTheLockScreen() {
