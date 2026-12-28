@@ -42,6 +42,7 @@ final class LiveRun {
         var trial: TrialRecordFile?
         /// Once a second and at every reading, with the run brought up to date.
         var ticked: () -> Void = {}
+        /// How long Apple Health is given, at START and at the end.
         var healthWait: Duration = .seconds(10)
         /// False in a test, which moves the time on itself (`tick`).
         var followsTime = true
@@ -175,8 +176,7 @@ final class LiveRun {
         guard taken.finishPressedAt == nil else {
             showPreview()
             // Its session waits for Save, if Apple kept it.
-            _ = await services.recorder.recover()
-            return
+            return await recover()
         }
         // Heard before Health is, because a run is measured without Health.
         listenAgain(taken)
@@ -184,8 +184,19 @@ final class LiveRun {
         setTimeAlert()
         await distance?.start(from: taken.metres ?? 0, at: now)
         if taken.clock.isPaused, distance?.isInDoubt != true { distance?.pause(at: now) }
-        _ = await services.recorder.recover()
+        await recover()
         if body?.figures == nil { await readFigures() }
+    }
+
+    private func recover() async {
+        let recorder = services.recorder
+        await giveHealthTime { _ = await recorder.recover() }
+    }
+
+    /// Nothing here waits longer for Health than this. What it does later it does for the workout it was asked about, and by
+    /// then that one may be over and another going.
+    private func giveHealthTime(_ work: @escaping @MainActor () async -> Void) async {
+        _ = await RunSender.first(within: services.healthWait, work)
     }
 
     /// Written down about the run in hand.
@@ -261,13 +272,24 @@ final class LiveRun {
         moved?(.turned)
         Task { await readFigures() }
         await distance?.start(from: 0, at: at)
-        await services.recorder.start(kind: kind, workoutID: runID.uuidString.lowercased(), at: began)
+        // Finished or thrown away from here on, the recorder is told so, and lets go of its session itself.
+        guard body?.runID == runID else { return true }
+        let recorder = services.recorder
+        await giveHealthTime { [weak self] in
+            await recorder.start(kind: kind, workoutID: runID.uuidString.lowercased(), at: began)
+            self?.healthHasBegun(runID, began)
+        }
+        return true
+    }
+
+    /// Health records this run from now on, or will not.
+    private func healthHasBegun(_ runID: UUID, _ began: Date) {
+        guard let body, body.runID == runID else { return }
         if case .lost(let loss) = services.recorder.state {
             services.trial?.add(.session(loss == .refused ? .lostRefused : loss == .anotherApp ? .lostToAnotherApp : .lostFailed), at: now, of: began)
         }
-        // Paused, finished or thrown away while Apple was still starting.
-        if body?.runID != runID { await services.recorder.discard() } else if body?.clock.isPaused == true { services.recorder.pause(at: now) }
-        return true
+        // Paused while Apple was still starting.
+        if body.clock.isPaused { services.recorder.pause(at: now) }
     }
 
     private func placeIsFree() -> Bool {
@@ -700,7 +722,8 @@ final class LiveRun {
         note(.session(.discarded), at: now)
         forget()
         try? FileManager.default.removeItem(at: services.files.routeFile(run.runID, scope: scope))
-        await services.recorder.discard()
+        let recorder = services.recorder
+        await giveHealthTime { await recorder.discard(workoutID: run.runID.uuidString.lowercased()) }
     }
 
     private func forget() {

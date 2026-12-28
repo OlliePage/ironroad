@@ -8,8 +8,8 @@
  "checkedOn": "2026-12-28",
  "results": {
   "marker-words": {
-   "verdict": "differs",
-   "note": "Arrow, figure, name and the gap in green, but +49 m and not +46 m. At 46 m the app still has the ghost on the road: the marker comes from 48 m, as MedalRun has it for the medals.",
+   "verdict": "match",
+   "note": "Arrow, figure, name and the gap in green. The gap is +49 m and not +46 m, as the contract's own figures for this board allow: \"+46 m on the board; use whatever gap first puts the ghost off the screen\". That gap is the approved spec's: \"Ghosts further than 48 m are edge tabs, as before.\" (docs/superpowers/specs/2026-12-28-medal-ghosts-design.md, line 86). The spec's words, not Ollie's.",
    "asked": "The marker holds an arrow pointing left, a small pale running figure, \"Last time\", and \"+46 m\" in green beneath the name."
   },
   "marker-side": {

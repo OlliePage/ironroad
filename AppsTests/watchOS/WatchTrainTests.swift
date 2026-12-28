@@ -80,6 +80,44 @@ struct WatchTrainTests {
         #expect(practice.sent.count == 1 && practice.session.finished == 1 && practice.session.discarded == 0)
     }
 
+    @Test("Health that never answers START holds up neither this lift nor the next, and a late answer is the next one's", .timeLimit(.minutes(1)))
+    func startIsSilent() async throws {
+        let practice = WatchTrainPractice()
+        practice.healthWait = .milliseconds(20)
+        practice.session.hangsAtStart = true
+        defer { practice.session.hangsAtStart = false }
+        let train = try await begun(practice)
+        #expect(!train.isStarting && practice.session.state == .idle)
+        train.open(try #require(train.workout?.blocks.first))
+        train.tick()
+        #expect(train.workout?.setsDone == 1)
+        await train.discard()
+        await train.start("push-a")
+        let next = try #require(train.workout.map(LiveWorkoutStore.sentID))
+        practice.session.hangsAtStart = false
+        await eventually { practice.session.state == .running }
+        #expect(practice.session.state == .running && practice.session.workoutID == next)
+        #expect(practice.session.started.count == 2 && practice.session.discarded == 1)
+    }
+
+    @Test("Opened again, a lift goes on though Apple is silent about its session, and thrown away it takes none up", .timeLimit(.minutes(1)))
+    func recoveryIsSilent() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        train.tick()
+        practice.healthWait = .milliseconds(20)
+        practice.session.appClosed()
+        (practice.session.canRecover, practice.session.hangsAtStart) = (true, true)
+        defer { practice.session.hangsAtStart = false }
+        let again = practice.make()
+        await again.becameActive()
+        #expect(again.workout?.setsDone == 1)
+        await again.discard()
+        practice.session.hangsAtStart = false
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(practice.session.state == .idle && practice.session.workoutID == nil && practice.session.started.count == 1)
+    }
+
     @Test("The wait for Health is over in its time, with no answer at all")
     func healthHasItsTime() async {
         let session = ScriptedWatchSession()

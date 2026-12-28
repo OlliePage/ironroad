@@ -1,0 +1,21 @@
+{
+ "board": "c7ea1c94edb6214ddaa5a1434cb2dd844fa75f28975b2c9b3ef4a3f7757c4214",
+ "source": "339a3f74db72d4197e1901a63a3b8a5b65325ad715cd8fd8987b24d1ad6b265f",
+ "photo": "ff74130d3f21c344c08980b1065ab27ee3e094c010ad33eb1f76500a2293e187",
+ "commit": "eea754530",
+ "builtBy": "the builder of runs from the Watch",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "safe": {
+   "verdict": "match",
+   "note": "Picture: \"Saved on this Watch\" in green, \"Sends when there is signal\" in grey beneath, and one dark button, \"Done\", as drawn. The two lines stand 3 to 4 points lower than on the board.",
+   "asked": "'Saved on this Watch' in green, 'Sends when there is signal' in grey beneath, and one dark button, 'Done'."
+  },
+  "goes-by-itself": {
+   "verdict": "match",
+   "note": "It is kept on the Watch and sent when there is signal, once. WatchRunTests has it.",
+   "asked": "With signal again it is sent once, without the player."
+  }
+ }
+}
