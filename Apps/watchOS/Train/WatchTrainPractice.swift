@@ -150,12 +150,8 @@ final class WatchTrainPractice {
         if path == ["train", "exercises"] { return try reply(200, APIJSONCoding.encode(TrainExerciseListPayload(schemaVersion: 1, exercises: exercises))) }
         if path == ["train", "figures"] {
             let ids = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "ids" }?.value?.split(separator: ",").map(String.init)
-            return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: player, exercises: exercises.filter { ids?.contains($0.id) == true }.map { listing in
-                .init(templateID: listing.id, title: listing.title, entryKind: listing.entryKind, needsWeight: listing.entryKind == .weighted,
-                      shares: (listing.mainSkills.map { ($0, 0.8) } + listing.otherSkills.map { ($0, 0.3) }).map { .init(skill: $0.0.rawValue, share: $0.1) },
-                      rollingBest: .init(exerciseID: listing.id, peak: 90, referenceValue: 90, lastObservation: now.addingTimeInterval(-86_400)),
-                      lastSets: listing.last?.sets ?? [], restSeconds: 120)
-            })))
+            let asked = exercises.filter { ids?.contains($0.id) == true }
+            return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: player, exercises: asked.map(figures))))
         }
         if let answer = try runs.respond(request.httpMethod ?? "GET", path, request.httpBody ?? Data()) { return reply(answer.status, answer.body) }
         return reply(404)
@@ -190,6 +186,15 @@ final class WatchTrainPractice {
         ]
     }
 
+    private func figures(_ listing: TrainExerciseListing) -> TrainExerciseFigures {
+        typealias Share = XPForecastScoringContextPayload.Share
+        let main = listing.mainSkills.map { Share(skill: $0.rawValue, share: 0.8) }, other = listing.otherSkills.map { Share(skill: $0.rawValue, share: 0.3) }
+        return TrainExerciseFigures(
+            templateID: listing.id, title: listing.title, entryKind: listing.entryKind, needsWeight: listing.entryKind == .weighted, shares: main + other,
+            rollingBest: .init(exerciseID: listing.id, peak: 90, referenceValue: 90, lastObservation: now.addingTimeInterval(-86_400)),
+            lastSets: listing.last?.sets ?? [], restSeconds: 120)
+    }
+
     private var player: TrainPlayerFigures {
         TrainPlayerFigures(
             schemaVersion: 1, scoringVersion: 9, instant: now, bodyMassKilograms: 82, energyMultiplier: 1, trainingMultiplier: nil,
@@ -205,6 +210,14 @@ final class WatchTrainPractice {
         var shares: [(skill: Skill, share: Double)] = []
         let targets: [LoggedSet]
         var rest = 150
+
+        /// Its best single and what it did last time.
+        var marks: TrainRecordMarks? {
+            guard kind == .weighted, let best else { return nil }
+            let before = targets.map { LiftRecordSet(type: $0.kind, weightKilograms: $0.weightKilograms, repetitions: $0.repetitions.map { Double($0) }) }
+            let single = LiftRecordSet(type: "normal", weightKilograms: best, repetitions: 1)
+            return TrainRecordMarks(standing: LiftRecordMarks(group: id, sets: [single] + before))
+        }
     }
 
     private static func sets(_ count: Int, _ kilograms: Double?, _ repetitions: Int, kind: String = "normal") -> [LoggedSet] {
@@ -241,11 +254,7 @@ final class WatchTrainPractice {
                       shares: lift.shares.map { .init(skill: $0.skill.rawValue, share: $0.share) },
                       rollingBest: lift.best.map { .init(exerciseID: lift.id, peak: $0, referenceValue: $0, lastObservation: now.addingTimeInterval(-86_400)) },
                       lastSets: lift.targets,
-                      marks: lift.kind != .weighted ? nil : lift.best.map { best in
-                          .init(standing: LiftRecordMarks(group: lift.id, sets: ([.init(kind: "normal", weightKilograms: best, repetitions: 1)] + lift.targets).map {
-                              LiftRecordSet(type: $0.kind, weightKilograms: $0.weightKilograms, repetitions: $0.repetitions.map(Double.init))
-                          }))
-                      })
+                      marks: lift.marks)
             }), lastXP: 11_571)
     }
 
