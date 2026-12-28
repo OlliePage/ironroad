@@ -241,15 +241,25 @@ It ends for good after 30 s more than 100 m away; the page becomes a new route's
       node as `dark`.
 
 ### Task 4: The painter
-**Produces:**
+**Built on 28 December 2026** as `Apps/iOS/Train/InkedMapPainter.swift`. **Produces:**
 ```swift
-struct InkedMapPictures: Sendable { let land: CGImage, over: CGImage, layout: InkedMapLayout }
-actor InkedMapPainter { func pictures(for layout: InkedMapLayout, size: CGSize, scale: CGFloat) async throws -> InkedMapPictures }
+struct InkedMapPictures { let land: CGImage, ink: CGImage?, over: CGImage, layout: InkedMapLayout }
+actor InkedMapPainter { static let shared; func pictures(for layout: InkedMapLayout, size: CGSize, scale: CGFloat) throws -> InkedMapPictures }
+enum InkedMapArt { static func name(of drawing: MapDrawing), name(of peak: StandingPeak, isReached: Bool), picture(_ name:) }
 ```
-`land` holds parchment, water, road (on water a dashed line), bridge decks and level mountains in brown; `over` holds trees and near
-rails on
-clear ground. One page is kept, plus the one it replaces during a 0.4 s fade. The longest side is capped at 2,400 pixels. Rows are drawn
-furthest first.
+`land` holds parchment, water, road, bridge decks and rock, with the level mountains brown; `ink` is the whole way in brushed red, which the
+screen shows as far as somebody has got; `over` holds trees and near rails on clear ground. The red mountains are pictures of their own, laid
+on the brown ones as they are reached. One page is kept, plus the one it replaces during a 0.4 s fade. The longest side is capped at 2,400
+pixels. Rows are drawn furthest first.
+
+**Decided while building:**
+- The pieces are turned into ink once, by `tools/art/inked_map_art.py`, into `Apps/iOS/InkedMapAssets.xcassets` (3 MB). The app only lays
+  them down and draws lines, so a page is quick to make and looks the same on every device.
+- The road of a new route is not in `land`: it is only where somebody has run, so the screen draws it as it grows. A new picture is made only
+  when a piece of land has gone.
+- On the lake the course ahead is a row of brown dots and the part rowed is red dashes, as `RowMap` has them.
+- Every stroke was tried in Python first, against the approved sheet and the board `RunMap`: red brushed with paper showing through, and
+  trees that keep a trace of green.
 
 - [ ] **Failing tests:** `inkPassesBehindTrees` (a pixel under a tree's middle is opaque in `over`, and the road beside it clear);
   `railsAreOver`;
@@ -258,7 +268,7 @@ furthest first.
       names its simulators and its build folder after its own node, or teardown cannot find them. Run, on one line, `xcodebuild test
       -project Ironroad.xcodeproj -scheme Ironroad -destination 'platform=iOS Simulator,name=sh-train-map-painter iPhone' -derivedDataPath
       "$HOME/Library/Caches/ironroad-sh-train-map-painter" -only-testing:IronroadTests/InkedMapPainterTests`. See it fail, implement, run.
-- [ ] Paint slice 0's twenty routes on one sheet and hold it against `map-proof/sheet.png`; one picture against board 02 at full size.
+- [ ] Paint slice 0's twenty routes (`TEST_RUNNER_INKED_MAP_SHEET=<folder>` with the painter's tests) and hold them against `map-proof/sheet.png`; one picture against board 02 at full size.
       `python3 tools/art/validate_art.py` prints "all rows pass". Draw the undrawn states of the table with it, put them on the
       canvas and add
       each with its source, picture and what must be there to `contract.json` under slice 16. Commit, merge 16b, release its node as `dark`.
