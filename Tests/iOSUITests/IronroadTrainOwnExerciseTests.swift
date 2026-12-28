@@ -61,10 +61,23 @@ final class IronroadTrainOwnExerciseTests: XCTestCase {
         // What has only just come up takes no tap for half a second.
         try await Task.sleep(for: .seconds(1))
         tap("train.finish.save")
-        see("train.finish.done", 60)
+        // A chest may come with it, which is opened before DONE.
+        let chest = element("train.finish.chest"), done = element("train.finish.done")
+        for _ in 0..<60 where !chest.exists && !done.exists { try await Task.sleep(for: .seconds(1)) }
         photograph("Paid")
-        try await server.check(ironroad: 1, hevy: 0)
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Core'")).firstMatch.waitForExistence(timeout: 10), "Core was paid nothing")
+        XCTAssertTrue(chest.exists || done.exists, "It was not paid")
+        for muscle in ["core", "back", "biceps"] {
+            XCTAssertTrue(element("train.finish.skill." + muscle).exists, "\(muscle) was paid nothing")
+        }
+        let paid = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'train.finish.skill.'"))
+        XCTAssertEqual(paid.count, 3, "Something else was paid too")
+        let total = app.staticTexts.matching(identifier: "train.finish.total").firstMatch.label
+        let shown = try XCTUnwrap(Int(total.filter(\.isNumber)))
+        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+        if chest.exists {
+            tap("train.finish.chest")
+            tap("phone.outcome.reward-done")
+        }
         tap("train.finish.done")
 
         // It is there after the app is closed. Removed, it can be brought back, and then it is gone.

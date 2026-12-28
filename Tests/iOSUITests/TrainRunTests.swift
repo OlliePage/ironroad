@@ -257,6 +257,13 @@ final class TrainRunTests: XCTestCase {
                 if !next.waitForNonExistence(timeout: 5) { continue }
                 guard app.buttons["UIA.Health.Allow.Button"].firstMatch.waitForExistence(timeout: 3) else { break }
             }
+            // Reading as well brings a page of its own: how much to share. ALLOW is shut until it is answered.
+            let everything = app.staticTexts["All Recorded Data and Future Data"].firstMatch
+            if everything.waitForExistence(timeout: 5) {
+                everything.tap()
+                app.buttons["Allow"].firstMatch.tap()
+                XCTAssertTrue(everything.waitForNonExistence(timeout: 10), "Health's question is still there")
+            }
         }
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allows = system.buttons["Allow While Using App"].firstMatch

@@ -48,7 +48,7 @@ struct GroupedFigureFlow {
     /// Names too common to follow from one file into every other.
     private static let generic: Set<String> = [
         "value", "text", "title", "name", "label", "detail", "message", "subtitle", "headline",
-        "caption", "body", "description", "summary", "line", "note", "status", "kind", "id",
+        "caption", "body", "description", "summary", "line", "note", "status", "kind", "id", "workoutID",
     ]
 
     struct Declaration {
