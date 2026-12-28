@@ -99,7 +99,7 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
 - **Location** is asked for at the first outdoor run, "while using the app", and read only from START to Finish. Two files may
   name it, and a test holds them to that (`LocationScanTests.swift`).
 - **A rowing machine** (added 28 December 2026, switched off on the server until one has been tried): the app looks over
-  Bluetooth while the list of machines is open, and joins the one that is tapped (`BluetoothMachineLink.swift`). Apple's
+  Bluetooth while the list of machines is open, or after a dropped link, and joins the one that is tapped (`BluetoothMachineLink.swift`). Apple's
   question comes when the list first opens, never at launch. It reads distance, time, speed, strokes, power and heart rate, and
   writes one byte, which asks a Concept2 to send four readings a second. The server gets the same as of a run, with `machine` as
   what measured it. The heart rate is shown only when nothing worn gives one, and is not kept. On the device stay the last ten
