@@ -53,6 +53,9 @@ final class TrainPlace {
     /// The set whose rest it has opened in: by itself it does so once in each.
     private var roadOpenedAfter: LiveWorkout.RowReference?
 
+    /// A run, from its set-up to its end.
+    let run = RunDesk()
+
     /// How tall the shrunk workout's bar has drawn itself. A long name makes it
     /// taller, and the shell gives it that room.
     var barHeight: CGFloat = 0
@@ -66,6 +69,7 @@ final class TrainPlace {
         showsRoutineList = false
         chosenRoutineID = nil
         isRoutineOpen = false
+        run.close()
     }
 
     // MARK: - The rest road

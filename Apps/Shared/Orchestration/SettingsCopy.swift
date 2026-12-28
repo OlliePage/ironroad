@@ -7,6 +7,7 @@ public enum SettingsCopy {
     public static let mindfulnessDetail = "Apple Health & Prayer XP"
     public static let notificationsDetail = "Choose your workout alerts"
     public static let diagnosticsDetail = "Sync status & last update"
+    public static let sendTrialRecord = "Send trial record"
     public static let welcomeTitle = "See the welcome"
     public static let welcomeDetail = "What the game is about"
     public static let nothingReleased = "Nothing recorded yet"

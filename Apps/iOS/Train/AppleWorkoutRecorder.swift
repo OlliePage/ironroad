@@ -1,0 +1,229 @@
+import CoreLocation
+import Foundation
+import HealthKit
+import IronroadCore
+import Observation
+
+/// Records a run or a walk with Apple Health on this iPhone. Health holds the
+/// session, the heart rate and the calories; the distance and the route are
+/// Ironroad's, so Health shows the figure the player saw.
+@available(iOS 26.0, *)
+@MainActor @Observable
+final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
+    private(set) var state = WorkoutRecorderState.idle
+
+    @ObservationIgnored private let store = HKHealthStore()
+    @ObservationIgnored private let heart: SessionHeartRateSource
+    @ObservationIgnored private var session: HKWorkoutSession?
+    @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
+
+    private static let distance = HKQuantityType(.distanceWalkingRunning)
+
+    init(heart: SessionHeartRateSource) {
+        self.heart = heart
+        super.init()
+    }
+
+    /// Asks for what a run writes, and for the heart rate other devices put there.
+    /// Its own workouts and routes an app may always read back, and Health shows
+    /// its sheet only for what it has not asked about.
+    func ask() async {
+        guard HKHealthStore.isHealthDataAvailable() else { return }
+        try? await store.requestAuthorization(
+            toShare: [.workoutType(), HKSeriesType.workoutRoute(), Self.distance, HKQuantityType(.activeEnergyBurned)],
+            read: [SessionHeartRateSource.type])
+    }
+
+    private var isAllowed: Bool { HKHealthStore.isHealthDataAvailable() && store.authorizationStatus(for: .workoutType()) == .sharingAuthorized }
+
+    // MARK: - While it runs
+
+    func start(kind: WorkoutRecordingKind, workoutID: String, at: Date) async {
+        (session, builder) = (nil, nil)
+        guard isAllowed else { return state = .lost(.refused) }
+        state = .running
+        do {
+            let session = try HKWorkoutSession(healthStore: store, configuration: Self.configuration(kind))
+            let builder = session.associatedWorkoutBuilder()
+            take(session, builder)
+            session.startActivity(with: at)
+            try await builder.beginCollection(at: at)
+            // At once, so that a session taken up after a crash says whose it is.
+            try await builder.addMetadata(Self.metadata(kind, workoutID))
+        } catch {
+            lose(error)
+        }
+    }
+
+    private static func configuration(_ kind: WorkoutRecordingKind) -> HKWorkoutConfiguration {
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = kind.activity == .walking ? .walking : .running
+        configuration.locationType = kind.isIndoor ? .indoor : .outdoor
+        return configuration
+    }
+
+    private static func metadata(_ kind: WorkoutRecordingKind, _ workoutID: String) -> [String: Any] {
+        [HKMetadataKeyExternalUUID: workoutID, HKMetadataKeyIndoorWorkout: kind.isIndoor]
+    }
+
+    private func take(_ session: HKWorkoutSession, _ builder: HKLiveWorkoutBuilder) {
+        let source = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: session.workoutConfiguration)
+        // Ours goes in at the end. With both, Health would add them together.
+        source.disableCollection(for: Self.distance)
+        builder.dataSource = source
+        builder.delegate = heart
+        session.delegate = self
+        (self.session, self.builder) = (session, builder)
+    }
+
+    private func lose(_ error: any Error) {
+        let isAnother = (error as? HKError)?.code == .errorAnotherWorkoutSessionStarted
+        state = .lost(isAnother ? .anotherApp : .failed)
+    }
+
+    func pause(at: Date) {
+        guard state == .running else { return }
+        session?.pause()
+        state = .paused
+    }
+
+    func resume(at: Date) {
+        guard state == .paused else { return }
+        session?.resume()
+        state = .running
+    }
+
+    func recover() async -> Bool {
+        guard session == nil, isAllowed, let session = try? await store.recoverActiveWorkoutSession() else { return self.session != nil }
+        take(session, session.associatedWorkoutBuilder())
+        state = session.state == .paused ? .paused : .running
+        return true
+    }
+
+    // MARK: - The end
+
+    func finish(_ figures: RecordedFigures, at end: Date) async -> WorkoutRecorderSave {
+        guard isAllowed else {
+            leave()
+            return .refused
+        }
+        do {
+            // It may have been saved just before the app closed.
+            if let there = try await saved(figures.workoutID) {
+                leave()
+                return .saved(there)
+            }
+        } catch {
+            // It cannot say whether it has it, and must never have it twice.
+            return .noAnswer
+        }
+        // The app may have closed after Save.
+        if session == nil { _ = await recover() }
+        let live = builder.flatMap { $0.metadata[HKMetadataKeyExternalUUID] as? String == figures.workoutID ? $0 : nil }
+        let builder: HKWorkoutBuilder = live ?? HKWorkoutBuilder(healthStore: store, configuration: Self.configuration(figures.kind), device: .local())
+        defer { leave() }
+        do {
+            if live == nil { try await begin(builder, figures, end) } else {
+                session?.stopActivity(with: end)
+                session?.end()
+            }
+            // Each is a permission of its own, and a no costs only itself.
+            if let samples = Self.samples(figures, end) { try? await builder.addSamples(samples) }
+            await addRoute(figures.routeFile, to: builder, end)
+            try await builder.endCollection(at: end)
+            // Nil on a locked iPhone, where it is saved and cannot be read back.
+            guard let workout = try await builder.finishWorkout() else { return .noAnswer }
+            return .saved(SavedWorkout(id: workout.uuid.uuidString.lowercased(), start: workout.startDate, end: workout.endDate))
+        } catch {
+            builder.discardWorkout()
+            return .refused
+        }
+    }
+
+    private func saved(_ workoutID: String) async throws -> SavedWorkout? {
+        let mine = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyExternalUUID, allowedValues: [workoutID]),
+            HKQuery.predicateForObjects(from: .default()),
+        ])
+        return try await HKSampleQueryDescriptor(predicates: [.workout(mine)], sortDescriptors: [], limit: 1).result(for: store).first
+            .map { SavedWorkout(id: $0.uuid.uuidString.lowercased(), start: $0.startDate, end: $0.endDate) }
+    }
+
+    /// Apple did not keep its session, or never gave one, so it is written from what Ironroad knows.
+    private func begin(_ builder: HKWorkoutBuilder, _ figures: RecordedFigures, _ end: Date) async throws {
+        try await builder.beginCollection(at: figures.clock.startedAt)
+        try await builder.addMetadata(Self.metadata(figures.kind, figures.workoutID))
+        let events = figures.clock.pauses(until: end).flatMap { pause in
+            [HKWorkoutEvent(type: .pause, dateInterval: DateInterval(start: pause.start, duration: 0), metadata: nil),
+             HKWorkoutEvent(type: .resume, dateInterval: DateInterval(start: pause.end, duration: 0), metadata: nil)]
+        }
+        if !events.isEmpty { try await builder.addWorkoutEvents(events) }
+    }
+
+    /// One for each ten seconds that went anywhere. Together they are the whole distance.
+    private static func samples(_ figures: RecordedFigures, _ end: Date) -> [HKSample]? {
+        guard let metres = figures.metres, metres > 0 else { return nil }
+        let start = figures.clock.startedAt, step = Double(ActivityTrackSubmission.stepSeconds)
+        func sample(_ metres: Double, _ from: Date, _ to: Date, _ metadata: [String: Any]? = nil) -> HKSample {
+            HKQuantitySample(type: distance, quantity: HKQuantity(unit: .meter(), doubleValue: metres), start: from, end: to, metadata: metadata)
+        }
+        guard !figures.track.isEmpty else { 
+            return [sample(metres, start, end, end.timeIntervalSince(start) < step ? nil : [HKMetadataKeyWasUserEntered: true])]
+        }
+        var samples: [HKSample] = [], sum = 0.0, from = start
+        for (index, total) in figures.track.enumerated() {
+            let to = start.addingTimeInterval(Double(index + 1) * step)
+            guard to < end, total <= metres else { break }
+            if total > sum { samples.append(sample(total - sum, from, to)) }
+            (sum, from) = (total, to)
+        }
+        if metres > sum { samples.append(sample(metres - sum, from, end)) }
+        return samples
+    }
+
+    private func addRoute(_ file: URL?, to builder: HKWorkoutBuilder, _ end: Date) async {
+        guard let file, let route = RouteFile(url: file).read(), !route.fixes.isEmpty,
+              store.authorizationStatus(for: HKSeriesType.workoutRoute()) == .sharingAuthorized,
+              let line = builder.seriesBuilder(for: HKSeriesType.workoutRoute()) as? HKWorkoutRouteBuilder else { return }
+        let places = route.fixes.filter { $0.at <= end }.map { fix in
+            let place = route.start.place(of: fix)
+            return CLLocation(coordinate: .init(latitude: place.latitude, longitude: place.longitude), altitude: 0,
+                              horizontalAccuracy: fix.accuracy, verticalAccuracy: -1, course: -1, speed: fix.speed ?? -1, timestamp: fix.at)
+        }
+        try? await line.insertRouteData(places)
+    }
+
+    func discard() async {
+        if session == nil { _ = await recover() }
+        builder?.discardWorkout()
+        leave()
+    }
+
+    private func leave() {
+        session?.end()
+        (session, builder) = (nil, nil)
+        state = .idle
+    }
+}
+
+@available(iOS 26.0, *)
+extension AppleWorkoutRecorder: HKWorkoutSessionDelegate {
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState,
+                                    from fromState: HKWorkoutSessionState, date: Date) {
+        guard toState == .ended else { return }
+        let id = ObjectIdentifier(workoutSession)
+        Task { @MainActor in
+            // Ended by nobody here: a second workout app has taken it.
+            guard session.map(ObjectIdentifier.init) == id, state == .running || state == .paused else { return }
+            state = .lost(.anotherApp)
+        }
+    }
+
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: any Error) {
+        let id = ObjectIdentifier(workoutSession)
+        Task { @MainActor in
+            guard session.map(ObjectIdentifier.init) == id else { return }
+            lose(error)
+        }
+    }
+}

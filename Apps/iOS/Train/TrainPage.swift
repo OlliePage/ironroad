@@ -28,6 +28,8 @@ struct TrainPage: View {
                     ScrollView { PhoneConnectPrompt() }
                 } else if let home = store.home, home.parts[.lift] {
                     page(home, in: proxy.size)
+                } else if let run {
+                    ScrollView { TrainRunTile(isPad: shellLayout.style == .pad, open: run) }
                 }
             }
         }
@@ -43,6 +45,13 @@ struct TrainPage: View {
             if let id = routineRead.routineID { await store.read(routineID: id) }
         }
         .containerIdentifier("train.page")
+    }
+
+    /// The set-up of a run. Nil while it is switched off, where this device cannot
+    /// record one, and while a workout is going: there is one at a time.
+    private var run: (() -> Void)? {
+        guard store.home?.parts[.run] == true, place.run.source != nil, store.workout == nil else { return nil }
+        return place.run.setUp
     }
 
     private var waitsForSignal: Bool { isInFront && store.homeProblem == .noSignal }
@@ -74,10 +83,10 @@ struct TrainPage: View {
         let isRoutineOpen = place.isRoutineOpen && shellLayout.style == .pad
         if layout.columns == 2 || isRoutineOpen {
             PadTrainPage(home: home, chosen: chosen, opened: store.opened, plan: store.plan, isRoutineOpen: isRoutineOpen,
-                         snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open)
+                         snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open, run: run)
         } else {
             TrainScreen(home: home, chosen: chosen, snapshots: skills.snapshots,
-                        sizes: size.width < 500 ? .phone : .pad, start: start, choose: choose)
+                        sizes: size.width < 500 ? .phone : .pad, start: start, choose: choose, run: run)
         }
     }
 

@@ -144,7 +144,7 @@ struct PhoneRootScreen: View {
     /// The player has the workout open and nothing may come up over it. A window
     /// just made wide is a moment behind in opening TRAIN's page, and counts too:
     /// a result let through in that moment would close the workout.
-    private var workoutIsOpen: Bool { place.train.isWorkoutOpen && liveWorkout.hasPage && !fight.isInFight }
+    private var workoutIsOpen: Bool { (place.train.isWorkoutOpen && liveWorkout.hasPage || place.train.run.isOpen) && !fight.isInFight }
     /// The workout has the screen: all of an iPhone, or an iPad's TRAIN page.
     private var workoutIsInFront: Bool {
         workoutIsOpen && (shellLayout.style == .phone || shell.openDestination == .train)
@@ -584,6 +584,10 @@ struct PhoneRootScreen: View {
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
                                   inbox: outcomeInbox, services: pourServices, openTrain: openTrain, finishClosed: finishClosed))
+        .modifier(TrainRunHost(desk: place.train.run, isPad: shellLayout.style == .pad, inbox: outcomeInbox, services: pourServices,
+                               client: { [settings] in
+                                   settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) }
+                               }, refresh: workoutLifecycle.refresh, finishClosed: finishClosed))
         .task { widgetPublisher.synchronize() }
         .onChange(of: xpForecast.holding, initial: true) { _, workouts in widgetPublisher.share(holding: workouts) }
         .onOpenURL { url in

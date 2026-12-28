@@ -23,6 +23,7 @@ struct TrainLifecycle: ViewModifier {
 
     @ObservedObject private var router = PhoneWorkoutRouter.shared
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(LiveRun.self) private var run: LiveRun?
 
     func body(content: Content) -> some View {
         content
@@ -34,7 +35,10 @@ struct TrainLifecycle: ViewModifier {
                 await store.refreshHome()
             }
             // One left waiting goes by itself when the signal is back.
-            .onReceive(refreshed) { Task { await store.sendUnsent() } }
+            .onReceive(refreshed) {
+                Task { await store.sendUnsent() }
+                Task { await run?.sendUnsent() }
+            }
             .onChange(of: store.unsent.map(\.id)) { before, now in
                 // The Log's own row takes the place of the one that waited.
                 if Set(now).isStrictSubset(of: before) { Task { await refresh() } }

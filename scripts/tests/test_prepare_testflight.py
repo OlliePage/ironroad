@@ -38,6 +38,7 @@ class PreparationTests(unittest.TestCase):
                             NSHealthUpdateUsageDescription='Ironroad does not write Health records.')
             if relative == '':
                 info.update(NSSupportsLiveActivities=True)
+                info.update(NSLocationWhenInUseUsageDescription='Measures a run.', UIBackgroundModes=['remote-notification', 'location'])
             if relative == 'Watch/Ironroad.app':
                 info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True)
             (bundle / 'Info.plist').write_bytes(plistlib.dumps(info))
@@ -198,11 +199,22 @@ class PreparationTests(unittest.TestCase):
     def test_the_iphone_may_not_say_it_only_reads_health(self):
         app = self.package()
         path = app / 'Info.plist'
-        info = plistlib.loads(path.read_bytes())
-        info['NSHealthUpdateUsageDescription'] = 'Ironroad only reads the Health data you choose to share.'
-        path.write_bytes(plistlib.dumps(info))
-        with self.assertRaisesRegex(tf.UpdateError, 'saves lifts'):
-            tf.audit(app, SHA, '3000', signed=self.entitlements)
+        original = path.read_bytes()
+        for words in ('Ironroad only reads the Health data you choose to share.', 'It never changes your records.'):
+            path.write_bytes(plistlib.dumps(plistlib.loads(original) | {'NSHealthUpdateUsageDescription': words}))
+            with self.subTest(words=words), self.assertRaisesRegex(tf.UpdateError, 'saves lifts'):
+                tf.audit(app, SHA, '3000', signed=self.entitlements)
+
+    def test_a_run_needs_its_location_words_and_mode_on_the_iphone(self):
+        app = self.package()
+        path = app / 'Info.plist'
+        original = path.read_bytes()
+        for change, fault in [({'NSLocationWhenInUseUsageDescription': ' '}, 'NSLocationWhenInUse'),
+                              ({'UIBackgroundModes': ['remote-notification']}, 'missing: location'),
+                              ({'UIBackgroundModes': ['location', 'workout-processing']}, 'workout-processing')]:
+            path.write_bytes(plistlib.dumps(plistlib.loads(original) | change))
+            with self.subTest(change=change), self.assertRaisesRegex(tf.UpdateError, fault):
+                tf.audit(app, SHA, '3000', signed=self.entitlements)
 
     def test_the_iphone_and_the_watch_each_need_their_health_entitlement(self):
         app = self.package()

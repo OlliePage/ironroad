@@ -219,7 +219,7 @@ final class PhoneNotificationCoordinator: ObservableObject {
             forInfoDictionaryKey: "CFBundleShortVersionString"
         ) as? String ?? "0",
         inbox: PhoneOutcomeInbox(receiptPersistence: PhoneOutcomeReceiptPersistence(),
-            notificationArchive: .persistent())
+            notificationArchive: .persistent(), recordedRuns: { RecordedRuns.shared.ids })
     )
 
     @Published private(set) var authorizationState:

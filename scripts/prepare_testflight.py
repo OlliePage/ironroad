@@ -171,8 +171,17 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
             for key in ('NSHealthShareUsageDescription', 'NSHealthUpdateUsageDescription'):
                 if not isinstance(info.get(key), str) or not info[key].strip():
                     raise UpdateError(f'Missing Health purpose string: {identifier} {key}')
-        if identifier == MAIN_ID and 'only reads' in info['NSHealthUpdateUsageDescription']:
-            raise UpdateError('The Health purpose string says Ironroad only reads, and it saves lifts.')
+        if identifier == MAIN_ID:
+            if any(words in info['NSHealthUpdateUsageDescription'] for words in ('only reads', 'never changes your records')):
+                raise UpdateError('The Health purpose string says Ironroad only reads, and it saves lifts and runs.')
+            if not str(info.get('NSLocationWhenInUseUsageDescription') or '').strip():
+                raise UpdateError('Missing location purpose string: NSLocationWhenInUseUsageDescription')
+            modes = info.get('UIBackgroundModes') or []
+            # Without it a run stops being measured when the iPhone locks.
+            if 'location' not in modes:
+                raise UpdateError('Background mode missing: location')
+            if 'workout-processing' in modes:
+                raise UpdateError('workout-processing is a background mode of the Watch alone.')
         ent = signed(bundle)
         if (ent.get('application-identifier') != TEAM + '.' + identifier
                 or ent.get('com.apple.developer.team-identifier') != TEAM):

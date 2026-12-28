@@ -89,7 +89,7 @@ extension SkillsAPIClient {
     /// With its milliseconds, as bodies carry dates. The forecast's dates are
     /// whole seconds, and the figures would then be for another instant than
     /// the one that is saved.
-    private static func instant(_ date: Date) throws -> String {
+    static func instant(_ date: Date) throws -> String {
         try JSONDecoder().decode(String.self, from: APIJSONCoding.encode(date))
     }
 }

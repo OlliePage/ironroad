@@ -29,8 +29,12 @@ finished while it was off only its id number and when it ended, so that it stays
 **From Apple Health:** only what you switch on. There are four switches, all off to begin with, and your iPhone
 or iPad asks you as well. Your Watch may ask too, when you let it look for your outings.
 
-**Into Apple Health:** if you allow it, the lifts you log in Ironroad, as a strength workout with its start and end. Ironroad
-never changes or deletes anything already there.
+**Into Apple Health:** if you allow it, the lifts you log in Ironroad, as a strength workout with its start and end, and
+the runs and walks you record in it, with their distance and route. Ironroad never changes or deletes anything already there.
+
+**A run or walk you record in Ironroad:** outdoors your iPhone uses your location while you are recording, to measure how far
+you have gone. My server gets what it was, when, how long, how far, and your distance at every ten seconds, so that you can
+race it again. It never gets your route, or any place, or your heart rate. The route is kept in Apple Health.
 
 | Switch | What my server gets | What it never gets |
 |---|---|---|

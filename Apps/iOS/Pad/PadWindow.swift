@@ -1,3 +1,4 @@
+import HealthKitUI
 import SwiftUI
 import UIKit
 
@@ -8,6 +9,8 @@ final class IronroadSceneDelegate: NSObject, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         (scene as? UIWindowScene)?.sizeRestrictions?.minimumSize = Self.smallestWindow
+        // Apple opens the app again after a crash in the middle of a run, perhaps unseen.
+        if #available(iOS 26.0, *), options.shouldHandleActiveWorkoutRecovery { Task { await RunRecording.current?.load() } }
     }
 
     @available(iOS 26.0, *)

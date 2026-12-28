@@ -1,0 +1,224 @@
+import IronroadCore
+import Observation
+import SwiftUI
+
+/// Where a run has got to.
+enum RunStage: Equatable {
+    case going, paused
+    /// Finish has been pressed.
+    case finish(RunSaved)
+
+    var isFinish: Bool { if case .finish = self { true } else { false } }
+}
+
+/// What records a run, as its pages know it.
+@MainActor
+protocol RunSource: AnyObject, Observable {
+    /// Nil with no run going.
+    var stage: RunStage? { get }
+    /// What this device was not allowed, one line each, for the page before START.
+    func refusals(for kind: WorkoutRecordingKind) -> [String]
+    /// Asked for only while there is a run.
+    func reading(at now: Date) -> RunReading?
+    /// What was paid, where it does not come by the inbox.
+    var result: PhoneClaimedResult? { get }
+    var actions: RunActions { get }
+    /// The last change is not on the disk, or the disk could not be read.
+    var problem: String? { get }
+    func start(_ aim: RunAim) async
+    func answer(_ answer: ActivityAnswer)
+    /// Reads the run before this one.
+    func readBefore() async
+    /// Follows a saved run to its result.
+    func settle() async
+    var settles: String { get }
+}
+
+extension RunSource {
+    var problem: String? { nil }
+    var settles: String { "" }
+    func readBefore() async {}
+    func settle() async {}
+}
+
+/// What is open of a run: the page before START, and the run itself.
+@MainActor @Observable
+final class RunDesk {
+    /// Nil where nothing can record one. There is then no way in.
+    var source: (any RunSource)?
+    var aim = RunAim()
+    private(set) var isSettingUp = false
+    /// The page's question or panel is open from the first (contract).
+    @ObservationIgnored var isChoosing = false
+    @ObservationIgnored private var isStarting = false
+    @ObservationIgnored private let defaults = UserDefaults.standard
+
+    var isOpen: Bool { isSettingUp || source?.stage != nil }
+
+    func setUp() {
+        guard source != nil else { return }
+        aim = .kept(in: defaults)
+        isSettingUp = true
+    }
+
+    func close() { isSettingUp = false }
+
+    func start() {
+        guard let source, !isStarting else { return }
+        isStarting = true
+        aim.keep(in: defaults)
+        Task {
+            await source.start(aim)
+            isStarting = false
+            // Where it could not start, the page stays and says why.
+            if source.stage != nil { isSettingUp = false }
+        }
+    }
+
+    #if DEBUG
+    func show(_ aim: RunAim, isChoosing: Bool) {
+        self.aim = aim
+        self.isChoosing = isChoosing
+        isSettingUp = true
+    }
+    #endif
+}
+
+/// A run has the whole window from its set-up to its end, over the tabs and the
+/// rail: nothing in the app is opened by mistake with the device in a hand.
+struct TrainRunHost: ViewModifier {
+    let desk: RunDesk
+    let isPad: Bool
+    @ObservedObject var inbox: PhoneOutcomeInbox
+    let services: WorkoutPourServices
+    let client: () -> SkillsAPIClient?
+    /// Everything a paid workout changes, read again.
+    let refresh: () async -> Void
+    let finishClosed: (WorkoutOutcomePayload) -> Void
+
+    @Environment(LiveRun.self) private var live: LiveRun?
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// A run in front of the player must not go dark. Held, it may.
+    private var staysLit: Bool { desk.source?.stage == .going && scenePhase == .active }
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if let source = desk.source, desk.isOpen {
+                    Group {
+                        if let stage = source.stage {
+                            page(source, stage)
+                        } else {
+                            TrainRunSetUp(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), refusals: source.refusals(for: desk.aim.kind),
+                                          isPad: isPad, isChoosing: desk.isChoosing, start: desk.start, close: desk.close)
+                        }
+                    }
+                    .background(IronroadStyle.background.ignoresSafeArea())
+                    .overlay(alignment: .top) {
+                        if let words = source.problem { TrainNotice(words: words, isPad: isPad) }
+                    }
+                    // Nothing behind it is touched.
+                    .contentShape(Rectangle())
+                    .transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: desk.isOpen)
+            .task {
+                if desk.source == nil, let live, live.canRecord {
+                    desk.source = LiveRunSource(live, client: client, inbox: inbox, refresh: refresh)
+                }
+            }
+            .task(id: desk.source?.stage != nil) { if desk.source?.stage != nil { await desk.source?.readBefore() } }
+            .task(id: desk.source?.settles) { await desk.source?.settle() }
+            .onChange(of: staysLit) { _, isLit in UIApplication.shared.isIdleTimerDisabled = isLit }
+    }
+
+    @ViewBuilder
+    private func page(_ source: any RunSource, _ stage: RunStage) -> some View {
+        let read: (Date) -> RunReading? = { source.reading(at: $0) }
+        if let last = read(.now) {
+            // The run can end between two ticks of the clock.
+            let read: (Date) -> RunReading = { read($0) ?? last }
+            switch stage {
+            case .finish(let saved): finish(source, read(.now), saved)
+            case .going, .paused:
+                if isPad {
+                    PadTrainRun(isPaused: stage == .paused, read: read, actions: source.actions)
+                } else if stage == .paused {
+                    TrainRunPaused(read: read, isPad: false, actions: source.actions)
+                } else {
+                    TrainRunNumbers(read: read, isPad: false, actions: source.actions)
+                }
+            }
+        }
+    }
+
+    private func finish(_ source: any RunSource, _ reading: RunReading, _ saved: RunSaved) -> some View {
+        let result = source.result ?? inbox.claimedResult
+        var actions = source.actions
+        let leave = actions.leave
+        actions.leave = {
+            let shown = result?.outcome
+            // Left before its forge was struck: it is not shown another time.
+            if let shown { inbox.finishForge(shown.id, identity: inbox.presentationIdentity) }
+            leave()
+            if let shown { finishClosed(shown) }
+        }
+        return TrainRunFinish(reading: reading, saved: saved, result: result, isPad: isPad, services: services, actions: actions,
+                              answer: source.answer, seen: { outcome in
+            inbox.finishForge(outcome.id, identity: inbox.presentationIdentity)
+        }, asksToDiscard: desk.isChoosing)
+        .task(id: result?.outcome.id) {
+            guard let result else { return }
+            await inbox.didRenderCanonical(.init(outcome: result.outcome, identity: inbox.presentationIdentity))
+        }
+    }
+}
+
+/// Something is wrong with what is kept on this device, in the player's words.
+private struct TrainNotice: View {
+    let words: String
+    let isPad: Bool
+
+    var body: some View {
+        IronroadStyle.wordsText(words, size: 20)
+            .font(IronroadStyle.gameFont(size: 20))
+            .foregroundStyle(IronroadStyle.cream)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(maxWidth: isPad ? 620 : .infinity)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 8)
+                shape.fill(TrainPalette.quiet).overlay { shape.strokeBorder(TrainPalette.quietEdge) }
+            }
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("train.run.problem")
+    }
+}
+
+/// The way in, on TRAIN under IN REACH TODAY. Tiles to come share its row.
+struct TrainRunTile: View {
+    let isPad: Bool
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            VStack(spacing: 4) {
+                ExercisePictureImage(assetName: "ExerciseTreadmill").frame(width: isPad ? 76 : 58, height: isPad ? 76 : 58)
+                Text(RunCopy.run).font(IronroadStyle.gameFont(size: isPad ? 24 : 18)).foregroundStyle(IronroadStyle.cream)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: isPad ? 140 : 112)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 8)
+                shape.fill(TrainPalette.card.opacity(0.93)).overlay { shape.strokeBorder(TrainPalette.edge) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("train.run")
+    }
+}

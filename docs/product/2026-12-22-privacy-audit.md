@@ -21,6 +21,8 @@ legal advice.
 
 - Ironroad reads Apple Health through four switches that start off. Since 28 December 2026 it also saves the lifts
   logged in it there, if the player allows it when asked at the first one.
+- **Runs and walks recorded in Ironroad** (added 28 December 2026, and nothing in the app starts one yet):
+  [what is in one](#runs-recorded-in-ironroad). The route never leaves the device except into Apple Health.
 - **The iPad runs the iPhone's app** (added 27 December 2026). What this page says of the iPhone is true of an iPad
   as well, except that a Watch belongs to an iPhone.
 - **Raw sleep samples do stay on the iPhone:** [how that was checked](#sleep-checked). So do heart-rate
@@ -64,8 +66,8 @@ files on an operator's computer or the test servers. The guide says what to do a
 
 ## From Apple Health
 
-Every request but one is read-only. A lift logged in Ironroad is saved to Health as a strength workout: its start, its end
-and Ironroad's ID for it (`LiftHealthWriter.swift`). The others ask to read and nothing else (`toShare: []`: `HealthKitWorkoutClient.swift:119`,
+Every request but two is read-only. A lift logged in Ironroad is saved to Health as a strength workout: its start, its end
+and Ironroad's ID for it (`LiftHealthWriter.swift`). A run is the second, below. The others ask to read and nothing else (`toShare: []`: `HealthKitWorkoutClient.swift:119`,
 `HealthKitSleepClient.swift:48`, `HealthKitMindfulClient.swift:68`, `HealthKitBodyMassClient.swift:79`).
 Each switch starts off (`CardioAwardPersistence.swift:252`, `RecoveryEnergyPersistence.swift:68`,
 `PrayerAwardPersistence.swift:60`, `BodyMassHealthSyncPersistence.swift:90`).
@@ -75,6 +77,18 @@ Turning off workouts, mindful minutes or weigh-ins stops both the reading and th
 `BodyMassHealthSyncStore.swift:204`). Turning off sleep stops the reading (`RecoveryEnergyStore.swift:642`),
 but the Energy balance is still sent (entry 4). What was already counted stays on the server, even if the
 player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHealthSyncStore.swift:257-260`).
+
+### Runs recorded in Ironroad
+
+- **Into Health** (`AppleWorkoutRecorder.swift`): the workout, its pauses, distance, active energy as Apple works it out, and
+  the route. The app also reads heart rate during that session (`SessionHeartRateSource.swift`), to show it.
+- **Leaves the phone:** the same summary as entry 1, and the distance at every ten seconds, whether it was indoors and what
+  measured it (`ActivityTrackSubmission`). The server refuses a body with any other key, a place or a heart rate included.
+- **Stays on the device:** the route, in a file of its own that is left out of backups and is removed once the run is sent or
+  discarded (`RouteFile.swift`), the heart rate, and the trial record: when the app slept, when readings stopped, and what each
+  step of saving answered. The player can send that record to somebody; it has no place, distance or heart rate in it.
+- **Location** is asked for at the first outdoor run, "while using the app", and read only from START to Finish. Two files may
+  name it, and a test holds them to that (`LocationScanTests.swift`).
 
 ### 1. Recorded workouts
 
@@ -97,7 +111,7 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
 - **Also kept on the iPhone,** left out of backups: each workout's kind, times and score
   (`CardioAwardPersistence.swift:95-129`) and the ids of up to 2,000 outings already sent
   (`PhoneDiaryOutingLedger.swift:12-15`).
-- No route, map or location: nothing in the source asks for one.
+- No route, map or location is read from Health for these.
 - **From the Watch (added 26 December 2026):** the Watch app reads finished workouts and cycling power from
   its own Health store, while it is open, and sends the same scored summary for a run, walk, hike, swim or
   outdoor ride with a distance (`Apps/watchOS/WatchOutingReader.swift`, `WatchOutingStore.swift`). It reads no
@@ -472,8 +486,8 @@ Every collected type is marked linked to the person, not used for tracking, and 
 only. The Watch had no Health or Fitness entry while it only showed results the server worked out; it has both
 since 26 December 2026.
 
-**Judgement calls.** Apple has no type for a time zone; Coarse Location was the other choice, and nothing
-here reads a location. User ID is left out until sign-in exists. Add it in the first build that contains
+**Judgement calls.** Apple has no type for a time zone; Coarse Location was the other choice, and no
+location is collected: a run's stays on the device. User ID is left out until sign-in exists. Add it in the first build that contains
 the sign-in button, even if the server's switch is still off, because that switch needs no new build.
 
 **Checked on a Mac** (23 December 2026):

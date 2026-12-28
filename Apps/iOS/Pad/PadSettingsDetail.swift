@@ -430,6 +430,7 @@ private struct PadSettingsDiagnostics: View {
         }
         .padSettingsCard(padding: 20, fills: sync.snapshot != nil)
         .containerIdentifier("phone.workout.source-status")
+        TrialRecordRow()
     }
 
     private var tileRows: [[Status.Contact]] {
