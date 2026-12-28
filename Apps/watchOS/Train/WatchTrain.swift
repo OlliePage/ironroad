@@ -229,11 +229,12 @@ final class WatchTrain {
         }
     }
 
-    /// The suggested one first, as on the iPhone.
+    /// The suggested one first, as on the iPhone, and what is new straight beneath it.
     var listed: [TrainRoutineCard] {
         guard let home = store.home else { return [] }
-        let first = home.suggested.map { [$0] } ?? []
-        return first + home.routines.filter { card in !first.contains { $0.routineID == card.routineID } }
+        let first = home.suggested ?? home.routines.first
+        let others = home.routines.filter { $0.routineID != first?.routineID }
+        return (first.map { [$0] } ?? []) + others.filter { newRoutines.contains($0.routineID) } + others.filter { !newRoutines.contains($0.routineID) }
     }
 
     var homeWords: String {

@@ -230,10 +230,11 @@ struct WatchTrainTests {
         await train.becameActive()
         await train.openedList()
         #expect(train.newRoutines.isEmpty)
-        practice.order.insert("pull-c", at: 1)
+        practice.order.append("pull-c")
         practice.titles["pull-c"] = "Pull C"
         await train.refreshFromHevy()
         #expect(train.newRoutines == ["pull-c"] && train.refresh == .still)
+        #expect(train.listed.map(\.routineID) == ["push-a", "pull-c", "pull-b", "legs", "shoulders"])
         practice.hasSignal = false
         await train.refreshFromHevy()
         #expect(train.refresh == .failed(WorkoutLogCopy.noSignal) && train.listed.count == 5)
