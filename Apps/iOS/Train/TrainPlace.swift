@@ -74,19 +74,20 @@ final class TrainPlace {
     /// It fades in over the sets, and makes way at once for one just logged.
     static func roadFade(_ isOpening: Bool) -> Animation { .easeOut(duration: isOpening ? roadFadeTime : 0.2) }
 
-    private func moment(_ rest: LiveWorkout.Rest, _ workout: LiveWorkout, now: Date, isPad: Bool) -> RestRoad.Moment {
+    private func moment(_ rest: LiveWorkout.Rest, _ workout: LiveWorkout, now: Date, isPad: Bool, isBlocked: Bool = false) -> RestRoad.Moment {
         let hasOpened = roadOpenedAfter == rest.after
         // Only the iPhone's road, and a window's as narrow, has the next set on it.
         return .init(phase: RestRoad.phase(rest, now: now), face: workout.restFace ?? .road, isShown: isRoadOpen && hasOpened,
-                     hasOpened: hasOpened, isBlocked: panel != nil, carriesTheSet: !isPad)
+                     hasOpened: hasOpened, isBlocked: isBlocked || panel != nil, carriesTheSet: !isPad)
     }
 
     /// Not for a moment longer than the rest it opened in.
     func showsRoad(_ workout: LiveWorkout) -> Bool { isRoadOpen && workout.rest != nil && workout.rest?.after == roadOpenedAfter }
 
-    /// Opens or closes the road as the rule says at this moment.
-    func followRest(_ workout: LiveWorkout, now: Date, isPad: Bool) {
-        let shows = workout.rest.map { RestRoad.showsRoad(moment($0, workout, now: now, isPad: isPad)) } ?? false
+    /// Opens or closes the road as the rule says at this moment. A record being
+    /// shown blocks it, as an open panel does.
+    func followRest(_ workout: LiveWorkout, now: Date, isPad: Bool, isBlocked: Bool = false) {
+        let shows = workout.rest.map { RestRoad.showsRoad(moment($0, workout, now: now, isPad: isPad, isBlocked: isBlocked)) } ?? false
         if shows { roadOpenedAfter = workout.rest?.after }
         if isRoadOpen != shows { isRoadOpen = shows }
     }

@@ -12661,7 +12661,7 @@
       "id": "in-train-records",
       "area": "ingest",
       "title": "The server knows every kind of record",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Four kinds of record are found from the whole history, by one rule the app and the server share.",
       "depends": [
@@ -12673,8 +12673,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-04-records.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-records — the marks and the workout page's four records are written; waiting for the shared test"
     },
     {
       "id": "in-train-sources",
@@ -13946,7 +13947,7 @@
       "id": "sh-train-records",
       "area": "shell",
       "title": "Records while you lift",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The rosette sits over the rep that would be a best, and a personal best says what was beaten and by how much.",
       "depends": [
@@ -13955,8 +13956,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-04-records.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-records — the rosette, the pill and the road that waits are written and photographed; waiting for the shared test"
     },
     {
       "id": "sh-train-lift-page",

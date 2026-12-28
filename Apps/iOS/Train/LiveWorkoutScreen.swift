@@ -57,18 +57,20 @@ struct LiveWorkoutScreen: View {
         // The road fades in over the sets, and only then are they gone.
         .opacity(showsRoad ? 0 : 1)
         .animation(showsRoad ? .linear(duration: 0.01).delay(TrainPlace.roadFadeTime) : nil, value: showsRoad)
+        .overlay { recordPopUp }
         .overlay { road }
         .overlay { holdScreen }
         .overlayPreferenceValue(PanelAnchorKey.self) { anchor in panels(anchor) }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
         .task(id: store.hit?.id) { await followHit() }
-        .task(id: RoadTurn(workout: workout, isBlocked: place.panel != nil, isPad: isPad)) { await followRest() }
+        .task(id: RoadTurn(workout: workout, isBlocked: place.panel != nil, waits: store.roadWaitsUntil, isPad: isPad)) { await followRest() }
         .task(id: restEnd) { await goOnWhenRestEnds() }
         .task(id: workout.hold) { await followHold() }
         .onChange(of: isInFront && scenePhase == .active, initial: true) { _, isLooking in
             // A phone on the bench must not go dark between two sets.
             UIApplication.shared.isIdleTimerDisabled = isLooking
+            if !isLooking, moment == nil { store.endAnnouncements() }
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
@@ -89,24 +91,25 @@ struct LiveWorkoutScreen: View {
 
     /// What the road opens or closes by, but for the time.
     private struct RoadTurn: Equatable {
-        let rest: LiveWorkout.Rest?, face: RestFace?, isBlocked: Bool, isPad: Bool
+        let rest: LiveWorkout.Rest?, face: RestFace?, isBlocked: Bool, waits: Date?, isPad: Bool
 
-        init(workout: LiveWorkout, isBlocked: Bool, isPad: Bool) {
-            (rest, face, self.isBlocked, self.isPad) = (workout.rest, workout.restFace, isBlocked, isPad)
+        init(workout: LiveWorkout, isBlocked: Bool, waits: Date?, isPad: Bool) {
+            (rest, face, self.isBlocked, self.waits, self.isPad) = (workout.rest, workout.restFace, isBlocked, waits, isPad)
         }
     }
 
     /// At once, and then at each moment of the rest that can change it.
     private func followRest() async {
-        place.followRest(workout, now: store.now, isPad: isPad)
+        func follow() { place.followRest(workout, now: store.now, isPad: isPad, isBlocked: store.roadWaitsUntil.map { $0 > store.now } ?? false) }
+        follow()
         guard moment == nil, let rest = workout.rest else { return }
-        let turns = [rest.startedAt.addingTimeInterval(RestRoad.secondsBeforeOpening), rest.endsAt,
-                     rest.endsAt.addingTimeInterval(RestRoad.secondsReady)]
+        let turns = [rest.startedAt.addingTimeInterval(RestRoad.secondsBeforeOpening), store.roadWaitsUntil, rest.endsAt,
+                     rest.endsAt.addingTimeInterval(RestRoad.secondsReady)].compactMap(\.self).sorted()
         for turn in turns {
             let left = turn.timeIntervalSince(store.now)
             guard left > 0 else { continue }
             do { try await Task.sleep(for: .seconds(left + 0.02)) } catch { return }
-            place.followRest(workout, now: store.now, isPad: isPad)
+            follow()
         }
     }
 
@@ -548,6 +551,24 @@ struct LiveWorkoutScreen: View {
                 let from = proxy[row]
                 HitPlate(hit: hit, row: places[.row] == nil ? CGRect(x: from.minX, y: from.minY, width: from.width, height: 42) : from,
                          total: proxy[total], sizes: plateSizes(proxy.size))
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
+    /// A record: over the title and Finish on iPhone, and beside the figures at
+    /// the top of a wide iPad, over the sets' own column.
+    @ViewBuilder
+    private var recordPopUp: some View {
+        if let record = store.announcements.first {
+            GeometryReader { proxy in
+                let layout = TrainPageLayout.make(size: CGSize(width: proxy.size.width - 2 * (isPad ? contentPadding : 6), height: proxy.size.height))
+                let width = min(RecordPopUp.size.width, proxy.size.width - 24)
+                let column = contentPadding + layout.work.minX - 10, middle = (proxy.size.width - width) / 2
+                RecordPopUp(announcement: record, width: width) { store.announcementEnded(record.id) }
+                    .id(record.id)
+                    .offset(x: layout.columns == 1 ? middle : max(12, min(column, proxy.size.width - width - 12)),
+                            y: isPad ? 38 - proxy.frame(in: .global).minY : -10)
             }
             .allowsHitTesting(false)
         }

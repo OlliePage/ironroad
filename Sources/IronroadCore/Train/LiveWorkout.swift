@@ -126,6 +126,9 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     public internal(set) var restLine: RestLine?
     /// Every line this workout has shown, by its ID, so that none comes twice.
     public internal(set) var linesShown: [String]?
+    /// The records already said, by set and kind, with their figures. Optional,
+    /// as a draft of an earlier version has none.
+    var announced: [String: Double]?
     public var figures: TrainFiguresPayload
     /// The XP figure on screen, which never falls because of a sum done again.
     public var shownXP: Double

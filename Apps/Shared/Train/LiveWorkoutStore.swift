@@ -75,6 +75,16 @@ final class LiveWorkoutStore {
         let at: Date
     }
 
+    /// A record just beaten, for the pill at the top (`RecordPopUp`).
+    struct RecordAnnouncement: Equatable, Identifiable {
+        let id = UUID()
+        let row: LiveWorkout.RowReference
+        let line: RecordLine
+        let startsAt: Date
+
+        var endsAt: Date { startsAt.addingTimeInterval(RecordPopUpTimeline.length) }
+    }
+
     /// What the finish shows. It stands still from Finish until the player goes
     /// on, or leaves it.
     struct Finish: Equatable {
@@ -92,6 +102,10 @@ final class LiveWorkoutStore {
     /// (`LiveWorkoutScorer.strip`). Empty for a run, a row or a ride.
     private(set) var strip: [SetXP] = []
     private(set) var hit: Hit?
+    /// The one that shows is first. Another waits for it.
+    private(set) var announcements: [RecordAnnouncement] = []
+    /// The rest road stays shut until the last record has been read.
+    private(set) var roadWaitsUntil: Date?
     /// Whether the app is off the screen, as the scene says. Nil until it has.
     var isAway: Bool? {
         didSet {
@@ -243,6 +257,7 @@ final class LiveWorkoutStore {
         if let total = reading?.total {
             after.shownXP = Self.takesBack(before, after) ? total : max(after.shownXP, total)
         }
+        announce(before, &after)
         write(after)
         hit = Self.hit(before, after, road: road, at: now)
         workout = after
@@ -362,6 +377,7 @@ final class LiveWorkoutStore {
         road = nil
         strip = []
         hit = nil
+        endAnnouncements()
         finishFigures = nil
         followRest()
         onWrite?()
@@ -399,6 +415,7 @@ final class LiveWorkoutStore {
             write(workout)
             self.workout = workout
             hit = nil
+            endAnnouncements()
             showFigures(workout)
             followRest()
             onWrite?()
@@ -540,10 +557,40 @@ final class LiveWorkoutStore {
         }
     }
 
+    // MARK: - Records
+
+    /// Only logging a set says anything, and one taken back takes its line with
+    /// it. Away from the screen nothing is kept to be said late.
+    private func announce(_ before: LiveWorkout, _ after: inout LiveWorkout) {
+        let row = isAway == true ? nil : Self.justLogged(before, after)
+        announcements.removeAll { after.row($0.row)?.loggedAt == nil }
+        if let row, let line = after.announceRecord(row) {
+            let soonest = now.addingTimeInterval(RecordPopUpTimeline.afterTap)
+            announcements.append(.init(row: row, line: line, startsAt: max(soonest, announcements.last?.endsAt ?? soonest)))
+        }
+        if let last = announcements.last {
+            roadWaitsUntil = last.endsAt.addingTimeInterval(RecordPopUpTimeline.beforeRoad)
+        } else if after.rest?.after != before.rest?.after {
+            roadWaitsUntil = nil
+        }
+    }
+
+    func announcementEnded(_ id: UUID) { announcements.removeAll { $0.id == id } }
+
+    /// The page is out of sight.
+    func endAnnouncements() {
+        if !announcements.isEmpty { announcements = [] }
+        if roadWaitsUntil != nil { roadWaitsUntil = nil }
+    }
+
+    private static func justLogged(_ before: LiveWorkout, _ after: LiveWorkout) -> LiveWorkout.RowReference? {
+        after.blocks.lazy.flatMap { block in block.rows.map { (LiveWorkout.RowReference(block: block.id, row: $0.id), $0.loggedAt) } }
+            .first { $0.1 != nil && before.row($0.0)?.loggedAt == nil }?.0
+    }
+
     /// Nil when nothing was logged and nothing came in.
     private static func hit(_ before: LiveWorkout, _ after: LiveWorkout, road: LiveWorkoutScorer.Road?, at instant: Date) -> Hit? {
-        let row = after.blocks.lazy.flatMap { block in block.rows.map { (LiveWorkout.RowReference(block: block.id, row: $0.id), $0.loggedAt) } }
-            .first { $0.1 != nil && before.row($0.0)?.loggedAt == nil }?.0
+        let row = justLogged(before, after)
         let gain = after.shownXP - before.shownXP
         guard row != nil || gain > 0 else { return nil }
         return Hit(id: UUID(), row: row, gain: max(0, gain), total: before.shownXP, road: road, at: instant)

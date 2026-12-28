@@ -31,6 +31,8 @@ struct SetTableSizes {
     let weight: CGSize, weightText: CGFloat, weightCorner: CGFloat, weightGap: CGFloat, chevron: CGSize, chevronLine: CGFloat
     let cell: CGSize, cellGap: CGFloat, cellCorner: CGFloat, cellText: CGFloat, cellXP: CGFloat, cellFoot: CGFloat, aimLift: CGFloat
     let aimEdge: CGFloat, stripTop: CGFloat
+    /// The rosette on the strip, how far it stands over its cell, and in a finished row.
+    let rosette: (strip: CGFloat, over: CGFloat, row: CGFloat)
     // The cards that stand in its place.
     let cardPadding: EdgeInsets, doneFoot: CGFloat, nextPadding: EdgeInsets, cardTitle: CGFloat, distance: CGFloat, clock: CGFloat, cardFacts: CGFloat, factsDrop: CGFloat
     let button: CGFloat, buttonText: CGFloat, finishText: CGFloat, nextButton: CGFloat, nextPicture: CGFloat
@@ -48,7 +50,7 @@ struct SetTableSizes {
         tickColumn: 32, tickGap: 0, checkPlace: .trailing, check: CGSize(width: 18, height: 14), checkLine: 3, addHeight: 52, addText: 20,
         panel: 164, panelPadding: EdgeInsets(top: 10, leading: 10, bottom: 14, trailing: 10), panelCorner: 10, panelGap: 4,
         weight: CGSize(width: 95, height: 36), weightText: 25, weightCorner: 7, weightGap: 8, chevron: CGSize(width: 12, height: 8), chevronLine: 2,
-        cell: CGSize(width: 56, height: 82), cellGap: 5, cellCorner: 8, cellText: 32, cellXP: 16, cellFoot: 6, aimLift: 1, aimEdge: 2, stripTop: 18,
+        cell: CGSize(width: 56, height: 82), cellGap: 5, cellCorner: 8, cellText: 32, cellXP: 16, cellFoot: 6, aimLift: 1, aimEdge: 2, stripTop: 18, rosette: (30, 15, 28),
         cardPadding: EdgeInsets(top: 0, leading: 18, bottom: 20, trailing: 18), doneFoot: 20, nextPadding: EdgeInsets(top: 2, leading: 18, bottom: 14, trailing: 18), cardTitle: 34, distance: 58, clock: 66, cardFacts: 26, factsDrop: 1.6,
         button: 66, buttonText: 24, finishText: 28, nextButton: 58, nextPicture: 58,
         plate: 42, platePadding: 15, plateCorner: 9, plateText: 32, plateInset: 68,
@@ -63,7 +65,7 @@ struct SetTableSizes {
         tickColumn: 76, tickGap: 10, checkPlace: .center, check: CGSize(width: 26, height: 20), checkLine: 4, addHeight: 54, addText: 26,
         panel: 206, panelPadding: EdgeInsets(top: 14, leading: 16, bottom: 16, trailing: 16), panelCorner: 12, panelGap: 0,
         weight: CGSize(width: 158, height: 48), weightText: 32, weightCorner: 9, weightGap: 10, chevron: CGSize(width: 16, height: 10), chevronLine: 2.5,
-        cell: CGSize(width: 78, height: 102), cellGap: 8, cellCorner: 10, cellText: 44, cellXP: 20, cellFoot: 16, aimLift: 0, aimEdge: 3, stripTop: 26,
+        cell: CGSize(width: 78, height: 102), cellGap: 8, cellCorner: 10, cellText: 44, cellXP: 20, cellFoot: 16, aimLift: 0, aimEdge: 3, stripTop: 26, rosette: (42, 20, 40),
         cardPadding: EdgeInsets(top: 0, leading: 24, bottom: 22, trailing: 24), doneFoot: 28, nextPadding: EdgeInsets(top: 14, leading: 24, bottom: 20, trailing: 24), cardTitle: 44, distance: 78, clock: 88, cardFacts: 32, factsDrop: 3,
         button: 78, buttonText: 34, finishText: 34, nextButton: 78, nextPicture: 72,
         plate: 60, platePadding: 20, plateCorner: 12, plateText: 46, plateInset: 101,
@@ -78,7 +80,7 @@ struct SetTableSizes {
         tickColumn: 32, tickGap: 0, checkPlace: .center, check: CGSize(width: 20, height: 16), checkLine: 3, addHeight: 50, addText: 22,
         panel: 204, panelPadding: EdgeInsets(top: 14, leading: 10, bottom: 18, trailing: 10), panelCorner: 12, panelGap: 3,
         weight: CGSize(width: 110, height: 46), weightText: 30, weightCorner: 9, weightGap: 9, chevron: CGSize(width: 16, height: 10), chevronLine: 2.5,
-        cell: CGSize(width: 62, height: 102), cellGap: 6, cellCorner: 10, cellText: 40, cellXP: 18, cellFoot: 18, aimLift: 0, aimEdge: 3, stripTop: 24,
+        cell: CGSize(width: 62, height: 102), cellGap: 6, cellCorner: 10, cellText: 40, cellXP: 18, cellFoot: 18, aimLift: 0, aimEdge: 3, stripTop: 24, rosette: (38, 17, 36),
         cardPadding: EdgeInsets(top: 0, leading: 18, bottom: 20, trailing: 18), doneFoot: 20, nextPadding: EdgeInsets(top: 12, leading: 18, bottom: 18, trailing: 18), cardTitle: 40, distance: 66, clock: 76, cardFacts: 28, factsDrop: 2.5,
         button: 72, buttonText: 30, finishText: 30, nextButton: 68, nextPicture: 64,
         plate: 52, platePadding: 17, plateCorner: 10, plateText: 40, plateInset: 88,
@@ -93,7 +95,7 @@ struct SetTableSizes {
         tickColumn: 50, tickGap: 8, checkPlace: .center, check: CGSize(width: 24, height: 19), checkLine: 4, addHeight: 46, addText: 22,
         panel: 184, panelPadding: EdgeInsets(top: 14, leading: 14, bottom: 18, trailing: 14), panelCorner: 12, panelGap: 3,
         weight: CGSize(width: 142, height: 46), weightText: 30, weightCorner: 9, weightGap: 9, chevron: CGSize(width: 16, height: 10), chevronLine: 2.5,
-        cell: CGSize(width: 66, height: 92), cellGap: 7, cellCorner: 10, cellText: 40, cellXP: 18, cellFoot: 13, aimLift: 0, aimEdge: 3, stripTop: 14,
+        cell: CGSize(width: 66, height: 92), cellGap: 7, cellCorner: 10, cellText: 40, cellXP: 18, cellFoot: 13, aimLift: 0, aimEdge: 3, stripTop: 14, rosette: (32, 13, 33),
         cardPadding: EdgeInsets(top: 0, leading: 22, bottom: 20, trailing: 22), doneFoot: 20, nextPadding: EdgeInsets(top: 10, leading: 22, bottom: 16, trailing: 22), cardTitle: 40, distance: 70, clock: 80, cardFacts: 30, factsDrop: 2.5,
         button: 72, buttonText: 30, finishText: 30, nextButton: 72, nextPicture: 72,
         plate: 60, platePadding: 20, plateCorner: 12, plateText: 46, plateInset: 92,

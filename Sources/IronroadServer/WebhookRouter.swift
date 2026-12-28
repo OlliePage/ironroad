@@ -459,10 +459,11 @@ public enum WebhookRouter {
                 }
                 if request.uri.queryParameters["history"] == "original" || workout.frozenOriginal == true {
                     // Current record evidence cannot describe a frozen earlier set trace.
-                    workout.newBests = nil
+                    (workout.newBests, workout.records) = (nil, nil)
                 } else if let liftRecords {
                     let bests = try await liftRecords.newBests(workoutIDs: [workoutID], historyEnabled: liftHistoryEnabled, for: user)
                     workout.newBests = bests[workoutID]
+                    workout.records = try await liftRecords.workoutRecords(workoutIDs: [workoutID], historyEnabled: liftHistoryEnabled, for: user)[workoutID]
                 }
                 workout.resultID = try await workoutOutcomes?.resultID(ofWorkout: workoutID, for: user)
                 var buffer = ByteBuffer()

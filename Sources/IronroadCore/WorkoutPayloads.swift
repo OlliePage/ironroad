@@ -262,6 +262,8 @@ public struct WorkoutListPayload: Codable, Sendable, Equatable {
 /// historical set XP is never fabricated or recalculated.
 public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
     public var newBests: [WorkoutNewBestPayload]?
+    /// All four kinds, of which `newBests` is the first. Nil from an older server.
+    public var records: [WorkoutRecordPayload]?
     /// The result this workout or activity came to, read or not, for
     /// `GET /outcomes/<id>`. The list of unread ones holds the oldest first and
     /// only so many, so today's may be on no page of it.

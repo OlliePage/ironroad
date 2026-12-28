@@ -41,6 +41,26 @@ import Testing
         try await importer.complete(at: Date(timeIntervalSince1970: 30), for: .owner)
         #expect(!(try await store.newBests(workoutIDs: ["new"], historyEnabled: true, for: .owner)).isEmpty)
     }
+    @Test func recordsAndMarksAreEachPlayersOwnAndGivenBackWithADeletedWorkout() async throws {
+        let database = try await fixture(), store = SQLiteLiftRecordsStore(database: database)
+        for user in [UserID.owner, try UserID("other")] {
+            try await SQLiteLiftHistoryImportStore(database: database).complete(at: Date(timeIntervalSince1970: 10), for: user)
+        }
+        func marks(_ user: UserID = .owner) async throws -> LiftRecordMarks? {
+            try await store.recordMarks(templateIDs: ["BB"], historyEnabled: true, for: user)["BB"]
+        }
+        // Not against itself: the workout is stored by now.
+        let records = try await store.workoutRecords(workoutIDs: ["old", "new"], historyEnabled: true, for: .owner)
+        #expect(Set(records.keys) == ["new"] && records["new"]?.map(\.kind) == ["oneRepMax", "heaviestWeight", "biggestSet"])
+        #expect(try await store.workoutRecords(workoutIDs: ["new"], historyEnabled: true, for: UserID("other")).isEmpty)
+        #expect(try await marks()?.heaviestKilograms == 90)
+        #expect(try await marks(UserID("other"))?.heaviestKilograms == 100)
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE workout_log SET deleted_at=20 WHERE user_id='owner' AND workout_id='new'")
+        }
+        #expect(try await marks()?.heaviestKilograms == 80)
+        #expect(try await store.recordMarks(templateIDs: ["BB"], historyEnabled: false, for: .owner).isEmpty)
+    }
     @Test func rollingEffortStateNeverChangesTheReadTimeRecord() async throws {
         let database = try await fixture()
         let store = SQLiteLiftRecordsStore(database: database)
@@ -135,7 +155,11 @@ private struct PersonalBestRouteNoProcessor: WorkoutProcessor {
             let page = try await client.execute(uri: "/workouts/" + id, method: .get, headers: [.authorization: readKey])
             #expect(list.status == .ok && page.status == .ok)
             let row = try #require(rows.first { $0.id == id })
-            return (row.hasNewBest, try JSONDecoder().decode(WorkoutDetailPayload.self, from: Data(buffer: page.body)).presentableNewBests)
+            let detail = try JSONDecoder().decode(WorkoutDetailPayload.self, from: Data(buffer: page.body))
+            // A new best is the first of the four records, so the two never disagree.
+            #expect(detail.presentableRecords.filter { $0.knownKind == .oneRepMax }.map(\.figure)
+                == detail.presentableNewBests.map(\.best.estimatedOneRepMaxKilograms))
+            return (row.hasNewBest, detail.presentableNewBests)
         }
     }
 

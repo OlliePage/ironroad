@@ -68,6 +68,24 @@ public enum WorkoutLogCopy {
         }
     }
 
+    /// On the pill as a record falls: which it is, and by itself at the right its figure.
+    public static func recordName(_ line: RecordLine) -> String {
+        switch line {
+        case .record(.oneRepMax, _): "Best one-rep max"
+        case .record(.heaviestWeight, _): "Best weight"
+        case .record(.mostReps, _): "Most reps"
+        case .record(.biggestSet, _): "Biggest set"
+        case .moreThanYouWeigh: "More than you weigh"
+        }
+    }
+    public static func recordFigure(_ line: RecordLine) -> String {
+        switch line {
+        case .record(.mostReps, let count): number(count)
+        case .record(.heaviestWeight, let kilograms), .moreThanYouWeigh(let kilograms): SkillLiftsPresentation.liftedKilograms(kilograms)
+        case .record(_, let kilograms): SkillLiftsPresentation.kilograms(kilograms)
+        }
+    }
+
     public static func rest(_ clock: String) -> String { "Rest \(clock)" }
     public static func last(_ figure: String) -> String { "Last \(figure)" }
     /// Beside a workout's own XP, which says the unit.
@@ -245,6 +263,8 @@ public enum WorkoutLogCopy {
          xp, moreThanLastTime("879"), bestOneRepMax, struck, beatLastTime, best(104), newBests(2),
          kinetics(3), openTheChest,
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
+            + (LiftRecordKind.allCases.map { RecordLine.record($0, figure: 82.5) } + [.moreThanYouWeigh(kilograms: 82.5)])
+                .flatMap { [recordName($0), recordFigure($0)] }
     }
 
     /// Registers this table under `workoutLog`, the same way
