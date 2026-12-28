@@ -14059,6 +14059,21 @@
       "session": "claude/sh-train-routines — The page of one routine: tests running here, app waiting for the M4"
     },
     {
+      "id": "sh-train-routines-new",
+      "area": "shell",
+      "title": "Make a routine of your own from nothing",
+      "status": "active",
+      "size": "M",
+      "summary": "A list of all your routines, a new one made from nothing, and exercises added to one or swapped in it.",
+      "session": "claude/sh-train-routines-new — Written; not compiled yet, and waits for the joined test",
+      "depends": [
+        "sh-train-routines",
+        "sh-train-swap"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "sh-train-own-exercise",
       "area": "shell",
       "title": "Your own exercise",
