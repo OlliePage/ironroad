@@ -5666,7 +5666,7 @@
    "board": "RidePick",
    "device": "iphone",
    "slice": "15",
-   "picture": "c3d348c0ddc0475ab4ad9db99b5e0f1657b0736b9adcde7f4b43f3c73b77b295",
+   "picture": "ea32e25b264f355f2537c032a41693951f59155a563926d923af2fb8e399d190",
    "title": "Before a ride outdoors: how far, and who to ride with",
    "figures": "20 km, about 41 min at the usual pace. Last time: Wednesday, 20 km, 30.0, chosen. Your usual: last five rides, 29.0. Your best 20 km: 23 December, 30.0. History: all 5 rides. Set a pace: 41:23 for 20 km, 29.0. Nobody: just the road. Medals at 20 km: gold 30.0, silver 28.9 on 12 December, bronze to win.",
    "clock": "06:58",
@@ -5674,7 +5674,7 @@
     {
      "id": "as-a-run",
      "kind": "layout",
-     "text": "The page is the one before a run: 'TRAIN NOW' over 'Outdoor cycle' in gold, the three choices with 'Distance' chosen, '20 km' between its two buttons, six rows of one size and one gold START."
+     "text": "The page is the one before a run: 'TRAIN NOW' over 'Outdoor cycle' in gold, the three choices with 'Distance' chosen, '20 km' between its two buttons, six rows of one size and one gold START. 'About 41 min at your usual pace' stands at the right end of the 'Ride with' line, in grey."
     },
     {
      "id": "words",
@@ -5709,7 +5709,7 @@
     {
      "id": "medals",
      "kind": "layout",
-     "text": "Under the rows is 'Also on the road' with the three places of MedalPick. The gold one is last time's own, so it reads 'With you'. The list scrolls to them under START."
+     "text": "Under the rows is 'Also on the road' with the three places of MedalPick. The gold one is last time's own, so it reads 'With you'. They stand just over START, and all of it is on the screen without scrolling. The space above them is what the open pace takes, so opening it does not move them."
     }
    ]
   },
@@ -7901,7 +7901,7 @@
     {
      "id": "row-shape",
      "kind": "layout",
-     "text": "Every row is the same size, about 370 by 58 with 8 between (70 in the picture; changed on 28 December 2026 to leave room for medals): a drawn figure at the left, the name in 25-point letters with a smaller muted line beneath it, and the pace in 32-point letters at the right. No name is cut off.",
+     "text": "Every row is the same size, about 370 by 58 with 4 between (70 in the picture; changed on 28 December 2026 to leave room for medals): a drawn figure at the left, the name in 25-point letters with a smaller muted line beneath it, and the pace in 32-point letters at the right. No name is cut off.",
      "slice": "7"
     },
     {
@@ -11873,7 +11873,7 @@
     {
      "id": "fits",
      "kind": "layout",
-     "text": "The rows are 58 high, and all of it is on the screen without scrolling."
+     "text": "The rows are 58 high, and all of it is on the screen without scrolling, with the pace open as it is here. (The picture is older: its top is now RunPick's, the rows stand 4 apart, and how long it will take is at the right end of the 'Run with' line; changed on 28 December 2026.)"
     },
     {
      "id": "off-at-first",

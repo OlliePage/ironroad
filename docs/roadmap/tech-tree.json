@@ -14108,6 +14108,21 @@
       "branch": "claude/pl-train-mends"
     },
     {
+      "id": "sh-train-medals-fit",
+      "area": "shell",
+      "title": "The medals fit above START",
+      "status": "active",
+      "size": "S",
+      "summary": "Everything before a run or a ride stands on an iPhone 17 Pro without scrolling, medals included, and a treadmill run on the Watch races treadmill runs.",
+      "session": "claude/sh-train-medals-fit — the page before a run fits, the Watch races like with like, two test loops end",
+      "depends": [
+        "sh-train-treadmill-bike"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-medals-road",
       "area": "shell",
       "title": "Race your medals",
