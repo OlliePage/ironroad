@@ -53,6 +53,11 @@ public enum Journey {
         /// pins the two together. A region with a `.boss` leg must have an
         /// entry, checked by `validate()`.
         public var regionBosses: [String: SpeciesID]
+        /// What can step onto each region's road, keyed by region. A region
+        /// absent here has a quiet road.
+        /// `WorldMapRegionTests.journeyMirrorsTheRoad` pins the leg ids to the
+        /// authored nodes.
+        public var regionWilds: [String: Wilds]
 
         public init(
             xpPerMovePoint: Double = 1_000,
@@ -68,7 +73,8 @@ public enum Journey {
             regionGatherTables: [String: [Int: String]] = [
                 "lowlands": [4: "orchard", 10: "spring"]
             ],
-            regionBosses: [String: SpeciesID] = ["lowlands": "anvil"]
+            regionBosses: [String: SpeciesID] = ["lowlands": "anvil"],
+            regionWilds: [String: Wilds] = ["lowlands": .lowlands]
         ) {
             self.xpPerMovePoint = xpPerMovePoint
             self.movePointsPerLeg = movePointsPerLeg
@@ -76,6 +82,7 @@ public enum Journey {
             self.regionNodeKinds = regionNodeKinds
             self.regionGatherTables = regionGatherTables
             self.regionBosses = regionBosses
+            self.regionWilds = regionWilds
         }
 
         public static let `default` = Constants()
@@ -124,6 +131,10 @@ public enum Journey {
             case missingBoss(regionID: String)
             /// A region's boss is not one of `SpeciesRegistry.bosses`.
             case unknownBoss(regionID: String, speciesID: SpeciesID)
+            /// A region's `Wilds` leaves a leg unnamed or names one twice,
+            /// holds a rate no roll can have, or has nothing that lives there
+            /// to meet.
+            case invalidWilds(regionID: String)
         }
 
         /// Every region `regionLegCounts` names must have a
@@ -151,6 +162,13 @@ public enum Journey {
                         throw .unknownGatherTable(regionID: regionID, leg: leg, tableID: tableID)
                     }
                 }
+                if let wilds = regionWilds[regionID] {
+                    guard Set(wilds.legIDs.keys) == Set(1..<max(1, legCount)),
+                          Set(wilds.legIDs.values).count == wilds.legIDs.count,
+                          (0...SeededStream.perMilleDenominator).contains(wilds.encounterPerMille),
+                          !SpeciesRegistry.eligible(biome: wilds.biome, maximumTier: wilds.tier).isEmpty
+                    else { throw .invalidWilds(regionID: regionID) }
+                }
                 guard regionNodeKinds[regionID]?.values.contains(.boss) == true else { continue }
                 guard let boss = regionBoss(for: regionID) else {
                     throw .missingBoss(regionID: regionID)
@@ -160,6 +178,47 @@ public enum Journey {
                 }
             }
         }
+    }
+
+    /// What one region's road is made of, as far as a wild encounter goes.
+    ///
+    /// An encounter is never stored: it is worked out again from this and the
+    /// spend log whenever it is asked for. So for a region somebody has walked
+    /// in, changing any of these changes what they are said to have met.
+    public struct Wilds: Sendable, Equatable {
+        /// The region's seed: the generator's for a generated region, and one
+        /// of its own for a hand-made one (`docs/world/world-contract.md`, 3).
+        /// It is the region's and not the player's, so two players on the same
+        /// walk meet the same thing.
+        public var seed: UInt64
+        public var biome: String
+        public var tier: Int
+        /// The chance, in a thousand, that a leg's roll lands. Kept here and
+        /// not read from `WorldRegistry.biomeRates`, so that a region keeps the
+        /// rate it was made with when the registry's moves (the contract, 4.10).
+        public var encounterPerMille: Int
+        /// The id of the leg that ends at each stop, `<from>_<to>` in the
+        /// contract's form (9.2).
+        public var legIDs: [Int: String]
+
+        public init(seed: UInt64, biome: String, tier: Int, encounterPerMille: Int, legIDs: [Int: String]) {
+            self.seed = seed
+            self.biome = biome
+            self.tier = tier
+            self.encounterPerMille = encounterPerMille
+            self.legIDs = legIDs
+        }
+
+        /// Lowland moor at tier 1 (D13). The seed is the FNV-1a 64 of
+        /// "lowlands", written out because nothing may ever recompute it.
+        public static let lowlands = Wilds(
+            seed: 0x9E2C_4A99_C3E0_BA09, biome: "lowland_moor", tier: 1, encounterPerMille: 100,
+            legIDs: [
+                1: "gate_banner", 2: "banner_hearth", 3: "hearth_pedlar", 4: "pedlar_crossing",
+                5: "crossing_cache", 6: "cache_cairn", 7: "cairn_scarp", 8: "scarp_moor",
+                9: "moor_shallows", 10: "shallows_causeway", 11: "causeway_anvil"
+            ]
+        )
     }
 
     /// One workout's contribution to the Move Point balance.
@@ -317,5 +376,25 @@ public enum Journey {
     public static func arrivals(from position: Int, to toLeg: Int) -> [Int] {
         guard toLeg > position else { return [] }
         return Array((position + 1)...toLeg)
+    }
+
+    /// What steps onto the road on one leg of the walk `ordinal` names, or nil
+    /// (`docs/product/2026-09-03-fights-monsters-and-loot.md`, *Wild
+    /// encounters*): one roll for each leg walked, on the region's own stream.
+    ///
+    /// The road to a den or a boss never rolls: something already waits at the
+    /// end of it. Every other leg does, the one to a campfire too, because the
+    /// roll is the road's and not the stop's. A leg walked again after a
+    /// knock-out is walked under a new ordinal, so it rolls afresh.
+    public static func wildEncounter(
+        regionID: String, leg: Int, ordinal: Int64, constants: Constants = .default
+    ) -> SpeciesID? {
+        guard let wilds = constants.regionWilds[regionID], let legID = wilds.legIDs[leg],
+              let kind = constants.nodeKind(regionID: regionID, leg: leg), kind != .den, kind != .boss
+        else { return nil }
+        return WildEncounter.roll(
+            regionSeed: wilds.seed, legID: legID, spendOrdinal: ordinal,
+            biome: wilds.biome, regionTier: wilds.tier, ratePerMille: wilds.encounterPerMille
+        )
     }
 }

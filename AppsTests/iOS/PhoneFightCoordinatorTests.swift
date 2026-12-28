@@ -40,11 +40,14 @@ struct PhoneFightCoordinatorTests {
         await stub.reply("POST", "/fights", status: 201, body: try APIJSONCoding.encode(ticket))
         let fight = coordinator(stub)
 
-        await fight.beginEncounter(speciesID: "moor_bandit")
+        await fight.beginEncounter(speciesID: "moor_bandit", leg: 7)
         #expect(await stub.requests("POST", "/fights").isEmpty, "no seed before Fight")
         await fight.fight()
         #expect(fight.phase == .fighting(try FightSession(ticket: ticket, revealState: .undiscovered)))
-        #expect(await stub.requests("POST", "/fights").count == 1)
+        let posts = await stub.requests("POST", "/fights")
+        #expect(posts.count == 1)
+        let body = try #require(posts.first?.httpBody)
+        #expect(try APIJSONCoding.decode(FightOpenRequest.self, from: body) == FightOpenRequest(speciesID: "moor_bandit", leg: 7))
     }
 
     @Test("An open encounter comes back on any den and resumes its own seed without a new one")

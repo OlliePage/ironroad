@@ -2090,10 +2090,12 @@ public enum WebhookRouter {
             guard let rules = clientFightRules(request) else { return rulesUnsupported() }
             do {
                 let data = try await collectFightBody(request)
-                let open = try decodeExactJSON(FightOpenRequest.self, from: data, keys: ["speciesID"])
+                let open = try decodeExactJSON(
+                    FightOpenRequest.self, from: data, keys: ["speciesID"], optionalKeys: ["leg"]
+                )
                 let user = caller.user
                 switch try await fights.open(
-                    speciesID: SpeciesID(rawValue: open.speciesID),
+                    speciesID: SpeciesID(rawValue: open.speciesID), onLeg: open.leg,
                     levelsBySkill: try await levels(for: user),
                     bodyMassKilograms: try await fightBodyMass(for: user), rules: rules,
                     seed: seedGenerator(), at: now(), for: user
