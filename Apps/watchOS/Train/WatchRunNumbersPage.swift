@@ -6,15 +6,28 @@ struct WatchRunNumbers: View {
     let run: WatchRun
     let scale: WatchBoardScale
 
+    var body: some View {
+        TimelineView(.periodic(from: run.live.body?.clock.startedAt ?? .now, by: 1)) { moment in
+            if let reading = run.reading(at: run.time(moment.date)) {
+                WatchRunFigures(numbers: RunNumbers(reading), strip: reading.strip, hasZones: run.live.knowsZones, isPauseUp: run.showsPause, scale: scale)
+            }
+        }
+    }
+}
+
+/// That page, from figures of any device's making.
+struct WatchRunFigures: View {
+    let numbers: RunNumbers
+    let strip: RunStrip?
+    /// The player's own figures for the heart are known.
+    let hasZones: Bool
+    /// It stands over the lowest of them.
+    var isPauseUp = false
+    let scale: WatchBoardScale
+
     private static let zones: [UInt32] = [0x6F8FAE, 0x5FAE7A, 0xE8C33D, 0xE8853D, 0xD8432E]
 
     var body: some View {
-        TimelineView(.periodic(from: run.live.body?.clock.startedAt ?? .now, by: 1)) { moment in
-            if let reading = run.reading(at: run.time(moment.date)) { page(reading, RunNumbers(reading)) }
-        }
-    }
-
-    private func page(_ reading: RunReading, _ numbers: RunNumbers) -> some View {
         ZStack(alignment: .topLeading) {
             Color.clear
             bars(numbers.zones)
@@ -23,7 +36,7 @@ struct WatchRunNumbers: View {
                     .outlined(scale(2))
                     .placed(scale, 16, 30, 178, 64, alignment: .leading)
             } else if let distance = numbers.distance {
-                WatchRunDistance(distance: distance, head: numbers.distanceHead, size: 64, unit: 18, unitColour: WatchTrainColour.cream, scale: scale)
+                WatchRunDistance(distance: distance, head: numbers.distanceHead, size: numbers.sizes.page, unit: 18, unitColour: WatchTrainColour.cream, scale: scale)
                     .outlined(scale(2))
                     .placed(scale, 16, 30, 178, 64, alignment: .leading)
             }
@@ -35,19 +48,18 @@ struct WatchRunNumbers: View {
                 .placed(scale, 16, 98, 178, 44, alignment: .leading)
                 .accessibilityIdentifier("watch.run.heart")
             }
-            // Pause stands over these.
-            if !run.showsPause {
+            if !isPauseUp {
                 HStack(alignment: .top, spacing: 0) {
                     if !numbers.isTimed {
                         figure(numbers.clock, RunCopy.time, WatchTrainColour.cream)
                     } else if let distance = numbers.distance {
                         figure(distance, numbers.distanceHead, WatchTrainColour.cream)
                     }
-                    if let pace = numbers.pace { figure(pace, numbers.paceMark, numbers.isFast ? WatchTrainColour.done : WatchTrainColour.cream) }
+                    if let pace = numbers.pace { figure(pace, numbers.paceMark, numbers.paceColour) }
                     if let gap = numbers.gap { figure(gap.words, RunCopy.ghost, gap.isInFront ? WatchTrainColour.done : WatchTrainColour.amber) }
                 }
                 .placed(scale, 16, 174, 180, 36, alignment: .topLeading)
-                WatchRunStrip(reading: reading, scale: scale)
+                WatchRunStrip(strip: strip, scale: scale)
             }
         }
     }
@@ -64,7 +76,7 @@ struct WatchRunNumbers: View {
     /// Nothing without a fresh heart rate, or without the figures the iPhone sends.
     @ViewBuilder
     private func bars(_ zones: [RunNumbers.Zone]) -> some View {
-        if !zones.isEmpty, run.live.knowsZones {
+        if !zones.isEmpty, hasZones {
             HStack(alignment: .bottom, spacing: scale(3)) {
                 ForEach(zones, id: \.number) { zone in
                     let colour = Color(hex: Self.zones[zone.number - 1])
