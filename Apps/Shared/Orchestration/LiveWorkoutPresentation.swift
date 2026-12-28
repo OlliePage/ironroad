@@ -59,7 +59,6 @@ struct LiveWorkoutPresentation {
         }
     }
 
-    /// Nil when last time had no such set.
     /// The road of the set whose clock runs. Nil for a row, a ride and a swim.
     var setRoad: SetRoad? {
         workout.distanceClock.flatMap { clock in
@@ -67,6 +66,7 @@ struct LiveWorkoutPresentation {
         }
     }
 
+    /// Nil when last time had no such set.
     func last(_ row: LiveWorkout.RowReference) -> LoggedSet? {
         guard let block = workout.block(row.block), let index = block.rows.firstIndex(where: { $0.id == row.row }) else { return nil }
         return LastTime.set(index, of: block.rows.map(\.set), in: figures(block)?.lastSets ?? [])
