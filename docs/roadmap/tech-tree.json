@@ -14329,7 +14329,7 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-run-recorder — the package compiles and 39 of 41 tests pass; two faults mended, app tests next"
+      "session": "claude/sh-train-run-recorder — written; its first app build and its test are the shared ones"
     },
     {
       "id": "sh-train-lifts-health",
