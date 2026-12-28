@@ -181,7 +181,11 @@ final class RunProof: RunSource {
             before = RunHistoryItem(id: "before", recordID: nil, title: "Run", startedAt: start.addingTimeInterval(-86_400 * 5), activeSeconds: seconds,
                                     raceSeconds: seconds, distanceMetres: (isTyped && !isRide ? 5_000 : RunBoards.metres(activity)) - ahead, hasTrack: true, source: "ironroad")
         }
-        if board.isPaidRun { result = .init(outcome: RunBoards.result(made, carried: board == .runDonePlain ? nil : 1_500, hasChest: board != .runDonePlain), pours: true) }
+        // The two with a medal are drawn once their Kinetics have been forged.
+        if board.isPaidRun {
+            result = .init(outcome: RunBoards.result(made, carried: board == .runDonePlain ? nil : 1_500, hasChest: board != .runDonePlain),
+                           pours: board.medal == nil)
+        }
         win = board.medal.flatMap(MedalClimbReview.win)
         owesClimb = win != nil && !board.isPaidRun
         stage = switch board {
