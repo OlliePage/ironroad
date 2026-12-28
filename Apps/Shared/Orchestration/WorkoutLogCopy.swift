@@ -166,7 +166,10 @@ public enum WorkoutLogCopy {
         let words = finishRecord(kind, weightKilograms: weightKilograms)
         return words.prefix(1).lowercased() + words.dropFirst()
     }
-    public static func finishRecordFigure(_ kind: LiftRecordKind, _ figure: Double) -> String { recordFigure(.record(kind, figure: figure)) }
+    public static func finishRecordFigure(_ kind: LiftRecordKind, _ figure: Double) -> String {
+        let words = recordFigure(.record(kind, figure: figure))
+        return kind == .mostReps ? LiftRecordCopy.reps(words) : words
+    }
     /// The set that would be a record today: "80 × 9".
     public static func recordInReach(_ record: TrainRecordInReach) -> String {
         "\(number(record.weightKilograms)) × \(record.repetitions)"

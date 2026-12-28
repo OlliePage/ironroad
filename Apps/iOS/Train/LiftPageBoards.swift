@@ -6,7 +6,7 @@ extension TrainFixture.Board {
     /// The lift whose page an iPhone's board is of. The iPad's is a row of its own list.
     var lift: LiftRecordPayload? {
         switch self {
-        case .liftPage: LiftPageBoards.closeGrip
+        case .liftPage: LiftPageBoards.pushdown
         case .liftPageOnce: LiftPageBoards.once
         default: nil
         }
@@ -26,14 +26,14 @@ enum LiftPageBoards {
 
     /// The newest first. The page's four records are the best of these.
     private static let days: [Day] = [
-        (day(12, 10), [(82.5, 6), (85, 3), (80, 7)]), (day(12, 3), [(80, 9), (80, 8), (80, 7)]),
-        (day(11, 26), [(80, 8), (82.5, 5), (75, 7)]),
+        (day(12, 10), [(41.25, 6), (42.5, 3), (40, 7)]), (day(12, 3), [(40, 9), (40, 8), (40, 7)]),
+        (day(11, 26), [(40, 8), (41.25, 5), (37.5, 7)]),
     ]
     private static let first: [Day] = [(day(12, 10), [(40, 10), (40, 9), (40, 8)])]
 
-    static let closeGrip = lift("Close Grip Bench Press", "35B51B87", .triceps, days, records: [
-        record(.oneRepMax, 104, (80, 9), day(12, 3), over: 101.3), record(.heaviestWeight, 85, (85, 3), day(12, 10), over: 82.5),
-        record(.mostReps, 6, (82.5, 6), day(12, 10), over: 5), record(.biggestSet, 720, (80, 9), day(12, 3), over: 640),
+    static let pushdown = lift("Reverse Grip Triceps Pushdown", "8B5BED30", .triceps, days, records: [
+        record(.oneRepMax, 52, (40, 9), day(12, 3), over: 50.7), record(.heaviestWeight, 42.5, (42.5, 3), day(12, 10), over: 41.25),
+        record(.mostReps, 6, (41.25, 6), day(12, 10), over: 5), record(.biggestSet, 360, (40, 9), day(12, 3), over: 320),
     ])
     static let once = lift("Incline Bench Press", "50DFDFAB", .chest, first, records: [])
 
