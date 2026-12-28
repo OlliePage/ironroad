@@ -38,7 +38,7 @@ struct OwnRoutineAdapterTests {
 
     @Test("Whatever Hevy sent, the player's first change of it can be kept")
     func withinBounds() throws {
-        let odd = HevyRoutineSet(type: .unrecognised("cluster"), weightKg: 4_000, reps: 5_000, distanceMeters: 0, durationSeconds: -4)
+        let odd = HevyRoutineSet(type: .unknown("cluster"), weightKg: 4_000, reps: 5_000, distanceMeters: 0, durationSeconds: -4)
         let ranged = HevyRoutineSet(type: .normal, weightKg: 80, repRange: .init(start: 6, end: 10))
         let hevy = HevyRoutine(id: "hevy-1", title: String(repeating: "Leg day ", count: 20), exercises: (0..<45).map { _ in
             HevyRoutineExercise(title: "", exerciseTemplateID: "press", restSeconds: 900, sets: [ranged] + Array(repeating: odd, count: 34))
@@ -56,14 +56,14 @@ struct OwnRoutineAdapterTests {
             folders: [.init(id: 7, index: 0, title: "Split"), .init(id: 8, index: 1, title: "Empty")], fetchedAt: Self.at)
         let own = [HevyRoutine(id: "ir-new", title: "New"), HevyRoutine(id: "ir-a", title: "My A"), HevyRoutine(id: "ir-lost", title: "Lost")]
         let sources = ["a": "ir-a", "gone": "ir-lost"]
-        let merged = try #require(OwnRoutineAdapter.merged(hevy: hevy, own: own, sources: sources, at: Self.at))
+        let merged = try #require(OwnRoutineAdapter.merged(hevy: hevy, own: own, sources: sources))
         #expect(merged.folders.map(\.id) == [7, 8, nil])
         #expect(merged.folders.map { $0.routines.map { $0.title } } == [["My A", "B"], [], ["New", "Lost", "C"]])
         #expect(OwnRoutineAdapter.find("a", in: merged, sources: sources)?.routine.title == "My A")
         #expect(OwnRoutineAdapter.find("a", in: merged, sources: sources)?.folder.title == "Split")
         #expect(OwnRoutineAdapter.find("ir-new", in: merged, sources: sources)?.routine.title == "New")
         #expect(OwnRoutineAdapter.find("nobody", in: merged, sources: sources) == nil)
-        #expect(OwnRoutineAdapter.merged(hevy: nil, own: [], sources: [:], at: Self.at) == nil)
-        #expect(OwnRoutineAdapter.merged(hevy: nil, own: own, sources: [:], at: Self.at)?.routineCount == 3)
+        #expect(OwnRoutineAdapter.merged(hevy: nil, own: [], sources: [:]) == nil)
+        #expect(OwnRoutineAdapter.merged(hevy: nil, own: own, sources: [:])?.routineCount == 3)
     }
 }

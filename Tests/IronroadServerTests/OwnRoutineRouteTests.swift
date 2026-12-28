@@ -144,7 +144,8 @@ struct OwnRoutineRouteTests {
         }
         try await withServer { server in
             let whole = RoutineDocument(id: Self.id, title: "Everything", createdAt: Self.now, exercises: exercises)
-            #expect(try await server.put(whole).status == .ok)
+            let answer = try await server.put(whole)
+            #expect(answer.status == .ok)
         }
     }
 

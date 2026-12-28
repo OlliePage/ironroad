@@ -3606,14 +3606,19 @@
       "id": "sh-drawer-quick-press",
       "area": "shell",
       "title": "Pages stay whole when tabs are pressed quickly",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "A tab pressed while another page is still sliding no longer parts the page's frame from its words, and no line crosses the wall to the pressed tab.",
-      "session": "claude/stone-drawer-quick-press — Giving the frame's slide its own timing",
       "depends": [
         "sh-stone-drawer"
       ],
-      "evidence": [],
+      "evidence": [
+        "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
+        "Quick presses filmed at a tenth of their speed on iPhone 17 Pro and 13-inch iPad simulators, 28 Dec 2026",
+        "https://github.com/OlliePage/ironroad/pull/531",
+        "teardown 2026-12-28: freed 1.8 GB; worktree kept (no worktree at that path); simulators: 0 removed, 2 kept",
+        "teardown 2026-12-28: freed 5.9 GB; worktree kept (no worktree at that path); simulators: 2 removed, 0 kept"
+      ],
       "updated": "2026-12-28"
     },
     {
@@ -12773,7 +12778,7 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/in-train-routines — keeping your own routines on the server: the document, its store and its routes"
+      "session": "claude/in-train-routines — Most of its tests pass; the store's are running again"
     },
     {
       "id": "in-train-resplit",
@@ -14051,7 +14056,7 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-routines — Joined master; compiling and trying the page of one routine"
+      "session": "claude/sh-train-routines — The page of one routine: tests running here, app waiting for the M4"
     },
     {
       "id": "sh-train-own-exercise",
