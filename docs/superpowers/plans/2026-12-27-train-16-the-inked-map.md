@@ -25,19 +25,29 @@ release (5 to 7).
 
 ## Held: how level mountains scale (28 December 2026)
 
-**Do not build this slice yet.** Shown the maps, Ollie did not say whether they look hand drawn, and asked instead: "So those red
+**Answered by 21:04 the same evening: "One per skill". Build the mountains as "Decided" below says.** First shown the maps, Ollie did not say whether they look hand drawn, and asked instead: "So those red
 mountains are when there are level-ups in that specific run. How does this scale and generalise? What if there are no levels to be had?
 What if the user would level up 5 times, or 15 times, or 25 times? How does it scale?"
 
-This plan does not answer that: it allows four mountains, one for each level, and leaves a fifth to the strip.
+**Decided by Ollie.** Shown one run with 0, 1, 5, 15 and 25 levels, on two routes, and asked "Should the run map use one mountain per
+skill, as drawn, or shall I try another way?", Ollie answered **"One per skill"**. Pictures: `design/concepts/train/map-proof/levels-ring.png`
+and `levels-city-blocks.png`, by `docs/handover/2026-12-28-train/tools/draw_map_levels.py`. So:
 
-**Proposed by Claude, not decided by Ollie:** one mountain for each skill, not for each level; taller the more levels it gained; named
-with the range, such as "Calves 48 to 53". No levels means no red mountain. Ollie sees maps with 0, 1, 5, 15 and 25 levels before
-anything here is built. They are drawn: `design/concepts/train/map-proof/levels-ring.png` and `levels-city-blocks.png`, by
-`docs/handover/2026-12-28-train/tools/draw_map_levels.py`. A run pays five skills at most (Endurance, Conditioning, Calves, Quads and
-Hamstrings: `ActivityScoringRules.swift`), so a run's map never has more than five. All five found room on the three routes tried (ring,
-city blocks, lollipop); narrow routes such as the track and the canal are untried. Size a rock by its height, 46 + 30 times the square root
-of the levels, because drawings differ in shape. On the smallest rocks the name hides much of the rock: mend that when building. If Ollie agrees, "4 at most", `LevelMountain` and the tests below change to match.
+- One red mountain for each skill that gains a level on the run, however many levels. No levels, no red mountain.
+- Taller the more levels it gained: 46 units high plus 30 times the square root of the levels, 150 at most. Go by height, not width, because
+  the drawings differ in shape.
+- Named with the skill and the range, "Calves" over "47 to 49"; one level shows only the level reached, "48".
+- Five at most without a cap: a run pays Endurance, Conditioning, Calves, Quads and Hamstrings (`ActivityScoringRules.swift`), other
+  activities fewer.
+
+**Decided by Claude, to finish the rule:**
+- The mountain stands beside the place of the skill's first level. While it waits it is brown and names the next level; at the first level
+  it turns red, and its range counts up from there. Leave room for the widest range (168 by 62 units) from the start.
+- During a run its place and height stay as first laid, from the levels expected by the end of the lap. The finish picture is laid again
+  from the levels really gained.
+- Place the skill with most levels first. Five mountains fitted on nineteen of the twenty proof routes, and four on "hairpins up a hill".
+  One with no room is left out of the map; the strip and the finish page still show its levels.
+- On a rock too low to carry its name (about 90 units or less), the name goes under its foot. In the pictures it hides much of the rock.
 
 ## Constraints
 - **What the proof taught** (`tools/art/run_map_layout.py`, reviewed 27 December 2026). The board `RunMap` still wins on looks: its red is
@@ -160,10 +170,11 @@ public struct Bridge: Equatable, Sendable { public let from, to: PagePoint }
 public struct SceneryPiece: Equatable, Sendable {
     public enum Kind: String, CaseIterable, Sendable { case mountain, tree, clump, rock, reeds, island, lakeEdge, river, lowGround }
     public let kind: Kind, variant: Int, foot: PagePoint, width: Double, isUnderInk: Bool }     // variant: which drawing of that kind
-public struct LevelMountain: Equatable, Sendable { public let id: MapLevel.ID, foot, namePlace: PagePoint }
+public struct LevelMountain: Equatable, Sendable {                                              // one for each skill
+    public let skill: Skill, levels: [MapLevel], foot, namePlace: PagePoint, height: Double }
 public struct InkedMapLayout: Equatable, Sendable {
     public static func make(course: MapCourse, height: Double, levels: [MapLevel], seed: UInt64, previous: InkedMapLayout?) -> Self
-    public let page: MapPage, road: [RoadPiece], bridges: [Bridge], scenery: [SceneryPiece], mountains: [LevelMountain]   // 4 at most
+    public let page: MapPage, road: [RoadPiece], bridges: [Bridge], scenery: [SceneryPiece], mountains: [LevelMountain]   // one a skill
     public func point(atMetres: Double) -> PagePoint
 }
 ```
@@ -192,7 +203,9 @@ mountain once laid stays where it is, whatever its `atMetres` says later. The se
   - `sameSeedSameLand`: two calls are equal; another seed differs.
   - `levelsStandBesideTheirDistance`: painted road of 6,000 m, levels at 2,500 and 5,000 stand within 180 units of those points,
     clear of the
-    road, on the page, names not overlapping. A fifth level is left to the strip. With `isWhole == false` there are none.
+    road, on the page, names not overlapping. With `isWhole == false` there are none.
+  - `oneMountainASkill`: 25 levels in five skills make five mountains, 3 levels of Calves make one, and none make none. More levels is never
+    lower. `aSmallRockIsNotHiddenByItsName`. A skill with no room is left out, and the one with most levels never is.
   - `aMovedLevelKeepsItsMountain`: the same level at 2,500 then 2,900 with `previous` given: same foot.
   - `waterCourseStaysOnWater`: every point lies inside the lake's outline. `isQuick`: 10,000 fixes lay out in under 1 s, debug build.
 - [ ] Run `./scripts/test.sh --scratch-path <task folder> --filter 'MapCourseTests|InkedMapLayoutTests'`. Expect `cannot find 'MapCourse' in
