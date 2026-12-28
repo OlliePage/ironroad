@@ -323,7 +323,7 @@ public struct RunNumbers: Equatable, Sendable {
     public let paceHead: String
     public let isFast: Bool
     public let average: String?
-    /// "/km", or "/500", beside a pace on the wrist.
+    /// "/km", "/500" or "km/h", beside a pace on the wrist.
     public let paceMark: String
     /// Strokes a minute of a row, or turns of a ride's pedals, from a machine that says.
     public let cadence: String?
@@ -344,7 +344,7 @@ public struct RunNumbers: Equatable, Sendable {
         let kit = JourneyKit.kit(for: body.activity), unit = kit.pace, isRow = body.activity == .rowing
         distanceHead = isRow ? RunCopy.metresHead : RunCopy.kilometresHead
         paceHead = RunCopy.head(unit)
-        paceMark = isRow ? RunCopy.each500 : RunCopy.eachKilometre
+        paceMark = RunCopy.mark(unit)
         lookingWords = body.distanceSource == .machine ? MachineCopy.joining : RunCopy.lookingForYou
         isReconnecting = reading.isReconnecting
         let perMinute = isRow ? reading.cadence : body.clock.isPaused ? nil : body.turns?.perMinute(at: reading.now)
@@ -379,10 +379,7 @@ public struct RunNumbers: Equatable, Sendable {
 
         if let heart = reading.heart, heart.isFresh(at: reading.now) {
             beats = String(Int(heart.beats.rounded()))
-            let seconds = body.zones.seconds, most = max(1, seconds.max() ?? 1)
-            zones = reading.heartZone == nil ? [] : seconds.enumerated().map { index, time in
-                Zone(number: index + 1, time: WorkoutLogCopy.clock(time), share: time / most, isNow: reading.heartZone == index + 1, isEmpty: time < 0.5)
-            }
+            zones = Self.zones(body.zones.seconds, now: reading.heartZone)
         } else {
             (beats, zones) = (nil, [])
         }
@@ -396,16 +393,29 @@ public struct RunNumbers: Equatable, Sendable {
 }
 
 extension RunNumbers {
+    /// None without a zone to be in now.
+    static func zones(_ seconds: [Double], now: Int?) -> [Zone] {
+        guard let now else { return [] }
+        let most = max(1, seconds.max() ?? 1)
+        return seconds.enumerated().map { index, time in
+            Zone(number: index + 1, time: WorkoutLogCopy.clock(time), share: time / most, isNow: now == index + 1, isEmpty: time < 0.5)
+        }
+    }
+
     /// The next level, or the last one reached while no other is on the way in this run.
     private static func level(_ reading: RunReading, at metres: Double) -> String? {
         guard let worth = reading.worth else { return nil }
-        let next = worth.next, planned = reading.body.flagMetres(at: reading.now)
-        if let reached = reading.body.race?.stones.passed.last {
+        let reached = reading.body.race?.stones.passed.last.map { (level: $0.level, atMetres: $0.atMetres) }
+        return level(next: worth.next, reached: reached, at: metres, planned: reading.body.flagMetres(at: reading.now), reading.body.activity)
+    }
+
+    static func level(next: RunWorth.Next?, reached: (level: Int, atMetres: Double)?, at metres: Double, planned: Double?, _ activity: ActivityType) -> String? {
+        if let reached {
             let isBeyond = if let next, let planned { metres < planned && metres + next.metres > planned } else { next == nil }
             // One just reached is told first, whatever comes after it.
             if isBeyond || metres - reached.atMetres < 100 { return RunCopy.waiting(level: reached.level) }
         }
-        return next.map { RunCopy.next(level: $0.level, metres: $0.metres, reading.body.activity) }
+        return next.map { RunCopy.next(level: $0.level, metres: $0.metres, activity) }
     }
 }
 
