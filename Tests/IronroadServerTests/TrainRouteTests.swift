@@ -288,7 +288,7 @@ struct TrainRouteTests {
             let list = try APIJSONCoding.decode(TrainExerciseListPayload.self, from: answer.body).exercises
             #expect(answer.status == .ok && list.map(\.id) == ["train-dip", "train-press"])
             #expect(list.map(\.entryKind) == [.weightedBodyweight, .weighted] && list[1].mainSkills == [.chest] && list[1].otherSkills == [.triceps])
-            #expect(list.map(\.last?.weightKilograms) == [15, 85] && list[1].last?.at == Self.at(60))
+            #expect(list.map(\.lastBest?.weightKilograms) == [15, 85] && list[1].last?.at == Self.at(60))
         }
     }
 

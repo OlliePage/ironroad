@@ -39,16 +39,16 @@ struct TrainExerciseListTests {
     }
 
     @Test("The last time's best set, by what the exercise is counted in, and never a warm-up", arguments: [
-        (.weighted, .init(kind: "normal", weightKilograms: 65, repetitions: 10)), (.assisted, .init(kind: "normal", weightKilograms: 60, repetitions: 12)),
+        (.weighted, .init(kind: "failure", weightKilograms: 65, repetitions: 10)), (.assisted, .init(kind: "normal", weightKilograms: 60, repetitions: 12)),
         (.bodyweight, .init(kind: "normal", weightKilograms: 60, repetitions: 12)),
     ] as [(LiftEntryKind, LoggedSet)])
     func last(kind: LiftEntryKind, best: LoggedSet) {
         let sets = [LoggedSet(kind: "warmup", weightKilograms: 90, repetitions: 20), .init(kind: "normal", weightKilograms: 65, repetitions: 8),
                     .init(kind: "failure", weightKilograms: 65, repetitions: 10), .init(kind: "normal", weightKilograms: 60, repetitions: 12)]
-        let last = TrainExerciseListing.Last(at: Self.now, sets: sets, kind: kind)
-        #expect(last.weightKilograms == best.weightKilograms && last.repetitions == best.repetitions)
-        let onlyWarmUp = TrainExerciseListing.Last(at: Self.now, sets: [sets[0]], kind: kind)
-        #expect(onlyWarmUp == .init(at: Self.now))
+        func listing(_ sets: [LoggedSet]) -> TrainExerciseListing {
+            TrainExerciseListing(id: "a", title: "A", entryKind: kind, mainSkills: [], last: .init(at: Self.now, sets: sets))
+        }
+        #expect(listing(sets).lastBest == best && listing([sets[0]]).lastBest == nil)
     }
 
     @Test("A skill this app does not know loses nothing but itself")

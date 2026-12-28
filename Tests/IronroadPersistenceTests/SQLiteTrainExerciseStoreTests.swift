@@ -48,8 +48,8 @@ struct SQLiteTrainExerciseStoreTests {
         try await Self.counted(database, "hold", "plank", on: Self.day(3), sets: [.init(index: 0, setType: "normal", weightKilograms: nil, repetitions: nil)])
         let list = try await Self.list(database), bench = try #require(list["bench"])
         #expect(bench.title == "Bench Press (Barbell)" && bench.shortName == "Bench Press" && bench.mark == "BB")
-        #expect(bench.last == .init(at: Self.day(2), weightKilograms: 80, repetitions: 8))
-        #expect(list["plank"]?.last == .init(at: Self.day(3)) && list["plank"]?.entryKind == .timed)
+        #expect(bench.last?.at == Self.day(2) && bench.last?.sets.count == 2 && bench.lastBest?.weightKilograms == 80)
+        #expect(list["plank"]?.last?.at == Self.day(3) && list["plank"]?.lastBest?.durationSeconds == nil && list["plank"]?.entryKind == .timed)
         #expect(list["gone"]?.last == nil && list.count == 4)
         #expect(try await Self.list(database, historyEnabled: false)["bench"]?.last == nil)
     }
@@ -66,7 +66,10 @@ struct SQLiteTrainExerciseStoreTests {
             .appendingPathComponent("qa/fixtures/exercise-templates.json")
         let templates = try JSONDecoder().decode([HevyExerciseTemplate].self, from: Data(contentsOf: fixture))
         let sets = Array(repeating: LoggedSet(kind: "normal", weightKilograms: 82.5, repetitions: 10, durationSeconds: 45, distanceMetres: 1_200), count: 4)
-        let list = templates.compactMap { TrainExerciseListing(TrainKnownExercise(template: $0, last: .init(doneAt: Self.day(1), sets: sets))) }
+        // Half of them done, which is more than anybody has.
+        let list = templates.enumerated().compactMap { index, template in
+            TrainExerciseListing(TrainKnownExercise(template: template, last: index.isMultiple(of: 2) ? .init(doneAt: Self.day(1), sets: sets) : nil))
+        }
         #expect(list.count > 460 && list.allSatisfy { $0.title == $0.title.trimmingCharacters(in: .whitespaces) })
         #expect(try APIJSONCoding.encode(TrainExerciseListPayload(schemaVersion: 1, exercises: list)).count < 200_000)
     }

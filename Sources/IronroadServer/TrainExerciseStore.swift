@@ -34,6 +34,6 @@ extension TrainExerciseListing {
         self.init(id: id, title: title.isEmpty ? id : title, shortName: movement?.name, movement: movement?.key, mark: movement?.mark,
                   entryKind: kind, mainSkills: Skill.allCases.filter { roles[$0] == .main },
                   otherSkills: Skill.allCases.filter { roles[$0] == .supporting },
-                  last: known.last.map { Last(at: $0.doneAt, sets: $0.sets, kind: kind) })
+                  last: known.last.map { Last(at: $0.doneAt, sets: $0.sets) })
     }
 }

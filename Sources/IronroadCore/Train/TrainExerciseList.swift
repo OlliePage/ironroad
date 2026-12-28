@@ -15,39 +15,16 @@ public struct TrainExerciseListPayload: Codable, Sendable, Equatable {
 }
 
 public struct TrainExerciseListing: Codable, Sendable, Equatable, Identifiable {
-    /// The best set of the newest workout that had the exercise. A hold or a
-    /// run done only in the counted history has its day and no figure.
+    /// The newest workout that had the exercise. A hold or a run done only in
+    /// the counted history has its day and no figures.
     public struct Last: Codable, Sendable, Equatable {
         public let at: Date
-        public let weightKilograms: Double?
-        public let repetitions: Int?
-        public let durationSeconds: Double?
-        public let distanceMetres: Double?
+        /// Every set of it, in order, so that one can join a workout with no signal.
+        public let sets: [LoggedSet]
 
-        public init(at: Date, weightKilograms: Double? = nil, repetitions: Int? = nil, durationSeconds: Double? = nil, distanceMetres: Double? = nil) {
+        public init(at: Date, sets: [LoggedSet] = []) {
             self.at = at
-            self.weightKilograms = weightKilograms
-            self.repetitions = repetitions
-            self.durationSeconds = durationSeconds
-            self.distanceMetres = distanceMetres
-        }
-
-        /// A warm-up is never the best.
-        public init(at: Date, sets: [LoggedSet], kind: LiftEntryKind) {
-            func figures(_ set: LoggedSet) -> (Double, Double) {
-                let weight = set.weightKilograms ?? 0, repetitions = Double(set.repetitions ?? 0)
-                return switch kind {
-                case .weighted, .weightedBodyweight: (weight, repetitions)
-                // Less help is better.
-                case .assisted: (-weight, repetitions)
-                case .bodyweight: (repetitions, 0)
-                case .timed: (set.durationSeconds ?? 0, 0)
-                case .distance: (set.distanceMetres ?? 0, set.durationSeconds ?? 0)
-                }
-            }
-            let best = sets.filter { !$0.isWarmUp }.max { figures($0) < figures($1) }
-            self.init(at: at, weightKilograms: best?.weightKilograms, repetitions: best?.repetitions,
-                      durationSeconds: best?.durationSeconds, distanceMetres: best?.distanceMetres)
+            self.sets = sets
         }
     }
 
@@ -66,6 +43,22 @@ public struct TrainExerciseListing: Codable, Sendable, Equatable, Identifiable {
 
     public var mainSkills: [Skill] { main.compactMap(Skill.init) }
     public var otherSkills: [Skill] { other.compactMap(Skill.init) }
+
+    /// The best of last time's sets. A warm-up is never that.
+    public var lastBest: LoggedSet? {
+        func figures(_ set: LoggedSet) -> (Double, Double) {
+            let weight = set.weightKilograms ?? 0, repetitions = Double(set.repetitions ?? 0)
+            return switch entryKind {
+            case .weighted, .weightedBodyweight: (weight, repetitions)
+            // Less help is better.
+            case .assisted: (-weight, repetitions)
+            case .bodyweight: (repetitions, 0)
+            case .timed: (set.durationSeconds ?? 0, 0)
+            case .distance: (set.distanceMetres ?? 0, set.durationSeconds ?? 0)
+            }
+        }
+        return last?.sets.filter { !$0.isWarmUp }.max { figures($0) < figures($1) }
+    }
 
     public init(id: String, title: String, shortName: String? = nil, movement: String? = nil, mark: String? = nil,
                 entryKind: LiftEntryKind, mainSkills: [Skill], otherSkills: [Skill] = [], last: Last? = nil) {
