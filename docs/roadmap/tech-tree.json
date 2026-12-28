@@ -3188,7 +3188,7 @@
       "id": "sh-friends",
       "area": "shell",
       "title": "Friends see the grid",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "A friend graph (invite, accept, remove) and a read of a friend's total level and fifteen-tile grid, nothing else. Decision 26.",
       "depends": [
@@ -3198,13 +3198,14 @@
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
         "docs/superpowers/plans/2026-12-22-next-features/friends.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/sh-friends — inviting, accepting and removing a friend, and reading their levels"
     },
     {
       "id": "sh-leaderboard",
       "area": "shell",
       "title": "Ranked on total level",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "Leaderboards among friends ranked on current total level, the number each player sees on their own Skills page. It can fall when a skill fades or a workout is corrected. Accepted risk, carried forward. Decision 26.",
       "depends": [
@@ -3214,7 +3215,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
         "docs/superpowers/plans/2026-12-22-next-features/friends.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/sh-friends — friends ranked on their current total level"
     },
     {
       "id": "sh-connection-ux",

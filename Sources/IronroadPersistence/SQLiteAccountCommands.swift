@@ -146,6 +146,13 @@ public struct SQLiteAccountCommands: Sendable {
                     \(db.changesCount == 1 ? "request" : "requests") cleared. Everyone has to sign in again and be given their own \
                     record with account-link, the owner first.
                     """
+                // The backup cannot say which friendships have ended since it
+                // was made, and would show somebody's levels to a person they
+                // had removed. One from before friends has no such tables.
+                if try db.tableExists("friendship") {
+                    try db.execute(sql: "DELETE FROM friend_invitation; DELETE FROM friendship")
+                    text += " Nobody is anybody's friend any more, so they have to invite each other again."
+                }
             }
             return text + (watchKeys == 1 ? " 1 Watch key was ended." : " \(watchKeys) Watch keys were ended.") + Self.sharedKeys
         }
