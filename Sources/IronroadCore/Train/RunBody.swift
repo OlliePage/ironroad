@@ -35,6 +35,8 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var race: RaceState?
     /// Read at START and again at Finish. Nil while neither got through.
     public var figures: TrainPlayerFigures?
+    /// What a ride's machine says of the effort. Nil until one that measures it is joined.
+    public var power: PowerAverage?
     /// Race time at the last reading.
     private var reachedSeconds = 0.0
     /// The same by the reading's own time, on the Watch, which has it a few seconds late.
@@ -50,6 +52,8 @@ public struct RunBody: Codable, Sendable, Equatable {
         self.distanceSource = distanceSource
         self.figures = figures
     }
+
+    public var averageWatts: Double? { power?.averageWatts }
 
     public var kind: WorkoutRecordingKind { .init(activity: activity, isIndoor: isIndoor) }
 
