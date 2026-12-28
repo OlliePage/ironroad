@@ -12664,18 +12664,19 @@
       "id": "in-train-sources",
       "area": "ingest",
       "title": "Choose which workouts count",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Hevy or Apple Health can be switched off as a source without losing anything already earned.",
       "depends": [
         "sh-train-swap"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteWorkoutSourceStoreTests.swift",
         "docs/superpowers/plans/2026-12-27-train-05-any-exercise.md"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-any-exercise — The server half is written: a Hevy switch, and what finished while it was off stays out. Tests next."
+      "branch": "claude/sh-train-any-exercise"
     },
     {
       "id": "in-train-exercise-list",
@@ -13973,7 +13974,7 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-any-exercise — Built and joined with master; app tests and photographs are in line for the M4"
+      "session": "claude/sh-train-any-exercise — Written; the app is built and tested once with the other Train parts"
     },
     {
       "id": "sh-train-run",
