@@ -1,0 +1,21 @@
+{
+ "board": "8a2c946979325df6869ec323001b56bcf50f23be6077c06fdaf1bd21957d39bc",
+ "source": "49e31537c45f6f952ffb004cd5a1a9a2ed3633e0583e4ed15c6ab8b7ee05b641",
+ "photo": "fe766ed06137415d33e83bc8ed7da51be9616a1236e0a2265f57efaa20d245eb",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "refused-words": {
+   "verdict": "match",
+   "note": "\"Bluetooth is off for Ironroad in the Settings app.\" in the grey of every second line.",
+   "asked": "'Bluetooth is off for Ironroad in the Settings app.' under the name, in the same grey."
+  },
+  "stays-on": {
+   "verdict": "match",
+   "note": "The switch stays on, and the app looks again each time it comes to the front.",
+   "asked": "The switch stays on, so that allowing Bluetooth later is all there is to do."
+  }
+ }
+}

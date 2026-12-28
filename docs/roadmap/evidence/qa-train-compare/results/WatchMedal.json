@@ -3,9 +3,17 @@
   "verdict": "match",
   "note": "A rosette, the figure and the name of the record, and nothing else."
  },
+ "figure-biggest": {
+  "verdict": "match",
+  "note": "Picture: \"104 kg\" yellow with a dark edge across the middle, the line beneath in cream about a third of its size."
+ },
  "says-which-record": {
   "verdict": "match",
   "note": "\"Best one-rep max\", \"Best weight\", \"Most reps\", \"Biggest set\", or \"More than you weigh\"."
+ },
+ "rosette-art": {
+  "verdict": "match",
+  "note": "Picture: the drawn rosette, pleated blue, two tails, gold centre, as large as on the board. WatchSet's is the same drawing."
  },
  "light-round-edge": {
   "verdict": "match",

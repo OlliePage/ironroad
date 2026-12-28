@@ -17,6 +17,6 @@
  },
  "where-each-goes": {
   "verdict": "match",
-  "note": "Finish opens the finish and saves nothing. Discard asks first where any set is logged, and only its own button throws the workout away."
+  "note": "Finish opens the finish and saves nothing. Discard asks first where a set is logged, as here, and only its own button throws the workout away. With no set logged it goes at once (WatchTrain.askToDiscard), as FinishEmpty has it on the iPhone."
  }
 }

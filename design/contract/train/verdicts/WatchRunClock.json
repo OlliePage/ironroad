@@ -1,0 +1,21 @@
+{
+ "board": "7d07e819f298254cae857a8e9c69726875bb93759a51b6cd7c2c68c1f6aaf481",
+ "source": "68b5d17ce1a5316c009cad202c20ffe34f6341415e613f3cb5d1ca94acc63b52",
+ "photo": "f7d30caca6707ea67ad36649a94b59c6e42320072bdcf8ac5970c779fedfac65",
+ "commit": "eea754530",
+ "builtBy": "the builder of runs from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "clock": {
+   "verdict": "match",
+   "note": "Picture: 23:28 in yellow where the distance was, \"No distance\" in grey beneath, and no pace, strip or badge.",
+   "asked": "The time stands where the distance was, in yellow, with 'No distance' in grey beneath. There is no pace, no strip and no badge."
+  },
+  "road": {
+   "verdict": "match",
+   "note": "The road goes by at 6:00 /km with you alone on it. The first distance that comes takes the clock's place.",
+   "asked": "The road goes by at an ordinary pace with you alone on it, and a distance that comes later takes its place."
+  }
+ }
+}

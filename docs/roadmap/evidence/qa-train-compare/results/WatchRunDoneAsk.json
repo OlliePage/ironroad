@@ -9,6 +9,6 @@
  },
  "needs-one": {
   "verdict": "differs",
-  "note": "At 0.00 \"Save workout\" is bright and its XP stands over it, and pressing it does nothing. The finish lets any run be saved without a distance since cbfb410f4 (RunFinish.canSave), but WatchRun.save still wants more than 0 metres. Mend: take that condition out of WatchRun.save, as on the iPhone."
+  "note": "From the code of this build: at 0.00 \"Save workout\" stays bright with XP over it, and pressing it does nothing. RunFinish.canSave asks only for a second of time (RunPresentation.swift:483), while WatchRun.save wants more than 0 metres (WatchRun.swift:319). Ollie said on 28 December 2026 \"Ask for a distance first\", so the line stands as drawn and the app is to be mended."
  }
 }
