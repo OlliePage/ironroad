@@ -49,7 +49,7 @@ struct VistaView: View {
         }
         .overlay(alignment: .bottom) {
             if let fault = stage.fault {
-                Text(fault).font(.system(size: 11)).foregroundStyle(.red).padding(6).background(.black)
+                Text(fault).font(IronroadStyle.font(.body, size: 12)).foregroundStyle(.red).padding(6).background(.black)
             }
         }
         .background {
