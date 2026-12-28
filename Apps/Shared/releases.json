@@ -5,6 +5,8 @@
       "date": "2026-12-28",
       "label": "Server v53",
       "notes": [
+        "Each lift's page now lists its four records, and Train shows a record you could beat today.",
+        "Win more than one record in a workout and the finish now lists them all, lift by lift.",
         "Your own routines: tap one in Train to change its sets, weights, rest, order and name.",
         "Make a routine of your own in Train, and add or swap its exercises. It is being tried out.",
         "Swap an exercise for another, or add more, in the middle of a workout in Train.",

@@ -96,6 +96,41 @@ struct LiftRecordsTests {
         #expect(best?.estimatedOneRepMaxKilograms == found[0].figure && best?.setIndex == found[0].setIndex)
     }
 
+    @Test("A lift's four records carry the day they were reached and what stood before; a first time gives none")
+    func standingRecords() throws {
+        let first = [set("w1", 1, "BB", 0, 0, kg: 80, reps: 8), set("w1", 1, "BB", 0, 1, kg: 82.5, reps: 5), set("w1", 1, "BB", 0, 2, kg: 75, reps: 7)]
+        let better = [set("w2", 2, "DB", 1, 0, kg: 80, reps: 9), set("w2", 2, "DB", 1, 1, kg: 82.5, reps: 6), set("w2", 2, "DB", 1, 2, kg: 85, reps: 3)]
+        func bench(_ observations: [LiftObservation], _ state: LiftHistoryState? = .complete) throws -> LiftRecordPayload {
+            try #require(LiftRecords.skillLifts(
+                skill: .chest, templates: templates, observations: observations, history: noHistory,
+                recordHistory: state.map { .init(state: $0, workoutsCounted: 0, countedFrom: nil) }).lifts.first { $0.key == "bench press" })
+        }
+        let found = try #require(try bench(better.reversed() + first).standingRecords)
+        #expect(found.map(\.knownKind) == [.oneRepMax, .heaviestWeight, .mostReps, .biggestSet])
+        #expect(found.map(\.figure) == [104, 85, 6, 720] && found.map(\.previousFigure) == [101.3, 82.5, 5, 640])
+        #expect(found.map(\.weightKilograms) == [80, 85, 82.5, 80] && found.allSatisfy { $0.reachedAt == day(2) && $0.workoutID == "w2" })
+        // A second time that beat nothing leaves the first day's, and no count was ever beaten.
+        let idle = try #require(try bench(first + [set("w2", 2, "BB", 0, 0, kg: 60, reps: 5)]).standingRecords)
+        #expect(idle.map(\.knownKind) == [.oneRepMax, .heaviestWeight, .biggestSet] && idle.map(\.figure) == [101.3, 82.5, 640])
+        #expect(idle.allSatisfy { $0.reachedAt == day(1) && $0.previousFigure == nil })
+        // Done once, warm-ups since included.
+        #expect(try bench(first).standingRecords == [] && bench(first + [set("w2", 2, "BB", 0, 0, "warmup", kg: 90, reps: 5)]).standingRecords == [])
+        // Never done, still being read, or never told.
+        #expect(try bench([]).standingRecords == nil && bench(first + better, .counting).standingRecords == nil && bench(first + better, nil).standingRecords == nil)
+    }
+
+    @Test("A lift with no weight of its own has no records, and an older server's answer still opens")
+    func noStandingRecords() throws {
+        let payload = LiftRecords.skillLifts(skill: .chest, templates: templates, observations: [
+            set("w1", 1, "DIP", 0, 0, kg: 30, reps: 8), set("w2", 2, "DIP", 0, 0, kg: 40, reps: 8), set("w2", 2, "BB", 1, 0, kg: 80, reps: 8),
+        ], history: noHistory, recordHistory: noHistory)
+        #expect(payload.lifts.first { $0.key == "chest dip" }?.standingRecords == nil)
+        var fields = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(payload.lifts.first { $0.key == "bench press" })) as? [String: Any])
+        #expect(fields.removeValue(forKey: "standingRecords") != nil)
+        let older = try JSONDecoder().decode(LiftRecordPayload.self, from: JSONSerialization.data(withJSONObject: fields))
+        #expect(older.standingRecords == nil && older.sessions == 1)
+    }
+
     @Test("A single rep's best e1RM is the weight itself, not Epley-adjusted (review fix)")
     func bestEstimateForASingle() {
         let observations = [set("w1", 1, "BB", 0, 0, kg: 100, reps: 1)]

@@ -52,6 +52,9 @@ enum TrainFixture {
         case swap = "Swap", swapLong = "SwapLong", pick = "RoutinePick", noRoutine = "TrainNoRoutine"
         case choice = "Choice"
         case padHoldFirstTime = "PadHoldFirstTime", padHoldNoPicture = "PadHoldNoPicture"
+        // The records away from the workout. Those of a lift's page are in `LiftPageBoards`.
+        case liftPage = "LiftPage", liftPageOnce = "LiftPageOnce", padLiftPage = "PadLiftPage", padRecord = "PadTrainRecord"
+        case rushDoneRecords = "RushDoneRecords", padRushDoneRecords = "PadRushDoneRecords"
         case lock = "LockScreen", lockRestOver = "LockRestOver", lockNoRest = "LockNoRest", lockAllDone = "LockAllDone"
         case lockWaiting = "LockWaiting", lockHold = "LockHold", lockLongName = "LockLongName", lockBodyWeight = "LockBodyWeight"
 
@@ -124,7 +127,7 @@ enum TrainFixture {
         switch board {
         case nil: nil
         case .shrunkOnHome: .home
-        case .shrunkOnLog, .logRow, .logDetail, .logRowWaiting: .adventureLog
+        case .shrunkOnLog, .logRow, .logDetail, .logRowWaiting, .liftPage, .liftPageOnce, .padLiftPage: .adventureLog
         case .choice: .settings
         default: .train
         }
@@ -321,15 +324,23 @@ enum TrainFixture {
     // MARK: - The routines on the boards
 
     private static func card(_ id: String, _ title: String, source: String = "hevy", sets: Int, minutes: Int, xp: Double? = nil,
-                             skills: [Skill], templates: [String], inReach: [XPForecastLevelUpPayload] = []) -> TrainRoutineCard {
+                             skills: [Skill], templates: [String], inReach: [XPForecastLevelUpPayload] = [],
+                             record: TrainRecordInReach? = nil) -> TrainRoutineCard {
         TrainRoutineCard(routineID: id, title: title, folderTitle: nil, source: source, exerciseCount: templates.count,
                          setCount: sets, minutes: minutes, lastXP: xp, lastDoneAt: nil, skills: skills.map(\.rawValue),
-                         templateIDs: templates, inReach: inReach)
+                         templateIDs: templates, inReach: inReach, recordInReach: record)
+    }
+
+    /// What a set of Push A could be today, on the boards that say it.
+    private static let record: TrainRecordInReach? = switch board {
+    case .train: .init(templateID: "79D0BB3A", title: "Bench", weightKilograms: 80, repetitions: 9)
+    case .padRecord: .init(templateID: "7B8D84E8", title: "Overhead Press", weightKilograms: 45, repetitions: 9)
+    default: nil
     }
 
     private static func pushACard(inReach: [XPForecastLevelUpPayload]) -> TrainRoutineCard {
         card("push-a", "Push A", source: "ironroad", sets: 16, minutes: 52, xp: 11_571, skills: [.chest, .triceps, .shoulders],
-             templates: ["79D0BB3A", "07B38369", "7B8D84E8", "422B08F1", "94B7239B"], inReach: inReach)
+             templates: ["79D0BB3A", "07B38369", "7B8D84E8", "422B08F1", "94B7239B"], inReach: inReach, record: inReach.isEmpty ? nil : record)
     }
 
     static let home: TrainHomePayload = {

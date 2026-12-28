@@ -18,6 +18,8 @@ public struct LiftRecordSet: Sendable, Equatable {
         self.repetitions = repetitions
     }
 
+    var canHoldRecord: Bool { counted != nil }
+
     /// Its figures, or nil for one that can neither win a record nor hold one:
     /// a warm-up, or a set with no weight or no repetitions.
     fileprivate var counted: (weight: Double, repetitions: Double, oneRepMax: Double, total: Double)? {
@@ -55,6 +57,12 @@ public struct LiftRecordMarks: Codable, Sendable, Equatable {
         (oneRepMaxKilograms, heaviestKilograms, repetitions, biggestSetKilograms) = (0, 0, [], 0)
         for set in sets { take(set) }
         if repetitions.isEmpty { return nil }
+    }
+
+    /// Before a lift's first set, when anything at all is its best.
+    init(beforeTheFirst group: String) {
+        self.group = group
+        (oneRepMaxKilograms, heaviestKilograms, repetitions, biggestSetKilograms) = (0, 0, [], 0)
     }
 
     public mutating func take(_ set: LiftRecordSet) {
@@ -117,6 +125,37 @@ public enum LiftRecordRules {
         guard through >= 1 else { return nil }
         return (1...through).first { count in
             oneRepMax(weightKilograms: weightKilograms, repetitions: Double(count)).map { $0 > marks.oneRepMaxKilograms && !agree($0, marks.oneRepMaxKilograms) } ?? false
+        }
+    }
+
+    /// Of a routine's working sets, the record nearest to what it asks for: at
+    /// least 3 repetitions, and at most 2 more than the set's own. Of two as
+    /// near, the earlier. Nil when none is.
+    public static func inReach(_ sets: [PlannedSet]) -> TrainRecordInReach? {
+        let reachable = sets.compactMap { set -> (far: Int, record: TrainRecordInReach)? in
+            guard let count = rosetteRepetitions(weightKilograms: set.weightKilograms, marks: set.marks, through: set.repetitions + 2),
+                  count >= 3 else { return nil }
+            return (abs(count - set.repetitions), TrainRecordInReach(templateID: set.templateID, title: set.title,
+                                                                     weightKilograms: set.weightKilograms, repetitions: count))
+        }
+        // `min` keeps the first of equals.
+        return reachable.min { $0.far < $1.far }?.record
+    }
+
+    /// A set a routine asks for, and what its lift has to beat.
+    public struct PlannedSet: Sendable {
+        public let templateID: String
+        public let title: String
+        public let weightKilograms: Double
+        public let repetitions: Int
+        public let marks: LiftRecordMarks
+
+        public init(templateID: String, title: String, weightKilograms: Double, repetitions: Int, marks: LiftRecordMarks) {
+            self.templateID = templateID
+            self.title = title
+            self.weightKilograms = weightKilograms
+            self.repetitions = repetitions
+            self.marks = marks
         }
     }
 

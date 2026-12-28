@@ -60,7 +60,11 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
 
 /// The small prizes under the skills. One that was not won is left out.
 public enum FinishTile: Equatable, Sendable {
-    case best(name: String, kilograms: Double)
+    /// The one record of the workout. The weight is the set's own.
+    case record(name: String, kind: LiftRecordKind, figure: Double, weightKilograms: Double)
+    /// `FinishRecordGroup` lists them.
+    case records(count: Int)
+    /// From a server that says only which one-rep maxes went up.
     case bests(count: Int)
     case kinetics(Int64)
     case setsBeaten(Int)
@@ -68,15 +72,67 @@ public enum FinishTile: Equatable, Sendable {
     public static func tiles(_ outcome: WorkoutOutcomePayload, detail: WorkoutDetailPayload?,
                              summary: WorkoutFinishSummary?) -> [FinishTile] {
         var tiles: [FinishTile] = []
-        let bests = detail?.presentableNewBests ?? []
-        if bests.count == 1 {
-            tiles.append(.best(name: bests[0].exercise.title, kilograms: bests[0].best.estimatedOneRepMaxKilograms))
-        } else if bests.count > 1 {
-            tiles.append(.bests(count: bests.count))
+        if detail?.records != nil {
+            let groups = FinishRecordGroup.groups(detail), count = groups.reduce(0) { $0 + $1.records.count }
+            if count == 1, let only = groups.first, let record = only.records.first {
+                tiles.append(.record(name: only.name, kind: record.kind, figure: record.figure, weightKilograms: record.weightKilograms))
+            } else if count > 1 {
+                tiles.append(.records(count: count))
+            }
+        } else if let bests = detail?.presentableNewBests, let only = bests.first {
+            tiles.append(bests.count > 1 ? .bests(count: bests.count)
+                : .record(name: only.exercise.title, kind: .oneRepMax, figure: only.best.estimatedOneRepMaxKilograms,
+                          weightKilograms: only.best.weightKilograms))
         }
         if let forged = outcome.kinetics?.forged, forged > 0 { tiles.append(.kinetics(forged)) }
         if let beaten = summary?.setsBeaten, beaten > 0 { tiles.append(.setsBeaten(beaten)) }
         return tiles
+    }
+}
+
+/// The records of one lift in the workout just saved, for the list under the
+/// prizes. In the order the exercises were done, and of importance within one.
+public struct FinishRecordGroup: Equatable, Sendable, Identifiable {
+    public struct Record: Equatable, Sendable {
+        public let kind: LiftRecordKind
+        /// Kilograms, or repetitions for `mostReps`.
+        public let figure: Double
+        /// The set it was won with.
+        public let weightKilograms: Double
+
+        public init(kind: LiftRecordKind, figure: Double, weightKilograms: Double) {
+            self.kind = kind
+            self.figure = figure
+            self.weightKilograms = weightKilograms
+        }
+    }
+
+    public let id: Int
+    /// The exercise as the workout names it.
+    public let name: String
+    public let records: [Record]
+
+    public init(id: Int, name: String, records: [Record]) {
+        self.id = id
+        self.name = name
+        self.records = records
+    }
+
+    static func groups(_ detail: WorkoutDetailPayload?) -> [FinishRecordGroup] {
+        guard let detail else { return [] }
+        let won = Dictionary(grouping: detail.presentableRecords, by: \.exerciseIndex)
+        return detail.exercises.compactMap { exercise in
+            guard let own = won[exercise.index] else { return nil }
+            return FinishRecordGroup(id: exercise.index, name: exercise.title, records: LiftRecordKind.allCases.compactMap { kind in
+                own.first { $0.knownKind == kind }.map { .init(kind: kind, figure: $0.figure, weightKilograms: $0.weightKilograms) }
+            })
+        }
+    }
+
+    /// Nothing for one record, whose tile says all of it.
+    public static func list(_ detail: WorkoutDetailPayload?) -> [FinishRecordGroup] {
+        let groups = groups(detail)
+        return groups.reduce(0) { $0 + $1.records.count } > 1 ? groups : []
     }
 }
 
