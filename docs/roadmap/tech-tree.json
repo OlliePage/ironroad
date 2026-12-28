@@ -11945,6 +11945,24 @@
       "updated": "2026-12-23"
     },
     {
+      "id": "qa-train-canvas-rest",
+      "area": "quality",
+      "title": "The last boards of the Train canvas compared",
+      "status": "branch",
+      "size": "S",
+      "summary": "Six boards of the Train canvas never joined the build contract, so nobody has compared them with the app: KinForge, KinShort, KinWatch, RestRoad, PadRest and RunDone. For each, say which contract states already cover its moments, check what they leave out, above all the motion between them, and join the rest to the contract.",
+      "depends": [
+        "sh-train-run"
+      ],
+      "evidence": [
+        "Apps/iOS/Train/TrainRunFinish.swift",
+        "design/contract/train/README.md",
+        "design/contract/train/contract.json"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/qa-train-canvas-rest"
+    },
+    {
       "id": "qa-train-compare",
       "area": "quality",
       "title": "Train's joined screens compared",
@@ -14104,6 +14122,22 @@
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
       "branch": "claude/pl-train-tonight"
+    },
+    {
+      "id": "sh-train-watch-row-ride",
+      "area": "shell",
+      "title": "A row and a ride on the wrist",
+      "status": "active",
+      "size": "M",
+      "summary": "While the Watch helps an iPhone, a row shows a boat on the river and a ride a bicycle on the road, with the numbers that sport needs. The rest page can be left and come back to while it runs.",
+      "session": "claude/sh-train-watch-row-ride — drawing WatchRow and WatchRide while the Watch helps an iPhone, and a way back from the rest page",
+      "depends": [
+        "sh-train-watch-beside",
+        "sh-train-river"
+      ],
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "evidence": [],
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-train-map-proof",

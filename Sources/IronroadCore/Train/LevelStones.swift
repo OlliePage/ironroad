@@ -44,6 +44,12 @@ public struct LevelStones: Codable, Sendable, Equatable {
         self.stretch = stretch == 1_000 ? nil : stretch
     }
 
+    /// As another device tells them, which has done the counting.
+    init(passed: [LevelPassed], ahead: [LevelAhead], end: Double) {
+        self.init(levels: [:])
+        (self.passed, self.ahead, self.end) = (passed, ahead, end)
+    }
+
     /// `reached` is the level each skill stands at by the XP on screen, in the
     /// order they are shown. A jump over two levels of one skill names the last.
     public mutating func update(metres: Double, ahead: [LevelAhead], reached: [(skill: Skill, level: Int)]) -> [LevelPassed] {

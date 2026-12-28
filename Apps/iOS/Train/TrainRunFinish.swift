@@ -13,8 +13,8 @@ enum RunSaved: Equatable {
     case asks(ActivityQuestionPayload)
 }
 
-/// The sizes the boards give a run's finish: `RunDoneRun` and `RunSavedRun` on
-/// iPhone, `PadRunDone` on iPad.
+/// The sizes the boards give a run's finish: `RunDoneRun`, `RunSavedRun` and
+/// `KinForge` on iPhone, `PadRunDone` and `PadMedalDone` on iPad.
 struct RunFinishSizes {
     let picture: CGFloat, name: CGFloat
     /// The figures the player types, in a box 54 high.
@@ -25,26 +25,31 @@ struct RunFinishSizes {
     let rows: FinishSizes
     let save: CGFloat, saveText: CGFloat, keep: CGFloat, keepText: CGFloat, button: CGFloat
     let side: CGFloat, buttonSide: CGFloat, foot: CGFloat
-    let card: CGFloat, cardTitle: CGFloat, cardWords: CGFloat, coin: CGFloat, chest: CGFloat
+    let card: CGFloat, cardTitle: CGFloat, cardWords: CGFloat, coin: CGFloat
+    /// Beside the card, with no card, how far below the card's foot, and how far in from the button's end.
+    let chest: CGFloat, chestAlone: CGFloat, chestDrop: CGFloat, chestEdge: CGFloat
 
     static let phone = RunFinishSizes(
         picture: 318, name: 24, typed: 40, figure: 32, figureLine: 30, figureCaption: 16, figureGap: 4, both: 16,
         total: 62, totalLine: 50, totalTop: 26, caption: 20, captionTop: 4, skillsTop: 10,
         rows: rows(row: 40, gap: 12, icon: 32, name: 21, nameWidth: 138, bar: 13, gain: 66),
         save: 60, saveText: 24, keep: 50, keepText: 21, button: 60,
-        side: 22, buttonSide: 16, foot: 18, card: 62, cardTitle: 24, cardWords: 16, coin: 42, chest: 76)
+        side: 22, buttonSide: 16, foot: 18, card: 62, cardTitle: 24, cardWords: 16, coin: 42,
+        chest: 85, chestAlone: 85, chestDrop: 14, chestEdge: 10)
     static let pad = RunFinishSizes(
         picture: 340, name: 34, typed: 50, figure: 48, figureLine: 46, figureCaption: 22, figureGap: 6, both: 22,
         total: 96, totalLine: 80, totalTop: 26, caption: 26, captionTop: 6, skillsTop: 18,
         rows: rows(row: 52, gap: 16, icon: 44, name: 26, nameWidth: 176, bar: 18, gain: 76),
         save: 72, saveText: 30, keep: 62, keepText: 26, button: 72,
-        side: 28, buttonSide: 28, foot: 34, card: 78, cardTitle: 30, cardWords: 20, coin: 54, chest: 96)
+        side: 28, buttonSide: 28, foot: 34, card: 78, cardTitle: 30, cardWords: 20, coin: 54,
+        chest: 96, chestAlone: 134, chestDrop: 8, chestEdge: 6)
     static let wide = RunFinishSizes(
         picture: 554, name: 34, typed: 50, figure: 66, figureLine: 62, figureCaption: 26, figureGap: 8, both: 24,
         total: 104, totalLine: 84, totalTop: 62, caption: 26, captionTop: 6, skillsTop: 30,
         rows: rows(row: 66, gap: 11, icon: 50, name: 26, nameWidth: 176, bar: 22, gain: 76),
         save: 72, saveText: 30, keep: 62, keepText: 26, button: 72,
-        side: 36, buttonSide: 36, foot: 40, card: 78, cardTitle: 30, cardWords: 20, coin: 54, chest: 96)
+        side: 36, buttonSide: 36, foot: 40, card: 78, cardTitle: 30, cardWords: 20, coin: 54,
+        chest: 96, chestAlone: 134, chestDrop: 8, chestEdge: 6)
 
     /// Only the small rows' sizes are used: a run has more skills than the tall ones have room for.
     private static func rows(row: CGFloat, gap: CGFloat, icon: CGFloat, name: CGFloat, nameWidth: CGFloat, bar: CGFloat, gain: CGFloat) -> FinishSizes {
@@ -393,7 +398,7 @@ struct TrainRunFinish: View {
     private func poured() {
         guard moment == nil, let pour else { return }
         pour.finishNow()
-        if card == nil || hasForged { seen(pour.outcome) }
+        if !forges { seen(pour.outcome) }
     }
 
     private func total(_ frame: WorkoutPourPlan.Frame?, _ sizes: RunFinishSizes) -> some View {
@@ -445,6 +450,8 @@ struct TrainRunFinish: View {
     private var reveal: SealedRewardReveal? { pour?.chest?.reveal.asListed(in: services.drops) }
     private var hasChest: Bool { services.openSealedReward != nil && reveal?.isShut == true }
     private var card: KineticCard? { KineticCard(result?.outcome.kinetics, isForged: hasForged) }
+    /// Its Kinetics are still to be forged.
+    private var forges: Bool { card != nil && !hasForged }
 
     private func foot(_ frame: WorkoutPourPlan.Frame?, _ sizes: RunFinishSizes) -> some View {
         Group {
@@ -452,7 +459,12 @@ struct TrainRunFinish: View {
                 VStack(spacing: 10) {
                     HStack(alignment: .bottom, spacing: 14) {
                         if let card { RunKineticCard(card: card, sizes: sizes) }
-                        if hasChest { chestPicture(card == nil ? sizes.chest * 1.4 : sizes.chest) }
+                        // It comes after the forge. Until then the card has the whole width.
+                        if hasChest, !forges {
+                            chestPicture(card == nil ? sizes.chestAlone : sizes.chest)
+                                .padding(.trailing, card == nil ? 0 : sizes.chestEdge)
+                                .offset(y: sizes.chestDrop)
+                        }
                     }
                     .frame(maxWidth: .infinity, minHeight: sizes.card, maxHeight: sizes.card, alignment: .bottom)
                     ending(sizes)
@@ -520,8 +532,7 @@ struct TrainRunFinish: View {
     }
 
     private func ending(_ sizes: RunFinishSizes) -> some View {
-        let forges = card != nil && !hasForged
-        return Button(forges ? RunCopy.forge : hasChest ? WorkoutLogCopy.openTheChest : WorkoutLogCopy.done) {
+        Button(forges ? RunCopy.forge : hasChest ? WorkoutLogCopy.openTheChest : WorkoutLogCopy.done) {
             if forges {
                 withAnimation(.easeOut(duration: 0.25)) { isForging = true }
             } else if hasChest {
@@ -537,7 +548,7 @@ struct TrainRunFinish: View {
     private func chestPicture(_ width: CGFloat) -> some View {
         Image(RoadwardenCasketRig.closedImageName).resizable().scaledToFit().frame(width: width, height: width)
             .contentShape(Rectangle())
-            .onTapGesture { if card == nil || hasForged { openChest() } }
+            .onTapGesture(perform: openChest)
     }
 
     // MARK: - The forge
@@ -631,9 +642,9 @@ struct RunKineticCard: View {
     var body: some View {
         HStack(spacing: 12) {
             Image("KineticCoin").resizable().scaledToFit().frame(width: sizes.coin, height: sizes.coin)
-                // Cold metal until there is one.
+                // Cold metal until there is one: grey, and half as bright.
                 .grayscale(card.hasForged ? 0 : 1)
-                .brightness(card.hasForged ? 0 : -0.25)
+                .colorMultiply(card.hasForged ? .white : Color(white: 0.5))
             VStack(alignment: .leading, spacing: 3) {
                 IronroadStyle.numberText(card.title, size: sizes.cardTitle).font(IronroadStyle.gameFont(size: sizes.cardTitle))
                     .foregroundStyle(IronroadStyle.figure)
