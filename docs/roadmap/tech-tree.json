@@ -14848,7 +14848,7 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie chose on 28 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-finished-list — The finished exercises at the foot of the iPhone's workout, opened again with a tap"
+      "session": "claude/sh-train-finished-word — The example page of a finished exercise has the board's four exercises, so its row is whole"
     },
     {
       "id": "sh-train-pad-beside",
