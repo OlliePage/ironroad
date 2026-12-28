@@ -14055,7 +14055,7 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-routines — The page of one routine: tests running here, app waiting for the M4"
+      "session": "claude/sh-train-routines — Written; the app is not compiled yet, and waits for the joined test"
     },
     {
       "id": "sh-train-own-exercise",
