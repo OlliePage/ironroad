@@ -34,6 +34,9 @@ kinds. The page an indoor run has today, a clock with nothing to measure, serves
 - A distance is never made up. Where nothing measured it, it is typed at the end or left out.
 - A run going when the app updates carries on: every new key in `RunBody` and `RunAim` is optional.
 - No accessibility work; only `.accessibilityIdentifier`. Words never cut. `Apps/Shared/releases.json` gains one line in each release.
+- **Rowing is planned twice.** [Row a boat](2026-12-27-train-14-row-a-boat.md) (`sh-train-river`, then `sh-train-machines`) adds one kind, Row, to the run page's panel, with no
+  Outdoors or Machine. Ollie has since asked for the two kinds apart and for the list in place of that panel (28 December 2026), so the kinds, the list and the typed distance come from here, and
+  the river and the machine's own distance join them. Whichever is built second takes up what the first left. Ask that session which has begun before task 6.
 - Builds, tests and waiting: 30 minutes for each release. Run only the filters named here. App code is built once, at the release's own check.
 - First opening of each, unless kept from last time:
 
@@ -251,7 +254,7 @@ bike, `/500 m` rowing, `/100 m` swimming. Splits by kilometre are shown on foot 
 **Files:** modify `Apps/iOS/Train/AppleWorkoutRecorder.swift`, `RunRecording.swift`, `GPSDistanceSource.swift`, `Apps/Shared/Train/RunSender.swift`, `Apps/Shared/Orchestration/RunPresentation.swift` (`RunFinish`), `Sources/IronroadCore/Train/RunPreview.swift`; test `RunPresentationTests.swift`, `LiveRunTests.swift`.
 
 - **Health.** Each kind has its own activity and distance type (walking and running, cycling, swimming, rowing). A pool or open water goes in the swim's metadata. Permission is
-  asked at START, for that kind's types only. If Apple refuses a live session of that kind, the workout is written from Ironroad's own clock, which the recorder does today.
+  asked at START, for that kind's types only. The sentences Apple shows, in `project.yml`, name rides, swims and rows too. If Apple refuses a live session of that kind, the workout is written from Ironroad's own clock, which the recorder does today.
 - **What is sent.** The outing has its kind: `.cycling`, `.indoorCycling` (never a distance), `.swimming`, `.rowing`. A gym bike's distance goes in the track and to Health, and is nil in
   `HealthActivitySubmission`. The track is always sent, with 0 m and no points where no distance is known: it is what says "Treadmill" to the server.
 - **Without a distance.** `RunFinish.canSave` is true for every kind. It then pays by its time, as such a workout from Health does today, and the total shown is that. `RunPreview.pay` accepts
