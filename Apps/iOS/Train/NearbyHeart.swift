@@ -39,9 +39,14 @@ final class NearbyHeart {
         follow()
     }
 
+    /// False until the iPad's rest and run show the reading, because a switch
+    /// that does nothing is worse than none. The change that draws them makes it
+    /// true, and adds the line to What's new.
+    static let isShown = false
+
     /// The app's own. Nil on an iPad, which only listens (`PadBesideLink`).
     static func make(settings: ConnectionSettings, store: LiveWorkoutStore, run: LiveRun?, watch: any BesideLink) -> NearbyHeart? {
-        guard UIDevice.current.userInterfaceIdiom == .phone else { return nil }
+        guard isShown, UIDevice.current.userInterfaceIdiom == .phone else { return nil }
         let services = Services(player: { settings.accountScope }, partIsOn: { store.parts[.watch] },
                                 hasWatch: { settings.watchPresence?.isPaired == true },
                                 hasOwnWorkout: { store.workout != nil || run?.body != nil })

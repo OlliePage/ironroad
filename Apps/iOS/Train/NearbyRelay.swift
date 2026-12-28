@@ -153,6 +153,7 @@ final class NearbyRelay {
         self.guest = nil
         listening?.cancel()
         ticking?.cancel()
+        // By the iPad's own ID, so that it can never end one this iPhone has begun since.
         Task { [watch] in await watch.end(guest.state.over) }
     }
 
