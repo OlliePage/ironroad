@@ -173,6 +173,8 @@ public struct TrainStartPayload: Codable, Sendable, Equatable {
     }
 
     public let schemaVersion: Int
+    /// Empty for a workout that counts as no routine of the library's: a plan
+    /// whose routine has been deleted, or a past workout of none.
     public let routineID: String
     public let title: String
     public let exercises: [Exercise]
@@ -183,9 +185,14 @@ public struct TrainStartPayload: Codable, Sendable, Equatable {
     public let document: RoutineDocument?
     /// How long it took, newest first, three times at most.
     public let recentSeconds: [Double]?
+    /// The plan this begins, which the finished workout names (`GET
+    /// /train/plans/:planID`). Its changes for the day are in `exercises` and
+    /// never in `document`, or saving the routine's page would keep them for good.
+    public let planID: String?
 
     public init(schemaVersion: Int, routineID: String, title: String, exercises: [Exercise], figures: TrainFiguresPayload,
-                lastXP: Double?, document: RoutineDocument? = nil, recentSeconds: [Double]? = nil) {
+                lastXP: Double?, document: RoutineDocument? = nil, recentSeconds: [Double]? = nil, planID: String? = nil) {
+        self.planID = planID
         self.document = document
         self.recentSeconds = recentSeconds
         self.schemaVersion = schemaVersion
@@ -268,6 +275,37 @@ public struct TrainRoutineCard: Codable, Sendable, Equatable {
     }
 }
 
+/// A plan still waiting today, as TRAIN shows and starts it.
+public struct TrainPlannedToday: Codable, Sendable, Equatable {
+    public let planID: String
+    /// The library's, which may stand under another ID now. Nil when it has been
+    /// deleted, and for a past session.
+    public let routineID: String?
+    public let title: String
+    /// In the week, with the changes made for the day. Nil when nothing in it
+    /// can be estimated.
+    public let xp: Double?
+    /// So that a list kept since yesterday is not taken for today's.
+    public let plannedAt: Date
+    /// The past session it repeats, as the list of those names it.
+    public let pastSessionID: String?
+
+    public init(planID: String, routineID: String?, title: String, xp: Double?, plannedAt: Date, pastSessionID: String? = nil) {
+        self.planID = planID
+        self.routineID = routineID
+        self.title = title
+        self.xp = xp
+        self.plannedAt = plannedAt
+        self.pastSessionID = pastSessionID
+    }
+
+    /// The same plan of a routine that goes by another name on this device, or
+    /// that has been deleted here (nil).
+    public func standing(under routineID: String?, title: String? = nil) -> TrainPlannedToday {
+        TrainPlannedToday(planID: planID, routineID: routineID, title: title ?? self.title, xp: xp, plannedAt: plannedAt, pastSessionID: pastSessionID)
+    }
+}
+
 /// `GET /train`. Always answered: with every part off there is nothing in it.
 public struct TrainHomePayload: Codable, Sendable, Equatable {
     public let schemaVersion: Int
@@ -281,9 +319,12 @@ public struct TrainHomePayload: Codable, Sendable, Equatable {
     public let fetchedAt: Date?
     /// Those with a routine in them, in their order. Nil from an older server.
     public let folders: [RoutineFolder]?
+    /// The plans still waiting today, the first first. Nil from an older server.
+    public let planned: [TrainPlannedToday]?
 
     public init(schemaVersion: Int, parts: TrainParts, suggested: TrainRoutineCard? = nil, routines: [TrainRoutineCard] = [],
-                problem: String? = nil, fetchedAt: Date? = nil, folders: [RoutineFolder]? = nil) {
+                problem: String? = nil, fetchedAt: Date? = nil, folders: [RoutineFolder]? = nil, planned: [TrainPlannedToday]? = nil) {
+        self.planned = planned
         self.folders = folders
         self.schemaVersion = schemaVersion
         self.parts = parts

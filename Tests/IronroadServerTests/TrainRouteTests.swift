@@ -30,7 +30,7 @@ struct TrainRouteTests {
     /// Two exercises of three sets.
     private static func lift(
         id: String = "3f2504e0-4f89-41d3-9a0c-0305e82c33aa", title: String = "Push", from start: Double = 0, minutes: Double = 60,
-        keepBoth: Bool = false
+        keepBoth: Bool = false, planID: String? = nil
     ) -> LoggedWorkoutSubmission {
         LoggedWorkoutSubmission(
             schemaVersion: 1, id: id, routineID: "push", title: title, startedAt: at(start), endedAt: at(start + minutes),
@@ -41,7 +41,7 @@ struct TrainRouteTests {
                 .init(templateID: "train-dip", title: "Dip", supersetID: 0, sets: [10, 12.5, 15].map {
                     LoggedSet(kind: "normal", weightKilograms: $0, repetitions: 10)
                 }),
-            ])
+            ], planID: planID)
     }
 
     /// An error's body, as a phone reads it.
@@ -307,6 +307,33 @@ struct TrainRouteTests {
         }
     }
 
+    @Test("A plan is named, started and sent back with its workout, and a past workout is started again")
+    func planned() async throws {
+        try await withServer { server in
+            let made = try await server.ask(.post, "/forecast/plans", APIJSONCoding.encode(XPForecastPlanCreateRequest(
+                routineID: "push", plannedAt: Self.now.addingTimeInterval(600), timeZone: "UTC")))
+            let plan = try APIJSONCoding.decode(XPForecastPlanPayload.self, from: made.body).id
+            let home = try APIJSONCoding.decode(TrainHomePayload.self, from: await server.ask(.get, "/train?timeZone=UTC").body)
+            #expect(home.planned?.map(\.planID) == [plan] && home.planned?.first?.routineID == "push")
+            let start = try APIJSONCoding.decode(TrainStartPayload.self, from: await server.ask(.get, "/train/plans/\(plan)?energy=freshLegs").body)
+            #expect(start.planID == plan && start.exercises.map(\.templateID) == ["train-press"])
+            try server.refused(.notFound, "plan_not_found", await server.ask(.get, "/train/plans/nobody"))
+            try server.refused(.notFound, "past_session_not_found", await server.ask(.get, "/train/past/workout:nobody"))
+            for uri in ["/train/plans/\(plan)?energy=lots", "/train/past/workout:nobody?energy=lots"] {
+                try server.refused(.badRequest, "invalid_request", await server.ask(.get, uri))
+            }
+
+            try server.refused(.badRequest, "logged_workout_invalid", await server.send(Self.lift(planID: String(repeating: "p", count: 65))))
+            #expect(try await server.send(Self.lift(planID: plan)).status == .ok)
+            #expect(try await server.stores.loggedWorkouts.stored(workoutID: Self.workoutID, for: .owner)?.submission.planID == plan)
+            for colon in [":", "%3A"] {
+                let again = try await server.ask(.get, "/train/past/workout\(colon)\(Self.workoutID)")
+                let start = try APIJSONCoding.decode(TrainStartPayload.self, from: again.body)
+                #expect(start.exercises.map(\.templateID) == ["train-press", "train-dip"] && start.routineID == "push" && start.planID == nil)
+            }
+        }
+    }
+
     @Test("The list of exercises has the player's own first, with what they last did")
     func exercises() async throws {
         try await withServer { server in
@@ -473,7 +500,7 @@ struct TrainRouteTests {
                 let home = try await server.ask(.get, "/train?timeZone=Nowhere")
                 #expect(home.status == .ok)
                 #expect(try APIJSONCoding.decode(TrainHomePayload.self, from: home.body) == TrainHomePayload(schemaVersion: 1, parts: TrainParts([])))
-                for uri in ["/train/routines/push", "/train/figures", "/train/exercises"] {
+                for uri in ["/train/routines/push", "/train/plans/p", "/train/past/workout:a", "/train/figures", "/train/exercises"] {
                     try server.refused(.serviceUnavailable, "service_unavailable", await server.ask(.get, uri))
                 }
                 try server.refused(.serviceUnavailable, "service_unavailable", await server.send(Self.lift()))
