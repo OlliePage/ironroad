@@ -1,0 +1,38 @@
+{
+ "name-and-pencil": {
+  "verdict": "match",
+  "note": "Its name in yellow as typed, the way back before it and the pencil 24 points after it. Past 16 letters it is smaller, and it may take two lines."
+ },
+ "rows-with-grip": {
+  "verdict": "match",
+  "note": "A row carried by its grip changes places past a neighbour's middle, and the others move aside in 0.18 seconds. RoutineStoreTests has it."
+ },
+ "session-card": {
+  "verdict": "match",
+  "note": "The sets and minutes, the total, and the three skills it pays most, each with a bar."
+ },
+ "search-and-muscles": {
+  "verdict": "match",
+  "note": "A search box and all eleven lifting muscles. One pressed is lit and the cards are only its own; each letter typed narrows them."
+ },
+ "tap-adds-at-once": {
+  "verdict": "match",
+  "note": "A tap puts it in at the end at once, with its tick and yellow name. A second takes it out again with Undo. There is no ADD."
+ },
+ "totals-count-up": {
+  "verdict": "match",
+  "note": "The total and each skill count for 0.4 seconds and the bars with them. For an exercise not in the routine before, that begins when the server has said what it pays."
+ },
+ "make-your-own-tile": {
+  "verdict": "match",
+  "note": "\"Make your own\" and \"If yours is not here\", last in the grid."
+ },
+ "undo-not-ask": {
+  "verdict": "match",
+  "note": "Nothing is asked. \"Exercise removed\" at once, \"Routine deleted\" once the server has said so, each with Undo for six seconds. RoutineStoreTests has both."
+ },
+ "hevy-becomes-yours": {
+  "verdict": "match",
+  "note": "\"Your own version now. The one in Hevy stays as it was.\" RoutineStoreTests has the change that says it."
+ }
+}

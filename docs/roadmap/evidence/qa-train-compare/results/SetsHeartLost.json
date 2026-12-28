@@ -1,0 +1,6 @@
+{
+ "only-after-help": {
+  "verdict": "match",
+  "note": "It needs the Watch to have helped with this workout. One that never answered leaves nothing. PhoneBesideScreensTests has it."
+ }
+}

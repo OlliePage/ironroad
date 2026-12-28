@@ -1,0 +1,26 @@
+{
+ "heading": {
+  "verdict": "match",
+  "note": "\"Routines\" in gold at 23 points, at the top left."
+ },
+ "xp-says-xp": {
+  "verdict": "match",
+  "note": "\"12,627 XP\", with its letters always."
+ },
+ "names-wrap": {
+  "verdict": "match",
+  "note": "A name of more than 13 letters is set at 17 points on two lines, whole."
+ },
+ "reads-on-opening": {
+  "verdict": "match",
+  "note": "The list is asked for each time the page opens, and the one it had stays until the answer comes."
+ },
+ "old-list-stays": {
+  "verdict": "match",
+  "note": "An answer that does not come leaves the list as it was, and the five first routines are kept whole on the Watch, so they start with no signal. WatchTrainTests has it."
+ },
+ "card-starts": {
+  "verdict": "match",
+  "note": "A card starts its routine."
+ }
+}

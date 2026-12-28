@@ -1,0 +1,14 @@
+{
+ "next-card": {
+  "verdict": "match",
+  "note": "\"3 sets, 28 kg\" in grey under the name, and no blocks until the first set of it is done."
+ },
+ "no-levels": {
+  "verdict": "match",
+  "note": "The page has the name, the XP, the clock and the exercises. No level is worked out for it."
+ },
+ "card-opens": {
+  "verdict": "match",
+  "note": "A card opens that exercise's set, and the actions come after the last card on the same page."
+ }
+}

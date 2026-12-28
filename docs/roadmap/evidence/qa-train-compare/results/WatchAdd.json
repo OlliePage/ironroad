@@ -1,0 +1,10 @@
+{
+ "order": {
+  "verdict": "match",
+  "note": "Those done or made before come first, the newest at the top, then the rest by name (TrainExerciseOrder)."
+ },
+ "one-tap": {
+  "verdict": "match",
+  "note": "It goes to the end of the workout, and the workout's page is turned to it. WatchTrainTests has it."
+ }
+}
