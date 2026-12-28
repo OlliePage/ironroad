@@ -49,7 +49,7 @@ private struct PadRunNumbers: View {
                 Spacer(minLength: 0)
                 if let now = page.beats {
                     ZStack(alignment: .bottom) {
-                        RunZoneBars(zones: page.zones, height: 400, gap: 8, label: 32, time: 28)
+                        if !page.zones.isEmpty { RunZoneBars(zones: page.zones, height: 400, gap: 8, label: 32, time: 28) }
                         HStack(alignment: .bottom, spacing: 24) {
                             clock(page, size: 250, height: 200)
                             Spacer(minLength: 0)
@@ -67,6 +67,7 @@ private struct PadRunNumbers: View {
                 } else {
                     clock(page, size: 440, height: 340)
                 }
+                if let line = page.line { TrainRunStrip(strip: .line(line)).padding(.top, 24) }
                 Spacer(minLength: 0)
                 RunButtons(isPaused: false, height: 66, text: 28, gap: 16, actions: actions)
             }
@@ -83,7 +84,7 @@ private struct PadRunNumbers: View {
             RunBigFigure(words: page.clock, size: size, id: "train.run.clock").foregroundStyle(IronroadStyle.figure)
                 .darkEdge(4)
                 .frame(height: height)
-            Text(RunCopy.time).font(IronroadStyle.gameFont(size: size > 300 ? 44 : 32)).foregroundStyle(IronroadStyle.muted)
+            Text(page.ofTime ?? RunCopy.time).font(IronroadStyle.gameFont(size: size > 300 ? 44 : 32)).foregroundStyle(IronroadStyle.muted)
         }
     }
 }
@@ -105,11 +106,12 @@ private struct PadRunPaused: View {
             let page = RunNumbers(reading)
             VStack(spacing: 0) {
                 RunHeldRoad(metres: reading.body.metres ?? 0, ground: reading.body.ground, words: page.paused ?? "", size: 52, edge: 76)
-                    .frame(height: road)
+                    // The line has its room from the road, and the buttons stay where they are.
+                    .frame(height: page.line == nil ? road : road - 56)
                 HStack(alignment: .bottom, spacing: 24) {
                     VStack(alignment: .leading, spacing: 18) {
                         RunBigFigure(words: page.clock, size: 200, id: "train.run.clock").foregroundStyle(IronroadStyle.figure).frame(height: 156)
-                        Text(RunCopy.time).font(IronroadStyle.gameFont(size: 32)).foregroundStyle(IronroadStyle.muted)
+                        Text(page.ofTime ?? RunCopy.time).font(IronroadStyle.gameFont(size: 32)).foregroundStyle(IronroadStyle.muted)
                     }
                     Spacer(minLength: 0)
                     if let now = page.beats {
@@ -122,6 +124,7 @@ private struct PadRunPaused: View {
                 }
                 .padding(.horizontal, 76)
                 .padding(.top, 42)
+                if let line = page.line { TrainRunStrip(strip: .line(line)).padding(.horizontal, 76).padding(.top, 24) }
                 Spacer(minLength: 24)
                 RunButtons(isPaused: true, height: 66, text: 28, gap: 16, actions: actions)
                     .padding(.horizontal, 76)

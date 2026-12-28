@@ -181,7 +181,7 @@ func readFrozenWorkout(id: String, stored: StoredEnergyHistory, in db: Database,
         SELECT started_at FROM workout_log WHERE user_id = ? AND workout_id = ?
         """, arguments: [user.rawValue, id])
     let startedAt = debit?.startedAt ?? activityStart.map(Date.init(timeIntervalSince1970:))
-    return WorkoutDetailPayload(id: id, title: source.display.title, startedAt: startedAt,
+    return WorkoutDetailPayload(id: id, title: try shownTitle(source.display.title, ofEntry: id, in: db, for: user), startedAt: startedAt,
         endedAt: source.endedAt(debitedAt: debit?.occurredAt),
         attributions: source.attributions(component: "earned"), exercises: source.display.exercises,
         detailsAvailable: !source.display.exercises.isEmpty,

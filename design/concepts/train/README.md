@@ -33,6 +33,7 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 | `09-locked-phone-run` | The Lock Screen panel of a run: behind, nobody to race, no heart rate, paused, after the app has gone, and with no distance. Then a lift's record on it | Look approved with the `RunLock` board; these states proposed, 28 December 2026 |
 | `06-where-it-fits` | Where the new tab and screens sit | Proposed |
 | `map-proof/sheet`, `map-proof/growing` | Twenty made-up runs drawn as inked maps by `tools/art/run_map_proof.py`, and three filling in | Sent to Ollie on 27 December 2026. Not yet approved |
+| `13-watch-beside-iphone` | The Watch helping with a workout on the iPhone: ten pages of the Watch, the heart rate on the iPhone while a set is on, and a run with heart rate on an iPad held upright and in a narrow window | Proposed on 28 December 2026, from the approved plan of slice 12 |
 
 **Rejected by Ollie, 27 December 2026; do not bring back:** the forge scene and struck coin during
 a set, the red head splat, the iPhone's full-screen medal (the Watch's stays, with the light Ollie asked for round its edge), level-ups during a workout, "Bench taken?", a record

@@ -10,6 +10,7 @@ struct PadTrainRest: View {
     let workout: LiveWorkout
     let rest: LiveWorkout.Rest
     @Environment(\.workoutInstant) private var still
+    @Environment(\.watchBeside) private var beside
 
     var body: some View {
         GeometryReader { proxy in
@@ -45,6 +46,7 @@ struct PadTrainRest: View {
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("train.road.back")
                             Spacer(minLength: 0)
+                            if let beside { HeartChip(beside: beside, now: now, look: .pad(box.width, isWide: isWide)) }
                         }
                         .padding(.top, 246)
                         next

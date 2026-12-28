@@ -1,7 +1,7 @@
 import IronroadCore
 import SwiftUI
 
-/// Before START: outdoors or indoors, how far, and who with. All of it is as
+/// Before START: outdoors or indoors, how far or how long, and who with. All of it is as
 /// it was last time, so the usual run is two touches.
 struct WatchRunSetUp: View {
     let run: WatchRun
@@ -18,16 +18,20 @@ struct WatchRunSetUp: View {
             Text(aim.kind.activity == .walking ? RunCopy.walk : RunCopy.run)
                 .font(IronroadStyle.gameFont(size: scale(23))).foregroundStyle(WatchTrainColour.heading)
                 .placed(scale, 52, 11, 80, 26, alignment: .leading)
-            place(RunCopy.outdoors, isIndoor: false, aim, scale).placed(scale, 9, 45, 92, 32)
-            place(RunCopy.indoors, isIndoor: true, aim, scale).placed(scale, 107, 45, 92, 32)
-            caption(RunCopy.howFar, scale).placed(scale, 9, 80, 92, 16)
-            WatchDrum(drum: CrownDrum(value: Double(aim.kilometres ?? 0), step: 1, range: 0...Double(RunAim.furthest)), isLit: run.lit == .distance, scale: scale) { value, isChosen in
-                value == 0 ? RunCopy.noDistance : isChosen ? RunCopy.kilometres(Int(value)) : String(Int(value))
+            place(RunCopy.outdoors, isIndoor: false, aim, scale).placed(scale, 9, 43, 92, 30)
+            place(RunCopy.indoors, isIndoor: true, aim, scale).placed(scale, 107, 43, 92, 30)
+            Button(RunCopy.title(aim.choice)) { run.changeTarget() }
+                .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 92, height: 22, corner: 8, text: 15))
+                .placed(scale, 9, 75, 92, 22)
+                .accessibilityIdentifier("watch.run.target")
+            // With no target it is there and empty, so that nothing moves.
+            WatchDrum(drum: aim.drum ?? CrownDrum(value: 0, step: 1, range: 0...0), isLit: aim.drum != nil && run.lit == .target, scale: scale) { value, isChosen in
+                aim.drum == nil ? "" : aim.words(value, isChosen: isChosen)
             }
-            .onTapGesture { run.light(.distance) }
-            .placed(scale, 9, 97, 92, 88)
+            .onTapGesture { if aim.drum != nil { run.light(.target) } }
+            .placed(scale, 9, 99, 92, 88)
             .accessibilityIdentifier("watch.run.how-far")
-            caption(aim.kind.activity == .walking ? RaceWords.walkWith : RaceWords.runWith, scale).placed(scale, 107, 80, 92, 16)
+            caption(aim.kind.activity == .walking ? RaceWords.walkWith : RaceWords.runWith, scale).placed(scale, 107, 78, 92, 16)
             with(aim, scale)
             Button(WorkoutLogCopy.start) { Task { await run.start() } }
                 .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 190, height: 46))
@@ -45,7 +49,7 @@ struct WatchRunSetUp: View {
 
     private func place(_ words: String, isIndoor: Bool, _ aim: RunAim, _ scale: WatchBoardScale) -> some View {
         Button(words) { run.setIndoors(isIndoor) }
-            .buttonStyle(WatchTrainButtonStyle(look: aim.kind.isIndoor == isIndoor ? .gold : .plain, scale: scale, width: 92, height: 32, corner: 11, text: 17))
+            .buttonStyle(WatchTrainButtonStyle(look: aim.kind.isIndoor == isIndoor ? .gold : .plain, scale: scale, width: 92, height: 30, corner: 11, text: 17))
             .accessibilityIdentifier(isIndoor ? "watch.run.indoors" : "watch.run.outdoors")
     }
 
@@ -78,7 +82,7 @@ struct WatchRunSetUp: View {
             }
         }
         .onTapGesture { run.light(.pace) }
-        .placed(scale, 107, 97, 92, 88)
+        .placed(scale, 107, 99, 92, 88)
         .accessibilityIdentifier("watch.run.with")
     }
 }

@@ -79,6 +79,7 @@ struct PhoneRootScreen: View {
     private let runsPauseRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.lockScreenPanel) private var lockScreenPanel
+    @Environment(\.nearbyHeart) private var nearbyHeart
     /// Missing from the review fixtures, which take no keyboard.
     @Environment(ShellKeyboard.self) private var keyboard: ShellKeyboard?
     @State private var firstRunHidesGame = false
@@ -583,6 +584,7 @@ struct PhoneRootScreen: View {
         }
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
         .modifier(RoutineHost(store: liveWorkout, place: place.train, isPhone: shellLayout.style == .phone))
+        .modifier(ExercisesHost(store: liveWorkout, place: place.train, isPhone: shellLayout.style == .phone))
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
                                   inbox: outcomeInbox, services: pourServices, openTrain: openTrain, finishClosed: finishClosed))
         .modifier(TrainRunHost(desk: place.train.run, isPad: shellLayout.style == .pad, inbox: outcomeInbox, services: pourServices,
@@ -962,6 +964,11 @@ struct PhoneRootScreen: View {
                 Task { await energyStore?.refresh() }
             }
             xpForecast.follow(workoutCoordinator)
+            xpForecast.onUpdate = { [weak liveWorkout] library in
+                liveWorkout?.updated(library)
+                Task { await liveWorkout?.refreshHome() }
+            }
+            liveWorkout.onUpdate = { [weak xpForecast] in xpForecast?.updated($0) }
             bagStore.onPayChanged = { [weak xpForecast] in Task { await xpForecast?.refreshShown() } }
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
@@ -1493,7 +1500,7 @@ struct PhoneRootScreen: View {
             if place.train.isRoutineOpen {
                 let name = place.train.routineTitle(liveWorkout)
                 return PhoneShellTitle(text: name, field: AnyView(
-                    RoutineName(store: liveWorkout.routines, title: name, size: size ?? 30) { place.train.closeRoutine(liveWorkout) }
+                    RoutineName(store: liveWorkout.routines, title: name, size: size ?? 30, isPad: true) { place.train.closeRoutine(liveWorkout) }
                         .frame(maxWidth: 560)))
             }
             if place.train.isRoutineListOpen {
@@ -1586,6 +1593,7 @@ struct PhoneRootScreen: View {
                 decayPauseStore: decayPause,
                 fadingSpeedStore: fadingSpeed,
                 lockScreenPanel: lockScreenPanel,
+                nearbyHeart: nearbyHeart,
                 hevySwitch: hevySwitch,
                 workoutHistory: workoutHistory,
                 logsHere: showsTrain

@@ -183,7 +183,7 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         let you = run(&race, from: 0, metres: 0, speeds: Array(repeating: 2.9, count: 200))
         let instant = race.instant(atRaceSeconds: 200)
         #expect(near(instant.you, you) && near(instant.gap, -20) && near(instant.ghost, 600) && instant.name == "Last time")
-        #expect(near(race.strip(instant).ghost, 0.1) && race.strip(instant).hasFlag)
+        #expect(near(race.strip(instant, flagMetres: 6_000).ghost, 0.1) && race.strip(instant, flagMetres: 6_000).hasFlag)
         #expect(instant.inFrontFor == nil && !instant.isStanding)
     }
 

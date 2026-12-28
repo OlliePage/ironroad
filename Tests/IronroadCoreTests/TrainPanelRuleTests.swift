@@ -18,7 +18,7 @@ struct TrainPanelRuleTests {
     }
 
     private static func log(_ workout: LiveWorkout, at instant: Date = now) -> TrainPanelRule.Decision {
-        TrainPanelRule.decide(.logSet(rowID: workout.current?.row ?? UUID(), repetitions: 8), workout: workout, now: instant)
+        TrainPanelRule.decide(.logSet(rowID: workout.current?.row ?? UUID(), repetitions: 8), workout: workout, pressedAt: instant)
     }
 
     @Test("The set in hand is logged, but not by the second tap of the one before")
@@ -29,6 +29,21 @@ struct TrainPanelRuleTests {
         #expect(try Self.log(Self.workout(logged: Self.six + 235)) == .go)
         // The phone's clock was put back: that says nothing about a second tap.
         #expect(try Self.log(Self.workout(logged: Self.six + 900)) == .go)
+    }
+
+    @Test("The next set waits until the panel has shown it for five seconds, however long ago the last was logged")
+    func slowToDraw() throws {
+        let workout = try Self.workout(logged: Self.six + 200), pressed = Self.six + 198
+        func log(_ drawn: Date?, at instant: Date) -> TrainPanelRule.Decision {
+            TrainPanelRule.decide(.logSet(rowID: workout.current?.row ?? UUID(), repetitions: 8), workout: workout, pressedAt: instant,
+                                  lastLog: .init(pressedAt: pressed, drawnAt: drawn))
+        }
+        // Still being drawn.
+        #expect(log(nil, at: Self.six + 220) == .tooSoon)
+        #expect(log(Self.six + 210, at: Self.six + 214) == .tooSoon)
+        #expect(log(Self.six + 210, at: Self.six + 215) == .go)
+        // The phone's clock was put back.
+        #expect(log(Self.six + 210, at: Self.six + 100) == .go)
     }
 
     @Test("Between the two lifts of a superset there is no rest, and the second tap still does nothing")
@@ -44,10 +59,10 @@ struct TrainPanelRuleTests {
         var workout = try Self.workout(logged: Self.six)
         let rows = workout.blocks[0].rows.map(\.id)
         for row in [rows[0], rows[2], UUID()] {
-            #expect(TrainPanelRule.decide(.logSet(rowID: row, repetitions: 8), workout: workout, now: Self.now) == .notThisSet)
-            #expect(TrainPanelRule.decide(.changeRepetitions(rowID: row, by: 1), workout: workout, now: Self.now) == .notThisSet)
+            #expect(TrainPanelRule.decide(.logSet(rowID: row, repetitions: 8), workout: workout, pressedAt: Self.now) == .notThisSet)
+            #expect(TrainPanelRule.decide(.changeRepetitions(rowID: row, by: 1), workout: workout, pressedAt: Self.now) == .notThisSet)
         }
-        #expect(TrainPanelRule.decide(.addRest(seconds: 15), workout: nil, now: Self.now) == .noWorkout)
+        #expect(TrainPanelRule.decide(.addRest(seconds: 15), workout: nil, pressedAt: Self.now) == .noWorkout)
         workout.finishedAt = Self.now
         #expect(Self.log(workout) == .noWorkout)
     }
@@ -69,9 +84,9 @@ struct TrainPanelRuleTests {
     @Test("More rest and another count may be pressed as fast as you like")
     func neverTooSoon() throws {
         let workout = try Self.workout(logged: Self.six + 239), row = try #require(workout.current?.row)
-        #expect(TrainPanelRule.decide(.addRest(seconds: 15), workout: workout, now: Self.now) == .go)
-        #expect(TrainPanelRule.decide(.changeRepetitions(rowID: row, by: 1), workout: workout, now: Self.now) == .go)
-        #expect(try TrainPanelRule.decide(.addRest(seconds: 15), workout: Self.workout(), now: Self.now) == .noRest)
+        #expect(TrainPanelRule.decide(.addRest(seconds: 15), workout: workout, pressedAt: Self.now) == .go)
+        #expect(TrainPanelRule.decide(.changeRepetitions(rowID: row, by: 1), workout: workout, pressedAt: Self.now) == .go)
+        #expect(try TrainPanelRule.decide(.addRest(seconds: 15), workout: Self.workout(), pressedAt: Self.now) == .noRest)
     }
 
     @Test("While a hold is going on nothing pressed on the panel is for the set in hand")
@@ -81,10 +96,10 @@ struct TrainPanelRuleTests {
         try #require(workout.hold != nil)
         // The panel already shows the press, which comes after it.
         let press = workout.blocks[1].rows[0].id
-        #expect(TrainPanelRule.decide(.logSet(rowID: press, repetitions: 8), workout: workout, now: Self.now + 20) == .notThisSet)
-        #expect(TrainPanelRule.decide(.addRest(seconds: 15), workout: workout, now: Self.now + 20) == .noRest)
+        #expect(TrainPanelRule.decide(.logSet(rowID: press, repetitions: 8), workout: workout, pressedAt: Self.now + 20) == .notThisSet)
+        #expect(TrainPanelRule.decide(.addRest(seconds: 15), workout: workout, pressedAt: Self.now + 20) == .noRest)
         workout.settleHold(now: Self.now + 60)
-        #expect(TrainPanelRule.decide(.logSet(rowID: press, repetitions: 8), workout: workout, now: Self.now + 60) == .go)
+        #expect(TrainPanelRule.decide(.logSet(rowID: press, repetitions: 8), workout: workout, pressedAt: Self.now + 60) == .go)
     }
 
     @Test("A count is changed only on a set still to do")

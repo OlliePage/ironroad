@@ -69,10 +69,13 @@ final class RunProof: RunSource {
         RaceActions(step: { self.body?.stepRace(isFaster: $0, at: .now) }, choose: { self.body?.race($0, at: .now) }, medals: { self.body?.race(medals: $0) })
     }
 
+    var measures: Bool { DeviceWords.kind == "iPhone" }
+
     func runsToRace(_ activity: ActivityType) -> RunsToRace? {
-        guard DeviceWords.kind == "iPhone" else { return nil }
-        return RunsToRace(activity: activity, plannedMetres: nil, written: activity == .running ? WrittenRace.pastRuns(TrainFixture.instant) : [],
-                          now: TrainFixture.instant)
+        let swim = RunHistoryItem(id: "swim", recordID: nil, title: "Swimming", startedAt: TrainFixture.instant.addingTimeInterval(-86_400 * 7),
+                                  activeSeconds: 1_680, raceSeconds: 1_740, distanceMetres: 1_200, hasTrack: false, source: "ironroad", isIndoor: true)
+        return RunsToRace(activity: activity, target: .none,
+                          written: activity == .running ? WrittenRace.pastRuns(TrainFixture.instant) : activity == .swimming ? [swim] : [], now: TrainFixture.instant)
     }
 
     private func end() {
@@ -81,10 +84,11 @@ final class RunProof: RunSource {
     }
 
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
-        let isMeasured = !aim.kind.isIndoor && DeviceWords.kind == "iPhone"
-        body = RunBody(runID: UUID(), activity: aim.kind.activity, isIndoor: aim.kind.isIndoor, plannedMetres: aim.plannedMetres, startedAt: .now,
+        let isMeasured = aim.kind.isMeasured && measures
+        body = RunBody(runID: UUID(), activity: aim.kind.activity, isIndoor: aim.kind.isIndoor, plannedMetres: aim.target.metres, plannedSeconds: aim.target.seconds,
+                       startedAt: .now,
                        distanceSource: isMeasured ? .gps : .typed, figures: RunBoards.figures(aim.kind.activity))
-        body?.race = RaceState(activity: aim.kind.activity, plannedMetres: aim.plannedMetres, ghost: isMeasured ? ghost : nil,
+        body?.race = RaceState(activity: aim.kind.activity, plannedMetres: aim.target.metres, ghost: isMeasured ? ghost : nil,
                                medals: isMeasured ? medals : [])
         signal = isMeasured ? .looking : nil
         stage = .going
@@ -128,7 +132,8 @@ final class RunProof: RunSource {
 
         let isWalk = [B.runDoneWalk, .runSavedWalk].contains(board), isRow = board.isRow
         let activity: ActivityType = isRow ? .rowing : isWalk ? .walking : .running
-        let isTyped = board.isTypedRow || [B.runClock, .runDoneAsk, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow, .padRunHeld, .padRunDoneAsk].contains(board)
+        let isTyped = board.isTypedRow || [B.runClock, .runDoneAsk, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow, .padRunTallHeart,
+                                           .padRunNarrowHeart, .padRunHeld, .padRunDoneAsk].contains(board)
         let isDone = board.endsRun, seconds: Double = isWalk ? 3_010 : isDone ? (isRow ? 1_360 : 2_008) : 1_408
         let hold: Double = [B.runHeld, .padRunHeld].contains(board) ? 48 : 0
         let start = now.addingTimeInterval(-seconds - hold)
@@ -152,7 +157,7 @@ final class RunProof: RunSource {
         if isDone { made.finishPressedAt = now; made.clock.pause(at: now) }
         body = made
         signal = isTyped ? nil : board == .runLooking ? .looking : .good
-        heart = [B.runPlain, .padRunHeart, .runHeld].contains(board) ? 159 : nil
+        heart = [B.runPlain, .padRunHeart, .padRunTallHeart, .padRunNarrowHeart, .runHeld].contains(board) ? 159 : nil
         if isDone {
             let ahead: Double = isWalk ? 140 : isRow ? 44 : 58
             before = RunHistoryItem(id: "before", recordID: nil, title: "Run", startedAt: start.addingTimeInterval(-86_400 * 5), activeSeconds: seconds,
@@ -174,14 +179,15 @@ final class RunProof: RunSource {
 extension TrainFixture.Board {
     var isPad: Bool { rawValue.hasPrefix("Pad") }
     /// The page before START.
-    var setsUpRun: Bool { [.runPick, .runPickKind, .runPickNone, .runPickRefused, .padRunPick, .rowPick, .rowPickKind].contains(self) || picksGhost }
-    var isRow: Bool { [.rowPick, .rowPickKind, .rowClock, .rowDoneAsk, .padRowClock].contains(self) || isRowOnItsWay || isRowOfAMachine }
+    var setsUpRun: Bool { [.runPick, .runPickNone, .runPickRefused, .padRunPick, .exerciseSwim].contains(self) || picksGhost }
+    /// A row by itself.
+    var isRow: Bool { isTypedRow || isRowOnItsWay || isRowOfAMachine }
+    /// Its distance is typed.
+    var isTypedRow: Bool { [.rowClock, .rowDoneAsk, .padRowClock].contains(self) }
     /// On a machine, and not at its end.
     var isRowOnItsWay: Bool { [.row, .rowBehind, .rowPause, .rowGhost, .rowPlain, .padRow, .padRowPause, .padRowPlain].contains(self) }
     /// The finish of one that a machine measured.
     private var isRowOfAMachine: Bool { [.rowDone, .runDoneRow, .runSavedRow, .padRowDone].contains(self) }
-    /// Its distance is typed.
-    var isTypedRow: Bool { isRow && !isRowOnItsWay && !isRowOfAMachine }
     var picksGhost: Bool { [.pickDone, .pickFast, .pickHistory, .pickNear, .pickPace, .medalHistory, .medalPick, .medalTwo, .medalOne, .medalNear, .medalNone, .medalNew].contains(self) }
     /// Somebody can be raced on it.
     var isRace: Bool { [.runPick, .runPlain, .run, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun, .medalRun, .medalNumbers, .medalPause].contains(self) || picksGhost }
@@ -202,7 +208,7 @@ extension TrainFixture.Board {
     }
     var isRun: Bool {
         setsUpRun || endsRun || isRace || isRow || [.runPlain, .runBare, .runLooking, .runClock, .runHeld, .padRunPlain, .padRunHeart, .padRunTall, .padRunNarrow,
-                                 .padRunHeld].contains(self)
+                                 .padRunTallHeart, .padRunNarrowHeart, .padRunHeld].contains(self)
     }
     /// 06:58 before it, 07:21 on the way, 07:32 at the end.
     var runInstant: TimeInterval { setsUpRun ? 1_798_354_680 : endsRun ? 1_798_356_720 : 1_798_356_060 }
@@ -240,7 +246,7 @@ enum RunBoards {
         let share = (body.distance ?? 0) / metres(body.activity), all = awards(body.activity)
         // The total is made before the rows are rounded, so the five do not add up to it.
         let rest = (total(body.activity) - all.reduce(0) { $0 + $1.xp }) / Double(all.count)
-        return TrainLogBoards.result(RunCopy.name(body.kind), hasChest: hasChest, all.map {
+        return TrainLogBoards.result(body.kind.name, hasChest: hasChest, all.map {
             let xp = ($0.xp + rest) * share
             return ($0.skill, xp, Double(LevelCurve.xp(forLevel: $0.level)) + $0.have + xp)
         }, carried: carried)

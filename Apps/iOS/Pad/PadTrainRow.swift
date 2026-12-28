@@ -85,7 +85,7 @@ struct PadTrainRow: View {
             TrainGapChart(points: points,
                           caption: RaceWords.caption(ghost: run.race?.race.ghost, average: TrainRunRace.average(reading),
                                                      unit: JourneyKit.kit(for: run.activity).pace),
-                          reaches: run.plannedMetres.map { min((run.metres ?? 0) / $0, 1) } ?? 1, medals: run.medalLines(at: reading.now),
+                          reaches: run.reached(at: reading.now) ?? 1, medals: run.medalLines(at: reading.now),
                           isPace: run.chartIsPace)
         }
     }
@@ -124,15 +124,19 @@ struct PadTrainRow: View {
 
     @ViewBuilder
     private func strip(_ reading: RunReading) -> some View {
-        if let race = reading.body.race {
-            TrainRunStrip(strip: race.strip(race.instant(atRaceSeconds: reading.body.clock.raceSeconds(at: reading.now))))
-        }
+        if let strip = reading.body.strip(at: reading.now) { TrainRunStrip(strip: strip) }
     }
 
+    /// The clock in its place where a time was set, as on iPhone (`RunLead`).
     private func distance(_ page: RunNumbers, size: CGFloat, unit: CGFloat) -> some View {
         HStack(alignment: .lastTextBaseline, spacing: unit / 3) {
-            RunBigFigure(words: page.distance ?? "", size: size, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
-            Text(page.distanceHead).font(IronroadStyle.gameFont(size: unit)).foregroundStyle(size > 200 ? IronroadStyle.cream : IronroadStyle.muted).fixedSize()
+            if page.isTimed {
+                RunBigFigure(words: page.clock, size: size, id: "train.run.clock").foregroundStyle(IronroadStyle.figure)
+                if let whole = page.ofTime { RunOfTime(words: whole, size: unit) }
+            } else {
+                RunBigFigure(words: page.distance ?? "", size: size, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
+                Text(page.distanceHead).font(IronroadStyle.gameFont(size: unit)).foregroundStyle(size > 200 ? IronroadStyle.cream : IronroadStyle.muted).fixedSize()
+            }
         }
         .frame(height: size * 0.8)
     }

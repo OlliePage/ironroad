@@ -47,18 +47,32 @@ struct OwnRoutineLibraryTests {
             if routines != nil { _ = try await refresh() }
         }
 
-        static func forecasts(_ database: IronroadDatabase, _ stores: SQLiteStoreSet, _ routines: [HevyRoutine], connection: String)
+        static func forecasts(_ database: IronroadDatabase, _ stores: SQLiteStoreSet, _ routines: [HevyRoutine]?, connection: String)
             -> XPForecastService {
             XPForecastService(
                 store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true),
                 templates: stores.exerciseTemplates,
-                fetchLibrary: { HevyRoutineLibrary(routines: routines, folders: [.init(id: 1, index: 0, title: "Split")], fetchedAt: $0) },
+                fetchLibrary: {
+                    guard let routines else { throw HevyRoutineLibrary.FetchError.libraryChangedDuringFetch }
+                    return HevyRoutineLibrary(routines: routines, folders: [.init(id: 1, index: 0, title: "Split")], fetchedAt: $0)
+                },
                 connection: connection, configuredBodyMassKilograms: 80, now: { OwnRoutineLibraryTests.now },
                 playerTemplates: stores.stores.playerTemplates, ownRoutines: stores.ownRoutines, workouts: stores.loggedWorkouts)
         }
 
         func refresh() async throws -> XPForecastRoutineLibraryPayload {
             try await forecasts.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: "UTC", energy: nil, for: .owner)
+        }
+        /// Hevy as it is now. Nil when it does not answer.
+        func refresh(_ routines: [HevyRoutine]?) async throws -> XPForecastRoutineLibraryPayload {
+            try await Self.forecasts(database, stores, routines, connection: "test")
+                .refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: "UTC", energy: nil, for: .owner)
+        }
+        /// What a server from before the library left: Hevy's own copy, and nothing taken.
+        func leaveOldCopy(_ routines: [HevyRoutine]) async throws {
+            try await SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }).storeLibrary(
+                .init(connection: "test", fetchedAt: OwnRoutineLibraryTests.days(-3), routines: routines,
+                      folders: [.init(id: 1, index: 0, title: "Split")]), for: .owner)
         }
         func library(plannedAt: Date? = nil) async throws -> XPForecastRoutineLibraryPayload {
             try await forecasts.library(plannedAt: plannedAt, weekStart: nil, weekEnd: nil, timeZone: "UTC", energy: nil, for: .owner)
@@ -80,7 +94,7 @@ struct OwnRoutineLibraryTests {
         }
 
         func delete(_ id: String) async throws {
-            #expect(try await stores.ownRoutines.delete(id: id, at: OwnRoutineLibraryTests.now, for: .owner))
+            #expect(try await stores.ownRoutines.delete(id: id, andHevys: true, at: OwnRoutineLibraryTests.now, for: .owner))
         }
 
         /// A workout logged in Ironroad from a routine, or, with none, one Hevy sent.
@@ -131,7 +145,7 @@ struct OwnRoutineLibraryTests {
         #expect(try await world.home().routines.map(\.source) == ["ironroad", "hevy"])
     }
 
-    @Test("A player whose Hevy was never read, or was read by another connection, still has their own")
+    @Test("A player whose Hevy was never read still has their own")
     func ownWithNoHevyLibrary() async throws {
         let world = try await World(nil)
         #expect(try await world.library().folders.isEmpty)
@@ -142,9 +156,109 @@ struct OwnRoutineLibraryTests {
         #expect(try await world.plan(own.id).routineTitle == "Mine")
         #expect(try await world.home().routines.map(\.title) == ["Mine"])
 
-        let other = World.forecasts(world.database, world.stores, [Self.hevy("push", "Push")], connection: "another")
-        _ = try await other.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: "UTC", energy: nil, for: .owner)
-        #expect(try await world.library().folders.flatMap { $0.routines.map(\.title) } == ["Mine"])
+    }
+
+    @Test("The first time, the copy Hevy left is taken by itself: the same names, folders and order")
+    func theOldCopyIsTakenByItself() async throws {
+        let world = try await World(nil)
+        try await world.leaveOldCopy([Self.hevy("push", "Push"), Self.hevy("legs", "Legs")])
+        #expect(try await world.stores.ownRoutines.library(for: .owner).takenAt == nil)
+        let library = try await world.library()
+        #expect(library.folders.map(\.title) == ["Split"] && library.folders[0].routines.map(\.title) == ["Push", "Legs"])
+        #expect(library.fetchedAt == Self.days(-3) && library.update == nil)
+        let home = try await world.home()
+        #expect(home.routines.map(\.title) == ["Push", "Legs"] && home.routines.allSatisfy { $0.isFromHevy == true && $0.isNewerInHevy == false })
+        #expect(home.folders == [RoutineFolder(folderID: 1, title: "Split", count: 2)] && home.routines.map(\.folderID) == [1, 1])
+    }
+
+    @Test("Refresh pressed first after that says only what is new")
+    func refreshingFirstSaysOnlyWhatIsNew() async throws {
+        let world = try await World(nil)
+        try await world.leaveOldCopy([Self.hevy("push", "Push"), Self.hevy("legs", "Legs")])
+        let library = try await world.refresh([Self.hevy("push", "Push"), Self.hevy("legs", "Legs"), Self.hevy("pull", "Pull")])
+        #expect(library.update == RoutineUpdate(added: ["pull"], updated: 0, newer: 0))
+        #expect(library.folders.map { $0.routines.map(\.title) } == [["Push", "Legs", "Pull"]])
+    }
+
+    @Test("Another key for Hevy keeps the list")
+    func anotherHevyKeyKeepsTheList() async throws {
+        let world = try await World()
+        let other = World.forecasts(world.database, world.stores, [], connection: "another")
+        let library = try await other.library(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: "UTC", energy: nil, for: .owner)
+        #expect(library.folders.map { $0.routines.map(\.title) } == [["Push", "Legs"]] && library.fetchedAt == Self.now)
+    }
+
+    @Test("When Hevy does not answer, the list stays and nothing is said to have come in")
+    func hevyDownKeepsTheList() async throws {
+        let world = try await World()
+        let library = try await world.refresh(nil)
+        #expect(library.problem == .unavailable && library.update == nil)
+        #expect(library.folders.map { $0.routines.map(\.title) } == [["Push", "Legs"]])
+    }
+
+    @Test("A plan saved before the copy was taken stays quiet after it")
+    func aPlanStaysQuietAfterTheCopy() async throws {
+        let world = try await World(nil)
+        try await world.leaveOldCopy([Self.hevy("push", "Push")])
+        let store = SQLiteXPForecastStore(database: world.database, bodyMassResolver: { _, _, _ in 80 })
+        try await store.insertPlan(.init(id: "plan", routineID: "push", folderTitle: "Split", snapshot: Self.hevy("push", "Push"), plannedAt: Self.days(1),
+                                         timeZone: "UTC", overrides: [], createdAt: Self.days(-3), updatedAt: Self.days(-3)), for: .owner)
+        #expect(try await world.plan().source == .current)
+        _ = try await world.refresh([Self.hevy("push", "Push")])
+        #expect(try await world.plan().source == .current)
+        _ = try await world.refresh([Self.hevy("push", "Push B", updated: "2026-10-06T08:00:00Z")])
+        #expect(try await world.plan().source == .newerAvailable)
+    }
+
+    @Test("Hevy's newer version is offered on the player's own, and once taken it has their last time and their plan")
+    func lastTimeSurvivesTakingHevysVersion() async throws {
+        let world = try await World()
+        let own = try await world.change("push") { $0.title = "Mine" }
+        _ = try await world.plan(own.id)
+        try await world.done("Mine", routineID: own.id, at: Self.now.addingTimeInterval(-600), minutes: 40)
+        let newer = "2026-10-06T08:00:00Z"
+        let library = try await world.refresh([Self.hevy("push", "Push B", updated: newer), Self.hevy("legs", "Legs")])
+        #expect(library.update == RoutineUpdate(added: [], updated: 0, newer: 1))
+        #expect(library.folders[0].routines.map(\.isNewerInHevy) == [true, false] && library.folders[0].routines.map(\.isFromHevy) == [true, true])
+        #expect(try await world.home().routines.first { $0.routineID == own.id }?.isNewerInHevy == true)
+
+        #expect(try await world.stores.ownRoutines.answer(id: own.id, takesHevys: true, revision: newer, at: Self.now, for: .owner))
+        let card = try #require(try await world.home().routines.first { $0.routineID == "push" })
+        #expect(card.title == "Push B" && card.lastDoneAt == Self.now.addingTimeInterval(-600) && card.lastXP != nil && card.isNewerInHevy == false)
+        #expect(try await world.plan().source == .newerAvailable)
+        #expect(try await world.start(own.id).title == "Push B")
+    }
+
+    /// A workout done in Hevy says only the title of the routine it was done from.
+    @Test("What was done in Hevy still counts once Hevy gives the routine another name", arguments: ["untouched", "keep", "take"])
+    func lastTimeSurvivesANewName(_ answer: String) async throws {
+        let world = try await World()
+        let done = Self.now.addingTimeInterval(-600), newer = "2026-10-06T08:00:00Z"
+        try await world.done("Push", routineID: nil, at: done, minutes: 40)
+        if answer != "untouched" { try await world.change("push") { $0.title = "Mine" } }
+        _ = try await world.refresh([Self.hevy("push", "Push B", updated: newer), Self.hevy("legs", "Legs")])
+        if answer != "untouched" {
+            #expect(try await world.stores.ownRoutines.answer(id: "push", takesHevys: answer == "take", revision: newer, at: Self.now, for: .owner))
+        }
+        let card = try #require(try await world.home().routines.first { $0.title == (answer == "keep" ? "Mine" : "Push B") })
+        #expect(card.lastDoneAt == done && card.lastXP != nil)
+
+        // Unless another routine has the old name now.
+        _ = try await world.refresh([Self.hevy("push", "Push B", updated: newer), Self.hevy("legs", "Push", updated: newer)])
+        let cards = try await world.home().routines
+        #expect(cards.first { $0.title == "Push" }?.lastDoneAt == done)
+        #expect(cards.first { $0.title == card.title }?.lastDoneAt == nil)
+    }
+
+    @Test("The badge stays on one of Hevy's that the player has changed, and one made here has none")
+    func theBadgeMeansItCameFromHevy() async throws {
+        let world = try await World()
+        try await world.change("push") { $0.title = "Mine" }
+        let fresh = RoutineDocument(id: RoutineDocument.newID(), title: "New", createdAt: Self.now, exercises: [])
+        _ = try await world.stores.ownRoutines.save(fresh, baseRevision: 0, at: Self.now, for: .owner)
+        let cards = Dictionary(uniqueKeysWithValues: try await world.home().routines.map { ($0.title, $0) })
+        #expect(cards["Mine"]?.isFromHevy == true && cards["Legs"]?.isFromHevy == true && cards["New"]?.isFromHevy == false)
+        #expect(cards["New"]?.folderID == nil && cards["New"]?.folderTitle == "No folder")
     }
 
     @Test("A list read before the change still opens, plans and starts the routine by its old number")
@@ -160,7 +274,7 @@ struct OwnRoutineLibraryTests {
         #expect(plan.routineID == "push" && plan.routineTitle == "Push, mine" && plan.source == .current)
     }
 
-    @Test("A plan made from Hevy's copy is told of the player's version, takes it, and can go back when that is deleted")
+    @Test("A plan made from Hevy's copy is told of the player's version, takes it, and keeps its own copy when that is deleted")
     func plansFollowTheReplacement() async throws {
         let world = try await World()
         let untouched = try await world.plan("push")
@@ -168,15 +282,13 @@ struct OwnRoutineLibraryTests {
         let own = try await world.change("push") { $0.title = "Push, mine" }
         #expect(try await world.plan().source == .newerAvailable)
         try await world.delete(own.id)
-        #expect(try await world.plan().source == .current)
+        #expect(try await world.plan().source == .deleted)
         #expect(try await world.stores.ownRoutines.restore(id: own.id, for: .owner) == .saved(own))
         let updated = try await world.update(world.plan())
         #expect(updated.source == .current && updated.routineTitle == "Push, mine")
         try await world.delete(own.id)
-        let waiting = try await world.plan()
-        #expect(waiting.source == .newerAvailable)
-        let back = try await world.update(waiting)
-        #expect(back.source == .current && back.routineTitle == "Push")
+        let left = try await world.plan()
+        #expect(left.source == .deleted && left.routineTitle == "Push, mine")
     }
 
     @Test("Doing the workout is no new version of the routine; changing it is; and deleting it leaves the plan its own copy")
@@ -212,6 +324,60 @@ struct OwnRoutineLibraryTests {
         #expect(detail.exercises[0].sets.map(\.weightKilograms) == [82.5, 90, 90])
         try await world.done("Push", routineID: own.id, 85, at: Self.now.addingTimeInterval(-600), minutes: 40)
         #expect(try await world.start(own.id).exercises[0].targets.map(\.weightKilograms) == [85, 85, 85])
+    }
+
+    /// The first exercise's weights in the plan, on the page and on START.
+    private static func weights(_ world: World, plan: XPForecastPlanPayload) async throws -> [[Double?]] {
+        func shown(_ routine: String?, _ plan: String?) async throws -> [Double?] {
+            try await world.forecasts.routineDetail(routineID: routine, planID: plan, plannedAt: nil, timeZone: "UTC", energy: nil, for: .owner)
+                .exercises[0].sets.map(\.weightKilograms)
+        }
+        return [try await shown(nil, plan.id), try await shown(plan.routineID, nil),
+                try await world.start(plan.routineID).exercises[0].targets.map(\.weightKilograms)]
+    }
+
+    @Test("Planning and START work out one of Hevy's from the weight last lifted, or Hevy's own for a lift never done")
+    func planningAndStartAgree() async throws {
+        let world = try await World([Self.hevy("push", "Push", 80)])
+        #expect(try await Self.weights(world, plan: world.plan("push")) == Array(repeating: [80, 80, 80], count: 3))
+        let light = try #require(try await world.library(plannedAt: Self.days(2)).folders[0].routines[0].estimate?.xp)
+        try await world.forecasts.deletePlan(id: world.plan().id, for: .owner)
+        try await world.done("Push", routineID: "push", 90, at: Self.now.addingTimeInterval(-600), minutes: 45)
+        let plan = try await world.plan("push")
+        #expect(try await Self.weights(world, plan: plan) == Array(repeating: [90, 90, 90], count: 3) && plan.source == .current)
+        let heavy = try #require(try await world.library(plannedAt: Self.days(2)).folders[0].routines[0].estimate?.xp)
+        #expect(heavy != light)
+    }
+
+    @Test("A routine with no weights in Hevy has an XP figure once its lift has been done")
+    func noWeightInHevyIsNoLongerUnknown() async throws {
+        let bare = HevyRoutine(id: "push", title: "Push", folderID: 1, updatedAt: "one", exercises: [
+            HevyRoutineExercise(title: "Bench", exerciseTemplateID: "BENCH", sets: [HevyRoutineSet(type: .normal, reps: 8)])])
+        let world = try await World([bare])
+        func estimate() async throws -> Double { try #require(try await world.library(plannedAt: Self.days(1)).folders[0].routines[0].estimate).xp }
+        #expect(try await estimate() == 0)
+        try await world.done("Elsewhere", routineID: "other", 60, at: Self.now.addingTimeInterval(-600), minutes: 45)
+        #expect(try await estimate() > 0)
+    }
+
+    @Test("A saved plan keeps the weights it was saved with, until it takes a newer version")
+    func aSavedPlanKeepsItsFigure() async throws {
+        let world = try await World([Self.hevy("push", "Push", 80)])
+        let plan = try await world.plan("push")
+        try await world.done("Elsewhere", routineID: "other", 90, at: Self.now.addingTimeInterval(-600), minutes: 45)
+        #expect(try await Self.weights(world, plan: plan) == [[80, 80, 80], [90, 90, 90], [90, 90, 90]])
+        #expect(try await world.plan().source == .current)
+        _ = try await world.update(plan)
+        #expect(try await Self.weights(world, plan: plan)[0] == [90, 90, 90])
+    }
+
+    @Test("A routine whose repetitions were never filled in opens with some, the player's own too")
+    func anOwnRoutineWithNoRepetitionsOpensWithSome() async throws {
+        let world = try await World()
+        let bare = RoutineDocument(id: RoutineDocument.newID(), title: "Bare", createdAt: Self.now, exercises: [
+            .init(templateID: "BENCH", title: "Bench", restSeconds: 90, sets: [.init(set: LoggedSet(kind: "normal", weightKilograms: 60))])])
+        _ = try await world.stores.ownRoutines.save(bare, baseRevision: 0, at: Self.now, for: .owner)
+        #expect(try await world.start(bare.id).document?.exercises[0].sets[0].set.repetitions == 8)
     }
 
     @Test("What was done from Hevy's routine counts for the player's version of it, and one just made stands first")

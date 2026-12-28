@@ -25,9 +25,10 @@ final class WrittenRow: RunSource {
         // The newest first, for 5,000 m. The last was at 2:17, the usual is 2:19 and the best 2:14.
         let written = [1_372.0, 1_400, 1_412, 1_340, 1_426].enumerated().map { index, time in
             RunHistoryItem(id: "row-\(index)", recordID: nil, title: "Row", startedAt: instant.addingTimeInterval(-86_400 * Double(3 + 4 * index)), activeSeconds: time,
-                           raceSeconds: time, distanceMetres: 5_000, hasTrack: false, source: "ironroad")
+                           raceSeconds: time, distanceMetres: 5_000, hasTrack: false, source: "ironroad", isIndoor: true)
         }
-        runs = RunsToRace(activity: .rowing, plannedMetres: 5_000, written: written, now: instant)
+        runs = RunsToRace(activity: .rowing, target: .metres(5_000), written: written, now: instant)
+        runs.isIndoor = true
         runs.choose(.lastTime)
         let start = (WrittenRace.plays ? .now : instant).addingTimeInterval(-seconds - moment)
         (began, last) = (start, start)

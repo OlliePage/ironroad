@@ -19,12 +19,14 @@ final class TrainPlace {
         case discard
         /// The list of exercises, for one in place of this, or for more.
         case swap(UUID), addExercises
+        /// Over a routine's page: the folders it can go into, and Hevy's newer version of it.
+        case folders, hevysVersion
 
         /// The set it is about.
         var row: LiveWorkout.RowReference? {
             switch self {
             case .weight(let row), .kind(let row), .entry(let row, _), .typedHold(let row): row
-            case .discard, .swap, .addExercises: nil
+            case .discard, .swap, .addExercises, .folders, .hevysVersion: nil
             }
         }
     }
@@ -95,6 +97,10 @@ final class TrainPlace {
 
     func isShrunk(_ clock: LiveWorkout.DistanceClock) -> Bool { shrunkSetRoad == clock.row.block }
 
+    enum Exercises { case ten, every }
+    /// Exercises is open: the ten there are to record, or the list of every one.
+    var exercises: Exercises?
+
     /// A run, from its set-up to its end.
     let run = RunDesk()
 
@@ -113,6 +119,7 @@ final class TrainPlace {
         chosenRoutineID = nil
         isRoutineOpen = false
         isRoutineListOpen = false
+        exercises = nil
         closeExercise()
         run.close()
     }
@@ -148,7 +155,11 @@ final class TrainPlace {
         panel = nil
         roadOpenedAfter = rest.after
         isRoadOpen = true
-        if store.workout?.restFace == .table { store.change { $0.restFace = .road } }
+        // The road has the next set on it, so an exercise opened again is closed.
+        store.change {
+            $0.closeReopened()
+            if $0.restFace == .table { $0.restFace = .road }
+        }
     }
 
     /// Back to the sets, which the next rest then keeps to unless this one was

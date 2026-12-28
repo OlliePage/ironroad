@@ -22,17 +22,26 @@ extension LiveWorkoutStore {
         return true
     }
 
-    /// Starts a workout with nothing in it. What a set pays depends on the
-    /// player, so with no signal it goes by what was last read for a routine.
-    func startEmpty() async throws {
+    /// Starts a workout with nothing in it.
+    func startEmpty() async throws { try await start(titled: WorkoutLogCopy.workout, with: []) }
+
+    /// Starts one exercise, which is the whole workout and gives it its name.
+    func start(only listing: TrainExerciseListing) async throws { try await start(titled: listing.title, with: [listing]) }
+
+    /// What a set pays depends on the player, so with no signal it goes by
+    /// what was last read for a routine.
+    private func start(titled title: String, with listings: [TrainExerciseListing]) async throws {
         guard canLog, try mayStart() else { return }
         let asked = services.scope()
-        let read = try? await services.client()?.trainFigures(ids: [], startedAt: now, at: now, energy: services.energy())
+        let read = try? await services.client()?.trainFigures(ids: listings.map(\.id), startedAt: now, at: now, energy: services.energy())
         guard asked == services.scope(), try mayStart() else { return }
         guard let player = read?.player ?? services.files.keptPlayer(scope: asked) else {
             await refreshHome()
             throw SkillsAPIError.transport
         }
-        begin(LiveWorkout(title: WorkoutLogCopy.workout, player: player, id: UUID(), at: now))
+        var workout = LiveWorkout(title: title, player: player, id: UUID(), at: now)
+        try workout.add(listings)
+        read?.exercises.forEach { workout.price($0) }
+        begin(workout)
     }
 }

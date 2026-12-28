@@ -12,6 +12,7 @@ func pictureTemplateID(ofEntry entryID: String, exercises: [WorkoutExercisePaylo
         ORDER BY exercise_index LIMIT 1
         """, arguments: [user.rawValue, entryID]) { return first }
     guard ActivityAwards.isActivityAwardID(entryID) else { return nil }
+    if let kind = try recordedKind(ofEntry: entryID, in: db, for: user) { return kind.pictureTemplateID }
     return try String.fetchOne(db, sql: """
         SELECT activity_type FROM activity_record WHERE user_id = ? AND activity_id = ?
         ORDER BY recorded_at, record_id LIMIT 1

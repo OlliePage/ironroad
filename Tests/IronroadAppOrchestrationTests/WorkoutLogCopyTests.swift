@@ -62,6 +62,40 @@ struct WorkoutLogCopyTests {
         #expect(WorkoutLogCopy.size(sets: 1, minutes: nil) == "1 set")
     }
 
+    @Test("What an update brought is counted, and nothing new says so")
+    func updates() {
+        #expect(WorkoutLogCopy.update(.init(added: ["a", "b"], updated: 1, newer: 0), problem: false) == "2 added, 1 updated")
+        #expect(WorkoutLogCopy.update(.init(added: [], updated: 0, newer: 1), problem: false) == "1 newer in Hevy")
+        #expect(WorkoutLogCopy.update(.init(added: ["a"], updated: 2, newer: 3), problem: false) == "1 added, 2 updated, 3 newer in Hevy")
+        #expect(WorkoutLogCopy.update(.init(added: [], updated: 0, newer: 0), problem: false) == "Nothing new in Hevy")
+        #expect(WorkoutLogCopy.update(nil, problem: true) == "Hevy did not answer. Your routines are as they were.")
+        // A server from before the library reads Hevy and does not count.
+        #expect(WorkoutLogCopy.update(nil, problem: false) == nil)
+    }
+
+    @Test("Hevy's version says beside each exercise how the player's own differs, and never for a weight alone")
+    func hevysVersion() {
+        func routine(_ exercises: [(id: String, sets: [LoggedSet], rest: Int)]) -> RoutineDocument {
+            RoutineDocument(id: "push", title: "Push", createdAt: .distantPast, exercises: exercises.map { exercise in
+                .init(templateID: exercise.id, title: exercise.id, restSeconds: exercise.rest, sets: exercise.sets.map { .init(set: $0) })
+            })
+        }
+        func marks(_ hevys: RoutineDocument, _ mine: RoutineDocument) -> [String] {
+            WorkoutLogCopy.hevysVersion(hevys, mine: mine).map { "\($0.exercise.templateID): \($0.mark ?? "")" }
+        }
+        let hevys = routine([("squat", sets(4, kilograms: 100, repetitions: 5), 90), ("row", sets(3, kilograms: 60, repetitions: 8), 90),
+                             ("curl", sets(3, repetitions: 12), 60)])
+        let mine = routine([("squat", sets(1, "warmup", repetitions: 10) + sets(3, kilograms: 100, repetitions: 5), 90),
+                            ("row", sets(3, kilograms: 72.5, repetitions: 8), 90), ("plank", sets(3, seconds: 60), 60)])
+        #expect(marks(hevys, mine) == ["squat: yours has 3", "row: ", "curl: not in yours", "plank: Only in yours"])
+        // As many sets, and something else in them or after them.
+        let again = routine([("squat", sets(4, repetitions: 6), 90), ("row", sets(3, repetitions: 8), 120), ("curl", sets(3, repetitions: 12), 60)])
+        #expect(marks(hevys, again) == ["squat: changed", "row: changed", "curl: "])
+        // One done twice is matched the first with the first.
+        let twice = routine([("row", sets(3, repetitions: 8), 90), ("row", sets(2, repetitions: 8), 90)])
+        #expect(marks(twice, routine([("row", sets(3, repetitions: 8), 90)])) == ["row: ", "row: not in yours"])
+    }
+
     @Test("Clocks read as minutes and seconds, with the hours once there are any")
     func clocks() {
         #expect(WorkoutLogCopy.clock(0) == "0:00" && WorkoutLogCopy.clock(-3) == "0:00")

@@ -160,6 +160,15 @@ final class IronroadJourneyTests: XCTestCase {
             nextExercise()
             for row in 1...3 { log(count, rows: row) }
         }
+        // The first one again, from the foot of the list. A set put right, and put
+        // back, is still one set, and the server pays what is shown.
+        tapInView("train.exercise.finished")
+        rows(are: 5)
+        for count in [9, 8] {
+            tap("train.correct")
+            rows(are: 4)
+            log(count, rows: 5)
+        }
         tap("train.finish")
         see("train.finish.save")
         let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))

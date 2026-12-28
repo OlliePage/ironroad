@@ -204,7 +204,7 @@ enum WatchRunBoards {
         train.pose(shown: nil)
         if page == .routines { return }
         run.open(.running)
-        while run.aim?.kilometres != 6 { run.turnAim(by: 6 - (run.aim?.kilometres ?? 0)) }
+        while run.aim?.metres != 6_000 { run.turnAim(by: Int((6_000 - (run.aim?.metres ?? 0)) / 1_000)) }
         if page == .with { run.isChoosing = true }
         guard ![.setUp, .with].contains(page) else { return }
         let isBlind = page == .clock || page == .ask

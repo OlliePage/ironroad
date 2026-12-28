@@ -97,6 +97,17 @@ struct RestRoadScreenTests {
         #expect(rested.showsRoad)
     }
 
+    @Test("An exercise opened again stays as its rest ends, and the clock's road takes the player back")
+    func openedAgain() throws {
+        let rested = Self.rested(), store = rested.store, bench = try #require(store.workout?.blocks.first?.id)
+        while store.workout?.current?.block == bench { store.log(.repetitions(8)) }
+        store.change { $0.bringForward(bench) }
+        store.moveRest(by: -600)
+        #expect(store.workout?.reopened?.block == bench && store.workout?.rest != nil)
+        rested.place.openRoad(store, isPad: false)
+        #expect(rested.showsRoad && store.workout?.reopened == nil && store.workout?.current?.block == store.workout?.blocks[1].id)
+    }
+
     @Test("On an iPad the sets come back by themselves after Ready, and the next rest has its road")
     func readyOnAnIPad() {
         let rested = Self.rested()

@@ -21,8 +21,11 @@ struct TrainRunRacePages: View {
     let race: RaceActions
 
     var body: some View {
-        // Taken up again after the app was closed, the runs do not know how far this one goes.
-        page.onAppear { runs?.plannedMetres = read(.now).body.plannedMetres }
+        // Taken up again after the app was closed, the runs do not know what this one was set to.
+        page.onAppear {
+            let body = read(.now).body
+            if let runs { (runs.target, runs.isIndoor) = (body.target, body.isIndoor) }
+        }
     }
 
     /// Switched for this run, and for the next one too.
@@ -117,13 +120,10 @@ struct TrainRunRace: View {
 
     @ViewBuilder
     private func measured(_ reading: RunReading, _ page: RunNumbers) -> some View {
-        let body = reading.body, seconds = body.clock.raceSeconds(at: reading.now)
-        if let race = body.race { TrainRunStrip(strip: race.strip(race.instant(atRaceSeconds: seconds))).padding(.top, 8) }
+        let body = reading.body
+        if let strip = body.strip(at: reading.now) { TrainRunStrip(strip: strip).padding(.top, 8) }
         HStack(alignment: .bottom, spacing: 8) {
-            HStack(alignment: .lastTextBaseline, spacing: 10) {
-                RunBigFigure(words: page.distance ?? "", size: 92, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
-                Text(page.distanceHead).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.muted).fixedSize()
-            }
+            RunLead(page: page)
             Spacer(minLength: 0)
             TrainRunPaused.heart(page)
         }
@@ -144,7 +144,7 @@ struct TrainRunRace: View {
             }
         } else if let points = body.raceChart(at: reading.now) {
             TrainGapChart(points: points, caption: RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: JourneyKit.kit(for: body.activity).pace),
-                          reaches: body.plannedMetres.map { min((body.metres ?? 0) / $0, 1) } ?? 1, medals: body.medalLines(at: reading.now),
+                          reaches: body.reached(at: reading.now) ?? 1, medals: body.medalLines(at: reading.now),
                           isPace: body.chartIsPace)
                 .padding(.top, 26)
         }
@@ -166,6 +166,7 @@ struct TrainRunRace: View {
                 TrainRunPaused.heart(page)
             }
             .padding(.top, 48)
+            if let line = page.line { TrainRunStrip(strip: .line(line)).padding(.top, 24) }
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top, spacing: 8) {
@@ -176,6 +177,7 @@ struct TrainRunRace: View {
                 .frame(height: 78, alignment: .top)
                 clock.padding(.top, 46)
                 planned(page, size: 30).padding(.top, 14)
+                if let line = page.line { TrainRunStrip(strip: .line(line)).padding(.top, 14) }
             }
             .padding(.top, 16)
         }
@@ -194,9 +196,9 @@ struct TrainRunRace: View {
 
     @ViewBuilder
     private func planned(_ page: RunNumbers, size: CGFloat) -> some View {
-        if let words = page.planned {
+        if let words = page.planned ?? page.ofTime {
             IronroadStyle.numberText(words, size: size).font(IronroadStyle.gameFont(size: size)).foregroundStyle(IronroadStyle.muted)
-                .accessibilityIdentifier("train.run.planned")
+                .accessibilityIdentifier(page.isTimed ? "train.run.of-time" : "train.run.planned")
         }
     }
 
@@ -206,16 +208,20 @@ struct TrainRunRace: View {
     }
 }
 
-/// The time, your pace and the last kilometre: green when it was as quick as
-/// the ghost's own average, whoever is in front. A row has its strokes a minute
-/// in the place of the kilometre.
+/// The time, or the distance under a clock that leads, your pace and the last
+/// kilometre: green when it was as quick as the ghost's own average, whoever is in front.
+/// A row has its strokes a minute in the place of the kilometre.
 struct RaceFigures: View {
     let page: RunNumbers
     var size: CGFloat = 36, caption: CGFloat = 17
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            figure(page.clock, page.paused == nil ? RunCopy.time : RunCopy.pausedHead, IronroadStyle.cream, "train.run.clock")
+            if page.isTimed, let far = page.distance {
+                figure(far, page.distanceHead, IronroadStyle.cream, "train.run.distance")
+            } else {
+                figure(page.clock, page.paused == nil ? RunCopy.time : RunCopy.pausedHead, IronroadStyle.cream, "train.run.clock")
+            }
             if let pace = page.pace { figure(pace, page.paceHead, colour(page.isFast), "train.run.pace") }
             if let cadence = page.cadence {
                 // The gap in the name's badge is the one from before the link went.

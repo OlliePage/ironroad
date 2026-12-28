@@ -12,7 +12,8 @@ public struct ActiveClock: Codable, Sendable, Equatable {
     private var before = 0.0
     /// Nil while paused.
     private var runningSince: Date?
-    private var pausedAt: Date?
+    /// Nil while running.
+    public private(set) var pausedAt: Date?
     private var ended: [DateInterval] = []
     /// The latest instant it has been told of. A phone whose clock is put back
     /// during a run waits here until the time has come round again.
@@ -55,6 +56,10 @@ public struct ActiveClock: Codable, Sendable, Equatable {
 
     /// From START, pauses and all.
     public func raceSeconds(at: Date) -> Double { max(latest, at).timeIntervalSince(startedAt) }
+
+    /// The time shown is the time since this instant, for as long as the clock
+    /// runs. It stands still until a pause has ended, and then it has moved on.
+    public var countsFrom: Date { (runningSince ?? pausedAt ?? startedAt).addingTimeInterval(-before) }
 
     /// How long this pause has lasted. Nil while running.
     public func pausedFor(at: Date) -> Double? {

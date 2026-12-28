@@ -275,9 +275,10 @@ public struct RaceState: Codable, Sendable, Equatable {
         return instant
     }
 
-    /// The strip under the road, from the same metres as the picture.
-    public func strip(_ instant: RaceInstant) -> RunStrip {
-        RunStrip(you: instant.you, ghosts: instant.ghosts, plannedMetres: plannedMetres, stones: stones)
+    /// The strip under the road, from the same metres as the picture. The flag
+    /// stands where the run says (`RunBody.flagMetres`): with a time set it moves with your pace.
+    public func strip(_ instant: RaceInstant, flagMetres: Double?) -> RunStrip {
+        RunStrip(you: instant.you, ghosts: instant.ghosts, plannedMetres: flagMetres, stones: stones)
     }
 }
 

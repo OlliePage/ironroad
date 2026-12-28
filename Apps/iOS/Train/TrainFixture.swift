@@ -28,6 +28,9 @@ enum TrainFixture {
         case routine = "RoutinePage", routineEdit = "RoutineEdit", routineLoad = "RoutineLoad", routineStart = "RoutineStart"
         case routines = "Routines", firstRoutines = "RoutineFirst", padRoutines = "PadRoutineList"
         case padRoutine = "PadRoutine", padRoutineSets = "PadRoutineSets"
+        // `design/concepts/2026-12-28-one-routine-screen`: 07 to 10, and 12.
+        case update = "Update", newer = "Newer", hevysVersion = "HevyVersion", folders = "Folders"
+        case padNewer = "PadNewer", padHevysVersion = "PadHevyVersion", padFolders = "PadFolders"
         case own = "RoutineOwn", ownBlank = "OwnBlank", ownTyping = "OwnTyping", ownFull = "OwnFull", ownNoSignal = "OwnNoSignal"
         case ownCorrect = "OwnCorrect", ownRow = "OwnRow", ownUndo = "OwnUndo"
         case padOwn = "PadRoutineOwn", padOwnWorkout = "PadOwnWorkout", padOwnTall = "PadOwnTall"
@@ -42,7 +45,9 @@ enum TrainFixture {
         case hit = "Hit", best = "Best", kind = "Kind", load = "Load", loadAdded = "LoadAdded", loadAssist = "LoadAssist"
         case loadDumbbell = "LoadDumbbell", loadMachine = "LoadMachine", dumbbell = "SetsDumbbell", padDumbbell = "PadSetsDumbbell"
         case cable = "SetsCable", padCable = "PadSetsCable", hold = "SetsHold", bodyweight = "SetsBody"
+        case setsHeart = "SetsHeart", setsHeartLost = "SetsHeartLost", setsHeartAsking = "SetsHeartAsking"
         case firstTime = "SetsFirst", firstTimeSum = "SetsFirstSum", lastOfExercise = "SetsLastOfExercise", outOfOrder = "SetsOutOfOrder"
+        case doneListed = "DoneListed"
         case allDone = "SetsAllDone", padAllDone = "PadSetsAllDone"
         case save = "Save", finishEmpty = "FinishEmpty", finishDiscard = "FinishDiscard", finishNoSignal = "FinishNoSignal"
         case finishWaiting = "FinishWaiting", finishTwice = "FinishTwice", logRowWaiting = "LogRowWaiting"
@@ -78,21 +83,24 @@ enum TrainFixture {
         /// On the Lock Screen, where the system keeps the time.
         var isLock: Bool { rawValue.hasPrefix("Lock") || isRunLock }
         // Their figures are in `RunProof`.
-        case runPick = "RunPick", runPickKind = "RunPickKind", runPickNone = "RunPickNone", runPickRefused = "RunPickRefused"
+        case runPick = "RunPick", runPickNone = "RunPickNone", runPickRefused = "RunPickRefused"
         case runPlain = "RunPlain", runBare = "RunBare", runLooking = "RunLooking", runClock = "RunClock", runHeld = "RunHeld"
         case runDoneRun = "RunDoneRun", runDoneWalk = "RunDoneWalk", runDoneAsk = "RunDoneAsk", runDoneNoSignal = "RunDoneNoSignal"
         case runDoneSame = "RunDoneSame", runDoneDiscard = "RunDoneDiscard", runSavedRun = "RunSavedRun", runSavedWalk = "RunSavedWalk", runDonePlain = "RunDonePlain"
         // Theirs are in `WrittenRace`.
         case run = "Run", runBehind = "RunBehind", runFar = "RunFar", runPass = "RunPass", runPause = "RunPause", runGhost = "RunGhost"
         case pickDone = "PickDone", pickFast = "PickFast", pickHistory = "PickHist", pickNear = "PickNear", pickPace = "PickPace"
+        /// The list of ten, and the page of one that nothing measures (`design/concepts/2026-12-28-one-routine-screen`).
+        case exercises = "Exercises", exerciseSwim = "ExerciseSwim", padExercises = "PadExercises"
         /// A row by itself, which nothing measures.
-        case rowPick = "RowPick", rowPickKind = "RowPickKind", rowClock = "RowClock", rowDoneAsk = "RowDoneAsk", padRowClock = "PadRowClock"
+        case rowClock = "RowClock", rowDoneAsk = "RowDoneAsk", padRowClock = "PadRowClock"
         /// A row on a machine. Those on the way are in `WrittenRow`.
         case row = "Row", rowBehind = "RowBehind", rowPause = "RowPause", rowGhost = "RowGhost", rowPlain = "RowPlain"
         case padRow = "PadRow", padRowPause = "PadRowPause", padRowPlain = "PadRowPlain"
         case rowDone = "RowDone", runDoneRow = "RunDoneRow", runSavedRow = "RunSavedRow", padRowDone = "PadRowDone"
         case pickNobody = "PickNobody", pickRun = "PickRun"
         case padRunPick = "PadRunPick", padRunPlain = "PadRunPlain", padRunHeart = "PadRunHeart", padRunTall = "PadRunTall"
+        case padRunTallHeart = "PadRunTallHeart", padRunNarrowHeart = "PadRunNarrowHeart"
         case padRunNarrow = "PadRunNarrow", padRunHeld = "PadRunHeld", padRunDone = "PadRunDone", padRunDoneAsk = "PadRunDoneAsk"
         case padRunDoneNoSignal = "PadRunDoneNoSignal", padRunDoneSame = "PadRunDoneSame", padRunSaved = "PadRunSaved"
         case medalLog = "MedalLog", medalPage = "MedalPage", medalHistory = "MedalHist"
@@ -189,14 +197,21 @@ enum TrainFixture {
             place.run.isChoosing = board == .runDoneDiscard
             if board.setsUpRun {
                 var aim = RunAim()
-                if board.isRow { aim.kind = RunAim.kinds[4] }
-                aim.kilometres = board == .runPickNone ? nil : board.isRow ? 5 : board == .medalNear ? 15 : 6
-                place.run.show(aim, isChoosing: [.runPickKind, .rowPickKind].contains(board))
+                if board == .exerciseSwim {
+                    aim.kind = .init(activity: .swimming, isIndoor: true)
+                    (aim.choice, aim.target) = (.time, .seconds(1_200))
+                } else {
+                    aim.target = board == .runPickNone ? .none : .metres(board == .medalNear ? 15_000 : 6_000)
+                }
+                place.run.show(aim, isChoosing: false)
             }
         } else if board == nil || board == .train, let speed = runSpeed ?? (board == .train ? 3 : nil) {
             place.run.source = RunProof(speed: speed)
         }
         switch board {
+        case .exercises, .padExercises:
+            place.run.source = RunProof(speed: 3)
+            place.exercises = .ten
         case .padPick: place.chosenRoutineID = "pull-b"
         case .padPlan, .routine, .routineEdit, .routineLoad, .routineStart, .padRoutine, .padRoutineSets:
             place.isRoutineOpen = true
@@ -206,6 +221,11 @@ enum TrainFixture {
             if board == .routineLoad, let set = open.sets.first(where: { !$0.set.isWarmUp }) {
                 place.panel = .weight(.init(block: open.id, row: set.id))
             }
+        case .newer, .padNewer: place.isRoutineOpen = true
+        case .hevysVersion, .padHevysVersion, .folders, .padFolders:
+            place.isRoutineOpen = true
+            place.panel = [.folders, .padFolders].contains(board) ? .folders : .hevysVersion
+        case .update: break
         case .some(let board) where board.isOwnInRoutine || board == .pick:
             place.isRoutineOpen = true
             if board != .padOwn { place.panel = .addExercises }
@@ -246,8 +266,9 @@ enum TrainFixture {
                                  removed: board == .ownUndo ? TrainBoards.carry : nil)
         store.asDrawn = TrainBoards.drawn
         store.skillsAsDrawn = board.isFinish ? TrainBoards.finishGains : nil
-        store.adopt(home: home, routine: routine, workout: scene?.workout,
+        store.adopt(home: shelf.withLock { $0.shown }, routine: routine, workout: scene?.workout,
                     problem: isOffline ? .noSignal : nil)
+        if board == .update { Task { await store.refreshRoutines() } }
         // By the app's own way, so its XP is on its way as it would be.
         if let tap = scene?.tap { store.log(tap) }
         // By the app's own way too: what the server says is in `respond`.
@@ -293,11 +314,18 @@ enum TrainFixture {
         guard let url = request.url else { throw URLError(.badURL) }
         let path = url.path.split(separator: "/").map(String.init)
         if request.httpMethod == "POST", path == ["train", "workouts"] { return try save(request, url) }
-        if path.count >= 3, path.prefix(2) == ["train", "routines"], request.httpMethod != "GET" { return try keep(request, url) }
+        if path.count >= 3, path.prefix(2) == ["train", "routines"], request.httpMethod != "GET" { return try keep(request, url, path) }
         if path.count == 3, path.prefix(2) == ["train", "exercises"] { return try keepExercise(request, url) }
         if path == ["train", "figures"], board != .noRoutine { return try figures(url) }
+        if path == ["forecast", "routines", "refresh"] {
+            let brought = XPForecastRoutineLibraryPayload(fetchedAt: instant, problem: nil, folders: [], weekXP: nil, weekKinetics: nil,
+                                                          update: board == .update ? .init(added: ["legs"], updated: 1, newer: 1) : .init(added: [], updated: 0, newer: 0))
+            return (try APIJSONCoding.encode(brought), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
         let body: Data? = switch (request.httpMethod ?? "GET", path.count) {
-        case ("GET", 1) where path == ["train"]: try APIJSONCoding.encode(home)
+        case ("GET", 1) where path == ["train"]: try APIJSONCoding.encode(shelf.withLock { $0.shown })
+        case ("GET", 4) where path.prefix(2) == ["train", "routines"] && path[3] == "hevy":
+            try APIJSONCoding.encode(HevyVersionPayload(revision: "two", start: TrainBoards.hevys))
         case ("GET", 3) where path.prefix(2) == ["train", "routines"]: try APIJSONCoding.encode(kept.withLock { kept in kept[path[2]] ?? kept.values.first { $0.sourceRoutineID == path[2] } }.map(start.carrying) ?? routine ?? (board == nil ? start : TrainBoards.planned))
         default: nil
         }
@@ -310,6 +338,7 @@ enum TrainFixture {
     case .routine, .routineEdit, .routineLoad, .padRoutine, .padRoutineSets, .pick: TrainBoards.own(TrainBoards.planned)
     case .some(let board) where board.isOwnInRoutine: TrainBoards.own(TrainBoards.planned)
     case .routineStart: TrainBoards.own(TrainBoards.starter)
+    case .newer, .hevysVersion, .folders, .padNewer, .padHevysVersion, .padFolders: TrainBoards.own(TrainBoards.planned, id: "push-a")
     default: nil
     }
 
@@ -347,12 +376,71 @@ enum TrainFixture {
         return (try APIJSONCoding.encode(sent), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
     }
 
-    /// What the server says to a change, and to the end, of a routine.
-    private static func keep(_ request: URLRequest, _ url: URL) throws -> (Data, URLResponse) {
+    /// The routines as a server would keep them: which are gone, and where each is.
+    private struct Shelf {
+        var gone: Set<String> = []
+        var folders: [(id: Int, title: String)] = [(7, "Opus 5.5"), (-1, "Winter block")]
+        var places: [String: Int] = ["pull-b": 7, "legs": 7, "shoulders": -1]
+        var isNewer = [Board.newer, .hevysVersion, .padNewer, .padHevysVersion, .update].contains(board)
+        /// The one Hevy has a newer version of: a row, or the routine that is open.
+        private let newer = board == .update ? "shoulders" : "push-a"
+
+        func count(_ id: Int?) -> Int { home.routines.count { !gone.contains($0.routineID) && places[$0.routineID] == id } }
+
+        var shown: TrainHomePayload {
+            func card(_ card: TrainRoutineCard) -> TrainRoutineCard? {
+                guard !gone.contains(card.routineID) else { return nil }
+                let folder = places[card.routineID]
+                return TrainRoutineCard(routineID: card.routineID, title: card.title, folderTitle: folders.first { $0.id == folder }?.title, source: card.source,
+                                        exerciseCount: card.exerciseCount, setCount: card.setCount, minutes: card.minutes, lastXP: card.lastXP,
+                                        lastDoneAt: card.lastDoneAt, skills: card.skills, templateIDs: card.templateIDs, inReach: card.inReach,
+                                        recordInReach: card.recordInReach,
+                                        isFromHevy: card.source == "hevy" || isNewer && card.routineID == newer,
+                                        isNewerInHevy: isNewer && card.routineID == newer, folderID: folder)
+            }
+            return TrainHomePayload(schemaVersion: 1, parts: home.parts, suggested: home.suggested.flatMap(card), routines: home.routines.compactMap(card),
+                                    problem: nil, fetchedAt: home.fetchedAt,
+                                    folders: folders.map { RoutineFolder(folderID: $0.id, title: $0.title, count: count($0.id)) }.filter { $0.count > 0 })
+        }
+    }
+
+    private static let shelf = Mutex(Shelf())
+
+    /// What the server says to a change, a move and the end of a routine.
+    private static func keep(_ request: URLRequest, _ url: URL, _ path: [String]) throws -> (Data, URLResponse) {
         func answer(_ status: Int, _ body: Data) -> (Data, URLResponse) {
             (body, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
         }
-        guard request.httpMethod == "PUT" else { return answer(request.httpMethod == "DELETE" ? 204 : 404, Data()) }
+        // A changed one goes by its own ID, and its card by the first one.
+        let id = kept.withLock { $0[path[2]]?.sourceRoutineID } ?? path[2]
+        switch (request.httpMethod, path.dropFirst(3).first) {
+        case ("PUT", "folder"):
+            let sent = try APIJSONCoding.decode(RoutineMoveRequest.self, from: request.httpBody ?? Data())
+            let folder = shelf.withLock { shelf -> RoutineFolder? in
+                switch sent.place {
+                case .none: shelf.places[id] = nil
+                case .folder(let folder): shelf.places[id] = folder
+                case .new(let title):
+                    let new = min(0, shelf.folders.map(\.id).min() ?? 0) - 1
+                    shelf.folders.append((new, title))
+                    shelf.places[id] = new
+                }
+                return shelf.folders.first { $0.id == shelf.places[id] }.map { RoutineFolder(folderID: $0.id, title: $0.title, count: shelf.count($0.id)) }
+            }
+            return answer(200, try APIJSONCoding.encode(RoutineMovedPayload(folder: folder)))
+        case ("PUT", "hevy"):
+            shelf.withLock { $0.isNewer = false }
+            return answer(204, Data())
+        case ("DELETE", nil):
+            shelf.withLock { _ = $0.gone.insert(id) }
+            return answer(204, Data())
+        case ("POST", "restore"):
+            shelf.withLock { _ = $0.gone.remove(id) }
+            let back = kept.withLock { $0[path[2]] } ?? (routine ?? TrainBoards.planned).routine
+            return answer(200, try APIJSONCoding.encode(RoutinePayload(routine: back)))
+        case ("PUT", nil): break
+        default: return answer(404, Data())
+        }
         let sent = try APIJSONCoding.decode(RoutineSaveRequest.self, from: request.httpBody ?? Data())
         var document = sent.routine
         document.revision = sent.baseRevision + 1

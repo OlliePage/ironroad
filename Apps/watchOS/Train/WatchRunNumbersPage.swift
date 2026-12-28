@@ -18,7 +18,11 @@ struct WatchRunNumbers: View {
         ZStack(alignment: .topLeading) {
             Color.clear
             bars(numbers.zones)
-            if let distance = numbers.distance {
+            if let ofTime = numbers.ofTime {
+                WatchRunClock(clock: numbers.clock, ofTime: ofTime, scale: scale)
+                    .outlined(scale(2))
+                    .placed(scale, 16, 30, 178, 64, alignment: .leading)
+            } else if let distance = numbers.distance {
                 WatchRunDistance(distance: distance, head: numbers.distanceHead, size: 64, unit: 18, unitColour: WatchTrainColour.cream, scale: scale)
                     .outlined(scale(2))
                     .placed(scale, 16, 30, 178, 64, alignment: .leading)
@@ -34,7 +38,11 @@ struct WatchRunNumbers: View {
             // Pause stands over these.
             if !run.showsPause {
                 HStack(alignment: .top, spacing: 0) {
-                    figure(numbers.clock, RunCopy.time, WatchTrainColour.cream)
+                    if !numbers.isTimed {
+                        figure(numbers.clock, RunCopy.time, WatchTrainColour.cream)
+                    } else if let distance = numbers.distance {
+                        figure(distance, numbers.distanceHead, WatchTrainColour.cream)
+                    }
                     if let pace = numbers.pace { figure(pace, numbers.paceMark, numbers.isFast ? WatchTrainColour.done : WatchTrainColour.cream) }
                     if let gap = numbers.gap { figure(gap.words, RunCopy.ghost, gap.isInFront ? WatchTrainColour.done : WatchTrainColour.amber) }
                 }

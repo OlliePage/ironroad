@@ -109,8 +109,8 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
             UNNotificationPresentationOptions
         ) -> Void
     ) {
-        // With the app in front the rest's own clock says it.
-        if notification.request.content.categoryIdentifier == RestAlert.category { completionHandler([]); return }
+        // With the app in front the rest's own clock says it, and a run says it itself.
+        if TrainAlert.categories.contains(notification.request.content.categoryIdentifier) { completionHandler([]); return }
         #if DEBUG
             guard !DeveloperLaunchMode.isIsolated else { completionHandler([]); return }
         #endif
@@ -145,8 +145,8 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         #if DEBUG
-            // The rest's alert is this device's own, so an isolated app has it too.
-            guard !DeveloperLaunchMode.isIsolated || response.notification.request.content.categoryIdentifier == RestAlert.category else {
+            // These alerts are this device's own, so an isolated app has them too.
+            guard !DeveloperLaunchMode.isIsolated || TrainAlert.categories.contains(response.notification.request.content.categoryIdentifier) else {
                 completionHandler()
                 return
             }

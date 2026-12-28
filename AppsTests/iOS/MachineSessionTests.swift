@@ -73,7 +73,7 @@ struct MachineSessionTests {
     private func aMinute(_ gym: Gym) async -> LiveRun {
         let run = gym.open()
         gym.join()
-        #expect(await run.start(Self.rowing, plannedMetres: 5_000, against: Self.ghost))
+        #expect(await run.start(Self.rowing, target: .metres(5_000), against: Self.ghost))
         await gym.row(run, for: 60)
         return run
     }
@@ -118,7 +118,7 @@ struct MachineSessionTests {
         gym.say()
         #expect(gym.session.offer == MachineFigures(metres: 1_000, seconds: 240) && !gym.session.isOurs)
         if isOurs { gym.session.say(isOurs: true) }
-        #expect(await run.start(Self.rowing, plannedMetres: nil))
+        #expect(await run.start(Self.rowing, target: .none))
         await gym.settle()
         let body = try #require(run.body)
         #expect(body.metres == (isOurs ? 1_000 : 0) && body.clock.activeSeconds(at: gym.now) == (isOurs ? 240 : 0))
@@ -164,7 +164,7 @@ struct MachineSessionTests {
     func noDistance() async throws {
         let gym = Gym(), run = gym.open()
         gym.join()
-        #expect(await run.start(Self.rowing, plannedMetres: 5_000, against: Self.ghost))
+        #expect(await run.start(Self.rowing, target: .metres(5_000), against: Self.ghost))
         for _ in 0..<7 {
             gym.now = gym.now.addingTimeInterval(1)
             gym.link.onPacket?(ScriptedMachineLink.common(speed: 4))
@@ -182,7 +182,7 @@ struct MachineSessionTests {
     func heart() async {
         let gym = Gym(), run = gym.open(heart: [.init(second: 3, beats: 150)])
         gym.join()
-        #expect(await run.start(Self.rowing, plannedMetres: nil))
+        #expect(await run.start(Self.rowing, target: .none))
         gym.beats = 120
         await gym.row(run, for: 3)
         #expect(run.heart?.beats == 120)
@@ -219,7 +219,7 @@ struct MachineSessionTests {
         #expect(gym.session.blockedBy == block && gym.session.hasFoundNothing == (block == nil))
         gym.session.letGo()
         #expect(gym.session.state == .idle)
-        #expect(await run.start(Self.rowing, plannedMetres: 5_000))
+        #expect(await run.start(Self.rowing, target: .metres(5_000)))
         #expect(run.body?.distanceSource == .typed)
     }
 

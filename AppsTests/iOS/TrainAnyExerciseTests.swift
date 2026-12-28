@@ -93,6 +93,24 @@ struct TrainAnyExerciseTests {
         #expect(again.workout?.routineID == nil && again.workout?.blocks.map(\.templateID) == [world.listing.id])
     }
 
+    @Test("One exercise is the whole workout, under its own name, with a signal or without one")
+    func oneLiftIsTheWholeWorkout() async throws {
+        let world = World(), store = world.store()
+        await store.exerciseList.refresh()
+        let listing = try #require(store.exerciseList.exercises.first)
+        try await store.start(only: listing)
+        let workout = try #require(store.workout)
+        #expect(workout.title == listing.title && workout.routineID == nil && workout.blocks.map(\.templateID) == [listing.id])
+        #expect(workout.unpriced == nil && workout.blocks[0].rows.allSatisfy { $0.set.weightKilograms == 40 })
+
+        let another = World()
+        LiveWorkoutFiles(directory: FileManager.default.temporaryDirectory.appendingPathComponent(another.name)).keep(start: TrainBoards.pushA, scope: "one")
+        another.isReachable = false
+        let alone = another.store()
+        try await alone.start(only: another.listing)
+        #expect(alone.workout?.title == another.listing.title && alone.workout?.unpriced == [another.listing.id])
+    }
+
     @Test("Every board of the list opens on it")
     func boards() throws {
         for board in [TrainFixture.Board.swap, .swapLong] {

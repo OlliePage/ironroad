@@ -43,15 +43,15 @@ extension XPForecastService {
             flexibilityMinutesEarlierToday: context.flexibilityMinutesEarlierToday, totalsBefore: scoring.totalsBefore), scoring)
     }
 
-    /// The levels each of `routines` would bring if it were done now with its
-    /// overrides, in the same order. The player's history is read once for all.
-    func levelsInReach(_ routines: [(routine: HevyRoutine, overrides: [RoutinePlanOverride])], templates: [String: HevyExerciseTemplate],
+    /// The levels each of `routines` would bring if it were done now, in the
+    /// same order. The player's history is read once for all.
+    func levelsInReach(_ routines: [HevyRoutine], templates: [String: HevyExerciseTemplate],
                        at instant: Date, energy: RecoveryEnergyXPTier?, for user: UserID) async throws -> [[XPForecastLevelUpPayload]] {
         guard !routines.isEmpty else { return [] }
         let context = try await planningContext(asOf: instant, energy: energy, for: user)
-        return try routines.map { routine, overrides in
+        return try routines.map { routine in
             let session = RoutinePlanAdapter.plannedSession(
-                routine: routine, templates: templates, overrides: overrides,
+                routine: routine, templates: templates,
                 context: context.adapterContext(sessionID: "today", plannedAt: instant))
             guard let done = try XPForecast.forecast(state: context.state, sessions: [session], horizon: instant).sessions.first else {
                 return []

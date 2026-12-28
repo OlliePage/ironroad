@@ -1,0 +1,396 @@
+import Foundation
+import IronroadCore
+import Observation
+import SwiftUI
+
+/// Which page shows while this Watch helps with a workout on the iPhone. Every
+/// tap on the wrist is `WatchBesideSession`'s, which needs no page for it.
+@MainActor @Observable
+final class WatchBesideFace {
+    enum Page: Equatable { case lift, run, rest(BesideState.Rest), ready, record }
+
+    static let readySeconds = 2.0
+    static let recordSeconds = 3.0
+
+    /// The player went back to the routines. The Watch goes on helping, and TRAIN shows this again.
+    private(set) var isPutAway = false
+    /// The heart as the last set began. A rest's is green once it is back there.
+    private(set) var pulseAtSet: Int?
+    private var recordAt: Date?
+    @ObservationIgnored private var heard: BesideState?
+    /// The heart as the set in hand began.
+    @ObservationIgnored private var pulseNow: Int?
+
+    func putAway() { isPutAway = true }
+    func opened() { isPutAway = false }
+
+    /// At every word from the iPhone, and once a second.
+    func follow(_ state: BesideState?, pulse: Int?, now: Date) {
+        if state?.workoutID != heard?.workoutID { (heard, pulseNow, pulseAtSet, recordAt) = (nil, nil, nil, nil) }
+        if let state, let heard {
+            if state.records > heard.records { recordAt = now }
+            // Rest begins as a set is logged.
+            if let rest = state.rest, rest.startedAt != heard.rest?.startedAt { (pulseAtSet, pulseNow) = (pulseNow ?? pulseAtSet, nil) }
+        }
+        heard = state
+        // A set begins once the rest before it is over: the rest is what brings the heart down.
+        if pulseNow == nil, let state, state.rest.map({ $0.endsAt <= now }) ?? true { pulseNow = pulse }
+    }
+
+    func page(_ state: BesideState?, now: Date) -> Page {
+        guard let state else { return .lift }
+        if let recordAt, (0..<Self.recordSeconds).contains(now.timeIntervalSince(recordAt)) { return .record }
+        if let rest = state.rest {
+            if now < rest.endsAt { return .rest(rest) }
+            if now < rest.endsAt + Self.readySeconds { return .ready }
+        }
+        return state.kind == .lift ? .lift : .run
+    }
+
+    #if DEBUG
+    func pose(pulseAtSet: Int?, recordAt: Date?) { (self.pulseAtSet, self.recordAt) = (pulseAtSet, recordAt) }
+    #endif
+}
+
+/// The iPhone's workout on the wrist: the heart first, and nothing that logs,
+/// changes or ends it.
+struct WatchBesideScreen: View {
+    let train: WatchTrain
+    let helper: WatchBesideSession
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+
+    private var face: WatchBesideFace { train.besideFace }
+
+    var body: some View {
+        WatchTrainPage(hasStone: !isWristDown) { scale in
+            if isWristDown {
+                TimelineView(.everyMinute) { moment in WatchBesideWristDown(state: helper.state, now: train.time(moment.date), scale: scale) }
+            } else {
+                // The seconds change with the iPhone's own: a rest's from its end, a workout's from its beginning.
+                TimelineView(.periodic(from: (helper.state?.rest?.endsAt ?? helper.state?.countsFrom ?? .now) - 3_600, by: 1)) { moment in
+                    page(train.time(moment.date), scale)
+                        .onChange(of: moment.date) { follow() }
+                }
+                WatchBesideBack(scale: scale, back: face.putAway).placed(scale, 14, 9, 30, 30)
+            }
+        }
+        .onChange(of: helper.state, initial: true) { follow() }
+        .containerIdentifier("watch.beside")
+    }
+
+    private func follow() {
+        let now = train.time(.now)
+        face.follow(helper.state, pulse: helper.pulse(at: now), now: now)
+    }
+
+    private var isWristDown: Bool {
+        #if DEBUG
+        isLuminanceReduced || WatchTrainProof.besideState == .down
+        #else
+        isLuminanceReduced
+        #endif
+    }
+
+    @ViewBuilder
+    private func page(_ now: Date, _ scale: WatchBoardScale) -> some View {
+        let state = helper.state, pulse = helper.pulse(at: now)
+        switch face.page(state, now: now) {
+        case .record: WatchBesideRecord(scale: scale)
+        case .rest(let rest):
+            WatchBesideRest(light: RestRoad.light(startedAt: rest.startedAt, endsAt: rest.endsAt, now: now), left: rest.endsAt.timeIntervalSince(now),
+                            pulse: pulse, isBack: isBack(pulse), next: state?.next, scale: scale)
+        case .ready: WatchBesideRest(light: 1, left: 0, pulse: pulse, isBack: isBack(pulse), next: state?.next, scale: scale)
+        case .lift:
+            WatchBesideLift(state: state, now: now, pulse: pulse, isLost: helper.lostAt != nil, isMissing: helper.heartIsMissing(at: now), scale: scale)
+        case .run:
+            WatchBesideRun(state: state, now: now, pulse: pulse, zone: pulse.flatMap { train.run?.live.zone(of: Double($0)) }, isLost: helper.lostAt != nil,
+                           isMissing: helper.heartIsMissing(at: now), scale: scale)
+        }
+    }
+
+    private func isBack(_ pulse: Int?) -> Bool {
+        guard let pulse, let before = face.pulseAtSet else { return false }
+        return pulse <= before
+    }
+}
+
+// MARK: - The pages
+
+/// Between two sets there is only a next one, and the time (board `WatchBesideSet`).
+private struct WatchBesideLift: View {
+    let state: BesideState?
+    let now: Date
+    let pulse: Int?
+    let isLost: Bool, isMissing: Bool
+    let scale: WatchBoardScale
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            if let pulse { WatchBesideHeart(pulse: pulse, scale: scale) }
+            if let state { clock(state) }
+            // The time has the heart's place, and the words are under it.
+            if pulse == nil, isMissing { WatchBesideNoHeart(scale: scale).placed(scale, 22, 108, 170, 62, alignment: .topLeading) }
+            if isLost {
+                WatchBesideWaiting(scale: scale).placed(scale, 22, 186, 168, 50, alignment: .topLeading)
+            } else if let next = state?.next {
+                WatchBesideNext(name: next, colour: WatchTrainColour.cream, scale: scale).placed(scale, 22, 176, 168, 66, alignment: .topLeading)
+            }
+        }
+    }
+
+    private func clock(_ state: BesideState) -> some View {
+        WatchBesideFigure(words: WorkoutLogCopy.clock(state.activeSeconds(at: now)), size: pulse == nil ? 64 : 44, colour: WatchTrainColour.figure, scale: scale)
+            .accessibilityIdentifier("watch.beside.clock")
+            .placed(scale, 22, pulse == nil ? 48 : 120, 172, pulse == nil ? 56 : 40, alignment: .leading)
+    }
+}
+
+/// A run, a walk, a row or a ride that the iPhone measures (board `WatchBesideRun`).
+private struct WatchBesideRun: View {
+    let state: BesideState?
+    let now: Date
+    let pulse: Int?
+    /// Nil without the player's maximum heart rate.
+    let zone: Int?
+    let isLost: Bool, isMissing: Bool
+    let scale: WatchBoardScale
+
+    static let zones: [UInt32] = [0x6F8FAE, 0x5FAE7A, 0xE8C33D, 0xE8853D, 0xD8432E]
+
+    private var isPaused: Bool { state?.pausedAt != nil }
+    private var time: String { WorkoutLogCopy.clock(state?.activeSeconds(at: now) ?? 0) }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            if let pulse { WatchBesideHeart(pulse: pulse, scale: scale) } else if isMissing {
+                WatchBesideNoHeart(scale: scale).placed(scale, 22, 48, 170, 62, alignment: .topLeading)
+            }
+            if isPaused {
+                Text(RunCopy.pausedHead).font(IronroadStyle.gameFont(size: scale(30))).foregroundStyle(WatchTrainColour.amber).lineLimit(1)
+                    .accessibilityIdentifier("watch.beside.paused")
+                    .placed(scale, 22, 114, 160, 32, alignment: .leading)
+            } else if let zone { bars(zone) }
+            if isLost {
+                WatchBesideWaiting(scale: scale).placed(scale, 22, 152, 168, 50, alignment: .topLeading)
+                small
+            } else if let metres = state?.metres {
+                WatchRunDistance(distance: RunCopy.distance(metres), head: RunCopy.kilometresHead, size: 58, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
+                    .outlined(scale(2)).placed(scale, 22, 146, 172, 58, alignment: .leading)
+                small
+            } else if state != nil {
+                // Nothing measures it, so the time is all there is.
+                WatchBesideFigure(words: time, size: 58, colour: isPaused ? WatchTrainColour.quiet : WatchTrainColour.figure, scale: scale)
+                    .accessibilityIdentifier("watch.beside.clock")
+                    .placed(scale, 22, 150, 172, 50, alignment: .leading)
+            }
+        }
+    }
+
+    private var small: some View {
+        WatchBesideFigure(words: time, size: 28, colour: isPaused ? WatchTrainColour.quiet : WatchTrainColour.cream, edge: 0, scale: scale)
+            .accessibilityIdentifier("watch.beside.clock")
+            .placed(scale, 22, 204, 120, 28, alignment: .leading)
+    }
+
+    private func bars(_ zone: Int) -> some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            ForEach(Self.zones.indices, id: \.self) { index in
+                RoundedRectangle(cornerRadius: scale(2)).fill(Color(hex: Self.zones[index]).opacity(index + 1 == zone ? 1 : 0.33))
+                    .placed(scale, 22 + 34 * CGFloat(index), 114, 30, 9)
+            }
+            Text(RunCopy.zone(zone)).font(IronroadStyle.gameFont(size: scale(19)))
+                .foregroundStyle(Color(hex: Self.zones[min(4, max(0, zone - 1))]))
+                .lineLimit(1)
+                .accessibilityIdentifier("watch.beside.zone")
+                .placed(scale, 22, 124, 120, 22, alignment: .leading)
+        }
+    }
+}
+
+/// The road at rest, as for a workout of the Watch's own, and Ready at its end (boards `WatchBesideRest` and `WatchBesideReady`).
+private struct WatchBesideRest: View {
+    let light: Double
+    let left: TimeInterval
+    let pulse: Int?
+    let isBack: Bool
+    let next: String?
+    let scale: WatchBoardScale
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            WatchRestRoad(light: light, scale: scale)
+            LinearGradient(stops: [.init(color: WatchTrainColour.shade.opacity(0.6), location: 0), .init(color: .clear, location: 0.34)],
+                           startPoint: .top, endPoint: .bottom)
+            WatchEdgeRing(share: left > 0 ? 1 - light : 0, colour: WatchTrainColour.amber, scale: scale)
+            if let pulse {
+                HStack(spacing: scale(5)) {
+                    WatchRunHeart(size: scale(20))
+                    Text(String(pulse)).font(IronroadStyle.gameFont(size: scale(22)))
+                        .foregroundStyle(isBack ? WatchTrainColour.done : WatchTrainColour.cream).outlined(scale(1)).lineLimit(1)
+                        .accessibilityIdentifier("watch.beside.heart")
+                }
+                .placed(scale, 52, 14, 70, 20, alignment: .leading)
+            }
+            Text(left > 0 ? WorkoutLogCopy.clock(left.rounded(.up)) : WorkoutLogCopy.ready)
+                .font(IronroadStyle.gameFont(size: scale(left > 0 ? 80 : 62)))
+                .foregroundStyle(WatchTrainColour.figure).outlined(scale(2))
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("watch.beside.rest")
+                .placed(scale, 6, 40, 196, 66)
+            if let next {
+                WatchBesideName(name: next, sizes: [24, 21, 18, 15], scale: scale).foregroundStyle(WatchTrainColour.cream).outlined(scale(2))
+                    .placed(scale, 18, 182, 118, 50, alignment: .bottomLeading)
+            }
+        }
+    }
+}
+
+/// Which record it was is on the iPhone (board `WatchBesideRecord`).
+private struct WatchBesideRecord: View {
+    let scale: WatchBoardScale
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            WatchTrainGlow(scale: scale)
+            WatchRosette(side: scale(100)).placed(scale, 54, 42, 100, 100)
+            Text(WorkoutLogCopy.newRecord)
+                .font(IronroadStyle.gameFont(size: scale(38))).foregroundStyle(WatchTrainColour.figure).outlined(scale(2))
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .fixedSize(horizontal: false, vertical: true)
+                .placed(scale, 8, 158, 192, 40)
+        }
+        .containerIdentifier("watch.beside.record")
+    }
+}
+
+/// Black, and drawn once a minute, so no seconds and no heart rate, which would be old (board `WatchBesideDown`).
+private struct WatchBesideWristDown: View {
+    let state: BesideState?
+    let now: Date
+    let scale: WatchBoardScale
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.black
+            if let state {
+                Text(state.pausedAt == nil ? RunCopy.minutes(state.activeSeconds(at: now)) : RunCopy.pausedHead)
+                    .font(IronroadStyle.gameFont(size: scale(44))).foregroundStyle(WatchTrainColour.cream).lineLimit(1)
+                    .placed(scale, 22, 86, 172, 42, alignment: .leading)
+                if let metres = state.metres {
+                    WatchRunDistance(distance: RunCopy.distance(metres), head: RunCopy.kilometresHead, size: 44, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
+                        .placed(scale, 22, 140, 172, 46, alignment: .leading)
+                } else if let next = state.next {
+                    WatchBesideNext(name: next, colour: WatchTrainColour.quiet, scale: scale).placed(scale, 22, 144, 168, 66, alignment: .topLeading)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Their parts
+
+/// The largest thing on the page.
+private struct WatchBesideHeart: View {
+    let pulse: Int
+    let scale: WatchBoardScale
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            WatchRunHeart(size: scale(50)).placed(scale, 22, 51, 50, 50)
+            WatchBesideFigure(words: String(pulse), size: 84, colour: WatchTrainColour.cream, scale: scale)
+                .accessibilityIdentifier("watch.beside.heart")
+                .placed(scale, 81, 43, 122, 68, alignment: .leading)
+        }
+    }
+}
+
+private struct WatchBesideFigure: View {
+    let words: String
+    let size: CGFloat
+    let colour: Color
+    var edge: CGFloat = 2
+    let scale: WatchBoardScale
+
+    var body: some View {
+        Text(words).font(IronroadStyle.gameFont(size: scale(size))).foregroundStyle(colour).outlined(scale(edge))
+            // "1:04:10" is longer than the board's "26:10".
+            .lineLimit(1).minimumScaleFactor(0.5)
+            // Its line is taller than its place, which would make the figures smaller.
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+struct WatchBesideNext: View {
+    static let sizes: [CGFloat] = [24, 21, 18, 16, 14]
+
+    let name: String
+    let colour: Color
+    let scale: WatchBoardScale
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(WorkoutLogCopy.nextOnWatch).font(IronroadStyle.gameFont(size: scale(15))).foregroundStyle(WatchTrainColour.quiet)
+                .lineLimit(1).frame(height: scale(17))
+            WatchBesideName(name: name, sizes: Self.sizes, scale: scale).foregroundStyle(colour)
+                .accessibilityIdentifier("watch.beside.next")
+                .frame(width: scale(168), height: scale(49), alignment: .topLeading)
+        }
+    }
+}
+
+/// An exercise's whole name on two lines, at the largest of `sizes` that has room.
+private struct WatchBesideName: View {
+    let name: String
+    let sizes: [CGFloat]
+    let scale: WatchBoardScale
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            ForEach(sizes, id: \.self) { size in
+                Text(name).font(IronroadStyle.gameFont(size: scale(size))).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// Only when Apple says that the iPhone is gone, and never because it has nothing to say.
+private struct WatchBesideWaiting: View {
+    let scale: WatchBoardScale
+
+    var body: some View {
+        Text(WorkoutLogCopy.waitingForPhone).font(IronroadStyle.gameFont(size: scale(24))).foregroundStyle(WatchTrainColour.amber)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(width: scale(140), alignment: .leading)
+            .accessibilityIdentifier("watch.beside.waiting")
+    }
+}
+
+private struct WatchBesideNoHeart: View {
+    let scale: WatchBoardScale
+
+    var body: some View {
+        Text(WorkoutLogCopy.noHeartRate).font(IronroadStyle.gameFont(size: scale(18))).foregroundStyle(WatchTrainColour.quiet)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(width: scale(150), alignment: .leading)
+            .accessibilityIdentifier("watch.beside.no-heart")
+    }
+}
+
+/// The way back, as on a set's page.
+private struct WatchBesideBack: View {
+    let scale: WatchBoardScale
+    let back: () -> Void
+
+    var body: some View {
+        Button(action: back) {
+            WatchTrainArrow(isForward: false).stroke(Color(hex: 0xFFE7B0), lineWidth: scale(2.8)).frame(width: scale(5.4), height: scale(10.5))
+        }
+        .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 30, height: 30, corner: 15))
+        .accessibilityIdentifier("watch.beside.back")
+    }
+}
