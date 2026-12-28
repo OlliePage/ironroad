@@ -7551,16 +7551,19 @@
       "id": "sh-atrophy-plan",
       "area": "shell",
       "title": "Atrophy on Home, joined to your plan",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Home's box is called Atrophy and shows only the skills that are in it. Pressing a workout opens it, says what it levels up and what it saves, and adds it to today or a later day.",
-      "session": "claude/busy-bohr-cde168 — Building the approved canvas page 'Atrophy and your plan'",
       "depends": [
         "sh-fading-home",
         "pr-xp-forecast-screens"
       ],
-      "evidence": [],
-      "updated": "2026-12-28"
+      "evidence": [
+        "Tests/IronroadCoreTests/AtrophyBoardTests.swift",
+        "docs/superpowers/specs/2026-12-28-atrophy-plan-design.md"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/busy-bohr-cde168"
     },
     {
       "id": "sh-bag-menu-placement",
