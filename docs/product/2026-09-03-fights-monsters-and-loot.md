@@ -543,6 +543,13 @@ and dens make the kill counts real numbers. The tell reveal is what turns a
 fight you lost blind into a fight you can read, which is the die, learn, return
 loop the compendium was built for.
 
+**As built (28 December 2026).** It is called the bestiary, and it is the last
+part of the Log's Collections, under the pets. While the world is closed it is
+not there at all. Below the creatures are the kinds of land walked so far, each
+with the skills it follows ("Follows Quads, Calves and Hamstrings."), or a line
+saying that it follows none. The server sends a land only once a leg of it has
+been walked, and nothing says that there are others.
+
 What a species card shows, mapped from the model cards of Baldur's Gate 3:
 
 | Card element | Ironroad |

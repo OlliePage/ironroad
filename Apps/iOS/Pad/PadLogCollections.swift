@@ -2,7 +2,8 @@ import IronroadCore
 import SwiftUI
 
 /// Items and pets side by side, or the pets below the items on a narrower
-/// page. The bestiary, once the world is open, is below the pets. What was found opens beside its own card.
+/// page. The bestiary, once the world is open, is below the pets. What was
+/// found opens beside its own card.
 struct PadLogCollections: View {
     @ObservedObject var itemLog: PhoneItemLogStore
     @ObservedObject var pets: PhonePetStore
