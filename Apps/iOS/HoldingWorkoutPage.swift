@@ -135,7 +135,7 @@ struct HoldingWorkoutPage: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(workout?.title ?? "").font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
                     .lineLimit(1).minimumScaleFactor(0.6)
-                IronroadStyle.wordsText(facts, size: 16).foregroundStyle(IronroadStyle.muted).lineLimit(1).minimumScaleFactor(0.8)
+                IronroadStyle.wordsText(facts, size: 16).foregroundStyle(IronroadStyle.muted).lineLimit(1)
             }
             Spacer(minLength: 0)
             HStack(spacing: 2) {
@@ -429,14 +429,15 @@ struct HoldingWorkoutPage: View {
                     .accessibilityIdentifier("phone.home.holding.add")
             }
             if day == today, let routineID, trainCard != nil, !training.isGoing() {
-                Button("Start now") { Task { isWorking = true; await training.start(routineID); isWorking = false } }
-                    .font(IronroadStyle.gameFont(size: startText)).foregroundStyle(IronroadStyle.figure)
-                    .frame(width: startWidth, height: height)
-                    .background {
-                        Color.clear.stoneSurface(TrainPalette.chosenRow, border: IronroadStyle.phoneBronze, cornerRadius: 8, seed: 4_130)
-                    }
-                    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 2).allowsHitTesting(false) }
-                    .contentShape(Rectangle())
+                Button { Task { isWorking = true; await training.start(routineID); isWorking = false } } label: {
+                    Text("Start now").font(IronroadStyle.gameFont(size: startText)).foregroundStyle(IronroadStyle.figure)
+                        .frame(width: startWidth, height: height)
+                        .background {
+                            Color.clear.stoneSurface(TrainPalette.chosenRow, border: IronroadStyle.phoneBronze, cornerRadius: 8, seed: 4_130)
+                        }
+                        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 2).allowsHitTesting(false) }
+                        .contentShape(Rectangle())
+                }
                     .buttonStyle(.plain)
                     .padHover(cornerRadius: 8)
                     .disabled(isWorking)

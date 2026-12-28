@@ -155,7 +155,7 @@ struct HomeFadingPanel: View {
     }
 
     private var chevron: some View {
-        Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold)).foregroundStyle(IronroadStyle.muted)
+        TrainChevron().stroke(IronroadStyle.muted, lineWidth: 2.5).frame(width: 12, height: 6).rotationEffect(.degrees(-90)).frame(width: 9, height: 14)
     }
 
     @ViewBuilder
