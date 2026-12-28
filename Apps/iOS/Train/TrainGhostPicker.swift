@@ -37,8 +37,8 @@ struct TrainGhostPicker: View {
                             .foregroundStyle(isChosen ? IronroadStyle.figure : IronroadStyle.cream).fixedSize()
                     }
                     if offer.row == .history {
-                        Image(systemName: "chevron.right").font(.system(size: 17, weight: .heavy)).foregroundStyle(IronroadStyle.muted)
-                            .padding(.leading, 12)
+                        TrainChevron().stroke(IronroadStyle.muted, lineWidth: 3).frame(width: 16, height: 8).rotationEffect(.degrees(-90))
+                            .padding(.leading, 8)
                     }
                 }
                 .padding(.leading, 8).padding(.trailing, 14)

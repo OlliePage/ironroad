@@ -5,20 +5,20 @@ import Testing
 private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> Bool { one.map { abs($0 - other) <= within } ?? false }
 
 @Suite struct JourneyFrameTests {
-    private func frame(_ you: Double, ghosts: [JourneyGhost] = [], standing: Bool = false, width: Double = 402,
+    private func frame(_ you: Double, ghosts: [JourneyGhost] = [], standing: Bool = false, width: Double = 402, height: Double = 318,
                        change: (inout RaceInstant) -> Void = { _ in }) -> JourneyFrame {
         var instant = RaceInstant(you: you)
         instant.ghosts = ghosts
         instant.isStanding = standing
         change(&instant)
-        return JourneyFrame(instant, kit: .running, width: width, height: 318)
+        return JourneyFrame(instant, kit: .running, width: width, height: height)
     }
 
     @Test func theGroundGoesByAtTheRunnersOwnScale() {
         #expect(near(frame(1).ground, 29))
         #expect(near(frame(10).ground, 290 - 268))
         #expect(near(frame(100).hills, 2_900 / 25))
-        #expect(frame(402).scale == 2 && frame(0, width: 1_194).scale == 2.5 && frame(0, width: 208).scale == 1)
+        #expect(frame(0).scale == 2 && frame(0, width: 1_194, height: 460).scale == 2.5 && frame(0, width: 208, height: 248).scale == 1)
     }
 
     /// Between one drawing and the next the ground goes as far as the foot on it.

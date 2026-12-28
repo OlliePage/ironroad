@@ -93,14 +93,15 @@ public struct JourneyFrame: Sendable, Equatable {
         dust = instant.isStanding ? [] : Self.dust(cycles: cycles)
     }
 
-    /// 2 on iPhone, 2.5 on a wide iPad and 1 on the wrist.
+    /// The least at which the hills reach the top, 188 of the art's pixels up:
+    /// 2 on iPhone and 2.5 on iPad. On the wrist it is 1, or two would not fit.
     public static func scale(width: Double, height: Double) -> Double {
-        width >= 900 ? 2.5 : width < 260 ? 1 : 2
+        width < 260 ? 1 : [2, 2.5].first { 188 * $0 >= height } ?? 3
     }
 
     /// Points to one of a stone's own pixels. It stands further off than the
     /// runners, so it is smaller, and still a whole number of the screen's.
-    public static func stoneScale(_ scale: Double) -> Double { scale == 2.5 ? 2 : scale * 2 / 3 }
+    public static func stoneScale(_ scale: Double) -> Double { scale > 2 ? 2 : scale * 2 / 3 }
 
     private static func drawing(_ cycles: Double, of count: Int) -> Int {
         // A hair more, or 2.2 m lands just short of a whole stride.
