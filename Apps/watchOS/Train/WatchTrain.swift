@@ -242,7 +242,7 @@ final class WatchTrain {
         }
     }
 
-    private var hasWaiting: Bool { store.unsent.contains(where: \.isWaiting) || run?.hasWaiting == true }
+    var hasWaiting: Bool { store.unsent.contains(where: \.isWaiting) || run?.hasWaiting == true }
 
     private func sendAll() async {
         await store.sendUnsent()

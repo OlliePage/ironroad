@@ -12,7 +12,7 @@ extension SQLiteActivityTrackStore {
         return try await database.writer.read { db in
             let asked = Set(entryIDs)
             return try ActivityType.allCases.filter { !medalKinds(of: $0).isEmpty }
-                .flatMap { medals($0, try readPastEfforts($0, in: db, for: user)) }
+                .flatMap { medalHolders($0, try readPastEfforts($0, in: db, for: user)) }
                 .sorted { $0.medal.place < $1.medal.place }
                 .reduce(into: [:]) { found, holder in
                     // A run Hevy has as well is in the workout's row, and may have one of its own.
@@ -34,7 +34,7 @@ extension SQLiteActivityTrackStore {
 }
 
 /// Every medal there is for one activity.
-func medals(_ activity: ActivityType, _ efforts: [PastEffort]) -> [MedalHolder] {
+func medalHolders(_ activity: ActivityType, _ efforts: [PastEffort]) -> [MedalHolder] {
     medalKinds(of: activity).flatMap { Medals(medalEfforts(efforts, $0), kind: $0).all }
 }
 

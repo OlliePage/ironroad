@@ -29,7 +29,7 @@ struct WorkoutLogCopyTests {
             == ["Best one-rep max", "Best weight", "Most reps at 81.25 kg", "Biggest set"])
         #expect(kinds.map { WorkoutLogCopy.finishRecordNote($0, weightKilograms: 80) }
             == ["best one-rep max", "best weight", "most reps at 80 kg", "biggest set"])
-        #expect(zip(kinds, [104.0, 81.25, 9, 1_440]).map(WorkoutLogCopy.finishRecordFigure) == ["104 kg", "81.25 kg", "9", "1,440 kg"])
+        #expect(zip(kinds, [104.0, 81.25, 9, 1_440]).map(WorkoutLogCopy.finishRecordFigure) == ["104 kg", "81.25 kg", "9 reps", "1,440 kg"])
         #expect(WorkoutLogCopy.records(4) == "4 records")
         #expect(WorkoutLogCopy.recordInReach(.init(templateID: "a", title: "Bench Press", weightKilograms: 82.5, repetitions: 9)) == "82.5 × 9")
     }

@@ -41,7 +41,7 @@ struct RunPanelPacingTests {
     @Test("Going past your ghost lights the locked screen, once a minute at most")
     func overtakes() {
         var pacing = RunPanelPacing()
-        func alert(_ second: Double, inFront: Bool = false, ghost: TrainPanelState.Run.Ghost? = ahead) -> TrainPanelAlert? {
+        func alert(_ second: Double, inFront: Bool = false, ghost: TrainPanelState.Run.Ghost? = RunPanelPacingTests.ahead) -> TrainPanelAlert? {
             let next = pacing.next(.tookTheLead, run: Self.run(ghost: ghost), now: Self.six + second, appIsActive: inFront)
             #expect(next.update)
             return next.alert
