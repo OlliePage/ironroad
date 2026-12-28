@@ -2159,6 +2159,12 @@ requirement, add bounded previous/current key support before the next rotation.
 
 ### `HEVY_API_KEY`
 
+To run with no Hevy at all, set `IRONROAD_HEVY` to `false` and deploy: neither
+this key nor `HEVY_WEBHOOK_SECRET` is then needed or used. The exercises come
+from Ironroad's own list, which every start puts in the database, and records
+stand on what has been counted. A key that is only refused needs nothing done
+to the list, the scoring or the records.
+
 1. Create the replacement in Hevy without revoking the old key if the provider
    permits overlap.
 2. Stage/deploy the new Fly value.

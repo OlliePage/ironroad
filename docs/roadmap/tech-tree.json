@@ -6218,6 +6218,21 @@
       "session": "claude/in-equipment-xp-loot — Pets are never certain at 99, and Prayer and Endurance get the approved gear and finds"
     },
     {
+      "id": "in-exercise-library",
+      "area": "ingest",
+      "title": "Ironroad's own list of exercises",
+      "status": "active",
+      "size": "M",
+      "summary": "The 452 standard exercises are kept in Ironroad itself, so a new database, a player without Hevy or Ironroad after Hevy has the whole list to build routines from. Hevy only adds to it.",
+      "session": "claude/in-exercise-library — keeping the exercise list inside the server, so that no Hevy is needed",
+      "depends": [
+        "in-routine-library"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "it-progression-contracts",
       "area": "items",
       "title": "Shared progression equipment contracts",
