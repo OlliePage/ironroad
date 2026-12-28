@@ -571,11 +571,16 @@ struct TrainServiceTests {
         #expect(home.problem == "library_unavailable" && home.routines.isEmpty && home.suggested == nil && home.parts[.lift])
     }
 
-    @Test("Another player has every part off, and so has the owner until the server says")
-    func parts() async throws {
-        let world = try await World([Self.routine("push", [Self.bench(80)])], parts: Set(TrainPart.allCases))
-        let theirs = try await world.train.home(energy: nil, timeZone: "UTC", for: UserID("friend"))
-        #expect(theirs == TrainHomePayload(schemaVersion: 1, parts: TrainParts([])))
-        #expect(try await World([Self.routine("push", [Self.bench(80)])], parts: []).home() == theirs)
+    @Test("The owner has every part that is on. Another player has all but lifting and the Watch beside a lift")
+    func theOwnerHasEveryPart() async throws {
+        let friend = try UserID("friend"), routines = [Self.routine("push", [Self.bench(80)])]
+        let world = try await World(routines, parts: Set(TrainPart.allCases))
+        #expect(world.train.parts(for: .owner) == TrainParts(Set(TrainPart.allCases)))
+        // Their tab says so, and says nothing of a routine.
+        #expect(try await world.train.home(energy: nil, timeZone: "UTC", for: friend)
+            == TrainHomePayload(schemaVersion: 1, parts: TrainParts([.run, .lockScreen, .watchRun, .machines])))
+        let off = try await World(routines, parts: [])
+        #expect(try await off.home() == TrainHomePayload(schemaVersion: 1, parts: TrainParts([])))
+        #expect(off.train.parts(for: friend) == TrainParts([]))
     }
 }

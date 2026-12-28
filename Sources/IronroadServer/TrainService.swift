@@ -43,8 +43,12 @@ public struct TrainService: Sendable {
         self.now = now
     }
 
-    /// Only the owner may train here until friends can (`sh-train-friends`).
-    public func parts(for user: UserID) -> TrainParts { TrainParts(user == .owner ? on : []) }
+    /// What is anybody's to use once it is on. A run is recorded by whoever ran
+    /// it and paid by their own figures. Lifting, and the Watch beside a lift,
+    /// are the owner's until friends can (`sh-train-friends`).
+    static let everybodys: Set<TrainPart> = [.run, .lockScreen, .watchRun, .machines]
+
+    public func parts(for user: UserID) -> TrainParts { TrainParts(user == .owner ? on : on.intersection(Self.everybodys)) }
 
     // MARK: Routines
 
