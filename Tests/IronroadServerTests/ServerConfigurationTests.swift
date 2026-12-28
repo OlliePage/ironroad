@@ -118,6 +118,14 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test func theShopIsShutUnlessToldOtherwise() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).shopOpen == false)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SHOP_OPEN": "true"])).shopOpen)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SHOP_OPEN": "yes"]))
+        }
+    }
+
     @Test func energyCheckCadence() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).energyCheckIntervalSeconds == 300)
         for seconds in [0, 1, 47, 300] {
@@ -410,6 +418,20 @@ struct ServerConfigurationTests {
             return
         }
         #expect(variable == "HEVY_WEBHOOK_SECRET")
+    }
+
+    @Test("Without Hevy no key is needed, and nobody knows the secret of its webhook")
+    func withoutHevy() throws {
+        let bare = environment(key: nil, secret: nil, extra: ["IRONROAD_HEVY": "false"])
+        let configuration = try ServerConfiguration.fromEnvironment(bare)
+        #expect(configuration.hevyAPIKey == nil)
+        #expect(try configuration.webhookSecret != ServerConfiguration.fromEnvironment(bare).webhookSecret)
+        #expect(WebhookAuthenticator.validateSecretStrength(configuration.webhookSecret) == [])
+        // Nor is a key that is there used.
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_HEVY": "0"])).hevyAPIKey == nil)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_HEVY": "maybe"]))
+        }
     }
 
     @Test("A blank value counts as missing")

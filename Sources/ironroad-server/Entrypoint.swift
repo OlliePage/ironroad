@@ -400,10 +400,31 @@ struct Entrypoint {
             logger.critical("Cannot prepare the owner's account: \(error)")
             exit(74) // EX_IOERR
         }
+        do {
+            try await SQLiteExerciseTemplateCache.fill(database)
+        } catch {
+            logger.critical("Cannot save Ironroad's own list of exercises: \(error)")
+            exit(74) // EX_IOERR
+        }
 
         // `.shared` needs no shutdown. Administrative mode returns above
-        // before constructing any outbound HTTP client.
-        let hevy = HevyClient(apiKey: configuration.hevyAPIKey, httpClient: .shared)
+        // before constructing any outbound HTTP client. Where there is no Hevy
+        // nothing asks for it by itself, and what a player asks of it is
+        // answered as a refused key is.
+        let hevy = configuration.hevyAPIKey.map { HevyClient(apiKey: $0, httpClient: .shared) }
+        if hevy == nil { logger.info("IRONROAD_HEVY is off: nothing is read from Hevy") }
+        let refreshExerciseTemplates: (@Sendable () async throws -> [HevyExerciseTemplate])?
+        let fetchWorkoutEvents: (@Sendable (Date, Int, Int) async throws -> HevyPage<HevyWorkoutEvent>)?
+        let fetchWorkouts: WorkoutImportService.FetchPage?
+        if let hevy {
+            refreshExerciseTemplates = { try await hevy.allExerciseTemplates() }
+            fetchWorkoutEvents = { since, page, pageSize in try await hevy.workoutEvents(since: since, page: page, pageSize: pageSize) }
+            fetchWorkouts = { page, size in try await hevy.workouts(page: page, pageSize: size) }
+        } else {
+            refreshExerciseTemplates = nil
+            fetchWorkoutEvents = nil
+            fetchWorkouts = nil
+        }
 
         // Step 3: build the concrete store graph. This is the only line in
         // this file that names a concrete store type; `IronroadServer` sees
@@ -422,6 +443,7 @@ struct Entrypoint {
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,
+            shopOpen: configuration.shopOpen,
             nodeRules: configuration.journeyNodeRules,
             monitoringThresholds: monitoringThresholds,
             workoutReconciliationIntervalSeconds: TimeInterval(
@@ -438,7 +460,7 @@ struct Entrypoint {
             diaryPushEnabled: configuration.diaryPushEnabled,
             mixingEnabled: configuration.mixingEnabled,
             outfits: configuration.outfits,
-            refreshExerciseTemplates: { try await hevy.allExerciseTemplates() }
+            refreshExerciseTemplates: refreshExerciseTemplates
         )
         ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
 
@@ -483,8 +505,11 @@ struct Entrypoint {
             store: SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver,
                                          mixingEnabled: configuration.mixingEnabled),
             templates: storeSet.stores.exerciseTemplates,
-            fetchLibrary: { try await hevy.routineLibrary(fetchedAt: $0) },
-            connection: XPForecastService.connectionTag(apiKey: configuration.hevyAPIKey),
+            fetchLibrary: { fetchedAt in
+                guard let hevy else { throw HevyError.unauthorised(status: 401) }
+                return try await hevy.routineLibrary(fetchedAt: fetchedAt)
+            },
+            connection: XPForecastService.connectionTag(apiKey: configuration.hevyAPIKey ?? ""),
             configuredBodyMassKilograms: configuration.bodyMassKilograms,
             scoringVersion: configuration.scoringVersion, outfits: configuration.outfits,
             bonusWeekends: storeSet.bonusWeekends,
@@ -542,13 +567,14 @@ struct Entrypoint {
             composition = try await ServerComposition.build(
                 stores: storeSet.stores,
                 settings: settings,
-                fetchWorkout: { try await hevy.workout(id: $0) },
+                fetchWorkout: { id in
+                    guard let hevy else { throw HevyError.unauthorised(status: 401) }
+                    return try await hevy.workout(id: id)
+                },
                 currentUser: currentUser,
                 pushDelivery: pushDeliveryService,
-                fetchWorkoutEvents: { since, page, pageSize in
-                    try await hevy.workoutEvents(since: since, page: page, pageSize: pageSize)
-                },
-                fetchWorkouts: { page, size in try await hevy.workouts(page: page, pageSize: size) },
+                fetchWorkoutEvents: fetchWorkoutEvents,
+                fetchWorkouts: fetchWorkouts,
                 diariesEnabled: configuration.diariesEnabled,
                 diaryPushEnabled: configuration.diaryPushEnabled,
                 xpForecast: xpForecast,

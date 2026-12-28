@@ -52,12 +52,13 @@ struct ShopTests {
         }
     }
 
-    @Test("A food item with sold_in_shop off is not a staple")
+    @Test("A food with sold_in_shop off, or with no price, is not a staple")
     func unsoldFoodIsNotStocked() {
-        let bread = ItemDefinition(id: "test_bread", name: "Bread", kind: .food, heals: 5, sellPrice: 2, assetName: "bread")
-        let hidden = ItemDefinition(
-            id: "test_cake", name: "Cake", kind: .food, heals: 9, sellPrice: 4, assetName: "cake", soldInShop: false)
-        #expect(ShopStock.stapleItems(in: [bread, hidden]).map(\.id) == ["test_bread"])
+        func food(_ id: ItemID, sold: Bool) -> ItemDefinition {
+            ItemDefinition(id: id, name: "Food", kind: .food, heals: 5, sellPrice: 2, assetName: "food", soldInShop: sold)
+        }
+        let shelf = [food("bread", sold: true), food("stew", sold: false), food("test_cake", sold: true)]
+        #expect(ShopStock.stapleItems(in: shelf).map(\.id) == ["bread"])
     }
 
     // MARK: Rotating gear
@@ -99,24 +100,17 @@ struct ShopTests {
         #expect(Set(gear.map(\.itemID)).count == 10)
     }
 
-    // MARK: Price arithmetic
-
-    @Test("buyPrice is sellPrice times buyPriceMultiplier")
-    func buyPriceArithmetic() throws {
-        let rules = ShopRules(buyPriceMultiplier: 4)
-        let bread = try #require(ItemCatalog.item("bread"))
-        #expect(ShopStock.buyPrice(bread, rules: rules) == bread.sellPrice * 4)
-
-        let other = ShopRules(buyPriceMultiplier: 7)
-        #expect(ShopStock.buyPrice(bread, rules: other) == bread.sellPrice * 7)
+    @Test("The price asked follows the multiplier the server is set to")
+    func buyPriceFollowsTheMultiplier() {
+        #expect(KineticsPrices.buy("bread", rules: ShopRules(buyPriceMultiplier: 7)) == 1_750)
     }
 
     // MARK: Sellable rule
 
-    @Test("Coins can never be sold")
-    func coinsNeverSellable() {
-        let result = ShopStock.sellable(ItemCatalog.coins, worn: false)
-        #expect(result == .failure(.isCoins))
+    @Test("Coins can never be sold, and nor can anything else without a price")
+    func unpricedNeverSellable() {
+        #expect(ShopStock.sellable(ItemCatalog.coins, worn: false) == .failure(.unpriced))
+        #expect(ShopStock.sellable("fellrunners_spear", worn: false) == .failure(.unpriced))
     }
 
     @Test("A worn item can never be sold")
@@ -139,14 +133,9 @@ struct ShopTests {
         #expect(result == .failure(.unknownItem))
     }
 
-    @Test("An ordinary, unworn, non-ledger-side item is sellable")
+    @Test("An ordinary, unworn item sells for its price")
     func ordinaryItemIsSellable() {
-        let result = ShopStock.sellable("bread", worn: false)
-        guard case .success(let item) = result else {
-            Issue.record("Expected .success, got \(result)")
-            return
-        }
-        #expect(item.id == "bread")
+        #expect(ShopStock.sellable("bread", worn: false) == .success(250))
     }
 
     // MARK: The maximum transaction quantity
