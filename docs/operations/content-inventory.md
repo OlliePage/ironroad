@@ -40,7 +40,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 ### The equipment ladder (`it-equipment-ladder`)
 
 - **14 without a picture.** They come only from fights, which are closed. Abbot's Blade, Ash King's Brand, Ash Spear, Chain Coif, Chain Hauberk, Chain Leggings, Ember Brand, Hart Spear, Iron Maul, Moor Cudgel, Pitch Torch, Quarry Blade, Reeve's Hammer, Rusted Dirk.
-- **55 without a rarity.** No approved record gives one, and the app shows none rather than guess (decision 45). Abbot's Blade, Ash King's Brand, Ash Spear, Barbell Vest, Bonus XP Potion, Bread, Chain Coif, Chain Hauberk, Chain Leggings, Chalk Cape, Ember Brand, Greater Lamp, Hart Spear, Hawkeye Tonic, Iron Maul, Ironbelly Sash, Ironbound Barbell, Leather Grips, Leather Hood, Leather Jerkin, Leather Leggings, Llama Wool Scarf, Lotus Ring, Marathon Leggings, Moor Cudgel, Mountain Hood, Pie, Pitch Torch, Plate Cuirass, Plate Gauntlets, Plate Greaves, Plate Helm, Plate Sabatons, Preservation Potion, Quarry Blade, Quarryman's Ring, Radiant Lamp, Reeve's Hammer, Road Amulet, Roadwarden's Boots, Rusted Dirk, Sea Glass Necklace, Standard Lamp, Stew, Stoker's Gauntlets, Stoneskin Draught, Strength Draught, Tattered Cape, Thick Creatine Shake, Thick Whey Shake, Twin Bell Gloves, Wayfarer's Boots, Wayfarer's Shield, Willow Wreath, Woodcutter's Axe.
+- **54 without a rarity.** No approved record gives one, and the app shows none rather than guess (decision 45). Abbot's Blade, Ash King's Brand, Ash Spear, Barbell Vest, Bonus XP Potion, Bread, Chain Coif, Chain Hauberk, Chain Leggings, Chalk Cape, Ember Brand, Greater Lamp, Hart Spear, Hawkeye Tonic, Iron Maul, Ironbelly Sash, Ironbound Barbell, Leather Hood, Leather Jerkin, Leather Leggings, Llama Wool Scarf, Lotus Ring, Marathon Leggings, Moor Cudgel, Mountain Hood, Pie, Pitch Torch, Plate Cuirass, Plate Gauntlets, Plate Greaves, Plate Helm, Plate Sabatons, Preservation Potion, Quarry Blade, Quarryman's Ring, Radiant Lamp, Reeve's Hammer, Road Amulet, Roadwarden's Boots, Rusted Dirk, Sea Glass Necklace, Standard Lamp, Stew, Stoker's Gauntlets, Stoneskin Draught, Strength Draught, Tattered Cape, Thick Creatine Shake, Thick Whey Shake, Twin Bell Gloves, Wayfarer's Boots, Wayfarer's Shield, Willow Wreath, Woodcutter's Axe.
 
 ### The visitor cutscene and notice board (`it-random-events-ui`)
 
@@ -86,7 +86,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 | The Roadwarden, the lamps, the boots and the loot casket | 58 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept; September and October 2026 |
 | The Watch's stone background | 1 | Ours | made in code for the Watch, December 2026 |
 | The closed gate, its parchment and the curtain of a pause | 4 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept; September and October 2026 |
-| RuneScape UF, the font of every screen | 1 | Cleared by Ollie | listed by Nathan P on DaFont, downloaded on 1 September 2026; cleared for public distribution by Ollie on 3 and 4 October 2026 |
+| RuneScape UF, the font of every screen | 1 | Cleared by Ollie | listed by Nathan P on DaFont, downloaded on 1 September 2026; cleared for public distribution by Ollie on 3 and 4 October 2026. Its own terms (Creative Commons, attribution, no derivatives) are kept: the file is unchanged and Settings names its maker |
 | A tenth of a second of silence | 1 | Ours | made for the Lock Screen panel, so that Apple's alert makes no sound; the app carries no music and no other sound |
 | Every sentence in the game, and the names of its items, creatures and places |  | Ours | written for Ironroad; the words in the content file and in `DisplayCopyRegistry` |
 | Names of exercises |  | Ours | the plain names lifters use, spelt as in Hevy's list so that a workout can be matched |
@@ -100,7 +100,6 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 - **Eleven worn-gear icons, and the Fitness icon copied from one.** Nothing in the repository says who drew them or with what. One line from Ollie settles it; failing that they can be drawn again.
 - **Icons of the tab bar.** The notes do not say how the picture of the bar was made. One line from Ollie settles it.
 - **The boot of Energy and the moon of sleep.** The notes do not say how the two sheets were made. One line from Ollie settles it.
-- **RuneScape UF, the font of every screen.** Ollie has cleared it. The file itself still says "Creative Commons Attribution, No Derivatives": that asks for a credit to its maker, and the app shows none. Its name and look are also another game's. A line of credit in Settings would answer the first.
 
 ## Things with a picture, a sound or words but no file
 

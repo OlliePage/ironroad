@@ -357,14 +357,14 @@
         "Apps/Shared/Fonts/*"
       ],
       "right": "cleared",
-      "from": "listed by Nathan P on DaFont, downloaded on 1 September 2026; cleared for public distribution by Ollie on 3 and 4 October 2026",
+      "from": "listed by Nathan P on DaFont, downloaded on 1 September 2026; cleared for public distribution by Ollie on 3 and 4 October 2026. Its own terms (Creative Commons, attribution, no derivatives) are kept: the file is unchanged and Settings names its maker",
       "evidence": [
-        "Apps/Shared/Fonts/README.md"
+        "Apps/Shared/Fonts/README.md",
+        "Apps/Shared/Orchestration/SettingsCopy.swift"
       ],
       "hashes": [
         "Apps/Shared/Fonts/README.md"
-      ],
-      "ask": "Ollie has cleared it. The file itself still says \"Creative Commons Attribution, No Derivatives\": that asks for a credit to its maker, and the app shows none. Its name and look are also another game's. A line of credit in Settings would answer the first."
+      ]
     },
     {
       "what": "A tenth of a second of silence",

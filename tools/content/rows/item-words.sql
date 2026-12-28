@@ -1,4 +1,4 @@
--- What each item says when it is examined, and the rarity of ten pieces
+-- What each item says when it is examined, and the rarity of eleven pieces
 -- (`qa-content-complete`). Git cannot merge content/ironroad-content.sqlite, so
 -- when another branch's copy of that file is kept, run this again and compile:
 --
@@ -115,9 +115,10 @@ WHERE id IN (SELECT id FROM line) AND trim(coalesce(examine, '')) = '';
 
 -- 3. Rarities the approved Armoury catalogue records
 --    (design/items/approved/armoury-v1/balance-draft/catalogue.json, approved on
---    14 October 2026). No celebration changes: only "common" makes one smaller.
---    That is why Leather Grips, the one common piece, is left for Ollie to decide.
+--    14 October 2026). Leather Grips are the one common piece, so finding them alone
+--    now gets the small celebration.
 WITH known(id, word) AS (VALUES
+    ('leather_palm_guards', 'common'),
     ('ironbound_headguard', 'uncommon'), ('strongmans_harness', 'uncommon'), ('quilted_knee_wraps', 'uncommon'),
     ('knurled_gauntlets', 'rare'), ('wooden_heeled_boots', 'rare'),
     ('blackiron_helm', 'uncommon'), ('blackiron_cuirass', 'uncommon'), ('blackiron_greaves', 'uncommon'),

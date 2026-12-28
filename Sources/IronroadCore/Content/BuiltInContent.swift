@@ -16011,6 +16011,7 @@ enum BuiltInContent {
           "name" : "Leather Grips",
           "position" : 161,
           "potionPercent" : 0,
+          "rarity" : "common",
           "requirementLevel" : 5,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 5,

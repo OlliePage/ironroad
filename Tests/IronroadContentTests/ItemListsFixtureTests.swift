@@ -82,6 +82,8 @@ struct ItemListsFixtureTests {
         for id in try Frozen.load().commonDrops {
             #expect(ItemCatalog.rarity(of: ItemID(rawValue: id)) == .common, "\(id)")
         }
+        // Common in the approved Armoury catalogue, and recorded on 29 December.
+        #expect(ItemCatalog.rarity(of: "leather_palm_guards") == .common)
         #expect(ItemCatalog.rarity(of: "coins") == nil)
         #expect(ItemCatalog.rarity(of: "no_such_item") == nil)
     }
