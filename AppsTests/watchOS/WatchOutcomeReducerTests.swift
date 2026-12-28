@@ -877,6 +877,19 @@ struct WatchOutcomeFactsTests {
         #expect(WatchOutcomeFeedback.haptic(for: outcome) == WatchOutcomeHaptic(.large))
     }
 
+    @Test("A lamp taps by its size, and one found to have landed already does not tap again")
+    func lampHaptics() {
+        func rub(_ grade: LampGrade, duplicate: Bool = false) -> LampSpendResponse {
+            .init(requestID: "rub", itemID: grade.itemID.rawValue, skill: .chest, quantity: 1, xpByLamp: [12],
+                  levelBefore: 40, levelAfter: 40, bag: .init(stacks: [], worn: [], coins: 0), duplicate: duplicate)
+        }
+        for (grade, size) in [(LampGrade.lesser, CelebrationSize.small), (.greater, .medium), (.radiant, .large)] {
+            #expect(WatchOutcomeFeedback.haptic(for: rub(grade), isCheck: false) == WatchOutcomeHaptic(size))
+            #expect(WatchOutcomeFeedback.haptic(for: rub(grade), isCheck: true) == WatchOutcomeHaptic(size))
+        }
+        #expect(WatchOutcomeFeedback.haptic(for: rub(.radiant, duplicate: true), isCheck: true) == .none)
+    }
+
     @Test("Raw workout XP is separate from signed and collateral current Stats")
     func rawAwardAndCurrentStatsRemainSeparate() throws {
         let outcome = try watchCurrentStatsOutcome()

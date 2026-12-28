@@ -101,6 +101,12 @@ enum WatchOutcomeFeedback {
         case .correction, .decayDigest: .none
         }
     }
+
+    /// A rubbed lamp. One that Check result finds had landed already is not a new reward.
+    static func haptic(for rub: LampSpendResponse, isCheck: Bool) -> WatchOutcomeHaptic {
+        guard !(isCheck && rub.duplicate), let size = CelebrationSize.forRub(rub) else { return .none }
+        return WatchOutcomeHaptic(size)
+    }
 }
 
 /// Immutable receipt rows. Raw workout awards are deliberately separate from

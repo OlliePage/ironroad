@@ -144,7 +144,8 @@ This corrects the notes above, which were written while the pieces were on their
 
 - Reaching 99 is large wherever it happens: the banner, a finished workout or run, a rubbed lamp, and the Watch's result. Until now it felt like any level.
 - A lamp that gives a level feels at least as large as that level.
-- The Watch's lamp taps by its size. It gave the same tap for every lamp.
+- The Watch's lamp taps by its size, also when Check result settles it. It gave the same tap for every lamp.
+- An item found taps once when the Watch first shows it, as it does on the iPhone.
 - Equip on the "Item found" page gives the light tap and the "Equipped" toast that the bag gives.
 
 **Left as it is, on purpose:**
