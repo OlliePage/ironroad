@@ -13861,6 +13861,22 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-lift-mend",
+      "area": "shell",
+      "title": "The lift's screens match their drawings",
+      "status": "active",
+      "size": "M",
+      "summary": "Records for added weight and assisted lifts, the rest road's line from your own past, and the lifting screens put right beside their drawings on iPhone and iPad.",
+      "session": "claude/sh-train-lift-mend — Mending the lines that differed when the lifting screens were compared with their drawings",
+      "depends": [
+        "sh-train-swap",
+        "sh-train-records"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-ipad-on",
       "area": "shell",
       "title": "Ironroad opens full size on an iPad",
