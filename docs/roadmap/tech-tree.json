@@ -12425,6 +12425,20 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "qa-roadmap-pages-built-not-kept",
+      "area": "quality",
+      "title": "The two roadmap pages are built, not kept in the repository",
+      "status": "active",
+      "size": "S",
+      "summary": "Any two branches that each moved a card clashed in both built pages, because each page holds the whole graph on one line, so open pull requests had to be joined by hand several times a day. Only the graph is kept now. The two pages are built from it where they are needed, ignored by Git, and still published after every push to master.",
+      "session": "claude/qa-roadmap-pages-built-not-kept — taking the two built pages out of the repository",
+      "depends": [
+        "qa-roadmap-live-truth"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "in-activity-loot",
       "area": "ingest",
       "title": "Activities hand over the loot they win",
