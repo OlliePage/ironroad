@@ -1,0 +1,79 @@
+import Foundation
+
+/// What is said about whoever you race, the same on every screen.
+public enum RaceWords {
+    public static let lastTime = "Last time", usual = "Your usual", setPace = "Set a pace", nobody = "Nobody", justAhead = "Just ahead"
+    public static let history = "History", runWith = "Run with", walkWith = "Walk with", justTheRoad = "Just the road"
+    public static let inFront = "You're in front", withYou = "With you", stepsOfPace = "5 seconds at a time", averagePace = "average pace"
+    /// The four choices while paused, which share one row.
+    public static let usualShort = "Usual", bestShort = "Best"
+    public static let slower = "Slower", faster = "Faster"
+
+    public static func best(_ metres: Double, kind: MedalKind) -> String { "Your best \(MedalWords.distance(metres, kind: kind))" }
+
+    /// "+14 m", or "−9 m" when they are in front.
+    public static func gap(_ metres: Double) -> String {
+        let whole = metres.rounded()
+        return (whole > 0 ? "+" : whole < 0 ? "−" : "") + DiaryFormat.count(abs(whole)) + " m"
+    }
+
+    /// "6 km in 33:48".
+    public static func run(_ item: RunHistoryItem) -> String { "\(kilometres(item.distanceMetres)) in \(time(item.raceSeconds))" }
+
+    public static func kilometres(_ metres: Double) -> String { DiaryFormat.trimmed(metres / 1_000, maximumDecimals: 1) + " km" }
+    public static func time(_ seconds: Double) -> String { DiaryFormat.clock(seconds: seconds.rounded()) }
+
+    /// "33:00 for 6 km".
+    public static func finish(pace: Double, metres: Double) -> String { "\(time(pace * metres / 1_000)) for \(kilometres(metres))" }
+
+    public static func count(_ runs: Int, activity: ActivityType) -> String {
+        "\(DiaryFormat.count(Double(runs))) \(outing(activity))\(runs == 1 ? "" : "s")"
+    }
+
+    /// "Last ten runs".
+    public static func last(_ runs: Int, activity: ActivityType) -> String {
+        let words = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+        return "Last \(words[min(max(runs, 2), 10) - 2]) \(outing(activity))s"
+    }
+
+    private static func outing(_ activity: ActivityType) -> String { activity == .walking ? "walk" : "run" }
+
+    /// "62 in 820 m", to the next ten metres.
+    public static func toGo(_ level: Int, metres: Double) -> String {
+        "\(level) in \(DiaryFormat.count((max(metres, 0) / 10 - 1e-6).rounded(.up) * 10)) m"
+    }
+    public static func waiting(_ level: Int) -> String { "\(level) waiting" }
+
+    /// Under the chart: "Last time, 5:38 /km".
+    public static func caption(ghost: Ghost?, average: Double?, unit: PaceUnit) -> String {
+        guard let ghost else { return average.map { "Your pace, average \(unit.words($0))" } ?? "" }
+        return ghost.kind == .setPace || ghost.kind == .justAhead ? ghost.name : "\(ghost.name), \(unit.words(ghost.secondsPerKilometre))"
+    }
+
+    // MARK: - Days
+
+    private static func style(_ calendar: Calendar) -> Date.FormatStyle {
+        Date.FormatStyle(locale: Locale(identifier: "en_GB"), calendar: calendar, timeZone: calendar.timeZone)
+    }
+
+    /// "9 December", with its year when that is not this one.
+    public static func day(_ date: Date, now: Date, calendar: Calendar) -> String {
+        let plain = "\(calendar.component(.day, from: date)) \(date.formatted(style(calendar).month(.wide)))"
+        let year = calendar.component(.year, from: date)
+        return year == calendar.component(.year, from: now) ? plain : "\(plain) \(year)"
+    }
+
+    /// "Tuesday" within the last week, or else the day by its date.
+    public static func recentDay(_ date: Date, now: Date, calendar: Calendar) -> String {
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 99
+        return (0..<7).contains(days) ? weekday(date, calendar: calendar) : day(date, now: now, calendar: calendar)
+    }
+
+    public static func weekday(_ date: Date, calendar: Calendar) -> String { date.formatted(style(calendar).weekday(.wide)) }
+
+    /// "December", with its year when that is not this one.
+    public static func month(_ date: Date, now: Date, calendar: Calendar) -> String {
+        let name = date.formatted(style(calendar).month(.wide)), year = calendar.component(.year, from: date)
+        return year == calendar.component(.year, from: now) ? name : "\(name) \(year)"
+    }
+}

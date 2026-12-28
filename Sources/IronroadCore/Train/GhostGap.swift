@@ -1,0 +1,91 @@
+import Foundation
+
+/// Who leads, and the moment you go past. Distance from the sky wanders by a
+/// metre or two, so a lead only changes hands once somebody has been three
+/// metres clear. The gap is you minus the ghost.
+public struct GhostGap: Codable, Sendable, Equatable {
+    public enum Event: Sendable, Equatable { case passed }
+
+    public static let clear = 3.0
+    /// Everybody is together at START, so nobody leads yet.
+    public static let settles = 10.0
+
+    /// The gap as it was last told.
+    public private(set) var gap = 0.0
+    /// Nil until somebody has led.
+    public private(set) var isInFront: Bool?
+
+    public init() {}
+
+    public mutating func update(gap: Double, raceSeconds: Double) -> Event? {
+        self.gap = gap
+        guard raceSeconds >= Self.settles else { return nil }
+        if gap <= -Self.clear {
+            isInFront = false
+        } else if isInFront == nil, gap >= Self.clear {
+            isInFront = true
+        } else if isInFront == false, gap >= 0 {
+            isInFront = true
+            return .passed
+        }
+        return nil
+    }
+
+    /// Another ghost was put down in front of you, or taken back to its own place.
+    public mutating func changed(to gap: Double) {
+        self.gap = gap
+        isInFront = gap >= 0
+    }
+}
+
+public struct GapPoint: Sendable, Equatable {
+    public let raceSeconds: Double
+    /// Above nothing when you were in front, or quicker than your average.
+    public let value: Double
+
+    public init(raceSeconds: Double, value: Double) {
+        self.raceSeconds = raceSeconds
+        self.value = value
+    }
+}
+
+/// The line under the figures: how the race has gone.
+public enum GapChart {
+    public static let mostPoints = 120
+
+    /// The gap at every ten seconds and now, by whichever ghost you ran with then.
+    public static func points(yours: [Double], you: Double, raceSeconds: Double, race: GhostRace) -> [GapPoint] {
+        let step = Double(ActivityTrackSubmission.stepSeconds)
+        var points = yours.enumerated().map { (Double($0.offset + 1) * step, $0.element) }.filter { $0.0 < raceSeconds }
+        points.insert((0, 0), at: 0)
+        points.append((raceSeconds, you))
+        return thinned(points.compactMap { seconds, metres in
+            race.metres(atRaceSeconds: seconds, you: metres).map { GapPoint(raceSeconds: seconds, value: metres - $0) }
+        })
+    }
+
+    /// With nobody to race: seconds a kilometre better than your average, by
+    /// the thirty seconds before each point. Standing still keeps the last one.
+    public static func paces(yours: [Double], raceSeconds: Double, average: Double) -> [GapPoint] {
+        let step = Double(ActivityTrackSubmission.stepSeconds), window = 3
+        var last = 0.0
+        return thinned([GapPoint(raceSeconds: 0, value: 0)] + yours.indices.dropFirst(window - 1).compactMap { index in
+            let seconds = Double(index + 1) * step
+            guard seconds <= raceSeconds else { return nil }
+            let covered = yours[index] - (index >= window ? yours[index - window] : 0)
+            if covered >= 15 { last = min(max(average - Double(window) * step / covered * 1_000, -120), 120) }
+            return GapPoint(raceSeconds: seconds, value: last)
+        })
+    }
+
+    /// Half its height, in metres.
+    public static func scale(_ values: [Double]) -> Double {
+        let most = values.map(abs).max() ?? 0
+        return max(20, (1.2 * most / 10).rounded(.up) * 10)
+    }
+
+    private static func thinned(_ points: [GapPoint]) -> [GapPoint] {
+        guard points.count > mostPoints, let last = points.last else { return points }
+        return (0..<(mostPoints - 1)).map { points[$0 * (points.count - 1) / (mostPoints - 1)] } + [last]
+    }
+}

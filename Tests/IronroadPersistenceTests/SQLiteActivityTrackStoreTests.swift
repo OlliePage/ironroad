@@ -64,6 +64,40 @@ struct SQLiteActivityTrackStoreTests {
             try #require(try await store.history(kind: .running, limit: limit, before: before, for: user))
         }
 
+        /// An outing the phone sent for the diaries.
+        func older(_ number: Int, hoursAgo: Double, later: Double = 0, metres: Double? = 5_000, seconds: Double = 1_800,
+                   kind: DiaryOutingKind = .running, for user: UserID = .owner) async throws {
+            let start = now.timeIntervalSince1970 - hoursAgo * 3_600 + later
+            try await database.writer.write { db in
+                try db.execute(sql: """
+                    INSERT INTO diary_outing (user_id, outing_id, kind, started_at, ended_at, duration_seconds,
+                        distance_metres, ascent_metres, payload_json, recorded_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, NULL, '{}', ?)
+                    """, arguments: [user.rawValue, uuid(number), kind.rawValue, start, start + seconds, 1_800, metres, start])
+            }
+        }
+
+        /// A workout with one exercise, its sets as metres and seconds.
+        func workout(_ id: String, hoursAgo: Double, template: String = "AC1BB830", sets: [(type: String, metres: Double, seconds: Double)],
+                     for user: UserID = .owner) async throws {
+            let start = now.timeIntervalSince1970 - hoursAgo * 3_600
+            try await database.writer.write { db in
+                try db.execute(sql: "INSERT INTO xp_award (user_id, workout_id, kind, occurred_at) VALUES (?, ?, 'earned', ?)",
+                               arguments: [user.rawValue, id, start])
+                try db.execute(sql: "INSERT INTO workout_log (user_id, workout_id, title, started_at, ended_at) VALUES (?, ?, 'Morning', ?, ?)",
+                               arguments: [user.rawValue, id, start, start + 3_600])
+                try db.execute(sql: """
+                    INSERT INTO workout_exercise (user_id, workout_id, exercise_index, title, template_id) VALUES (?, ?, 0, 'Its own name', ?)
+                    """, arguments: [user.rawValue, id, template])
+                for (index, set) in sets.enumerated() {
+                    try db.execute(sql: """
+                        INSERT INTO workout_set (user_id, workout_id, exercise_index, set_index, set_type, distance_metres, duration_seconds, is_scored)
+                        VALUES (?, ?, 0, ?, ?, ?, ?, 1)
+                        """, arguments: [user.rawValue, id, index, set.type, set.metres, set.seconds])
+                }
+            }
+        }
+
         /// Every row of every table.
         func everything(except left: Set<String> = []) async throws -> [String: [SQLiteTestRowSnapshot]] {
             try await database.writer.read { db in
@@ -201,6 +235,72 @@ struct SQLiteActivityTrackStoreTests {
         #expect(try await world.store.track(recordID: "health-\(Self.uuid(2))", for: .owner) == nil)
         // A page asked for after its last run was deleted still follows on.
         #expect(try await world.history(before: runs[1].id).items.count == 4)
+    }
+
+    @Test("Older runs from Apple Health and from workouts are there to race too, each once")
+    func olderRuns() async throws {
+        let world = try World()
+        try await world.run(1, hoursAgo: 1)
+        // The phone sends every run to the diaries as well.
+        try await world.older(1, hoursAgo: 1)
+        try await world.older(2, hoursAgo: 1, later: 1)
+        try await world.older(3, hoursAgo: 30, seconds: 2_100)
+        try await world.older(4, hoursAgo: 30, later: 1, seconds: 2_100)
+        try await world.older(5, hoursAgo: 40, kind: .walking)
+        try await world.older(6, hoursAgo: 41, metres: nil)
+        try await world.older(7, hoursAgo: 42, for: Self.friend)
+        // A warm-up, two runs with a rest between them, and a sprint.
+        try await world.workout("plain", hoursAgo: 20, sets: [("warmup", 1_000, 400), ("normal", 3_000, 900), ("normal", 2_000, 620), ("normal", 200, 30)])
+        // Apple Health recorded this one as well, by its own times.
+        try await world.workout("both", hoursAgo: 50, sets: [("normal", 5_050, 1_790)])
+        try await world.older(8, hoursAgo: 50, later: 600)
+        try await world.workout("lift", hoursAgo: 60, template: "3BC06AD3", sets: [("normal", 5_000, 1_800)])
+
+        let runs = try await world.history().items
+        #expect(runs.map(\.id) == ["activity-health-\(Self.uuid(1))", "set-plain-0-2", "set-plain-0-1", "outing-\(Self.uuid(3))", "set-both-0-0"])
+        #expect(runs.map(\.distanceMetres) == [5_000, 2_000, 3_000, 5_000, 5_050])
+        #expect(runs.map(\.raceSeconds) == [1_800, 620, 900, 2_100, 1_790] && runs[3].activeSeconds == 1_800)
+        #expect(runs.dropFirst().allSatisfy { $0.recordID == nil && !$0.hasTrack })
+        #expect(runs[1].title == "Its own name" && runs[3].source == "health")
+
+        var pages: [String] = [], next: String?
+        repeat {
+            let page = try await world.history(limit: 2, before: next)
+            pages += page.items.map(\.id)
+            next = page.next
+        } while next != nil
+        #expect(pages == runs.map(\.id))
+        #expect(try await world.history(for: Self.friend).items.map(\.id) == ["outing-\(Self.uuid(7))"])
+        #expect(try await world.store.history(kind: .running, limit: 10, before: "outing-\(Self.uuid(7))", for: .owner) == nil)
+    }
+
+    @Test("A run deleted from the Log does not come back as Apple Health's copy of it")
+    func deletedRunsStayAway() async throws {
+        let world = try World()
+        try await world.run(1, hoursAgo: 1)
+        try await world.older(1, hoursAgo: 1)
+        try await world.older(2, hoursAgo: 1, later: 2)
+        try await world.workout("gone", hoursAgo: 20, sets: [("normal", 5_000, 1_700)])
+        try await world.older(3, hoursAgo: 20, later: 300)
+        #expect(try await world.history().items.count == 2)
+        try await world.database.writer.write { db in try db.execute(sql: "UPDATE workout_log SET deleted_at = 1") }
+        #expect(try await world.history().items.isEmpty)
+    }
+
+    @Test("Medals are given for each set by itself, to the workout it is in, and a ride indoors is another kind")
+    func efforts() async throws {
+        let world = try World()
+        try await world.workout("plain", hoursAgo: 20, sets: [("normal", 3_000, 900), ("normal", 3_000, 880)])
+        try await world.workout("indoor", hoursAgo: 30, template: "7FD2EC3E", sets: [("normal", 20_000, 2_400)])
+        try await world.older(1, hoursAgo: 40, metres: 20_000, kind: .cycling)
+        try await world.older(2, hoursAgo: 50, metres: 20_000, kind: .indoorCycling)
+        func efforts(_ kind: MedalKind) async throws -> [MedalEffort] {
+            try await world.database.writer.read { try readActivityEfforts(kind: kind, in: $0, for: .owner) }
+        }
+        let runs = try await efforts(.running)
+        #expect(runs.map(\.metres) == [3_000, 3_000] && Set(runs.map(\.id)).count == 2 && Set(runs.map(\.workoutID)) == ["plain"])
+        #expect(try await efforts(.outdoorCycling).map(\.id) == ["outing-\(Self.uuid(1))"])
+        #expect(try await efforts(.indoorCycling).map(\.id) == ["set-indoor-0-0", "outing-\(Self.uuid(2))"])
     }
 
     @Test("The migration adds one empty table to a database in use, and changes no other row")
