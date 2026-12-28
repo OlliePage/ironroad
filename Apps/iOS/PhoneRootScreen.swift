@@ -585,6 +585,7 @@ struct PhoneRootScreen: View {
         .modifier(RoutineHost(store: liveWorkout, place: place.train, forecast: xpForecast, isPhone: shellLayout.style == .phone,
                               isPlanOpen: place.plan.isOpen))
         .modifier(ExercisesHost(store: liveWorkout, place: place.train, isPhone: shellLayout.style == .phone))
+        .modifier(PlanExerciseHost(store: xpForecast, place: place, isPhone: shellLayout.style == .phone))
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
                                   inbox: outcomeInbox, services: pourServices, openTrain: openTrain, finishClosed: finishClosed))
         .modifier(TrainRunHost(desk: place.train.run, isPad: shellLayout.style == .pad, inbox: outcomeInbox, services: pourServices,

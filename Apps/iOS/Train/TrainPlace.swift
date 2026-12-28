@@ -56,6 +56,8 @@ final class TrainPlace {
     var search = ""
     /// Which of its two lists is open.
     var list = ChooserList.routines
+    /// The run planned for today that it opened on Exercises for, by its plan.
+    private var openedFor: String?
     /// Folders the player has opened or folded here since the app was opened.
     private var openedFolders: Set<String> = [], foldedFolders: Set<String> = []
     /// The list of every exercise there is stands over it.
@@ -141,6 +143,7 @@ final class TrainPlace {
         ticked = nil
         search = ""
         list = .routines
+        openedFor = nil
         (openedFolders, foldedFolders) = ([], [])
         isEveryExerciseOpen = false
         isRoutineOpen = false
@@ -149,6 +152,23 @@ final class TrainPlace {
         pastPage = nil
         closeExercise()
         run.close()
+    }
+
+    // MARK: - What is first today
+
+    /// Opens the list on Exercises where a run or a swim is first of today's
+    /// plans, set to what was planned, and on Routines again once it is done. It
+    /// does so once for each plan: which list is open is then the player's own.
+    func follow(_ first: TrainPlannedToday?, records: Bool) {
+        guard records, first?.planID != openedFor else { return }
+        if let first, let exercise = first.exercise {
+            guard ticked == nil, !run.isOpen else { return }
+            list = .exercises
+            run.choose(exercise.kind, target: exercise.target)
+        } else {
+            list = .routines
+        }
+        openedFor = first?.planID
     }
 
     // MARK: - Folders

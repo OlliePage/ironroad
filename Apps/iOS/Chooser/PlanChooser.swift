@@ -16,13 +16,15 @@ struct PlanChooser: View {
 
     var body: some View {
         let model = store.chooser(for: day, matching: plan.search)
-        ChooserScreen(model: model, look: store.look(day: day), search: $plan.search, list: nil,
+        ChooserScreen(model: model, look: store.look(day: day), search: $plan.search, list: model.takesExercises ? $plan.list : nil,
                       actions: ChooserActions(
                         tick: store.tick, open: open,
                         press: { Task { close(await store.addPicked(to: day)) } },
                         refresh: { Task { await store.loadLibrary(for: day, refresh: true) } },
                         isOpen: store.folderFolding.isExpanded, toggle: store.toggleFolder,
-                        make: make, back: { close(nil) })) { EmptyView() }
+                        make: make, back: { close(nil) })) {
+            PlanExercises(open: { plan.openExercise($0, for: day) })
+        }
             // TRAIN reads the same routines for today, so they are read again on the way back.
             .task(id: Reading(isInFront: isInFront, day: day)) {
                 if isInFront { await store.loadLibrary(for: day, refresh: false) }
@@ -30,6 +32,19 @@ struct PlanChooser: View {
     }
 
     private struct Reading: Equatable { let isInFront: Bool, day: Date }
+}
+
+/// The ten that can be planned by themselves. A lift is planned in a routine.
+struct PlanExercises: View {
+    /// The one that is open.
+    var chosen: WorkoutRecordingKind?
+    let open: (WorkoutRecordingKind) -> Void
+
+    var body: some View {
+        ScrollView { ExercisesList(chosen: chosen, open: open, openAll: nil) }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+    }
 }
 
 extension XPForecastPhoneStore {

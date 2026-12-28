@@ -25,7 +25,7 @@ struct PadPlanRoutines: View {
 
     private var columns: Int { layout.routines.width - 30 >= PlanPageLayout.twoColumnWidth ? 2 : 1 }
 
-    private var showsPage: Bool { plan.routinePage != nil || place.train.isPageOpenInPlan }
+    private var showsPage: Bool { plan.exercise != nil || plan.routinePage != nil || place.train.isPageOpenInPlan }
 
     var body: some View {
         ZStack {
@@ -33,7 +33,9 @@ struct PadPlanRoutines: View {
             list
                 .opacity(showsPage ? 0 : 1)
                 .allowsHitTesting(!showsPage)
-            if place.train.isPageOpenInPlan, let live {
+            if let open = plan.exercise {
+                PlanExercisePage(store: store, plan: plan, open: open, desk: place.train.run, isPhone: false).padding(.horizontal, -16)
+            } else if place.train.isPageOpenInPlan, let live {
                 PlanRoutinePane(store: live, forecast: store, place: place.train)
             } else if let page = plan.routinePage {
                 XPForecastRoutineScreen(store: store, page: page, day: day, back: { plan.routinePage = nil }) {
@@ -53,7 +55,11 @@ struct PadPlanRoutines: View {
         .containerIdentifier("pad.plan.routines")
         .task(id: Reading(isInFront: isInFront, day: day, asOf: store.week?.asOf, connection: store.connection)) { await read() }
         // A routine that is open is for whichever day is chosen under it.
-        .onChange(of: day) { if place.train.planningDay != nil { place.train.planningDay = day } }
+        .onChange(of: day) {
+            if place.train.planningDay != nil { place.train.planningDay = day }
+            // One that is planned stays on its own day.
+            if plan.exercise?.plan == nil { plan.exercise?.day = day }
+        }
     }
 
     /// What asks for the estimates again: another day, a plan that has changed,
@@ -80,24 +86,37 @@ struct PadPlanRoutines: View {
         let isBeside = layout.isBeside, model = store.chooser(for: day, matching: plan.search), look = store.look(day: day, isTight: isTight)
         let head = isBeside ? AnyLayout(VStackLayout(alignment: .leading, spacing: 11)) : AnyLayout(HStackLayout(spacing: 18))
         return VStack(alignment: .leading, spacing: 11) {
+            let takesExercises = model.takesExercises, showsExercises = takesExercises && plan.list == .exercises
             head {
-                ChooserHeader(words: model.topLine, make: make)
+                ChooserHeader(words: model.topLine, make: showsExercises ? nil : make)
                     // A day that is over takes nothing more.
                     .opacity(store.selectedTile?.canPlan == false ? 0 : 1)
-                ChooserTally(model: model)
-                    .frame(maxWidth: isBeside ? .infinity : 400)
+                if takesExercises { ChooserSwitch(list: $plan.list) }
+                if !showsExercises, isBeside || !takesExercises { tally(model) }
             }
-            HStack(spacing: 8) {
-                ChooserSearch(search: $plan.search, look: look, focus: isSearching, height: 44) {
-                    Task { await store.loadLibrary(for: day, refresh: true) }
+            if showsExercises {
+                PlanExercises(open: { plan.openExercise($0, for: day) })
+                    .disabled(store.selectedTile?.canPlan == false)
+                    .opacity(store.selectedTile?.canPlan == false ? 0.45 : 1)
+            } else {
+                // The switch has its place beside the day where the pane is wide.
+                if !isBeside, takesExercises { tally(model) }
+                HStack(spacing: 8) {
+                    ChooserSearch(search: $plan.search, look: look, focus: isSearching, height: 44) {
+                        Task { await store.loadLibrary(for: day, refresh: true) }
+                    }
+                    if !isBeside { addButton(model).frame(width: 190, height: 44) }
                 }
-                if !isBeside { addButton(model).frame(width: 190, height: 44) }
+                if let words = look.updateWords { ChooserUpdateLine(words: words) }
+                folders(model, look)
+                if isBeside { addButton(model).frame(height: 50) }
             }
-            if let words = look.updateWords { ChooserUpdateLine(words: words) }
-            folders(model, look)
-            if isBeside { addButton(model).frame(height: 50) }
         }
         .containerIdentifier("chooser")
+    }
+
+    private func tally(_ model: ChooserModel) -> some View {
+        ChooserTally(model: model).frame(maxWidth: layout.isBeside ? .infinity : 400)
     }
 
     private var isTight: Bool { columnWidth < 380 }

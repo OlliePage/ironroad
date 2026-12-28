@@ -17,6 +17,18 @@ final class PlanPlace {
         case pastSession(String)
     }
 
+    /// An exercise by itself, open in full: to add to a day, or as it is planned there.
+    struct OpenExercise: Equatable {
+        var aim: RunAim
+        var day: Date
+        /// The plan it stands in. Nil for one to add.
+        var plan: (id: String, exercise: PlannedExercisePayload)?
+
+        var exercise: PlannedExercisePayload { PlannedExercisePayload(kind: aim.kind, target: aim.target) }
+
+        static func == (one: Self, other: Self) -> Bool { one.aim == other.aim && one.day == other.day && one.plan?.id == other.plan?.id }
+    }
+
     /// Something let go of over a day, until the week it changed is read again.
     struct Landing: Identifiable, Equatable {
         let id = UUID()
@@ -41,6 +53,11 @@ final class PlanPlace {
     /// The set open for changing, among those of `dayPage`.
     var openSet: HomeOpenSet?
     var routinePage: RoutinePage?
+    var exercise: OpenExercise?
+    /// Which of its two lists is open. It stays so until the app is closed.
+    var list = ChooserList.routines
+    /// What each exercise was last set to here. TRAIN keeps its own, which is what was done.
+    private var aim: RunAim?
     var search = ""
     /// The day the iPhone's list of routines stands in the week's place for.
     private(set) var pickerDay: Date?
@@ -77,6 +94,7 @@ final class PlanPlace {
 
     func clear() {
         close()
+        (list, aim) = (.routines, nil)
         folded = XPForecastFolderFolding(defaults: .standard, storageKey: nil)
         openAtFirst = nil
     }
@@ -85,6 +103,7 @@ final class PlanPlace {
     func begin() {
         dayPage = nil
         routinePage = nil
+        exercise = nil
         search = ""
         pickerDay = nil
         showsReveal = false
@@ -148,6 +167,44 @@ final class PlanPlace {
         }
     }
 
+    // MARK: An exercise by itself
+
+    /// It opens as it was last set, here or in TRAIN.
+    func openExercise(_ kind: WorkoutRecordingKind, for day: Date) {
+        var aim = aim ?? .kept(in: .standard)
+        aim.kind = kind
+        exercise = OpenExercise(aim: aim, day: day)
+    }
+
+    /// One that is in the week, to set to something else or to take out.
+    func openExercise(_ planned: PlannedExercisePayload, planID: String, on day: Date) {
+        var aim = aim ?? .kept(in: .standard)
+        aim.kind = planned.kind
+        aim.target = planned.target
+        exercise = OpenExercise(aim: aim, day: day, plan: (planID, planned))
+    }
+
+    /// Its button: into the week as it is set now, and back to the week.
+    func saveExercise(in store: XPForecastPhoneStore) async {
+        guard let open = exercise, !store.isSaving else { return }
+        aim = open.aim
+        if let plan = open.plan {
+            exercise = nil
+            if plan.exercise != open.exercise { await store.replan(open.exercise, planID: plan.id) }
+        } else {
+            let refusal = await store.add(open.exercise, to: open.day)
+            // The player may have gone back to the list while it was on its way.
+            if exercise == open { exercise = nil }
+            closePicker(notAdded: refusal, in: store)
+        }
+    }
+
+    func removeExercise(in store: XPForecastPhoneStore) async {
+        guard let plan = exercise?.plan else { return }
+        exercise = nil
+        await store.remove(planID: plan.id)
+    }
+
     /// "Add to Wednesday" on a routine open in full: it is ticked in the list.
     func take(_ page: RoutinePage, in store: XPForecastPhoneStore) {
         switch page {
@@ -172,6 +229,7 @@ final class PlanPlace {
 
     /// A session the week no longer holds would leave its page blank.
     func forgetMissingSession(in week: XPForecastPayload?) {
+        if let plan = exercise?.plan, week?.sessions.contains(where: { $0.planID == plan.id }) != true { exercise = nil }
         switch dayPage {
         case .session(let planID), .sets(let planID, _):
             if week?.sessions.contains(where: { $0.planID == planID }) != true { dayPage = nil }

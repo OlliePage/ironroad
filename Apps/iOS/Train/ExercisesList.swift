@@ -5,6 +5,8 @@ import SwiftUI
 struct ExercisesList: View {
     /// The one that is open beside it, on an iPad.
     var chosen: WorkoutRecordingKind?
+    /// Whether one is planned by itself for today.
+    var isPlanned: (WorkoutRecordingKind) -> Bool = { _ in false }
     /// False where this device cannot record one, and then there are only the others.
     var records = true
     let open: (WorkoutRecordingKind) -> Void
@@ -32,7 +34,15 @@ struct ExercisesList: View {
                 .lineLimit(1).fixedSize()
                 .frame(maxWidth: .infinity, alignment: .leading)
             ForEach(kinds, id: \.self) { kind in
-                Button(kind.choice) { open(kind) }
+                Button { open(kind) } label: {
+                    VStack(spacing: 0) {
+                        Text(kind.choice)
+                        if isPlanned(kind) {
+                            Text(ChooserCopy.plannedToday).font(IronroadStyle.gameFont(size: 13)).foregroundStyle(IronroadStyle.figure)
+                                .accessibilityIdentifier("train.exercises.planned")
+                        }
+                    }
+                }
                     .buttonStyle(ExerciseKindButtonStyle(isChosen: kind == chosen))
                     .accessibilityIdentifier("train.exercises.\(kind.activity.rawValue).\(kind.isIndoor ? "indoor" : "outdoor")")
             }

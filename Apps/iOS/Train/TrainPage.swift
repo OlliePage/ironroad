@@ -54,6 +54,9 @@ struct TrainPage: View {
                 await store.refreshHome()
             }
         }
+        .onChange(of: First(plan: model?.opensExercise, isRead: model != nil, records: records), initial: true) { _, first in
+            if first.isRead { place.follow(first.plan, records: first.records) }
+        }
         .task(id: reading) {
             guard let start = reading.start, let payload = await store.read(start) else { return }
             begun = Begun(start: start, payload: payload)
@@ -72,6 +75,7 @@ struct TrainPage: View {
         .containerIdentifier("train.page")
     }
 
+    private struct First: Equatable { let plan: TrainPlannedToday?, isRead: Bool, records: Bool }
     private struct Pricing: Equatable { let isInFront: Bool, asOf: Date?, connection: XPForecastPhoneStore.Connection? }
 
     private var waitsForSignal: Bool { isInFront && store.homeProblem == .noSignal }

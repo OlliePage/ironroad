@@ -10,16 +10,32 @@ struct ExercisePage: View {
     /// Whether any of it can be raced: a measured run or walk that starts now.
     let hasGhosts: Bool
     /// What this device was not allowed, one line each.
-    let refusals: [String]
-    /// Whether this device is one that can say how far.
-    let measures: Bool
+    var refusals: [String] = []
+    /// Whether this device is one that can say how far. Nil where it may be done with another.
+    let measures: Bool?
     let isPad: Bool
     var isBeside = false
     /// History is open from the first, in this order (contract).
     var history: RunHistoryList.Order?
+    /// What it is for, over its name.
+    var purpose = WorkoutLogCopy.trainNow
+    /// What it would add to the week. Nil where it is done now.
+    var worth: Worth?
     let button: String
+    /// Something is being saved, and the button waits.
+    var isBusy = false
     let press: () -> Void
+    /// Takes it out of the week, for one that is planned.
+    var remove: (() -> Void)?
     let back: () -> Void
+
+    enum Worth: Equatable {
+        case reading
+        /// "≈ 3,070".
+        case xp(String)
+        /// Why there is none.
+        case words(String)
+    }
 
     @State private var showsHistory = false
     @Environment(\.workoutInstant) private var still
@@ -49,11 +65,14 @@ struct ExercisePage: View {
                 picture.modifier(ExerciseColumn(isPad: isPad)).padding(.top, isPad ? 24 : 16)
             }
             lines.modifier(ExerciseColumn(isPad: isPad))
+            if let worth { figure(worth).padding(.top, 10) }
             if isBeside {
                 Spacer().frame(height: 24)
             } else {
                 Button(button, action: press)
                     .buttonStyle(TrainStartButtonStyle(height: isPad ? 72 : 60, text: isPad ? 30 : 24))
+                    .opacity(isBusy ? 0.45 : 1)
+                    .disabled(isBusy)
                     .modifier(ExerciseColumn(isPad: isPad))
                     // Every row and the medals under them are on an iPhone's screen at once.
                     .padding(.top, isPad ? 20 : ghosts == nil ? 16 : 6)
@@ -76,7 +95,7 @@ struct ExercisePage: View {
             if !isBeside { RoutineBackButton(action: back, identifier: "train.run.close") }
             VStack(alignment: .leading, spacing: 0) {
                 if !isBeside {
-                    Text(WorkoutLogCopy.trainNow).font(IronroadStyle.gameFont(size: isPad ? 22 : 18)).foregroundStyle(IronroadStyle.cream)
+                    Text(purpose).font(IronroadStyle.gameFont(size: isPad ? 22 : 18)).foregroundStyle(IronroadStyle.cream)
                 }
                 Text(aim.kind.name).font(IronroadStyle.gameFont(size: isPad ? 40 : 30)).foregroundStyle(IronroadStyle.figure)
                     .accessibilityIdentifier("train.run.kind")
@@ -84,8 +103,33 @@ struct ExercisePage: View {
             .lineLimit(1)
             .fixedSize()
             Spacer(minLength: 0)
+            if let remove {
+                Button(action: remove) {
+                    Text(ChooserCopy.remove).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.decayText)
+                        .frame(minWidth: 60, minHeight: 44, alignment: .trailing).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(isBusy)
+                .accessibilityIdentifier("train.run.remove")
+            }
         }
         .frame(minHeight: 50)
+    }
+
+    /// Its line is there from the first, so that nothing moves when the figure is in.
+    private func figure(_ worth: Worth) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            switch worth {
+            case .reading: EmptyView()
+            case .xp(let words):
+                IronroadStyle.numberText(words, size: 30).foregroundStyle(IronroadStyle.levelUp)
+                Text("XP").font(IronroadStyle.font(.label, size: 15)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
+            case .words(let words):
+                Text(words).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.muted).lineLimit(1)
+            }
+        }
+        .frame(height: 34)
+        .accessibilityIdentifier("train.run.worth")
     }
 
     /// As large as whole art pixels allow.
@@ -105,7 +149,7 @@ struct ExercisePage: View {
                     line(ExercisePageCopy.lastTime(last, kind: aim.kind, now: still ?? .now, calendar: .current), IronroadStyle.muted)
                         .accessibilityIdentifier("train.run.last-time")
                 }
-                line(ExercisePageCopy.measuring(aim.kind, on: DeviceWords.kind, measures: measures), IronroadStyle.cream)
+                if let measures { line(ExercisePageCopy.measuring(aim.kind, on: DeviceWords.kind, measures: measures), IronroadStyle.cream) }
             }
             ForEach(refusals, id: \.self) { line($0, IronroadStyle.muted) }
         }

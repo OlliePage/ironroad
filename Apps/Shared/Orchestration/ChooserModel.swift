@@ -64,6 +64,13 @@ public struct ChooserModel: Equatable, Sendable {
     public let startsPlan: String?
     /// The exercise START opens, for a run or a swim that has no sets.
     public let startsExercise: WorkoutRecordingKind?
+    /// The run or the swim that is first of today's plans. TRAIN's list opens
+    /// on Exercises for it, set to what was planned.
+    public let opensExercise: TrainPlannedToday?
+    /// An exercise can be added to the week by itself. An older server takes none.
+    public let takesExercises: Bool
+    /// What is planned by itself for today, wherever in the day it stands.
+    private let exercises: [PlannedExercisePayload]
     /// What is ticked, and the week with it. Nil without a reading.
     public let xp, week, weekKinetics: String?
     /// "THIS WEEK", or "THAT WEEK" for a day in a later one.
@@ -85,7 +92,12 @@ public struct ChooserModel: Equatable, Sendable {
 
         // A list kept since yesterday has yesterday's plans in it.
         let today = calendar.day(containing: now)
-        let plans = isTraining ? (home?.planned ?? []).filter { calendar.day(containing: $0.plannedAt) == today } : []
+        let everyPlan = isTraining ? (home?.planned ?? []).filter { calendar.day(containing: $0.plannedAt) == today } : []
+        // A run by itself is in Exercises, and has no row among the routines.
+        let plans = everyPlan.filter { $0.exercise == nil }
+        exercises = everyPlan.compactMap(\.exercise)
+        opensExercise = everyPlan.first?.exercise == nil ? nil : everyPlan.first
+        takesExercises = library?.takesExercises == true
         let routineIDs = Set(routines.map(\.id)), sessionIDs = Set(sessions.map(\.id))
         func pick(of plan: TrainPlannedToday) -> ChooserPick {
             if let id = plan.routineID, routineIDs.contains(id) { return .routine(id) }
@@ -173,10 +185,10 @@ public struct ChooserModel: Equatable, Sendable {
         let added = chosen.reduce(0) { $0 + (worth[$1]?.xp ?? 0) }
         var difference = added
         if isTraining, let pick = chosen.first {
-            // It is done in place of today's first plan. Health's record of a
-            // run or a swim settles only a plan of the same.
+            // It is done in place of today's first plan. A run or a swim settles
+            // only a plan of the same, and is left waiting by a lift.
             let activity = sessions.first { .pastSession($0.id) == pick && $0.source == .activity }
-            let replaced = activity == nil ? plans.first : plans.first { $0.isActivity && $0.title == activity?.title }
+            let replaced = everyPlan.first { activity == nil ? !$0.isActivity : $0.isActivity && $0.activityTitle == activity?.title }
             difference = planned[pick] != nil ? 0 : added - (replaced?.xp ?? 0)
         }
         xp = library.map { _ in XPForecastText.estimate(added) }
@@ -209,6 +221,9 @@ public struct ChooserModel: Equatable, Sendable {
         }
     }
 
+    /// What `kind` is set to in today's plan. Nil where it is not planned.
+    public func planned(_ kind: WorkoutRecordingKind) -> WorkoutTarget? { exercises.first { $0.kind == kind }?.target }
+
     /// Planning adds to what is ticked, or takes it out; training puts it in place.
     public static func tick(_ pick: ChooserPick, in ticked: Set<ChooserPick>, way: ChooserWay) -> Set<ChooserPick> {
         way == .training ? [pick] : ticked.symmetricDifference([pick])
@@ -226,6 +241,13 @@ public enum ChooserCopy {
         "No routine\(withPast ? " or past session" : "") has \u{201C}\(search)\u{201D} in its name"
     }
     public static func notEstimated(_ count: Int) -> String { "+ \(count) not estimated" }
+
+    /// On the page of one exercise, where its XP would stand.
+    public static let needsTarget = "Set a distance or a time to see its XP", noEstimate = "XP not estimated"
+    /// The page of one that is planned already.
+    public static let save = "Save", remove = "Remove"
+    /// Under the name of the kind that is planned for today.
+    public static let plannedToday = "Planned today"
 
     /// "ADD TO WEDNESDAY 7".
     public static func addTo(_ day: Date, in calendar: XPForecastCalendar) -> String {
@@ -350,6 +372,9 @@ private enum ChooserText {
 }
 
 private extension TrainPlannedToday {
-    /// It repeats something that only Health recorded.
-    var isActivity: Bool { pastSessionID?.hasPrefix("activity:") == true }
+    /// It is a run or a swim, and has no sets: planned by itself, or as one
+    /// that only Health recorded.
+    var isActivity: Bool { exercise != nil || pastSessionID?.hasPrefix("activity:") == true }
+    /// As the past sessions name it.
+    var activityTitle: String { exercise.map { ActivityDisplayCopy.title(for: $0.kind.activity) } ?? title }
 }

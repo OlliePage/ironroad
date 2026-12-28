@@ -191,6 +191,10 @@ private actor PlanningServer {
     var created: [[String: String]] = []
     private(set) var planReads = 0
     private var refused: [String: Int] = [:]
+    /// The exercises planned by themselves, and what the next one to be taken out is answered.
+    private(set) var plans: [XPForecastPlanPayload] = [], priced: [String: String] = [:]
+    private var planCount = 0, deleteAnswer = 204
+    func answerDelete(with status: Int) { deleteAnswer = status }
     private var holdsLibrary = false
     private(set) var heldLibrary: CheckedContinuation<Void, Never>?
     /// The routines in the workout app, and those the server last read there.
@@ -236,11 +240,31 @@ private actor PlanningServer {
                 })],
                 // Nothing is planned for next week yet.
                 weekXP: query["weekStart"] == nextWeek ? 0 : 1_000, weekKinetics: query["weekStart"] == nextWeek ? 0 : 2,
-                weekKineticsRemainderXP: 3_500)))
+                weekKineticsRemainderXP: 3_500, takesExercises: true)))
         case ("GET", "/forecast/past-sessions"):
             guard knowsPastSessions else { return reply(404) }
             return reply(200, try APIJSONCoding.encode(XPForecastPastSessionListPayload(sessions: [Self.swim], days: 90)))
+        case ("GET", "/forecast/exercise"):
+            priced = query
+            return reply(200, try APIJSONCoding.encode(XPForecastRoutineEstimatePayload(
+                xp: 3_070, coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, isComplete: true, notEstimated: []), topSkill: "endurance")))
+        case ("DELETE", let path):
+            let status = deleteAnswer
+            deleteAnswer = 204
+            // One that is refused stays; one whose answer is lost is gone.
+            if !(400..<500).contains(status) { plans.removeAll { path == "/forecast/plans/\($0.id)" } }
+            return reply(status)
         case ("POST", "/forecast/plans"):
+            let asked = try? APIJSONCoding.decode(XPForecastPlanCreateRequest.self, from: request.httpBody ?? Data())
+            if let asked, let exercise = asked.exercise {
+                planCount += 1
+                let plan = XPForecastPlanPayload(
+                    id: "exercise-\(planCount)", routineID: "activity:exercise", routineTitle: exercise.title, folderTitle: nil, sourceRevision: nil,
+                    plannedAt: asked.plannedAt, timeZone: asked.timeZone, day: "2026-10-07", overrides: [], source: .current,
+                    createdAt: fixedNow, updatedAt: fixedNow, kind: .pastSession, exercise: exercise)
+                plans.append(plan)
+                return reply(201, try APIJSONCoding.encode(plan))
+            }
             let body = (try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: Any] ?? [:]).compactMapValues { $0 as? String }
             if let status = body.values.compactMap({ refused[$0] }).first { return reply(status) }
             created.append(body)
@@ -250,7 +274,7 @@ private actor PlanningServer {
                 createdAt: fixedNow, updatedAt: fixedNow, kind: .pastSession, sourceDate: Self.swim.occurredAt)))
         case ("GET", "/forecast/plans"):
             planReads += 1
-            return reply(200, try APIJSONCoding.encode(XPForecastPlanListPayload(plans: [])))
+            return reply(200, try APIJSONCoding.encode(XPForecastPlanListPayload(plans: plans)))
         case ("GET", "/forecast"):
             let iso = ISO8601DateFormatter()
             return reply(200, try APIJSONCoding.encode(forecast(from: iso.date(from: query["from"]!)!, to: iso.date(from: query["to"]!)!,
@@ -314,6 +338,31 @@ struct XPForecastPhoneStorePastSessionTests {
         #expect(await subject.addPicked(to: fixedNow) == alone)
         // The screen says it, once the list has gone.
         #expect(subject.actionMessage == nil)
+    }
+
+    @Test("A run planned by itself is set to something else in its own place, and the day is never left without it", arguments: [
+        (204, [20.0]), (400, [15.0]), (500, [20.0])
+    ])
+    func exerciseByItself(whenTakenOut status: Int, left: [Double]) async throws {
+        let server = PlanningServer(knowsPastSessions: true), subject = planningStore(server)
+        subject.configure(connection("player-a"))
+        await subject.loadLibrary(for: fixedNow, refresh: false)
+        #expect(subject.chooser(for: fixedNow).takesExercises)
+        func run(_ minutes: Double) -> PlannedExercisePayload {
+            .init(kind: .init(activity: .running, isIndoor: true), target: .seconds(minutes * 60))
+        }
+        #expect(await subject.estimate(run(15), on: fixedNow)?.xp == 3_070)
+        let priced = await server.priced
+        #expect(priced["activity"] == "running" && priced["indoor"] == "true" && priced["seconds"] == "900.0" && priced["metres"] == nil)
+
+        #expect(await subject.add(run(15), to: fixedNow) == nil)
+        let first = try #require(await server.plans.first)
+        #expect(first.exercise == run(15) && first.plannedAt == subject.plannedInstant(for: fixedNow))
+        await server.answerDelete(with: status)
+        await subject.replan(run(20), planID: first.id)
+        let plans = await server.plans
+        #expect(plans.compactMap(\.exercise) == left.map(run) && plans.allSatisfy { $0.plannedAt == first.plannedAt })
+        #expect((subject.actionMessage == nil) == (status == 204))
     }
 
     @Test("The picker totals the week being planned, and no other")

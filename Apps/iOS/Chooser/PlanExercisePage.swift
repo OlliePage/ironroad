@@ -1,0 +1,71 @@
+import IronroadCore
+import SwiftUI
+
+/// A run or a swim by itself, to add to a day of the week: TRAIN's own page of it,
+/// with what it would add and no ghost, which is chosen on the day.
+struct PlanExercisePage: View {
+    let store: XPForecastPhoneStore
+    let plan: PlanPlace
+    let open: PlanPlace.OpenExercise
+    /// Where what was done before is kept, for the usual pace.
+    let desk: RunDesk
+    /// It will be done with this iPhone. Off on an iPad, which stays at home.
+    let isPhone: Bool
+
+    @State private var read: (exercise: PlannedExercisePayload, estimate: XPForecastRoutineEstimatePayload?)?
+
+    var body: some View {
+        ExercisePage(aim: Binding(get: { open.aim }, set: { plan.exercise?.aim = $0 }), runs: desk.runs(for: open.aim.kind.activity), hasGhosts: false,
+                     measures: isPhone ? true : nil, isPad: false, purpose: purpose, worth: worth,
+                     button: open.plan == nil ? ChooserCopy.add(to: open.day, in: store.calendar) : ChooserCopy.save, isBusy: store.isSaving,
+                     press: { Task { await plan.saveExercise(in: store) } },
+                     remove: open.plan == nil ? nil : { Task { await plan.removeExercise(in: store) } },
+                     back: { plan.exercise = nil })
+            .task(id: Question(exercise: open.exercise, day: open.day)) { await ask() }
+    }
+
+    private struct Question: Equatable { let exercise: PlannedExercisePayload, day: Date }
+
+    private var purpose: String {
+        open.plan == nil ? ChooserCopy.addTo(open.day, in: store.calendar) : store.calendar.dayTitle(store.calendar.day(containing: open.day)).uppercased()
+    }
+
+    private var worth: ExercisePage.Worth {
+        if open.exercise.target == .none { return .words(ChooserCopy.needsTarget) }
+        guard let read, read.exercise == open.exercise else { return .reading }
+        // With no signal the page is there all the same.
+        guard let estimate = read.estimate, estimate.coverage.estimatedExerciseCount > 0 else { return .words(ChooserCopy.noEstimate) }
+        return .xp(XPForecastText.estimate(estimate.xp))
+    }
+
+    /// The server works it out, so a player who presses + five times is waited for.
+    private func ask() async {
+        let exercise = open.exercise
+        guard exercise.target != .none else { return }
+        if read != nil { do { try await Task.sleep(for: .seconds(0.4)) } catch { return } }
+        let estimate = await store.estimate(exercise, on: open.day)
+        if !Task.isCancelled { read = (exercise, estimate) }
+    }
+}
+
+/// On iPhone it has the screen, as a routine's page does. On iPad it stands in the list's pane.
+struct PlanExerciseHost: ViewModifier {
+    let store: XPForecastPhoneStore
+    let place: ShellPlace
+    let isPhone: Bool
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            ZStack {
+                if isPhone, let open = place.plan.exercise {
+                    PlanExercisePage(store: store, plan: place.plan, open: open, desk: place.train.run, isPhone: true)
+                        .padding(.top, 2)
+                        .background { IronroadStyle.background.ignoresSafeArea() }
+                        .contentShape(Rectangle())
+                        .transition(.move(edge: .trailing))
+                }
+            }
+            .animation(.easeOut(duration: 0.26), value: place.plan.exercise != nil)
+        }
+    }
+}

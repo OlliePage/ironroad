@@ -296,6 +296,12 @@ final class WatchTrain {
     /// Today's plan has the changes made for the day, and is ticked off when it is done.
     private func beginning(_ routineID: String) -> LiveWorkoutStore.Start { plan(of: routineID).map { .plan($0.planID) } ?? .routine(routineID) }
 
+    /// The page before a run or a walk. The others that can be planned are not recorded here.
+    func openRun(_ activity: ActivityType) {
+        let today = store.home?.plannedToday(now: store.now, calendar: .current).compactMap(\.exercise) ?? []
+        run?.open(activity, planned: today.first { $0.kind.activity == activity })
+    }
+
     var homeWords: String {
         switch store.homeProblem {
         case .notConnected: ConnectionCopy.promptTitle

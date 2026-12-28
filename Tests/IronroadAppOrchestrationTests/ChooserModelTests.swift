@@ -176,6 +176,41 @@ struct ChooserModelTests {
         #expect(Self.model(.planning(day: Self.now), home: Self.home([Self.plan("p", nil, "Old legs")])).groups.map(\.id) == ["f4", "none", "past"])
     }
 
+    /// Fifteen minutes on a treadmill, by itself.
+    private static func run(hours: Double) -> TrainPlannedToday {
+        let run = PlannedExercisePayload(kind: .init(activity: .running, isIndoor: true), target: .seconds(900))
+        return .init(planID: "r", routineID: nil, title: run.title, xp: 3_070, plannedAt: now.addingTimeInterval(hours * 3_600),
+                     pastSessionID: "activity:exercise-running-indoor-900s", exercise: run)
+    }
+
+    @Test("A run planned first today opens TRAIN on Exercises at its target, and START in Routines is still a routine's")
+    func aPlannedRunIsTicked() {
+        let run = Self.run(hours: 2)
+        let first = Self.model(home: Self.home([run, Self.plan("p", "push", "Push")]))
+        #expect(first.opensExercise == run && first.planned(.init(activity: .running, isIndoor: true)) == .seconds(900))
+        #expect(first.planned(.init(activity: .running, isIndoor: false)) == nil, "outdoors is another exercise")
+        #expect(first.ticked == [.routine("push")] && first.startsPlan == "p" && first.canPress)
+        #expect(!first.groups.contains { $0.id == ChooserModel.plansGroup }, "it has its place in Exercises")
+
+        let second = Self.model(home: Self.home([Self.plan("p", "push", "Push"), Self.run(hours: 8)]))
+        #expect(second.opensExercise == nil && second.planned(run.exercise!.kind) == .seconds(900) && second.ticked == [.routine("push")])
+        let yesterdays = Self.model(home: Self.home([Self.run(hours: -24)]))
+        #expect(yesterdays.opensExercise == nil && yesterdays.planned(run.exercise!.kind) == nil)
+        #expect(Self.model(.planning(day: Self.now), home: Self.home([run])).opensExercise == nil)
+
+        // A lift done now leaves the run in the week, and a run done now settles it.
+        #expect(Self.model(home: Self.home([run]), ticked: [.routine("pull")]).week == "≈ 56,000")
+        #expect(Self.model(home: Self.home([run]), ticked: [.pastSession("activity:run")]).week == "≈ 49,930")
+    }
+
+    @Test("The week takes an exercise by itself only where the server says that it does")
+    func noSwitchOnAnOlderServer() {
+        let library = Self.library()
+        let newer = XPForecastRoutineLibraryPayload(fetchedAt: library.fetchedAt, problem: nil, folders: library.folders, weekXP: 0, weekKinetics: 0, takesExercises: true)
+        #expect(Self.model(.planning(day: Self.now), library: newer).takesExercises)
+        #expect(!Self.model(.planning(day: Self.now), library: library).takesExercises && !Self.model(.planning(day: Self.now), library: nil).takesExercises)
+    }
+
     @Test("A search finds in both, and what is ticked but not found stays ticked")
     func aSearch() {
         for way in [ChooserWay.training, .planning(day: Self.now)] {

@@ -138,9 +138,11 @@ final class WatchRun {
 
     private func place(_ what: String, _ activity: ActivityType) -> String { "ironroad.watch.run.\(what).\(activity.rawValue)" }
 
-    func open(_ activity: ActivityType) {
+    /// As it was last time, or as it is `planned` for today.
+    func open(_ activity: ActivityType, planned: PlannedExercisePayload? = nil) {
         var aim = RunAim.kept(in: services.defaults)
-        aim.kind = .init(activity: activity, isIndoor: services.defaults.bool(forKey: place("indoors", activity)))
+        aim.kind = planned?.kind ?? .init(activity: activity, isIndoor: services.defaults.bool(forKey: place("indoors", activity)))
+        if let planned { aim.target = planned.target }
         self.aim = aim
         (isChoosing, startProblem) = (false, nil)
         let races = runsToRace(activity)

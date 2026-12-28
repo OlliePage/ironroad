@@ -81,10 +81,10 @@ final class RunDesk {
     var isOpen: Bool { isSettingUp || source?.stage != nil }
 
     /// The page of one exercise, over everything.
-    func setUp(_ kind: WorkoutRecordingKind) {
+    func setUp(_ kind: WorkoutRecordingKind, target: WorkoutTarget? = nil) {
         guard source != nil else { return }
         toRace = [:]
-        choose(kind)
+        choose(kind, target: target)
         isSettingUp = true
     }
 
@@ -94,10 +94,12 @@ final class RunDesk {
         runs.pick(run)
     }
 
-    /// The same exercise beside the list. Each opens at what was set for it last.
-    func choose(_ kind: WorkoutRecordingKind) {
+    /// The same exercise beside the list. Each opens at what was set for it last,
+    /// or at what is planned for today.
+    func choose(_ kind: WorkoutRecordingKind, target: WorkoutTarget? = nil) {
         openLast()
         aim.kind = kind
+        if let target { aim.target = target }
     }
 
     /// The exercise that was done last, until another is chosen.

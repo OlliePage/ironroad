@@ -64,7 +64,7 @@ struct PadPlanPage: View {
         .onChange(of: store.week?.asOf) { plan.forgetMissingSession(in: store.week) }
     }
 
-    private var showsRoutine: Bool { plan.routinePage != nil || place.train.isPageOpenInPlan }
+    private var showsRoutine: Bool { plan.exercise != nil || plan.routinePage != nil || place.train.isPageOpenInPlan }
 
     private func arrive() async {
         let isNew = plan.arriveOnPad(scope: store.connection?.scope)
@@ -143,6 +143,8 @@ struct PadPlanPage: View {
     private var keys: some View {
         Button("Search routines") {
             plan.routinePage = nil
+            plan.exercise = nil
+            plan.list = .routines
             if place.train.isPageOpenInPlan, let live { place.train.closeRoutine(live, store) }
             isSearching = true
         }

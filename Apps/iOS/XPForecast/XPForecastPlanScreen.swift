@@ -133,6 +133,7 @@ struct XPForecastPlanScreen: View {
             }
             XPForecastTopSkillBar(session: session)
             HStack(spacing: 14) {
+                XPForecastChangeExercise(store: store, plan: plan, planID: session.planID, tile: tile, size: 14)
                 Button { plan.dayPage = .session(planID: session.planID) } label: {
                     Text("XP breakdown ›").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.figure)
                         .frame(minHeight: 40).contentShape(Rectangle())
@@ -338,6 +339,27 @@ struct XPForecastTopSkillBar: View {
         let after = 1 - next.xpRemaining / levelSpan
         let before = session.levelUps.contains { $0.skill == skill.rawValue } ? 0 : max(0, after - gained / levelSpan)
         return (skill.displayName, before, after, next.level)
+    }
+}
+
+/// "Change", for an exercise planned by itself: its page, to set it to
+/// something else. What it was planned from has sets of its own to change.
+struct XPForecastChangeExercise: View {
+    let store: XPForecastPhoneStore
+    let plan: PlanPlace
+    let planID: String
+    let tile: XPForecastWeekModel.Tile
+    let size: CGFloat
+
+    var body: some View {
+        if tile.canPlan, let exercise = store.plan(id: planID)?.exercise {
+            Button { plan.openExercise(exercise, planID: planID, on: tile.day.start) } label: {
+                Text("Change").font(IronroadStyle.gameFont(size: size)).foregroundStyle(IronroadStyle.figure)
+                    .frame(minHeight: 40).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("phone.forecast.plan.change")
+        }
     }
 }
 

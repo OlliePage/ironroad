@@ -327,6 +327,23 @@ struct WatchRunTests {
         #expect(again.aim?.kind == .init(activity: .walking, isIndoor: false))
     }
 
+    @Test("A run planned for today opens as it was planned, and the usual run is kept for the next one")
+    func planned() async throws {
+        let practice = WatchTrainPractice(), run = PlannedExercisePayload(kind: .init(activity: .running, isIndoor: true), target: .seconds(900))
+        practice.planned = [.init(planID: "r", routineID: nil, title: run.title, xp: 3_070, plannedAt: practice.now.addingTimeInterval(3_600), exercise: run)]
+        let (train, watch) = try await opened(practice)
+        train.openRun(.running)
+        #expect(watch.aim?.kind == run.kind && watch.aim?.target == .seconds(900) && watch.runsToRace(.running).target == .seconds(900))
+        watch.close()
+        train.openRun(.walking)
+        #expect(watch.aim?.kind == .init(activity: .walking, isIndoor: false) && watch.aim?.words == "3 km", "a walk is not planned")
+        watch.close()
+        // Tomorrow the same list says nothing of the day.
+        practice.now += 86_400
+        train.openRun(.running)
+        #expect(watch.aim?.kind.isIndoor == false && watch.aim?.words == "5 km")
+    }
+
     @Test("Over the drum it goes from a distance to a time to no target, and the crown turns whichever it is")
     func target() async throws {
         let practice = WatchTrainPractice(), (_, run) = try await opened(practice)

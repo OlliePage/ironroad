@@ -649,7 +649,7 @@ final class XPForecastPhoneStore {
         // Only the refresh says that the workout app could not be read.
         guard stamp == generation, let problem = refreshed.problem, let list = library else { return }
         library = .init(fetchedAt: list.fetchedAt, problem: problem, folders: list.folders, weekXP: list.weekXP,
-                        weekKinetics: list.weekKinetics, weekKineticsRemainderXP: list.weekKineticsRemainderXP)
+                        weekKinetics: list.weekKinetics, weekKineticsRemainderXP: list.weekKineticsRemainderXP, takesExercises: list.takesExercises)
     }
 
     /// A plan that another device has updated from its routine may have its
@@ -694,7 +694,8 @@ final class XPForecastPhoneStore {
         // Another week's total has no place under this one's name.
         let isItsWeek = libraryDate.map { calendar.week(containing: $0).first?.start == calendar.week(containing: day).first?.start } == true
         let shown = library.map {
-            isItsWeek ? $0 : XPForecastRoutineLibraryPayload(fetchedAt: $0.fetchedAt, problem: $0.problem, folders: $0.folders, weekXP: nil, weekKinetics: nil)
+            isItsWeek ? $0 : XPForecastRoutineLibraryPayload(fetchedAt: $0.fetchedAt, problem: $0.problem, folders: $0.folders, weekXP: nil, weekKinetics: nil,
+                                                             takesExercises: $0.takesExercises)
         }
         return ChooserModel(way: .planning(day: day), home: nil, library: shown, past: pastSessions, ticked: ticked, search: search,
                             newIDs: newRoutineIDs, now: today, calendar: calendar)
@@ -739,13 +740,25 @@ final class XPForecastPhoneStore {
 
     private func add(routineIDs: Set<String>, pastSessionIDs: Set<String>, to day: Date,
                      whenAnswered: (_ refused: [XPForecastPlanCreateRequest]) -> Void) async -> String? {
-        guard let connection, !routineIDs.isEmpty || !pastSessionIDs.isEmpty else { return nil }
-        let stamp = generation, plannedAt = plannedInstant(for: day), timeZone = timeZone.identifier
-        let requests = routineIDs.sorted().map {
+        let plannedAt = plannedInstant(for: day), timeZone = timeZone.identifier
+        return await add(routineIDs.sorted().map {
             XPForecastPlanCreateRequest(routineID: $0, plannedAt: plannedAt, timeZone: timeZone)
         } + pastSessionIDs.sorted().map {
             XPForecastPlanCreateRequest(pastSessionID: $0, plannedAt: plannedAt, timeZone: timeZone)
+        }, whenAnswered: whenAnswered)
+    }
+
+    /// Plans an exercise by itself on `day`. Returns what to say if it was not saved.
+    @discardableResult
+    func add(_ exercise: PlannedExercisePayload, to day: Date) async -> String? {
+        await add([XPForecastPlanCreateRequest(exercise: exercise, plannedAt: plannedInstant(for: day), timeZone: timeZone.identifier)]) { refused in
+            if refused.isEmpty { selectedDay = day }
         }
+    }
+
+    private func add(_ requests: [XPForecastPlanCreateRequest], whenAnswered: (_ refused: [XPForecastPlanCreateRequest]) -> Void) async -> String? {
+        guard let connection, !requests.isEmpty else { return nil }
+        let stamp = generation
         adds += 1
         defer { adds -= 1 }
         let client = makeClient(connection)
@@ -792,6 +805,35 @@ final class XPForecastPhoneStore {
             try await client.deleteXPForecastPlan(id: planID)
             return { $0.removeAll { $0.id == planID } }
         }
+    }
+
+    /// Sets a planned exercise to another target. The server changes no plan's
+    /// exercise, so a new one is put in its place, and only then is the old one
+    /// taken out: at worst the day has them both, and never neither.
+    func replan(_ exercise: PlannedExercisePayload, planID: String) async {
+        await change { [self] client in
+            guard let old = try await client.xpForecastPlans().plans.first(where: { $0.id == planID }) else { throw PlanIsGone() }
+            // Its hour may have gone by, on a day that has not.
+            let plannedAt = max(old.plannedAt, plannedInstant(for: old.plannedAt))
+            let new = try await client.createXPForecastPlan(.init(exercise: exercise, plannedAt: plannedAt, timeZone: old.timeZone))
+            do {
+                try await client.deleteXPForecastPlan(id: planID)
+            } catch {
+                // With no answer the old one may be out already, and the new one is all there is.
+                if Self.isRefusal(error) { try? await client.deleteXPForecastPlan(id: new.id) }
+                throw error
+            }
+            return { plans in
+                plans.removeAll { $0.id == planID }
+                plans.append(new)
+            }
+        }
+    }
+
+    /// What an exercise by itself would add on `day`. Nil where that cannot be read.
+    func estimate(_ exercise: PlannedExercisePayload, on day: Date) async -> XPForecastRoutineEstimatePayload? {
+        guard let connection else { return nil }
+        return try? await makeClient(connection).xpForecastExercise(exercise, plannedAt: plannedInstant(for: day), timeZone: timeZone.identifier, energy: energy)
     }
 
     /// Moves a plan to another day, keeping its overrides.
