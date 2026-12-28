@@ -63,7 +63,9 @@ final class WrittenRace: RunSource {
         // You go past at 4.00 km, and the words have come up half a second later.
         let moment = moment ?? (board == .runPass ? 0.5 : 0)
         let isRide = board.isRide
-        let written = isRide ? Self.pastRides(instant) : board.isOfMedals ? Self.ranked(Self.runs(of: board, instant)) : Self.pastRuns(instant)
+        // Held, a run with medals has their switches too, which `MedalPause` shows. The other two were drawn with none.
+        let isChosen = board.isOfMedals || [.runPause, .runGhost].contains(board)
+        let written = isRide ? Self.pastRides(instant) : isChosen ? Self.ranked(Self.runs(of: board, instant)) : Self.pastRuns(instant)
         self.isRide = isRide
         runs = RunsToRace(activity: isRide ? .cycling : .running, target: .metres(isRide ? 20_000 : board == .medalNear ? 15_000 : 6_000),
                           written: written, now: instant)
@@ -125,7 +127,7 @@ final class WrittenRace: RunSource {
         switch board {
         case .medalTwo: return keeping(["22-12", "2-10", "16-9"])
         case .medalOne: return keeping(["22-12", "2-10"])
-        case .medalNone: return all.filter { ["22-12", "19-12", "6-12"].contains($0.id) }
+        case .medalNone, .runPause, .runGhost: return all.filter { ["22-12", "19-12", "6-12"].contains($0.id) }
         case .medalNew: return []
         default: return all
         }
