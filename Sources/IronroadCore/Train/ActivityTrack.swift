@@ -91,9 +91,13 @@ public struct RunHistoryItem: Codable, Sendable, Equatable, Identifiable {
     public let medal: Medal?
     /// The distance it is ranked at (`MedalKind.distance`). Nil when too short.
     public let distance: Double?
+    /// Always known for a ride, because one indoors is never raced against one
+    /// outdoors. Nil for a run or a row that nothing says it of.
+    public let isIndoor: Bool?
 
     public init(id: String, recordID: String?, title: String, startedAt: Date, activeSeconds: Double, raceSeconds: Double,
-                distanceMetres: Double, hasTrack: Bool, source: String, workoutID: String? = nil, medal: Medal? = nil, distance: Double? = nil) {
+                distanceMetres: Double, hasTrack: Bool, source: String, workoutID: String? = nil, medal: Medal? = nil, distance: Double? = nil,
+                isIndoor: Bool? = nil) {
         self.id = id
         self.recordID = recordID
         self.title = title
@@ -106,6 +110,7 @@ public struct RunHistoryItem: Codable, Sendable, Equatable, Identifiable {
         self.workoutID = workoutID
         self.medal = medal
         self.distance = distance
+        self.isIndoor = isIndoor
     }
 }
 

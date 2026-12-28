@@ -81,7 +81,7 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
                                source: run.id.hasPrefix("outing-") ? LogBadge.health.rawValue
                                    : try logBadge(ofEntry: run.workoutID, in: db, for: user).rawValue,
                                workoutID: run.entryID, medal: medals[run.id],
-                               distance: MedalKind(kind, isIndoor: run.isIndoor)?.distance(of: run.metres))
+                               distance: MedalKind(kind, isIndoor: run.isIndoor == true)?.distance(of: run.metres), isIndoor: run.isIndoor)
             }
             return RunHistoryPayload(items: items, next: runs.count > limit ? items.last?.id : nil)
         }

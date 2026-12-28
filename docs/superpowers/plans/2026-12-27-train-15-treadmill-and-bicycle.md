@@ -110,6 +110,19 @@ Changed in `Sources/IronroadCore/Train/`: `Machines/FitnessMachineParser.swift`,
 and location wording says
 rides); `scripts/prepare_testflight.py` if it checks those words; the two privacy documents; `releases.json`.
 
+## Corrected against the code of 28 December 2026
+
+- 15a is cut from pull request 556 and does not wait for `sh-train-machines`: slice 14's readers (`in-train-machine-bytes`) are in it.
+- `MachineRawLogTests` is in `MachineLinkRulesTests.swift`, and `GhostChoicesTests` in `GhostRaceTests.swift`.
+- The function is `GhostChoices.offers(from:plannedMetres:activity:isIndoor:pace:picked:now:calendar:)`. `GhostChoices.among(_:isIndoor:)` keeps the
+  rides of one sort for the History list and the medals as well.
+- `PowerAverage.samples(to: end)` takes the end of the workout, so that no sample is longer than it. A Concept2's samples all have the average,
+  because its monitor sends no watts of the moment. The first figure of a monitor nobody is riding is the last person's, and is left out.
+- The history's distance for a ride paid without one comes from its track, else its outing, else the one set Hevy logged for it. That
+  last covers a gym bike that a Watch recorded without a distance and Hevy with one: it was in no list before.
+- `isIndoor` is left out of the answer, not sent as null, where nothing says it.
+- An indoor ride now takes part in the medals of `MedalKind.indoorCycling`, which until now only Hevy's and older outings did.
+
 ## Tasks
 
 ### Task 1: Read this plan again against the code of that day
@@ -141,15 +154,15 @@ either is set take speed and distance and stop.
 (5); 9 heart rate (1); 10 effort (1); 11 seconds (2); 12 seconds left (2). Distance is bit 4 here and bit 2 elsewhere.
 A PM5 on a bike uses Concept2's format already read in slice 14, with `averageWatts` from `0033`.
 
-- [ ] Failing `FitnessMachineParserTests`, bytes worked out by hand. Treadmill `0C 05 B0 04 29 09 00 0F 00 09 00 96 BE 02` is
+- [x] Failing `FitnessMachineParserTests`, bytes worked out by hand. Treadmill `0C 05 B0 04 29 09 00 0F 00 09 00 96 BE 02` is
   3.333 m/s, 2,345 m, 150 beats, 702 s. The same with bit 5 set as well gives speed and distance only. `resistanceOneOrTwoBytes`:
   bike `FE 0B A8 0C B8 0B B4 00 B0 00 4C 36 00 0A 00 D4 00 C9 00 2C 01 58 02 0A 94 81 06` (27 bytes) is 9.0 m/s, 90 turns, 13,900
   m, 212 W, average 201 W, 148 beats, 1,665 s; with `0A 00` cut to `0A` (26 bytes) every figure is the same; cut to 20 bytes it is
   9.0 m/s, 90 turns, 13,900 m and nothing more.
-- [ ] Failing `MachineOdometerTests`: `theBeltRunsOnWhilePaused`: 1,000, set aside, 1,080, taken up again, 1,090 gives 1,010. A
+- [x] Failing `MachineOdometerTests`: `theBeltRunsOnWhilePaused`: 1,000, set aside, 1,080, taken up again, 1,090 gives 1,010. A
   treadmill read every second whose figure moves 100 m at a time, 36 s apart, gives 1,000 and then 1,100 with no jump. A bike's
   reset at a paused console goes on from what was reached.
-- [ ] Failing `MachineRawLogTests`: `heartRateIsBlanked` for both packets above: `96` and `94` become `00` and nothing else
+- [x] Failing `MachineRawLogTests`: `heartRateIsBlanked` for both packets above: `96` and `94` become `00` and nothing else
   changes; a treadmill packet with bit 5 or 6 set is cut before that field, because where its heart rate sits is not known.
 - [ ] `PKG 'FitnessMachineParserTests|MachineOdometerTests|MachineRawLogTests'`, expect missing members, implement, pass, commit.
 
@@ -166,7 +179,7 @@ The common standard sends the watts of the moment: each value holds until the ne
 Concept2 sends no watts, only the average of the piece (`averageWatts`): keep it with the piece's seconds, and weight the pieces
 after a reset. Where a reading has both, `watts` is used.
 
-- [ ] Failing `PowerAverageTests`: 100 W for 60 s then 200 W for 30 s is 133.3. 200 W for 60 s then 0 W for 60 s is 100.
+- [x] Failing `PowerAverageTests`: 100 W for 60 s then 200 W for 30 s is 133.3. 200 W for 60 s then 0 W for 60 s is 100.
   `alwaysZeroIsNotMeasured` is nil. A pause of 60 s at 250 W changes nothing. Concept2: 201 W at 600 s, a reset, 150 W at 300 s is
   184.0. 100 W for 57 s, then one reading of 200 W and 30 s of silence, is 105.0. Encode, decode, carry on.
 - [ ] `PKG PowerAverageTests`, implement, 7 pass, commit.
@@ -181,12 +194,12 @@ distance as logged; an older `diary_outing` of kind `cycling` whose ride has an 
 because the app sends a distance for every outdoor ride that has one; any other ride with a distance is outdoor. Runs and rows
 without a track say null.
 
-- [ ] Failing tests in `SQLiteActivityTrackStoreTests`: an indoor ride recorded here, whose record has no distance, is listed at
+- [x] Failing tests in `SQLiteActivityTrackStoreTests`: an indoor ride recorded here, whose record has no distance, is listed at
   13,900 m and `isIndoor` true. `anOldIndoorRideIsIndoor`: a diary outing of kind `cycling` and 20,000 m beside a record with no
   distance. `aMarkedIndoorRideIsIndoor`: kind `indoorCycling`, 20,000 m, with no record at all. A Hevy indoor bike of 10,000 m is
   indoor. An outdoor Health ride is outdoor. A ride with no distance anywhere is absent. `ActivityTrackRouteTests`: a `cycling`
   track is taken when its record has no distance; slice 6's app still decodes the answer.
-- [ ] Failing `GhostChoicesTests`: an indoor ride is offered indoor rides only, an outdoor one outdoor only, a run every run; none
+- [x] Failing `GhostChoicesTests`: an indoor ride is offered indoor rides only, an outdoor one outdoor only, a run every run; none
   gives Set a pace and Nobody.
 - [ ] Implement, `./scripts/test.sh`, commit. Review and merge 15a, release the server.
 

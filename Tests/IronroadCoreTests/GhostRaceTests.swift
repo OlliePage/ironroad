@@ -248,6 +248,24 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
         #expect(one.map(\.row) == [.lastTime, .setPace, .nobody] && GhostChoices.first(of: one) == .lastTime)
     }
 
+    @Test("A ride indoors is offered indoor rides alone and one outdoors outdoor ones alone, and a run every run")
+    func indoorsAndOutNeverMeet() {
+        func ride(_ day: Int, km: Double, isIndoor: Bool?) -> RunHistoryItem {
+            let run = Self.run(12, day, km: km, seconds: 120 * km)
+            return RunHistoryItem(id: run.id, recordID: nil, title: "Ride", startedAt: run.startedAt, activeSeconds: run.activeSeconds,
+                                  raceSeconds: run.raceSeconds, distanceMetres: run.distanceMetres, hasTrack: false, source: "health", isIndoor: isIndoor)
+        }
+        let rides = [ride(20, km: 20, isIndoor: true), ride(12, km: 40, isIndoor: false), ride(4, km: 10, isIndoor: true)]
+        func ids(_ isIndoor: Bool?, _ history: [RunHistoryItem]) -> [String] { GhostChoices.among(history, isIndoor: isIndoor).map(\.id) }
+        #expect(ids(true, rides) == ["2026-12-20", "2026-12-4"] && ids(false, rides) == ["2026-12-12"])
+        #expect(ids(nil, Self.runs) == Self.runs.map(\.id))
+        func rows(_ isIndoor: Bool, _ history: [RunHistoryItem]) -> [GhostOffer] {
+            GhostChoices.offers(from: history, plannedMetres: 20_000, activity: .cycling, isIndoor: isIndoor, pace: 144, now: Self.now, calendar: Self.calendar)
+        }
+        #expect(rows(false, rides).map(\.row) == [.lastTime, .setPace, .nobody] && rows(false, rides)[0].item?.id == "2026-12-12")
+        #expect(rows(true, rides)[0].item?.id == "2026-12-20" && rows(true, [rides[1]]).map(\.row) == [.setPace, .nobody])
+    }
+
     @Test func theUsualIsTheLastTenByTheirWholeTimeAndDistance() {
         let slow = Self.run(1, 1, km: 10, seconds: 9_000), quick = (1...10).map { Self.run(12, $0, km: Double($0), seconds: 300 * Double($0)) }
         #expect(offers(quick + [slow])[1].secondsPerKilometre == 300)

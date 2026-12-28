@@ -295,6 +295,49 @@ struct SQLiteActivityTrackStoreTests {
         #expect(try await world.history().items.map(\.id) == ["activity-health-\(Self.uuid(3))"])
     }
 
+    @Test("A ride recorded here keeps its machine's distance to race, though it was paid without one")
+    func indoorRide() async throws {
+        let world = try World()
+        try await world.run(1, hoursAgo: 1, metres: nil, .cycling)
+        #expect(try await world.history(.cycling).items.isEmpty, "no distance anywhere, so nothing to race")
+        #expect(try await world.save(1, hoursAgo: 1, metres: 13_900, machine: true, activity: .cycling) == .recorded)
+        try await world.run(2, hoursAgo: 5, metres: 20_000, .cycling)
+        let rides = try await world.history(.cycling).items
+        #expect(rides.map(\.distanceMetres) == [13_900, 20_000] && rides.map(\.isIndoor) == [true, false])
+        #expect(rides.map(\.hasTrack) == [true, false] && rides.map(\.source) == ["ironroad", "health"])
+        #expect(try await world.store.track(recordID: "health-\(Self.uuid(1))", for: .owner)?.metres.last == 13_900)
+        // Nothing says where a run without a track was.
+        try await world.run(3, hoursAgo: 8)
+        #expect(try await world.history().items.map(\.isIndoor) == [nil])
+    }
+
+    /// Until 22 December 2026 the app called every ride "cycling" in the diaries,
+    /// and dropped an indoor one's distance only where it was paid.
+    @Test("An old ride whose distance was not paid for is indoor, with the distance its outing has")
+    func anOldIndoorRideIsIndoor() async throws {
+        let world = try World()
+        try await world.run(1, hoursAgo: 30, metres: nil, .cycling)
+        try await world.run(2, hoursAgo: 40, metres: 20_000, .cycling)
+        try await world.older(1, hoursAgo: 30, metres: 20_000, kind: .cycling)
+        try await world.older(2, hoursAgo: 40, metres: 20_000, kind: .cycling)
+        let rides = try await world.history(.cycling).items
+        #expect(rides.map(\.id) == [1, 2].map { "activity-health-\(Self.uuid($0))" })
+        #expect(rides.map(\.isIndoor) == [true, false] && rides.allSatisfy { $0.distanceMetres == 20_000 })
+    }
+
+    @Test("A ride marked indoor needs no record, and Hevy's gym bike is indoor with the distance as logged")
+    func aMarkedIndoorRideIsIndoor() async throws {
+        let world = try World()
+        try await world.older(1, hoursAgo: 20, metres: 20_000, kind: .indoorCycling)
+        try await world.older(2, hoursAgo: 25, metres: nil, kind: .indoorCycling)
+        try await world.older(3, hoursAgo: 28, metres: 30_000, kind: .cycling)
+        try await world.workout("gym", hoursAgo: 30, template: "7FD2EC3E", sets: [("normal", 10_000, 1_400)])
+        let rides = try await world.history(.cycling).items
+        #expect(rides.map(\.id) == ["outing-\(Self.uuid(1))", "outing-\(Self.uuid(3))", "set-gym-0-0"])
+        #expect(rides.map(\.isIndoor) == [true, false, true] && rides.map(\.distanceMetres) == [20_000, 30_000, 10_000])
+        #expect(rides.map(\.distance) == [20_000, 30_000, 10_000])
+    }
+
     @Test("A run deleted from the Log does not come back as Apple Health's copy of it")
     func deletedRunsStayAway() async throws {
         let world = try World()

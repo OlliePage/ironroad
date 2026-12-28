@@ -21,10 +21,17 @@ public struct GhostOffer: Sendable, Equatable, Identifiable {
 public enum GhostChoices {
     public static let usualRuns = 10
 
+    /// Those that can be raced: a ride on a machine meets no hills and no wind,
+    /// so it races only its own sort. Nil keeps them all, as for a run.
+    public static func among(_ history: [RunHistoryItem], isIndoor: Bool?) -> [RunHistoryItem] {
+        isIndoor == nil ? history : history.filter { $0.isIndoor == isIndoor }
+    }
+
     /// In the order they are listed. `history` holds one kind of outing, the
     /// newest first. `picked` is the run chosen in History, which takes its row.
-    public static func offers(from history: [RunHistoryItem], plannedMetres: Double?, activity: ActivityType, pace: Double,
+    public static func offers(from history: [RunHistoryItem], plannedMetres: Double?, activity: ActivityType, isIndoor: Bool? = nil, pace: Double,
                               picked: String? = nil, now: Date, calendar: Calendar) -> [GhostOffer] {
+        let history = among(history, isIndoor: isIndoor)
         var offers: [GhostOffer] = []
         if let last = history.first {
             offers.append(.init(row: .lastTime, name: RaceWords.lastTime,
@@ -36,7 +43,7 @@ public enum GhostChoices {
                                 secondsPerKilometre: usual, item: nil))
         }
         // The only run there is would be both the last and the best.
-        if history.count > 1, let kind = MedalKind(activity, isIndoor: false), let best = best(history, plannedMetres: plannedMetres, kind: kind) {
+        if history.count > 1, let kind = MedalKind(activity, isIndoor: isIndoor == true), let best = best(history, plannedMetres: plannedMetres, kind: kind) {
             offers.append(.init(row: .best, name: RaceWords.best(best.distance, kind: kind),
                                 detail: RaceWords.day(best.item.startedAt, now: now, calendar: calendar),
                                 secondsPerKilometre: best.item.secondsPerKilometre, item: best.item))
