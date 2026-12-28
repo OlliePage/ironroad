@@ -3880,7 +3880,8 @@
         "pl-app-check-reads-once",
         "pl-release-1227",
         "pl-release-1228",
-        "pl-train-join"
+        "pl-train-join",
+        "pl-train-mends"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -12902,7 +12903,7 @@
       "id": "in-train-machine-bytes",
       "area": "ingest",
       "title": "Understanding a rowing machine",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Reads a Concept2 rower's own messages, and never invents a distance.",
       "depends": [
@@ -12911,8 +12912,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/in-train-machine-bytes — Reading a rowing machine's bytes, its running total, the link's rules and past rows in the history"
     },
     {
       "id": "in-train-medal-rules",
@@ -13503,6 +13505,20 @@
       "updated": "2026-12-28"
     },
     {
+      "id": "pl-train-mends",
+      "area": "platform",
+      "title": "Train's third joined release",
+      "status": "active",
+      "size": "S",
+      "summary": "Join the mends that bring the built screens to their drawings, and the reading of gym machines, build and test them once, and release them.",
+      "session": "claude/pl-train-mends — joining the mends from the comparison with the drawings, and the reading of gym machines, to test them once",
+      "depends": [
+        "pl-train-join"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "pl-train-release-route",
       "area": "platform",
       "title": "Releasing from the M5 Mac mini",
@@ -13863,6 +13879,22 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-lift-mend",
+      "area": "shell",
+      "title": "The lift's screens match their drawings",
+      "status": "active",
+      "size": "M",
+      "summary": "Records for added weight and assisted lifts, the rest road's line from your own past, and the lifting screens put right beside their drawings on iPhone and iPad.",
+      "session": "claude/sh-train-lift-mend — Mending the lines that differed when the lifting screens were compared with their drawings",
+      "depends": [
+        "sh-train-swap",
+        "sh-train-records"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-ipad-on",
       "area": "shell",
       "title": "Ironroad opens full size on an iPad",
@@ -14128,6 +14160,21 @@
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
       "branch": "claude/release-app"
+    },
+    {
+      "id": "sh-train-run-mend",
+      "area": "shell",
+      "title": "The run's screens match their drawings",
+      "status": "active",
+      "size": "M",
+      "summary": "What an independent comparison of the run and ghost screens on iPhone and iPad found different from the agreed drawings is put right.",
+      "session": "claude/sh-train-run-mend — Mending the run and ghost screens on iPhone and iPad against their agreed drawings",
+      "depends": [
+        "sh-train-ghost"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "Mends additions Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-ghost",
@@ -14549,6 +14596,21 @@
         "docs/superpowers/plans/2026-12-27-train-08-lift-from-the-watch.md",
         "teardown 2026-12-28: kept resources — Joined and released together from claude/train-all; cleared after the release"
       ],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-watch-mend",
+      "area": "shell",
+      "title": "The Watch's Train screens match their drawings",
+      "status": "active",
+      "size": "M",
+      "summary": "The Watch's lifting pages were compared with their drawings and mended: the dumbbell in TRAIN, a page and a rosette for a record, Add and Swap exercise, and the launcher's edges.",
+      "session": "claude/sh-train-watch-mend — mending the Watch's lifting screens against their boards",
+      "depends": [
+        "sh-train-watch-lifting"
+      ],
+      "evidence": [],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },

@@ -149,12 +149,20 @@ public enum LiftRecordCopy {
 
     /// `kilograms` is already formatted by the caller, unit included. Only the
     /// most repetitions need it: every weight has its own.
-    public static func recordKind(_ kind: LiftRecordKind, kilograms: String) -> String {
+    public static func recordKind(_ kind: LiftRecordKind, kilograms: String, load: LiftLoadKind = .load) -> String {
         switch kind {
         case .oneRepMax: "Best one-rep max"
-        case .heaviestWeight: "Best weight"
+        case .heaviestWeight: heaviest(load)
         case .mostReps: "Most reps at \(kilograms)"
         case .biggestSet: "Biggest set"
+        }
+    }
+
+    public static func heaviest(_ load: LiftLoadKind) -> String {
+        switch load {
+        case .load: "Best weight"
+        case .added: "Most added"
+        case .assisted: "Least help"
         }
     }
 
@@ -288,6 +296,7 @@ public enum LiftRecordCopy {
             recordReached(gain: nil, date: "3 Dec"),
             reps("3"),
         ] + LiftRecordKind.allCases.flatMap { [recordKind($0, kilograms: "82.5 kg"), recordSource($0, set: "80 kg × 9")].compactMap { $0 } }
+            + [heaviest(.added), heaviest(.assisted)]
         let historyStrings = [
             historyStatus(LiftHistoryStatusPayload(state: .counting, workoutsCounted: 40, countedFrom: nil)),
             historyStatus(LiftHistoryStatusPayload(state: .failed, workoutsCounted: 0, countedFrom: nil)),

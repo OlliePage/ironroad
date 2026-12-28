@@ -89,8 +89,8 @@ public struct JourneyFrame: Sendable, Equatable {
         let ghosts = instant.ghosts.map { (ghost: $0, gap: instant.gap(to: $0)) }
             .sorted { $0.ghost.isMain == $1.ghost.isMain ? abs($0.gap) > abs($1.gap) : $1.ghost.isMain }
         self.ghosts = ghosts.filter { GhostScale.isOnScreen(gap: $0.gap) }.map { ghost, gap in
-            // Four drawings on, so that you are out of step even side by side.
-            let drawing = (Self.drawing(ghost.metres / kit.metresPerCycle, of: kit.drawings) + 4) % kit.drawings
+            // One drawing on, so that side by side only a pale edge of it shows and you are still not one runner.
+            let drawing = (Self.drawing(ghost.metres / kit.metresPerCycle, of: kit.drawings) + 1) % kit.drawings
             return Runner(ghost: ghost, pose: ghost.isStanding ? .standing : .stride(drawing),
                           middle: width / 2 + GhostScale.offset(gap: gap, width: width), top: Self.top(ghost))
         }
@@ -101,7 +101,8 @@ public struct JourneyFrame: Sendable, Equatable {
             return Edge(ghost: ghost, side: side, gap: gap, row: ghost.isMain ? 0 : row)
         }
         edges = away.reversed()
-        let room = 30 * Self.stoneScale(scale)
+        // Half a stone, which is drawn at the runners' own size.
+        let room = 30 * scale
         stones = instant.stones.map {
             Stone(skill: $0.skill, level: $0.level, middle: width / 2 + GhostScale.stoneOffset(gap: instant.you - $0.atMetres, width: width))
         }.filter { $0.middle > -room && $0.middle < width + room }
@@ -113,15 +114,14 @@ public struct JourneyFrame: Sendable, Equatable {
         dust = instant.isStanding ? [] : Self.dust(cycles: cycles)
     }
 
+    /// A road narrower than this is a Watch's.
+    static let widestWrist = 260.0
+
     /// The least at which the hills reach the top, 188 of the art's pixels up:
     /// 2 on iPhone and 2.5 on iPad. On the wrist it is 1, or two would not fit.
     public static func scale(width: Double, height: Double) -> Double {
-        width < 260 ? 1 : [2, 2.5].first { 188 * $0 >= height } ?? 3
+        width < widestWrist ? 1 : [2, 2.5].first { 188 * $0 >= height } ?? 3
     }
-
-    /// Points to one of a stone's own pixels. It stands further off than the
-    /// runners, so it is smaller, and still a whole number of the screen's.
-    public static func stoneScale(_ scale: Double) -> Double { scale > 2 ? 2 : scale == 1 ? 1 : scale * 2 / 3 }
 
     /// The medals run a little further up the road than the one you run with.
     private static func top(_ ghost: JourneyGhost) -> Double {

@@ -12,16 +12,12 @@ struct WatchWorkoutsRootScreen: View {
     var body: some View {
         GeometryReader { proxy in
             if settings.configuration != nil {
-                VStack(spacing: 0) {
-                ZStack(alignment: .topLeading) {
+                ZStack {
                     WatchDashboardOverview(skills: hub.skills, results: hub.results,
-                        notifications: notifications, size: CGSize(width: proxy.size.width, height: max(150, proxy.size.height - 39)),
-                        showsTrain: showsTrain)
-                    brand.font(IronroadStyle.gameFont(size: 12))
-                        .padding(.leading, 11).padding(.top, 7)
-                }
-                WatchResourceIsland(settings: settings, character: hub.character, skills: hub.skills)
-                    .padding(.horizontal, 9).padding(.bottom, 2)
+                        notifications: notifications, size: proxy.size, showsTrain: showsTrain)
+                    // Fixed along the foot, over the cells.
+                    WatchResourceIsland(settings: settings, character: hub.character, skills: hub.skills, screenWidth: proxy.size.width)
+                        .position(x: proxy.size.width / 2, y: WatchLauncherGeometry(size: proxy.size).statusY)
                 }
             } else {
                 ScrollView {
@@ -80,23 +76,22 @@ private struct WatchDashboardOverview: View {
         ZStack {
             dashboard
             if let status {
+                let geometry = WatchLauncherGeometry(size: size)
                 Text(status)
                     .font(.footnote).foregroundStyle(IronroadStyle.lagging)
                     .lineLimit(1)
-                    .position(x: size.width / 2, y: WatchLauncherGeometry(size: size).statusY)
+                    .padding(.horizontal, 8)
+                    .background { Capsule().fill(.black.opacity(0.85)) }
+                    .allowsHitTesting(false)
+                    .position(x: size.width / 2, y: geometry.statusY - geometry.statusHeight / 2 - 10)
             }
         }
         .frame(width: size.width, height: size.height)
     }
 
     private var dashboard: some View {
-        WatchWorkoutDashboard(size: CGSize(width: size.width,
-            height: size.height + (status == nil
-                ? WatchLauncherGeometry(size: size).statusHeight : 0)),
-            headline: skills.hasLoadedOnce ? skills.headline : nil, unseenCount: results.unseenCount,
-            showsTrain: showsTrain)
-            .frame(width: size.width, height: size.height, alignment: .top)
-            .clipped()
+        WatchWorkoutDashboard(size: size, headline: skills.hasLoadedOnce ? skills.headline : nil, unseenCount: results.unseenCount,
+                              showsTrain: showsTrain)
     }
 
     private var status: String? {

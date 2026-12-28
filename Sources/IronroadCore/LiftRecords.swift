@@ -15,12 +15,14 @@ public enum LiftRecords {
         observations: [LiftObservation],
         history: LiftHistoryStatusPayload,
         recordHistory: LiftHistoryStatusPayload? = nil,
+        bodyKilograms: Double? = nil,
         epleyRepetitionDivisor: Double = LiftingXP.Constants.default.epleyRepetitionDivisor
     ) -> SkillLiftsPayload {
         let aggregation = LiftAggregation(
             templates: templates,
             observations: observations,
-            epleyRepetitionDivisor: epleyRepetitionDivisor
+            epleyRepetitionDivisor: epleyRepetitionDivisor,
+            bodyKilograms: bodyKilograms
         )
         let lifts = aggregation.payloads(forSkill: skill, includeRecords: recordHistory?.state == .complete)
         // Dictionary iteration order is stable within one process but not
@@ -85,22 +87,26 @@ public enum LiftRecords {
 
     /// What a set of each exercise has to beat, by template ID. Every version of
     /// a movement has the same marks, one never done included. Empty until the
-    /// history is complete, and no marks for a movement never done.
+    /// history is complete, and no marks for a movement never done. Without
+    /// `bodyKilograms`, the player's weight now, a lift done with the body has none.
     public static func marks(
-        templateIDs: Set<String>, templates: [LiftTemplate], observations: [LiftObservation], history: LiftHistoryStatusPayload
+        templateIDs: Set<String>, templates: [LiftTemplate], observations: [LiftObservation], history: LiftHistoryStatusPayload,
+        bodyKilograms: Double? = nil
     ) -> [String: LiftRecordMarks] {
         guard history.state == .complete, !templateIDs.isEmpty else { return [:] }
         return LiftAggregation(templates: templates, observations: observations,
-            epleyRepetitionDivisor: LiftingXP.Constants.default.epleyRepetitionDivisor).marks(templateIDs: templateIDs)
+            epleyRepetitionDivisor: LiftingXP.Constants.default.epleyRepetitionDivisor, bodyKilograms: bodyKilograms)
+            .marks(templateIDs: templateIDs)
     }
 
     /// The records of all four kinds each workout set, by workout ID.
+    /// `bodyKilograms` is the player's weight at the workout asked about.
     public static func workoutRecords(
-        templates: [LiftTemplate], observations: [LiftObservation], history: LiftHistoryStatusPayload
+        templates: [LiftTemplate], observations: [LiftObservation], history: LiftHistoryStatusPayload, bodyKilograms: Double? = nil
     ) -> [String: [WorkoutRecordPayload]] {
         guard history.state == .complete else { return [:] }
         return LiftAggregation(templates: templates, observations: observations,
-            epleyRepetitionDivisor: LiftingXP.Constants.default.epleyRepetitionDivisor).workoutRecords()
+            epleyRepetitionDivisor: LiftingXP.Constants.default.epleyRepetitionDivisor, bodyKilograms: bodyKilograms).workoutRecords()
     }
 
     /// Nil when `workoutID` has no observations at all.
@@ -178,12 +184,19 @@ private struct LiftAggregation {
     /// The smallest exercise index any observation of that lift occupied
     /// in that workout, for ordering a workout's count lines.
     private let exerciseIndexByLiftWorkout: [String: [String: Int]]
-    /// The lift of every exercise that can hold a record, and that lift's sets.
-    private let recordLifts: [String: String]
-    private let recordSets: [String: [(observation: LiftObservation, set: LiftRecordSet)]]
+    /// Sets that can be measured against each other: every version of a movement,
+    /// but those done with the body, weight added or helped, apart from the rest.
+    struct RecordGroup: Hashable {
+        let liftKey: String
+        let isWithBody: Bool
+    }
+    /// The group of every exercise that can hold a record, and that group's sets.
+    private let recordGroups: [String: RecordGroup]
+    private let recordSets: [RecordGroup: [(observation: LiftObservation, set: LiftRecordSet)]]
+    private let bodyKilograms: Double?
 
     init(templates: [LiftTemplate], observations: [LiftObservation], epleyRepetitionDivisor: Double,
-         useCanonicalMovements: Bool = true) {
+         bodyKilograms: Double? = nil, useCanonicalMovements: Bool = true) {
         struct Mapped {
             let liftKey: String
             let skill: Skill
@@ -306,7 +319,7 @@ private struct LiftAggregation {
         var perLiftWorkout: [String: [String: WorkoutAccumulator]] = [:]
         var variantWorkingWorkouts: [String: Set<String>] = [:]
         var exerciseIndexByLiftWorkout: [String: [String: Int]] = [:]
-        var recordSets: [String: [(observation: LiftObservation, set: LiftRecordSet)]] = [:]
+        var recordSets: [RecordGroup: [(observation: LiftObservation, set: LiftRecordSet)]] = [:]
 
         for observation in observations {
             guard let templateID = observation.templateID, let mapped = mapping[templateID] else { continue }
@@ -337,9 +350,10 @@ private struct LiftAggregation {
 
             variantWorkingWorkouts[templateID, default: []].insert(observation.workoutID)
 
-            if mapped.templateType == Self.recordType {
-                recordSets[mapped.liftKey, default: []].append((observation, LiftRecordSet(
-                    type: observation.setType, weightKilograms: observation.weightKilograms, repetitions: observation.repetitions)))
+            if let group = Self.recordGroup(mapped.liftKey, type: mapped.templateType) {
+                recordSets[group, default: []].append((observation, LiftRecordSet(
+                    type: observation.setType, weightKilograms: observation.weightKilograms, repetitions: observation.repetitions,
+                    load: LiftLoadKind(templateType: mapped.templateType))))
             }
             if mapped.templateType == Self.recordType,
                let weight = observation.weightKilograms, weight > 0,
@@ -449,17 +463,33 @@ private struct LiftAggregation {
         self.variantWorkingWorkouts = variantWorkingWorkouts
         self.exerciseIndexByLiftWorkout = exerciseIndexByLiftWorkout
         self.recordSets = recordSets
-        recordLifts = mapping.filter { $0.value.templateType == Self.recordType }.mapValues(\.liftKey)
+        self.bodyKilograms = bodyKilograms
+        recordGroups = mapping.compactMapValues { Self.recordGroup($0.liftKey, type: $0.templateType) }
     }
 
     /// The one Hevy type whose weight is all that is lifted.
     private static let recordType = "weight_reps"
 
+    /// Nil for a type with no weight in it.
+    private static func recordGroup(_ liftKey: String, type: String?) -> RecordGroup? {
+        let isWithBody = LiftLoadKind(templateType: type) != .load
+        return isWithBody || type == recordType ? RecordGroup(liftKey: liftKey, isWithBody: isWithBody) : nil
+    }
+
+    /// The body a group's sets are worked out with, which plain weights are
+    /// without. Nil when it takes one and nobody knows it.
+    private func body(of group: RecordGroup) -> Double?? {
+        guard group.isWithBody else { return .some(nil) }
+        guard let bodyKilograms else { return nil }
+        return .some(bodyKilograms)
+    }
+
     func marks(templateIDs: Set<String>) -> [String: LiftRecordMarks] {
         var marks: [String: LiftRecordMarks] = [:]
-        for (liftKey, ids) in Dictionary(grouping: templateIDs.filter { recordLifts[$0] != nil }, by: { recordLifts[$0]! }) {
-            guard let lift = lifts[liftKey],
-                  let own = LiftRecordMarks(group: "\(lift.skill.rawValue)|\(lift.key)", sets: (recordSets[liftKey] ?? []).map(\.set)) else { continue }
+        for (group, ids) in Dictionary(grouping: templateIDs.filter { recordGroups[$0] != nil }, by: { recordGroups[$0]! }) {
+            guard let lift = lifts[group.liftKey], let body = body(of: group),
+                  let own = LiftRecordMarks(group: "\(lift.skill.rawValue)|\(lift.key)" + (group.isWithBody ? "|body" : ""),
+                                            sets: (recordSets[group] ?? []).map(\.set), bodyKilograms: body) else { continue }
             for id in ids { marks[id] = own }
         }
         return marks
@@ -470,8 +500,8 @@ private struct LiftAggregation {
     /// set, and for the most repetitions the heaviest weight that beat its mark.
     func workoutRecords() -> [String: [WorkoutRecordPayload]] {
         var records: [String: [WorkoutRecordPayload]] = [:]
-        for (liftKey, sets) in recordSets {
-            guard let lift = lifts[liftKey] else { continue }
+        for (group, sets) in recordSets {
+            guard let lift = lifts[group.liftKey], let body = body(of: group) else { continue }
             var marks: LiftRecordMarks?
             for (_, together) in Dictionary(grouping: sets, by: \.observation.endedAt).sorted(by: { $0.key < $1.key }) {
                 if var held = marks {
@@ -481,7 +511,7 @@ private struct LiftAggregation {
                     for own in together { held.take(own.set) }
                     marks = held
                 } else {
-                    marks = LiftRecordMarks(group: liftKey, sets: together.map(\.set))
+                    marks = LiftRecordMarks(group: group.liftKey, sets: together.map(\.set), bodyKilograms: body)
                 }
             }
         }
@@ -497,8 +527,8 @@ private struct LiftAggregation {
             guard let templateID = observation.templateID else { return nil }
             return WorkoutRecordPayload(
                 kind: hit.kind.rawValue, key: lift.key, name: lift.name, skill: lift.skill, templateID: templateID,
-                exerciseIndex: observation.exerciseIndex, setIndex: observation.setIndex, weightKilograms: hit.weightKilograms,
-                repetitions: hit.repetitions, figure: hit.figure, previousFigure: hit.previous)
+                exerciseIndex: observation.exerciseIndex, setIndex: observation.setIndex, weightKilograms: abs(hit.weightKilograms),
+                repetitions: hit.repetitions, figure: hit.figure, previousFigure: hit.previous, load: hit.load)
         }
     }
 
@@ -521,18 +551,25 @@ private struct LiftAggregation {
 
     /// The records a lift has now, each from the workout that first reached it.
     /// The most repetitions are the newest such record: every weight has its own.
+    /// A lift done both ways shows those of its plain weights, once it has any.
     private func standingRecords(_ liftKey: String) -> [LiftStandingRecordPayload]? {
-        guard let sets = recordSets[liftKey] else { return nil }
-        var marks = LiftRecordMarks(beforeTheFirst: liftKey), standing: [LiftRecordKind: LiftStandingRecordPayload] = [:], times = 0
+        let both = [false, true].compactMap { standingRecords(RecordGroup(liftKey: liftKey, isWithBody: $0)) }
+        return both.first { !$0.isEmpty } ?? both.first
+    }
+
+    private func standingRecords(_ group: RecordGroup) -> [LiftStandingRecordPayload]? {
+        guard let sets = recordSets[group], let body = body(of: group) else { return nil }
+        var marks = LiftRecordMarks(beforeTheFirst: group.liftKey, bodyKilograms: body)
+        var standing: [LiftRecordKind: LiftStandingRecordPayload] = [:], times = 0
         for (endedAt, together) in Dictionary(grouping: sets, by: \.observation.endedAt).sorted(by: { $0.key < $1.key }) {
             let before = marks
             for own in together { marks.take(own.set) }
             for (observation, hit) in Self.best(of: together, against: before) {
                 standing[hit.kind] = LiftStandingRecordPayload(
-                    kind: hit.kind.rawValue, figure: hit.figure, weightKilograms: hit.weightKilograms, repetitions: hit.repetitions,
-                    reachedAt: endedAt, workoutID: observation.workoutID, previousFigure: times == 0 ? nil : hit.previous)
+                    kind: hit.kind.rawValue, figure: hit.figure, weightKilograms: abs(hit.weightKilograms), repetitions: hit.repetitions,
+                    reachedAt: endedAt, workoutID: observation.workoutID, previousFigure: times == 0 ? nil : hit.previous, load: hit.load)
             }
-            if together.contains(where: \.set.canHoldRecord) { times += 1 }
+            if together.contains(where: { $0.set.canHoldRecord(body: body) }) { times += 1 }
         }
         guard times > 0 else { return nil }
         return times == 1 ? [] : LiftRecordKind.allCases.compactMap { standing[$0] }

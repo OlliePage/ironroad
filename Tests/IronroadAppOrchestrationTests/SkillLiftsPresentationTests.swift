@@ -163,6 +163,14 @@ struct SkillLiftsPresentationTests {
             .init(kind: .biggestSet, name: "Biggest set", figure: "1,440 kg", source: "80\u{A0}kg\u{A0}×\u{A0}18", reached: "First set on 3 Dec"),
         ])
         #expect(tiles([record("oneRepMax", 104, 80, 9, over: 101.3)], today: newYear)?.first?.reached == "+2.7 kg on 3 Dec 2026")
+        // Less help than last time, and a dip with nothing on or off.
+        func help(_ kind: String, _ figure: Double, over previous: Double) -> LiftStandingRecordPayload {
+            .init(kind: kind, figure: figure, weightKilograms: 17.5, repetitions: 8, reachedAt: third, workoutID: "w", previousFigure: previous, load: .assisted)
+        }
+        #expect(tiles([help("oneRepMax", 0, over: -3.5), help("heaviestWeight", -17.5, over: -20)]) == [
+            .init(kind: .oneRepMax, name: "Best one-rep max", figure: "0 kg", source: "An estimate, from \u{2212}17.5\u{A0}kg\u{A0}×\u{A0}8", reached: "+3.5 kg on 3 Dec"),
+            .init(kind: .heaviestWeight, name: "Least help", figure: "\u{2212}17.5 kg", source: "\u{2212}17.5\u{A0}kg\u{A0}×\u{A0}8", reached: "+2.5 kg on 3 Dec"),
+        ])
         // Done once is not the same as never told.
         #expect(tiles([]) == [] && tiles(nil) == nil)
     }

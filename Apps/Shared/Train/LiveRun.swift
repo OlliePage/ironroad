@@ -572,3 +572,14 @@ final class LiveRun {
         if away { write() }
     }
 }
+
+extension SkillsAPIClient {
+    /// "Same activity?" for a run the server could not place by itself. It is on
+    /// the activity's own entry, or on the workout's when the other half came with one.
+    func question(about receipt: HealthActivityReceiptPayload) async -> ActivityQuestionPayload? {
+        let own = try? await workout(id: receipt.activityID)
+        if let question = own?.activity?.question { return question }
+        guard let id = ActivityAwards.workoutID(foundingActivityID: receipt.activityID) else { return nil }
+        return try? await workout(id: id).activities?.first { $0.activityID == receipt.activityID }?.question
+    }
+}

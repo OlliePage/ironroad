@@ -45,11 +45,32 @@ struct LiveWorkoutChangeTests {
             return
         }
         #expect(workout.blocks.map(\.templateID) == ["bench", "new", "c"] && workout.blocks.map(\.rows.count) == [1, 2, 1])
-        #expect(workout.current?.block == next && workout.inHand == next && !workout.canSwap(bench))
+        #expect(workout.current?.block == next && workout.inHand == next)
         // Never done, so what it is to weigh is the player's to say.
         #expect(workout.blocks[1].rows.allSatisfy { $0.set == Self.set(nil, 10) })
         let sent = try #require(workout.submission(finishedAt: at(1), keepBoth: false))
         #expect(sent.exercises.map(\.templateID) == ["bench"])
+    }
+
+    @Test("From one that is finished the other comes next, with all of its last time, until the whole workout is done")
+    func swapAFinishedOne() throws {
+        var workout = TrainSample.workout([.init("bench", sets: 1, rest: 150, kilograms: 60), .init("c", sets: 1), .init("d", sets: 1)])
+        let (bench, d) = (workout.blocks[0], workout.blocks[2])
+        try workout.log(.repetitions(10), at: at(0))
+        #expect(workout.canSwap(bench.id) && !workout.canSwap(UUID()))
+        let last = [Self.set(20, 12, "warmup"), Self.set(40, 8), Self.set(40, 7)]
+        guard case .split(done: bench.id, next: let next) = try workout.swap(block: bench.id, for: Self.listing("press", last: last)) else {
+            Issue.record("It was not put after the finished one")
+            return
+        }
+        #expect(workout.blocks.map(\.templateID) == ["bench", "press", "c", "d"] && workout.blocks[0].loggedCount == 1)
+        #expect(workout.blocks[1].rows.map(\.set) == last && workout.blocks[1].restSeconds == 150 && workout.current?.block == next && workout.rest != nil)
+        // One of later today only comes forward: the finished one has nothing to do in its place.
+        #expect(try workout.swap(block: bench.id, for: Self.listing("d")) == .changedPlaces)
+        #expect(workout.blocks.map(\.templateID) == ["bench", "press", "c", "d"] && workout.current?.block == d.id)
+        while workout.current != nil { try workout.log(.repetitions(5), at: at(1)) }
+        #expect(!workout.canSwap(bench.id))
+        #expect(throws: LiveWorkoutError.cannotChange) { try workout.swap(block: bench.id, for: Self.listing("e")) }
     }
 
     @Test("One that comes later today changes places and keeps its sets")

@@ -107,7 +107,7 @@ struct RunXPLine: View {
             }
             Spacer(minLength: 0)
             if let further = page.next {
-                Text(further).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(TrainPalette.good)
+                IronroadStyle.numberText(further, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(TrainPalette.good)
                     .accessibilityIdentifier("train.run.next-level")
             }
         }
@@ -169,7 +169,7 @@ struct RunBigFigure: View {
     let id: String
 
     var body: some View {
-        Text(words)
+        IronroadStyle.numberText(words, size: size)
             .font(IronroadStyle.gameFont(size: size))
             .lineLimit(1)
             .minimumScaleFactor(0.4)
@@ -253,7 +253,7 @@ private struct RunMedalGaps: View {
             ForEach(gaps) { gap in
                 HStack(spacing: 8) {
                     MedalMark(medal: gap.medal, isCoin: true, size: 85.0 / 3)
-                    Text(verbatim: RaceWords.gap(gap.metres)).font(IronroadStyle.gameFont(size: 28))
+                    IronroadStyle.numberText(RaceWords.gap(gap.metres), size: 28).font(IronroadStyle.gameFont(size: 28))
                         .foregroundStyle(gap.metres < 0 ? IronroadStyle.lagging : IronroadStyle.progress).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

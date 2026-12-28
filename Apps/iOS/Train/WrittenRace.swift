@@ -16,7 +16,9 @@ final class WrittenRace: RunSource {
         return arguments.firstIndex(of: "--ironroad-race-at").flatMap { arguments.indices.contains($0 + 1) ? Double(arguments[$0 + 1]) : nil }
     }()
 
-    private static let gaps: [(km: Double, metres: Double)] = [(0, 0), (0.5, -9), (1.1, -5), (1.7, -26), (2.3, -14), (3, -36), (3.6, -26), (4, 0), (4.5, 46),
+    /// `RunFar` is of a ghost out of sight, so in that one it falls 49 m behind.
+    private static let farthest = ProcessInfo.processInfo.arguments.contains("RunFar") ? 49.0 : 46
+    private static let gaps: [(km: Double, metres: Double)] = [(0, 0), (0.5, -9), (1.1, -5), (1.7, -26), (2.3, -14), (3, -36), (3.6, -26), (4, 0), (4.5, farthest),
                                                               (4.85, 28), (5, 32), (5.6, 50), (6, 58), (7, 60)]
     /// Seconds at each metre.
     private static let clock: [Double] = (0...7_000).map { metre in
@@ -44,7 +46,9 @@ final class WrittenRace: RunSource {
     private var last = Date.distantPast
     private var started = Date.distantPast
 
-    init(_ board: TrainFixture.Board, at instant: Date, moment: Double) {
+    init(_ board: TrainFixture.Board, at instant: Date, moment: Double?) {
+        // You go past at 4.00 km, and the words have come up half a second later.
+        let moment = moment ?? (board == .runPass ? 0.5 : 0)
         let written = board.isOfMedals ? Self.ranked(Self.runs(of: board, instant)) : Self.pastRuns(instant)
         runs = RunsToRace(activity: .running, plannedMetres: board == .medalNear ? 15_000 : 6_000, written: written, now: instant)
         runs.set(medals: board.isOfMedals ? Set(Medal.allCases) : [])
@@ -57,7 +61,8 @@ final class WrittenRace: RunSource {
         }
         guard !board.setsUpRun else { return }
 
-        let opened = Self.clock[min(Int((Self.at ?? Self.places[board.rawValue] ?? 4.18) * 1_000), 7_000)]
+        // A hair past it, or the metre is not quite run.
+        let opened = Self.clock[min(Int((Self.at ?? Self.places[board.rawValue] ?? 4.18) * 1_000), 7_000)] + 0.001
         begin(at: (Self.plays ? .now : instant).addingTimeInterval(-opened - moment), against: runs.ghost, medals: runs.medalGhosts)
         for second in stride(from: 1.0, to: opened, by: 1) { reach(started.addingTimeInterval(second)) }
         let here = started.addingTimeInterval(opened)

@@ -7,21 +7,29 @@ struct WatchStrikeScreen: View {
 
     var body: some View {
         WatchTrainPage { scale in
-            RadialGradient(stops: [.init(color: Color(hex: 0xC8853A).opacity(0.53), location: 0), .init(color: Color(hex: 0xC8853A).opacity(0.13), location: 0.38),
-                                   .init(color: .clear, location: 0.62)],
-                           center: .init(x: 0.5, y: 0.38), startRadius: 0, endRadius: scale(186))
+            WatchTrainGlow(scale: scale)
             plate(scale)
-            HStack(spacing: scale(strike.shares.count == 3 ? 12 : 24)) {
-                ForEach(strike.shares, id: \.skill) { share in
-                    VStack(spacing: scale(5)) {
-                        WatchTrainFrame(scale: scale, inside: 40) { SkillIcon(skill: share.skill) }
-                        IronroadStyle.numberText(XPFormat.whole(share.xp), size: scale(19)).foregroundStyle(WatchTrainColour.figure)
-                    }
-                }
-            }
-            .placed(scale, 10, 146, 188, 76, alignment: .top)
+            shares(scale)
         }
         .containerIdentifier("watch.train.strike")
+    }
+
+    /// Every muscle that had some, so that they add up: three at the board's size, and more of them smaller.
+    private func shares(_ scale: WatchBoardScale) -> some View {
+        let count = CGFloat(strike.shares.count), gap: CGFloat = count > 4 ? 5 : count > 3 ? 8 : 12
+        let side = min(48, (188 - gap * (count - 1)) / max(1, count))
+        return HStack(alignment: .top, spacing: scale(gap)) {
+            ForEach(strike.shares, id: \.skill) { share in
+                VStack(spacing: scale(5)) {
+                    WatchTrainFrame(scale: scale, side: side, inside: side * 40 / 48) { SkillIcon(skill: share.skill) }
+                    IronroadStyle.numberText(XPFormat.whole(share.xp), size: scale(max(12, side * 19 / 48)))
+                        .foregroundStyle(WatchTrainColour.figure)
+                        .fixedSize()
+                        .frame(width: scale(side))
+                }
+            }
+        }
+        .placed(scale, 10, 146, 188, 76, alignment: .top)
     }
 
     private func plate(_ scale: WatchBoardScale) -> some View {
@@ -38,6 +46,17 @@ struct WatchStrikeScreen: View {
         .background(shape.fill(LinearGradient(colors: [Color(hex: 0x54401F), Color(hex: 0x33260F)], startPoint: .top, endPoint: .bottom)))
         .overlay { shape.strokeBorder(WatchTrainColour.gold, lineWidth: 2) }
         .placed(scale, 16, 52, 176, 72)
+    }
+}
+
+/// The warm light on the stone behind what was just won.
+struct WatchTrainGlow: View {
+    let scale: WatchBoardScale
+
+    var body: some View {
+        RadialGradient(stops: [.init(color: Color(hex: 0xC8853A).opacity(0.53), location: 0), .init(color: Color(hex: 0xC8853A).opacity(0.13), location: 0.38),
+                               .init(color: .clear, location: 0.62)],
+                       center: .init(x: 0.5, y: 0.38), startRadius: 0, endRadius: scale(186))
     }
 }
 
@@ -71,6 +90,8 @@ struct WatchRestScreen: View {
                 .font(IronroadStyle.gameFont(size: scale(left > 0 ? 80 : 62)))
                 .foregroundStyle(WatchTrainColour.figure).outlined(scale(2))
                 .lineLimit(1).minimumScaleFactor(0.6)
+                // Its line is taller than its place, which would make the figures smaller. They stand in the middle of it.
+                .fixedSize(horizontal: false, vertical: true)
                 .placed(scale, 6, 38, 196, 70)
             if let next { nextSet(next, scale) }
         }
@@ -85,7 +106,7 @@ struct WatchRestScreen: View {
     private func heart(_ now: Date, _ scale: WatchBoardScale) -> some View {
         if let pulse = train.session.pulse(at: now) {
             HStack(spacing: scale(5)) {
-                Image("WatchHitPoints").resizable().interpolation(.none).scaledToFit().frame(width: scale(20), height: scale(20))
+                SkillIcon(skill: .conditioning).frame(width: scale(20), height: scale(20))
                 Text(String(pulse)).font(IronroadStyle.gameFont(size: scale(22)))
                     .foregroundStyle(train.pulseAtSet.map { pulse <= $0 } == true ? WatchTrainColour.done : WatchTrainColour.cream)
                     .outlined(scale(1))
@@ -162,28 +183,29 @@ struct WatchEdgeRing: View {
 
     var body: some View {
         ZStack {
-            EdgePath(corner: scale(42)).stroke(WatchTrainColour.shade.opacity(0.6), style: .init(lineWidth: scale(5), lineCap: .round))
-            EdgePath(corner: scale(42)).trim(from: 0, to: min(1, max(0, share)))
+            WatchEdgePath(corner: scale(42)).stroke(WatchTrainColour.shade.opacity(0.6), style: .init(lineWidth: scale(5), lineCap: .round))
+            WatchEdgePath(corner: scale(42)).trim(from: 0, to: min(1, max(0, share)))
                 .stroke(colour, style: .init(lineWidth: scale(5), lineCap: .round))
         }
         .padding(scale(3))
         .frame(width: scale.size.width, height: scale.size.height)
         .allowsHitTesting(false)
     }
+}
 
-    private struct EdgePath: Shape {
-        let corner: CGFloat
+/// Round the screen from the middle of its top, clockwise.
+struct WatchEdgePath: Shape {
+    let corner: CGFloat
 
-        func path(in rect: CGRect) -> Path {
-            let corners = [CGPoint(x: rect.maxX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.maxY),
-                           CGPoint(x: rect.minX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.minY)]
-            return Path { path in
-                path.move(to: CGPoint(x: rect.midX, y: rect.minY))
-                for index in corners.indices {
-                    path.addArc(tangent1End: corners[index], tangent2End: corners[(index + 1) % 4], radius: corner)
-                }
-                path.closeSubpath()
+    func path(in rect: CGRect) -> Path {
+        let corners = [CGPoint(x: rect.maxX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.maxY),
+                       CGPoint(x: rect.minX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.minY)]
+        return Path { path in
+            path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+            for index in corners.indices {
+                path.addArc(tangent1End: corners[index], tangent2End: corners[(index + 1) % 4], radius: corner)
             }
+            path.closeSubpath()
         }
     }
 }
