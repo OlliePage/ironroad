@@ -42,6 +42,11 @@ public struct RunStrip: Sendable, Equatable {
         hasFlag = plannedMetres != nil
     }
 
+    /// The line and the flag alone, filled so far, where nothing measures the way.
+    public static func line(_ share: Double) -> RunStrip {
+        RunStrip(you: min(max(share, 0), 1), plannedMetres: 1, stones: LevelStones(levels: [:]))
+    }
+
     /// Where the medals stand on a line this long, kept off each other, off you
     /// and off the ghost by going up or down and never along.
     public func places(width: Double) -> [PlacedMarker<Medal?>] {

@@ -6,8 +6,10 @@ public struct RunBody: Codable, Sendable, Equatable {
     public let runID: UUID
     public let activity: ActivityType
     public let isIndoor: Bool
-    /// The distance set before START. Nil for "No distance".
+    /// The distance set before START. Nil with a time, and with no target.
     public let plannedMetres: Double?
+    /// The time set in its place. Missing in a run kept by an older build.
+    public let plannedSeconds: Double?
     public var clock: ActiveClock
     public var distanceSource: ActivityDistanceSource
     /// Nil while nothing measures it.
@@ -35,17 +37,20 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var race: RaceState?
     /// Read at START and again at Finish. Nil while neither got through.
     public var figures: TrainPlayerFigures?
+    /// The player has been told once that the time is up. Missing in a run kept by an older build.
+    public var toldTimeIsUp: Bool?
     /// Race time at the last reading.
     private var reachedSeconds = 0.0
     /// The same by the reading's own time, on the Watch, which has it a few seconds late.
     var measuredAt: Double?
 
-    public init(runID: UUID, activity: ActivityType, isIndoor: Bool, plannedMetres: Double?, startedAt: Date,
+    public init(runID: UUID, activity: ActivityType, isIndoor: Bool, plannedMetres: Double?, plannedSeconds: Double? = nil, startedAt: Date,
                 distanceSource: ActivityDistanceSource, figures: TrainPlayerFigures? = nil) {
         self.runID = runID
         self.activity = activity
         self.isIndoor = isIndoor
         self.plannedMetres = plannedMetres
+        self.plannedSeconds = plannedSeconds
         clock = ActiveClock(startedAt: startedAt)
         self.distanceSource = distanceSource
         self.figures = figures
@@ -63,6 +68,45 @@ public struct RunBody: Codable, Sendable, Equatable {
 
     /// When it ended, if Finish has been pressed, or now.
     public func end(at now: Date) -> Date { finishPressedAt ?? now }
+
+    public var target: WorkoutTarget {
+        plannedMetres.map(WorkoutTarget.metres) ?? plannedSeconds.map(WorkoutTarget.seconds) ?? .none
+    }
+
+    /// How much of the target is done, from 0 to 1. Nil with no target, and with a distance set that nothing has measured.
+    public func reached(at now: Date) -> Double? {
+        let done: Double?
+        switch target {
+        case .metres(let planned): done = distance.map { $0 / planned }
+        case .seconds(let planned): done = clock.activeSeconds(at: end(at: now)) / planned
+        case .none: done = nil
+        }
+        return done.map { min(max($0, 0), 1) }
+    }
+
+    /// How far off the flag stands: the distance set, or as far as the pace of
+    /// the run so far goes in the time set. Nil with no target, and with a time
+    /// while nothing measures the way.
+    public func flagMetres(at now: Date) -> Double? {
+        guard let planned = plannedSeconds, plannedMetres == nil else { return plannedMetres }
+        // The first metres are too few to foretell anything by.
+        return metres.flatMap {
+            $0 < 50 ? JourneyKit.kit(for: activity).usualSpeed * planned : wholeMetres(metres: $0, seconds: clock.activeSeconds(at: end(at: now)))
+        }
+    }
+
+    /// How far the whole run goes at a pace of so many metres in so many seconds.
+    func wholeMetres(metres: Double, seconds: Double) -> Double? {
+        plannedMetres ?? plannedSeconds.flatMap { seconds > 0 ? metres * $0 / seconds : nil }
+    }
+
+    /// When the time set will be up. Nil while the clock stands, once the
+    /// player has been told, and for a moment that is already past.
+    public func timeIsUp(from now: Date) -> Date? {
+        guard let planned = plannedSeconds, toldTimeIsUp != true, finishPressedAt == nil, !clock.isPaused else { return nil }
+        let left = planned - clock.activeSeconds(at: now)
+        return left > 0 ? now.addingTimeInterval(left) : nil
+    }
 
     /// Remembers what was shown, so that it is never shown lower.
     public mutating func keep(_ shown: RunPreviewFigures) {
