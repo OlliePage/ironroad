@@ -44,6 +44,9 @@ change Ollie asks for is made when it comes. Widening access, spending money and
 
 Each row goes to TestFlight as soon as it is ready. The order may change with what Ollie says; the size may not grow.
 
+**New in build 3640 with Server v54, 28 December 2026, 22:01:** the last of row 10, and rows 11, 12a, 12b, 17, 18 and 20
+([record](../../operations/2026-12-28-train-v54-release.md)). The next release starts from there.
+
 | Release | From | What Ollie can try |
 |---|---|---|
 | 1. Today's repairs | 0 | Energy when Apple Health has no sleep; saving a plan after changing several sets |
