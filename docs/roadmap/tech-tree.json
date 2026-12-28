@@ -3606,7 +3606,7 @@
       "id": "sh-drawer-quick-press",
       "area": "shell",
       "title": "Pages stay whole when tabs are pressed quickly",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A tab pressed while another page is still sliding no longer parts the page's frame from its words, and no line crosses the wall to the pressed tab.",
       "depends": [
@@ -3615,10 +3615,11 @@
       "evidence": [
         "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
         "Quick presses filmed at a tenth of their speed on iPhone 17 Pro and 13-inch iPad simulators, 28 Dec 2026",
-        "teardown 2026-12-28: freed 1.8 GB; worktree kept (no worktree at that path); simulators: 0 removed, 2 kept"
+        "https://github.com/OlliePage/ironroad/pull/531",
+        "teardown 2026-12-28: freed 1.8 GB; worktree kept (no worktree at that path); simulators: 0 removed, 2 kept",
+        "teardown 2026-12-28: freed 5.9 GB; worktree kept (no worktree at that path); simulators: 2 removed, 0 kept"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/stone-drawer-quick-press"
+      "updated": "2026-12-28"
     },
     {
       "id": "qa-swift-suite",
