@@ -13636,11 +13636,12 @@
       "title": "Race your medals",
       "status": "designed",
       "size": "L",
-      "summary": "Gold, silver and bronze for the three fastest at each distance, shown beside past workouts, and each one a ghost that can be put on the road, the strip and the map beside the one you chose.",
+      "summary": "Gold, silver and bronze for the three fastest at each distance, shown beside past workouts, and each one a ghost that can be put on the road, the strip and the map beside the one you chose. Winning one is a climb up three steps at the finish.",
       "depends": [
         "sh-train-ghost"
       ],
       "evidence": [
+        "design/concepts/train/09d-winning-a-medal.png",
         "docs/superpowers/specs/2026-12-28-medal-ghosts-design.md"
       ],
       "updated": "2026-12-28",
