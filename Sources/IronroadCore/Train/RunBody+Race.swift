@@ -6,8 +6,9 @@ extension RunBody {
     /// After every reading, and once a second where nothing measures it.
     @discardableResult
     public mutating func reachRace(at now: Date, ahead: [LevelAhead] = [], reached: [(skill: Skill, level: Int)] = []) -> [LevelPassed] {
-        race?.read(metres: metres, raceSeconds: clock.raceSeconds(at: now), activeSeconds: clock.activeSeconds(at: now),
-                   speed: pace.pace.map { 1_000 / $0 } ?? JourneyKit.kit(for: activity).usualSpeed, ahead: ahead, reached: reached) ?? []
+        let metres = metres, seconds = clock.raceSeconds(at: now), active = clock.activeSeconds(at: now)
+        let speed = pace.pace.map { 1_000 / $0 } ?? JourneyKit.kit(for: activity).usualSpeed
+        return race?.read(metres: metres, raceSeconds: seconds, activeSeconds: active, speed: speed, ahead: ahead, reached: reached) ?? []
     }
 
     /// The same, with the levels by the XP on screen.
@@ -23,14 +24,26 @@ extension RunBody {
         return reachRace(at: now, ahead: ahead, reached: reached.sorted { worth.bySkill[$0.skill] ?? 0 > worth.bySkill[$1.skill] ?? 0 })
     }
 
-    public mutating func pauseRace(at now: Date) { race?.pause(atRaceSeconds: clock.raceSeconds(at: now)) }
-    public mutating func resumeRace(at now: Date) { race?.resume(atRaceSeconds: clock.raceSeconds(at: now)) }
-    public mutating func race(_ ghost: Ghost, at now: Date) { race?.choose(ghost, atRaceSeconds: clock.raceSeconds(at: now)) }
+    public mutating func pauseRace(at now: Date) {
+        let seconds = clock.raceSeconds(at: now)
+        race?.pause(atRaceSeconds: seconds)
+    }
+
+    public mutating func resumeRace(at now: Date) {
+        let seconds = clock.raceSeconds(at: now)
+        race?.resume(atRaceSeconds: seconds)
+    }
+
+    public mutating func race(_ ghost: Ghost, at now: Date) {
+        let seconds = clock.raceSeconds(at: now)
+        race?.choose(ghost, atRaceSeconds: seconds)
+    }
 
     /// "Slower" and "Faster". From a ghost with no pace of its own they start from yours.
     public mutating func stepRace(isFaster: Bool, at now: Date) {
         let average = metres.flatMap { $0 >= 50 ? clock.activeSeconds(at: now) / $0 * 1_000 : nil }
-        race?.step(isFaster: isFaster, present: pace.pace ?? average, atRaceSeconds: clock.raceSeconds(at: now))
+        let present = pace.pace ?? average, seconds = clock.raceSeconds(at: now)
+        race?.step(isFaster: isFaster, present: present, atRaceSeconds: seconds)
     }
 
     /// The line under the figures. Nil with no distance.
