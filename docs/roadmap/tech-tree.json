@@ -6281,7 +6281,7 @@
       "id": "fi-former-self",
       "area": "fights",
       "title": "Your former self: a boss built from your own record",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "Saved idea, approved in principle by Ollie on 3 October 2026. A boss on the road that is your own traveller as you were 90 days ago, built from your levels, gear and hit points on that date. Beating it is proof of progress drawn from your own record. It reads only the smoothed record of months, never a session, so it keeps the rest-day rule. Levels can be worked out for a past date, but worn gear is overwritten in place, so a record of it has to start 90 days before the first one appears (fi-worn-gear-record). Design still to do: what happens when you are weaker than 90 days ago (after a layoff), how often it appears, and its reward.",
       "depends": [
@@ -6292,7 +6292,8 @@
       "evidence": [
         "docs/product/2026-10-03-former-self-boss.md"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28",
+      "session": "claude/fi-former-self-boss — Your former self as a boss on the road, from your own record of 90 days ago"
     },
     {
       "id": "fi-worn-gear-record",
