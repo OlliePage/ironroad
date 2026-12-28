@@ -121,11 +121,12 @@ public enum SkillLiftsPresentation {
                 case .mostReps: LiftRecordCopy.reps(trimmedDecimal(value))
                 }
             }
+            // Neither a weight nor a set is broken over two lines.
+            func whole(_ words: String) -> String { words.replacingOccurrences(of: " ", with: "\u{00A0}") }
             let day = date(record.reachedAt), weight = liftedKilograms(record.weightKilograms)
             return LiftRecordTile(
-                kind: kind, name: LiftRecordCopy.recordKind(kind, kilograms: weight),
-                figure: kind == .mostReps ? trimmedDecimal(record.figure) : figure(record.figure),
-                source: LiftRecordCopy.recordSource(kind, set: "\(weight) × \(trimmedDecimal(record.repetitions))"),
+                kind: kind, name: LiftRecordCopy.recordKind(kind, kilograms: whole(weight)), figure: figure(record.figure),
+                source: LiftRecordCopy.recordSource(kind, set: whole("\(weight) × \(trimmedDecimal(record.repetitions))")),
                 reached: LiftRecordCopy.recordReached(
                     gain: record.previousFigure.flatMap { $0 < record.figure ? figure(record.figure - $0) : nil },
                     date: day.hasSuffix(year) ? String(day.dropLast(5)) : day))

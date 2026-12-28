@@ -7,9 +7,9 @@ struct FinishRecordList: View {
     let sizes: FinishPrizes.Sizes
 
     var body: some View {
-        VStack(alignment: .leading, spacing: sizes.name * 0.6) {
+        VStack(alignment: .leading, spacing: 8) {
             ForEach(groups) { group in
-                VStack(alignment: .leading, spacing: sizes.gap) {
+                VStack(alignment: .leading, spacing: 2) {
                     IronroadStyle.wordsText(group.name, size: sizes.name)
                         .font(IronroadStyle.gameFont(size: sizes.name))
                         .foregroundStyle(IronroadStyle.cream)

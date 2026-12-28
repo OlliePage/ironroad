@@ -29,9 +29,10 @@ struct PhoneLiftRecordScreen: View {
             ScrollView {
                 VStack(spacing: 12) {
                     hero
+                    let records = SkillLiftsPresentation.records(record)
+                    if let records { LiftRecordTiles(tiles: records, skill: skill, isPad: false) }
                     countCard
-                    if let records = SkillLiftsPresentation.records(record) {
-                        LiftRecordTiles(tiles: records, skill: skill, isPad: false)
+                    if records != nil {
                         volumeTile
                     } else {
                         HStack(spacing: 10) {

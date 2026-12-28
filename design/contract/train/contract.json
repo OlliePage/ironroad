@@ -173,7 +173,8 @@
   ],
   "4": [
    "in-train-records",
-   "sh-train-records"
+   "sh-train-records",
+   "sh-train-lift-page"
   ],
   "5": [
    "in-train-sources",
@@ -9970,6 +9971,217 @@
     }
    ],
    "clock": "18:32"
+  },
+  "LiftPage": {
+   "board": "LiftPage",
+   "device": "iphone",
+   "slice": "4",
+   "picture": "282b952d66c58f3e49dcf043c6bae510bbb390f4659386b9ec2850aea6844b71",
+   "title": "A lift's own page, with its four records",
+   "figures": "402 x 874, status bar 18:06. Close Grip Bench Press, Triceps, since 26 Nov 2026, done 3 times. Best one-rep max 104 kg from 80 kg x 9, +2.7 kg on 3 Dec; best weight 85 kg from 85 kg x 3, +2.5 kg on 10 Dec; most reps at 82.5 kg 6, +1 rep on 10 Dec; biggest set 720 kg from 80 kg x 9, +80 kg on 3 Dec. Pill 62, 55, 100, 12.",
+   "must": [
+    {
+     "id": "name-whole",
+     "kind": "words",
+     "text": "The lift's name is at the top in yellow capitals of 22 points beside its picture. A long one takes a second line and is whole: 'CLOSE GRIP BENCH' and 'PRESS' here."
+    },
+    {
+     "id": "four-tiles",
+     "kind": "layout",
+     "text": "Under the name, 'RECORDS' heads four tiles of equal width, two in a row and 10 apart: best one-rep max, best weight, most reps at a weight, biggest set."
+    },
+    {
+     "id": "all-in-sight",
+     "kind": "layout",
+     "text": "All four records can be read as the page opens, with no scroll. What the lift was done, its volume and its history come after them."
+    },
+    {
+     "id": "tile",
+     "kind": "look",
+     "text": "Each tile has the drawn blue rosette, 28 points, beside its name in cream at 16, then the figure in yellow at 25, then muted lines of 15 for the set it came from and what it was beaten by."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "'An estimate, from 80 kg × 9' stands on the one-rep max alone. The gain and its day share a line, '+2.7 kg on 3 Dec'. The most reps say 'Most reps at 82.5 kg' and '6 reps', with no set beneath."
+    },
+    {
+     "id": "sets-whole",
+     "kind": "words",
+     "text": "Neither a weight nor a set is broken over two lines: '80 kg × 9' goes to the next line in one piece."
+    },
+    {
+     "id": "one-best-gone",
+     "kind": "behaviour",
+     "text": "The single BEST E1RM tile is not on this page. A server that sends no records still gets it, and the page is then as it was."
+    },
+    {
+     "id": "history-below",
+     "kind": "behaviour",
+     "text": "Scrolled down, the page has LIFETIME COUNT, LIFETIME VOLUME and HISTORY with every workout's sets, the newest first."
+    }
+   ],
+   "clock": "18:06"
+  },
+  "LiftPageOnce": {
+   "board": "LiftPageOnce",
+   "device": "iphone",
+   "slice": "4",
+   "picture": "dbfb50765570c2f57e658743c8b2d74631b17ae75b3c6294e5a19a15dd88f2e1",
+   "title": "The page of a lift done once",
+   "figures": "402 x 874, status bar 18:06. Incline Bench Press, Chest, since 10 Dec 2026: 1 time, 3 sets, 27 reps, 960 kg. Next: the 10th, 9 to go. Pill 62, 55, 100, 12.",
+   "must": [
+    {
+     "id": "sentence",
+     "kind": "words",
+     "text": "Under 'RECORDS' one box says 'Records start the second time you do this.' in cream at 17 points, whole."
+    },
+    {
+     "id": "no-tiles",
+     "kind": "layout",
+     "text": "There is no rosette, no empty tile and no BEST E1RM. LIFETIME COUNT and LIFETIME VOLUME follow at once."
+    }
+   ],
+   "clock": "18:06"
+  },
+  "RushDoneRecords": {
+   "board": "RushDoneRecords",
+   "device": "iphone",
+   "slice": "4",
+   "picture": "526ca82a3fab3a8cf7562f4b25ed83f8e91e8adf114091014a09229c6354a407",
+   "title": "Collected on the iPhone, with four records from two lifts",
+   "figures": "402 x 874, status bar 18:32. As RushDone, with 4 records: Bench Press (Barbell) best one-rep max 104 kg, most reps at 80 kg 9, biggest set 720 kg; Standing Overhead Press (Barbell) best weight 45 kg.",
+   "must": [
+    {
+     "id": "rest-as-finish",
+     "kind": "layout",
+     "text": "The heading, the skill rows, the prizes and the button stand where they stand on RushDone."
+    },
+    {
+     "id": "counted-tile",
+     "kind": "words",
+     "text": "The first prize is the rosette over '4 records' in yellow at 20 points, with nothing under it. One record alone keeps the tile of RushDone."
+    },
+    {
+     "id": "by-lift",
+     "kind": "words",
+     "text": "Under the prizes each lift's name stands by itself in cream, whole, on two lines if it needs them. Its records are under it, one to a line: the words muted at the left, the figure yellow at the right."
+    },
+    {
+     "id": "chest-beside",
+     "kind": "layout",
+     "text": "The chest, 132 wide, stands at the right of the list and touches neither the list, the prizes nor the button. All four records and the chest are on the page at once."
+    },
+    {
+     "id": "longer-scrolls",
+     "kind": "behaviour",
+     "text": "With more records than there is room for, the part above the button scrolls and the button stays."
+    }
+   ],
+   "clock": "18:32"
+  },
+  "PadLiftPage": {
+   "board": "PadLiftPage",
+   "device": "ipad",
+   "slice": "4",
+   "picture": "2cb87c6f638ed62ab97141548465c404437905ff4041fb35a99c2072b81600ff",
+   "title": "A lift's own page in the iPad's Log",
+   "figures": "1194 x 834, status bar 18:06. Bench Press, Chest, since 14 Jan 2021, 512 times. Best one-rep max 92.5 kg from 75 kg x 7, +0.7 kg on 5 Oct; best weight 85 kg from 85 kg x 1, +2.5 kg on 3 Aug; most reps at 75 kg 7, +1 rep on 5 Oct; biggest set 700 kg from 50 kg x 14, first set on 14 Jan 2021. Pill 62, 55, 100, 12.",
+   "must": [
+    {
+     "id": "two-columns",
+     "kind": "layout",
+     "text": "The chosen lift is joined to its page. The page has the name, the records and the counts at the left, and HISTORY at the right of an upright line."
+    },
+    {
+     "id": "four-tiles",
+     "kind": "layout",
+     "text": "The four records are under the name, two in a row and 12 apart, in the brown of the iPad's other cards."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "The words are the iPhone's. A biggest set that never beat another says 'First set on 14 Jan 2021', with its year because it is not this one."
+    },
+    {
+     "id": "sets-whole",
+     "kind": "words",
+     "text": "Neither a weight nor a set is broken over two lines."
+    },
+    {
+     "id": "one-best-gone",
+     "kind": "behaviour",
+     "text": "There is no BEST E1RM card. LIFETIME VOLUME has a card as wide as the count's."
+    }
+   ],
+   "clock": "18:06"
+  },
+  "PadRushDoneRecords": {
+   "board": "PadRushDoneRecords",
+   "device": "ipad",
+   "slice": "4",
+   "picture": "7daa9ba64bfe0fde3ddaf6ef6ec76fa85f569a3c5aed0d8bb452ffc1472f3a6e",
+   "title": "Collected on the iPad, with four records from two lifts",
+   "figures": "1194 x 834, status bar 18:32. As PadRushDone, with the four records of RushDoneRecords.",
+   "must": [
+    {
+     "id": "nothing-moved",
+     "kind": "layout",
+     "text": "The exercises, the total, the skill rows, the prizes, the chest and the button stand where they stand on PadRushDone."
+    },
+    {
+     "id": "counted-tile",
+     "kind": "words",
+     "text": "The first prize is the rosette over '4 records', with nothing under it."
+    },
+    {
+     "id": "list-under-exercises",
+     "kind": "layout",
+     "text": "The records stand in a box of their own at the foot of the exercises' column, as wide as an exercise's row. Its foot is level with the button's."
+    },
+    {
+     "id": "by-lift",
+     "kind": "words",
+     "text": "Each lift's name is in cream with its records under it, one to a line: the words muted at the left, the figure yellow at the right."
+    },
+    {
+     "id": "many-exercises",
+     "kind": "behaviour",
+     "text": "With more exercises than fit above the box, they scroll and the box stays."
+    }
+   ],
+   "clock": "18:32"
+  },
+  "PadTrainRecord": {
+   "board": "PadTrainRecord",
+   "device": "ipad",
+   "slice": "4",
+   "picture": "5c0ac93808cff6f6f377a8785468233c90590a6cdaf9dcb34c38ddb11243d22d",
+   "title": "TRAIN on the iPad, with a record in reach",
+   "figures": "1194 x 834, status bar 18:04. As PadTrainHome, with a third tile: Overhead Press 45 x 9. Pill 62, 55, 100, 12.",
+   "must": [
+    {
+     "id": "three-tiles",
+     "kind": "layout",
+     "text": "IN REACH TODAY has three grey tiles of equal width, 104 high and 12 apart: the two levels, then the record. Everything else is as on PadTrainHome."
+    },
+    {
+     "id": "record-tile",
+     "kind": "art",
+     "text": "The record's tile has the drawn blue rosette, 62 points, with 'Overhead Press' in cream beside it on two lines and '45 × 9' in yellow beneath. It has no bar."
+    },
+    {
+     "id": "name-whole",
+     "kind": "words",
+     "text": "No word of a name is broken or cut. One too long to stand beside the rosette goes under it."
+    },
+    {
+     "id": "gone-without",
+     "kind": "behaviour",
+     "text": "With no record in reach, or a server that names none, there are two tiles, as wide as on PadTrainHome."
+    }
+   ],
+   "clock": "18:04"
   },
   "RunPickKind": {
    "board": "RunPickKind",

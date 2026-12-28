@@ -114,6 +114,7 @@ struct WorkoutPourScreen<List: View>: View {
     @State private var isOnScreen = false
     @State private var headHeight: CGFloat = 0
     @State private var pageHeight: CGFloat = 0
+    @State private var hasColumn = false
     @Environment(\.workoutMoment) private var moment
     @Environment(\.celebrationFeedback) private var feedback
     @Environment(\.scenePhase) private var scenePhase
@@ -126,9 +127,12 @@ struct WorkoutPourScreen<List: View>: View {
     private var hasChest: Bool { services.openSealedReward != nil && reveal?.isShut == true }
 
     var body: some View {
-        FinishColumns(isPad: isPad, contentPadding: contentPadding, hasList: hasList, list: list) {
+        FinishColumns(isPad: isPad, contentPadding: contentPadding, hasList: hasList, list: listWithRecords) {
             if isChestOpen { chestPage } else { pour }
         }
+        .onGeometryChange(for: Bool.self) { proxy in
+            hasList && isPad && proxy.size.width - 2 * contentPadding >= TrainPageLayout.twoColumnWidth
+        } action: { hasColumn = $0 }
         .contentShape(Rectangle())
         // Anywhere at all: straight to the end.
         .gesture(TapGesture().onEnded { model.finishNow() }, including: model.isOver ? .subviews : .all)
@@ -143,6 +147,23 @@ struct WorkoutPourScreen<List: View>: View {
         .task {
             let id = model.outcome.workoutID
             await model.play(services.readWorkout.flatMap { read in id.map { id in { try await read(id) } } })
+        }
+    }
+
+    /// An iPad with the exercises at its left has the records under them, where
+    /// they and the chest are on the page at once.
+    private func listWithRecords(isUpright: Bool) -> some View {
+        VStack(spacing: 0) {
+            list(isUpright)
+            if !model.records.isEmpty {
+                FinishRecordList(groups: model.records, sizes: .pad)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(TrainPalette.row, in: .rect(cornerRadius: 8))
+                    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.edge) }
+                    .padding(.bottom, 24)
+                    .modifier(FadesIn(isShown: model.isOver, isStill: moment != nil))
+            }
         }
     }
 
@@ -202,7 +223,7 @@ struct WorkoutPourScreen<List: View>: View {
     private func collected(_ frame: WorkoutPourPlan.Frame, isSmall: Bool, room: CGFloat) -> some View {
         let isBeside = isPad && !isTall
         let chest: CGFloat = isTall ? 276 : isPad ? 180 : 150
-        let prizes: FinishPrizes.Sizes = isTall ? .tall : isPad ? .pad : .phone, records = model.records
+        let prizes: FinishPrizes.Sizes = isTall ? .tall : isPad ? .pad : .phone, records = hasColumn ? [] : model.records
         return VStack(spacing: 0) {
             VStack(spacing: 0) {
                 ForEach(frame.rows, id: \.skill) { row in
@@ -231,7 +252,7 @@ struct WorkoutPourScreen<List: View>: View {
                         if hasChest, !isBeside { chestPicture(chest).padding(.top, -chest * 0.27) }
                     }
                     .padding(.trailing, isBeside && hasChest ? 176 : 0)
-                    .padding(.top, isTall ? 30 : isPad ? 10 : 18)
+                    .padding(.top, isTall ? 30 : isPad ? 10 : 14)
                     .padding(.bottom, 8)
                 } else if hasChest, !isBeside {
                     Spacer(minLength: 8)

@@ -157,10 +157,10 @@ struct SkillLiftsPresentationTests {
         let found = tiles([record("oneRepMax", 104, 80, 9, over: 101.3), record("heaviestWeight", 81.25, 81.25, 3, over: 80),
                            record("longestRest", 9, 80, 9, over: 8), record("mostReps", 6, 82.5, 6, over: 5), record("biggestSet", 1_440, 80, 18, over: nil)])
         #expect(found == [
-            .init(kind: .oneRepMax, name: "Best one-rep max", figure: "104 kg", source: "An estimate, from 80 kg × 9", reached: "+2.7 kg on 3 Dec"),
-            .init(kind: .heaviestWeight, name: "Best weight", figure: "81.25 kg", source: "81.25 kg × 3", reached: "+1.25 kg on 3 Dec"),
-            .init(kind: .mostReps, name: "Most reps at 82.5 kg", figure: "6", source: nil, reached: "+1 rep on 3 Dec"),
-            .init(kind: .biggestSet, name: "Biggest set", figure: "1,440 kg", source: "80 kg × 18", reached: "First set on 3 Dec"),
+            .init(kind: .oneRepMax, name: "Best one-rep max", figure: "104 kg", source: "An estimate, from 80\u{A0}kg\u{A0}×\u{A0}9", reached: "+2.7 kg on 3 Dec"),
+            .init(kind: .heaviestWeight, name: "Best weight", figure: "81.25 kg", source: "81.25\u{A0}kg\u{A0}×\u{A0}3", reached: "+1.25 kg on 3 Dec"),
+            .init(kind: .mostReps, name: "Most reps at 82.5\u{A0}kg", figure: "6 reps", source: nil, reached: "+1 rep on 3 Dec"),
+            .init(kind: .biggestSet, name: "Biggest set", figure: "1,440 kg", source: "80\u{A0}kg\u{A0}×\u{A0}18", reached: "First set on 3 Dec"),
         ])
         #expect(tiles([record("oneRepMax", 104, 80, 9, over: 101.3)], today: newYear)?.first?.reached == "+2.7 kg on 3 Dec 2026")
         // Done once is not the same as never told.

@@ -46,6 +46,8 @@ Read this before the tasks: where the two differ, this is what the code does.
     `record` of kind `oneRepMax`. A server that sends an empty list is believed.
   - The list is `FinishRecordGroup.list(_:)`, drawn by `FinishRecordList`. The chest stands at the list's right rather than under
     it, so that both are on an iPhone's page at once.
+  - Where an iPad shows the exercises at the left, the list stands at the foot of their column (`listWithRecords` in
+    `WorkoutPourScreen`). Between the prizes and the button there is room for two lines and no more.
   - Under a figure on a prize the words are lower case, "most reps at 82.5 kg", as the other prizes' are. In the list they have a
     capital.
   - The tile in reach has the movement's name, "Bench Press", since the weight says which version it is. Few names have a word
@@ -54,7 +56,10 @@ Read this before the tasks: where the two differ, this is what the code does.
   - `skillLifts` takes the strict history status, `recordHistory`, beside the loose one its counts go by.
   - `mostReps` on a lift's page is the newest such record, since every weight has its own.
   - The lift's page is about 325 points wide inside the iPhone's frame, so the four tiles always stand two in a row, and a last
-    third has a row to itself. A weight's tile says its set, "85 kg × 3". The year is added once it is not this year.
+    third has a row to itself. A weight's tile says its set, "85 kg × 3". No weight and no set
+    is broken over two lines. The year is added once it is not this year.
+  - The records stand first, under the lift's name, so that an iPhone shows all four without a scroll. How often it was done, the
+    lifetime volume and the history follow. A page without records keeps today's order.
   - `--ironroad-lift-history-review` keeps a page with no records, as an older server would give. The new pages are the boards
     `LiftPage`, `LiftPageOnce` and `PadLiftPage`.
   - No screen test was added (the rule of 28 December: a journey, or nothing). The words, the order and the rule are in the fast
@@ -99,6 +104,9 @@ Drawn on the canvas first, so that each joins `contract.json` under slice 4 with
 - iPad, wide and tall: the pop-up in place above the set table, at the moment the light meets its tail; and the lift's page in the
   right pane.
 - Added on 28 December: the iPad's TRAIN page with the tile in reach, and its finish with a list.
+- Drawn on 28 December: `LiftPage`, `LiftPageOnce`, `RushDoneRecords`, `PadLiftPage`, `PadRushDoneRecords` and `PadTrainRecord`, in the
+  contract under slice 4. There is no sheet, as with the rest, holds and run boards. The iPad's pop-up is not drawn: it was built and
+  released with the records themselves.
 
 Nothing else is undrawn: the strip's rosette, the row's rosette, the pop-up on iPhone and the TRAIN tile are on the boards.
 

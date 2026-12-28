@@ -76,9 +76,9 @@ struct PadLiftRecord: View {
     @ViewBuilder
     private var figures: some View {
         hero
-        counts
         let records = SkillLiftsPresentation.records(record)
         if let records { LiftRecordTiles(tiles: records, skill: record.skill, isPad: true) }
+        counts
         HStack(spacing: 12) {
             if records == nil {
                 fact(LiftRecordCopy.bestHeading,
