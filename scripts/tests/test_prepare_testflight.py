@@ -192,6 +192,15 @@ class PreparationTests(unittest.TestCase):
             path.write_bytes(original)
         tf.audit(app, SHA, '3000', signed=self.entitlements)
 
+    def test_the_iphone_may_not_say_it_only_reads_health(self):
+        app = self.package()
+        path = app / 'Info.plist'
+        info = plistlib.loads(path.read_bytes())
+        info['NSHealthUpdateUsageDescription'] = 'Ironroad only reads the Health data you choose to share.'
+        path.write_bytes(plistlib.dumps(info))
+        with self.assertRaisesRegex(tf.UpdateError, 'saves lifts'):
+            tf.audit(app, SHA, '3000', signed=self.entitlements)
+
     def test_the_iphone_and_the_watch_each_need_their_health_entitlement(self):
         app = self.package()
         for identifier in (tf.MAIN_ID, tf.MAIN_ID + '.watch'):

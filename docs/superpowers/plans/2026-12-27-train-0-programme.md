@@ -115,7 +115,10 @@ Each row goes to TestFlight as soon as it is ready. The order may change with wh
 | 16 | [The inked map](2026-12-27-train-16-the-inked-map.md) | See the route as a drawn map, for runs, rows and rides | 7, 15 |
 | 17 | [Tried, mended, 1.0](2026-12-27-train-17-tried-and-mended.md) | Trust all of it | all |
 
-**Three lanes, never more than two builders of the app at once,** plus one of the server. They carry on while a release goes out.
+**Every part that can stand alone is built at once** (changed 28 December 2026, after Ollie: "I'm not happy with the progress, at the speed of
+progress"). Ten builders started that afternoon, each with its own branch; this replaces "never more than two builders of the app at once" and
+the pairs below, which now only say where two branches will meet. Only builds take turns, on the M5 Mac mini and on the M4, which Ollie offered
+the same day. The order of the releases is whichever part is ready first, one at a time. They carry on while a release goes out.
 Lifting: 1, 2, 3, 4, 5, 9, 10. Moving: 6, 7, 14, 15, 16. Watch and Lock Screen: 11a, 8, 11b, 12, 13. **11a comes straight after 3**, because Ollie wants the end of rest to
 come through that panel.
 

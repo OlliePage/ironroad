@@ -24,8 +24,11 @@ and the exercises, sets, weights and repetitions. If you did the latest in the t
 one earns XP and is kept like a new one.
 
 **From Apple Health:** only what you switch on. There are four switches, all off to begin with, and your iPhone
-or iPad asks you as well. Your Watch may ask too, when you let it look for your outings. Ironroad never changes
-anything in Health. The one thing it adds is a lift you do on your Watch.
+or iPad asks you as well. Your Watch may ask too, when you let it look for your outings or start a lift on it.
+
+**Into Apple Health:** if you allow it, the lifts you log in Ironroad, as a strength workout with its start and end. A lift
+you do on your Watch keeps the heart rate and active energy your Watch measured during it. Ironroad never changes or
+deletes anything already there.
 
 | Switch | What my server gets | What it never gets |
 |---|---|---|
