@@ -114,10 +114,7 @@ struct TrainRunFinish: View {
                 // Over either way to stand, so that turning an iPad does not begin it again.
                 if let win, let kind = MedalKind(reading.body.activity, isIndoor: reading.body.isIndoor) {
                     MedalClimbView(climb: MedalClimb(win: win), kind: kind, picture: pictureFrame, figuresFoot: figuresFoot,
-                                   isOver: !isClimbing && (!owesClimb || pour != nil)) {
-                        isClimbing = false
-                        begin()
-                    }
+                                   isOver: !isClimbing && (!owesClimb || pour != nil)) { isClimbing = false }
                 }
             }
             if isForging { forge.transition(.opacity) }
@@ -136,6 +133,9 @@ struct TrainRunFinish: View {
         .onChange(of: scenePhase) { _, phase in if phase != .active { pour?.chest?.leave() } }
         .onChange(of: win, initial: true) { _, _ in begin() }
         .onChange(of: result?.outcome.id, initial: true) { _, _ in begin() }
+        // Asked here, and not by the climb itself: it goes on with the page as it
+        // was when it began, which still owed a climb and knew of no XP.
+        .onChange(of: isClimbing) { _, climbs in if !climbs { begin() } }
         // The forge's pictures take a moment to make. By the time it opens they are there.
         .task(id: result?.outcome.id) {
             guard result?.outcome.kinetics != nil else { return }
