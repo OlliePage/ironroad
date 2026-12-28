@@ -76,6 +76,22 @@ struct TrainPartStyle: ButtonStyle {
     }
 }
 
+/// The same with no gold and no edge.
+private struct FaintPartStyle: ButtonStyle {
+    let isChosen: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(IronroadStyle.gameFont(size: 23))
+            .foregroundStyle(IronroadStyle.cream)
+            .opacity(isChosen ? 1 : 0.55)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { RoundedRectangle(cornerRadius: 7).fill(IronroadStyle.cream.opacity(isChosen ? 0.17 : 0)) }
+            .brightness(configuration.isPressed ? 0.08 : 0)
+            .contentShape(Rectangle())
+    }
+}
+
 struct TrainPartsFrame: ViewModifier {
     let height: CGFloat
 
@@ -114,17 +130,29 @@ struct GhostFigure: View {
 /// The road, or the figures alone.
 struct TrainRunViewSwitch: View {
     @Binding var showsRoad: Bool
+    /// On a wide iPad it is larger, and faint so that the clock stands out.
+    var isFaint = false
 
     var body: some View {
         HStack(spacing: 0) {
-            Button { showsRoad = true } label: { road }
-                .buttonStyle(TrainPartStyle(isChosen: showsRoad, text: 20)).frame(width: 46).accessibilityIdentifier("train.run.show-road")
-            Button("12") { showsRoad = false }
-                .buttonStyle(TrainPartStyle(isChosen: !showsRoad, text: 20)).frame(width: 46).accessibilityIdentifier("train.run.show-figures")
+            part(isChosen: showsRoad, id: "train.run.show-road", choose: { showsRoad = true }) { road }
+            part(isChosen: !showsRoad, id: "train.run.show-figures", choose: { showsRoad = false }) { Text(verbatim: "12") }
         }
         .padding(2)
-        .frame(height: 42)
-        .background { RoundedRectangle(cornerRadius: 8).fill(IronroadStyle.background.opacity(0.85)).strokeBorder(TrainPalette.quietEdge) }
+        .frame(height: isFaint ? 52 : 42)
+        .background {
+            if !isFaint { RoundedRectangle(cornerRadius: 8).fill(IronroadStyle.background.opacity(0.85)).strokeBorder(TrainPalette.quietEdge) }
+        }
+    }
+
+    @ViewBuilder
+    private func part(isChosen: Bool, id: String, choose: @escaping () -> Void, @ViewBuilder label: () -> some View) -> some View {
+        let button = Button(action: choose, label: label).frame(width: isFaint ? 66 : 46).accessibilityIdentifier(id)
+        if isFaint {
+            button.buttonStyle(FaintPartStyle(isChosen: isChosen))
+        } else {
+            button.buttonStyle(TrainPartStyle(isChosen: isChosen, text: 20))
+        }
     }
 
     private var road: some View {
