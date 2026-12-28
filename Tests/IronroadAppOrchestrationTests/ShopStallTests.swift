@@ -57,7 +57,7 @@ struct ShopStallTests {
     @Test("Selling is offered one at a time or all at once, never more than can go")
     func selling() throws {
         let stall = Self.stall(Self.shop(sellable: [("bread", 5, 250), ("from_a_later_release", 1, 250)], balance: 1_233_500))
-        #expect(stall.spares.map(\.title) == ["Bread × 5"] && stall.spares[0].price == "0.25")
+        #expect(stall.spares.map(\.title) == ["Bread × 5"] && stall.spares[0].price(of: 1) == "0.25" && stall.spares[0].price(of: 5) == "1.25")
         let all = try #require(stall.offer(selling: stall.spares[0], quantity: 5)), one = try #require(stall.offer(selling: stall.spares[0], quantity: 1))
         #expect(all.title == "Sell 5 × Bread for 1.25 Kinetics?" && all.detail == "You will have 1,234.75 Kinetics.")
         #expect(one.title == "Sell the Bread for 0.25 Kinetics?" && all.trade.request.transactionID != one.trade.request.transactionID)

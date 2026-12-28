@@ -331,6 +331,9 @@ struct IronroadApp: App {
                         .preferredColorScheme(.dark)
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-item-log") {
                     PhoneItemLogDemoScreen()
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-stall") {
+                    PhoneShopDemoScreen()
+                        .preferredColorScheme(.dark)
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-demo-drop-log"
                 ) {

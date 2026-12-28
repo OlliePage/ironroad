@@ -20,6 +20,15 @@ enum InventoryCopy {
     static func dropQuestion(_ item: OwnedEquipmentItemPayload) -> String { "Drop the \(item.item.name)?" }
 }
 
+/// The merchant's stall, as the bag reaches it.
+struct InventoryStall {
+    let store: PhoneShopStore
+    let isReachable: Bool
+    /// Whether this app lets a player reach fights, which are all that food and
+    /// draughts are for.
+    let worldIsOpen: Bool
+}
+
 /// The bag's rules, shared by the iPhone's Inventory and the iPad's page for
 /// the bag and the body: what is held, what each slot offers, and what every
 /// verb does. The pages differ only in where they put the answers.
@@ -68,6 +77,11 @@ struct InventoryBag {
     var bagIsLastKnown = false
     /// Drinks one from the bag; returns the sentence to show for it.
     var onDrink: @MainActor (ItemID) async -> String? = { _ in nil }
+    /// The merchant's stall, which the pouch opens while it can be reached.
+    var stall: InventoryStall?
+
+    /// An empty purse can still open the stall, to sell.
+    var stallIsReachable: Bool { stall?.isReachable == true }
 
     /// Whether this server pays lifting XP for worn outfit pieces.
     var outfitsCount: Bool { liftingXPMultiplier != nil }
@@ -77,7 +91,7 @@ struct InventoryBag {
     var balance: Int64 { skills.kinetics?.balance ?? 0 }
     var items: [OwnedEquipmentItemPayload] { viewModel.inventoryReady ? viewModel.state.items.filter { !$0.isEquipped } : [] }
     var availableIDs: [String] {
-        (balance > 0 ? [InventoryArrangement.currencyID] : []) + items.map { $0.id } + bagItems.map { "bag:\($0.itemID.rawValue)" }
+        (balance > 0 || stallIsReachable ? [InventoryArrangement.currencyID] : []) + items.map { $0.id } + bagItems.map { "bag:\($0.itemID.rawValue)" }
             + clueScrolls.bag.entries.map(\.id)
     }
     /// How many things there is no slot for.
@@ -305,7 +319,7 @@ struct InventoryBag {
     func opensOnPhone(isActive: Bool) {
         guard place.takesOver(.phone), isActive, place.choiceIsThePlayers, case .held(let id)? = place.choice,
               place.casket == nil, place.rubbingLamp == nil, place.pendingDrop == nil, place.menuIndex == nil,
-              place.mixingFrom == nil, !place.showsOverflow, !place.showsLampRecovery else { return }
+              place.mixingFrom == nil, !place.showsOverflow, !place.showsLampRecovery, !place.showsStall else { return }
         if equipment(id) != nil { place.examinedCopyID = id }
         else if let stack = stack(id) { place.selectedBagItem = .init(stack: stack) }
         else if clue(id)?.kind == .scroll { place.readingClueID = id }
@@ -362,7 +376,7 @@ struct InventoryBag {
     /// The player has gone to another page.
     func left() {
         place.menuIndex = nil; place.pendingDrop = nil; place.readingClueID = nil
-        place.mixingFrom = nil; place.bagNotice = nil
+        place.mixingFrom = nil; place.bagNotice = nil; place.showsStall = false
         // Part of the iPad's page, and sheets of their own over the iPhone's.
         if place.shown == .pad { place.showsOverflow = false; place.showsLampRecovery = false }
         // An opening one stays, so its items are there to come back to.

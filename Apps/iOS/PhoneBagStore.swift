@@ -28,6 +28,8 @@ final class PhoneBagStore: ObservableObject {
     var liftingXPMultiplier: Double? { snapshot?.liftingXPMultiplier }
     /// The same for the worn Prayer and Endurance gear.
     var skillGear: [SkillGearBoost]? { snapshot?.skillGear }
+    /// Whether the server's shop is open, which is what puts a way to it in the bag.
+    var shopOpen: Bool { snapshot?.shopOpen == true }
     /// Drinks the server says no workout has used yet, for this account only.
     var waitingDrinks: [ItemID] { snapshot?.waitingDrinks ?? [] }
     @Published private(set) var isLoading = false

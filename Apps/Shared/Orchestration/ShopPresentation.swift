@@ -25,7 +25,9 @@ public struct ShopPresentation: Sendable, Equatable {
         /// What the merchant pays for one.
         public let thousandths: Int64
 
-        public var price: String { KineticsFormat.amount(thousandths) }
+        public func price(of count: Int) -> String {
+            KineticsFormat.amount(KineticsPrices.total(thousandths, quantity: count) ?? thousandths)
+        }
         public var title: String { quantity == 1 ? name : "\(name) × \(CountFormat.whole(quantity))" }
     }
 
@@ -108,7 +110,6 @@ public enum ShopCopy {
     public static let sellAll = "Sell all"
     public static let notNow = "Not now"
     public static let tryAgain = "Try again"
-    public static let done = "Done"
     public static let nothingForSale = "Nothing for sale today."
     public static let nothingToSell = "You have nothing the merchant would buy."
     public static let onlyInFights = "Only counts in fights, which are not open yet"
@@ -157,7 +158,7 @@ public enum ShopCopy {
     }
 
     static let fixed = [
-        title, forSale, spares, buy, sell, sellOne, sellAll, notNow, tryAgain, done, nothingForSale, nothingToSell,
+        title, forSale, spares, buy, sell, sellOne, sellAll, notNow, tryAgain, nothingForSale, nothingToSell,
         onlyInFights, closed, looking, unreachable, unanswered, blocked, notSaved, needsFullAccess
     ] + ShopReply.Refusal.allCases.map(refusal)
 

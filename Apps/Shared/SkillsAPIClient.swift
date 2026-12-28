@@ -363,6 +363,25 @@ struct SkillsAPIClient: Sendable {
         }
     }
 
+    func shop() async throws -> ShopPayload {
+        try await sendAPI(readRequest(path: ["shop"]), as: ShopPayload.self)
+    }
+
+    /// One trade at the merchant's stall. Anything thrown leaves it unknown
+    /// whether it happened; every refusal wrote nothing.
+    func trade(_ trade: ShopTrade) async throws -> ShopReply {
+        let request = try writeRequest(path: ["shop", trade.kind.rawValue], method: "POST", body: trade.request)
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await transport(request)
+        } catch {
+            throw SkillsAPIError.transport
+        }
+        guard let http = response as? HTTPURLResponse else { throw SkillsAPIError.malformedResponse }
+        return try ShopReply.read(status: http.statusCode, body: data).get()
+    }
+
     func watchQuests() async throws -> QuestsPayload {
         try await sendAPI(readRequest(path: ["quests"]), as: QuestsPayload.self)
     }

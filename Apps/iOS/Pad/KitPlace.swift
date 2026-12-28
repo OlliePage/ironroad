@@ -37,6 +37,7 @@ final class KitPlace {
     private(set) var ritual = LampRitualSession()
     var showsOverflow = false
     var showsLampRecovery = false
+    var showsStall = false
     /// Why the last change of kit did not happen, from the bag and from the body.
     var wearNotice: String?
     var takeOffNotice: String?
@@ -95,7 +96,7 @@ final class KitPlace {
 
     /// Whether something of the bag's is open or half done, beyond an item to look at.
     var isUnderWay: Bool {
-        casket != nil || rubbingLamp != nil || mixingFrom != nil || pendingDrop != nil || showsOverflow || showsLampRecovery
+        casket != nil || rubbingLamp != nil || mixingFrom != nil || pendingDrop != nil || showsOverflow || showsLampRecovery || showsStall
     }
 
     /// Whether this page has just taken over from the other one.
@@ -117,6 +118,7 @@ final class KitPlace {
         ritual = LampRitualSession()
         showsOverflow = false
         showsLampRecovery = false
+        showsStall = false
         wearNotice = nil
         takeOffNotice = nil
         selectedBagItem = nil

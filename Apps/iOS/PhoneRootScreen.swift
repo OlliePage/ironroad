@@ -23,6 +23,7 @@ struct PhoneRootScreen: View {
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
     @StateObject private var itemLogStore: PhoneItemLogStore
+    @StateObject private var shopStore: PhoneShopStore
     /// Owned by the app, which installs the Watch relay on it at launch.
     @ObservedObject private var lampSpends: PhoneLampSpendBook
     /// The app's too: a workout outlives any one screen.
@@ -215,6 +216,7 @@ struct PhoneRootScreen: View {
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
         _itemLogStore = StateObject(wrappedValue: PhoneItemLogStore(settings: settings))
+        _shopStore = StateObject(wrappedValue: PhoneShopStore(settings: settings))
         _lampSpends = ObservedObject(wrappedValue: lampSpends)
         #if DEBUG
         let opensReviewCasket = !runsLiveRefreshes && CommandLine.arguments.contains("--ironroad-review-casket-opens")
@@ -978,6 +980,7 @@ struct PhoneRootScreen: View {
             bagStore.setActive((runsLiveRefreshes || runsMixingReview) && scenePhase == .active)
             petStore.setActive(runsLiveRefreshes && scenePhase == .active)
             itemLogStore.setActive(runsLiveRefreshes && scenePhase == .active)
+            shopStore.setActive(runsLiveRefreshes && scenePhase == .active)
             clueScrolls.setActive(runsLiveRefreshes && scenePhase == .active)
             decayPause.setActive(runsPauseRefreshes && scenePhase == .active)
             diaries.setActive(runsLiveRefreshes && scenePhase == .active)
@@ -996,6 +999,7 @@ struct PhoneRootScreen: View {
             bagStore.setActive((runsLiveRefreshes || runsMixingReview) && phase == .active)
             petStore.setActive(runsLiveRefreshes && phase == .active)
             itemLogStore.setActive(runsLiveRefreshes && phase == .active)
+            shopStore.setActive(runsLiveRefreshes && phase == .active)
             clueScrolls.setActive(runsLiveRefreshes && phase == .active)
             decayPause.setActive(runsPauseRefreshes && phase == .active)
             diaries.setActive(runsLiveRefreshes && phase == .active)
@@ -1796,7 +1800,9 @@ struct PhoneRootScreen: View {
                 onRetryMix: { await bagStore.retryMix() },
                 waitingDrinks: bagStore.waitingDrinks,
                 bagIsLastKnown: bagStore.isLastKnown,
-                onDrink: { await bagStore.drink($0) })
+                onDrink: { await bagStore.drink($0) },
+                stall: InventoryStall(store: shopStore, isReachable: bagStore.shopOpen || shopStore.pending != nil,
+                                      worldIsOpen: Self.previewsWorld))
             if place.kit.page(in: shellLayout.style) == .pad {
                 PadKitPage(bag: bag, itemLog: itemLogStore, isActive: isOpen,
                            opensAtBody: shell.openDestination == .wornEquipment)
