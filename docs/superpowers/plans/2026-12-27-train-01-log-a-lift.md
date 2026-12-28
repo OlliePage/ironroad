@@ -905,11 +905,12 @@ there), sent by the server on every row, those read from a frozen original too, 
 ### Task 19: The whole of it, on the practice server
 **Files:** `Tests/iOSUITests/IronroadTrainTests.swift`, `tools/qa/check_train.py` (its `play` gains a lift sent to `POST
 /train/workouts`; its worlds pass `IRONROAD_TRAIN_PARTS=lift`).
-- [ ] `check_train.py phone --test IronroadTrainTests/testAWholeWorkout`, on an iPhone 17 Pro: START, every set, Finish, Save,
+- [x] `check_train.py phone --test IronroadTrainTests/testAWholeWorkout`, on an iPhone 17 Pro: START, every set, Finish, Save,
   result, Log row with its badge, Remove. Then again with the app closed half-way, the server stopped before Save, "Saved on
   this…", the server started, one award. Then a Hevy copy of the same hour first, Save, "already in your Log", both answers. Then
-  Save, then Hevy's copy: one award, and `GET /health/report` (the operator's key) says `ok`.
-- [ ] iPad Pro 11-inch: the first run in landscape, the finish in portrait.
+  Save, then Hevy's copy: one award, and `GET /health/report` (the operator's key) says `ok`. **As built:** three tests, since each
+  run is one test on a new server, listed in `docs/operations/qa-rig.md`. The practice server pays by Energy, as the live one does.
+- [x] iPad Pro 11-inch: the first run in landscape, the finish in portrait.
 - [ ] `python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal`, then on that copy: `GET /train` lists the real routines,
   one workout is saved, and its result equals the preview to 1 XP. The copy uses a made-up body weight, so take the preview from
   the same copy.
@@ -926,7 +927,7 @@ Done with the first look, after 1b:
 - [x] Before that switch: with `canLog` false no path from START writes a draft, sends anything or changes XP, tested.
 
 Done with the lift:
-- [ ] `TrainBuild.canLog = true`; the first look's sentence goes. The line for `releases.json`. The note to Ollie, from the hands-on list below.
+- [x] `TrainBuild.canLog = true`; the first look's sentence goes. The line for `releases.json`. The note to Ollie, from the hands-on list below.
 - [ ] Merge, release by "A release in 20 minutes", server first. Read `GET /train` live: `lift` true and the routines there. Do
   one real short workout on the released app, end to end, with Ollie's yes or by Ollie's own hands: it writes real XP.
 - [ ] `shipped.py --dry-run`, then without it, for all four nodes. Tear down each node's worktree, build folder and simulators by
