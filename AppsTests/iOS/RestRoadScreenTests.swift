@@ -102,10 +102,11 @@ struct RestRoadScreenTests {
         shell.place.train.isWorkoutOpen = true
         try await Task.sleep(for: .seconds(1.6))
         #expect(shell.place.train.isRoadOpen)
-        let read = try PageReading(shell.host.window).text.lowercased()
+        let read = try PageReading(shell.host.window).text.lowercased().filter { !$0.isWhitespace }
         for word in ["low incline", "dumbbell", "press", "neutral grip", "set 2 of 3", "your note", "elbows in", "way down"]
             + (width < 700 ? ["28 in", "each hand", "7,939 xp"] : ["28 kg"]) {
-            #expect(read.contains(word), "\(width): \(word) in \(read)")
+            // The reader closes some gaps of the house font: "2of 3".
+            #expect(read.contains(word.filter { $0 != " " }), "\(width): \(word) in \(read)")
         }
         try Self.photograph(shell, "road-\(width)")
     }

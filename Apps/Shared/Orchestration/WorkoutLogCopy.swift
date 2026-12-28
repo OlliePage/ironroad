@@ -84,6 +84,15 @@ public enum WorkoutLogCopy {
     public static let saved = "Saved"
     public static func saved(on device: String) -> String { "Saved on this \(device)" }
     public static let sendsWithSignal = "Sends when there is signal"
+    /// Under the total once it is being paid.
+    public static let xp = "XP"
+    public static func moreThanLastTime(_ xp: String) -> String { "XP, \(xp) more than last time" }
+    /// The prizes beneath the skills: what each is, and a word on it.
+    public static let bestOneRepMax = "best one-rep max", struck = "struck", beatLastTime = "beat last time"
+    public static func best(_ kilograms: Double) -> String { "\(number((kilograms * 10).rounded() / 10)) kg" }
+    public static func newBests(_ count: Int) -> String { "\(count) new bests" }
+    public static func kinetics(_ count: Int64) -> String { "\(CountFormat.whole(count)) Kinetics" }
+    public static let openTheChest = "OPEN THE CHEST"
     public static let alreadyInLog = "Already in your Log", keepOne = "KEEP ONE", keepBoth = "Keep both"
 
     // In the Log until the server has it.
@@ -203,6 +212,8 @@ public enum WorkoutLogCopy {
          refusedAsTooLarge, refusedAsConflict, discard(sets: 1), discard(sets: 16), cannotBeBroughtBack(1), cannotBeBroughtBack(16),
          keep(1), keep(16), minutes(3_100), heading(.note), heading(.fact), advice(.eachSide([20, 10, 1.25])), advice(.add(1.25)),
          advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),
+         xp, moreThanLastTime("879"), bestOneRepMax, struck, beatLastTime, best(104), newBests(2),
+         kinetics(3), openTheChest,
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
     }
 

@@ -225,10 +225,16 @@ final class IronroadPadTests: XCTestCase {
         isTrue("The total did not come to rest", within: 40) { total.hasStood(for: 6) }
         let shown = try XCTUnwrap(Int(total.last.filter(\.isNumber)))
         tap("train.finish.save")
-        let close = app.buttons.matching(NSPredicate(format: "label == 'Close' OR identifier == 'pad.outcome.close'")).firstMatch
-        XCTAssertTrue(close.waitForExistence(timeout: 40), "The result did not open")
-        close.tap()
-        see(element("train.page"), "Closing the result did not return to TRAIN")
+        // It pours where the finish stood. A tap goes to its end, and the chest waits there or in the Log.
+        let ending = app.buttons.matching(NSPredicate(format: "identifier IN {'train.finish.chest', 'train.finish.done'}")).firstMatch
+        XCTAssertTrue(ending.waitForExistence(timeout: 50), "The pour did not end")
+        isTrue("It was not paid what was shown") { [app] in Int(app!.staticTexts["train.finish.total"].label.filter(\.isNumber)) == shown }
+        if ending.identifier == "train.finish.chest" {
+            tap("train.finish.chest")
+            tap("phone.outcome.reward-done")
+        }
+        tap("train.finish.done")
+        see(element("train.page"), "Closing the finish did not return to TRAIN")
         XCTAssertFalse(app.buttons["train.bar"].exists, "The bar outlived its workout")
 
         // Paid once, what was shown. Hevy's own copy of it is paid nothing and is not in the Log.

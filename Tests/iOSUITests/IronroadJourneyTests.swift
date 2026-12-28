@@ -1,8 +1,9 @@
 import XCTest
 
-/// The iPhone's screen tests: nine journeys, each through several screens as a
+/// The iPhone's screen tests: eight journeys, each through several screens as a
 /// player would go, on the app's own demo data. What a page says, its sizes and
 /// its rarer states belong to the fast tests in AppsTests and Tests.
+/// Two more run on the practice server: an app closed before its result came, and rests on the road.
 ///
 /// A step that fails ends the launch it is in, and the journey goes on with its
 /// next one, so a single run tells of every launch that is broken.
@@ -153,12 +154,35 @@ final class IronroadJourneyTests: XCTestCase {
         see("train.finish.save")
         let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))
         tap("train.finish.save")
-        let close = app.buttons["Close"].firstMatch
-        XCTAssertTrue(close.waitForExistence(timeout: 40), "The result did not open")
-        close.tap()
+        // It pours where the finish stood, to what was shown before. A tap goes to its end.
+        read("train.finish.caption", "== 'XP'", 40)
+        XCTAssertFalse(app.buttons["Close"].exists, "The result covered its own finish")
+        photograph("practice-pour")
+        tap("train.finish.total")
+        seeEither("train.finish.chest", "train.finish.done")
+        XCTAssertEqual(Int(words("train.finish.total").filter(\.isNumber)), shown)
+        photograph("practice-collected")
+        if button("train.finish.chest").exists {
+            tap("train.finish.chest", until: !element("train.finish.total").exists)
+            tap("phone.outcome.reward-done")
+            see("train.finish.done")
+            photograph("practice-chest-opened")
+        }
+        tap("train.finish.done", until: !element("train.finish.page").exists)
         see("train.page")
         gone("train.bar")
         try await server.check(ironroad: 1, hevy: 0, shown: shown)
+
+        // Nothing tells of it again, now or at the next opening, and the Log has the same total.
+        let notice = button("phone.outcome.banner.open"), close = app.buttons["Close"].firstMatch
+        XCTAssertFalse(notice.waitForExistence(timeout: 4) || close.exists, "It was shown again")
+        open("--ironroad-home-first")
+        see("phone.home.screen", 20)
+        XCTAssertFalse(button("phone.outcome.banner.open").waitForExistence(timeout: 8) || app.buttons["Close"].exists, "It was shown again at the next opening")
+        openTheLog()
+        theLogSays(shown)
+        photograph("practice-log-after-pour")
+        tap("phone.navigation.train")
 
         // Hevy's own copy of it is paid nothing and is not in the Log.
         try await server.sendHevysCopy()
@@ -237,6 +261,51 @@ final class IronroadJourneyTests: XCTestCase {
         let parts = words("train.rest").split(separator: ":").compactMap { Int($0) }
         check(parts.count == 2, "The clock reads \(parts)")
         return parts.count == 2 ? parts[0] * 60 + parts[1] : 0
+    }
+
+    /// The app closed before the result came: the pour is owed, and plays once in the result's own page.
+    /// Run like the one above.
+    func testTheAppClosedBeforeTheResult() async throws {
+        continueAfterFailure = false
+        let server = try PracticeServer()
+        open("--ironroad-home-first")
+        try server.connect(app)
+        tap("phone.navigation.train")
+        see("train.start", 20)
+        if !words("train.card.title").hasPrefix("Legs A") { tap("train.routine.r-legs-a") }
+        startWorkout()
+        log(8, rows: 1)
+        allowAlerts()
+        keepToTheSets()
+        for row in 2...4 { log(6, rows: row) }
+        tap("train.finish")
+        see("train.finish.save")
+        let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))
+        try await server.stop()
+        tap("train.finish.save")
+        see("train.finish.saved", 15)
+        app.terminate()
+        try await server.start()
+        // The app sends it first, so its result comes as a notice, or opens by itself.
+        open("--ironroad-home-first")
+        let total = element("train.finish.total")
+        for _ in 1...20 where !total.exists {
+            for over in [button("phone.outcome.banner.open"), app.buttons["Continue"].firstMatch] where over.exists { over.tap() }
+            _ = total.waitForExistence(timeout: 2)
+        }
+        XCTAssertTrue(total.exists, "The pour it was owed did not come")
+        photograph("practice-owed-pour")
+        tap("train.finish.total")
+        seeEither("train.finish.chest", "train.finish.done")
+        XCTAssertEqual(Int(words("train.finish.total").filter(\.isNumber)), shown)
+        app.buttons["Close"].firstMatch.tap()
+        // From the Log it is the result's own page, with nothing left to pour.
+        openTheLog()
+        theLogSays(shown)
+        tapFirst("phone.workout.row.ironroad-")
+        tap("phone.workout.view-result")
+        XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(total.waitForExistence(timeout: 2), "It poured again")
     }
 
     /// A workout with no signal: the app closed part way, finished, and sent
@@ -784,6 +853,31 @@ final class IronroadJourneyTests: XCTestCase {
     }
 
     // MARK: A workout
+
+    private func photograph(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name; shot.lifetime = .keepAlways; add(shot)
+    }
+
+    /// The diary's task that a heavy squat finished is told of over the whole page, and is put away first.
+    private func openTheLog(line: UInt = #line) {
+        for _ in 1...3 where !element("phone.adventure-log.screen").exists {
+            let over = app.buttons["Continue"].firstMatch
+            if over.exists { over.tap() }
+            tap("phone.navigation.adventure-log", line: line)
+            _ = element("phone.adventure-log.screen").waitForExistence(timeout: 5)
+        }
+        see("phone.adventure-log.screen", line: line)
+    }
+
+    /// The Log's one workout logged here, and what it says it was paid.
+    private func theLogSays(_ xp: Int, line: UInt = #line) {
+        let logged = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.workout.row.ironroad-'"))
+        XCTAssertTrue(logged.firstMatch.waitForExistence(timeout: 40), "It is not in the Log", line: line)
+        XCTAssertEqual(logged.count, 1, line: line)
+        let row = logged.firstMatch.label.filter { $0 != "," }
+        XCTAssertTrue(row.contains("+\(xp)"), "\(xp) was shown: \(row)", line: line)
+    }
 
     private func startWorkout(line: UInt = #line) {
         tap("train.start", line: line)

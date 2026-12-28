@@ -1,0 +1,51 @@
+{
+ "board": "3f93779482ff213536d89100648b44f4de2bc5d02778cc386cce5b7dd61b6724",
+ "source": "c0d737319efdd4905d6b7db6ee3ed86c91c596e986a8616a532f175922d6f5ea",
+ "photo": "c65c423d2874935beadfcd3ebf021b98ab50bd84670fadf06b04e586d8452387",
+ "commit": "3153eb70f531698e7c9bf3dbb84ab3e17ffc7d39",
+ "builtBy": "finish builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-as-save": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The heading line, the total and the skill rows are in the same places as on the finish before saving (Save: total-biggest, skill-rows). Nothing jumps when Save is pressed."
+  },
+  "buttons-gone": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "SAVE WORKOUT, Keep going and Discard have gone and nothing has taken their place yet."
+  },
+  "caption-xp": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The caption under the total now reads 'XP' and no longer 'XP waiting'."
+  },
+  "sums-match": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The total goes down by what the rows gain: at any moment the total left and the gains shown add up to 12,450."
+  },
+  "one-at-a-time": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Only the top row is filling. Triceps and Shoulders still read '+0' and their bars have not moved."
+  },
+  "squares": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "About ten small gold squares (10 points, #FFE93F with a darker foot) fall from the total to the row being filled, each fading in at the top and out at the row. They are square pixels, not round coins or confetti."
+  },
+  "gains-gold": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The gains count up in gold, no longer muted."
+  },
+  "pour-motion": {
+   "verdict": "match",
+   "note": "The times are read from the code: 0.3 s of still page, 1.2 s a skill, 2 s a banner, 0.3 s of slide with rings from the icon, shortened together so that the whole takes about 8 s. Seen part way in the workout played on the practice server, not photographed frame by frame.",
+   "asked": "Photograph from the press of Save at 0, 300, 600 and 900 ms: still page; buttons gone, squares falling and Chest's bar part way; the bar further on and the total lower; the bar at its end or its banner arriving. The bar grows smoothly from where it stood, and the total and the gain count rather than switch."
+  }
+ }
+}

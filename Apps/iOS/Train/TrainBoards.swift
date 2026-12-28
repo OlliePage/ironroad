@@ -118,7 +118,7 @@ enum TrainBoards {
     }
     static let finishGains: [Skill: Double] = [.chest: 4_078, .triceps: 5_155, .shoulders: 3_217]
 
-    static func payload(_ lifts: [Lift], title: String = "Push A", lastXP: Double = 11_571, trainingMultiplier: Double? = nil,
+    static func payload(_ lifts: [Lift], title: String = "Push A", lastXP: Double? = 11_571, trainingMultiplier: Double? = nil,
                         levels: [(skill: Skill, level: Int, xpLeft: Int)] = levels) -> TrainStartPayload {
         let player = TrainPlayerFigures(
             schemaVersion: 1, scoringVersion: 9, instant: TrainFixture.instant, bodyMassKilograms: 82, energyMultiplier: 1,
@@ -316,6 +316,30 @@ enum TrainBoards {
                                payload: payload(push, levels: finishLevels))
             workout.finishedAt = TrainFixture.instant
             return Scene(workout: workout, panel: board == .finishDiscard || board == .padFinishDiscard ? .discard : nil)
+        case .rush, .rushUp, .finish, .rushDone, .rushDoneTwoBests, .rushDonePlain, .padRush, .padRushUp, .padRushDone, .padRushNarrow:
+            // Four of its sets beat last time's, or there was no last time.
+            let isFirst = board == .rushDonePlain
+            var better = incline()
+            better.last = sets(3, 28, 9)
+            let lifts = [bench, better, overhead(), lateral(), rope].map { lift in
+                var lift = lift
+                if isFirst { lift.last = [] }
+                return lift
+            }
+            var workout = make(lifts, [started + [Done(9), Done(7)], three(10), three(8), three(15), three(12)],
+                               payload: payload(lifts, lastXP: isFirst ? nil : 11_571, levels: finishLevels))
+            workout.finishedAt = TrainFixture.instant
+            return Scene(workout: workout)
+        case .rushNine:
+            let lifts = [Lift(id: "D04AC939", name: "Squat", shares: [(.quads, 1), (.glutes, 0.9)], targets: sets(4, 100, 8), last: []),
+                         Lift(id: bench.id, name: bench.name, shares: press(1, 0.98, 0.36), targets: sets(4, 80, 8), last: []),
+                         Lift(id: "55E6546F", name: "Bent Over Row", shares: [(.back, 1), (.biceps, 0.4), (.forearms, 0.3)], targets: sets(4, 60, 10), last: []),
+                         Lift(id: plank.id, name: plank.name, kind: .timed, shares: plank.shares, targets: plank.targets, last: []),
+                         Lift(id: "243710DE", name: "Treadmill", kind: .distance, targets: [LoggedSet(kind: "normal", distanceMetres: 1_000)], last: [])]
+            var workout = make(lifts, [Array(repeating: Done(8), count: 4), Array(repeating: Done(8), count: 4), Array(repeating: Done(10), count: 4),
+                                       three(45), [Done(330)]], payload: payload(lifts, title: "Full Body", lastXP: nil, levels: finishLevels))
+            workout.finishedAt = TrainFixture.instant
+            return Scene(workout: workout)
         // The rest boards are `restScene`'s.
         default: return nil
         }

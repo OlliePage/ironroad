@@ -10,7 +10,10 @@ struct LiveWorkoutHost: ViewModifier {
     let place: TrainPlace
     let layout: ShellLayout
     let isInFront: Bool
+    @ObservedObject var inbox: PhoneOutcomeInbox
+    let services: WorkoutPourServices
     let openTrain: () -> Void
+    let finishClosed: (WorkoutOutcomePayload) -> Void
 
     private var isPad: Bool { layout.style == .pad }
 
@@ -20,16 +23,23 @@ struct LiveWorkoutHost: ViewModifier {
     private func leave() {
         withAnimation(isPad ? nil : .easeInOut(duration: 0.28)) {
             place.isWorkoutOpen = false
-            store.leaveFinish()
+            FinishResult(store: store, inbox: inbox).close(finishClosed)
         }
         openTrain()
+    }
+
+    private var result: PhoneClaimedResult? {
+        #if DEBUG
+        if let board = TrainFixture.board?.result { return board }
+        #endif
+        return inbox.claimedResult
     }
 
     @ViewBuilder
     private func page(_ workout: LiveWorkout) -> some View {
         if let finish = store.finish {
             FinishWorkoutScreen(store: store, place: place, finish: finish, isInFront: isInFront, isPad: isPad,
-                                contentPadding: layout.contentPadding, leave: leave)
+                                contentPadding: layout.contentPadding, inbox: inbox, result: result, services: services, leave: leave)
         } else {
             LiveWorkoutScreen(store: store, place: place, workout: workout, isInFront: isInFront, isPad: isPad,
                               contentPadding: layout.contentPadding)

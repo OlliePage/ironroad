@@ -70,13 +70,8 @@ struct FinishPresentation {
     /// The skills that are paid, in the order the workout comes to them.
     var skills: [SkillRow] {
         guard let reading = finish.reading else { return [] }
-        var order: [Skill] = []
-        for block in workout.blocks {
-            let shares = finish.figures.exercises.first { $0.templateID == block.templateID }?.shares ?? []
-            order += shares.sorted { $0.share > $1.share }.compactMap { Skill(rawValue: $0.skill) }
-        }
         // A run's skills are not among a lift's shares.
-        order += reading.xpBySkill.sorted { $0.value > $1.value }.map(\.key)
+        let order = WorkoutFinishSummary.order(workout, finish.figures) + reading.xpBySkill.sorted { $0.value > $1.value }.map(\.key)
         var seen: Set<Skill> = []
         return order.filter { seen.insert($0).inserted }.compactMap { skill in
             guard let xp = reading.xpBySkill[skill], xp.rounded(.toNearestOrEven) != 0 else { return nil }

@@ -152,7 +152,7 @@ class PhoneTests(unittest.TestCase):
         world.put_routines = lambda library: practice_world.PracticeWorld.put_routines(world, library)
         world.seed = lambda **asked: practice_world.PracticeWorld.seed(world, weeks=0, **asked)
         options = Mock(routines=short, routine=None, no_routines=False)
-        with patch('check_train.prepare_simulator'), patch('check_train.Control', MagicMock()), patch('check_train.run_test') as run, \
+        with patch('check_train.prepare_simulator'), patch('check_train.Control', MagicMock()), patch('check_train.Lifts'), patch('check_train.run_test') as run, \
                 tempfile.TemporaryDirectory() as folder:
             options.output_prefix = Path(folder) / 'run'
             check_train.phone(world, options)

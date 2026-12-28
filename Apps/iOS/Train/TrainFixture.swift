@@ -35,6 +35,9 @@ enum TrainFixture {
         case restTableReady = "RestTableReady", padRestTable = "PadRestTable"
         case padRestStart = "PadRestStart", padRestMid = "PadRestMid", padRestEnd = "PadRestEnd", padRestReady = "PadRestReady"
         case padRestTall = "PadRestTall", padRestNarrow = "PadRestNarrow"
+        case rush = "Rush", rushUp = "RushUp", finish = "Finish", rushDone = "RushDone", rushDoneTwoBests = "RushDoneTwoBests"
+        case rushDonePlain = "RushDonePlain", rushNine = "RushNine"
+        case padRush = "PadRush", padRushUp = "PadRushUp", padRushDone = "PadRushDone", padRushNarrow = "PadRushNarrow"
         case sprint = "SetsSprint", padSprint = "PadSetsSprint", sprintRunning = "SetsSprintRunning"
     }
 
@@ -66,6 +69,11 @@ enum TrainFixture {
         return switch board {
         case .hit: 0.435
         case .firstTimeSum: 0.35
+        // Of the pour: 1,529 into Chest, its banner in place, and 3,437 into Triceps.
+        case .rush, .padRush: 0.75
+        case .padRushUp: 2.6
+        case .rushUp: 4.3
+        case .some(let board) where board.isPaid: 60
         default: nil
         }
     }()
@@ -119,10 +127,18 @@ enum TrainFixture {
         // By the app's own way, so its XP is on its way as it would be.
         if let tap = scene?.tap { store.log(tap) }
         // By the app's own way too: what the server says is in `respond`.
-        if [Board.finishNoSignal, .finishWaiting, .finishTwice, .padFinishNoSignal, .padFinishTwice].contains(board) {
+        if [Board.finishNoSignal, .finishWaiting, .finishTwice, .padFinishNoSignal, .padFinishTwice].contains(board) || board.isPaid {
             Task { await store.save() }
         }
         return store
+    }
+
+    /// The workout as the Log has it, and a chest that is only looked at.
+    @MainActor static var pourServices: WorkoutPourServices {
+        WorkoutPourServices(readWorkout: { _ in
+            guard let detail = board?.collected else { throw URLError(.notConnectedToInternet) }
+            return detail
+        }, openSealedReward: { _ in throw URLError(.notConnectedToInternet) })
     }
 
     /// Its own, so that no real workout is touched, set out as the launch asks.

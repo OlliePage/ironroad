@@ -578,7 +578,7 @@ struct PhoneRootScreen: View {
         }
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
-                                  openTrain: openTrain))
+                                  inbox: outcomeInbox, services: pourServices, openTrain: openTrain, finishClosed: finishClosed))
         .task { widgetPublisher.synchronize() }
         .onChange(of: xpForecast.holding, initial: true) { _, workouts in widgetPublisher.share(holding: workouts) }
         .onOpenURL { url in
@@ -643,7 +643,8 @@ struct PhoneRootScreen: View {
                 readSaved: readSaved,
                 drops: workoutHistory.drops,
                 itemLog: itemLogStore,
-                settings: settings
+                settings: settings,
+                readWorkout: readWorkout
             )
             .onAppear { lastWorkoutName = Self.workoutName(for: detail) }
         }
@@ -1074,8 +1075,28 @@ struct PhoneRootScreen: View {
                        },
                        refresh: { [runsLiveRefreshes, workoutCoordinator] in if runsLiveRefreshes { await workoutCoordinator.refresh() } },
                        refreshed: workoutCoordinator.cycleFinished,
-                       connection: { [settings] in .current(settings) },
+                       finishClosed: finishClosed,
                        openTrain: openTrain)
+    }
+
+    private var pourServices: WorkoutPourServices {
+        #if DEBUG
+        if TrainFixture.board != nil { return TrainFixture.pourServices }
+        #endif
+        return WorkoutPourServices(readWorkout: readWorkout, openSealedReward: openSealedReward, drops: workoutHistory.drops,
+                                   itemLog: itemLogStore, settings: settings)
+    }
+
+    private func readWorkout(_ id: String) async throws -> WorkoutDetailPayload {
+        guard let configuration = settings.configuration else { throw SkillsAPIError.notConfigured }
+        return try await SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key).workout(id: id)
+    }
+
+    /// As after the result's own page closes: a diary the workout won is celebrated next, by its name.
+    private func finishClosed(_ outcome: WorkoutOutcomePayload) {
+        lastWorkoutName = Self.workoutName(for: .canonical(outcome))
+        guard runsLiveRefreshes else { return }
+        Task { await diaries.refresh() }
     }
 
     private func openTrain() {

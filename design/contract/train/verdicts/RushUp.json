@@ -1,0 +1,56 @@
+{
+ "board": "09c711123ff76709773c6fd7cf0f1ce09fa44a64184d39890cf19263992f7134",
+ "source": "c0d737319efdd4905d6b7db6ee3ed86c91c596e986a8616a532f175922d6f5ea",
+ "photo": "f81b82c5ea39481cb151c5acb525e9d9ee413482175c7411c682543051bcad4d",
+ "commit": "3153eb70f531698e7c9bf3dbb84ab3e17ffc7d39",
+ "builtBy": "finish builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-as-rush": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Everything not named here is as on the pour's start (Rush: rest-as-save, buttons-gone, caption-xp, squares, sums-match)."
+  },
+  "level-green": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "In this photo 'Chest 56' is green #4CE887 with its bar about 9 per cent full, the squares fall to the Triceps row, the only one filling, and Shoulders still reads '+0'."
+  },
+  "banner-words": {
+   "verdict": "match",
+   "note": "Seen for Quads on the practice server, and for Chest on PadRushUp.",
+   "asked": "When a skill rises, the parchment banner across the top says 'Congratulations!' in blue and 'Your Chest level is now 56.' in dark text beneath."
+  },
+  "banner-look": {
+   "verdict": "match",
+   "note": "The game's parchment, seen on the practice server and on PadRushUp.",
+   "asked": "That banner is the game's own parchment with a dark brown and bronze edge and the raised skill's drawn icon (about 66 points) at its left. It covers the total but never the row being filled."
+  },
+  "banner-at-the-end-of-bar": {
+   "verdict": "match",
+   "note": "Read from the plan of the pour, whose tests hold it, and seen in the whole workout played on the iPhone on the practice server.",
+   "asked": "The banner drops at the moment the bar reaches its end, not after the row is finished, and stays 2 seconds: while the Chest banner is up Chest reads +2,429 and the total 10,021. When it goes, the bar starts again near the left and carries on to +4,078."
+  },
+  "one-each": {
+   "verdict": "match",
+   "note": "Read from the plan of the pour, whose tests hold it, and seen in the whole workout played on the iPhone on the practice server.",
+   "asked": "Each raised skill gets one banner, one after another, and never two at once or two for the same skill. The squares stop while a banner is up."
+  },
+  "banner-motion": {
+   "verdict": "match",
+   "note": "The times are read from the code: 0.3 s of still page, 1.2 s a skill, 2 s a banner, 0.3 s of slide with rings from the icon, shortened together so that the whole takes about 8 s. Seen part way in the workout played on the practice server, not photographed frame by frame.",
+   "asked": "Photograph from the moment the banner starts at 0, 150, 350 and 700 ms and once it has gone: above the edge, part way down, in place with a gold ring spreading from the skill icon, ring faded, then no banner with Triceps filling. It slides; it does not simply appear."
+  },
+  "whole-motion": {
+   "verdict": "match",
+   "note": "The times are read from the code: 0.3 s of still page, 1.2 s a skill, 2 s a banner, 0.3 s of slide with rings from the icon, shortened together so that the whole takes about 8 s. Seen part way in the workout played on the practice server, not photographed frame by frame.",
+   "asked": "For Push A photograph the page once a second from Save to the end: Chest, its banner, Triceps, its banner, then Shoulders without a banner, all over in about 8 seconds or less."
+  },
+  "tap-to-end": {
+   "verdict": "match",
+   "note": "Read from the plan of the pour, whose tests hold it, and seen in the whole workout played on the iPhone on the practice server.",
+   "asked": "A tap anywhere during the pour goes straight to the finished page with the right totals and levels."
+  }
+ }
+}
