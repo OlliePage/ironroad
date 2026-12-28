@@ -60,6 +60,10 @@ public struct RunBody: Codable, Sendable, Equatable {
 
     /// The run's one distance: on screen, in Health, paid and in the track.
     public var distance: Double? { typedMetres ?? metres }
+    /// What it is paid by, and nil where that is its time. A gym bike's distance is kept and not paid.
+    public var paidDistance: Double? {
+        ActivityScoring.scoredDistance(distance, activity: activity, isIndoor: isIndoor).flatMap { $0 > 0 ? $0 : nil }
+    }
 
     /// When it ended, if Finish has been pressed, or now.
     public func end(at now: Date) -> Date { finishPressedAt ?? now }

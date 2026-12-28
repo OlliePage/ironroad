@@ -31,9 +31,11 @@ public enum RunPreview {
     /// While it runs a figure never falls below what was shown before
     /// (`RunBody.keep`). From Finish on it is the true one.
     public static func read(_ body: RunBody, at now: Date) -> Answer {
-        guard let metres = body.distance else { return .noDistance }
-        guard let player = body.figures, let version = ScoringVersion.supported(id: player.scoringVersion) else { return .waiting }
         let isFinished = body.finishPressedAt != nil
+        // One with no distance is paid by its time, once that is all there is to know.
+        guard isFinished || body.distance != nil else { return .noDistance }
+        let metres = isFinished ? body.paidDistance ?? 0 : body.distance ?? 0
+        guard let player = body.figures, let version = ScoringVersion.supported(id: player.scoringVersion) else { return .waiting }
         let seconds = body.clock.activeSeconds(at: body.end(at: now))
         let paid: Paid
         do {
@@ -71,9 +73,9 @@ public enum RunPreview {
         func score(_ metres: Double, _ seconds: Double) throws -> ActivityScore? {
             let score = try ActivityScoring.score(ActivityEvidence(activity: body.activity, source: .health, activeSeconds: seconds,
                                                                    distanceMetres: metres), version: version)
-            return score.method == .performanceDistance ? score : nil
+            return score.method == .performanceDistance || body.finishPressedAt != nil && score.method == .durationEstimate ? score : nil
         }
-        guard metres > 0, seconds > 0 else {
+        guard seconds > 0, metres > 0 || body.finishPressedAt != nil else {
             return body.finishPressedAt == nil ? Paid(xp: [:], lead: body.lead ?? .endurance) : nil
         }
         guard let now = try score(metres, seconds) else { return nil }
