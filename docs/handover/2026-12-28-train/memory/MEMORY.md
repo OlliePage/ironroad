@@ -1,0 +1,39 @@
+- [Art quality gate](art-quality-gate-before-sending.md) — never show a drawing that fails the checklist
+- [Avatar follows levels](avatar-build-follows-levels.md) — equipped kit only, 20 stages per muscle
+- [Bag grid never hittable](bag-elements-never-hittable.md) — assert by tapping; don't restore accessibility
+- [iOS 27 OCR scale](ios27-sim-vision-ocr-scale.md) — use the shared recognizedWindowLines reader
+- [Design rulings](ironroad-design-rulings-oct3.md) — rejected ideas, Energy, inventory, icons
+- [make update builds master](make-update-builds-master-only.md) — merge before releasing; app tests not gated
+- [M5 Mac mini](new-mac-mini-m5.md) — SSD build paths, Swift 6.4 and disk stall traps
+- [One simulator per builder](one-simulator-per-builder.md) — keep the QA-connected one for captures
+- [Draft PRs, built not parked](plan-prs-get-built-not-merged.md) — PR at first commit; code plan-only PRs
+- [Live proof captures](qa-rig-live-proof-captures.md) — QA rig shortcuts and limits
+- [Record rulings at once](record-rulings-in-repo-at-once.md) — spec, decision log and draft PR same session
+- [Release by TestFlight](release-apps-via-testflight.md) — make update with stdin closed; never ask for phone
+- [Server release](release-from-m5-mac.md) — rehearsal, Colima, auto-mode blocks
+- [Roadmap claim traps](roadmap-claim-gotchas.md) — claim.py, guards, page conflicts
+- [Pages is the roadmap authority](roadmap-pages-is-authority.md) — preview publishing, one unresolved rule
+- [Ship small and often](ship-small-and-often.md) — one branch, PR and release per card
+- [Show, don't tell](show-dont-tell-onboarding.md) — illustrated tap-through screens
+- [Simple commands](simple-commands-no-deletes.md) — one step each, never chain a delete
+- [Review screenshots](simulator-review-screenshots.md) — no SSD writes; empty-bag review mode
+- [Spare build Macs](spare-build-macs.md) — the M4 is approved for builds: ssh m4, m4.py; low priority, own folder
+- [Subagent cwd and guard](subagent-cwd-roadmap-guard.md) — cd every call; guard checks worktree
+- [Stale SwiftPM build crash](swiftpm-stale-build-struct-layout.md) — fresh scratch path after struct changes
+- [Deleting TestFlight reports](testflight-delete-needs-cleanup-key.md) — separate cleanup key Ollie runs
+- [UI test flakes under load](uitest-shared-mac-load.md) — check host load before judging
+- [Release notices](update-notices-follow-push-environment.md) — APNs environment and key IDs
+- [Visual parity](visual-parity-with-approved-prototype.md) — compare with prototype frames, not text
+- [Waiters match themselves](waiters-must-not-match-themselves.md) — wait on a pid or log line
+- [World stays closed](world-stays-closed-until-3d.md) — no 2D interim world
+- [Shared package cache deadlock](xcodebuild-shared-package-cache-deadlock.md) — one cache path per builder
+- [Target is iPhone 17 Pro](ironroad-target-iphone-17-pro.md) — test and render on iOS 27 only; no smaller phones
+- [Workout screen taste](train-screens-taste.md) — sets first, levels only on save, wording for any name length
+- [Train in Ironroad build](train-in-ironroad-build.md) — plans pre-approved; release each playable part at once, keep building
+- [Builders share the scratchpad](parallel-builders-shared-scratchpad.md) — own folder each; read a PR body before sending
+- [Regenerate the project by script](regenerate-project-script.md) — plain xcodegen in a worktree stops the release
+- [Testing never eats the day](testing-never-eats-the-day.md) — join finished parts, one test at the end, then release; 30 minutes a day per branch
+- [Send permission requests](fire-permission-requests.md) — ask at once and go back; never skip a check for a prompt
+- [Medal climb on iPad](medal-climb-whole-pixels-on-ipad.md) — whole-pixel sprites when it joins the finish
+- [Mock-ups on a Design canvas](mockups-on-claude-design-canvas.md) — build from the app's own pieces, never freehand pictures
+- [Many builders at once](many-builders-at-once.md) — one agent per independent piece, steady updates; only builds take turns

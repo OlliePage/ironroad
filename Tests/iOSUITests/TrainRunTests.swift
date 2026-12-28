@@ -56,8 +56,10 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(app.buttons["train.run.forge"].waitForExistence(timeout: 40), "The XP did not end on the forge")
         XCTAssertEqual(element("train.finish.caption").label, "XP")
         photograph("06 Poured")
+        // A press while the XP is still landing ends the pour. The next opens the forge.
         app.buttons["train.run.forge"].tap()
         sleep(3)
+        if app.buttons["train.run.forge"].exists, !app.buttons["phone.forge.skip"].exists { photograph("07a Pressed once"); app.buttons["train.run.forge"].tap(); sleep(3) }
         photograph("07 Forge")
         tap("phone.forge.skip")
         XCTAssertTrue(app.buttons["train.finish.chest"].waitForExistence(timeout: 10), "No chest after the forge")
@@ -78,10 +80,13 @@ final class TrainRunTests: XCTestCase {
         tap("train.run.start")
         see("train.run.looking")
         see("train.run.distance")
-        see("train.run.split.1")
+        let aKilometre = expectation(for: NSPredicate { [app] _, _ in
+            (Double(app?.descendants(matching: .any).matching(identifier: "train.run.distance").firstMatch.label ?? "") ?? 0) > 1.2
+        }, evaluatedWith: nil)
+        wait(for: [aKilometre], timeout: 60)
         photograph("03 Numbers")
         tap("train.run.pause")
-        see("train.run.paused")
+        see("train.run.paused-for")
         let stood = element("train.run.distance").label
         sleep(2)
         XCTAssertEqual(element("train.run.distance").label, stood, "A paused run went on")
@@ -153,7 +158,7 @@ final class TrainRunTests: XCTestCase {
         photograph("real-1 going")
 
         tap("train.run.pause")
-        see("train.run.paused")
+        see("train.run.paused-for")
         let held = Double(far.label) ?? 0
         sleep(6)
         XCTAssertEqual(Double(far.label) ?? 0, held, accuracy: 0.011, "It went on while it was held")

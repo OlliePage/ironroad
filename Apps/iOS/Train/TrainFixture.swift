@@ -244,7 +244,7 @@ enum TrainFixture {
         if path == ["train", "figures"], board != .noRoutine { return try figures(url) }
         let body: Data? = switch (request.httpMethod ?? "GET", path.count) {
         case ("GET", 1) where path == ["train"]: try APIJSONCoding.encode(home)
-        case ("GET", 3) where path.prefix(2) == ["train", "routines"]: try APIJSONCoding.encode(kept.withLock { $0[path[2]] }.map(start.carrying) ?? routine ?? (board == nil ? start : TrainBoards.planned))
+        case ("GET", 3) where path.prefix(2) == ["train", "routines"]: try APIJSONCoding.encode(kept.withLock { kept in kept[path[2]] ?? kept.values.first { $0.sourceRoutineID == path[2] } }.map(start.carrying) ?? routine ?? (board == nil ? start : TrainBoards.planned))
         default: nil
         }
         return (body ?? Data(), HTTPURLResponse(url: url, statusCode: body == nil ? 404 : 200, httpVersion: nil, headerFields: nil)!)
