@@ -44,7 +44,7 @@ struct OwnExerciseRouteTests {
         func list() async throws -> [TrainExerciseListing] {
             try await APIJSONCoding.decode(TrainExerciseListPayload.self, from: ask(.get, "/train/exercises").body).exercises
         }
-        func expect(_ status: HTTPResponse.Status, _ code: String, _ reason: String? = nil, _ answer: (status: HTTPResponse.Status, body: Data),
+        func expect(_ status: HTTPResponse.Status, _ code: String, reason: String? = nil, _ answer: (status: HTTPResponse.Status, body: Data),
                     sourceLocation: SourceLocation = #_sourceLocation) throws {
             let said = try APIJSONCoding.decode(Refusal.self, from: answer.body).error
             #expect(answer.status == status && said.code == code && said.reason == reason, "\(answer.status) \(said)", sourceLocation: sourceLocation)
@@ -97,8 +97,8 @@ struct OwnExerciseRouteTests {
         try await withServer { server in
             _ = try await server.put(Self.exercise())
             try await server.expect(.conflict, "counted_is_fixed", server.put(Self.exercise(counted: .time)))
-            try await server.expect(.badRequest, "exercise_invalid", "name", server.put(Self.exercise(" ")))
-            try await server.expect(.badRequest, "exercise_invalid", "id", server.put(Self.exercise(), to: "own-other"))
+            try await server.expect(.badRequest, "exercise_invalid", reason: "name", server.put(Self.exercise(" ")))
+            try await server.expect(.badRequest, "exercise_invalid", reason: "id", server.put(Self.exercise(), to: "own-other"))
             let body = String(decoding: try APIJSONCoding.encode(OwnExercisePayload(exercise: Self.exercise())), as: UTF8.self)
             for wrong in [body.replacingOccurrences(of: "\"core\"", with: "\"wings\""), body.replacingOccurrences(of: "\"schemaVersion\":1", with: "\"schemaVersion\":2"),
                           body.replacingOccurrences(of: "{\"exercise\"", with: "{\"extra\":1,\"exercise\""), "{}"] {
