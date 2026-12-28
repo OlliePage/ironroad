@@ -532,7 +532,19 @@ energy) plus read of heart rate and of our own route (slice 16 draws it), by a r
 
 Ollie, 28 December 2026: "It looks like we've completely forgotten kinetics in this whole interaction". The approved boards are `KinForge` and `KinShort`;
 the rules are in [Race your medals](../specs/2026-12-28-medal-ghosts-design.md), "Kinetics at the finish". The order is XP, forge, chest.
-The forge is `sh-forge-muscle-blows`'s own `PhoneKineticsForgeView`, unchanged. If it has not merged when 6d is ready, release without this task and add it after.
+The forge is `sh-forge-muscle-blows`'s own `PhoneKineticsForgeView`, on master since `e00acc4c3`. It gains one option, off by default, so the lifting finish stays as it is:
+start at the first blow. The run's finish has just counted the XP, and the forge would count it again.
+
+The forge's builder left these notes. They come from reading the code; none of it has been built or run.
+
+- **Showing it.** Pass `awards`, `totalXP`, `receipt` and `onContinue`; `PhoneWorkoutOutcomeScreen.swift` is the example. On iPhone it is full screen and the host puts Skip in its own
+  toolbar; with `isWide` it also takes `close` and `skip`. Blows go smallest first and equal ones keep the order passed, so pass a run's skills as Conditioning, Calves, Quads,
+  Hamstrings, Endurance. A receipt that makes no coin ends on "Effort carried forward".
+- **The option.** In `ForgeEngine.init` set `effortAlpha` to 0, leave out `countUp()` and set `phase` to `.ready`, or the counting page shows as it fades. In the view, call `forge.begin()`
+  the first time `isRunning` turns true, so it still waits for its pictures; `begin()` does nothing once forging.
+- **No stall.** `ForgeScene` draws the large pictures early, in `readyPictures`, only while `phase` is `.counting`, which this option skips: call it in the first moments of forging too, before the
+  first blow lands. Load `ForgeArt.shared` off the main thread while the run's own finish is up. Without the early drawing the forge stalled for 168 ms, which a still picture does not
+  show: film it and look at the gaps between frames.
 
 - [ ] Failing tests on the finish's view values, from the server's `KineticsForgeReceipt` and nothing else: 1,500 XP carried and 36,420 won reads "Next Kinetic", "1,500 / 4,000 XP", then
   "9 Kinetics", "1,920 / 4,000 XP"; 900 carried and 2,428 won keeps "Next Kinetic" and ends at "3,328 / 4,000 XP"; no receipt gives no card and no forge; opened again from the Log, no forge.
