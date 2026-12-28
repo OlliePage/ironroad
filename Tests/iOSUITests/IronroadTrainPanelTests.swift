@@ -109,6 +109,41 @@ final class IronroadTrainPanelTests: XCTestCase {
         XCTAssertTrue(element(system, "train.panel.log").exists)
     }
 
+    /// A real run, by the iPhone's own GPS and Apple Health: the panel keeps up with it, and says so when the app has gone.
+    /// Run it with `TEST_RUNNER_IRONROAD_MOVES=1` and the Simulator going at three metres a second:
+    /// `xcrun simctl location <UDID> start --speed=3 --interval=1 0.001,0.001 0.05,0.001`.
+    func testARunWithTheScreenLocked() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["IRONROAD_MOVES"] != nil, "Only while the Simulator moves.")
+        app.launchArguments = ["--ironroad-home-first", "--ironroad-train-fixture", "--ironroad-train-records-runs"]
+        app.launch()
+        tap(app, "phone.navigation.train")
+        tap(app, "train.run")
+        tap(app, "train.run.start")
+        allowHealth()
+        let place = system.buttons["Allow While Using App"].firstMatch
+        if place.waitForExistence(timeout: 15) { place.tap() }
+        see(app, "train.run.distance", 60)
+        lock()
+        let far = system.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[0-9]+\\.[0-9]{2} km")).firstMatch
+        XCTAssertTrue(far.waitForExistence(timeout: 20), "The panel does not say how far")
+        func metres() -> Double { (Double(far.label.dropLast(3)) ?? 0) * 1_000 }
+        let from = (metres: metres(), at: Date())
+        photograph("run-begun")
+        for _ in 1...4 {
+            wait(until: Date() + 15)
+            let gone = metres() - from.metres, due = 3 * Date().timeIntervalSince(from.at)
+            print("On the panel \(gone) m, on the road \(due) m")
+            XCTAssertEqual(gone, due, accuracy: 25)
+        }
+        photograph("run-going")
+        app.terminate()
+        let closed = Date()
+        XCTAssertTrue(system.staticTexts["Open Ironroad to carry on"].waitForExistence(timeout: 240), "It says nothing of the app having gone")
+        print("It said so \(Int(Date().timeIntervalSince(closed))) seconds after the app was closed")
+        photograph("run-closed")
+        XCTAssertTrue(far.exists, "How far you came has gone")
+    }
+
     /// The contract's photographs, which `train_contract.py capture` cannot take of a locked iPhone. Run it with
     /// `TEST_RUNNER_IRONROAD_LOCK_PHOTOS=<folder>`: one of each `Lock` board there.
     func testPhotographTheLockScreen() throws {

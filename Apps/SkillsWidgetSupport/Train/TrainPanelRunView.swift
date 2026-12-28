@@ -31,7 +31,10 @@ struct TrainPanelRunFigures: View {
     var body: some View {
         // Hours of running, or hundreds of metres between you, need a smaller row, and all of it goes together.
         ViewThatFits(in: .horizontal) {
-            ForEach([1, 0.88, 0.76, 0.64], id: \.self) { row($0) }
+            row(1)
+            row(0.88)
+            row(0.76)
+            row(0.64)
         }
     }
 

@@ -16,8 +16,9 @@ struct TrainPanelRunHostTests {
         init(isGoing: Bool = true) {
             guard isGoing else { return }
             body = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: nil, startedAt: PanelBench.six - 600, distanceSource: .gps)
-            body?.race = RaceState(activity: .running, plannedMetres: nil, levels: [.endurance: 61],
-                                   ghost: Ghost(kind: .lastTime, name: "Last time", raceSeconds: 1_800, distanceMetres: 6_000, headStartMetres: 0))
+            body?.race = RaceState(
+                activity: .running, plannedMetres: nil,
+                ghost: Ghost(kind: .lastTime, name: "Last time", raceSeconds: 1_800, distanceMetres: 6_000, headStartMetres: 0), levels: [.endurance: 61])
         }
 
         func reading(at now: Date) -> RunReading? {

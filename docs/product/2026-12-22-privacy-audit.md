@@ -90,6 +90,10 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   step of saving answered. The player can send that record to somebody; it has no place, distance or heart rate in it.
 - **Location** is asked for at the first outdoor run, "while using the app", and read only from START to Finish. Two files may
   name it, and a test holds them to that (`LocationScanTests.swift`).
+- **On the locked iPhone** (added 28 December 2026): while a run goes on, its distance, pace, heart rate and the gap to the ghost
+  show on the Lock Screen and in the Dynamic Island, where anybody who can see the iPhone can read them. iOS holds the panel on
+  the device and nothing of it is sent (`TrainPanelActivities.swift`). It goes at Finish. The "Lock Screen panel" switch in
+  Settings turns it off, and iOS has one of its own.
 
 ### 1. Recorded workouts
 

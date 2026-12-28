@@ -17,6 +17,7 @@ import UserNotifications
 /// `--ironroad-train-tap <count>` where the board has none of its own. A `Lock` board begins the
 /// app's own real panel, whose clock runs: its figures are those of the launch,
 /// or of so many milliseconds after it, which leaves time to lock the screen.
+/// `--ironroad-train-records-runs` beside the fixture has the Run tile and the panel, and the app's own real recorder.
 /// None of them exists in a release build.
 enum TrainFixture {
     /// The boards that can be opened, by the names they have in the contract.
@@ -365,6 +366,7 @@ enum TrainFixture {
         }
         return TrainHomePayload(
             schemaVersion: 1, parts: .init(board?.isLock == true ? [.lift, .lockScreen]
+                                           : arguments.contains("--ironroad-train-records-runs") ? [.lift, .run, .lockScreen]
                                            : board == .train || board?.isRun == true || runSpeed != nil ? [.lift, .run] : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),
                                            .init(skill: Skill.triceps.rawValue, from: 50, to: 51)]),

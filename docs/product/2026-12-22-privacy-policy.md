@@ -36,6 +36,8 @@ active energy your Watch measured during it. Ironroad never changes or deletes a
 **A run or walk you record in Ironroad:** outdoors your iPhone uses your location while you are recording, to measure how far
 you have gone. My server gets what it was, when, how long, how far, and your distance at every ten seconds, so that you can
 race it again. It never gets your route, or any place, or your heart rate. The route is kept in Apple Health.
+While you run, your distance, pace and heart rate also show on your locked iPhone, where anybody who can see it can read
+them. The "Lock Screen panel" switch in Ironroad's Settings turns that off.
 
 | Switch | What my server gets | What it never gets |
 |---|---|---|
