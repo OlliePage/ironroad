@@ -247,43 +247,32 @@ struct PhoneShellCrossing: Equatable {
 }
 
 /// The page's stone and its gold frame, whole at every moment, with the shadow
-/// its leading edge throws on the wall.
+/// its leading edge throws on the wall. The slide is animated here and the neck
+/// in the outline within: values animated together take one timing, and the frame
+/// would run ahead of the page's words when a tab is pressed part-way.
 private struct PhoneDrawerSurface: View, Animatable {
     var reveal: CGFloat
-    var crossed: CGFloat
+    let crossed: CGFloat
     let drawer: PhoneShellDrawer
     let source: CGRect
     let tabEdge: ShellEdge
     let crossing: PhoneShellCrossing
     let opacity: Double
 
-    nonisolated var animatableData: AnimatablePair<CGFloat, CGFloat> {
-        get { AnimatablePair(reveal, crossed) }
-        set { reveal = newValue.first; crossed = newValue.second }
+    nonisolated var animatableData: CGFloat {
+        get { reveal }
+        set { reveal = newValue }
     }
 
     var body: some View {
         let offset = drawer.offset(at: reveal)
         let box = drawer.panel.offsetBy(dx: offset.width, dy: offset.height)
         let shut = min(1, max(0, 1 - reveal))
-        let progress = crossing.progress(at: crossed)
-        let slides = crossing.fromEdge == tabEdge
-        let outline = PhoneConnectedPanelShape(source: slides ? between(crossing.from, source, progress) : source,
-                                               panel: box, edge: tabEdge, neck: slides ? 1 : progress)
         ZStack(alignment: .topLeading) {
             shadow(of: box).opacity(min(1, shut * 5))
-            outline
-                // Nearer solid while it moves, so it reads as one slab of stone.
-                .fill(Color(red: 0.094, green: 0.125, blue: 0.098).opacity(opacity + (0.9 - opacity) * min(1, shut * 2.5)))
-            outline
-                .stroke(PhoneShellOverlayLayout.outlineColour, lineWidth: 1.5)
+            PhoneDrawerOutline(crossed: crossed, box: box, shut: shut, slideEdge: drawer.edge, source: source,
+                               tabEdge: tabEdge, crossing: crossing, opacity: opacity)
         }
-    }
-
-    private func between(_ old: CGRect, _ new: CGRect, _ progress: CGFloat) -> CGRect {
-        guard progress < 1, !old.isEmpty else { return new }
-        return CGRect(x: old.minX + (new.minX - old.minX) * progress, y: old.minY + (new.minY - old.minY) * progress,
-                      width: old.width + (new.width - old.width) * progress, height: old.height + (new.height - old.height) * progress)
     }
 
     private func shadow(of box: CGRect) -> some View {
@@ -296,6 +285,56 @@ private struct PhoneDrawerSurface: View, Animatable {
         return LinearGradient(colors: colours, startPoint: start, endPoint: end)
             .frame(width: max(0, frame.width), height: max(0, frame.height))
             .position(x: frame.midX, y: frame.midY)
+    }
+}
+
+/// The stone and its gold line, with the neck that joins them to the open tab.
+private struct PhoneDrawerOutline: View, Animatable {
+    /// A page this near its place is close enough to its bar for a neck to join them.
+    private static let arrived: CGFloat = 0.02
+
+    var crossed: CGFloat
+    let box: CGRect
+    let shut: CGFloat
+    let slideEdge: ShellEdge
+    let source: CGRect
+    let tabEdge: ShellEdge
+    let crossing: PhoneShellCrossing
+    let opacity: Double
+
+    nonisolated var animatableData: CGFloat {
+        get { crossed }
+        set { crossed = newValue }
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            outline
+                // Nearer solid while it moves, so it reads as one slab of stone.
+                .fill(Color(red: 0.094, green: 0.125, blue: 0.098).opacity(opacity + (0.9 - opacity) * min(1, shut * 2.5)))
+            outline
+                .stroke(PhoneShellOverlayLayout.outlineColour, lineWidth: 1.5)
+        }
+    }
+
+    private var outline: PhoneConnectedPanelShape {
+        let progress = crossing.progress(at: crossed)
+        if slideEdge != tabEdge, shut >= Self.arrived {
+            // Still coming from the other bar. A neck to the pressed tab would be a
+            // long line across the wall, so the page keeps one hidden behind that bar.
+            let hidden = CGRect(x: box.midX - 20, y: slideEdge == .top ? box.minY - 40 : box.maxY, width: 40, height: 40)
+            return PhoneConnectedPanelShape(source: hidden, panel: box, edge: slideEdge, neck: 0)
+        }
+        let grown = slideEdge == tabEdge ? 1 : 1 - shut / Self.arrived
+        let slides = crossing.fromEdge == tabEdge
+        return PhoneConnectedPanelShape(source: slides ? between(crossing.from, source, progress) : source,
+                                        panel: box, edge: tabEdge, neck: (slides ? 1 : progress) * grown)
+    }
+
+    private func between(_ old: CGRect, _ new: CGRect, _ progress: CGFloat) -> CGRect {
+        guard progress < 1, !old.isEmpty else { return new }
+        return CGRect(x: old.minX + (new.minX - old.minX) * progress, y: old.minY + (new.minY - old.minY) * progress,
+                      width: old.width + (new.width - old.width) * progress, height: old.height + (new.height - old.height) * progress)
     }
 }
 
