@@ -206,7 +206,8 @@ struct RunPresentationTests {
     func typedRow() {
         var body = run(.rowing, isIndoor: true, planned: 5_000, metres: nil, seconds: 0)
         body.finishPressedAt = at(1_360)
-        #expect(RunNumbers(.init(body: body, now: at(60), signal: nil)).title == "Rowing machine")
+        let going = RunNumbers(.init(body: body, now: at(60), signal: nil))
+        #expect(going.title == "Rowing machine" && going.planned == "5,000 m" && going.distance == nil && !going.isLooking)
         var page = RunFinish(.init(body: body, now: at(1_360), signal: nil))
         #expect(page.name == "Rowing machine" && page.suggested == "5000" && page.unit == "m" && !page.canSave)
         body.typedMetres = RunFinish.metres("5000", .rowing)
