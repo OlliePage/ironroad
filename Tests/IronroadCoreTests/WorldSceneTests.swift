@@ -8,7 +8,8 @@ import Testing
 @Suite("World scenes")
 struct WorldSceneTests {
     /// A generated region with forks and short cuts, in several lands.
-    private static let wild = try! WorldGenerator.generate(seed: 0x1234_5678_9ABC_DEF0, levels: Array(repeating: 40, count: 15))
+    private static let wild = try! WorldGenerator.generate(
+        version: "1.0.0", seed: 0x1234_5678_9ABC_DEF0, levels: Array(repeating: 40, count: 15))
     private static let wilds = try! WorldSceneComposer(region: wild)
     private static let lowlands = try! WorldSceneComposer(region: .lowlands, dwellers: ["moor": "moor_bandit"])
 
