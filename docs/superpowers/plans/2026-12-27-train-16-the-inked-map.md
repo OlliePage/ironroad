@@ -23,6 +23,14 @@ and `sh-train-map` (16c; `shell`, L; after that). 16a and 16b are released as `d
 **Pull requests, merged in order:** 16a layout and progress, no screen (Tasks 2, 3). 16b painter and art (4). 16c the view, the finish, the
 release (5 to 7).
 
+## The look is approved (28 December 2026)
+
+At about 20:46 on 28 December 2026, after the "Held" note below was written at 20:43, Ollie was shown
+`design/concepts/train/map-proof/sheet.png`, twenty made-up runs drawn as maps, was asked "Do these run maps look like maps somebody drew?" and
+answered **"Yes"**, told that a builder would start that night. So "Do not build this slice yet" below is over, and the maps are being built.
+
+That "Yes" settled the look. How the level mountains scale was a second question, answered at 21:04 and recorded next.
+
 ## Held: how level mountains scale (28 December 2026)
 
 **Answered by 21:04 the same evening: "One per skill". Build the mountains as "Decided" below says.** First shown the maps, Ollie did not say whether they look hand drawn, and asked instead: "So those red
@@ -114,10 +122,10 @@ in `boards/`.
 - [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
 
 ## Files
-New, rules: `Sources/IronroadCore/Train/MapCourse.swift` (courses, cleaning, progress), `InkedMapLayout.swift` (page, road, bridges,
-scenery,
-levels), `RouteFollower.swift`, with
-`Tests/IronroadCoreTests/{MapCourseTests,MapProgressTests,InkedMapLayoutTests,RouteFollowerTests}.swift` and
+New, rules, in `Sources/IronroadCore/Train/`: `MapCourse.swift` (courses, cleaning, progress), `MapRoad.swift` (page and road),
+`MapLand.swift` with `+Water` and `+Growing` (the country), `MapGeometry.swift`, `MapDrawing.swift`, `MapDrawingShapes.swift` (written by
+`tools/art/inked_map_shapes.py`), `LevelMountain.swift`, `InkedMapLayout.swift` (all of it together), `RouteFollower.swift`, with
+`Tests/IronroadCoreTests/{MapCourseTests,InkedMapLayoutTests,LevelMountainTests,RouteFollowerTests,MapRules}.swift` and
 `Tests/Fixtures/train-map/demo-routes.json` (slice 0's twenty, printed once from `demo_routes()`).
 New, app: `Apps/Shared/Train/SavedRouteReading.swift` (protocol, scripted version); in `Apps/iOS/Train/`: `HealthRouteReader.swift`,
 `InkedMapPainter.swift`, `InkedMapView.swift`, `InkedMapCorner.swift`; `Apps/iOS/InkedMapAssets.xcassets`;
@@ -149,35 +157,30 @@ project by
 - [ ] Claim `sh-train-map-layout`, open the draft pull request, commit the corrected plan. Each later branch claims its own node.
 
 ### Task 2: Courses and the layout
-**Consumes:** slice 6's `RouteFix { at, east, north, accuracy, speed? }`; `ActivityType`; `Skill`. **Produces:**
+**Built on 28 December 2026** under these names, in `Sources/IronroadCore/Train/`; they replace the ones first written here.
+**Consumes:** `RouteFix`, `ActivityType`, `Skill`, `LevelPassed`, `LevelAhead`. **Produces:**
 ```swift
-public struct PagePoint: Codable, Equatable, Sendable { public let x, y: Double }             // 1,000 units across the page, y down
-public struct GroundPoint: Codable, Equatable, Sendable { public let east, north: Double }    // metres from the course's first point
-public struct MapCourse: Equatable, Sendable {
-    public enum Ground: String, Codable, Sendable { case route, paintedRoad, water }
-    public let ground: Ground, points: [GroundPoint], metres: [Double]     // metres along, never falling
-    public let lapMetres: Double, repeats: Bool, isWhole: Bool             // isWhole is false while a new route grows
-    public static func route(_ fixes: [RouteFix], runMetres: Double, activity: ActivityType, isWhole: Bool) -> MapCourse?  // nil under 2 points
-    public static func paintedRoad(lapMetres: Double, repeats: Bool) -> MapCourse
-    public static func water(lapMetres: Double, repeats: Bool) -> MapCourse
-}
-public struct MapLevel: Equatable, Sendable {
-    public struct ID: Hashable, Sendable { public let skill: Skill, level: Int }
-    public let id: ID, atMetres: Double }
-public struct MapPage: Equatable, Sendable { public let centre: GroundPoint, metresAcross, height: Double }   // height in units
-public struct RoadPiece: Equatable, Sendable { public let points: [PagePoint], fromMetres, toMetres: Double, pass: Int }   // 1, 2 …
-public struct Bridge: Equatable, Sendable { public let from, to: PagePoint }
-public struct SceneryPiece: Equatable, Sendable {
-    public enum Kind: String, CaseIterable, Sendable { case mountain, tree, clump, rock, reeds, island, lakeEdge, river, lowGround }
-    public let kind: Kind, variant: Int, foot: PagePoint, width: Double, isUnderInk: Bool }     // variant: which drawing of that kind
-public struct LevelMountain: Equatable, Sendable {                                              // one for each skill
-    public let skill: Skill, levels: [MapLevel], foot, namePlace: PagePoint, height: Double }
-public struct InkedMapLayout: Equatable, Sendable {
-    public static func make(course: MapCourse, height: Double, levels: [MapLevel], seed: UInt64, previous: InkedMapLayout?) -> Self
-    public let page: MapPage, road: [RoadPiece], bridges: [Bridge], scenery: [SceneryPiece], mountains: [LevelMountain]   // one a skill
-    public func point(atMetres: Double) -> PagePoint
-}
+MapCourse.route(_ fixes:, runMetres:, activity:, isWhole:) -> MapCourse?   // nil when a finished run never moved; one place when a new one has not yet
+MapCourse.paintedRoad(lapMetres:, repeats:), .water(lapMetres:, repeats:)  // ground 1,000 m across, whatever the lap is
+LevelMountain.all(start: [Skill: Int], passed: [LevelPassed], ahead: [LevelAhead]) -> [LevelMountain]    // the whole rule of "one per skill"
+    // .tall, .peak, .isReached(at: level), .levels(at: level) -> "48" or "47 to 49"
+InkedMapLayout.make(course:, height:, peaks: [MapPeak], seed:, previous:) -> InkedMapLayout
+    // .page, .way (points, metres, passes, pieces(upTo:)), .roads, .patches, .point(atMetres:), .looksTheSame(as:)
+    // .country: water, bridges, peaks: [StandingPeak], mountains, trees, rocks, islands, reeds, heather, standing (furthest first)
+MapDrawing.all, SceneryPiece { drawing, foot, width, isFlipped }          // the shapes are written by tools/art/inked_map_shapes.py
 ```
+**Decided while building:**
+- The land knows only a `MapPeak`: an id, a place, a height and room for a name. Everything about levels is in `LevelMountain`.
+- The joining of a later pass takes 16 m of ground, or 24 units if that is more, and spreads the jump over the steps on each side. The mark
+  moved 43 units at once on the track before; now never more than 9.
+- Where two roads meet at a narrow angle, `patches` fills the slivers between them with road.
+- On a growing page the lake keeps 330 units and a mountain 105 from where the runner is, so that the road seldom meets them. A lake the
+  road does run into goes, with its rivers; a river stays if a bridge will do.
+- The painted country is laid by the same rules from one fixed seed, with the lake put where the board has it. It is not placed by hand.
+- A mountain that must be smaller to find room is still no lower than one with fewer levels.
+- Tried in Python with Swift's own dice before writing it: five mountains found room on all twenty routes for a first ever run. Five skills
+  with one level each also fit, but for one on the spiral.
+
 **Cleaning.** Drop a fix worse than 30 m, one nearer than 10 m to the last kept, and one needing more than 12 m/s from it (25 for
 `.cycling`), by the fixes' own times. If the three good fixes after the first agree with each other but not with it, the first goes.
 Thin to 600
@@ -193,25 +196,25 @@ mountain once laid stays where it is, whatever its `atMetres` says later. The se
 `hashValue`, which changes at each launch.
 
 - [ ] **Failing tests** (`MapCourseTests`, `InkedMapLayoutTests`):
-  - `cleaningDropsNoise`: a 1,000 m line with 60 fixes within 4 m of its middle stays within 20 m of 1,000. A first fix 400 m off goes. A
+  - `cleaningDropsNoise` and its neighbours: a 1,000 m line with 60 fixes within 4 m of its middle stays within 20 m of 1,000. A first fix 400 m off goes. A
     900 m tunnel is one straight piece. A bicycle at 18 m/s keeps its fixes; a run at 18 m/s does not.
-  - `theRoadIsNeverCovered`: for slice 0's twenty routes, seeds 1 to 3, all its rules hold. `neverBlank`: no square of 200 units is empty.
+  - `theRoadIsNeverCovered`: for slice 0's twenty routes, a seed each and 25 levels, all its rules hold, no square of 200 units is empty, and
+    the mark never jumps.
   - `secondPassReusesTheRoad`: 2,000 m out and back: `pass == 1` pieces measure 1,000 m within 5 per cent, and 1,000 to 2,000 has
     `pass == 2`.
   - `aNoisyTrackIsOneRoad`: 12 laps of 400 m with up to 8 m of noise: `pass == 1` pieces measure under 600 m.
-  - `growingOnlyRemoves`: a 5 km route in 50 parts; on one page every new scenery list is a subset of the last, no foot moved.
+  - `growingOnlyRemoves`: a 5 km route in 25 parts; on one page every new scenery list is a subset of the last, no foot moved.
   - `sameSeedSameLand`: two calls are equal; another seed differs.
   - `levelsStandBesideTheirDistance`: painted road of 6,000 m, levels at 2,500 and 5,000 stand within 180 units of those points,
     clear of the
     road, on the page, names not overlapping. With `isWhole == false` there are none.
-  - `oneMountainASkill`: 25 levels in five skills make five mountains, 3 levels of Calves make one, and none make none. More levels is never
+  - In `LevelMountainTests`, `oneMountainASkill`: 25 levels in five skills make five mountains, 3 levels of Calves make one, and none make none. More levels is never
     lower. `aSmallRockIsNotHiddenByItsName`. A skill with no room is left out, and the one with most levels never is.
   - `aMovedLevelKeepsItsMountain`: the same level at 2,500 then 2,900 with `previous` given: same foot.
-  - `waterCourseStaysOnWater`: every point lies inside the lake's outline. `isQuick`: 10,000 fixes lay out in under 1 s, debug build.
-- [ ] Run `./scripts/test.sh --scratch-path <task folder> --filter 'MapCourseTests|InkedMapLayoutTests'`. Expect `cannot find 'MapCourse' in
+  - `waterCourseStaysOnWater`: every point lies inside the lake's outline. No test of the clock: this Mac is shared. Time it on the phone.
+- [ ] Run `./scripts/test.sh --scratch-path <task folder> --filter 'MapCourseTests|InkedMapLayoutTests|LevelMountainTests'`. Expect `cannot find 'MapCourse' in
       scope`. A filter that matches nothing also passes, so read the count.
-- [ ] Implement. The painted road and the water course are closed loops from the flag, on ground 1,000 m across whatever the lap is. Their
-      road, lake, bridges and scenery are placed by hand to match the approved pictures; only level mountains are arranged by rule. Commit.
+- [ ] Implement. The painted road and the water course are closed loops from the flag. Commit.
 
 ### Task 3: Progress, and following a known route
 **Consumes:** Task 2. **Produces:**

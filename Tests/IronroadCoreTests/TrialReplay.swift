@@ -130,6 +130,10 @@ private extension TrialEvent {
         case "age": Self.quiet(name, last).map { TrialEvent.age($0.source, seconds: $0.seconds) }
         case "link": Link(rawValue: name).map { TrialEvent.link($0) } ?? TrialEvent.linkDropped
         case "save": Self.answer(name, last).map { TrialEvent.save($0.step, $0.answer) }
+        case "set": From(rawValue: last).map { TrialEvent.setLogged($0) } ?? TrialEvent.setTakenBack
+        case "press": TrainPanelRule.Decision(rawValue: name).map { TrialEvent.press($0) }
+        case "rest": Rest(rawValue: name).map { TrialEvent.rest($0) } ?? Self.over(parts)
+        case "hold": Hold(rawValue: name).map { TrialEvent.hold($0) }
         default: nil
         }
         guard let read, read.words == words else { return nil }
@@ -139,6 +143,12 @@ private extension TrialEvent {
     private static func quiet(_ source: String, _ seconds: String) -> (source: Source, seconds: Int)? {
         guard let source = Source(rawValue: source), let seconds = Int(seconds) else { return nil }
         return (source, seconds)
+    }
+
+    /// "rest over panel 1".
+    private static func over(_ parts: [String]) -> TrialEvent? {
+        guard parts.count == 4, let voice = Voice(rawValue: parts[2]), let late = Int(parts[3]) else { return nil }
+        return .restOver(voice, late: late)
     }
 
     private static func answer(_ step: String, _ answer: String) -> (step: Step, answer: Answer)? {
