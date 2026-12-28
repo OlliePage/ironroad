@@ -17,6 +17,7 @@ import UserNotifications
 /// `--ironroad-train-tap <count>` where the board has none of its own. A `Lock` board begins the
 /// app's own real panel, whose clock runs: its figures are those of the launch,
 /// or of so many milliseconds after it, which leaves time to lock the screen.
+/// `--ironroad-train-records-runs` beside the fixture has the Run tile and the panel, and the app's own real recorder.
 /// None of them exists in a release build.
 enum TrainFixture {
     /// The boards that can be opened, by the names they have in the contract.
@@ -57,9 +58,15 @@ enum TrainFixture {
         case rushDoneRecords = "RushDoneRecords", padRushDoneRecords = "PadRushDoneRecords"
         case lock = "LockScreen", lockRestOver = "LockRestOver", lockNoRest = "LockNoRest", lockAllDone = "LockAllDone"
         case lockWaiting = "LockWaiting", lockHold = "LockHold", lockLongName = "LockLongName", lockBodyWeight = "LockBodyWeight"
+        case lockRecord = "LockRecord", lockRecordNext = "LockRecordNext"
+        // Theirs are in `RunLockProof`.
+        case runLock = "RunLock", runLockBehind = "RunLockBehind", runLockPlain = "RunLockPlain", runLockNoHeart = "RunLockNoHeart"
+        case runLockPause = "RunLockPause", runLockClock = "RunLockClock"
+        // As `runLock`, until the app has been closed for two minutes.
+        case runLockOld = "RunLockOld"
 
         /// On the Lock Screen, where the system keeps the time.
-        var isLock: Bool { rawValue.hasPrefix("Lock") }
+        var isLock: Bool { rawValue.hasPrefix("Lock") || isRunLock }
         // Their figures are in `RunProof`.
         case runPick = "RunPick", runPickKind = "RunPickKind", runPickNone = "RunPickNone", runPickRefused = "RunPickRefused"
         case runPlain = "RunPlain", runBare = "RunBare", runLooking = "RunLooking", runClock = "RunClock", runHeld = "RunHeld"
@@ -384,6 +391,7 @@ enum TrainFixture {
         }
         return TrainHomePayload(
             schemaVersion: 1, parts: .init(board?.isLock == true ? [.lift, .lockScreen]
+                                           : arguments.contains("--ironroad-train-records-runs") ? [.lift, .run, .lockScreen]
                                            : board == .train || board?.isRun == true || runSpeed != nil ? [.lift, .run] : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),
                                            .init(skill: Skill.triceps.rawValue, from: 50, to: 51)]),
