@@ -149,16 +149,19 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
     }
 
     /// The exercises are everyone's, but one somebody made up is theirs alone:
-    /// any other player gets those only from workouts of their own. The owner
-    /// gets all of them, since they came from the owner's Hevy account until each
-    /// player has one (`pl-hevy-per-user`). An exercise that does not say whether
-    /// it was made up counts as if it was.
+    /// any other player gets those only from a Hevy account or workouts of their
+    /// own. The owner gets every one that came from no other player's Hevy, since
+    /// it then came from the owner's. An exercise that does not say whether it was
+    /// made up counts as if it was.
     static let isVisibleTemplate = """
-        (? OR is_custom = 0
+        ((? AND id NOT IN (SELECT template_id FROM hevy_custom_exercise)) OR is_custom = 0
+            OR id IN (SELECT template_id FROM hevy_custom_exercise WHERE user_id = ?)
             OR id IN (SELECT template_id FROM workout_exercise WHERE user_id = ?)
             OR id IN (SELECT template_id FROM lift_history_exercise WHERE user_id = ?))
         """
-    static func visibleTemplateArguments(for user: UserID) -> StatementArguments { [user == .owner, user.rawValue, user.rawValue] }
+    static func visibleTemplateArguments(for user: UserID) -> StatementArguments {
+        [user == .owner, user.rawValue, user.rawValue, user.rawValue]
+    }
 
     private static func readTemplates(from db: Database, for user: UserID) throws -> [LiftTemplate] {
         let rows = try Row.fetchAll(db, sql: """

@@ -206,8 +206,8 @@ struct SQLiteAccountStoreTests {
         #expect(text == """
             Players
             owner\tlabel: (none)\tApple Account: not linked\tsign-in: never\tshared keys last used: 2026-12-22T09:00:00Z
-            9c858901\tlabel: Kit\tApple Account: not linked\tsign-in: ended 2026-12-21T09:00:00Z (the account was closed), last used 2026-12-11T14:40:00Z\tclosed: 2026-12-21T09:00:00Z
-            6f9619ff\tlabel: Sam\tApple Account: linked\tsign-in: open, last used 2026-12-22T08:00:00Z
+            9c858901\tlabel: Kit\tApple Account: not linked\tsign-in: iPhone ended 2026-12-21T09:00:00Z (the account was closed), last used 2026-12-11T14:40:00Z\tclosed: 2026-12-21T09:00:00Z
+            6f9619ff\tlabel: Sam\tApple Account: linked\tsign-in: iPhone open, last used 2026-12-22T08:00:00Z
             3f2504e0\tlabel: Tom\tApple Account: not linked\tsign-in: never\tclosed: 2026-12-21T09:00:00Z, to be erased
 
             Waiting to be let in
@@ -215,6 +215,16 @@ struct SQLiteAccountStoreTests {
             green-kettle\tasked: 2026-12-22T08:00:00Z
             """)
         for hidden in ["apple-name", "tag-of", "sign-in-", "1797000000"] { #expect(!text.contains(hidden), "\(hidden)") }
+    }
+
+    @Test("account-list says whose own Hevy is connected, and shows nothing of the key")
+    func listsOwnHevy() async throws {
+        let text = try await list("INSERT INTO account (user_id, local_tag, label, joined_at) VALUES ('sam', '\(Self.tag)', 'Sam', 1)", """
+            INSERT INTO hevy_connection (user_id, sealed_key, fingerprint, state, connected_at, checked_at)
+            VALUES ('sam', x'0102', 'fingerprint-of-sams', 'refused', 1797843600, 1797843600)
+            """)
+        #expect(text.contains("\tsign-in: never\town Hevy: refused\n"))
+        #expect(!text.contains("fingerprint-of-sams"))
     }
 
     /// Every way the server can end one, and one that a later server might add.
@@ -231,7 +241,7 @@ struct SQLiteAccountStoreTests {
             "closed": "the account was closed", "a_later_reason": "a_later_reason"
         ]
         let ending = try #require(words[reason], "\(reason) needs words")
-        #expect(text.contains("\tsign-in: ended 2026-12-22T09:00:00Z (\(ending)), last used 2026-12-21T09:00:00Z\t"))
+        #expect(text.contains("\tsign-in: iPhone ended 2026-12-22T09:00:00Z (\(ending)), last used 2026-12-21T09:00:00Z\t"))
     }
 
     @Test("account-list says so when nobody plays or waits")

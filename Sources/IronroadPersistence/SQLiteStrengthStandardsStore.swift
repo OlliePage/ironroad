@@ -35,7 +35,7 @@ public struct SQLiteStrengthStandardsStore: StrengthStandardsStore {
         // must agree with each other, even though nothing here is written.
         let (matchedIDsByStandard, observationsByTemplate, resolvedMass) = try await database.writer.read {
             db -> ([String: Set<String>], [String: [StrengthStandardObservation]], [Date: BodyMassReading]) in
-            let templates = try readLibrary(from: db)
+            let templates = try readLibrary(from: db, for: user)
             let matchedIDsByStandard = Dictionary(
                 uniqueKeysWithValues: StrengthStandardsRegistry.standards.map { standard in
                     (standard.id, StrengthStandards.templateIDs(for: standard, templates: templates))
@@ -84,16 +84,20 @@ public struct SQLiteStrengthStandardsStore: StrengthStandardsStore {
     }
 }
 
+/// Never one that somebody else made up.
 private func readLibrary(
-    from db: Database
+    from db: Database,
+    for user: UserID
 ) throws -> [(id: String, title: String, type: String?, primaryMuscleGroup: String?, isCustom: Bool)] {
     let rows = try Row.fetchAll(
         db,
         sql: """
             SELECT id, title, type, primary_muscle_group, is_custom
             FROM exercise_template
+            WHERE \(SQLiteLiftRecordsStore.isVisibleTemplate)
             ORDER BY id
-            """
+            """,
+        arguments: SQLiteLiftRecordsStore.visibleTemplateArguments(for: user)
     )
     return rows.map { row in
         let id: String = row["id"]

@@ -81,7 +81,7 @@ public struct SQLiteAccountCommands: Sendable {
             guard !account.isToBeErased else { throw Refusal.toBeErased(user.rawValue) }
             let subject = try takeRequest(words, in: db)
             if replacing {
-                try SQLiteSignInStore.end(for: user, because: .operator, at: date, in: db)
+                try SQLiteSignInStore.endAll(for: user, because: .operator, at: date, in: db)
                 try db.execute(sql: "UPDATE account SET apple_subject = NULL WHERE user_id = ?", arguments: [user.rawValue])
             }
             try db.execute(sql: """
@@ -117,14 +117,15 @@ public struct SQLiteAccountCommands: Sendable {
         try write { db in
             let account = try account(user, in: db)
             let hadWatchKey = try Row.fetchOne(db, sql: "SELECT 1 FROM watch_key WHERE user_id = ?", arguments: [user.rawValue]) != nil
-            let ended = try SQLiteSignInStore.end(for: user, because: .operator, at: date, in: db)
+            let ended = try SQLiteSignInStore.endAll(for: user, because: .operator, at: date, in: db)
             return (ended ? "\(account.name) is signed out." : "\(account.name) was not signed in.")
                 + (hadWatchKey ? " Their Watch key was ended." : "") + (user == .owner ? Self.sharedKeys : "")
         }
     }
 
     /// - Parameter unlinking: For a restored backup, which may have brought back
-    ///   people who had left. Nobody can sign in again until they are linked.
+    ///   people who had left. Nobody can sign in again until they are linked,
+    ///   and the server reads nobody's Hevy until they give their key again.
     public func signOutEveryone(unlinking: Bool, at date: Date) throws -> String {
         try write { db in
             // By themselves, because one made with a shared key has no sign-in
@@ -134,7 +135,7 @@ public struct SQLiteAccountCommands: Sendable {
             // Every account, and not only those signed in, so that no device is
             // left getting notifications.
             let ended = try String.fetchAll(db, sql: "SELECT user_id FROM account").filter {
-                try SQLiteSignInStore.end(for: UserID($0), because: .operator, at: date, in: db)
+                try SQLiteSignInStore.endAll(for: UserID($0), because: .operator, at: date, in: db)
             }.count
             var text = ended == 1 ? "1 player was signed out." : "\(ended) players were signed out."
             if unlinking {
@@ -146,6 +147,9 @@ public struct SQLiteAccountCommands: Sendable {
                     \(db.changesCount == 1 ? "request" : "requests") cleared. Everyone has to sign in again and be given their own \
                     record with account-link, the owner first.
                     """
+                // A backup brings back a key that its player had taken away.
+                try db.execute(sql: "DELETE FROM hevy_connection")
+                text += db.changesCount == 1 ? " 1 player's Hevy key was deleted." : " \(db.changesCount) players' Hevy keys were deleted."
             }
             return text + (watchKeys == 1 ? " 1 Watch key was ended." : " \(watchKeys) Watch keys were ended.") + Self.sharedKeys
         }
@@ -158,11 +162,14 @@ public struct SQLiteAccountCommands: Sendable {
         return try write { db in
             let account = try account(user, in: db)
             guard !account.isClosed else { throw Refusal.alreadyClosed(user.rawValue) }
-            try SQLiteSignInStore.end(for: user, because: .closed, at: date, in: db)
+            try SQLiteSignInStore.endAll(for: user, because: .closed, at: date, in: db)
+            try SQLiteHevyConnectionStore.delete(for: user, in: db)
+            let hadHevyKey = db.changesCount > 0
             try db.execute(sql: "UPDATE account SET apple_subject = NULL, closed_at = ? WHERE user_id = ?",
                            arguments: [date.timeIntervalSince1970, user.rawValue])
             return """
-                \(account.name) is closed: they are signed out and their Apple Account no longer opens anything. Their record is \
+                \(account.name) is closed: they are signed out and their Apple Account no longer opens anything.\
+                \(hadHevyKey ? " Their Hevy key was deleted." : "") Their record is \
                 still here. account-link opens it again, and account-erase deletes it.
                 """
         }
@@ -186,7 +193,7 @@ public struct SQLiteAccountCommands: Sendable {
 
     private func write(_ change: (Database) throws -> String) throws -> String {
         try database.writer.write { db in
-            guard try db.tableExists("watch_key") else { throw Refusal.olderDatabase }
+            guard try SQLiteSignInStore.keepsDevices(in: db) else { throw Refusal.olderDatabase }
             return try change(db)
         }
     }

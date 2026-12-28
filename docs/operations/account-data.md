@@ -81,7 +81,8 @@ The file is JSON and explains itself. It holds:
 - the custom exercises that the account's own rows use (see below);
 - the time, and the last migration the database had;
 - each credential it holds back: notification tokens, the one-time codes of
-  Energy readings, the fingerprint of the Hevy key, the fingerprints of the keys
+  Energy readings, the player's own Hevy key as it is sealed, the fingerprint of a
+  Hevy key, the fingerprints of the keys
   their iPhone and Watch sign in with, Apple's identifier for the player, and the
   name their iPhone gives their files;
 - everything it does not cover.
@@ -101,6 +102,10 @@ unfinished file before you try again.
      in its place, or made-up text if nobody else uses Hevy. With their key the
      server would fetch its exercise list again, the names they typed included. Ask
      them to revoke the key at `hevy.com/settings?developer`.
+   - A Hevy key they gave in the app themselves: close the account first
+     (`account-close`). That deletes the key, and within a minute the server has
+     finished with that Hevy account. None of the settings above are needed for
+     such a player; those are for the owner's Hevy. Ask them to revoke the key too.
    - The Energy check: set `ENERGY_CHECK_INTERVAL_SECONDS=0`. It keeps its place
      by row numbers that the clean-up can change.
    - The Hevy webhook: remove it at `hevy.com/settings?developer`.
@@ -203,7 +208,9 @@ allows for exactly those records.
 ### Custom exercises
 
 The server's copy of Hevy's exercise list includes custom exercises, whose names
-somebody typed. It does not record who.
+somebody typed. For one that came from a player's own Hevy key it records whose
+(`hevy_custom_exercise`), and nobody else is ever shown it. For the rest, which
+came from the owner's Hevy, it does not record who.
 
 - An export copies the ones the account's own rows use, and says that they may
   not all be this account's.
@@ -247,6 +254,7 @@ be gone within 30 days of the erase.
 | Where | What to do |
 | --- | --- |
 | Webhook archive files in `/data/webhook-archive` (`WEBHOOK_ARCHIVE_DIR`) | Each file holds whatever Hevy sent, so it can name the player and what they did. Read them, and delete this player's straight away. An erase request overrides the 30 days of the [archive rule](production-runbook.md#8-backup-retention-and-disk-monitoring). |
+| The key a player gave to their own Hevy | Closing or erasing the account deletes it from the live database. A backup from before still holds it, sealed with a secret that is not in the backup. The player should also revoke the key in Hevy. |
 | The server's `HEVY_API_KEY` and `BODY_MASS_KG`, if they are this player's | Step 1 replaces both. The player should also revoke the key in Hevy. |
 | Copies of the database in `/data`, such as `/data/reattribute.rehearsal.sqlite` | List `/data` and delete each copy with its `-wal` and `-shm` files. Never delete `ironroad.sqlite` or its own two. |
 | Fly's daily volume snapshots | They go after 14 days. Fly gives no way to delete one sooner. |
@@ -288,5 +296,5 @@ them by its number in the
 - **D9, who runs these.** Ollie, by command at first. AI assistants never see
   friends' records, or a copy of the live database once a friend is on it. The
   button in the app comes with sign-in.
-
-Still a question for Ollie: what disconnecting Hevy should do without an erase.
+- **Taking a Hevy key back.** It is deleted at once, and nothing more is read. What
+  was already read stays, with the XP it earned.

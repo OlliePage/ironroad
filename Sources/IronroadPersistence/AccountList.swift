@@ -20,8 +20,9 @@ public struct AccountList: Sendable, Equatable {
         }
     }
 
-    /// A player's open sign-in, or the last one to end.
+    /// A player's open sign-in on one kind of device, or the last one to end.
     private struct SignIn: Sendable, Equatable {
+        let device: String
         let lastUsedAt: Date
         let ending: Ending?
 
@@ -35,8 +36,9 @@ public struct AccountList: Sendable, Equatable {
         let user: String
         let label: String?
         let isLinkedToApple: Bool
-        let signIn: SignIn?
+        let signIns: [SignIn]
         let sharedKeysUsedAt: Date?
+        let hevy: String?
         let closedAt: Date?
         let isToBeErased: Bool
     }
@@ -52,24 +54,26 @@ public struct AccountList: Sendable, Equatable {
     /// Only looks: it refuses a database that is not there, and never migrates one.
     public static func read(databasePath: String) throws -> AccountList {
         try IronroadDatabase.existing(path: databasePath, readOnly: true).writer.read { db in
-            guard try db.tableExists("sign_in") else { throw ReadError.olderDatabase }
+            guard try SQLiteSignInStore.keepsDevices(in: db) else { throw ReadError.olderDatabase }
             func date(_ seconds: Double?) -> Date? { seconds.map(Date.init(timeIntervalSince1970:)) }
-            func signIn(of user: String) throws -> SignIn? {
-                try Row.fetchOne(db, sql: """
-                    SELECT last_used_at, ended_at, ended_reason FROM sign_in WHERE user_id = ?
-                    ORDER BY ended_at IS NOT NULL, ended_at DESC LIMIT 1
-                    """, arguments: [user]).map { row in
-                    SignIn(lastUsedAt: Date(timeIntervalSince1970: row["last_used_at"]),
-                           ending: date(row["ended_at"]).map { SignIn.Ending(at: $0, reason: row["ended_reason"]) })
+            func signIns(of user: String) throws -> [SignIn] {
+                try SignInDevice.allCases.compactMap { device in
+                    try Row.fetchOne(db, sql: """
+                        SELECT last_used_at, ended_at, ended_reason FROM sign_in WHERE user_id = ? AND device = ?
+                        ORDER BY ended_at IS NOT NULL, ended_at DESC LIMIT 1
+                        """, arguments: [user, device.rawValue]).map { row in
+                        SignIn(device: device.words, lastUsedAt: Date(timeIntervalSince1970: row["last_used_at"]),
+                               ending: date(row["ended_at"]).map { SignIn.Ending(at: $0, reason: row["ended_reason"]) })
+                    }
                 }
             }
             let players = try Row.fetchAll(db, sql: """
                 SELECT user_id, label, apple_subject IS NOT NULL AS linked, shared_keys_used_at, closed_at,
-                       erase_requested_at IS NOT NULL AS erasing
-                FROM account ORDER BY user_id <> ?, label, user_id
+                       erase_requested_at IS NOT NULL AS erasing, state AS hevy
+                FROM account LEFT JOIN hevy_connection USING (user_id) ORDER BY user_id <> ?, label, user_id
                 """, arguments: [UserID.owner.rawValue]).map { row in
                 Player(user: row["user_id"], label: row["label"], isLinkedToApple: row["linked"],
-                       signIn: try signIn(of: row["user_id"]), sharedKeysUsedAt: date(row["shared_keys_used_at"]),
+                       signIns: try signIns(of: row["user_id"]), sharedKeysUsedAt: date(row["shared_keys_used_at"]), hevy: row["hevy"],
                        closedAt: date(row["closed_at"]), isToBeErased: row["erasing"])
             }
             let waiting = try Row.fetchAll(db, sql: "SELECT words, requested_at FROM join_request ORDER BY requested_at, words")
@@ -80,19 +84,19 @@ public struct AccountList: Sendable, Equatable {
 
     public var text: String {
         func time(_ date: Date?) -> String { date?.formatted(.iso8601) ?? "never" }
-        func words(_ signIn: SignIn?) -> String {
-            guard let signIn else { return "never" }
+        func words(_ signIn: SignIn) -> String {
             let state = signIn.ending.map {
                 "ended \(time($0.at)) (\(SignInEnd(rawValue: $0.reason)?.words ?? $0.reason))"
             } ?? "open"
-            return "\(state), last used \(time(signIn.lastUsedAt))"
+            return "\(signIn.device) \(state), last used \(time(signIn.lastUsedAt))"
         }
         let players = players.map { player in
             var fields = [player.user, "label: \(player.label ?? "(none)")",
                           "Apple Account: \(player.isLinkedToApple ? "linked" : "not linked")",
-                          "sign-in: \(words(player.signIn))"]
+                          "sign-in: \(player.signIns.isEmpty ? "never" : player.signIns.map(words).joined(separator: "; "))"]
             // They open nobody else's record.
             if player.user == UserID.owner.rawValue { fields.append("shared keys last used: \(time(player.sharedKeysUsedAt))") }
+            if let hevy = player.hevy { fields.append("own Hevy: \(hevy)") }
             if let closedAt = player.closedAt {
                 fields.append("closed: \(time(closedAt))\(player.isToBeErased ? ", to be erased" : "")")
             }
@@ -106,6 +110,16 @@ public struct AccountList: Sendable, Equatable {
             Waiting to be let in
             \(waiting.isEmpty ? "(nobody)" : waiting.joined(separator: "\n"))
             """
+    }
+}
+
+private extension SignInDevice {
+    var words: String {
+        switch self {
+        case .iPhone: "iPhone"
+        case .iPad: "iPad"
+        case .watch: "Watch"
+        }
     }
 }
 

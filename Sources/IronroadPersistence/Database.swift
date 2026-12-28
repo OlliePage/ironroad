@@ -2749,6 +2749,15 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v101-routine-library") { db in
             try migrateRoutineLibrary(in: db)
         }
+        // `pl-sign-in-every-device`: an iPhone and an iPad signed in side by side
+        // (`SQLiteSignInStore`).
+        migrator.registerMigration("v102-sign-in-devices") { db in
+            try migrateSignInDevices(in: db)
+        }
+        // `pl-hevy-per-user`: each player's own Hevy (`SQLiteHevyConnectionStore`).
+        migrator.registerMigration("v106-hevy-per-player") { db in
+            try migrateHevyConnections(in: db)
+        }
         return migrator
     }
 }

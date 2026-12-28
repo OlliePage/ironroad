@@ -182,6 +182,8 @@ public enum WebhookRouter {
         train: TrainService? = nil,
         activityTracks: (any ActivityTrackStore)? = nil,
         workoutSources: (any WorkoutSourceStore)? = nil,
+        // Players' own Hevy keys. Nil takes none, and says so.
+        hevyConnections: HevyConnections? = nil,
         // The seed is issued here, never chosen by the phone, so luck cannot
         // be rerolled. Injected so tests and the QA server are deterministic.
         seedGenerator: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) },
@@ -246,13 +248,19 @@ public enum WebhookRouter {
         registerOwnRoutineRoutes(on: players, service: train, now: now, logger: logger)
         registerRoutineLibraryRoutes(on: players, service: train, now: now, logger: logger)
         registerOwnExerciseRoutes(on: players, service: train, now: now, logger: logger)
-        registerWorkoutSourceRoutes(on: players, sources: workoutSources, now: now, logger: logger)
+        registerWorkoutSourceRoutes(on: players, sources: workoutSources, connections: hevyConnections, now: now, logger: logger)
+        HevyConnectionRoutes(connections: hevyConnections, logger: logger).mount(on: players)
 
         // What `GET /sync` says, which the operator's summary repeats.
         @Sendable func syncStatus(for user: UserID) async throws -> WorkoutSyncPayload {
             let payload: WorkoutSyncPayload
             if let workoutImport {
-                payload = try await workoutImport.status(configured: workoutImportConfigured, for: user)
+                // The server's own Hevy is the owner's. Anybody else has the one
+                // they connected, or none.
+                var hevy = HevyConnectionPayload.State.server
+                if user != .owner { hevy = try await hevyConnections?.status(for: user).known ?? .notConnected }
+                let status = try await workoutImport.status(configured: workoutImportConfigured && hevy != .notConnected, for: user)
+                payload = hevy == .refused ? status.failing(with: .sourceUnavailable) : status
             } else {
                 payload = WorkoutSyncPayload(configured: false)
             }
@@ -1851,7 +1859,8 @@ public enum WebhookRouter {
                     expectedRevision: update.expectedRevision,
                     appVersion: update.appVersion,
                     at: now(),
-                    for: caller.user
+                    for: caller.user,
+                    signInID: caller.signInID
                 )
                 switch result {
                 case .updated(let registration):

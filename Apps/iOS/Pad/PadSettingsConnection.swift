@@ -2,12 +2,13 @@ import IronroadCore
 import SwiftUI
 import UIKit
 
-/// Connecting on iPad. Both folds stay folded: they hide keys nobody should
-/// need to see, which has nothing to do with room.
+/// Connecting on iPad. Apple's button is all that most players see. Setup codes,
+/// addresses and keys are folded away, which has nothing to do with room.
 struct PadSettingsConnection: View {
     @ObservedObject var settings: ConnectionSettings
     @Bindable var form: SettingsForm
     let layout: SettingsPadLayout
+    var hevy: PhoneHevyConnectionStore?
     let onConnected: (() -> Void)?
     @Environment(\.joinAsNewPlayer) private var joinAsNewPlayer
 
@@ -16,14 +17,18 @@ struct PadSettingsConnection: View {
             .accessibilityIdentifier("phone.settings.connection.status")
             .padding(.vertical, 8)
             .padSettingsCard()
-        if let world = form.endedWorld { signInCard(world).padSettingsCard(padding: 20) }
+            .task(id: settings.configurationVersion) { await hevy?.refresh() }
+        if let world = form.worldToSignInTo { signInCard(world).padSettingsCard(padding: 20) }
         if settings.isSignedIn {
             PadSignedIn(hasEnded: form.endedWorld != nil, signIn: form.signIn).padSettingsCard(padding: 20)
         }
-        setupCodeCard
-        if let pending = form.pendingReplacement { replacementCard(pending) }
+        if let hevy { PadHevyConnection(store: hevy) }
         if let world = form.selectedBundledWorld { worldCard(world) }
         developerCard
+        if form.showsDeveloperSettings {
+            setupCodeCard
+            if let pending = form.pendingReplacement { replacementCard(pending) }
+        }
     }
 
     private func finish(_ answer: SettingsForm.Answer) {
@@ -164,7 +169,6 @@ struct PadSettingsConnection: View {
                 }
                 .buttonStyle(SettingsButtonStyle())
                 .accessibilityIdentifier("phone.settings.save")
-                if let world = form.worldToSignInTo { signInCard(world) }
                 if let world = form.worldToJoinAsNew {
                     Button(ConnectionCopy.joinAsNew) { joinAsNewPlayer(world) }
                         .buttonStyle(SettingsButtonStyle(weight: .quiet))

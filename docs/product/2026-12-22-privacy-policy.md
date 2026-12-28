@@ -205,6 +205,10 @@ phone than does.
 1. **A player's own account.** There is one account and one set of keys today, so nobody else can join yet. Sign
    in with Apple adds Apple's identifier for the player, the dates they signed in and out, and when they last used
    Ironroad.
-2. **A player's own Hevy key,** kept on the server so that it can fetch their workouts.
+2. **A player's own Hevy key,** kept on the server so that it can fetch their workouts. It is built, and nobody can
+   give one until a secret is set on the server. Before that, add under "From Hevy": *You give Ironroad the key to your
+   Hevy account yourself. My server keeps it sealed, uses it only to read your account, and deletes it as soon as you
+   take it back in Settings, close your account or have it erased. What was already read stays until you ask me to
+   delete it. A backup may hold the sealed key for up to 30 days more, so you can also remove the key in Hevy.*
 3. **Friends seeing each other's** total level and skill grid.
 4. **A Delete my account button, and a link to this page in the app.**
