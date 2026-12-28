@@ -12599,7 +12599,7 @@
       "id": "in-train-track",
       "area": "ingest",
       "title": "A run's distance over time is kept",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Every ten seconds of a run is kept, so it can be raced later. No location and no heart rate.",
       "depends": [
@@ -12608,8 +12608,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-06-record-a-run.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/in-train-track — Server half of recording a run: ask about double recordings, keep a run's distance"
     },
     {
       "id": "in-train-run-history",
