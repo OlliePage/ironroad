@@ -253,7 +253,7 @@ struct PlayerRouteAccessTests {
                 "PUT /notification-preferences": .ordinary,
                 "POST /activities/health": .replay, "POST /activities/questions/{recordID}/answer": .replay,
                 "POST /body-mass": .replay,
-                "POST /forecast/routines/refresh": .hevy
+                "POST /forecast/routines/refresh": .hevy, "POST /train/workouts": .replay
             ])
         }
     }
