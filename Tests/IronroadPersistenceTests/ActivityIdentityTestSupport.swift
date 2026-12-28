@@ -134,8 +134,9 @@ func recordingThatWins(_ make: (Int) -> ActivityAwardRequest) throws -> Activity
 }
 
 /// A half-hour 5 km run, big enough for the tables' best odds. One from each
-/// app are the same run.
-func fullSizeRun(_ number: Int, source: ActivitySource) -> ActivityAwardRequest {
+/// app are the same run. `later` keeps Apple Health's apart, for two at the same
+/// time are asked about.
+func fullSizeRun(_ number: Int, source: ActivitySource, later: Double = 0) -> ActivityAwardRequest {
     source == .hevy ? hevyRow(number, activity: .running, active: 1800, metres: 5000)
-        : healthRow("health-run-\(number)", activity: .running, active: 1800, metres: 5000, duration: 1800)
+        : healthRow("health-run-\(number)", activity: .running, start: 3000 + later, active: 1800, metres: 5000, duration: 1800)
 }

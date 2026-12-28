@@ -399,7 +399,7 @@ public struct RunPanelPacing: Sendable {
 ```
 - The strip's ghost mark stands at `progress` less the gap's share of the strip, never on the runner's own.
 - The large figure is the distance; with none, the clock. Beside it, up to three of heart, pace and gap, in that order. A missing one is
-  left out, and time takes the end place. The clock is `Text(timerInterval:pauseTime:countsDown: false, showsHours: true)`, stopped at
+  left out, and time takes the end place. While paused the gap is left out, because the ghost runs on (Ollie, 28 December 2026). The clock is `Text(timerInterval:pauseTime:countsDown: false, showsHours: true)`, stopped at
   `pausedAt`. A heart reading is passed only while its source still calls it fresh.
 - An overtake alerts "You're in front", then the ghost's own name and its gap at that moment, "Last time +1 m". Being passed shows
   in amber with "−"

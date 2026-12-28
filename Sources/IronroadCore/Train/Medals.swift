@@ -66,20 +66,20 @@ public struct MedalEffort: Codable, Sendable, Equatable, Identifiable {
     public let id: String
     public let workoutID: String
     public let startedAt: Date
-    public let activeSeconds: Double
+    public let raceSeconds: Double
     public let metres: Double
 
-    public init(id: String, workoutID: String, startedAt: Date, activeSeconds: Double, metres: Double) {
+    public init(id: String, workoutID: String, startedAt: Date, raceSeconds: Double, metres: Double) {
         self.id = id
         self.workoutID = workoutID
         self.startedAt = startedAt
-        self.activeSeconds = activeSeconds
+        self.raceSeconds = raceSeconds
         self.metres = metres
     }
 
     /// Tenths of a second a kilometre, so that a tie is a tie whatever the last
     /// decimal says.
-    fileprivate var pace: Double { (activeSeconds / metres * 10_000).rounded() }
+    fileprivate var pace: Double { (raceSeconds / metres * 10_000).rounded() }
 }
 
 /// An effort with the medal it holds, and the distance it holds it at.
@@ -121,8 +121,8 @@ public struct Medals: Sendable, Equatable {
     public init(_ efforts: [MedalEffort], kind: MedalKind) {
         self.kind = kind
         let real = efforts.filter {
-            $0.metres.isFinite && $0.metres > 0 && $0.activeSeconds.isFinite && $0.activeSeconds > 0
-                && $0.metres / $0.activeSeconds <= kind.tooFast
+            $0.metres.isFinite && $0.metres > 0 && $0.raceSeconds.isFinite && $0.raceSeconds > 0
+                && $0.metres / $0.raceSeconds <= kind.tooFast
         }
         var found: [Double: [MedalEffort]] = [:]
         for effort in real {

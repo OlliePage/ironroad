@@ -60,8 +60,7 @@ func resolveActivity(_ request: ActivityAwardRequest, causeKey: String, recorded
     ) {
         return ActivityResolution(kind: .duplicate(activityID: existingActivityID), replayAnchor: nil)
     }
-    let candidates = try readMatchCandidates(for: record, rules: rules, in: db, for: user)
-    switch ActivityMatching.decide(newcomer: record, candidates: candidates, rules: rules) {
+    switch try matchDecision(for: record, rules: rules, in: db, for: user) {
     case .found:
         guard let score = try writeFoundingActivity(request, cause: foundingCause, causeKey: causeKey, recordedAt: recordedAt, in: db, for: user) else {
             // Ruled out by the duplicate lookup above, inside this same transaction.
@@ -87,6 +86,35 @@ func resolveActivity(_ request: ActivityAwardRequest, causeKey: String, recorded
                                  linkState: .pending, heartRateBaseXP: record.heartRateBaseXP,
                                  recordedAt: recordedAt, in: db, for: user)
         return ActivityResolution(kind: .pending(activityID: candidate.activityID), replayAnchor: nil)
+    }
+}
+
+/// What a record is to those already here. Another Apple Health recording of
+/// the same time is asked about before anything else is tried.
+private func matchDecision(for record: ActivityRecord, rules: ActivityMatching.Rules,
+                           in db: Database, for user: UserID) throws -> ActivityMatching.Decision {
+    if record.source == .health, let double = ActivityMatching.sameSourceDouble(
+        newcomer: record, standing: try readStandingHealthRecords(sharingTimeWith: record, in: db, for: user)) {
+        return .doubtful(double)
+    }
+    return ActivityMatching.decide(
+        newcomer: record, candidates: try readMatchCandidates(for: record, rules: rules, in: db, for: user), rules: rules)
+}
+
+/// The player's Apple Health records of the same kind that share any time with
+/// this one and are paid, or stand for a paid one. `readMatchCandidates` leaves
+/// out the newcomer's own source.
+private func readStandingHealthRecords(sharingTimeWith newcomer: ActivityRecord,
+                                       in db: Database, for user: UserID) throws -> [ActivityMatching.Candidate] {
+    try Row.fetchAll(db, sql: """
+        SELECT * FROM activity_record r
+        WHERE r.user_id = ? AND r.activity_type = ? AND r.source = 'health' AND r.record_id <> ?
+          AND r.link_state IN ('founding', 'linked', 'separated')
+          AND r.window_start < ? AND r.window_end > ?
+          AND NOT \(activityIsDeletedSQL("r"))
+        """, arguments: [user.rawValue, newcomer.activity.rawValue, newcomer.recordID,
+                         newcomer.windowEnd.timeIntervalSince1970, newcomer.windowStart.timeIntervalSince1970]).map { row in
+        ActivityMatching.Candidate(record: try decodeActivityRecord(row), activityID: row["activity_id"], isOpenToNewcomerSource: false)
     }
 }
 
@@ -320,9 +348,7 @@ private func rematchLeftoverRecords(at now: Date, bodyMassResolver: @escaping Pr
         let record = try readActivityRecord(recordID: row["record_id"], in: db, for: user)
         let rulesVersion: Int = row["rules_version"], deletedActivityID: String = row["activity_id"]
         let causeKey = leftByDeletionCauseKey(record.recordID) + deletedActivityID
-        let candidates = try readMatchCandidates(for: record, rules: .v1, in: db, for: user)
-
-        switch ActivityMatching.decide(newcomer: record, candidates: candidates) {
+        switch try matchDecision(for: record, rules: .v1, in: db, for: user) {
         case .found:
             let activityID = try foundActivity(fromStored: record, rulesVersion: rulesVersion, linkState: .founding,
                                                cause: .initial, causeKey: causeKey, at: now, in: db, for: user)
