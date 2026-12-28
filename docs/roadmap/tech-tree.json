@@ -13654,7 +13654,8 @@
       "size": "L",
       "summary": "Gold, silver and bronze for the three fastest at each distance, shown beside past workouts, and each one a ghost that can be put on the road, the strip and the map beside the one you chose. Winning one is a climb up three steps at the finish, and the run's XP is then forged into Kinetics before the chest.",
       "depends": [
-        "sh-train-ghost"
+        "sh-train-ghost",
+        "sh-forge-muscle-blows"
       ],
       "evidence": [
         "design/concepts/train/09d-winning-a-medal.png",
