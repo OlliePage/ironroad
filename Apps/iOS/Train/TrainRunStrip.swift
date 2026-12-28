@@ -37,17 +37,6 @@ struct TrainRunStrip: View {
     }
 }
 
-private struct RunFlag: View {
-    var body: some View {
-        Canvas { context, _ in
-            context.fill(Path(CGRect(x: 1.5, y: 1, width: 3, height: 18)), with: .color(IronroadStyle.cream))
-            context.fill(Path { path in
-                path.addLines([CGPoint(x: 4, y: 2), CGPoint(x: 16, y: 2), CGPoint(x: 12, y: 7), CGPoint(x: 16, y: 12), CGPoint(x: 4, y: 12)])
-            }, with: .color(IronroadStyle.lagging))
-        }
-    }
-}
-
 /// How the race has gone: green above the ghost's line and amber below it.
 struct TrainGapChart: View {
     let points: [GapPoint]

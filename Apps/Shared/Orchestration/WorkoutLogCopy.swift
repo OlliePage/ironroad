@@ -91,6 +91,9 @@ public enum WorkoutLogCopy {
         }
     }
 
+    /// Both at once, on the Lock Screen: "Best one-rep max, 104 kg".
+    static func record(_ line: RecordLine) -> String { "\(recordName(line)), \(recordFigure(line))" }
+
     /// Under the weight of a barbell: the whole of what goes on it.
     static func onTheBar(_ load: PlateRule.Load) -> String {
         if load.isLighterThanBar { return "Lighter than the bar" }
@@ -343,7 +346,7 @@ public enum WorkoutLogCopy {
          willGo(sets: 16, xp: "12,450"), willGo(sets: 1, xp: nil),
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
             + (LiftRecordKind.allCases.map { RecordLine.record($0, figure: 82.5) } + [.moreThanYouWeigh(kilograms: 82.5)])
-                .flatMap { [recordName($0), recordFigure($0)] }
+                .flatMap { [recordName($0), recordFigure($0), record($0)] }
             + RoutineNotice.allCases.map(routineNotice) + exerciseList
     }
 

@@ -53,16 +53,7 @@ final class LiveRunSource: RunSource {
     }
 
     func reading(at now: Date) -> RunReading? {
-        guard let body = run.ending ?? run.body else { return nil }
-        // Saved, the run in hand is gone and its preview with it.
-        let answer = body.finishPressedAt == nil ? run.preview : RunPreview.read(body, at: now)
-        var worth: RunWorth?
-        if case .figures(let figures) = answer {
-            worth = RunWorth(total: figures.total, bySkill: figures.bySkill,
-                             next: figures.nextLevel.map { .init(level: $0.level, metres: $0.metresAway) })
-        }
-        return RunReading(body: body, now: now, signal: run.signal, heart: run.heart, heartZone: run.heartZone, worth: worth,
-                          before: before?.runID == body.runID ? before?.item : nil, isTooFast: answer == .checkDistance)
+        run.reading(at: now, before: before?.runID == (run.ending ?? run.body)?.runID ? before?.item : nil)
     }
 
     func refusals(for kind: WorkoutRecordingKind) -> [String] {

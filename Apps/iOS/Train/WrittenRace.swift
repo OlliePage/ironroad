@@ -26,7 +26,7 @@ final class WrittenRace: RunSource {
         return (km - (from.metres + (to.metres - from.metres) * part * part * (3 - 2 * part)) / 1_000) * 338
     }
     /// Kilometres from START.
-    private static let places = ["RunBehind": 3.62, "RunFar": 4.5, "RunPass": 4.0, "PickNobody": 2.6, "PickRun": 2.6]
+    private static let places = ["RunBehind": 3.62, "RunLockBehind": 3.62, "RunFar": 4.5, "RunPass": 4.0, "PickNobody": 2.6, "PickRun": 2.6]
     /// The 47 runs of the board, the newest first: day, kilometres and seconds.
     private static let written = """
         22-12:6:2028 19-12:5:1735 15-12:10.4:3661 13-12:4.2:1432 9-12:4.2:1470 6-12:10:3390 4-12:8.2:2919 1-12:3:1029 29-11:6.4:2214 25-11:4.2:1420 \
@@ -47,7 +47,7 @@ final class WrittenRace: RunSource {
         let written = Self.pastRuns(instant)
         runs = RunsToRace(activity: .running, plannedMetres: 6_000, written: written, now: instant)
         switch board {
-        case .pickNobody: runs.choose(.nobody)
+        case .pickNobody, .runLockPlain: runs.choose(.nobody)
         case .pickDone, .pickRun: runs.pick(written[4])
         case .pickPace: runs.pace = 330; runs.choose(.setPace)
         default: runs.choose(.lastTime)
@@ -59,7 +59,7 @@ final class WrittenRace: RunSource {
         for second in stride(from: 1.0, to: opened, by: 1) { reach(started.addingTimeInterval(second)) }
         let here = started.addingTimeInterval(opened)
         reach(here)
-        if board == .runPause || board == .runGhost { hold(at: here) }
+        if [.runPause, .runGhost, .runLockPause].contains(board) { hold(at: here) }
         if board == .runGhost {
             body?.stepRace(isFaster: true, at: here.addingTimeInterval(1))
             body?.stepRace(isFaster: true, at: here.addingTimeInterval(1.1))

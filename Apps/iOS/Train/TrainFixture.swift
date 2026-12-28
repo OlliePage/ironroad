@@ -54,9 +54,15 @@ enum TrainFixture {
         case padHoldFirstTime = "PadHoldFirstTime", padHoldNoPicture = "PadHoldNoPicture"
         case lock = "LockScreen", lockRestOver = "LockRestOver", lockNoRest = "LockNoRest", lockAllDone = "LockAllDone"
         case lockWaiting = "LockWaiting", lockHold = "LockHold", lockLongName = "LockLongName", lockBodyWeight = "LockBodyWeight"
+        case lockRecord = "LockRecord", lockRecordNext = "LockRecordNext"
+        // Theirs are in `RunLockProof`.
+        case runLock = "RunLock", runLockBehind = "RunLockBehind", runLockPlain = "RunLockPlain", runLockNoHeart = "RunLockNoHeart"
+        case runLockPause = "RunLockPause", runLockClock = "RunLockClock"
+        // As `runLock`, until the app has been closed for two minutes.
+        case runLockOld = "RunLockOld"
 
         /// On the Lock Screen, where the system keeps the time.
-        var isLock: Bool { rawValue.hasPrefix("Lock") }
+        var isLock: Bool { rawValue.hasPrefix("Lock") || isRunLock }
         // Their figures are in `RunProof`.
         case runPick = "RunPick", runPickKind = "RunPickKind", runPickNone = "RunPickNone", runPickRefused = "RunPickRefused"
         case runPlain = "RunPlain", runBare = "RunBare", runLooking = "RunLooking", runClock = "RunClock", runHeld = "RunHeld"

@@ -29,6 +29,7 @@ playable boards are at <https://claude.ai/artifact/SVHzxQ8PJ5HyLCqJKuoeh9>.
 | The same six names with `Pad` in front | The same on iPad, with the exercises still beside the ring. Pictures in `design/contract/train/boards/` | Drawn on 28 December 2026; proposed |
 | `08-making-a-routine` | No routines yet, the list, choosing exercises, one routine, an exercise open, your own exercise, and the same on iPad | Asked for by Ollie; look proposed |
 | `09-locked-phone` | The Lock Screen panel at rest over, with no rest, all done, a first-time lift, a hold, the longest name and a body-weight lift, with −1 and +1 for the reps | Look approved with the `LockScreen` board; −1 and +1 chosen by Ollie, 28 December 2026; the other states proposed |
+| `09-locked-phone-run` | The Lock Screen panel of a run: behind, nobody to race, no heart rate, paused, after the app has gone, and with no distance. Then a lift's record on it | Look approved with the `RunLock` board; these states proposed, 28 December 2026 |
 | `06-where-it-fits` | Where the new tab and screens sit | Proposed |
 | `map-proof/sheet`, `map-proof/growing` | Twenty made-up runs drawn as inked maps by `tools/art/run_map_proof.py`, and three filling in | Sent to Ollie on 27 December 2026. Not yet approved |
 

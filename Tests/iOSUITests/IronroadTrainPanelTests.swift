@@ -113,12 +113,20 @@ final class IronroadTrainPanelTests: XCTestCase {
     /// `TEST_RUNNER_IRONROAD_LOCK_PHOTOS=<folder>`: one of each `Lock` board there.
     func testPhotographTheLockScreen() throws {
         let folder = try photographs()
-        for name in ["LockScreen", "LockRestOver", "LockNoRest", "LockAllDone", "LockWaiting", "LockHold", "LockLongName", "LockBodyWeight"] {
+        for name in ["LockScreen", "LockRestOver", "LockNoRest", "LockAllDone", "LockWaiting", "LockHold", "LockLongName", "LockBodyWeight",
+                     "LockRecord", "LockRecordNext", "RunLock", "RunLockBehind", "RunLockPlain", "RunLockNoHeart", "RunLockPause", "RunLockClock"] {
             let drawn = open(name, seconds: 10)
             lock()
             wait(until: drawn)
             try save(name, in: folder)
         }
+        // A run in the Dynamic Island, small and then held open.
+        _ = open("RunLock", seconds: 0)
+        XCUIDevice.shared.press(.home)
+        wait(until: Date() + 2)
+        try save("RunIsland", in: folder)
+        holdTheIsland()
+        try save("RunIslandOpen", in: folder)
     }
 
     private func photographs() throws -> URL {
@@ -174,10 +182,14 @@ final class IronroadTrainPanelTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         wait(until: Date() + 2)
         photograph("island")
-        system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.036)).press(forDuration: 1.2)
-        wait(until: Date() + 1)
+        holdTheIsland()
         photograph("island-open")
         XCUIDevice.shared.press(.home)
+        wait(until: Date() + 1)
+    }
+
+    private func holdTheIsland() {
+        system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.036)).press(forDuration: 1.2)
         wait(until: Date() + 1)
     }
 

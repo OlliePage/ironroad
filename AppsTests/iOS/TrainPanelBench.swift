@@ -45,7 +45,7 @@ final class ScriptedPanels: TrainPanelPresenting {
     func closedBySystem() { for index in all.indices { all[index].hasEnded = true } }
 
     var lift: TrainPanelState.Lift? {
-        all.first.map { panel in switch panel.state.body { case .lift(let lift): lift } }
+        if case .lift(let lift)? = all.first?.state.body { lift } else { nil }
     }
 }
 
@@ -93,7 +93,7 @@ final class PanelBench {
     init() throws { defaults.set(try JSONEncoder().encode(TrainParts([.lift, .lockScreen])), forKey: "ironroad.train.parts.one") }
 
     /// A new process, with no screen yet. It calls nobody: a press must work with no signal.
-    func open() -> App {
+    func open(run: (any PanelledRun)? = nil) -> App {
         let panel = TrainPanelController(panels: panels, defaults: defaults, now: { self.now })
         let announcer = RestEndAnnouncer(notice: notice, panel: panel, awake: awake, now: { self.now }, wait: { _ in
             while !self.restHasEnded { try await Task.sleep(for: .milliseconds(2)) }
@@ -108,7 +108,7 @@ final class PanelBench {
                 self.asked += 1
                 return self.alertsAreAllowed
             }, areAlertsAllowed: { self.alertsAreAllowed }))
-        return App(store: store, host: TrainPanelHost(store: store, panel: panel))
+        return App(store: store, host: TrainPanelHost(store: store, run: run, panel: panel))
     }
 
     /// On the disk: 80 kg for `sets` of `repetitions` with 150 s of rest, after a hold if one is asked for.

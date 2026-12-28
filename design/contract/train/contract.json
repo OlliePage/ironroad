@@ -31,6 +31,8 @@
    "LockLongName.dc.html": "568e4a63a5eedb66ce36d47a3d466088d5b5429b99762a384635917a45b0ecc9",
    "LockNoRest.dc.html": "773e73e11241990fd2db8162915a8bdd2bdb3d8d6d9b6a8e0b6b08078f032cc0",
    "LockRestOver.dc.html": "c2b67ec8d8c93fbd47527971f63e184a274d6545fc190fb90be87ed21404dedb",
+   "LockRecord.dc.html": "fa15b85607ae08b67d194498c3a687ddda8e2e7df6eb774a1ac9f41a8910120d",
+   "LockRecordNext.dc.html": "76a4d3ba60601b2c6fd56b260057364a6d6632eb2ae44320a6f9458bda5cc599",
    "LockScreen.dc.html": "1b9ed53649696ad636613306db0828e746979cb047286e9e7688aefb801e3db9",
    "LockWaiting.dc.html": "3c9fe8ba7ea37265dc7765e166ae1ae106d8b70145e95bbfc63f60478adaf60a",
    "LogDetailIronroad.dc.html": "86ab80273ac1b75b09831e3058bc41333b039e755b1f460bc2d1bf4e59396d8c",
@@ -85,6 +87,12 @@
    "Run.dc.html": "c4fc9604baa9eb85d48e69bd56a80582261a69123cb5462f7f6844a6db0be963",
    "RunDone.dc.html": "a25fd6c4d3df45b395158151628742965e38206b6a85768a3a82da499784ead0",
    "RunLock.dc.html": "9dce63027534a04e22c80a7c124861b85a84d14a386f6180006e0f790b8f29f4",
+   "RunLockBehind.dc.html": "66782d702dde8e3b9f19bd75a35f58ee71097d995648778b93044b31073f30d6",
+   "RunLockClock.dc.html": "0967f7fdcd6ccd1607718ad9c0c711dc17c7d018fe141899d19290d277409aa0",
+   "RunLockNoHeart.dc.html": "37719cf96c4414d7fe0c2cd018efe540e8f6d187cf544521fa60f0e60df9f7fe",
+   "RunLockOld.dc.html": "4dc0c35034e5e8213c48062b9a3d585ff55109c88d9b4a0f9279cd99b1ce4ede",
+   "RunLockPause.dc.html": "085fbd105273cc99fd228eed083b7f9379fc6dcccfa90bbdf8368a075654e13d",
+   "RunLockPlain.dc.html": "3785416d8752eb7658d73cd741e324a50ebb7fb7cd42192b3caa87cd1ba1ebd0",
    "RunMap.dc.html": "e7f20d3cc5cb91c2e8e8a9217fdf8f44eb858220c706466f1b071de791681042",
    "RunPause.dc.html": "497bf0b082f0bda7f0ab7fc04813bf726585ca709e2b5f55a6d87907c2445a8b",
    "RunPick.dc.html": "1fd7473f4e8e711615c413aa8ad313e53d99f33bf7ead1151a94144770577b46",
@@ -1665,6 +1673,56 @@
      "id": "stays-true",
      "kind": "behaviour",
      "text": "It reads so whether or not anything has redrawn it since the rest ended."
+    }
+   ]
+  },
+  "LockRecord": {
+   "board": "LockRecord",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "69562df0e57f2ac9bf9bc071a1f4bacac145c85c979661ac26b331627e4ea075",
+   "title": "A record on the locked iPhone",
+   "figures": "Drawn at 402 by 874. Bench Press, Set 4 of 4, 80 kg × 8, 1:36 left of a 2:30 rest, +1,747 XP, best one-rep max 104 kg.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+    },
+    {
+     "id": "one-line",
+     "kind": "words",
+     "text": "One gold-edged line reads 'Bench Press' in white and 'Best one-rep max, 104 kg' in yellow. The lift's name stands where the app has a rosette."
+    },
+    {
+     "id": "its-place",
+     "kind": "layout",
+     "text": "It takes the place of the bar and nothing else. The set, its XP, the reps, the clock and all four buttons are still there."
+    }
+   ]
+  },
+  "LockRecordNext": {
+   "board": "LockRecordNext",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "71de53a4ca0d71cd5710d0e0c2e8b5efce84a41e5fd838d561f706156d466e92",
+   "title": "A record and then the longest name, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. Single Leg Standing Calf Raise (Dumbbell), Set 1 of 3, 12 kg × 15, 1:36 left of 2:30, +1,747 XP, best one-rep max 104 kg on Bench Press.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+    },
+    {
+     "id": "whose",
+     "kind": "words",
+     "text": "The line names Bench Press, the lift the record was on, and not the one that comes next."
+    },
+    {
+     "id": "fits",
+     "kind": "layout",
+     "text": "The next lift's whole name is there on two lines, and nothing is cut off or touches the edge."
     }
    ]
   },
@@ -6979,6 +7037,156 @@
      "id": "island",
      "kind": "layout",
      "text": "The Dynamic Island shows the drawn winged shoe on the left and '4.18 km' in gold on the right."
+    }
+   ]
+  },
+  "RunLockBehind": {
+   "board": "RunLockBehind",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "ddf0aa08846586d45baa648deccbfab6f3bf7dade0f93bef31547ce99677acb4",
+   "title": "Behind your ghost, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 3.62 km, 159 Heart, 5:32 Pace, −26 m on Last time, 21,977 XP, 62 in 1.4 km.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+    },
+    {
+     "id": "amber",
+     "kind": "look",
+     "text": "The gap reads '−26 m' in amber #E8A33D over 'Last time', and nothing else on the panel has changed colour."
+    },
+    {
+     "id": "no-light",
+     "kind": "behaviour",
+     "text": "Being passed lights nothing and makes no sound. Only your going past does, once a minute at most."
+    }
+   ]
+  },
+  "RunLockPlain": {
+   "board": "RunLockPlain",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "f5a540f0c52fcb4d3937f4e4f9162f76be1d19974a8e6abd8381f72518610f93",
+   "title": "A run with nobody to race, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 4.18 km, 159 Heart, 4:55 Pace, 23:28 Time, 25,377 XP, 62 in 820 m.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+    },
+    {
+     "id": "time",
+     "kind": "words",
+     "text": "The time stands where the gap would: '23:28' over 'Time', in white, and it goes on by itself."
+    },
+    {
+     "id": "no-ghost",
+     "kind": "layout",
+     "text": "There is no gap, no ghost's name and no grey-blue mark on the strip."
+    }
+   ]
+  },
+  "RunLockNoHeart": {
+   "board": "RunLockNoHeart",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "312eb848d11463c3dd531eb7367b1f4d5f8e7c00d97e2f49c6ef900961271238",
+   "title": "A run with no heart rate, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 4.18 km, 4:55 Pace, +14 m on Last time, 23:28 Time.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+    },
+    {
+     "id": "left-out",
+     "kind": "words",
+     "text": "'Heart' is not there: no zero, no dash and no old reading. Pace, the gap and then the time stand beside the distance."
+    }
+   ]
+  },
+  "RunLockPause": {
+   "board": "RunLockPause",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "82bb8e92aa57fa5f7dab635424d7e4c68dcfe4b5e526ff5ad551bf48a7be69ff",
+   "title": "A paused run on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 4.18 km, 23:28 Time, Paused 0:48 (any time counting up will do), 25,377 XP, 62 in 820 m.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+    },
+    {
+     "id": "stands",
+     "kind": "behaviour",
+     "text": "The time stands still and 'Paused' counts up by itself."
+    },
+    {
+     "id": "nothing-old",
+     "kind": "layout",
+     "text": "The heart, the pace, the gap and the ghost's mark are away, because the ghost runs on and nobody writes them while you stand."
+    }
+   ]
+  },
+  "RunLockOld": {
+   "board": "RunLockOld",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "a32d23e6eb3ae4d56db7061e12fd4e4320757e36c26705702b90698afd060798",
+   "title": "A run whose app has gone, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 4.18 km, the time going on, 25,377 XP.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+    },
+    {
+     "id": "asks",
+     "kind": "words",
+     "text": "'Open Ironroad to carry on' stands in white at the right beneath the strip."
+    },
+    {
+     "id": "what-holds",
+     "kind": "layout",
+     "text": "The distance, the XP, the levels and the clock are still there. The heart, the pace, the gap, the ghost's mark and the next level are not."
+    },
+    {
+     "id": "when",
+     "kind": "behaviour",
+     "text": "It comes when nobody has written to the panel for two minutes, which is as soon as iOS allows. To see it: open RunLock, lock the iPhone and end the app."
+    }
+   ]
+  },
+  "RunLockClock": {
+   "board": "RunLockClock",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "e87102099b8d921ea8a864bba9b3441a73ae957b459accd34d2a4d57a968398d",
+   "title": "A run that nothing measures, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 23:28, 159 Heart.",
+   "must": [
+    {
+     "id": "clock-biggest",
+     "kind": "look",
+     "text": "The clock is the largest, 42 points in bold gold, where the distance would be. It goes on by itself."
+    },
+    {
+     "id": "no-strip",
+     "kind": "layout",
+     "text": "No strip, no XP, no pace and no gap: nothing is worked out until a distance is known. The panel is only as high as its one row."
+    },
+    {
+     "id": "stays-true",
+     "kind": "behaviour",
+     "text": "With the app gone the heart goes away and the clock stays, with no message."
     }
    ]
   },

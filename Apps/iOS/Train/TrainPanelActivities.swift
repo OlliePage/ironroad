@@ -19,11 +19,17 @@ final class TrainPanelActivities: TrainPanelPresenting {
     }
 
     func update(_ id: String, _ state: TrainPanelState, alert: TrainPanelAlert?) async {
-        let shown = alert.map { AlertConfiguration(title: "\($0.title)", body: "\($0.body)", sound: .default) }
+        let shown = alert.map { AlertConfiguration(title: "\($0.title)", body: "\($0.body)", sound: Self.sound($0)) }
         await Self.update(id, .init(state: state, staleDate: state.staleAt), shown)
     }
 
     func endAll(except id: String?) async { await Self.end(except: id) }
+
+    /// An alert has no form without a sound, so a silent one is a file with nothing in it. It is still felt.
+    private static func sound(_ alert: TrainPanelAlert) -> AlertConfiguration.AlertSound {
+        let isQuiet = alert.obeysSoundSwitch && !UserDefaults.standard.bool(forKey: AppSoundPreferenceStore.enabledKey)
+        return isQuiet ? .named("TrainPanelSilent.caf") : .default
+    }
 
     // An `Activity` may not be handed from one actor to another, so each is
     // found and used in one place.

@@ -22,6 +22,7 @@ struct TrainPanelView: View {
     var body: some View {
         switch state.body {
         case .lift(let lift): TrainPanelLiftView(lift: lift, clock: TrainPanelState.clock(lift.rest, isStale: isStale))
+        case .run(let run): TrainPanelRunView(run: run, isStale: isStale)
         }
     }
 }
@@ -31,6 +32,7 @@ struct TrainPanelLiftView: View {
     let clock: TrainPanelState.Clock
 
     private var hasClock: Bool { clock != .none }
+    private var record: TrainPanelState.Record? { lift.answer?.record }
 
     var body: some View {
         // The system cuts off what is over 160 points, and a name on two lines needs the closer one.
@@ -43,10 +45,15 @@ struct TrainPanelLiftView: View {
     }
 
     static let margin: CGFloat = 16
-    var height: CGFloat { hasClock ? 160 : 148 }
+    var height: CGFloat { hasClock || record != nil ? 160 : 148 }
+
+    private func spacing(_ isClose: Bool) -> CGFloat {
+        if record != nil { return isClose ? 6 : 10 }
+        return !hasClock ? 14 : isClose ? 8 : 10
+    }
 
     func panel(isClose: Bool) -> some View {
-        VStack(spacing: !hasClock ? 14 : isClose ? 8 : 10) {
+        VStack(spacing: spacing(isClose)) {
             HStack(spacing: 12) {
                 TrainPanelPicture(asset: lift.picture, side: 64)
                 TrainPanelWords(lift: lift, isClose: isClose)
@@ -54,9 +61,30 @@ struct TrainPanelLiftView: View {
                 if hasClock { TrainPanelRest(clock: clock) }
             }
             .frame(minHeight: 64)
-            if hasClock { TrainPanelBar(clock: clock) }
+            // The clock still says how long is left.
+            if let record { TrainPanelRecord(record: record) } else if hasClock { TrainPanelBar(clock: clock) }
             TrainPanelButtons(lift: lift, clock: clock)
         }
+    }
+}
+
+/// The gold line of the app's own pop-up, with the lift's name for its rosette.
+struct TrainPanelRecord: View {
+    let record: TrainPanelState.Record
+
+    var body: some View {
+        HStack(spacing: 6) {
+            // A long name gives way: what was beaten is read first.
+            Text(record.name).foregroundStyle(TrainPanelPalette.words).truncationMode(.tail)
+            Text(record.text).foregroundStyle(TrainPanelPalette.gold).fontWeight(.semibold).layoutPriority(1)
+        }
+        .font(.system(size: 13))
+        .lineLimit(1).minimumScaleFactor(0.8)
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity)
+        .frame(height: 20)
+        .background { Capsule().fill(TrainPanelPalette.gold.opacity(0.1)) }
+        .overlay { Capsule().strokeBorder(TrainPanelPalette.gold, lineWidth: 1) }
     }
 }
 

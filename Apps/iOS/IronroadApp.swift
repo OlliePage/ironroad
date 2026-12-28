@@ -234,13 +234,18 @@ struct IronroadApp: App {
         let liveWorkout = LiveWorkoutStore(trainServices)
         #endif
         _liveWorkout = State(initialValue: liveWorkout)
+        let liveRun = isUISmokeTest ? nil : RunRecording.make(settings: settings, cardio: cardioStore, inbox: notifications.inbox)
+        _liveRun = State(initialValue: liveRun)
+        #if DEBUG
+        let panelledRun: (any PanelledRun)? = RunLockProof.make() ?? liveRun
+        #else
+        let panelledRun: (any PanelledRun)? = liveRun
+        #endif
         // A press on the Lock Screen can start the app with no scene, so what
         // answers it stands before any window does, and as long as the app.
-        let lockScreenHost = TrainPanelHost(store: liveWorkout, panel: lockScreen)
+        let lockScreenHost = TrainPanelHost(store: liveWorkout, run: panelledRun, panel: lockScreen)
         TrainPanelBridge.handler = { action in await lockScreenHost.press(action) }
         lockScreenPanel = lockScreenHost
-
-        _liveRun = State(initialValue: isUISmokeTest ? nil : RunRecording.make(settings: settings, cardio: cardioStore, inbox: notifications.inbox))
 
         // The same for the Watch asking for its own key.
         let watchGrantKeeper = WatchGrantKeeper(settings: settings, permitsWork: { !isUISmokeTest })
