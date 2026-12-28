@@ -329,9 +329,11 @@ final class TrainRunTests: XCTestCase {
         plan("train.exercises.all")
         see("train.list.search")
         element("train.list.search").tap()
-        element("train.list.search").typeText("Bench")
+        element("train.list.search").typeText("Bench\n")
         photograph("plan-5 every exercise")
-        tap("train.list.exercise")
+        // There are several, and any will do.
+        see("train.list.exercise")
+        element("train.list.exercise").tap()
         see("phone.forecast.plan.remove")
         photograph("plan-6 the lift in its day")
         tap("phone.navigation.train")
