@@ -15,9 +15,9 @@ struct HouseCommaTests {
     @Test("The comma's tail hangs two face pixels below the digits", arguments: sizes)
     func commaHangsBelowTheDigits(size: CGFloat) throws {
         let drawn = try Ink(IronroadStyle.numberText("1,745", size: size))
-        // "1" advances seven of the face's pixels and the comma three.
         let pixel = size / 16 * Self.renderScale
-        let comma = (7 * pixel)..<(10 * pixel)
+        let start = try Self.commaStart(size: size)
+        let comma = start..<(start + 3 * pixel)
 
         let commaBottom = try #require(drawn.lowestRow { comma.contains($0) })
         let digitBottom = try #require(drawn.lowestRow { !comma.contains($0) })
@@ -41,9 +41,16 @@ struct HouseCommaTests {
         let plain = try Ink(Text(verbatim: "1,745").font(IronroadStyle.houseFont(size: size)))
         let pixel = size / 16 * Self.renderScale
         // Half a face pixel clear of the comma on each side, for soft edges.
-        let comma = (6.5 * pixel)..<(10.5 * pixel)
+        let start = try Self.commaStart(size: size)
+        let comma = (start - 0.5 * pixel)..<(start + 3.5 * pixel)
         #expect(drawn.pixels { !comma.contains($0) } == plain.pixels { !comma.contains($0) },
                 "the digits of 1,745 at \(size) pt")
+    }
+
+    /// The comma starts where the "1" before it ends, and advances three of
+    /// the face's pixels.
+    private static func commaStart(size: CGFloat) throws -> CGFloat {
+        CGFloat(try Ink(Text(verbatim: "1").font(IronroadStyle.houseFont(size: size))).width)
     }
 
     /// Where a line of text put its ink.
