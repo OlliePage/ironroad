@@ -5303,14 +5303,15 @@
       "id": "qa-short-checks",
       "area": "quality",
       "title": "Testing takes minutes, not hours",
-      "status": "active",
+      "status": "done",
       "size": "S",
       "summary": "Each piece gets one short check before release. Every screen test runs at most once a day, in the background.",
-      "session": "claude/unruffled-snyder-696a7e — cutting the repeated checks out of the plans",
       "depends": [
         "sh-train-log-iphone"
       ],
-      "evidence": [],
+      "evidence": [
+        "CLAUDE.md"
+      ],
       "updated": "2026-12-28"
     },
     {
