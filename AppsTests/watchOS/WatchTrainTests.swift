@@ -14,6 +14,11 @@ struct WatchTrainTests {
         return train
     }
 
+    /// The practice server answers in its own time, two seconds at most.
+    private func eventually(_ isSo: () -> Bool) async {
+        for _ in 0..<400 where !isSo() { try? await Task.sleep(for: .milliseconds(5)) }
+    }
+
     /// Logs the set shown and lets its XP and its rest go by.
     private func set(_ train: WatchTrain, _ practice: WatchTrainPractice) async {
         train.tick()
@@ -38,7 +43,7 @@ struct WatchTrainTests {
         #expect(train.workout?.blocks[0].rows[1].set.weightKilograms == 82.5)
         #expect(train.workout?.blocks[0].rows[1].set.repetitions == 9)
         while train.workout?.current != nil { await set(train, practice) }
-        for _ in 0..<50 where train.page != .finish { await Task.yield() }
+        await eventually { train.page == .finish }
         #expect(train.page == .finish)
 
         let sentID = try #require(train.workout.map(LiveWorkoutStore.sentID))
@@ -117,6 +122,7 @@ struct WatchTrainTests {
         await train.becameActive()
         #expect(practice.alert.endsAt == nil)
         await train.beginFinish()
+        practice.result = try WatchTrainPractice.outcome(workoutID: "ironroad-lift", at: practice.now)
         await train.save()
         #expect(practice.sent.count == 1 && practice.session.finished == 0)
     }
@@ -141,14 +147,14 @@ struct WatchTrainTests {
         await train.beginFinish()
         practice.answer = .noSignal
         let saving = Task { await train.save() }
-        for _ in 0..<200 where !train.store.isSaved { await Task.yield() }
+        await eventually { train.store.saved == .waitingForSignal }
         #expect(train.store.unsent.count == 1 && train.isOffered)
         train.leave()
         await practice.pass(5)
         await saving.value
         practice.answer = .pending
         await practice.pass(60)
-        for _ in 0..<200 where !train.store.unsent.isEmpty { await Task.yield() }
+        await eventually { train.store.unsent.isEmpty }
         #expect(practice.sent.count == 1 && train.store.unsent.isEmpty)
     }
 
@@ -263,7 +269,7 @@ struct WatchTrainTests {
         practice.answer = .refusedKey
         practice.obstacle = .changesOff
         let saving = Task { await train.save() }
-        for _ in 0..<200 where !train.store.isSaved || train.store.saved == nil { await Task.yield() }
+        await eventually { train.store.saved == .waitingForSignal }
         let unsent = try #require(train.store.unsent.first)
         #expect(train.waitingWords(unsent) == WatchActionCopy.message(for: .changesOff, isRetry: false))
         train.leave()
