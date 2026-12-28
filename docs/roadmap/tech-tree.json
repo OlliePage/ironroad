@@ -13991,7 +13991,7 @@
       "status": "active",
       "size": "S",
       "summary": "While a hold runs, a card counts down to the next level and another says what comes after it.",
-      "session": "claude/sh-train-hold-cards — Built, tested and compared with the boards on iPhone and iPad; next a real plank on the simulator, then the release",
+      "session": "claude/sh-train-hold-cards — Built and compared; an impatient test of the result page now waits for the levels; next a real plank on the simulator, then the release",
       "depends": [
         "sh-train-holds"
       ],
