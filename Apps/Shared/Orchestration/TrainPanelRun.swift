@@ -25,7 +25,9 @@ extension TrainPanelState {
         guard let strip = reading.body.strip(at: reading.now), let xp = page.xp else { return nil }
         // The newest behind you and the nearest ahead: what is sent has a limit.
         let marks = strip.levels.filter(\.isPassed).suffix(6) + strip.levels.filter { !$0.isPassed }.prefix(4)
-        return .init(xp: xp, next: page.next, progress: short(strip.you), ghost: isGoing ? strip.ghost.map(short) : nil,
+        // There are no coins here, so a ghost that holds a medal has the mark of any other.
+        let medal = reading.body.race?.medalWithYou, ghost = strip.ghost ?? strip.medals.first { $0.medal == medal }?.at
+        return .init(xp: xp, next: page.next, progress: short(strip.you), ghost: isGoing ? ghost.map(short) : nil,
                      marks: marks.map { .init(skill: $0.skill, at: short($0.at), isReached: $0.isPassed) }, hasFlag: strip.hasFlag)
     }
 

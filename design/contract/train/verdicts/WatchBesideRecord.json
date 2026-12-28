@@ -1,0 +1,21 @@
+{
+ "board": "67689202fac267abe0b094b8cd5a763d8d1d860c5796718704bf8d9ad7936132",
+ "source": "1f29c9950be36c4dff11860cc1f243aff57d3eafbcfaaf790cd26240780f36a5",
+ "photo": "7ce3eed02c11178e7d7f66fd06af9bed51b37485f03e2cedfca8f0e5c66282b0",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rosette": {
+   "verdict": "match",
+   "note": "Picture: the blue rosette in its warm light, \"New record\" in yellow beneath, and no word of which. The page also had a back button that is not drawn; mended in 399c2b4e7, so a new photograph is due.",
+   "asked": "The blue rosette in its warm light on the stone with 'New record' beneath in yellow. Which record it was is on the iPhone."
+  },
+  "leaves": {
+   "verdict": "match",
+   "note": "One tap, and the page for three seconds. WatchBesideScreenTests has it.",
+   "asked": "The wrist is tapped once, and the page leaves by itself after three seconds."
+  }
+ }
+}

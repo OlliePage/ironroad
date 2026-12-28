@@ -1,0 +1,10 @@
+{
+ "stays": {
+  "verdict": "match",
+  "note": "What the climb left is drawn for as long as the page is there."
+ },
+ "no-medal": {
+  "verdict": "match",
+  "note": "No climb is laid over it, and the name stands where it stood."
+ }
+}

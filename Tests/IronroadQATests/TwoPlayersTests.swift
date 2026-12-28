@@ -110,7 +110,8 @@ struct TwoPlayersTests {
         try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.ownersReadKey, at: clock.now())
         let stash = FixtureStash(directory: configuration.stashDirectory)
         let logger = Logger(label: "test.two-players") { _ in SwiftLogNoOpLogHandler() }
-        let set = SQLiteStoreSet(database: database, user: .owner, energyXPDeadlinePolicy: .default, now: clock.now,
+        let set = SQLiteStoreSet(database: database, user: .owner, energyXPDeadlinePolicy: .default,
+            workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy, now: clock.now,
             deliveryCreationEnabled: true, projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             diariesEnabled: configuration.diariesEnabled, refreshExerciseTemplates: stash.refreshExerciseTemplates)
         let standIn = try StandInApple()
@@ -236,7 +237,8 @@ struct TwoPlayersTests {
             try await notifications(players, on: server)
             try await sameRun(players, on: server)
             try await weights(players, on: server)
-            try await lifting(players, on: server)
+            try await aSecondPlayersRunIsPriced(players, on: server)
+            try await aSecondPlayerGetsNoLifting(players, on: server)
         }
     }
 
@@ -257,8 +259,40 @@ struct TwoPlayersTests {
         #expect(try players.map { try server.rows(of: $0.id) } == before)
     }
 
+    /// A second player's run is theirs to record, so it is priced while it goes
+    /// by their own totals and weight, and raced against nobody else's runs.
+    private func aSecondPlayersRunIsPriced(_ players: [Player], on server: Server) async throws {
+        func read<Answer: Decodable>(_ uri: String, for player: Player, as answer: Answer.Type) async throws -> Answer {
+            let said = try await server.ask(.get, uri, key: player.keys.readKey)
+            #expect(said.status == .ok, "\(uri) for \(player.name): \(String(decoding: said.body, as: UTF8.self))")
+            return try APIJSONCoding.decode(answer, from: said.body)
+        }
+        let owner = try await read("/train/figures", for: players[0], as: TrainFiguresPayload.self)
+        let friend = try await read("/train/figures", for: players[1], as: TrainFiguresPayload.self)
+        #expect(owner.player.bodyMassKilograms == 80 && friend.player.bodyMassKilograms == 64 && friend.exercises.isEmpty)
+        // In the same half-hour the owner ran 5 km and the friend 3.
+        let earned: [Double] = [owner, friend].map { figures in figures.player.totalsBefore.map(\.earned).reduce(0, +) }
+        #expect(earned[1] > 0 && earned[0] > earned[1], "\(earned)")
+
+        let start = server.clock.now(), now = start.addingTimeInterval(600)
+        var run = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: nil, startedAt: start,
+                          distanceSource: .gps, figures: friend.player)
+        run.reach(2_000, at: now)
+        let shown = RunPreview.read(run, at: now)
+        guard case .figures(let priced) = shown else { Issue.record("Not priced: \(shown)"); return }
+        #expect(priced.total > 0)
+
+        for player in players {
+            let runs = try await read("/activities/history?kind=running", for: player, as: RunHistoryPayload.self)
+            #expect(runs.items.map(\.recordID) == ["health-\(player.run)"], "\(player.name)")
+            // The privacy policy does not mention the years before Ironroad, so only the owner is asked for them.
+            let book = try await read("/diaries", for: player, as: DiariesPayload.self)
+            #expect(book.wantsOlderOutings == (player.id == "owner" ? true : nil), "\(player.name)")
+        }
+    }
+
     /// Only the owner may log a lift until friends can (`sh-train-friends`).
-    private func lifting(_ players: [Player], on server: Server) async throws {
+    private func aSecondPlayerGetsNoLifting(_ players: [Player], on server: Server) async throws {
         let end = Date(timeIntervalSince1970: server.clock.now().timeIntervalSince1970.rounded(.down))
         func lift(_ player: Player) throws -> Data {
             try APIJSONCoding.encode(LoggedWorkoutSubmission(
@@ -271,14 +305,14 @@ struct TwoPlayersTests {
         }
         let (owner, friend) = (players[0], players[1])
         #expect(try await parts(owner) == TrainParts([.lift, .run, .watch, .watchRun, .machines]))
-        #expect(try await parts(friend) == TrainParts([]))
+        #expect(try await parts(friend) == TrainParts([.run, .watchRun, .machines]))
         let before = try players.map { try server.rows(of: $0.id) }
         for answer in [
             try await server.ask(.post, "/train/workouts", key: friend.keys.appWriteKey, body: lift(friend)),
             try await server.ask(.get, "/train/routines/push", key: friend.keys.readKey),
             try await server.ask(.get, "/train/plans/any", key: friend.keys.readKey),
             try await server.ask(.get, "/train/past/workout:any", key: friend.keys.readKey),
-            try await server.ask(.get, "/train/figures", key: friend.keys.readKey),
+            try await server.ask(.get, "/train/figures?ids=press", key: friend.keys.readKey),
             try await server.ask(.delete, "/train/routines/starter-push", key: friend.keys.appWriteKey),
             try await server.ask(.get, "/train/routines/push/hevy", key: friend.keys.readKey),
             try await server.ask(.put, "/train/routines/push/folder", key: friend.keys.appWriteKey),
@@ -292,6 +326,71 @@ struct TwoPlayersTests {
         #expect(try await server.ask(.post, "/train/workouts", key: owner.keys.appWriteKey, body: lift(owner)).status == .ok)
         #expect(try server.rows(of: friend.id) == before[1])
         #expect(try server.rows(of: owner.id)["logged_workout"]?.count == 1)
+    }
+
+    @Test("While nothing but lifting is switched on, a second player has no figures to ask for")
+    func aSecondPlayerWithNoPart() async throws {
+        try await withServer(changing: ["IRONROAD_TRAIN_PARTS": "lift,watch"]) { server in
+            let friend = try await server.join(as: "test.sam") { ["account-admit", "--words", $0, "--label", "Sam"] }
+            let answer = try await server.ask(.get, "/train/figures", key: friend.readKey)
+            #expect(answer.status == .forbidden && String(decoding: answer.body, as: UTF8.self).contains("logging_unavailable"))
+        }
+    }
+
+    /// A phone sends a workout again whenever it did not hear the answer. A run
+    /// is in Apple Health as well, and the app reads it there like any other.
+    @Test("A lift and a run saved in Train and sent twice, and then Health's copies of the run, are each paid once")
+    func aReplayedSavePaysOnce() async throws {
+        try await withServer(changing: ["WORKOUT_XP_FINALIZATION_POLICY": "immediateNeutral"]) { server in
+            let owner = try await server.join(as: "test.ollie") { ["account-link", "--words", $0, "--user", "owner"] }
+            let press = """
+                [{"id": "press", "title": "Press", "type": "weight_reps", "primary_muscle_group": "chest", \
+                "secondary_muscle_groups": ["triceps"], "is_custom": false}]
+                """
+            #expect(try await server.ask(.put, "/dev/hevy/exercise-templates", key: Self.secret, body: Data(press.utf8)).status == .ok)
+
+            let now = Date(timeIntervalSince1970: server.clock.now().timeIntervalSince1970.rounded(.down))
+            let id = "33333333-0000-4000-8000-000000000001", start = now.addingTimeInterval(-10_800)
+            /// The run under an ID, as Ironroad measured it or as Health tells it.
+            func run(_ id: String, late: Double = 0, active: Double = 1_800, metres: Double = 5_000) throws -> Data {
+                try APIJSONCoding.encode(HealthActivitySubmission(
+                    submissionID: "health-\(id)", workoutUUID: id, sourceRevision: 1, activity: .running,
+                    startedAt: start.addingTimeInterval(late), endedAt: start.addingTimeInterval(1_800 + late), activeSeconds: active,
+                    distanceMetres: metres, averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6))
+            }
+            let track = try APIJSONCoding.encode(ActivityTrackSubmission(
+                recordID: "health-\(id)", runID: id, activity: .running, startedAt: start, endedAt: start.addingTimeInterval(1_800),
+                activeSeconds: 1_800, distanceMetres: 5_000, isIndoor: false, distanceSource: .gps,
+                metres: (1...180).map { Double($0) * 5_000 / 180 }))
+            let lift = try APIJSONCoding.encode(LoggedWorkoutSubmission(
+                schemaVersion: 1, id: "33333333-0000-4000-8000-000000000002", routineID: nil, title: "Push",
+                startedAt: now.addingTimeInterval(-3_600), endedAt: now, keepBoth: false,
+                exercises: [.init(templateID: "press", title: "Press", supersetID: nil,
+                                  sets: [LoggedSet(kind: "normal", weightKilograms: 60, repetitions: 8)])]))
+
+            func send(_ what: String, _ uri: String, _ body: Data, isNew: Bool) async throws {
+                let before = try server.rows(of: "owner")
+                let answer = try await server.ask(.post, uri, key: owner.appWriteKey, body: body)
+                #expect((200..<300).contains(answer.status.code), "\(what): \(String(decoding: answer.body, as: UTF8.self))")
+                let after = try server.rows(of: "owner"), changed = before.keys.filter { before[$0] != after[$0] }.sorted()
+                #expect(changed.isEmpty != isNew, "\(what) changed \(changed)")
+            }
+            try await send("the run", "/activities/health", run(id), isNew: true)
+            try await send("its track", "/activities/track", track, isNew: true)
+            try await send("the lift", "/train/workouts", lift, isNew: true)
+            try await send("the run again", "/activities/health", run(id), isNew: false)
+            try await send("its track again", "/activities/track", track, isNew: false)
+            try await send("the lift again", "/train/workouts", lift, isNew: false)
+            try await send("Health's copy", "/activities/health", run(id, active: 1_795, metres: 4_985), isNew: false)
+            // Apple does not promise that a Watch and an iPhone know it by one ID.
+            try await send("Health's copy under another ID", "/activities/health",
+                           run("44444444-0000-4000-8000-000000000001", late: 1, metres: 5_010), isNew: false)
+
+            let paid = try await server.database.writer.read { db in
+                try Double.fetchAll(db, sql: "SELECT SUM(xp) FROM xp_event WHERE user_id = 'owner' AND kind = 'earned' GROUP BY workout_id")
+            }
+            #expect(paid.count == 2 && paid.allSatisfy { $0 > 0 }, "\(paid)")
+        }
     }
 
     /// `BODY_MASS_KG` is the owner's own weight.

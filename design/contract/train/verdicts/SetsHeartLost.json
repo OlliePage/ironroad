@@ -1,0 +1,21 @@
+{
+ "board": "49e1735093a13999e6114fb53d96ec8250a2df057a0b3345e8ef9f741cf531c2",
+ "source": "90f9f92d29bd2a81f083a45e1fee5eac66f7e5428031b7b5d0aa48342dba14f3",
+ "photo": "9e6bedcf72a76d63513566eed0a8344b45c5cbb65e2cf1e30258fbec289e0357",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "ask-again": {
+   "verdict": "match",
+   "note": "Picture: a grey heart and two turning arrows in the pill.",
+   "asked": "The heart is grey, with two turning arrows in place of the figure."
+  },
+  "only-after-help": {
+   "verdict": "match",
+   "note": "It needs the Watch to have helped with this workout. One that never answered leaves nothing. PhoneBesideScreensTests has it.",
+   "asked": "It shows only when the Watch was helping with this workout and cannot be heard. A Watch that never answered leaves no trace."
+  }
+ }
+}

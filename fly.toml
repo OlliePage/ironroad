@@ -102,8 +102,9 @@ kill_timeout = 300
   # logged while "lift" was on stays in the Log when it is taken out again.
   # "lift" since 27 December 2026, when Ollie asked for Train a part at a time:
   # app 0.2.0 shows its owner the TRAIN tab and the routines. Earlier apps have
-  # no such tab, and nobody but the owner sees any part on, whatever stands here.
-  # The rest since 28 December 2026, still for the owner alone. "machines" too:
+  # no such tab. "lift" and "watch" are the owner's alone, whatever stands here.
+  # The rest since 28 December 2026. Those are for any player who can sign in, and
+  # until sign-in is switched on that is the owner alone. "machines" too:
   # Ollie, that day: "if it's merged and deployed, it should be switched on by default".
   IRONROAD_TRAIN_PARTS = "lift,run,lockScreen,watch,watchRun,machines"
   # Ollie switched decay warnings on on 27 December 2026. A skill that will drop

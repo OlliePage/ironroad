@@ -177,7 +177,7 @@ protocol MedalReading { func medals(among entryIDs: [String], for user: UserID) 
 - [x] (28 December 2026, card `sh-train-medal-climb`) Take the seven from the boards' own drawings, clean them to the art checklist, pass `python3 tools/art/validate_art.py`, look at each at its real size on the road's and the Log's
   background, and send Ollie one sheet. The dark "To win" coin and the ghosts' tints are made in code from these and slice 7's figure, so they need no picture.
 - [x] Add every board named in the spec to `design/contract/train/`, with what each must show, under this plan's two cards. Commit. (Slices 17 and 18 there. `MedalPage`, `PadMedalGold` and
-  `PadMedalDone` were never on the canvas and are drawn from the app's own art. `MedalMap`, `MedalRow`, `MedalWatch` and `MedalPad` join with the slices that build them.)
+  `PadMedalDone` were never on the canvas and are drawn from the app's own art. `MedalWatch` and `MedalWatchWon` are slice 23; `MedalMap`, `MedalRow` and `MedalPad` join with the slices that build them.)
 
 ### Task 5: The Log and History
 
@@ -261,8 +261,13 @@ files are `Apps/iOS/Train/JourneyScene.swift` (which has the road), `TrainRunStr
 
 ### Task 10: Later slices, a line in each plan
 
-13: `MedalWatch` and `MedalWatchWon`, with the switches last set on the iPhone; no edge tabs. 14: `MedalRow`, the three as boats. 15: `MedalPad`, and indoor and outdoor rides apart.
+13: `MedalWatch` and `MedalWatchWon`, with the switches last set on the iPhone; no edge tabs. Written on 28 December 2026 as card `sh-train-watch-medals`:
+the switches cross with the connection (`WatchMedalSwitches`), as the heart's figures do, and only a run or a walk that the Watch itself measures has medals. 14: `MedalRow`, the three as boats. 15: `MedalPad`, and indoor and outdoor rides apart.
 Rows and rides use the run's finish, so the climb and the forge come with it. 16: `MedalMap`, `MarkerStack` along the route.
+
+**Built on 28 December 2026** (`sh-train-medals-everywhere`, slice 22 of the contract): `MedalRow`, `MedalPad` and `MedalMap`. The boats lie further
+apart than runners (gold 16 art pixels up, silver 9, bronze 5), a coin and a name stand over the rower and not over the boat, and a road of 1,100
+points or more has everything written larger. Nothing in the medals themselves changed.
 
 ## Left for later
 

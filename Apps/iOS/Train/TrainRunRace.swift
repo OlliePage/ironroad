@@ -91,6 +91,10 @@ struct TrainRunRace: View {
     private var showsMap: Bool { desk?.view == .map }
     /// The map begins under the clock, and the road behind it.
     private static let overMap: CGFloat = 78
+    private var hasMedals: Bool { medals?.holders.isEmpty == false }
+
+    /// Held with its medals there is more to say than there is room for, so the map goes up behind the clock, where the road is.
+    private func isRaised(_ reading: RunReading) -> Bool { showsMap && hasMedals && reading.body.clock.isPaused }
 
     var body: some View {
         RunTimeline(read: read) { reading in
@@ -99,7 +103,7 @@ struct TrainRunRace: View {
                 if let desk, showsMap {
                     TrainRunMap(run: reading.body, desk: desk)
                         .frame(height: isPad ? 460 : 318)
-                        .padding(.top, Self.overMap)
+                        .padding(.top, isRaised(reading) ? 2 : Self.overMap)
                         .overlay(alignment: .topTrailing) {
                             TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
                         }
@@ -115,9 +119,11 @@ struct TrainRunRace: View {
                     if page.xp != nil { RunXPLine(page: page).padding(.top, 14) }
                     if page.distance == nil {
                         unmeasured(page)
-                    } else if showsMap, reading.body.clock.isPaused {
-                        // Held under the map there is less room than there is to say.
-                        ScrollView { VStack(spacing: 0) { measured(reading, page) } }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
+                    } else if showsMap, !isRaised(reading), reading.body.clock.isPaused {
+                        // Held under the map there is less room than there is to say. The buttons are wider than
+                        // the words over them, and a scroll view cuts off whatever is wider than itself.
+                        ScrollView { VStack(spacing: 0) { measured(reading, page) }.padding(.horizontal, 8) }
+                            .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).padding(.horizontal, -8)
                     } else {
                         measured(reading, page)
                     }
@@ -128,8 +134,9 @@ struct TrainRunRace: View {
             // Never taller than its room. It is measured before it goes under the status bar, and
             // held it is taller than that, which pushed RESUME below where Pause had been.
             .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
+            .animation(.easeOut(duration: 0.3), value: isRaised(reading))
             .ignoresSafeArea(edges: .top)
-            .safeAreaInset(edge: .bottom, spacing: 8) {
+            .safeAreaInset(edge: .bottom, spacing: showsMap && reading.body.clock.isPaused ? 6 : 8) {
                 RunButtons(isPaused: reading.body.clock.isPaused, height: 60, text: 24, gap: 12, actions: actions)
                     .padding(.horizontal, isPad ? 28 : 16)
                     .padding(.bottom, isPad ? 24 : 18)
@@ -141,22 +148,21 @@ struct TrainRunRace: View {
 
     @ViewBuilder
     private func measured(_ reading: RunReading, _ page: RunNumbers) -> some View {
-        let body = reading.body, hasMedals = medals?.holders.isEmpty == false
-        // The map shows as well where everybody is, and held under it the medals need the room.
-        if !(showsMap && body.clock.isPaused && hasMedals), let strip = body.strip(at: reading.now) { TrainRunStrip(strip: strip).padding(.top, 8) }
+        let body = reading.body, isLow = showsMap && !isRaised(reading)
+        if let strip = body.strip(at: reading.now) { TrainRunStrip(strip: strip).padding(.top, 8) }
         HStack(alignment: .bottom, spacing: 8) {
             RunLead(page: page)
             Spacer(minLength: 0)
             TrainRunPaused.heart(page)
         }
         .frame(height: 78)
-        .padding(.top, showsMap ? 14 : 18)
-        RaceFigures(page: page).padding(.top, showsMap ? 16 : 18)
+        .padding(.top, isLow ? 14 : 18)
+        RaceFigures(page: page).padding(.top, isLow ? 16 : 18)
         if body.clock.isPaused {
             TrainGhostControls(ghost: body.race?.race.ghost, kit: .kit(for: body.activity), offers: offers, step: race.step,
                                choose: { ghost($0).map(race.choose) }, stayAhead: { race.choose(.justAhead(kit: .kit(for: body.activity))) })
                 .padding(.horizontal, isPad ? 0 : -6)
-                .padding(.top, hasMedals ? 14 : showsMap && !isPad ? 0 : 46)
+                .padding(.top, hasMedals ? 14 : isLow && !isPad ? 8 : 46)
             if let medals, hasMedals, let race = body.race {
                 MedalSwitches(offer: medals, on: Set(race.medals.map(\.medal)), withYou: MedalGhosts.withYou(medals.holders, ghost: race.race.ghost),
                               hasDates: false, turn: turn)

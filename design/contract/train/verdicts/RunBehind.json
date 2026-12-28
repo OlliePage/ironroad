@@ -1,0 +1,36 @@
+{
+ "board": "16649daaf85f717f76beb2bb73dfeda37e6faca7c64b8acf41c253b890195777",
+ "source": "c4fc9604baa9eb85d48e69bd56a80582261a69123cb5462f7f6844a6db0be963",
+ "photo": "48720dc4976b463c1bef66eefbee559af0b5d74ee905ba2876817f0e9f83a8a9",
+ "commit": "eea754530",
+ "builtBy": "race builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "badge-behind": {
+   "verdict": "match",
+   "note": "\"Last time -26 m\", whole, the figure amber.",
+   "asked": "The badge over the ghost's head reads \"Last time −26 m\" with the figure in amber. The whole badge is on the screen."
+  },
+  "ghost-ahead": {
+   "verdict": "match",
+   "note": "Clear road between the two.",
+   "asked": "The pale ghost runs in front of you, to the right, with clear road between the two figures. Your runner is still in the middle of the scene."
+  },
+  "chart-below": {
+   "verdict": "match",
+   "note": "As asked.",
+   "asked": "The chart line is below the dotted line and filled amber from start to now, and the gold square sits below the dotted line too."
+  },
+  "colours-apart": {
+   "verdict": "differs",
+   "note": "Green, and Km 3 is amber, but the pace reads 5:36 and not 5:32. The page is right: it tells the last thirty seconds of the example race. The example is mended for the next build (5064ab740).",
+   "asked": "Pace 5:32 is green because it is faster than the ghost's 5:38, while Km 3 at 5:43 is amber. Being behind does not turn every figure amber."
+  },
+  "rest-as-run": {
+   "verdict": "match",
+   "note": "As on Run. The sun is out of sight at this place, because it goes by with the hills.",
+   "asked": "Everything else matches Run: scene, xp-line, strip, distance, figures and controls."
+  }
+ }
+}
