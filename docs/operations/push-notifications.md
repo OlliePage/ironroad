@@ -323,7 +323,8 @@ xcrun simctl push '<watch-udid>' uk.co.ollie.ironroad.watch \
 
 One screen test of the Watch waits for such a message:
 `WatchCelebrationHostAcceptanceTests/testNativeNotificationHostRetainsItsFrozenCopyWhileScrolling`,
-on a 40 or 45 mm Watch. When its log says `WATCH_CELEBRATION_NATIVE_PUSH_READY`, send it
+on a 40 or 45 mm Watch, and only when `TEST_RUNNER_IRONROAD_WATCH_PUSH=1` is set for
+`xcodebuild`. When its log says `WATCH_CELEBRATION_NATIVE_PUSH_READY`, send it
 within 45 seconds a copy of `chest-level-30-watch.apns` with event
 `evt_00000000000000000000000000000051`, icon `skill.conditioning`, notification
 `evt_00000000000000000000000000000051.level.conditioning`, level 61 and the text "Your

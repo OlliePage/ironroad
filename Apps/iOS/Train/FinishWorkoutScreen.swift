@@ -1,33 +1,6 @@
 import IronroadCore
 import SwiftUI
 
-/// The sizes the boards give the finish: `Save` on iPhone and `PadFinish`.
-private struct FinishSizes {
-    let size: CGFloat, total: CGFloat, totalLine: CGFloat, totalTop: CGFloat, noSets: CGFloat, caption: CGFloat, captionTop: CGFloat
-    /// From the top of the page to the skills, whatever stands above them.
-    let head: CGFloat
-    let row: CGFloat, rowGap: CGFloat, icon: CGFloat, name: CGFloat, bar: CGFloat, light: CGFloat, barTop: CGFloat
-    let save: CGFloat, saveText: CGFloat, keep: CGFloat, keepText: CGFloat, discard: CGFloat
-    /// How far the empty top of the book's picture reaches up under the last
-    /// skill. The iPad's page is lower than the board's and has no other room.
-    let bookRise: CGFloat
-    let book: CGFloat, saved: CGFloat, savedTop: CGFloat, note: CGFloat, noteTop: CGFloat, done: CGFloat, doneText: CGFloat
-    /// From the top of the book to DONE.
-    let ending: CGFloat
-    let foot: CGFloat
-
-    static let phone = FinishSizes(
-        size: 20, total: 92, totalLine: 78, totalTop: 10, noSets: 52, caption: 26, captionTop: 2, head: 168,
-        row: 74, rowGap: 14, icon: 56, name: 26, bar: 16, light: 5, barTop: 6,
-        save: 68, saveText: 28, keep: 56, keepText: 24, discard: 48,
-        bookRise: 0, book: 100, saved: 26, savedTop: 12, note: 20, noteTop: 7, done: 60, doneText: 24, ending: 256, foot: 34)
-    static let pad = FinishSizes(
-        size: 26, total: 112, totalLine: 92, totalTop: 16, noSets: 64, caption: 30, captionTop: 6, head: 180,
-        row: 92, rowGap: 18, icon: 66, name: 31, bar: 18, light: 6, barTop: 7,
-        save: 76, saveText: 32, keep: 64, keepText: 26, discard: 64,
-        bookRise: 10, book: 80, saved: 30, savedTop: 4, note: 22, noteTop: 2, done: 76, doneText: 32, ending: 152, foot: 40)
-}
-
 /// The end of a workout: what it is worth, Save, and every way that can go. It
 /// stands where the workout stood, and leaves nothing out of sight: a workout
 /// whose question is not answered goes to the Log and to TRAIN with it.
@@ -38,6 +11,10 @@ struct FinishWorkoutScreen: View {
     let isInFront: Bool
     let isPad: Bool
     let contentPadding: CGFloat
+    let inbox: PhoneOutcomeInbox
+    /// What the server paid for it, once that has come.
+    let result: PhoneClaimedResult?
+    let services: WorkoutPourServices
     /// Back to TRAIN. What was saved is safe without this page.
     let leave: () -> Void
 
@@ -55,16 +32,24 @@ struct FinishWorkoutScreen: View {
         if !isPutAway, case .alreadyInLog(let there)? = store.saved { there } else { nil }
     }
 
+    private var words: String? { isPad ? nil : "\(page.title), \(page.size)" }
+    /// The same rows before Save, during the pour and after it.
+    private var isSmall: Bool { page.skills.count > FinishSizes.mostTallRows }
+
     var body: some View {
-        GeometryReader { proxy in
-            let layout = TrainPageLayout.make(size: proxy.size)
-            HStack(alignment: .top, spacing: layout.work.minX - (layout.exercises?.maxX ?? 0)) {
-                if let list = layout.exercises { exercises(isUpright: list.width < 300).frame(width: list.width) }
-                work.padding(.leading, isPad && layout.work.width >= 640 ? 16 : 0)
+        Group {
+            if let result, store.isSaved {
+                // In the place of what was here, line for line.
+                FinishPour(result: result, summary: WorkoutFinishSummary(finish.workout, finishedAt: finish.workout.finishedAt ?? store.now,
+                                                                         figures: finish.figures),
+                           inbox: inbox, services: services, isPad: isPad, contentPadding: contentPadding, words: words,
+                           leave: leave, list: exercises)
+                    .id(result.outcome.id)
+            } else {
+                FinishColumns(isPad: isPad, contentPadding: contentPadding, list: exercises) { work }
+                    .overlayPreferenceValue(PanelAnchorKey.self) { anchor in questions(anchor) }
             }
         }
-        .padding(.horizontal, isPad ? contentPadding : 16)
-        .overlayPreferenceValue(PanelAnchorKey.self) { anchor in questions(anchor) }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.finish.page" : "train.finish.shrunk")
         .task(id: store.isSaved) {
@@ -83,14 +68,21 @@ struct FinishWorkoutScreen: View {
     private var work: some View {
         VStack(spacing: 0) {
             // A long name takes another line, and the skills go down with it.
-            heading.fixedSize(horizontal: false, vertical: true).frame(minHeight: sizes.head, alignment: .top)
+            FinishHeading(words: words, figure: page.total, noFigure: page.foot == .empty ? WorkoutLogCopy.noSetsYet : WorkoutLogCopy.xpWaiting,
+                          caption: page.caption, sizes: sizes)
+                .frame(minHeight: isSmall ? sizes.smallHead : sizes.head, alignment: .top)
             if page.foot == .empty {
                 Image("NavTrain").resizable().interpolation(.none).scaledToFit().frame(width: 150, height: 150)
                     .padding(.top, isPad ? 0 : 100)
                     .frame(maxHeight: .infinity, alignment: isPad ? .center : .top)
             } else {
                 ScrollView {
-                    VStack(spacing: 0) { ForEach(page.skills, content: skill) }.padding(.horizontal, isPad ? 0 : 6)
+                    VStack(spacing: 0) {
+                        ForEach(page.skills) { row in
+                            FinishSkillRow(skill: row.skill, level: row.level, progress: row.progress, gain: row.toPay, sizes: sizes, isSmall: isSmall)
+                        }
+                    }
+                    .padding(.horizontal, isPad ? 0 : 6)
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
@@ -104,75 +96,6 @@ struct FinishWorkoutScreen: View {
         .frame(maxWidth: isPad ? 600 : .infinity)
         .frame(maxWidth: .infinity)
         .padding(.bottom, sizes.foot)
-    }
-
-    private var heading: some View {
-        VStack(spacing: 0) {
-            if !isPad {
-                IronroadStyle.wordsText("\(page.title), \(page.size)", size: sizes.size)
-                    .font(IronroadStyle.gameFont(size: sizes.size))
-                    .foregroundStyle(IronroadStyle.muted)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 8)
-                    .accessibilityIdentifier("train.finish.size")
-            }
-            Group {
-                if let total = page.total {
-                    IronroadStyle.numberText(total, size: sizes.total).font(IronroadStyle.gameFont(size: sizes.total))
-                } else {
-                    IronroadStyle.numberText(page.foot == .empty ? WorkoutLogCopy.noSetsYet : WorkoutLogCopy.xpWaiting, size: sizes.noSets)
-                        .font(IronroadStyle.gameFont(size: sizes.noSets))
-                }
-            }
-            .foregroundStyle(IronroadStyle.figure)
-            .shadow(color: .black, radius: 0, x: page.total == nil ? 3 : 4, y: page.total == nil ? 3 : 4)
-            .lineLimit(1)
-            // Only for its width: the line is lower than the face's own.
-            .minimumScaleFactor(0.5)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(height: sizes.totalLine)
-            .padding(.top, sizes.totalTop)
-            .accessibilityIdentifier("train.finish.total")
-            if page.total != nil {
-                IronroadStyle.numberText(page.caption, size: sizes.caption)
-                    .font(IronroadStyle.gameFont(size: sizes.caption))
-                    .foregroundStyle(IronroadStyle.figure)
-                    .padding(.top, sizes.captionTop)
-                    .accessibilityIdentifier("train.finish.caption")
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func skill(_ row: FinishPresentation.SkillRow) -> some View {
-        HStack(spacing: sizes.rowGap) {
-            SkillIcon(skill: row.skill).frame(width: sizes.icon, height: sizes.icon)
-            VStack(spacing: sizes.barTop) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("\(Text(row.skill.displayName).foregroundStyle(IronroadStyle.cream)) \(Text(String(row.level)).foregroundStyle(IronroadStyle.figure))")
-                        .font(IronroadStyle.gameFont(size: sizes.name))
-                    Spacer(minLength: 0)
-                    IronroadStyle.numberText(row.toPay, size: sizes.name)
-                        .font(IronroadStyle.gameFont(size: sizes.name))
-                        .foregroundStyle(IronroadStyle.muted)
-                        .fixedSize()
-                }
-                .frame(height: sizes.name)
-                GeometryReader { proxy in
-                    TrainPalette.roadGround
-                        .overlay(alignment: .leading) {
-                            TrainPalette.good
-                                .overlay(alignment: .top) { Color(hex: 0x8BF5B2).frame(height: sizes.light) }
-                                .frame(width: proxy.size.width * row.progress)
-                        }
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                }
-                .frame(height: sizes.bar)
-            }
-        }
-        .frame(height: sizes.row)
-        .containerIdentifier("train.finish.skill.\(row.skill.rawValue)")
     }
 
     /// iPad: they stand where they stood in the workout, with what each paid,
@@ -277,7 +200,7 @@ struct FinishWorkoutScreen: View {
         if store.isSaved {
             isPutAway = false
         } else {
-            Task { await store.save() }
+            Task { await FinishResult(store: store, inbox: inbox).save() }
         }
     }
 
@@ -297,7 +220,7 @@ struct FinishWorkoutScreen: View {
     private func answer(saveBoth: Bool) {
         let id = LiveWorkoutStore.sentID(finish.workout)
         Task {
-            _ = await store.answer(id, saveBoth: saveBoth)
+            await FinishResult(store: store, inbox: inbox).answer(saveBoth: saveBoth)
             if !saveBoth, !store.unsent.contains(where: { $0.id == id }) { leave() }
         }
     }
@@ -344,6 +267,36 @@ struct FinishWorkoutScreen: View {
         } else {
             FinishSheet(isOpen: isAsking, putAway: putAway) { asked }
         }
+    }
+}
+
+/// The finish once its result has come. It is what marks that result as seen.
+private struct FinishPour<List: View>: View {
+    @ObservedObject var inbox: PhoneOutcomeInbox
+    let services: WorkoutPourServices
+    let isPad: Bool
+    let contentPadding: CGFloat
+    let words: String?
+    let leave: () -> Void
+    let list: (Bool) -> List
+    @State private var model: WorkoutPourModel
+
+    init(result: PhoneClaimedResult, summary: WorkoutFinishSummary, inbox: PhoneOutcomeInbox, services: WorkoutPourServices, isPad: Bool,
+         contentPadding: CGFloat, words: String?, leave: @escaping () -> Void, list: @escaping (Bool) -> List) {
+        self.inbox = inbox
+        self.services = services
+        self.isPad = isPad
+        self.contentPadding = contentPadding
+        self.words = words
+        self.leave = leave
+        self.list = list
+        _model = State(initialValue: WorkoutPourModel(outcome: result.outcome, summary: summary, pours: result.pours))
+    }
+
+    var body: some View {
+        WorkoutPourScreen(model: model, services: services, isPad: isPad, contentPadding: contentPadding, words: words, hasList: true,
+                          ended: { inbox.finishForge(model.outcome.id, identity: inbox.presentationIdentity) }, close: leave, list: list)
+            .task { await inbox.didRenderCanonical(.init(outcome: model.outcome, identity: inbox.presentationIdentity)) }
     }
 }
 

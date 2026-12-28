@@ -17,7 +17,8 @@ struct TrainLifecycle: ViewModifier {
     /// Everything a paid workout changes, read again, and each time it has been.
     let refresh: () async -> Void
     let refreshed: PassthroughSubject<Void, Never>
-    let connection: () -> PhoneOutcomeConnectionIdentity
+    /// The finish has closed on a result it showed.
+    let finishClosed: (WorkoutOutcomePayload) -> Void
     let openTrain: () -> Void
 
     @ObservedObject private var router = PhoneWorkoutRouter.shared
@@ -39,15 +40,18 @@ struct TrainLifecycle: ViewModifier {
                 if Set(now).isStrictSubset(of: before) { Task { await refresh() } }
             }
             .onChange(of: store.saved) { _, saved in
-                guard let saved, store.isSaved else { return }
+                guard let saved, store.isSaved, let finish = store.finish else { return }
+                let workoutID = LoggedWorkouts.workoutID(for: LiveWorkoutStore.sentID(finish.workout))
                 Task {
-                    await SavedResult(inbox: inbox, connection: connection, refresh: refresh,
-                                      isAwaited: { place.isWorkoutOpen && store.saved == saved }).open(saved)
+                    await SavedResult(inbox: inbox, refresh: refresh,
+                                      isAwaited: { place.isWorkoutOpen && store.saved == saved }).find(saved, workoutID: workoutID)
                 }
             }
             // The finish of a saved workout is only a page. Whatever closes it
             // loses nothing, and its result comes as any other's does.
-            .onChange(of: place.isWorkoutOpen) { _, isOpen in if !isOpen { store.leaveFinish() } }
+            .onChange(of: place.isWorkoutOpen) { _, isOpen in
+                if !isOpen { FinishResult(store: store, inbox: inbox).close(finishClosed) }
+            }
             .onChange(of: scenePhase, initial: true) { _, phase in
                 switch phase {
                 case .active: store.isAway = false

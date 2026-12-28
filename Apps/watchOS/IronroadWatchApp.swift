@@ -68,7 +68,7 @@ struct IronroadWatchApp: App {
                     WatchEquipmentDiscoveryScreen(settings: settings, actions: workouts.actions, reread: {})
                 }
             } else {
-                rootScreen.overlay(alignment: .bottomTrailing) { LampRitualReviewAnswer(); WatchOutingProofSignal() }
+                rootScreen.overlay(alignment: .bottomTrailing) { WatchOutingProofSignal() }
             }
             #else
             rootScreen
@@ -112,8 +112,6 @@ struct IronroadWatchApp: App {
                             WatchEquipmentItemScreen(model: workouts.equipment,
                                 itemID: "\(EquipmentItemID.ironboundBarbell.rawValue)@proof-push", gear: workouts.gear,
                                 refresh: { await workouts.refreshEquipment() })
-                        } else if let gear = WatchGearProof.shared {
-                            gear.page(workouts)
                         } else if let snapshot = viewModel.snapshots.first(where: { $0.skill == .shoulders }) {
                             // Shoulders has gear still to earn, so "Next to wear" names a piece.
                             WatchSkillDetailScreen(snapshot: snapshot, settings: settings,

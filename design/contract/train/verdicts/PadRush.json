@@ -1,0 +1,41 @@
+{
+ "board": "272b2da229e4e7d36a5cea070fbfdc3fc7649db47e3964ce87589d824bf179e9",
+ "source": "5cd3ee2a7610680dd41d9c4c235225c7c5963cf9cc49d7d62c3522066376f590",
+ "photo": "f0b6dc3c76369fd640b0e86584ae47259afb217368fdad182efa4fa5b7798bea",
+ "commit": "3153eb70f531698e7c9bf3dbb84ab3e17ffc7d39",
+ "builtBy": "finish builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-as-padfinish": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The rail, the title, the five exercises at the left, the total and the three skill rows stand exactly where they stood on PadFinish. Nothing jumps when SAVE WORKOUT is pressed."
+  },
+  "buttons-gone": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "SAVE WORKOUT, Keep going and Discard have gone and nothing has taken their place yet."
+  },
+  "caption-xp": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The caption under the total reads 'XP', 30 points and yellow, no longer 'XP waiting'."
+  },
+  "squares": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Ten gold squares, 10 points across with a darker right and lower edge, fall from the total to the Chest row, faint as they start. They pass at both sides of 'XP' and do not cover it."
+  },
+  "gains-gold": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The three gains are now yellow, 31 points. The figures in the list of exercises stay brown-grey and do not count."
+  },
+  "same-pour": {
+   "verdict": "match",
+   "note": "The times are read from the code: 0.3 s of still page, 1.2 s a skill, 2 s a banner, 0.3 s of slide with rings from the icon, shortened together so that the whole takes about 8 s. Seen part way in the workout played on the practice server, not photographed frame by frame.",
+   "asked": "The order, the times and the counting are the iPhone's (Rush: one-at-a-time, sums-match, pour-motion). A tap anywhere on the page goes to the end."
+  }
+ }
+}

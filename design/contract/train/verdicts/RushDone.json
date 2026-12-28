@@ -1,0 +1,46 @@
+{
+ "board": "2caa2dfa561c478a4451be12d6d5b29b6110222f8be95c990a98b93b23fc650d",
+ "source": "fda8540dd475570fdc040b11c245d97a9d476eb53d8a732c7aa36b1f31e14eb9",
+ "photo": "26793980877003dcee639484d51ffced73bc4ebb209ebef0cd57f5ea874e559a",
+ "commit": "3153eb70f531698e7c9bf3dbb84ab3e17ffc7d39",
+ "builtBy": "finish builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-as-finish": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Everything not named here is as on the board Finish, in the same places: heading at 70, skill rows from 230 and 74 high, prizes from 474, chest, and the button at 742, 370 x 60."
+  },
+  "more-than-last": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Under 12,450 the caption reads 'XP, 879 more than last time' in yellow, 26 points, on one line."
+  },
+  "levels-green": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Chest 56 and Triceps 51 have green level numbers (#4CE887). Shoulders 54, which did not rise, stays yellow. All three gains are yellow."
+  },
+  "name-on-two-lines": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Under '104 kg' (20 points, yellow) and 'best one-rep max' (17, muted) the lift's name stands by itself in cream, 17 points: 'Bench Press' and beneath it '(Barbell)'. It is centred in its own third of the row, whole, and never joined to a figure."
+  },
+  "name-clears-chest": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The second line of the name ends about 20 points above the wood of the chest and touches nothing. Neither the chest nor the button moves to make room."
+  },
+  "three-prizes": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The three prizes stand in one row in this order, each under its own 50 point drawing: the blue rosette, the three Kinetics coins and the log book. The words are '3 Kinetics' over 'struck' and '4 sets' over 'beat last time'."
+  },
+  "one-button": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The drawn wooden chest, 132 wide, stands centred above the one button, 'OPEN THE CHEST'. There is no Done beside it and no other way out is drawn."
+  }
+ }
+}

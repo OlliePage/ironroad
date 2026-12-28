@@ -1,0 +1,41 @@
+{
+ "board": "f655044647c6c47eb93480d5ffd6e3e6924c1d79456042dc80f768379c3ca307",
+ "source": "7ec00b7c61671c177c963882e4b4af96e260c4bf205fed6978287c0a0ae661c0",
+ "photo": "ebba6d2c8e96e108e4bca902c5fb5c02224dc55534d83a6068002e558ed1788f",
+ "commit": "3153eb70f531698e7c9bf3dbb84ab3e17ffc7d39",
+ "builtBy": "finish builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "one-column-with-rail": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The rail stays, the app's own, as on PadTrainNarrow, and everything else is one column as wide as the app's own page allows (about 590). The list of exercises is not shown at this width."
+  },
+  "order-down-the-page": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "From the top: title, total, caption, the skills, the prizes, the chest, the button."
+  },
+  "skill-rows": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The rows are PadFinish's: 92 high, drawings at 66, words at 31 and bars 18 high. The bars run to the right-hand edge of the button."
+  },
+  "prizes": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The three prizes share the full width, one third each, each with its drawing above its words. The words are those of PadRushDone."
+  },
+  "big-chest": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The game's drawn wooden chest stands alone in the middle, its wood about 230 wide, with clear space above and below it."
+  },
+  "one-button": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "'OPEN THE CHEST' is the one button, as wide as the column and 76 high, clear of the foot of the framed page. With no chest it says 'DONE'."
+  }
+ }
+}
