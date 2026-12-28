@@ -5436,7 +5436,7 @@
       "id": "qa-content-complete",
       "area": "quality",
       "title": "Shippable content inventory and rights",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "Inventory required biomes/stages, 18 creatures, nine of them bosses (two frames each), gear/cosmetic/pet assets, cards/icons, sound/music and player text. Tie every shipped id to an asset and provenance/licence; no missing/placeholder content. Reconcile approved scope, including font redistribution before a friend receives a build.",
       "depends": [
@@ -5452,8 +5452,9 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-12-22",
-      "releaseRequired": true
+      "updated": "2026-12-28",
+      "releaseRequired": true,
+      "session": "claude/qa-content-complete — A check of every item, creature, place, exercise and skill for words, numbers, source and picture, and of every shipped file for its right"
     },
     {
       "id": "pl-workout-history-scoping",
