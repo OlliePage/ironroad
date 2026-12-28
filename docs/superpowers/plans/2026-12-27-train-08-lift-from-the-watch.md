@@ -206,7 +206,7 @@ Health. `HealthWorkoutMapping` has no kind for strength, so the saved copy canno
   `TrialRecordFile`: the header (build, "Watch7,5", system, kind); START, each pause, Finish and what followed it; the distance looking, good, lost or
   given up; every silence of more than 15 seconds in the distance or the heart rate, and how old the last distance was at Finish; the session
   refused, lost or taken by another app; the app away and back, which on a wrist is each time the arm goes down; and what each step of saving answered.
-- **Nothing about a lift** is written on any device.
+- **A lift** wrote nothing on any device. Since the same evening it does (`sh-train-lift-record`): see "A lift's record" below.
 - **No heart rate, place, distance or name can be in it:** `TrialEvent` has no case for one, and the header has the model and not the Watch's own name.
 
 **Files:** `TrialRecord.swift`, `TrialRecordFile.swift`, `ConnectionSettings.swift` (the one `WCSessionDelegate`), `WatchTrialRecordSending.swift`,
@@ -227,6 +227,20 @@ Health. `HealthWorkoutMapping` has no kind for strength, so the saved copy canno
 - **A late "save" line goes under its own run.** A run sent after the next had begun was written down under the newer one.
 - [x] Written, with the tests named above, `WatchRunTests.trialRecord`, `TrialRecordTests.late` and two runs in `LiveRunTests.anUnsentRunHoldsNothingUp`.
 - [ ] Run once in the sweep. The transfer itself needs a real Watch and iPhone: it is on the gym page.
+
+**A lift's record** (`sh-train-lift-record`, on iPhone, iPad and Watch):
+
+- `TrialEvent.made(from:_:_:at:)` compares the workout before and after each change and says what was done: a set logged and from where (app, Lock Screen or Watch),
+  a set taken back, a rest or a hold begun and ended. `LiveWorkoutStore.change` is the one place it is asked, so no screen can forget it.
+- The store adds START, Finish, Keep going, Discard, a workout taken up again, and a Lock Screen press that did nothing and why. `WorkoutOutbox` adds what saving answered:
+  "save submission asked" is "already in your Log".
+- The end of rest: `rest over panel 1` or `rest over tap 0`, with the seconds it was late. `rest leftToNotice` is when the app gave it to the system, which never tells
+  when it has said it. `rest leftToWatch` is when a Watch that helps is to tap: it writes its own tap under "helping", in its own record.
+- **A line has the time that the thing happened,** so a hold noticed late, or a rest that had run out, stands under a later line with an earlier time.
+- One record on each device for lifts and runs (`TrialRecordFile.shared`). The Watch sends it when a lift is saved or thrown away, and not while one is in hand.
+- No weight, repetition, exercise or routine can be in it. "Send trial record" is in Settings while lifting or running is on.
+- [x] Written, with `TrialRecordLiftTests`, `LiftTrialRecordTests` (iPhone), `WatchTrainTests.trialRecord` and the new words in `TrialReplayTests`.
+- [ ] Run once in the sweep.
 
 ### Task 6: The routine list
 **Files:** `RoutineListChange.swift`, `WatchTrainList.swift`, `WatchRoutineListScreen.swift`, `WatchRoutineScreen.swift`,

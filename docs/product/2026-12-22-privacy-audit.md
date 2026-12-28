@@ -90,6 +90,12 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   step of saving answered. The player can send that record to somebody; it has no place, distance or heart rate in it. The Watch
   passes its own to the iPhone it belongs to, and it goes no further until the player sends it from there (`WatchTrialRecordSending.swift`).
   Neither is in a backup.
+- **A lift is in the trial record too** (added 28 December 2026): the time of each set and whether it was logged in the app, on the Lock
+  Screen or on the Watch, a set taken back, when each rest and hold began and ended and what said so, a press on the Lock Screen that did
+  nothing and why, START, Finish and Discard, and what saving answered. No weight, repetition, exercise or routine is in it
+  (`TrialEvent` has no case for one, and `LiftTrialRecordTests` reads a whole one), but how long a hold or a rest was can be told from
+  its times. The Watch's goes to the player's own iPhone, as a run's does. It leaves the iPhone or iPad only when the player
+  presses "Send trial record".
 - **Location** is asked for at the first outdoor run, "while using the app", and read only from START to Finish. Two files may
   name it, and a test holds them to that (`LocationScanTests.swift`).
 - **On the locked iPhone** (added 28 December 2026): while a run goes on, its distance, pace, heart rate and the gap to the ghost

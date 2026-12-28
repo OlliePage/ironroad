@@ -236,6 +236,8 @@ struct WatchBesideSessionTests {
         bench.helper.tick(now: bench.now)
         await bench.pass(30)
         #expect(bench.haptics == [.restOver])
+        let written = try String(contentsOf: bench.trial.url, encoding: .utf8)
+        #expect(written.contains("rest over tap 0"))
     }
 
     @Test("Fifteen seconds more move the tap, and a rest that is skipped has none")

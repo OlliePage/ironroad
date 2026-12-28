@@ -14189,6 +14189,21 @@
       "branch": "claude/pl-train-mends"
     },
     {
+      "id": "sh-train-lift-record",
+      "area": "shell",
+      "title": "A lift can be looked into",
+      "status": "active",
+      "size": "S",
+      "summary": "The trial record says when each set was logged and from where, when a rest or a hold began and ended, and what saving answered. No weights, reps or names, and only you send it.",
+      "session": "claude/sh-train-lift-record — A lift writes to the trial record: its sets, rests, holds, refused presses and what saving answered",
+      "depends": [
+        "sh-train-watch-record"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-any-exercise",
       "area": "shell",
       "title": "Every workout counts",
