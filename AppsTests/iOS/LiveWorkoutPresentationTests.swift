@@ -138,7 +138,7 @@ struct LiveWorkoutPresentationTests {
     func longFinishedName() async throws {
         let longest = "Single Leg Standing Calf Raise (Dumbbell)", start = TrainFixture.start, first = start.exercises[0], second = start.exercises[1]
         let old = try #require(start.figures.exercises.first { $0.templateID == first.templateID })
-        let own = TrainExerciseFigures(templateID: "own-1", title: longest, entryKind: .weighted, shares: old.shares, rollingBest: old.rollingBest)
+        let own = TrainExerciseFigures(templateID: "own-1", title: longest, entryKind: .weighted, shares: old.shares, rollingBest: nil)
         let payload = TrainStartPayload(
             schemaVersion: 1, routineID: "long", title: "Push A",
             exercises: [.init(templateID: "own-1", title: longest, notes: nil, supersetID: nil, restSeconds: 0, targets: Array(first.targets.prefix(1))), second],
