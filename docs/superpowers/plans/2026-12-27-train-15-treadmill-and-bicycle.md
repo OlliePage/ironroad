@@ -204,7 +204,7 @@ Joined by its name alone, it is asked for its services. With any of the three ch
 none, let go and show "That machine does not share its distance. Carry on without one and type it at the end." Its name does
 not say what it is, so the player's own choice of Run or Bike does. While joined or reconnecting the look keeps its filter,
 because iOS finds nothing without one while the app is out of sight; `rejoin` asks for the known machine directly.
-**Paused** on a treadmill stays paused until RESUME, and `setAside` drops the belt's metres. This differs from a rower or a bike
+**Paused:** the ghost goes on, by slice 7's race clock. A treadmill stays paused until RESUME, and `setAside` drops the belt's metres. This differs from a rower or a bike
 on purpose, and the saved figure is then less than the console's.
 With a live distance the iPad's run has the ghost, badge, gap chart, strip and pause controls of the iPhone, in `PadTrainRoad`, with
 heart rate and

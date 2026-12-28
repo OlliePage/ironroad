@@ -62,7 +62,7 @@ public enum MedalKind: String, Codable, Sendable, CaseIterable {
     public func distance(of metres: Double) -> Double?                       // the one distance an effort belongs to
 }
 public struct MedalEffort: Codable, Sendable, Equatable, Identifiable {
-    public let id: String, workoutID: String, startedAt: Date, activeSeconds: Double, metres: Double
+    public let id: String, workoutID: String, startedAt: Date, raceSeconds: Double, metres: Double
 }
 public struct MedalHolder: Codable, Sendable, Equatable { public let medal: Medal, distance: Double, effort: MedalEffort }
 public struct MedalOffer: Sendable, Equatable {
