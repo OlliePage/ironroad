@@ -34,6 +34,9 @@ Four more, asked without pictures:
     is off the plan.
 12. **Should gear wear out as it is used, and need repairing?** "Yes, it wears out": gear loses strength with use and is repaired at a
     campfire once the world opens. Its rules are still to be designed. No gear wears before it can be repaired.
+13. **Should START lower the weight when a routine plans far more reps than last time?** "Offer the same weight as last time." So a
+    weight last lifted for 8 is offered for a planned 20 as it is, and planning's XP is worked out from that same weight. This is how
+    `LastTime.offeredWeights` works already; it is not a fault to mend.
 
 13. **The longer prologue of the old plan, beside the welcome of four screens?** "No, the welcome is enough". The prologue is off the
     plan; the welcome is switched on with Sign in with Apple.
