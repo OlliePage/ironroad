@@ -13513,15 +13513,18 @@
       "id": "pl-train-mends",
       "area": "platform",
       "title": "Train's third joined release",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Join the mends that bring the built screens to their drawings, and the reading of gym machines, build and test them once, and release them.",
-      "session": "claude/pl-train-mends — joining the mends from the comparison with the drawings, and the reading of gym machines, to test them once",
       "depends": [
         "pl-train-join"
       ],
-      "evidence": [],
-      "updated": "2026-12-28"
+      "evidence": [
+        "Tests/iOSUITests/TrainRunTests.swift",
+        "docs/superpowers/plans/2026-12-27-train-0-programme.md"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/pl-train-mends"
     },
     {
       "id": "pl-train-release-route",
