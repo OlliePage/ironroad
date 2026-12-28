@@ -643,7 +643,8 @@ currently agree. (The session term and its crossover were withdrawn on
 
 ### The Whetstone is the late-game carrot
 
-Still proposed; `it-charged-items` remains blocked.
+Built on 28 December 2026 (`it-charged-items`); the rulings that settled the open points are in
+`docs/superpowers/plans/2026-12-22-next-features/whetstone.md`.
 
 Equipment is not garnish. An earlier draft of this section said it was, and
 bounded XP boosts to "small, single-skill and few". That was too weak, for a
@@ -711,8 +712,8 @@ explanation.
   the rarity curve already makes it scarce exactly when the grind starts to
   bite.
 
-What remains open is only where the Whetstone sits in the session drop table,
-which is the drop table's decision rather than this one's.
+Where it sits in the drop table is settled too: one roll of its own beside a session's
+other loot, at that session's earned XP ÷ 13,034,431, and never guaranteed.
 
 ### Permanent boosts stay small
 

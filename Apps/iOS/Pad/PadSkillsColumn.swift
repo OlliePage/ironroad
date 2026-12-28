@@ -131,6 +131,7 @@ struct PadSkillsColumn: View {
                             PhoneSkillStanding(snapshot: snapshot, ledger: ledger.payload,
                                 isPaused: decayPause.presentation(at: context.date).isClosed, now: context.date)
                         }
+                        PhoneWhetstoneAtWork(skill: skill)
                         boosts
                         PhoneSkillTrainingHistory(
                             weeklyXP: ledger.payload?.weeklyXP, chosenWeek: week,

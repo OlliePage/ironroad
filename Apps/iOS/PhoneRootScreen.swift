@@ -27,6 +27,7 @@ struct PhoneRootScreen: View {
     @ObservedObject private var lampSpends: PhoneLampSpendBook
     /// The app's too: a workout outlives any one screen.
     @State private var liveWorkout: LiveWorkoutStore
+    @State private var whetstones: WhetstoneBook
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
     /// Stage 5, Task 3: lets a `--ironroad-demo-activity-receipts` fixture
@@ -188,6 +189,7 @@ struct PhoneRootScreen: View {
         self.energyStore = energyStore
         self.notifications = notifications
         self.runsLiveRefreshes = runsLiveRefreshes
+        _whetstones = State(initialValue: WhetstoneBook(settings: settings))
         _liveWorkout = State(initialValue: liveWorkout
             ?? LiveWorkoutStore(.init(client: { nil }, scope: { "" }, energy: { nil }, isReady: false)))
         self.activityDetailRequest = activityDetailRequest
@@ -664,7 +666,10 @@ struct PhoneRootScreen: View {
                 settings: settings,
                 readWorkout: readWorkout
             )
-            .onAppear { lastWorkoutName = Self.workoutName(for: detail) }
+            .onAppear {
+                lastWorkoutName = Self.workoutName(for: detail)
+                if runsLiveRefreshes { Task { await whetstones.refresh() } }
+            }
         }
         .modifier(PhoneDiscoveryNoticeModifier(settings: settings, dismissRevision: widgetPresentationRevision, layout: shellLayout,
                                                mayPresent: allows(.foundItem), leaveWorkout: shrinkWorkout,
@@ -819,6 +824,11 @@ struct PhoneRootScreen: View {
                 announcesRandomEvent = false
             }
         }
+        // Whatever changes the bag, or has it read again, may have used, won or run down a Whetstone.
+        .onChange(of: bagStore.lastSuccessfulReadStartedAt) {
+            guard runsLiveRefreshes else { return }
+            Task { await whetstones.refresh() }
+        }
         .onChange(of: randomEvents.completionRevision) { _, _ in
             guard runsLiveRefreshes else { return }
             Task { await equipmentModel.refresh(); await bagStore.refresh() }
@@ -885,6 +895,7 @@ struct PhoneRootScreen: View {
     var body: some View {
         shellPresentation
         .environment(place)
+        .environment(whetstones)
         .environment(liveWorkout)
         .environment(\.openConnection, { openConnection() })
         .environment(\.signInHasEnded, settings.signInHasEnded)
@@ -1796,7 +1807,8 @@ struct PhoneRootScreen: View {
                 onRetryMix: { await bagStore.retryMix() },
                 waitingDrinks: bagStore.waitingDrinks,
                 bagIsLastKnown: bagStore.isLastKnown,
-                onDrink: { await bagStore.drink($0) })
+                onDrink: { await bagStore.drink($0) },
+                whetstones: whetstones)
             if place.kit.page(in: shellLayout.style) == .pad {
                 PadKitPage(bag: bag, itemLog: itemLogStore, isActive: isOpen,
                            opensAtBody: shell.openDestination == .wornEquipment)

@@ -31,6 +31,10 @@ kill_timeout = 300
   # nothing already paid changes.
   IRONROAD_COMEBACK_BONUS = "true"
   IRONROAD_ITEM_MIXING = "true"
+  # A Whetstone, won very rarely from a session, doubles one skill's XP until it
+  # has added half a level (it-charged-items). "false" stops new finds and new
+  # uses; one already at work goes on paying, and nothing already paid changes.
+  IRONROAD_WHETSTONE = "true"
   # New workouts are scored under version 9 while the lifting outfits count, and
   # they do unless IRONROAD_GEAR_ENGINE is "false". This is the version they fall
   # back to then: 8 keeps the neglect bonus and XP for exercises made in Hevy,

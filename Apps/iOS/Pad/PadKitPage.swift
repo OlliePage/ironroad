@@ -64,6 +64,10 @@ struct PadKitPage: View {
             set: { if !$0 { forgetRefusal() } })) {
                 Button("OK", role: .cancel) { forgetRefusal() }
             } message: { Text(place.wearNotice ?? place.takeOffNotice ?? "") }
+        .sheet(isPresented: Binding(get: { isActive && place.showsWhetstone },
+                                    set: { if isActive { place.showsWhetstone = $0 } })) {
+            if let book = bag.whetstones { PhoneWhetstoneSheet(book: book, skills: skills, onUsed: bag.whetstoneWasUsed) }
+        }
         .keepsInventory(bag, isActive: isActive, cancelDrag: { lift = nil }, adopt: {
             arrangement = $0
             arrangementScope = bag.scope

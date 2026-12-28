@@ -59,6 +59,12 @@ struct ServerConfigurationTests {
         #expect(configuration.mixingEnabled)
     }
 
+    @Test("The live server finds and takes Whetstones")
+    func productionRunsWhetstones() throws {
+        let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: live)).whetstonesEnabled)
+    }
+
     /// Ollie, 27 December 2026: "Let's try and deliver a slice at a time". An
     /// unknown name here would stop the live server starting.
     @Test("The live server has Train's lifts, runs, Lock Screen, Watch and Watch runs on, and nothing unbuilt")

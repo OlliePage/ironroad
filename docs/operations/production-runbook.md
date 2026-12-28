@@ -1683,6 +1683,18 @@ and deploy the same image. Workouts already paid keep what they earned.
   the comeback bonus. If you go back to it before any workout is stamped version 9
   ("Gear engine", above), set `IRONROAD_COMEBACK_BONUS` to `"false"` first.
 
+### Whetstones: stop them with their switch
+
+Set `IRONROAD_WHETSTONE` to `"false"` in `fly.toml` and deploy the same image
+(`it-charged-items`). No session finds one and none can be used. One already at work
+goes on paying until it is finished, and what was paid stays: it is granted XP, which
+no rescore touches. Stones in the bag stay there.
+
+- What is at work: `SELECT user_id, skill, level, charge, remaining FROM whetstone_use WHERE finished_at IS NULL`.
+- What each session rolled, with its odds: `whetstone_roll`.
+- Never run a server from before migration `v110` once a stone has been found or used.
+  It does not know the item or the award.
+
 ### Train: take the tab away with its switch
 
 `IRONROAD_TRAIN_PARTS` in `fly.toml` names the parts of Train that are on, with commas
