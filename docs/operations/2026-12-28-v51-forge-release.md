@@ -1,7 +1,7 @@
 # Server v51 and the new forge: release of 28 December 2026
 
 **Server v51 has been live since 11:34 on 28 December 2026.** It was built from master `7c918542e` on the M5 Mac mini.
-APP_LINE
+The apps are **TestFlight build 3626** (version 0.2.0), from master `81d745dbd`, available from 11:56 that day.
 
 ## Authority and scope
 
@@ -19,13 +19,17 @@ APP_LINE
   are stored, so nobody's diary changes.
 - After the deploy: "Post-deploy check passed". Without a key `/health` answers 200, and `/skills`, `/equipment`, `/train`, `/workouts`,
   `/energy/reading`, `/diaries` and `/activities/history` answer 401.
-APP_CHECKS
+- The app release ran every package, iPhone and Watch test before it uploaded, and all passed. That includes
+  `testActualRootWorkoutXPTwoLinePlacementAndExpiry`, which had failed twice and now waits for its line to arrive.
+- Its first run, build 3625, stopped at 11:33 on two scans of the forge's iPad page, before anything was uploaded. The headline's comma
+  could have been too large for its letters. The other was a name the scan mistook for a figure. Pull request 505 mended both.
 
 Not checked: a second copy of a real run on the live server, the forge on a real iPhone or iPad, and older workouts from a real Health history.
 
 ## Times
 
-TIMES
+The server took 9 minutes from its snapshot to the last check. The app took 20 minutes from the start of its second run to TestFlight, and
+22 with the notices. The run that stopped cost 8 more: the scans take about a minute and had not been run first. The runbook now says to.
 
 ## Rollback
 
