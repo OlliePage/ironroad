@@ -12770,7 +12770,7 @@
       "id": "in-train-older-workouts",
       "area": "ingest",
       "title": "Older workouts to race",
-      "status": "branch",
+      "status": "dark",
       "size": "S",
       "summary": "Runs, rides, rows, walks and swims from before Ironroad count for ghosts and medals. They earn no XP and finish no diary goals.",
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
@@ -12778,10 +12778,12 @@
         "in-train-medal-rules"
       ],
       "evidence": [
-        "Tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift"
+        "Tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift",
+        "docs/superpowers/plans/2026-12-28-train-medals.md",
+        "teardown 2026-12-28: freed 9.1 GB; worktree kept (no worktree at that path); simulators: 1 removed, 0 kept"
       ],
       "updated": "2026-12-28",
-      "branch": "claude/train-older-workouts"
+      "switchedOffBy": "Running is not switched on yet"
     },
     {
       "id": "in-train-ride-history",
