@@ -1443,6 +1443,22 @@
       "updated": "2026-10-14"
     },
     {
+      "id": "it-conditioning-flexibility-gear",
+      "area": "items",
+      "title": "Conditioning and Flexibility gear",
+      "status": "blocked",
+      "size": "M",
+      "summary": "The two Health-tracked skills that have no gear. Prayer's and Endurance's 22 pieces are built in in-equipment-xp-loot, with the rules any new piece follows: found only in its own kind of session, paid as worn when the session arrives, part of a scoring version. Conditioning has no approved piece, picture or number. Flexibility's Willow-Weave Wrap, Willow-Weave Trousers and Barefoot Bindings are named in the concept table, and have no approved picture or number.",
+      "depends": [
+        "in-equipment-xp-loot"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-12-28-equipment-xp-loot-design.md"
+      ],
+      "updated": "2026-12-28",
+      "blocker": "Ollie: does Conditioning get an outfit of its own, or do Fellrunner and Tidewalker raise it too; and are the three Flexibility pieces drawn, paying what the Abbey pieces do"
+    },
+    {
       "id": "it-pets-server",
       "area": "items",
       "title": "Skill pets on the server",
@@ -5448,12 +5464,13 @@
         "it-diaries",
         "it-pets",
         "wd-audio",
-        "fi-compendium"
+        "fi-compendium",
+        "it-conditioning-flexibility-gear"
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-12-22",
+      "updated": "2026-12-28",
       "releaseRequired": true
     },
     {
@@ -6185,17 +6202,20 @@
       "id": "in-equipment-xp-loot",
       "area": "ingest",
       "title": "Versioned equipment XP and workout loot",
-      "status": "designed",
+      "status": "active",
       "size": "L",
-      "summary": "E2: what the gear engine does not cover yet. The lifting half (gear counts for the next workout, one saved roll per workout, history kept) is built in it-progression-contracts and on by default since it-lifting-outfits, which also settled what runs, rides and rows pay leg, back and core skills. Left here: gear and finds for Endurance, Conditioning, Flexibility and Prayer, and the new pet rule (EP2: level 99 never guarantees a pet).",
+      "summary": "E2: what the gear engine does not cover yet. The lifting half (gear counts for the next workout, one saved roll per workout, history kept) is built in it-progression-contracts and on by default since it-lifting-outfits, which also settled what runs, rides and rows pay leg, back and core skills. Here: the 22 approved pieces that raise Prayer and Endurance XP, found only in that skill's own kind of session, and the new pet rule (EP2: level 99 never guarantees a pet). Conditioning and Flexibility gear is it-conditioning-flexibility-gear.",
       "depends": [
         "it-progression-contracts",
         "it-lifting-outfits"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
+        "Tests/IronroadPersistenceTests/SkillGearPersistenceTests.swift",
+        "docs/superpowers/plans/2026-09-10-equipment-led-progression.md",
+        "docs/superpowers/specs/2026-12-28-equipment-xp-loot-design.md"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-12-28",
+      "session": "claude/in-equipment-xp-loot — Pets are never certain at 99, and Prayer and Endurance get the approved gear and finds"
     },
     {
       "id": "it-progression-contracts",
