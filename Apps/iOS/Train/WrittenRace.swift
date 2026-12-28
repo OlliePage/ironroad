@@ -81,7 +81,10 @@ final class WrittenRace: RunSource {
         // A hair past it, or the metre is not quite run.
         let place = Self.at ?? Self.places[board.rawValue] ?? (isRide ? 13.93 : 4.18)
         let opened = clock[min(Int((place * 1_000).rounded()), clock.count - 1)] + 0.001
-        begin(at: (Self.plays ? .now : instant).addingTimeInterval(-opened - moment), against: runs.ghost, medals: runs.medalGhosts)
+        var ghost = runs.ghost
+        // The other boards were drawn before there were any.
+        if !board.isOfMedals { ghost?.medal = nil }
+        begin(at: (Self.plays ? .now : instant).addingTimeInterval(-opened - moment), against: ghost, medals: runs.medalGhosts)
         for second in stride(from: 1.0, to: opened, by: 1) { reach(started.addingTimeInterval(second)) }
         let here = started.addingTimeInterval(opened)
         reach(here)

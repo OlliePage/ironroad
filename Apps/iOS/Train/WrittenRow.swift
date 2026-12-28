@@ -33,7 +33,10 @@ final class WrittenRow: RunSource {
         let start = (WrittenRace.plays ? .now : instant).addingTimeInterval(-seconds - moment)
         (began, last) = (start, start)
         var made = RunBody(runID: UUID(), activity: .rowing, isIndoor: true, plannedMetres: 5_000, startedAt: start, distanceSource: .machine)
-        made.race = RaceState(activity: .rowing, plannedMetres: 5_000, ghost: runs.ghost, levels: [.back: 56])
+        var ghost = runs.ghost
+        // The other boards were drawn before there were medals.
+        if !board.isOfMedals { ghost?.medal = nil }
+        made.race = RaceState(activity: .rowing, plannedMetres: 5_000, ghost: ghost, levels: [.back: 56])
         body = made
         for second in stride(from: 1.0, through: seconds, by: 1) { reach(start.addingTimeInterval(second)) }
         let here = start.addingTimeInterval(seconds)
