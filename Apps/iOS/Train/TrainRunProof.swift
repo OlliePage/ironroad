@@ -190,7 +190,7 @@ extension TrainFixture.Board {
     private var isRowOfAMachine: Bool { [.rowDone, .runDoneRow, .runSavedRow, .padRowDone].contains(self) }
     var picksGhost: Bool { [.pickDone, .pickFast, .pickHistory, .pickNear, .pickPace, .medalHistory, .medalPick, .medalTwo, .medalOne, .medalNear, .medalNone, .medalNew].contains(self) }
     /// Somebody can be raced on it.
-    var isRace: Bool { [.runPick, .runPlain, .run, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun, .medalRun, .medalNumbers, .medalPause].contains(self) || picksGhost }
+    var isRace: Bool { [.runPick, .runPlain, .run, .runMap, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun, .medalRun, .medalNumbers, .medalPause].contains(self) || picksGhost }
     var isPaidRun: Bool { [.runSavedRun, .runSavedWalk, .runSavedRow, .runDonePlain, .padRunSaved, .medalDone, .padMedalDone].contains(self) }
     /// What it wins, in `MedalClimbReview`'s words.
     var medal: String? {

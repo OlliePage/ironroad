@@ -43,6 +43,8 @@ final class WrittenRace: RunSource {
     /// Nil before START.
     private var body: RunBody?
     private var stood = 0.0
+    /// The board of the map has another level than the road's.
+    private var calves = 49
     private var last = Date.distantPast
     private var started = Date.distantPast
 
@@ -61,6 +63,7 @@ final class WrittenRace: RunSource {
         }
         guard !board.setsUpRun else { return }
 
+        if board == .runMap { calves = 47 }
         // A hair past it, or the metre is not quite run.
         let opened = Self.clock[min(Int((Self.at ?? Self.places[board.rawValue] ?? 4.18) * 1_000), 7_000)] + 0.001
         begin(at: (Self.plays ? .now : instant).addingTimeInterval(-opened - moment), against: runs.ghost, medals: runs.medalGhosts)
@@ -113,7 +116,7 @@ final class WrittenRace: RunSource {
     private func begin(at start: Date, against ghost: Ghost?, medals: [MedalGhost]) {
         (started, last, stood) = (start, start, 0)
         var made = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: runs.target.metres, startedAt: start, distanceSource: .gps)
-        made.race = RaceState(activity: .running, plannedMetres: runs.target.metres, ghost: ghost, medals: medals, levels: [.endurance: 61, .calves: 49])
+        made.race = RaceState(activity: .running, plannedMetres: runs.target.metres, ghost: ghost, medals: medals, levels: [.endurance: 61, .calves: calves])
         body = made
     }
 
@@ -129,8 +132,8 @@ final class WrittenRace: RunSource {
         let zones = [226.0, 610, 1_333].firstIndex { now.timeIntervalSince(started) <= $0 } ?? 3
         body.zones.add(now.timeIntervalSince(last), zone: zones + 1)
         let metres = body.metres ?? 0
-        body.reachRace(at: now, ahead: [LevelAhead(skill: .endurance, level: 62, atMetres: 5_000), LevelAhead(skill: .calves, level: 50, atMetres: 2_300)],
-                       reached: [(.endurance, metres >= 5_000 ? 62 : 61), (.calves, metres >= 2_300 ? 50 : 49)])
+        body.reachRace(at: now, ahead: [LevelAhead(skill: .endurance, level: 62, atMetres: 5_000), LevelAhead(skill: .calves, level: calves + 1, atMetres: 2_300)],
+                       reached: [(.endurance, metres >= 5_000 ? 62 : 61), (.calves, metres >= 2_300 ? calves + 1 : calves)])
         last = now
         self.body = body
     }

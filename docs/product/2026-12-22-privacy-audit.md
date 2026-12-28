@@ -86,10 +86,13 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
 
 - **Into Health** (`AppleWorkoutRecorder.swift`): the workout, its pauses, distance, active energy as Apple works it out, and
   the route. The app also reads heart rate during that session (`SessionHeartRateSource.swift`), to show it.
+- **Read back from Health** (`HealthRouteReader.swift`): the route of an earlier run that you race, so that its road can be drawn before you
+  have run it again. Only routes that Ironroad saved itself, for which it asks no permission.
 - **Leaves the phone:** the same summary as entry 1, and the distance at every ten seconds, whether it was indoors and what
   measured it (`ActivityTrackSubmission`). The server refuses a body with any other key, a place or a heart rate included.
 - **Stays on the device:** the route, in a file of its own that is left out of backups and is removed once the run is sent or
-  discarded (`RouteFile.swift`), the heart rate, and the trial record: when the app slept, when readings stopped, and what each
+  discarded (`RouteFile.swift`), the map drawn from it (`RunMap.swift`), which is never written down, the heart rate, and the trial
+  record: when the app slept, when readings stopped, and what each
   step of saving answered. The player can send that record to somebody; it has no place, distance or heart rate in it. The Watch
   passes its own to the iPhone it belongs to, and it goes no further until the player sends it from there (`WatchTrialRecordSending.swift`).
   Neither is in a backup.

@@ -128,6 +128,11 @@ final class TrainRunTests: XCTestCase {
         see("train.run.road")
         sleep(8)
         photograph("22 On the road")
+        // The same run on its map, with the same three ways to look at it.
+        tap("train.view.map")
+        see("train.run.map")
+        sleep(3)
+        photograph("22 On the map")
         tap("train.run.show-figures")
         see("train.run.medal-gap.gold")
         XCTAssertFalse(element("train.run.medal-gap.silver").exists, "Silver was not switched on")

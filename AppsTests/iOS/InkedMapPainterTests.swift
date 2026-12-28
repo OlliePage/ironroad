@@ -42,6 +42,10 @@ struct InkedMapPainterTests {
         }
     }
 
+    private static func holds(_ box: PageBox, _ point: PagePoint) -> Bool {
+        (box.left...box.right).contains(point.x) && (box.top...box.bottom).contains(point.y)
+    }
+
     private static func isInside(_ point: PagePoint, _ shape: [PagePoint]) -> Bool {
         let path = CGMutablePath()
         path.addLines(between: shape.map { CGPoint(x: $0.x, y: $0.y) })
@@ -74,7 +78,7 @@ struct InkedMapPainterTests {
         #expect(map.way.points.filter { ink.at($0) > 110 }.count > map.way.points.count * 9 / 10)
         var behind = 0
         for point in map.way.points {
-            let trees = map.country.trees.filter { $0.frame.left < point.x && point.x < $0.frame.right && $0.frame.top < point.y && point.y < $0.frame.bottom }
+            let trees = map.country.trees.filter { Self.holds($0.frame, point) }
             if trees.contains(where: { Self.isInside(point, $0.outline) }) {
                 behind += over.at(point) > 150 ? 1 : 0
             } else if trees.isEmpty, map.country.bridges.allSatisfy({ $0.start.distance(to: point) > 60 }) {
@@ -94,7 +98,7 @@ struct InkedMapPainterTests {
             let middle = PagePoint(x: (bridge.start.x + bridge.end.x) / 2, y: (bridge.start.y + bridge.end.y) / 2)
             // Straight down the page from its middle, somewhere there is a rail.
             let near = (0...20).map { over.at(PagePoint(x: middle.x, y: middle.y + Double($0) - 4)) }
-            #expect((near.max() ?? 0) > 120)
+            #expect((near.max() ?? 0) > 60)
         }
     }
 

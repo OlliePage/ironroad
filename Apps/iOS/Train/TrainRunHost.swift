@@ -43,6 +43,8 @@ protocol RunSource: AnyObject, Observable {
     /// Follows a saved run to its result.
     func settle() async
     var settles: String { get }
+    /// Where this run's route is kept on this device, whether there is one yet or not.
+    var routeFile: URL? { get }
 }
 
 extension RunSource {
@@ -51,12 +53,28 @@ extension RunSource {
     func climbStarted() {}
     var problem: String? { nil }
     var settles: String { "" }
+    var routeFile: URL? { nil }
     var measures: Bool { true }
     var race: RaceActions { RaceActions() }
     func runsToRace(_ activity: ActivityType) -> RunsToRace? { nil }
     var machine: MachineSession? { nil }
     func readBefore() async {}
     func settle() async {}
+}
+
+/// What a run shows: its road, its map or its figures alone.
+enum RunView: String {
+    case road, map, figures
+
+    private static let key = "ironroad.train.run-view"
+
+    /// The one used last. Before there was a map, only whether it was the road was kept.
+    static func kept(in defaults: UserDefaults) -> RunView {
+        if let view = defaults.string(forKey: key).flatMap(RunView.init(rawValue:)) { return view }
+        return defaults.object(forKey: "ironroad.train.run-shows-road") as? Bool == false ? .figures : .road
+    }
+
+    func keep(in defaults: UserDefaults) { defaults.set(rawValue, forKey: Self.key) }
 }
 
 /// What is open of a run: the page before START, and the run itself.
@@ -73,10 +91,14 @@ final class RunDesk {
     @ObservationIgnored var isChoosing = false
     /// So is History, in this order.
     @ObservationIgnored var history: RunHistoryList.Order?
-    /// Whether a run shows its road or its numbers. It opens on the one used last.
-    var showsRoad = UserDefaults.standard.object(forKey: "ironroad.train.run-shows-road") as? Bool ?? true {
-        didSet { defaults.set(showsRoad, forKey: "ironroad.train.run-shows-road") }
+    /// It opens on the one used last.
+    var view = RunView.kept(in: .standard) { didSet { view.keep(in: defaults) } }
+    /// Where there is no map its choice stays in mind, and the road is shown.
+    var showsRoad: Bool {
+        get { view != .figures }
+        set { view = newValue ? .road : .figures }
     }
+    @ObservationIgnored let map = RunMap()
     /// Those to race, by what is done. They are read again at every set-up.
     @ObservationIgnored private var toRace: [ActivityType: RunsToRace] = [:]
     @ObservationIgnored private var isStarting = false
@@ -123,6 +145,15 @@ final class RunDesk {
         if let kept = toRace[activity] { return kept }
         toRace[activity] = source?.runsToRace(activity)
         return toRace[activity]
+    }
+
+    var hasRoute: Bool { source?.routeFile.map { FileManager.default.fileExists(atPath: $0.path) } ?? false }
+
+    func updateMap(at now: Date, size: CGSize, scale: CGFloat) async {
+        guard let source, let body = source.reading(at: now)?.body else { return }
+        let raced = body.race?.race.ghost?.runID
+        let past = raced == nil ? nil : runs(for: body.activity)?.runs.first { $0.id == raced }
+        await map.update(body, at: now, routeFile: source.routeFile, ghostRun: past, size: size, scale: scale)
     }
 
     func close() {
@@ -215,6 +246,8 @@ struct TrainRunHost: ViewModifier {
                 if last.body.race != nil {
                     TrainRunRacePages(read: read, isPad: isPad, runs: desk.runs(for: last.body.activity),
                                       showsRoad: Binding(get: { desk.showsRoad }, set: { desk.showsRoad = $0 }), actions: source.actions, race: source.race)
+                        // The map is of a distance. With none there is no way to it.
+                        .environment(last.body.metres == nil ? nil : desk)
                 } else if isPad {
                     PadTrainRun(isPaused: stage == .paused, read: read, actions: source.actions)
                 } else if stage == .paused {
@@ -242,6 +275,7 @@ struct TrainRunHost: ViewModifier {
                               answer: source.answer, seen: { outcome in
             inbox.finishForge(outcome.id, identity: inbox.presentationIdentity)
         }, asksToDiscard: desk.isChoosing)
+        .environment(desk)
         .task(id: result?.outcome.id) {
             guard let result else { return }
             await inbox.didRenderCanonical(.init(outcome: result.outcome, identity: inbox.presentationIdentity))

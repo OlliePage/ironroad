@@ -130,16 +130,18 @@ struct GhostFigure: View {
     }
 }
 
-/// The road, or the figures alone.
+/// The road, the map where there is one, or the figures alone.
 struct TrainRunViewSwitch: View {
     @Binding var showsRoad: Bool
     var ground = JourneyKit.Ground.road
     /// On a wide iPad it is larger, and faint so that the clock stands out.
     var isFaint = false
+    @Environment(RunDesk.self) private var desk: RunDesk?
 
     var body: some View {
         HStack(spacing: 0) {
-            part(isChosen: showsRoad, id: "train.run.show-road", choose: { showsRoad = true }) { JourneyMark(ground: ground) }
+            part(isChosen: showsRoad && desk?.view != .map, id: "train.run.show-road", choose: { showsRoad = true }) { JourneyMark(ground: ground) }
+            if let desk { part(isChosen: desk.view == .map, id: "train.view.map", choose: { desk.view = .map }) { MapMark() } }
             part(isChosen: !showsRoad, id: "train.run.show-figures", choose: { showsRoad = false }) { Text(verbatim: "12") }
         }
         .padding(2)
@@ -167,6 +169,23 @@ struct JourneyMark: View {
 
     var body: some View {
         if ground == .road { RoadMark() } else { WavesMark() }
+    }
+}
+
+/// A folded map with a way on it.
+struct MapMark: View {
+    var body: some View {
+        Canvas { context, _ in
+            let sheet = Path { path in
+                path.addLines([CGPoint(x: 2, y: 4), CGPoint(x: 8.5, y: 2), CGPoint(x: 15.5, y: 5), CGPoint(x: 22, y: 3), CGPoint(x: 22, y: 16),
+                               CGPoint(x: 15.5, y: 18), CGPoint(x: 8.5, y: 15), CGPoint(x: 2, y: 17)])
+                path.closeSubpath()
+            }
+            context.stroke(sheet, with: .color(IronroadStyle.cream), style: StrokeStyle(lineWidth: 2.2, lineJoin: .round))
+            let way = [CGPoint(x: 6, y: 12), CGPoint(x: 10, y: 8.5), CGPoint(x: 13.5, y: 11), CGPoint(x: 18, y: 7)]
+            context.stroke(Path { $0.addLines(way) }, with: .color(IronroadStyle.figure), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: 24, height: 20)
     }
 }
 

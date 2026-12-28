@@ -97,6 +97,13 @@ public enum RunPreview {
         return Paid(xp: xp, lead: (base[.conditioning] ?? 0) > (base[.endurance] ?? 0) ? .conditioning : .endurance)
     }
 
+    /// What it would pay at this distance after this time, for the map to look ahead by. Empty where nobody can say.
+    static func xp(_ body: RunBody, metres: Double, seconds: Double) -> [Skill: Double] {
+        guard let player = body.figures, let version = ScoringVersion.supported(id: player.scoringVersion),
+              let paid = try? pay(body, metres: metres, seconds: seconds, player: player, version: version) else { return [:] }
+        return paid.xp
+    }
+
     /// The first level that running on at the same pace brings.
     private static func nextLevel(_ body: RunBody, metres: Double, seconds: Double, paid: Paid, player: TrainPlayerFigures,
                                   version: ScoringVersion) -> RunPreviewFigures.NextLevel? {

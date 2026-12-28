@@ -200,7 +200,7 @@ struct TrainRunFinish: View {
 
     private func picture(_ sizes: RunFinishSizes) -> some View {
         let dark = Color(hex: 0x141109)
-        return RunRoad(metres: reading.body.distance ?? 0, ground: reading.body.ground, figure: .arrives)
+        return RunFinishPicture(reading: reading) { RunRoad(metres: reading.body.distance ?? 0, ground: reading.body.ground, figure: .arrives) }
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { pictureFrame = $0 }
             .overlay(alignment: .top) {
                 LinearGradient(colors: [dark.opacity(0.85), dark.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 70)

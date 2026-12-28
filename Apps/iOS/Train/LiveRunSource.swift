@@ -78,6 +78,7 @@ final class LiveRunSource: RunSource {
 
     var race: RaceActions { RaceActions(step: run.stepGhost, choose: { [run] in run.race($0) }, medals: { [run] in run.race(medals: $0) }) }
 
+    var routeFile: URL? { run.routeFile }
     var measures: Bool { RunRecording.measures }
     var machine: MachineSession? { RunRecording.machine }
 
