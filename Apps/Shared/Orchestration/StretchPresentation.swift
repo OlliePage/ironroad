@@ -26,8 +26,8 @@ public enum StretchCopy {
     static var all: [String] {
         let holds = StretchSession().holds, words: [String] = [stretch, stretching, gold, leftSide, rightSide, held, inAll, wasLast, each("0:45"), place(4, of: 8)]
         let sums: [String] = [sum(holds: 8, seconds: 400), sum(holds: 1, seconds: 45), RunCopy.discard(.stretching)]
-        let each: [String] = holds.flatMap { [$0.stretch.name, done($0), after($0)] }
-        return words + sums + each
+        let theirs: [String] = holds.flatMap { [$0.stretch.name, done($0), after($0)] }
+        return words + sums + theirs
     }
 }
 

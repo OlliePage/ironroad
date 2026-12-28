@@ -549,10 +549,12 @@ enum TrainFixture {
             routines.append(card("shoulders", "Shoulders, Arms and a Bit of Core", source: "ironroad", sets: 12, minutes: 29,
                                  skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]))
         }
+        // With `--ironroad-train-run` as well, `--ironroad-train-stretch` can be played by hand.
+        let stretches = board?.isStretch == true || arguments.contains("--ironroad-train-stretch")
         return TrainHomePayload(
-            schemaVersion: 1, parts: .init(board?.isLock == true || board?.hasHeartSwitch == true ? [.lift, .lockScreen]
+            schemaVersion: 1, parts: stretches ? .init([.lift, .run, .stretch])
+                : .init(board?.isLock == true || board?.hasHeartSwitch == true ? [.lift, .lockScreen]
                                            : arguments.contains("--ironroad-train-records-runs") ? [.lift, .run, .lockScreen]
-                                           : board?.isStretch == true || arguments.contains("--ironroad-train-stretch") ? [.lift, .run, .stretch]
                                            : board == .train || board?.isRun == true || runSpeed != nil ? [.lift, .run] : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),
                                            .init(skill: Skill.triceps.rawValue, from: 50, to: 51)]),

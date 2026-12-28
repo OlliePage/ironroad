@@ -278,7 +278,12 @@ extension TrainFixture.Board {
     var listsStretches: Bool { [.stretchList, .stretchReady, .padStretchReady].contains(self) }
     /// 21:36 before it, 21:40 and 21:41 on the way, 21:43 at the end.
     private var stretchInstant: TimeInterval {
-        listsStretches ? 1_798_407_360 : self == .stretchDone ? 1_798_407_780 : [.stretchSides, .stretchPaused].contains(self) ? 1_798_407_660 : 1_798_407_600
+        switch self {
+        case .stretchList, .stretchReady, .padStretchReady: 1_798_407_360
+        case .stretchSides, .stretchPaused: 1_798_407_660
+        case .stretchDone: 1_798_407_780
+        default: 1_798_407_600
+        }
     }
     var picksGhost: Bool { [.pickDone, .pickFast, .pickHistory, .pickNear, .pickPace, .medalHistory, .medalPick, .medalTwo, .medalOne, .medalNear, .medalNone, .medalNew].contains(self) }
     /// Somebody can be raced on it.

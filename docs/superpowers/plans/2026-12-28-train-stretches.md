@@ -52,24 +52,32 @@ It needs a name of its own, `ActivityType.stretching`: sent as yoga, the Log and
   `TrainPart.stretch`.
 - Recording: `LiveRun` (start, settle by date, skip, longer), `RunSender` (held seconds, no track, the diary's outing), `AppleWorkoutRecorder`
   (Flexibility, no distance asked for).
+- Words and figures: `Apps/Shared/Orchestration/StretchPresentation.swift`; the finish's two times in `RunPresentation`.
 - Screens: `StretchPage` (before START), `StretchScreen` (iPhone and iPad), a row in `ExercisesList`, the shared finish with the figure in
-  place of a road. The ring, its sizes and the level card are the plank's.
+  place of a road. The ring, the level card and what comes next are the plank's.
 - Boards first, in `design/contract/train` (slice 21): `StretchList`, `StretchReady`, `StretchSides`, `StretchHold`, `StretchPaused`, `StretchDone`, `PadStretchReady`, `PadStretch`.
 
 Switch: part `stretch` of `IRONROAD_TRAIN_PARTS`, not in `fly.toml`. No table changes, so no migration.
 
+To look at it: `--ironroad-train-fixture` with `--ironroad-train-state StretchHold` and the other boards' names, or
+`--ironroad-train-run --ironroad-train-stretch` to play it by hand.
+
+**Before the part is switched on**, the server and the iPhone and Watch builds that know `stretching` must be out. An older app cannot read the
+receipt of a stretch, and an older server refuses one.
+
 ## The tests
 
 - `StretchSessionTests`: the next follows by itself, after an hour with the app closed too; Skip keeps the seconds; a second press does not skip
-  the next; HOLD LONGER; after a pause you get into place again; a session read back from the disk.
-- `ActivityScoringTests`: stretching pays what yoga pays, and the day's limit counts both.
-- `RunPreviewTests`: 45 seconds at level 41 is 130; getting into place pays nothing.
-- `LiveRunTests` and `RunSenderTests`: finished at the moment the last hold ended; sent once with held seconds, no track, one outing.
-- Server: the part is off unless named; a stretch is paid, and a resend is not.
+  the next; HOLD LONGER; after a pause you get into place again; a session read back from the disk; 45 seconds at level 41 is 130.
+- `StretchPresentationTests`: what the hold, the pause, the last one and the finish say.
+- `LiveRunTests`: finished at the moment the last hold ended, with the app closed too; paid once for the seconds held, with no track and one
+  outing; a lost answer sends the same bytes.
+- `ScoringVersionV6Tests` and `HealthActivityDeletionTests`: stretching pays what yoga pays, shares its day, and is paid once when sent twice.
+- `TrainPayloadTests`, `TrainRouteTests`: the part, off unless named.
 
 ## For Ollie
 
 - **Pause** is new on the agreed screen, at the top beside "4 of 8". Without it there is no way to stop.
 - Another app's Flexibility workout in Health still pays nothing, as today. Paying those is a separate choice.
 - The mark for last time is left off: the server keeps no length for each stretch.
-- The Watch is a later step. Until then it is not told of a stretch.
+- The Watch and the Lock Screen are a later step. Until then neither is told of a stretch, but for a notice as each hold ends.
