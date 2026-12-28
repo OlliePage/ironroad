@@ -239,9 +239,13 @@ final class WatchConnectionOwnershipModel {
     /// Inventory has its own revision. An unchanged energy snapshot may carry
     /// a new bag, but only in the committed scope with no newer adoption pending.
     func canApplyInventory(from transfer: WatchConnectionTransfer) -> Bool {
+        transfer.inventory?.isValid == true && isInUse(transfer)
+    }
+
+    /// From the iPhone and for the player that this Watch has now, with nothing newer on its way.
+    func isInUse(_ transfer: WatchConnectionTransfer) -> Bool {
         guard allowsAutomaticUpdates, hasPersistedProfile,
               profile.connectionSource == .iPhone,
-              transfer.inventory?.isValid == true,
               transfer.configuration.isUsable,
               transfer.configuration == profile.iPhoneConfiguration,
               transfer.snapshot == snapshot else { return false }
@@ -1615,21 +1619,20 @@ final class ConnectionSettings: NSObject, ObservableObject {
             let saved = changeWatchConnection { $0.receive(transfer) }
             let accepted = saved || watchConnectionOwnership?.canApplyInventory(from: transfer) == true
             if accepted {
-                if let inventory = transfer.inventory,
-                   inventory.isValid,
-                   transfer.configuration == watchConnectionOwnership?.profile.iPhoneConfiguration,
-                   inventory.isNewer(than: inventoryTransfer) {
+                watchConnectionSyncMessage = nil
+                phoneConnectivityNeedsRetry = false
+            }
+            // Only for the player this Watch has. A message can be saved and still be
+            // about somebody else: the Watch may be on its own sign-in, as another
+            // player, while the iPhone goes on sending the last one's figures.
+            if watchConnectionOwnership?.isInUse(transfer) == true {
+                if let inventory = transfer.inventory, inventory.isValid, inventory.isNewer(than: inventoryTransfer) {
                     defaults.set(Date(), forKey: Self.inventoryAcceptedKey(ReadRequestIdentity.current(self).scope))
                     storeInventoryTransfer(inventory)
                 }
-                if let heart = transfer.heart, transfer.configuration == watchConnectionOwnership?.profile.iPhoneConfiguration {
-                    defaults.set(heart.data, forKey: Self.heartKey(savedAccountScope))
-                }
-                if let medals = transfer.medals, transfer.configuration == watchConnectionOwnership?.profile.iPhoneConfiguration {
-                    defaults.set(medals.data, forKey: Self.medalsKey(savedAccountScope))
-                }
-                watchConnectionSyncMessage = nil
-                phoneConnectivityNeedsRetry = false
+                // These can change with nothing else, and an iPhone with no bag to send still has them.
+                if let heart = transfer.heart { defaults.set(heart.data, forKey: Self.heartKey(savedAccountScope)) }
+                if let medals = transfer.medals { defaults.set(medals.data, forKey: Self.medalsKey(savedAccountScope)) }
             }
             if freshDelivery { recordSuccessfulPhoneSync(transfer) }
             retryPhoneSyncIfNeeded()
