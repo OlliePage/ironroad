@@ -89,26 +89,35 @@ struct WatchRunTests {
     }
 
     /// The Watch begins only runs and walks itself, but the rule is one for all.
-    @Test("With no distance at all it is saved all the same, once, and is paid by its time",
-          arguments: [ActivityType.running, .walking, .rowing, .cycling], [nil, 0] as [Double?])
+    @Test("With no distance Save waits, also with the app closed and opened, until the crown has said how far",
+          arguments: [ActivityType.running, .walking, .rowing], [nil, 0] as [Double?])
     func noDistance(activity: ActivityType, measured: Double?) async throws {
         let practice = WatchTrainPractice()
         practice.session.isRefused = measured == nil
         practice.result = nil
         let (_, run) = try await opened(practice)
         #expect(await run.live.start(.init(activity: activity, isIndoor: true), target: .none))
-        await go(run, practice, 30, metres: measured.map { still in { (_: Double) in still } })
+        await go(run, practice, 60, metres: measured.map { still in { (_: Double) in still } })
         await run.finish()
         let finish = RunFinish(try #require(run.reading(at: practice.now)))
-        #expect((run.live.body?.distance ?? 0) == 0 && finish.canSave)
-        await save(run, practice)
-        #expect(run.live.body == nil && run.live.unsent.isEmpty)
+        #expect(!finish.canSave && finish.total == nil && run.live.asksHowFar && run.typedDrum.value == 0)
+        await run.save()
+        #expect(run.live.isFinishing && run.live.unsent.isEmpty && practice.runs.runs.isEmpty)
+        // Nothing is left of what said it was refused.
+        practice.session.appClosed()
+        let train = practice.make()
+        await train.becameActive()
+        await settle()
+        let again = try #require(train.run)
+        #expect(again.page == .finish && again.live.asksHowFar)
+        again.turnTyped(by: 1)
+        #expect(RunFinish(try #require(again.reading(at: practice.now))).canSave)
+        await save(again, practice)
+        #expect(again.live.body == nil && again.live.unsent.isEmpty)
         let sent = try practice.runs.submissions(), track = try #require(try practice.runs.sentTracks().first), one = try #require(sent.first)
-        #expect(sent.count == 1 && one.distanceMetres == nil && one.averageWatts == nil && one.method == .durationEstimate)
-        #expect(abs((one.activeSeconds ?? 0) - 30) < 1)
-        // The server's own rules for both.
+        #expect(sent.count == 1 && one.distanceMetres == 100 && abs((one.activeSeconds ?? 0) - 60) < 1)
         #expect(throws: Never.self) { try HealthActivities.validate(one, now: practice.now) }
-        #expect(track.distanceMetres == 0 && track.metres.isEmpty && track.validate() == nil)
+        #expect(track.distanceMetres == 100 && track.metres.isEmpty && track.validate() == nil)
     }
 
     @Test("A finish pressed at once has no time to pay by, and is not saved")
@@ -243,6 +252,28 @@ struct WatchRunTests {
         await run.finish()
         await save(run, practice)
         #expect(practice.runs.runs.count == 1 && practice.runs.tracks.count == 1 && practice.runs.outings.isEmpty)
+    }
+
+    @Test("Health that never answers START holds up neither this run nor the next, which is paused as the player paused it", .timeLimit(.minutes(1)))
+    func startIsSilent() async throws {
+        let practice = WatchTrainPractice()
+        practice.healthWait = .milliseconds(20)
+        practice.session.hangsAtStart = true
+        defer { practice.session.hangsAtStart = false }
+        let (_, run) = try await started(practice)
+        #expect(!run.isStarting && practice.session.state == .idle)
+        #expect(practice.session.workoutID == run.live.body?.runID.uuidString.lowercased())
+        await run.discard()
+        #expect(practice.session.workoutID == nil && practice.session.discarded == 1)
+        run.open(.running)
+        run.choose(.nobody)
+        await run.start()
+        let next = try #require(run.live.body?.runID.uuidString.lowercased())
+        run.live.pause()
+        practice.session.hangsAtStart = false
+        await eventually { practice.session.isPaused }
+        #expect(practice.session.state == .running && practice.session.isPaused && practice.session.workoutID == next)
+        #expect(practice.session.started.count == 2 && practice.session.discarded == 1)
     }
 
     enum Late: CaseIterable, Sendable { case savesItNow, hadIt, cannotSay }
@@ -670,6 +701,14 @@ struct WatchRunTests {
         run.keepGoing()
         #expect(run.page == .going && !run.isAskingToDiscard && !practice.session.isPaused)
         #expect(run.live.body?.clock.activeSeconds(at: practice.now) == 100 && run.live.body?.clock.raceSeconds(at: practice.now) == 280)
+    }
+
+    @Test("The boards' run is paid to the boards' own player, not to the one who lifts")
+    func boardsFigures() async throws {
+        let practice = WatchTrainPractice(), (train, run) = try await opened(practice)
+        await WatchRunBoards.arrange(train, practice, .done)
+        await eventually { run.live.body?.figures != nil }
+        #expect(RunFinish(try #require(run.reading(at: practice.now))).total == "69,931")
     }
 
     @Test("A distance nobody runs in that time has no XP until it is put right")
