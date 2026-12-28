@@ -192,12 +192,15 @@ public struct XPForecastService: Sendable {
     private let outfits: OutfitLadder?
     let now: @Sendable () -> Date
     private let makeID: @Sendable () -> String
+    private let ownRoutines: (any OwnRoutineStore)?
+    private let workouts: (any LoggedWorkoutStore)?
 
     /// `connection` identifies the Hevy connection the library came from;
     /// a cached library from another connection is never served. `outfits` is
     /// the gear engine, as `ScoringWorkoutProcessor` takes it. A server passes
     /// `playerTemplates`, which also finds a player's own exercises; without it
-    /// `templates` is all there is.
+    /// `templates` is all there is. `ownRoutines` are read into the library
+    /// beside Hevy's, with the weights last lifted, which `workouts` knows.
     public init(store: any XPForecastStore, templates: any ExerciseTemplateProviding, fetchLibrary: @escaping FetchLibrary,
                 connection: String, configuredBodyMassKilograms: Double,
                 versions: [Int: ScoringVersion] = ScoringVersion.registry, scoringVersion: ScoringVersion = .current,
@@ -205,7 +208,10 @@ public struct XPForecastService: Sendable {
                 now: @escaping @Sendable () -> Date = Date.init,
                 makeID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
                 bonusWeekends: (any BonusWeekendStore)? = nil,
-                playerTemplates: PlayerExerciseTemplates? = nil) {
+                playerTemplates: PlayerExerciseTemplates? = nil,
+                ownRoutines: (any OwnRoutineStore)? = nil, workouts: (any LoggedWorkoutStore)? = nil) {
+        self.ownRoutines = ownRoutines
+        self.workouts = workouts
         self.bonusWeekends = bonusWeekends
         self.store = store
         self.templates = playerTemplates ?? PlayerExerciseTemplates(library: templates)
@@ -259,7 +265,7 @@ public struct XPForecastService: Sendable {
                     folder.id.map { id in HevyRoutineFolder(id: id, index: Double(fresh.folders.firstIndex(of: folder) ?? 0), title: folder.title) }
                 })
             try await store.storeLibrary(cached, for: user)
-            return try await libraryPayload(cached: cached, problem: nil, plannedAt: plannedAt, weekStart: weekStart,
+            return try await libraryPayload(cached: try await library(from: cached, for: user), problem: nil, plannedAt: plannedAt, weekStart: weekStart,
                                             weekEnd: weekEnd, timeZone: timeZone, energy: energy, for: user)
         } catch let error as HevyError {
             return try await libraryPayload(cached: try await currentLibrary(for: user), problem: Self.problem(error),
@@ -293,7 +299,7 @@ public struct XPForecastService: Sendable {
             routine = plan.snapshot
             folderTitle = plan.folderTitle
             overrides = plan.overrides
-            source = Self.source(of: plan, in: cached?.library)
+            source = Self.source(of: plan, in: cached)
             sessionID = plan.id
             date = date ?? plan.plannedAt
             activity = plan.pastSession?.activity
@@ -309,12 +315,9 @@ public struct XPForecastService: Sendable {
             }
         } else {
             guard let routineID, !routineID.isEmpty else { throw XPForecastServiceError.invalidRequest("routineID") }
-            guard let library = cached?.library else { throw XPForecastServiceError.libraryUnavailable(nil) }
-            guard let match = library.routine(id: routineID) else { throw XPForecastServiceError.routineNotFound }
-            routine = match
-            folderTitle = library.folders.first { $0.routines.contains { $0.id == routineID } }.flatMap {
-                $0.id == nil ? nil : $0.title
-            }
+            guard let cached else { throw XPForecastServiceError.libraryUnavailable(nil) }
+            guard let match = cached.routine(id: routineID) else { throw XPForecastServiceError.routineNotFound }
+            (routine, folderTitle) = match
         }
 
         var session: XPForecastSessionPayload?
@@ -391,7 +394,7 @@ public struct XPForecastService: Sendable {
     public func plans(timeZone: String?, for user: UserID) async throws -> XPForecastPlanListPayload {
         let cached = try await currentLibrary(for: user)
         let plans = try await store.plans(for: user)
-        return XPForecastPlanListPayload(plans: try plans.map { try planPayload($0, library: cached?.library) })
+        return XPForecastPlanListPayload(plans: try plans.map { try planPayload($0, library: cached) })
     }
 
     public func createPlan(_ request: XPForecastPlanCreateRequest, for user: UserID) async throws -> XPForecastPlanPayload {
@@ -400,16 +403,14 @@ public struct XPForecastService: Sendable {
         switch (request.routineID, request.pastSessionID) {
         case (let routineID?, nil):
             guard !routineID.isEmpty, routineID.count <= 128 else { throw XPForecastServiceError.invalidRequest("routineID") }
-            guard let library = try await currentLibrary(for: user)?.library else {
+            guard let library = try await currentLibrary(for: user) else {
                 throw XPForecastServiceError.libraryUnavailable(nil)
             }
-            guard let routine = library.routine(id: routineID) else { throw XPForecastServiceError.routineNotFound }
+            guard let match = library.routine(id: routineID) else { throw XPForecastServiceError.routineNotFound }
+            // Under the ID it was asked for by, which the phone matches to what
+            // was picked, even when the player's own has taken its place since.
             let plan = try await insertNewPlan(
-                routineID: routineID,
-                folderTitle: library.folders.first { $0.routines.contains { $0.id == routineID } }.flatMap {
-                    $0.id == nil ? nil : $0.title
-                },
-                snapshot: routine, request: request, kind: .routine, pastSession: nil, for: user)
+                routineID: routineID, folderTitle: match.folderTitle, snapshot: match.routine, request: request, kind: .routine, pastSession: nil, for: user)
             return try planPayload(plan, library: library)
         case (nil, let pastSessionID?):
             guard !pastSessionID.isEmpty, pastSessionID.count <= 160 else {
@@ -533,7 +534,7 @@ public struct XPForecastService: Sendable {
         // activity has no sets to change.
         if plan.kind == .pastSession, request.refreshSource { throw XPForecastServiceError.invalidRequest("refreshSource") }
         if plan.pastSession?.activity != nil, !request.overrides.isEmpty { throw XPForecastServiceError.invalidRequest("overrides") }
-        let library = try await currentLibrary(for: user)?.library
+        let library = try await currentLibrary(for: user)
         var snapshot = plan.snapshot
         var folderTitle = plan.folderTitle
         var overrides = request.overrides.map {
@@ -543,13 +544,11 @@ public struct XPForecastService: Sendable {
         if request.refreshSource {
             guard let library else { throw XPForecastServiceError.libraryUnavailable(nil) }
             guard let fresh = library.routine(id: plan.routineID) else { throw XPForecastServiceError.routineNotFound }
-            snapshot = fresh
+            snapshot = fresh.routine
             // Those in the request may name places in an older copy: the phone
             // sends this again when the answer to the first was lost.
-            overrides = RoutinePlanAdapter.overrides(plan.overrides, movedFrom: plan.snapshot, to: fresh)
-            folderTitle = library.folders.first { $0.routines.contains { $0.id == plan.routineID } }.flatMap {
-                $0.id == nil ? nil : $0.title
-            }
+            overrides = RoutinePlanAdapter.overrides(plan.overrides, movedFrom: plan.snapshot, to: fresh.routine)
+            folderTitle = fresh.folderTitle
         }
         // Changing its sets is not planning it again: a workout done since the
         // plan was made still settles it. Moving it to another day is.
@@ -884,12 +883,44 @@ public struct XPForecastService: Sendable {
         return try await templates.templates(forIDs: ids.sorted(), for: user)
     }
 
-    func currentLibrary(for user: UserID) async throws -> XPForecastCachedLibrary? {
-        guard let cached = try await store.cachedLibrary(for: user), cached.connection == connection else { return nil }
-        return cached
+    /// The routines a player has: Hevy's, as last read, and their own.
+    struct CurrentLibrary: Sendable {
+        let library: HevyRoutineLibrary
+        /// When Hevy was last read. Nil if it never was.
+        let fetchedAt: Date?
+        /// Hevy's alone, with those the player has since changed.
+        let hevy: HevyRoutineLibrary?
+        let own: [String: RoutineDocument]
+        /// Hevy's ID to that of the player's own which stands in its place.
+        let sources: [String: String]
+
+        /// By its own ID, or by that of the routine it took the place of.
+        func routine(id: String) -> (routine: HevyRoutine, folderTitle: String?)? {
+            OwnRoutineAdapter.find(id, in: library, sources: sources).map { ($0.routine, $0.folder.id == nil ? nil : $0.folder.title) }
+        }
     }
 
-    private func libraryPayload(cached: XPForecastCachedLibrary?, problem: XPForecastLibraryProblem?, plannedAt: Date?,
+    func currentLibrary(for user: UserID) async throws -> CurrentLibrary? {
+        let cached = try await store.cachedLibrary(for: user)
+        return try await library(from: cached?.connection == connection ? cached : nil, for: user)
+    }
+
+    /// The kept copy of Hevy's stays exactly as Hevy sent it.
+    private func library(from cached: XPForecastCachedLibrary?, for user: UserID) async throws -> CurrentLibrary? {
+        let own = try await ownRoutines?.live(for: user) ?? []
+        let ids = Set(own.flatMap { $0.exercises.map(\.templateID) })
+        let last = try await ids.isEmpty ? [:] : workouts?.lastSets(templateIDs: ids.sorted(), for: user) ?? [:]
+        let lastSets = last.mapValues { (sets: $0.sets, doneAt: $0.doneAt) }
+        let sources = Dictionary(own.compactMap { routine in routine.sourceRoutineID.map { ($0, routine.id) } },
+                                 uniquingKeysWith: { first, _ in first })
+        guard let library = OwnRoutineAdapter.merged(
+            hevy: cached?.library, own: own.map { OwnRoutineAdapter.routine($0, last: lastSets) }, sources: sources, at: now())
+        else { return nil }
+        return CurrentLibrary(library: library, fetchedAt: cached?.fetchedAt, hevy: cached?.library,
+                              own: Dictionary(own.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }), sources: sources)
+    }
+
+    private func libraryPayload(cached: CurrentLibrary?, problem: XPForecastLibraryProblem?, plannedAt: Date?,
                                 weekStart: Date?, weekEnd: Date?, timeZone: String, energy: RecoveryEnergyXPTier?,
                                 for user: UserID) async throws -> XPForecastRoutineLibraryPayload {
         guard let cached else {
@@ -1009,7 +1040,7 @@ public struct XPForecastService: Sendable {
         }
     }
 
-    private func planPayload(_ plan: XPForecastPlanRecord, library: HevyRoutineLibrary?) throws -> XPForecastPlanPayload {
+    private func planPayload(_ plan: XPForecastPlanRecord, library: CurrentLibrary?) throws -> XPForecastPlanPayload {
         let zone = try Self.zone(plan.timeZone)
         return XPForecastPlanPayload(
             id: plan.id, routineID: plan.routineID, routineTitle: plan.snapshot.title ?? "Routine",
@@ -1025,9 +1056,17 @@ public struct XPForecastService: Sendable {
 
     /// A past-session plan is its own copy of something already done: it is
     /// never newer elsewhere and never deleted from the routine library.
-    static func source(of plan: XPForecastPlanRecord, in library: HevyRoutineLibrary?) -> XPForecastPlanSource {
-        guard plan.kind == .routine, let library else { return .current }
-        guard let current = library.routine(id: plan.routineID) else { return .deleted }
+    private static func source(of plan: XPForecastPlanRecord, in library: CurrentLibrary?) -> XPForecastPlanSource {
+        guard plan.kind == .routine else { return .current }
+        // Hevy may never have been read, but the player's own are always known.
+        guard let library else { return RoutineDocument.isOwn(plan.routineID) ? .deleted : .current }
+        guard let current = library.routine(id: plan.routineID)?.routine else { return .deleted }
+        // The weights offered in one of the player's own move after every
+        // workout, and that is no new version of it. Two of theirs may both be
+        // at the same revision.
+        if RoutineDocument.isOwn(current.id ?? "") {
+            return current.id == plan.snapshot.id && current.revision == plan.snapshot.revision ? .current : .newerAvailable
+        }
         return current.revision == plan.snapshot.revision && current == plan.snapshot ? .current : .newerAvailable
     }
 

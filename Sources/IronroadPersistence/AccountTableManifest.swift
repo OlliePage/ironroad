@@ -170,6 +170,7 @@ enum AccountTableManifest {
             SQLite's own count of the last row number used in each table. An erase leaves it, so a number is never used \
             twice: a phone may still hold the old one as its place in a list.
             """, columns: ["name", "seq"]),
+        .account("train_routine"),
         .account("watch_key"),
         .account("workout_base_award"),
         .account("workout_calculation_receipt"),

@@ -241,6 +241,7 @@ public enum WebhookRouter {
         let fadingNotices = decayDigest.map { FadingNotices(decay: $0, forecasts: xpForecastEnabled ? xpForecast : nil, now: now) }
         registerTrainRoutes(on: players, service: train, ingest: ingest, workoutOutcomes: workoutOutcomes, now: now, logger: logger)
         registerActivityTrackRoutes(on: players, service: train, tracks: activityTracks, now: now, logger: logger)
+        registerOwnRoutineRoutes(on: players, service: train, now: now, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
         @Sendable func syncStatus(for user: UserID) async throws -> WorkoutSyncPayload {
@@ -1109,7 +1110,7 @@ public enum WebhookRouter {
             workoutHistory, equipment, equipmentDiscoveries, bodyMass, decayPause, decaySpeed, derivedAwards,
             healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
             workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
-            drinking, lamps, journey, shop, randomEvents, diaries, content, train, activityTracks
+            drinking, lamps, journey, shop, randomEvents, diaries, content, train, activityTracks, train?.ownRoutines
         ]
         let writeStoresReady = writeStores.allSatisfy { $0 != nil } && (xpForecast != nil || !xpForecastEnabled)
 

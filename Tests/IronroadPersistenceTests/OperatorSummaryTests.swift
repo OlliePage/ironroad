@@ -101,7 +101,8 @@ struct OperatorSummaryTests {
             xpForecast: wired("xpForecast", forecast), xpForecastEnabled: true,
             train: wired("train", TrainService(
                 forecasts: forecast, workouts: set.loggedWorkouts, history: set.workoutHistory,
-                templates: set.stores.playerTemplates, parts: [.lift, .run], now: { instant })),
+                templates: set.stores.playerTemplates, parts: [.lift, .run],
+                ownRoutines: wired("ownRoutines", set.ownRoutines), now: { instant })),
             activityTracks: wired("activityTracks", set.activityTracks),
             now: { instant })
         return (router, writeStores)

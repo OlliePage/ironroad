@@ -488,7 +488,8 @@ struct Entrypoint {
             configuredBodyMassKilograms: configuration.bodyMassKilograms,
             scoringVersion: configuration.scoringVersion, outfits: configuration.outfits,
             bonusWeekends: storeSet.bonusWeekends,
-            playerTemplates: storeSet.stores.playerTemplates)
+            playerTemplates: storeSet.stores.playerTemplates,
+            ownRoutines: storeSet.ownRoutines, workouts: storeSet.loggedWorkouts)
         let apnsProviderPool: APNsProviderPool?
         let pushDeliveryService: PushDeliveryService?
         if configuration.pushEnabled {

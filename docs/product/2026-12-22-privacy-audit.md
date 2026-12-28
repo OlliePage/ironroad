@@ -200,6 +200,18 @@ Added 27 December 2026. Switched off until `IRONROAD_TRAIN_PARTS` names `lift`, 
 - **Erased:** removing the workout in the app takes its XP away and leaves both records on the server until the account
   is erased, which clears both tables (`AccountTableManifest.swift`).
 
+## Routines made in Ironroad
+
+Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
+
+- **From:** the player, who makes a routine in the app or changes one, their own or a copy of one of Hevy's.
+- **Sent as it is changed:** a made-up id, its name, when it was made, which of Hevy's it stands in place of, and for each
+  exercise its name, its Hevy id, its rest and every set's kind, weight, repetitions, time and distance
+  (`RoutineDocument.swift`). Notes written in Hevy come along with a copy of Hevy's routine.
+- **Kept:** the newest copy only (`train_routine`, `SQLiteOwnRoutineStore.swift`). A deleted one stays on the server, so that
+  it can be brought back, until the account is erased.
+- **Who else:** nobody. It is never sent to Hevy, whose own routine stays as it was.
+
 ## From Hevy
 
 ### 7. Workouts
