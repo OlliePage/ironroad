@@ -19,6 +19,9 @@ final class GPSDistanceSource: RaceDistanceSource {
 
     init(routeFile: URL) { file = RouteFile(url: routeFile) }
 
+    /// The player has said no, or may not say yes.
+    static var isRefused: Bool { [.denied, .restricted].contains(CLLocationManager().authorizationStatus) }
+
     /// Asks once, before the first run's clock starts. A no is an answer too.
     static func ask() async {
         guard CLLocationManager().authorizationStatus == .notDetermined else { return }

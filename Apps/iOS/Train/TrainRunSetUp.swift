@@ -77,7 +77,7 @@ struct TrainRunSetUp: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(IronroadStyle.background.ignoresSafeArea())
-        .overlayPreferenceValue(PanelAnchorKey.self) { anchor in panel(anchor) }
+        .overlayPreferenceValue(PanelAnchorKey.self) { anchors in panel(anchors?.button) }
         .overlay {
             if let runs, showsHistory { TrainRunHistoryPanel(runs: runs, order: history ?? .newest) { showsHistory = false } }
         }
@@ -115,7 +115,7 @@ struct TrainRunSetUp: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isChoosing ? $0 : nil }
+            .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isChoosing ? PanelAnchors(button: $0) : nil }
             .accessibilityIdentifier("train.run.kind")
         }
         .frame(height: isPad ? 52 : 40)

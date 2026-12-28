@@ -1,4 +1,3 @@
-import CoreLocation
 import HealthKit
 import IronroadCore
 import Observation
@@ -68,7 +67,7 @@ final class LiveRunSource: RunSource {
 
     func refusals(for kind: WorkoutRecordingKind) -> [String] {
         var lines: [String] = []
-        if !kind.isIndoor, RunRecording.measures, [.denied, .restricted].contains(CLLocationManager().authorizationStatus) {
+        if !kind.isIndoor, RunRecording.measures, GPSDistanceSource.isRefused {
             lines.append(RunCopy.locationIsOff(on: DeviceWords.kind))
         }
         if HKHealthStore.isHealthDataAvailable(), HKHealthStore().authorizationStatus(for: .workoutType()) == .sharingDenied {

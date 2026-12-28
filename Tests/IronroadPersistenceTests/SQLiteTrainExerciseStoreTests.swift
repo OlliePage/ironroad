@@ -28,10 +28,10 @@ struct SQLiteTrainExerciseStoreTests {
         return database
     }
 
-    private static func counted(_ database: IronroadDatabase, _ id: String, _ template: String, on date: Date, sets: [HistoricalSet]) async throws {
+    private static func counted(_ database: IronroadDatabase, _ id: String, _ template: String, on date: Date, page: Int, sets: [HistoricalSet]) async throws {
         _ = try await SQLiteLiftHistoryImportStore(database: database).acceptPage(
             [HistoricalWorkout(workoutID: id, endedAt: date, exercises: [HistoricalExercise(index: 0, title: template, templateID: template, sets: sets)])],
-            page: 1, pageCount: 1, cutoff: day(100), at: day(0), for: .owner)
+            page: page, pageCount: 3, cutoff: day(100), at: day(0), for: .owner)
     }
 
     private static func list(_ database: IronroadDatabase, historyEnabled: Bool = true, for user: UserID = .owner) async throws -> [String: TrainExerciseListing] {
@@ -42,10 +42,10 @@ struct SQLiteTrainExerciseStoreTests {
     @Test("A lift only in the counted history has its last sets, a hold there only its day, and neither with the history off")
     func history() async throws {
         let database = try await Self.database()
-        try await Self.counted(database, "old", "bench", on: Self.day(1), sets: [.init(index: 0, setType: "normal", weightKilograms: 100, repetitions: 3)])
-        try await Self.counted(database, "newer", "bench", on: Self.day(2), sets: [
+        try await Self.counted(database, "old", "bench", on: Self.day(1), page: 1, sets: [.init(index: 0, setType: "normal", weightKilograms: 100, repetitions: 3)])
+        try await Self.counted(database, "newer", "bench", on: Self.day(2), page: 2, sets: [
             .init(index: 0, setType: "warmup", weightKilograms: 90, repetitions: 5), .init(index: 1, setType: "normal", weightKilograms: 80, repetitions: 8)])
-        try await Self.counted(database, "hold", "plank", on: Self.day(3), sets: [.init(index: 0, setType: "normal", weightKilograms: nil, repetitions: nil)])
+        try await Self.counted(database, "hold", "plank", on: Self.day(3), page: 3, sets: [.init(index: 0, setType: "normal", weightKilograms: nil, repetitions: nil)])
         let list = try await Self.list(database), bench = try #require(list["bench"])
         #expect(bench.title == "Bench Press (Barbell)" && bench.shortName == "Bench Press" && bench.mark == "BB")
         #expect(bench.last?.at == Self.day(2) && bench.last?.sets.count == 2 && bench.lastBest?.weightKilograms == 80)

@@ -147,6 +147,7 @@ targets:
       # The Lock Screen panel's words and pictures.
       - path: Apps/Shared/Orchestration/WorkoutLogCopy.swift
       - path: Apps/Shared/Orchestration/KilogramCopy.swift
+      - path: Apps/Shared/Orchestration/ExerciseListCopy.swift
       - path: Apps/Shared/ExercisePictures.xcassets
       - path: Apps/Shared/TrainIcon.xcassets
       - path: Apps/Shared/SkillIcon.swift

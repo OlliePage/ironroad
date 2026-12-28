@@ -543,7 +543,7 @@ final class RoutineStore {
     private func keepForStart(_ document: RoutineDocument) {
         let names = [document.id, document.sourceRoutineID].compactMap { $0 }
         let start = page.flatMap { $0.document.id == document.id ? $0.start : nil }
-            ?? names.lazy.compactMap { services.files.keptStart(routineID: $0, scope: scope) }.first
+            ?? names.lazy.compactMap { [services, scope] in services.files.keptStart(routineID: $0, scope: scope) }.first
         if let start { services.files.keep(start: start.carrying(document), scope: scope) }
     }
 }
