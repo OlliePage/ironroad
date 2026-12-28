@@ -1,0 +1,64 @@
+{
+  "owner": "root",
+  "method": "Direct final contour source/manual authored geometry; no image generation or raster editing",
+  "inputs": [
+    {
+      "path": "design/concepts/records/exercises/bench-press-barbell.png",
+      "bytes": 779653,
+      "sha256": "f28a3d885e4426f2b1ee7f0eb457714103b90132b3fecb1685fbd59c0ad2a9a6",
+      "role": "Approved character/style reference only"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/seated-wrist-curl.prompt.txt",
+      "bytes": 1417,
+      "sha256": "9c2858708d5bdf1ca256f297b1dc8e7e15a488b3fb4d16c982fba9b400ef2e30",
+      "role": "Retained exact exercise phase and muscle-mask authority; historical generation instructions are not the new method"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/seated-wrist-extension.prompt.txt",
+      "bytes": 1403,
+      "sha256": "3e72b0b426190a367d1a188ef87d617054f4e2623d622d6c987ac08d7722298e",
+      "role": "Retained exact exercise phase and muscle-mask authority; historical generation instructions are not the new method"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr219/calf-extension.prompt.txt",
+      "bytes": 1873,
+      "sha256": "f0f37ba094f2123ead184bd65f1fed0f99ed89d0aab4ca7f72b71302595e035f",
+      "role": "Retained exact exercise phase and muscle-mask authority; historical generation instructions are not the new method"
+    },
+    {
+      "path": "design/reviews/2026-10-16-lift-support-corrections/pulls/clean-pull.generation-prompt.txt",
+      "bytes": 3671,
+      "sha256": "f3f9f0bdc115dc7ea4cb5acd16eadd23d477406dfb11168ae71db955aa23f16d",
+      "role": "Retained exact exercise phase and muscle-mask authority; historical generation instructions are not the new method"
+    },
+    {
+      "path": "design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/clean-and-jerk.lockout-v1.generation-prompt.txt",
+      "bytes": 3977,
+      "sha256": "80a98b10506fd65cb3e915a32fce97315414ab517c5d2b100ee9ebd8a14e94fd",
+      "role": "Retained exact exercise phase and muscle-mask authority; historical generation instructions are not the new method"
+    },
+    {
+      "path": "design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/hang-snatch.prompt.txt",
+      "bytes": 3317,
+      "sha256": "8212b611cb5b579a5c761e90c711fb7fe5b4666f5a5bd403c83cce47994c7403",
+      "role": "Retained exact exercise phase and muscle-mask authority; historical generation instructions are not the new method"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/clean.prompt.txt",
+      "bytes": 1406,
+      "sha256": "16fcbea2e81a9010e3cef56d4cb0bcee5c77ea8ac14aec7fd5bc8a0660086754",
+      "role": "Retained exact exercise phase and muscle-mask authority; historical generation instructions are not the new method"
+    },
+    {
+      "path": "design/concepts/records/exercises/held-candidates-2026-10-15/archive/pr220/hang-clean.prompt.txt",
+      "bytes": 1623,
+      "sha256": "efca41d78734d113961efd632af69e86033caeb689ee7f3ad4e73d6309eb3988",
+      "role": "Retained exact exercise phase and muscle-mask authority; historical generation instructions are not the new method"
+    }
+  ],
+  "acceptedLeverSourceSHA256": "b6c46cc473dc73564e4f875316c525058a5a993db34a9e3e850f6b3e7b62fa14",
+  "ownerAuthority": "25October explicit mechanical corrections only; all other work parked",
+  "priorFailures": "Immutable prior03/04 held outputs retained,05 accepted; old original source holds never overwritten",
+  "acceptance": "New family source unreviewed until actual64px independent mechanical/style gate"
+}

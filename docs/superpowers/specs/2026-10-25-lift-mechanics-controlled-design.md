@@ -1,0 +1,13 @@
+# Controlled lift-art mechanical correction
+
+Owner authority:25October2026, tackle remaining lift mechanics with a materially different approach; all other work parked; ask only genuine product decisions. Existing phases, recurring athletic bench-man appearance, three-quarter views, equipment and muscle masks remain binding.
+
+The failed16October pipeline already used new support diagrams followed by fresh ImageGen; repeating that pipeline is excluded. This work authors actual final layered SVG anatomy/equipment silhouettes, discrete three/four-tone shading and named clipped muscle masks. Direct raster export determines every final pixel. No generative redraw follows geometry acceptance. This is an implementation method chosen by Codex, not a new owner-approved art direction.
+
+First author the front-lever pair. A rigid horizontal hold and distinct roughly30-degree-below-horizontal raise must hang only from two shoulder-rooted straight arms/closed grips; head and shoes visibly clear all frame posts. Check actual64px exports, anatomy and approved bench style independently. A stick-figure/capsule look, changed face/body style, unreadable phase or any support overlap fails the pilot; numerical joint coordinates alone never establish visual acceptance.
+
+If the method passes, author H01 wrist flexion and H02 extension with longitudinal forearm/thigh support and wrists beyond knees; H03 calf extension with open visible ankles/heels and forefoot-only contact; H04 Clean Pull with triple extension and unmistakable shrug; H07 split Jerk with straight arm chains/front flat foot/rear soft knee/raised heel; H08 Hang Snatch wide catch/partial squat/straight arms. Preserve masks from the exact retained briefs, especially no red lower legs in Jerk/Pull. Separately qualify Clean deep catch and Hang Clean quarter catch with the bar carried by front-shoulder shelf, high forward elbows and fingertips under shaft. No exercise/phase substitutions.
+
+All unique old art/prompts/holds immutable. New candidates stay separate; correction success is distinct from app integration, native/device tests and release. No use of parked Traveller assets. No model downloads or dependency installs. Native tests only after separate assessed admission. Preserve two jobs,4096identities,2MiBreceipts,.5s control clock and existing current-boot process controls.
+
+Scope: new editable correction source, measured geometry, actual64px assets, root+independent visual/mechanical verdicts and bounded provenance. Any material change to approved identity/style/phase/mask is a genuine product decision; do not silently adopt it. No other backlog stream is reopened.

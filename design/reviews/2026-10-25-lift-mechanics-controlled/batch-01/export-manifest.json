@@ -1,0 +1,204 @@
+{
+  "method": "direct-final-layered-SVG-to-pixels",
+  "renderer": {
+    "aom": "3.15.1",
+    "archive": "3.8.9",
+    "cairo": "1.18.6",
+    "cgif": "0.5.4",
+    "exif": "0.6.26",
+    "expat": "2.8.5",
+    "ffi": "3.8.0",
+    "fontconfig": "2.18.3",
+    "freetype": "2.14.3",
+    "fribidi": "1.0.17",
+    "glib": "2.90.0",
+    "harfbuzz": "14.5.0",
+    "heif": "1.23.5",
+    "highway": "1.4.0",
+    "imagequant": "2.4.1",
+    "lcms": "2.19.1",
+    "mozjpeg": "0826579",
+    "pango": "1.58.2",
+    "pixman": "0.46.4",
+    "png": "1.6.58",
+    "proxy-libintl": "0.5",
+    "rsvg": "2.63.2",
+    "tiff": "4.7.2",
+    "uhdr": "2.0.2",
+    "vips": "8.18.7",
+    "webp": "1.6.0",
+    "xml2": "2.15.4",
+    "zlib-ng": "2.3.3",
+    "sharp": "0.35.5"
+  },
+  "files": [
+    {
+      "file": "calf-extension-64.png",
+      "bytes": 840,
+      "sha256": "78cc63d637b945f5a6d48a23056590596de808448ce2eb60950f85c8b9c7482e",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "file": "calf-extension-128.png",
+      "bytes": 1728,
+      "sha256": "37269b73946362eecd4bbeb4792badb9b1d17c7cc198ea9130fcb12917a858b6",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "calf-extension-proof.png",
+      "bytes": 17957,
+      "sha256": "617b6cc9736e16eabdf995d815b54a1d778cd796ad1c1544f7923bc4208271b5",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "file": "clean-and-jerk-64.png",
+      "bytes": 989,
+      "sha256": "8773e8158ca4e73573440d8fa9ae89cb366ec2c9757ce5002c05eac45f7abe61",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "file": "clean-and-jerk-128.png",
+      "bytes": 2009,
+      "sha256": "d437a6c19a715f6cb6f556e38c2fa51cb46c9dd7c8fcd613f9c9a5df9c7e40d9",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "clean-and-jerk-proof.png",
+      "bytes": 16963,
+      "sha256": "ae254a854d0ec0a4451ca148626bcbbd7015d83a41fe44944cfadc7e011b4959",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "file": "clean-pull-64.png",
+      "bytes": 902,
+      "sha256": "3dbf3836d56288af2b1547caae245f913b6d9108d40a5ee5507416ff53e758e7",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "file": "clean-pull-128.png",
+      "bytes": 1903,
+      "sha256": "348aa54e775733a223c54ddc68c1db5c5bddecfe911a2e2d882adcabb0f86766",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "clean-pull-proof.png",
+      "bytes": 17047,
+      "sha256": "c3a48138c3f01b340cb0a8e8fa27611c8a228285c9fc5e841a4847a4ce8a1c7a",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "file": "clean-64.png",
+      "bytes": 751,
+      "sha256": "f8798ac60e8b1787a6ba270c657b71c27d22f7a37020f41fa034d97d1eb9abcd",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "file": "clean-128.png",
+      "bytes": 1633,
+      "sha256": "2f2a04bb49c6f386fbf6dedb579b82ea94168b6eac174d6b3cd6a48485f41779",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "clean-proof.png",
+      "bytes": 14413,
+      "sha256": "51a161599a7a4d18b5a53d84a7487f912c0630e444226ac5d6798c253cd115db",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "file": "hang-clean-64.png",
+      "bytes": 807,
+      "sha256": "56686d867d0609a417fb6a8362161b3f7dc73710a35fc6b8d3ddb5f76523040a",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "file": "hang-clean-128.png",
+      "bytes": 1646,
+      "sha256": "5d3f303e576fec240871e5b38477a6ecc936d7b39d07c4e16353ac4f24bf245d",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "hang-clean-proof.png",
+      "bytes": 14595,
+      "sha256": "8f18f9528844225c0d6a2701585bdf3f4d74b79cfe028835262f603edff61150",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "file": "hang-snatch-64.png",
+      "bytes": 936,
+      "sha256": "e071cfb9eb5c2a4e2605ec68bd159a2a5ef6dc5c717d633a0a370a74888206a4",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "file": "hang-snatch-128.png",
+      "bytes": 2000,
+      "sha256": "089719e93b918ab22bbfb9f0075e7639dc1f1e3bf8a2181c2103832eef6a5ec3",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "hang-snatch-proof.png",
+      "bytes": 16890,
+      "sha256": "2a6b1bfa52ddea32355efe7fec403ca3dad3ababb69f77393594ebbd76a92668",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "file": "seated-wrist-curl-64.png",
+      "bytes": 878,
+      "sha256": "f13dbd4645e8b90c3631c76a7ed5b18e07a70e51206a45c5df1d01779aa6ec0d",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "file": "seated-wrist-curl-128.png",
+      "bytes": 1851,
+      "sha256": "98b0fbea58e1f45d1c4b64dd1cf36c4606051ca093a2a800865bb03e7272ce9a",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "seated-wrist-curl-proof.png",
+      "bytes": 17340,
+      "sha256": "ee74d4fd48bbcce87ecd5ac30b10584a667abe239b73d382f92aa4e4963d1115",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "file": "seated-wrist-extension-64.png",
+      "bytes": 878,
+      "sha256": "0a00b23d87332a1c0183eec690c0be4d430428bb6a105cc555a8fc8d9a626b0c",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "file": "seated-wrist-extension-128.png",
+      "bytes": 1835,
+      "sha256": "14d6df838d76ad3db8342efe85e0fdb1aa43edcd2fc19fc37d2ce841d1200c80",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "seated-wrist-extension-proof.png",
+      "bytes": 17344,
+      "sha256": "0e0163e1db80984e311ea703a827c727aa453e4b01e2c694e1de8a30c07ae8de",
+      "width": 1024,
+      "height": 1024
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" shape-rendering="crispEdges">
+<defs><clipPath id="far-leg-clip"><polygon points="35,65 47,64 58,65 67,66 77,66 88,67 99,68 101,71 100,75 93,77 82,78 73,77 65,76 55,77 44,76 36,74"/></clipPath><clipPath id="far-leg-silhouette"><polygon points="36,72 38,76 38,81 37,85 36,90 36,94 35,99 34,102 30,102 28,99 28,94 28,90 27,85 26,81 27,76 30,73"/></clipPath><clipPath id="torso-muscles"><polygon points="34,49 34,54 34,61 34,65 33,69 24,69 21,64 21,57 21,51 23,46 25,44"/></clipPath><clipPath id="near-leg-silhouette"><polygon points="31,74 33,77 33,81 32,84 31,88 30,92 30,96 29,100 27,102 25,102 23,99 23,94 23,90 22,86 21,81 21,77 24,74 27,73"/></clipPath><clipPath id="near-leg-clip"><polygon points="35,72 47,71 58,72 67,73 77,73 88,74 99,75 101,78 100,82 93,84 82,85 73,84 65,83 55,84 44,83 36,81"/></clipPath></defs>
+<polygon id="machine-base" points="8,106 121,106 124,109 124,113 7,113 7,109" fill="#282b30"/>
+<polygon id="machine-base-highlight" points="10,107 120,107 121,109 10,109" fill="#8d9197"/>
+<polygon id="stack-back" points="6,34 12,34 12,104 6,104" fill="#282b30"/>
+<polygon id="stack-column" points="8,36 10,36 10,103 8,103" fill="#8d9197"/>
+<polygon id="weight-stack-0" points="4,73 17,73 17,76 4,76" fill="#53565e"/>
+<polygon id="weight-stack-1" points="4,78 17,78 17,81 4,81" fill="#53565e"/>
+<polygon id="weight-stack-2" points="4,83 17,83 17,86 4,86" fill="#53565e"/>
+<polygon id="weight-stack-3" points="4,88 17,88 17,91 4,91" fill="#53565e"/>
+<polygon id="weight-stack-4" points="4,93 17,93 17,96 4,96" fill="#53565e"/>
+<polygon id="weight-stack-5" points="4,98 17,98 17,101 4,101" fill="#53565e"/>
+<polygon id="seat-support" points="23,82 30,82 30,108 23,108" fill="#53565e"/>
+<polygon id="seat-support-edge" points="24,85 26,85 26,105 24,105" fill="#8d9197"/>
+<polygon id="seat-cushion" points="17,78 45,78 48,81 48,87 17,87" fill="#24262a"/>
+<polygon id="seat-top" points="18,79 44,79 46,81 19,82" fill="#50545b"/>
+<polygon id="backrest-outline" points="14,33 19,31 23,34 23,77 18,81 14,78" fill="#24262a"/>
+<polygon id="backrest-pad" points="16,35 19,34 21,36 21,76 18,78 16,76" fill="#50545b"/>
+<polygon id="foot-lever-low-frame-outline" points="43,102 121,102 121,98 43,98" fill="#282b30"/>
+<polygon id="foot-lever-low-frame-body" points="43,101 121,101 121,99 43,99" fill="#8d9197"/>
+<polygon id="foot-lever-upright-outline" points="124,99 124,78 120,78 120,99" fill="#282b30"/>
+<polygon id="foot-lever-upright-body" points="123,99 123,78 121,78 121,99" fill="#8d9197"/>
+<polygon id="near-pad-outer-link-outline" points="116,77 121,80 123,78 118,75" fill="#282b30"/>
+<polygon id="near-pad-outer-link-body" points="117,76 122,79 122,79 117,76" fill="#8d9197"/>
+<polygon id="far-pad-outer-link-outline" points="113,69 121,78 123,76 115,67" fill="#282b30"/>
+<polygon id="far-pad-outer-link-body" points="114,68 122,77 122,77 114,68" fill="#8d9197"/>
+<polygon id="far-forefoot-pad" points="112,65 116,65 116,71 112,71" fill="#282b30"/>
+<polygon id="far-pad-edge" points="112,65 113,65 113,71 112,71" fill="#b6b8bc"/>
+<polygon id="near-forefoot-pad" points="114,72 118,72 118,78 114,78" fill="#282b30"/>
+<polygon id="near-pad-edge" points="114,72 115,72 115,78 114,78" fill="#b6b8bc"/>
+<polygon id="lever-pivot" points="119,98 121,96 124,97 125,100 123,103 120,103 118,101" fill="#53565e"/>
+<polygon id="lever-pivot-light" points="121,98 123,98 123,101 121,101" fill="#b6b8bc"/>
+<polygon id="far-leg-outline" points="35,65 47,64 58,65 67,66 77,66 88,67 99,68 101,71 100,75 93,77 82,78 73,77 65,76 55,77 44,76 36,74" fill="#382315"/>
+<polygon id="far-leg-base" points="38,67 47,66 57,67 67,68 78,68 89,69 98,70 99,72 97,74 90,75 81,76 73,75 65,74 54,75 44,74 38,72" fill="#cf9146"/>
+<polygon id="far-leg-quad-light" points="39,67 47,66 57,68 64,69 60,71 48,71 40,70" fill="#e8ac56"/>
+<polygon id="far-leg-quad-plane" points="40,72 52,72 61,71 65,72 61,74 52,75 43,73" fill="#915725"/>
+<polygon id="far-leg-knee-plane" points="62,68 67,68 70,70 69,72 64,72 61,70" fill="#cf9146"/>
+<polygon id="far-leg-shin-light" points="69,68 78,68 89,69 97,70 96,71 86,71 76,70 70,70" fill="#e8ac56"/>
+<polygon id="far-leg-posterior-calf" points="69,72 76,72 85,72 93,73 97,73 94,75 87,77 79,77 72,75" fill="#db4030" clip-path="url(#far-leg-clip)"/>
+<polygon id="far-leg-calf-light" points="72,72 79,72 88,73 90,74 84,75 77,75 73,74" fill="#f55c43" clip-path="url(#far-leg-clip)"/>
+<polygon id="far-leg-calf-shadow" points="74,75 80,76 87,76 94,74 92,76 85,77 78,76" fill="#a52e24" clip-path="url(#far-leg-clip)"/>
+<polygon id="far-leg-shoe-outline" points="96,73 101,71 105,71 111,68 114,68 115,71 99,78" fill="#24262a"/>
+<polygon id="far-leg-shoe-upper" points="98,73 102,72 105,72 111,69 113,69 113,70 100,76" fill="#373a40"/>
+<polygon id="far-leg-shoe-panel" points="100,73 102,72 106,72 109,70 107,72 102,75" fill="#50545b"/>
+<polygon id="far-leg-shoe-sole" points="99,77 114,70 115,70 115,71 100,78" fill="#858889"/>
+<polygon id="far-leg-ankle-cuff" points="97,69 100,69 102,72 101,74 99,74 98,72" fill="#858889"/>
+<polygon id="head-outline" points="34,26 36,27 38,28 38,30 40,31 40,33 37,33 36,35 34,35 34,37 32,38 29,37 27,38 24,36 23,32 24,28 25,26 28,25 31,25" fill="#382315"/>
+<polygon id="neck" points="30,34 32,38 32,41 29,44 24,43 23,38 25,35" fill="#a7672b"/>
+<polygon id="neck-light" points="30,37 30,39 28,42 25,41 25,38 27,37" fill="#efb65f"/>
+<polygon id="face" points="34,28 35,28 37,29 36,31 39,32 36,32 35,34 34,33 33,36 31,37 29,35 27,36 25,34 24,31 26,28 28,27 31,27" fill="#efb65f"/>
+<polygon id="face-light" points="34,28 35,28 36,30 35,31 37,31 35,32 34,33 33,32 32,34 30,34 29,31 30,28" fill="#ffd080"/>
+<polygon id="jaw-shadow" points="28,28 27,31 29,34 30,36 28,35 27,36 25,33 24,31 26,29" fill="#d39343"/>
+<polygon id="brow" points="35,28 36,30 35,31 34,29" fill="#392315"/>
+<polygon id="eye" points="34,29 34,31 34,31 33,30" fill="#382315"/>
+<polygon id="nose-shadow" points="36,32 35,34 34,33 34,32" fill="#d39343"/>
+<polygon id="mouth" points="33,34 33,36 32,36 32,34" fill="#a7672b"/>
+<polygon id="hair-main" points="34,26 35,27 36,28 37,28 36,29 34,28 32,28 29,28 27,29 25,31 24,31 24,28 25,26 28,25 31,25" fill="#654024"/>
+<polygon id="hair-dark-edge" points="31,25 32,27 28,27 25,28 24,30 24,30 24,28 26,26 28,25" fill="#392315"/>
+<polygon id="hair-glint" points="34,27 35,28 36,28 34,28 33,28 30,27 30,26" fill="#8e5a30"/>
+<polygon id="ear-shadow" points="30,28 31,29 30,31 27,31 26,29 27,28" fill="#a7672b"/>
+<polygon id="ear" points="30,28 30,29 29,30 27,29 28,28" fill="#efb65f"/>
+<polygon id="torso-outline" points="34,36 38,38 41,42 42,46 40,50 37,54 36,58 37,63 37,67 36,72 34,74 24,74 19,72 16,66 16,61 17,56 16,51 16,46 17,42 20,38 24,36" fill="#382315"/>
+<polygon id="torso-base" points="33,38 37,40 39,43 40,46 38,49 35,53 34,58 35,63 35,67 34,71 32,73 24,73 21,70 18,65 17,61 19,56 17,51 17,46 19,43 22,39 26,38" fill="#efb65f"/>
+<polygon id="ribcage-light" points="34,40 37,42 39,45 38,47 35,50 33,52 29,51 27,48 28,44 30,41" fill="#ffd080"/>
+<polygon id="clavicle-plane" points="35,40 38,43 39,46 37,49 35,50 36,46 36,44 34,41" fill="#d39343"/>
+<polygon id="pectoral-shadow" points="29,42 27,45 26,48 28,51 31,53 29,54 25,52 24,48 24,45 26,42" fill="#d39343"/>
+<polygon id="pectoral-lower-rim" points="25,44 24,47 25,51 27,53 26,54 24,52 22,48 24,45" fill="#a7672b"/>
+<polygon id="rib-side-shadow" points="27,39 23,42 20,46 21,51 19,55 17,52 17,46 19,43 23,39" fill="#a7672b"/>
+<polygon id="rib-ridge" points="24,43 23,46 24,49 23,51 21,48 22,45" fill="#d39343"/>
+<polygon id="waist-highlight" points="33,63 34,66 34,70 32,72 28,72 27,69 29,66" fill="#ffd080"/>
+<polygon id="hip-oblique" points="25,63 27,66 26,70 25,72 23,69 21,64 22,62" fill="#d39343"/>
+<polygon id="near-leg-outline" points="35,72 47,71 58,72 67,73 77,73 88,74 99,75 101,78 100,82 93,84 82,85 73,84 65,83 55,84 44,83 36,81" fill="#382315"/>
+<polygon id="near-leg-base" points="38,74 47,73 57,74 67,75 78,75 89,76 98,77 99,79 97,81 90,82 81,83 73,82 65,81 54,82 44,81 38,79" fill="#efb65f"/>
+<polygon id="near-leg-quad-light" points="39,74 47,73 57,75 64,76 60,78 48,78 40,77" fill="#ffd080"/>
+<polygon id="near-leg-quad-plane" points="40,79 52,79 61,78 65,79 61,81 52,82 43,80" fill="#d39343"/>
+<polygon id="near-leg-knee-plane" points="62,75 67,75 70,77 69,79 64,79 61,77" fill="#efb65f"/>
+<polygon id="near-leg-shin-light" points="69,75 78,75 89,76 97,77 96,78 86,78 76,77 70,77" fill="#ffd080"/>
+<polygon id="near-leg-posterior-calf" points="69,79 76,79 85,79 93,80 97,80 94,82 87,84 79,84 72,82" fill="#db4030" clip-path="url(#near-leg-clip)"/>
+<polygon id="near-leg-calf-light" points="72,79 79,79 88,80 90,81 84,82 77,82 73,81" fill="#f55c43" clip-path="url(#near-leg-clip)"/>
+<polygon id="near-leg-calf-shadow" points="74,82 80,83 87,83 94,81 92,83 85,84 78,83" fill="#a52e24" clip-path="url(#near-leg-clip)"/>
+<polygon id="near-leg-shoe-outline" points="96,80 101,78 105,78 111,75 114,75 115,78 99,85" fill="#24262a"/>
+<polygon id="near-leg-shoe-upper" points="98,80 102,79 105,79 111,76 113,76 113,77 100,83" fill="#373a40"/>
+<polygon id="near-leg-shoe-panel" points="100,80 102,79 106,79 109,77 107,79 102,82" fill="#50545b"/>
+<polygon id="near-leg-shoe-sole" points="99,84 114,77 115,77 115,78 100,85" fill="#c9c9c2"/>
+<polygon id="near-leg-ankle-cuff" points="97,76 100,76 102,79 101,81 99,81 98,79" fill="#c9c9c2"/>
+<polygon id="calf-shorts-outline" points="24,67 33,66 40,69 45,74 44,82 39,87 29,86 23,81 21,74" fill="#24262a"/>
+<polygon id="calf-shorts" points="25,70 33,69 38,71 42,75 41,81 37,84 29,83 25,79 24,74" fill="#373a40"/>
+<polygon id="calf-shorts-waist" points="26,70 33,69 37,71 36,73 29,73 26,75" fill="#50545b"/>
+<polygon id="calf-shorts-fold" points="31,76 37,73 39,75 35,79 30,80 29,78" fill="#50545b"/>
+<polygon id="far-upper-arm-outline" points="38,42 40,43 42,45 43,49 43,52 44,55 45,57 42,59 40,57 38,54 35,52 34,49 33,47 34,45" fill="#382315"/>
+<polygon id="far-upper-arm-base" points="38,43 40,44 41,46 42,50 43,53 44,58 42,58 39,55 37,52 35,49 34,46 35,45" fill="#cf9146"/>
+<polygon id="far-upper-arm-light" points="38,45 40,46 41,49 42,52 43,56 41,55 39,52 37,49 36,47" fill="#e8ac56"/>
+<polygon id="far-upper-arm-shadow" points="35,47 36,50 38,52 40,54 42,57 40,56 38,53 35,51 34,48" fill="#915725"/>
+<polygon id="far-elbow" points="41,57 43,56 45,58 44,60 42,60" fill="#cf9146"/>
+<polygon id="far-forearm-outline" points="45,57 46,59 47,61 47,64 47,67 46,70 46,72 44,72 43,71 42,67 41,64 40,62 40,59 41,58" fill="#382315"/>
+<polygon id="far-forearm-base" points="44,58 46,59 46,62 46,65 46,68 46,72 44,72 43,68 42,65 41,62 41,59 42,58" fill="#cf9146"/>
+<polygon id="far-forearm-light" points="45,59 45,61 46,64 45,67 45,70 44,69 44,66 42,63 42,60" fill="#e8ac56"/>
+<polygon id="far-forearm-shadow" points="41,60 41,63 42,65 44,68 44,71 43,70 42,66 41,63 41,61" fill="#915725"/>
+<polygon id="far-side-handle-outline" points="43,76 48,76 48,74 43,74" fill="#282b30"/>
+<polygon id="far-side-handle-body" points="43,76 48,76 48,74 43,74" fill="#8d9197"/>
+<polygon id="far-side-grip-outline" points="48,73 49,76 49,80 48,81 48,83 46,83 46,82 45,83 43,83 43,82 41,81 41,77 43,74 43,72" fill="#382315"/>
+<polygon id="far-side-grip-skin" points="47,74 48,77 48,80 47,80 47,82 46,82 46,80 44,80 44,82 43,81 42,80 42,77 44,75 44,73" fill="#efb65f"/>
+<polygon id="far-side-grip-knuckles" points="47,80 46,80 46,78 44,78 44,80 43,80 43,77 45,76 47,77" fill="#ffd080"/>
+<polygon id="far-side-grip-thumb" points="48,77 46,77 45,76 45,74 46,73 47,74" fill="#d39343"/>
+<polygon id="near-upper-arm-outline" points="30,45 32,47 32,49 31,53 30,56 29,59 28,61 24,61 24,59 23,55 22,51 22,48 23,46 25,44" fill="#382315"/>
+<polygon id="near-upper-arm-base" points="29,45 31,47 31,50 30,53 28,57 27,61 25,61 24,57 23,52 23,49 24,46 26,45" fill="#efb65f"/>
+<polygon id="near-upper-arm-light" points="29,47 30,49 29,52 28,55 27,59 26,57 26,54 25,50 25,47" fill="#ffd080"/>
+<polygon id="near-upper-arm-shadow" points="24,47 24,50 24,53 25,56 26,60 25,58 24,54 23,51 23,48" fill="#a7672b"/>
+<polygon id="near-elbow" points="24,60 26,59 28,61 27,63 25,63" fill="#efb65f"/>
+<polygon id="near-forearm-outline" points="28,60 30,62 30,64 30,68 30,72 30,75 30,77 27,78 26,75 25,72 23,68 23,65 23,62 24,61" fill="#382315"/>
+<polygon id="near-forearm-base" points="28,61 29,63 29,65 29,69 29,72 29,77 27,77 26,73 24,69 24,65 24,63 25,61" fill="#efb65f"/>
+<polygon id="near-forearm-light" points="28,62 29,65 29,67 28,71 28,75 27,73 27,70 25,66 25,64" fill="#ffd080"/>
+<polygon id="near-forearm-shadow" points="24,64 24,67 25,69 27,73 27,76 26,74 25,71 24,67 24,65" fill="#a7672b"/>
+<polygon id="near-side-handle-outline" points="24,81 32,81 32,79 24,79" fill="#282b30"/>
+<polygon id="near-side-handle-body" points="24,80 32,80 32,80 24,80" fill="#8d9197"/>
+<polygon id="near-side-grip-outline" points="31,77 32,80 32,84 31,85 31,87 29,87 29,86 28,87 26,87 26,86 24,85 24,81 26,78 26,76" fill="#382315"/>
+<polygon id="near-side-grip-skin" points="30,78 31,81 31,84 30,84 30,86 29,86 29,84 27,84 27,86 26,85 25,84 25,81 27,79 27,77" fill="#efb65f"/>
+<polygon id="near-side-grip-knuckles" points="30,84 29,84 29,82 27,82 27,84 26,84 26,81 28,80 30,81" fill="#ffd080"/>
+<polygon id="near-side-grip-thumb" points="31,81 29,81 28,80 28,78 29,77 30,78" fill="#d39343"/>
+</svg>

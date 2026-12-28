@@ -1,0 +1,78 @@
+{
+  "method": "direct-final-layered-SVG-to-pixels",
+  "renderer": {
+    "aom": "3.15.1",
+    "archive": "3.8.9",
+    "cairo": "1.18.6",
+    "cgif": "0.5.4",
+    "exif": "0.6.26",
+    "expat": "2.8.5",
+    "ffi": "3.8.0",
+    "fontconfig": "2.18.3",
+    "freetype": "2.14.3",
+    "fribidi": "1.0.17",
+    "glib": "2.90.0",
+    "harfbuzz": "14.5.0",
+    "heif": "1.23.5",
+    "highway": "1.4.0",
+    "imagequant": "2.4.1",
+    "lcms": "2.19.1",
+    "mozjpeg": "0826579",
+    "pango": "1.58.2",
+    "pixman": "0.46.4",
+    "png": "1.6.58",
+    "proxy-libintl": "0.5",
+    "rsvg": "2.63.2",
+    "tiff": "4.7.2",
+    "uhdr": "2.0.2",
+    "vips": "8.18.7",
+    "webp": "1.6.0",
+    "xml2": "2.15.4",
+    "zlib-ng": "2.3.3",
+    "sharp": "0.35.5"
+  },
+  "files": [
+    {
+      "file": "seated-wrist-curl-64.png",
+      "bytes": 867,
+      "sha256": "c60f1cfc66ebda05304b7adc11114e4557f12438d5a6dce1f9a34d70ac6e348a",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "file": "seated-wrist-curl-128.png",
+      "bytes": 1810,
+      "sha256": "cc9e373640211d4d8b76b4aaf6f86e1268b63cdb822053ed3afbc3729bcc7a94",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "seated-wrist-curl-proof.png",
+      "bytes": 17157,
+      "sha256": "57004fa6c374b3f738bd004d1962dc55181cd9881dce22bacef3820bbfd019cb",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "file": "seated-wrist-extension-64.png",
+      "bytes": 867,
+      "sha256": "c8aaaedf09c2879a69d94b0265c2cde1a69b1125f9ae371b5640dd8e1d157626",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "file": "seated-wrist-extension-128.png",
+      "bytes": 1829,
+      "sha256": "f4699c98cec7bc8ceaae376e4661f6c077b9785a8ec14c7ae11a207de95eb479",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "file": "seated-wrist-extension-proof.png",
+      "bytes": 17255,
+      "sha256": "89e31b3b4a299ecf7577be323897791522d68dae125eb5b235a51afbbf2d75bd",
+      "width": 1024,
+      "height": 1024
+    }
+  ]
+}

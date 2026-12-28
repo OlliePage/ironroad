@@ -1,0 +1,15 @@
+{
+  "scope": "Static repository/source/inventory verification only",
+  "selectedAssets": 10,
+  "verifiedFiles": 40,
+  "syntaxSources": 6,
+  "invalidInventoryRegressions": 4,
+  "inputReader": {
+    "inputBoundaryRegressions": 4,
+    "selectedSVGBytesUnchanged": 10,
+    "renderedAssets": 0
+  },
+  "artBreaches": [],
+  "diffCheckExit": 0,
+  "diffCheckOutput": ""
+}

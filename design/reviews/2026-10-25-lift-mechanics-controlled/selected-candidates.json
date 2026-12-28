@@ -1,0 +1,307 @@
+{
+  "scope": "STATIC_SOURCE_EXPORT_REVIEW_ONLY",
+  "method": "Direct authored final SVG to raster; no generative redraw",
+  "ownerExactImageSelection": "Pending for these replacement images; prior exact-source approvals remain distinct",
+  "assets": [
+    {
+      "name": "front-lever-hold",
+      "revision": "pilot-05",
+      "rootVerdict": "GO",
+      "independentVerdict": "GO",
+      "runID": "10c514bc-8d29-4865-8ea3-6740e7e38402",
+      "lifecycleSHA256": "0db8080d3443448d1391897370fe6e660d445e274e7c2a7904b721b84c3f36f8",
+      "files": [
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/pilot-05/front-lever-hold.svg",
+          "bytes": 13863,
+          "sha256": "a667852d2176c4285e91bdc664d473fb18c383f602002ca9a5fd86fe5c0ebefd"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/pilot-05/front-lever-hold-64.png",
+          "bytes": 865,
+          "sha256": "29c689423abf218999ad62ec61fb9f6018d8159602423009ac5a8a8e051cb4c5"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/pilot-05/front-lever-hold-128.png",
+          "bytes": 1783,
+          "sha256": "bfe849a4dab08e4926d221f2bb1f5fc4b649d5042d0ecfd7a6992327005b6d2e"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/pilot-05/front-lever-hold-proof.png",
+          "bytes": 17459,
+          "sha256": "c40881bcb003d0d795151e62951cf45567a60aa7c514132a8e5d29ccfaf58883"
+        }
+      ]
+    },
+    {
+      "name": "front-lever-raise",
+      "revision": "pilot-05",
+      "rootVerdict": "GO",
+      "independentVerdict": "GO",
+      "runID": "10c514bc-8d29-4865-8ea3-6740e7e38402",
+      "lifecycleSHA256": "0db8080d3443448d1391897370fe6e660d445e274e7c2a7904b721b84c3f36f8",
+      "files": [
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/pilot-05/front-lever-raise.svg",
+          "bytes": 13781,
+          "sha256": "8614889b851694eaf2775ebd9ef8e47ac0c1f1988705b015ab8cbd107b2aadc2"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/pilot-05/front-lever-raise-64.png",
+          "bytes": 942,
+          "sha256": "314d3f04e2210422d125f84d766fbc6bd3bc641ebf8e740746585c61e358eb38"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/pilot-05/front-lever-raise-128.png",
+          "bytes": 1924,
+          "sha256": "284c35a5027f4277fedc1135839812f72fdb753001c351ee1bc316b475ba65f8"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/pilot-05/front-lever-raise-proof.png",
+          "bytes": 17107,
+          "sha256": "a3263e50882fa9ebedcbea50d876eaeaf95883177b02b8350ed1783e2be681cf"
+        }
+      ]
+    },
+    {
+      "name": "calf-extension",
+      "revision": "batch-01",
+      "rootVerdict": "GO",
+      "independentVerdict": "GO",
+      "runID": "f11436dc-d160-4bd2-bc9b-8da6fd72cfc0",
+      "lifecycleSHA256": "35029589d135b35212259ed5d06d6b2822f36e9e20bd7e66133f3f53849e0d4d",
+      "files": [
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/calf-extension.svg",
+          "bytes": 13396,
+          "sha256": "21a41bfadc7704c372b3fcb83a5f1213dad7086646dcbf1d946a3aaf67edbe01"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/calf-extension-64.png",
+          "bytes": 840,
+          "sha256": "78cc63d637b945f5a6d48a23056590596de808448ce2eb60950f85c8b9c7482e"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/calf-extension-128.png",
+          "bytes": 1728,
+          "sha256": "37269b73946362eecd4bbeb4792badb9b1d17c7cc198ea9130fcb12917a858b6"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/calf-extension-proof.png",
+          "bytes": 17957,
+          "sha256": "617b6cc9736e16eabdf995d815b54a1d778cd796ad1c1544f7923bc4208271b5"
+        }
+      ]
+    },
+    {
+      "name": "clean-pull",
+      "revision": "batch-01",
+      "rootVerdict": "GO",
+      "independentVerdict": "GO",
+      "runID": "f11436dc-d160-4bd2-bc9b-8da6fd72cfc0",
+      "lifecycleSHA256": "35029589d135b35212259ed5d06d6b2822f36e9e20bd7e66133f3f53849e0d4d",
+      "files": [
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/clean-pull.svg",
+          "bytes": 13669,
+          "sha256": "15e8b9a3150ea177a64233d5293eb61bffb90903c92d521f47329c670e6c3481"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/clean-pull-64.png",
+          "bytes": 902,
+          "sha256": "3dbf3836d56288af2b1547caae245f913b6d9108d40a5ee5507416ff53e758e7"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/clean-pull-128.png",
+          "bytes": 1903,
+          "sha256": "348aa54e775733a223c54ddc68c1db5c5bddecfe911a2e2d882adcabb0f86766"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/clean-pull-proof.png",
+          "bytes": 17047,
+          "sha256": "c3a48138c3f01b340cb0a8e8fa27611c8a228285c9fc5e841a4847a4ce8a1c7a"
+        }
+      ]
+    },
+    {
+      "name": "clean-and-jerk",
+      "revision": "batch-01",
+      "rootVerdict": "GO",
+      "independentVerdict": "GO",
+      "runID": "f11436dc-d160-4bd2-bc9b-8da6fd72cfc0",
+      "lifecycleSHA256": "35029589d135b35212259ed5d06d6b2822f36e9e20bd7e66133f3f53849e0d4d",
+      "files": [
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/clean-and-jerk.svg",
+          "bytes": 15412,
+          "sha256": "553fd59f9af8d29c8dce406ef0d526df66d20189e1406cddca2195335c5bd2d5"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/clean-and-jerk-64.png",
+          "bytes": 989,
+          "sha256": "8773e8158ca4e73573440d8fa9ae89cb366ec2c9757ce5002c05eac45f7abe61"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/clean-and-jerk-128.png",
+          "bytes": 2009,
+          "sha256": "d437a6c19a715f6cb6f556e38c2fa51cb46c9dd7c8fcd613f9c9a5df9c7e40d9"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/clean-and-jerk-proof.png",
+          "bytes": 16963,
+          "sha256": "ae254a854d0ec0a4451ca148626bcbbd7015d83a41fe44944cfadc7e011b4959"
+        }
+      ]
+    },
+    {
+      "name": "hang-snatch",
+      "revision": "batch-01",
+      "rootVerdict": "GO",
+      "independentVerdict": "GO",
+      "runID": "f11436dc-d160-4bd2-bc9b-8da6fd72cfc0",
+      "lifecycleSHA256": "35029589d135b35212259ed5d06d6b2822f36e9e20bd7e66133f3f53849e0d4d",
+      "files": [
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/hang-snatch.svg",
+          "bytes": 15606,
+          "sha256": "aef1b4fbd70af50e770578844ae48796d078acb03b86cd67418f51015ae83815"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/hang-snatch-64.png",
+          "bytes": 936,
+          "sha256": "e071cfb9eb5c2a4e2605ec68bd159a2a5ef6dc5c717d633a0a370a74888206a4"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/hang-snatch-128.png",
+          "bytes": 2000,
+          "sha256": "089719e93b918ab22bbfb9f0075e7639dc1f1e3bf8a2181c2103832eef6a5ec3"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/hang-snatch-proof.png",
+          "bytes": 16890,
+          "sha256": "2a6b1bfa52ddea32355efe7fec403ca3dad3ababb69f77393594ebbd76a92668"
+        }
+      ]
+    },
+    {
+      "name": "clean",
+      "revision": "batch-01",
+      "rootVerdict": "GO",
+      "independentVerdict": "GO",
+      "runID": "f11436dc-d160-4bd2-bc9b-8da6fd72cfc0",
+      "lifecycleSHA256": "35029589d135b35212259ed5d06d6b2822f36e9e20bd7e66133f3f53849e0d4d",
+      "files": [
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/clean.svg",
+          "bytes": 14277,
+          "sha256": "3f163b1e40b8ba9c13779684d2101bdd331435ef4e70f39d3121aa71ca29a29f"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/clean-64.png",
+          "bytes": 751,
+          "sha256": "f8798ac60e8b1787a6ba270c657b71c27d22f7a37020f41fa034d97d1eb9abcd"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/clean-128.png",
+          "bytes": 1633,
+          "sha256": "2f2a04bb49c6f386fbf6dedb579b82ea94168b6eac174d6b3cd6a48485f41779"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/clean-proof.png",
+          "bytes": 14413,
+          "sha256": "51a161599a7a4d18b5a53d84a7487f912c0630e444226ac5d6798c253cd115db"
+        }
+      ]
+    },
+    {
+      "name": "hang-clean",
+      "revision": "batch-01",
+      "rootVerdict": "GO",
+      "independentVerdict": "GO",
+      "runID": "f11436dc-d160-4bd2-bc9b-8da6fd72cfc0",
+      "lifecycleSHA256": "35029589d135b35212259ed5d06d6b2822f36e9e20bd7e66133f3f53849e0d4d",
+      "files": [
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/hang-clean.svg",
+          "bytes": 14222,
+          "sha256": "1ed8a18cee4af146e63feb5f9598c16183dbcfd24838145ccf784f0fa49c02d0"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/hang-clean-64.png",
+          "bytes": 807,
+          "sha256": "56686d867d0609a417fb6a8362161b3f7dc73710a35fc6b8d3ddb5f76523040a"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/hang-clean-128.png",
+          "bytes": 1646,
+          "sha256": "5d3f303e576fec240871e5b38477a6ecc936d7b39d07c4e16353ac4f24bf245d"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-01/hang-clean-proof.png",
+          "bytes": 14595,
+          "sha256": "8f18f9528844225c0d6a2701585bdf3f4d74b79cfe028835262f603edff61150"
+        }
+      ]
+    },
+    {
+      "name": "seated-wrist-curl",
+      "revision": "batch-02",
+      "rootVerdict": "GO",
+      "independentVerdict": "GO",
+      "runID": "632dd048-9fe3-4c46-b5c1-e7bee4a6c7a7",
+      "lifecycleSHA256": "ec234c5c7a5165f08bbc5e746b96761e790aa73cba3019e586c0f7eafc88a616",
+      "files": [
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-02/seated-wrist-curl.svg",
+          "bytes": 13103,
+          "sha256": "54cbd8b46643ac6dc066a777d7db6d2f800d6a4139403464f07c6605c48380d0"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-02/seated-wrist-curl-64.png",
+          "bytes": 867,
+          "sha256": "c60f1cfc66ebda05304b7adc11114e4557f12438d5a6dce1f9a34d70ac6e348a"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-02/seated-wrist-curl-128.png",
+          "bytes": 1810,
+          "sha256": "cc9e373640211d4d8b76b4aaf6f86e1268b63cdb822053ed3afbc3729bcc7a94"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-02/seated-wrist-curl-proof.png",
+          "bytes": 17157,
+          "sha256": "57004fa6c374b3f738bd004d1962dc55181cd9881dce22bacef3820bbfd019cb"
+        }
+      ]
+    },
+    {
+      "name": "seated-wrist-extension",
+      "revision": "batch-02",
+      "rootVerdict": "GO",
+      "independentVerdict": "GO",
+      "runID": "632dd048-9fe3-4c46-b5c1-e7bee4a6c7a7",
+      "lifecycleSHA256": "ec234c5c7a5165f08bbc5e746b96761e790aa73cba3019e586c0f7eafc88a616",
+      "files": [
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-02/seated-wrist-extension.svg",
+          "bytes": 12804,
+          "sha256": "c3fdeb5a8b255e891751b1f75f2c6616484adbb73fbd10295d37b417bfdb7789"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-02/seated-wrist-extension-64.png",
+          "bytes": 867,
+          "sha256": "c8aaaedf09c2879a69d94b0265c2cde1a69b1125f9ae371b5640dd8e1d157626"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-02/seated-wrist-extension-128.png",
+          "bytes": 1829,
+          "sha256": "f4699c98cec7bc8ceaae376e4661f6c077b9785a8ec14c7ae11a207de95eb479"
+        },
+        {
+          "path": "design/reviews/2026-10-25-lift-mechanics-controlled/batch-02/seated-wrist-extension-proof.png",
+          "bytes": 17255,
+          "sha256": "89e31b3b4a299ecf7577be323897791522d68dae125eb5b235a51afbbf2d75bd"
+        }
+      ]
+    }
+  ]
+}

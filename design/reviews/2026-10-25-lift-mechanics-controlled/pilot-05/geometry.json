@@ -1,0 +1,10010 @@
+{
+  "schema": 1,
+  "method": "direct-final-layered-pixel-svg",
+  "style_reference": "design/concepts/records/exercises/bench-press-barbell.png",
+  "style_reference_sha256": "f28a3d885e4426f2b1ee7f0eb457714103b90132b3fecb1685fbd59c0ad2a9a6",
+  "palette": {
+    "outline": "#382315",
+    "skin_shadow": "#a7672b",
+    "skin_mid": "#d39343",
+    "skin": "#efb65f",
+    "skin_light": "#ffd080",
+    "far_shadow": "#915725",
+    "far_skin": "#cf9146",
+    "far_light": "#e8ac56",
+    "hair_dark": "#392315",
+    "hair": "#654024",
+    "hair_light": "#8e5a30",
+    "cloth_dark": "#24262a",
+    "cloth": "#373a40",
+    "cloth_light": "#50545b",
+    "metal_dark": "#282b30",
+    "metal": "#53565e",
+    "metal_light": "#8d9197",
+    "metal_edge": "#b6b8bc",
+    "sole": "#c9c9c2",
+    "sole_shadow": "#858889",
+    "red_shadow": "#a52e24",
+    "red": "#db4030",
+    "red_light": "#f55c43"
+  },
+  "variants": [
+    {
+      "name": "front-lever-hold",
+      "canvas": [
+        128,
+        128
+      ],
+      "export": [
+        64,
+        64
+      ],
+      "phase_degrees_below_horizontal": 0.0,
+      "anatomy_revision": "pilot04-local-muscular-contours-neutral-supine-profile",
+      "preserved_endpoint_contract": "Unchanged shoulder/wrist/body-axis and closed-hand shaft contacts",
+      "face_orientation": "Supine; nose projects above forehead/chin, occiput behind ear; neutral neck",
+      "body_axis": {
+        "shoulder": [
+          41,
+          66
+        ],
+        "hip": [
+          73,
+          66
+        ],
+        "knee": [
+          91,
+          66
+        ],
+        "ankle": [
+          106,
+          66
+        ]
+      },
+      "arms": {
+        "far": {
+          "shoulder": [
+            35,
+            62
+          ],
+          "elbow": [
+            39.0,
+            42.0
+          ],
+          "wrist": [
+            43,
+            22
+          ]
+        },
+        "near": {
+          "shoulder": [
+            41,
+            66
+          ],
+          "elbow": [
+            47.0,
+            44.0
+          ],
+          "wrist": [
+            53,
+            22
+          ]
+        }
+      },
+      "contacts": [
+        {
+          "part": "far-hand",
+          "support": "shaft",
+          "at": [
+            43,
+            16
+          ]
+        },
+        {
+          "part": "near-hand",
+          "support": "shaft",
+          "at": [
+            53,
+            16
+          ]
+        }
+      ],
+      "forbidden_contacts": [
+        "head/post",
+        "torso/post",
+        "legs/post",
+        "shoes/post"
+      ],
+      "post_inner_edges": {
+        "left": 8,
+        "right": 120
+      },
+      "human_x_bounds": [
+        22,
+        114
+      ],
+      "post_clearance_at_64px": {
+        "left": 7.0,
+        "right": 3.0
+      },
+      "mask_names": [
+        "upper-abdominals",
+        "middle-abdominals",
+        "lower-abdominals",
+        "abdominals-shadow",
+        "latissimus",
+        "latissimus-light",
+        "latissimus-shadow"
+      ],
+      "mask_clip": "torso-muscles",
+      "allowed_red_regions": [
+        "abdominals",
+        "latissimus-dorsi"
+      ],
+      "red_forbidden_regions": [
+        "arms",
+        "deltoids",
+        "hands",
+        "chest",
+        "legs",
+        "shorts"
+      ],
+      "polygons": [
+        {
+          "name": "left-post-outline",
+          "group": "apparatus",
+          "points": [
+            [
+              2,
+              13
+            ],
+            [
+              8,
+              13
+            ],
+            [
+              8,
+              111
+            ],
+            [
+              2,
+              111
+            ]
+          ],
+          "colour": "metal_dark",
+          "clip": null
+        },
+        {
+          "name": "left-post-face",
+          "group": "apparatus",
+          "points": [
+            [
+              3,
+              17
+            ],
+            [
+              6,
+              17
+            ],
+            [
+              6,
+              108
+            ],
+            [
+              3,
+              108
+            ]
+          ],
+          "colour": "metal",
+          "clip": null
+        },
+        {
+          "name": "left-post-edge",
+          "group": "apparatus",
+          "points": [
+            [
+              3,
+              18
+            ],
+            [
+              4,
+              18
+            ],
+            [
+              4,
+              108
+            ],
+            [
+              3,
+              108
+            ]
+          ],
+          "colour": "metal_light",
+          "clip": null
+        },
+        {
+          "name": "left-post-cap",
+          "group": "apparatus",
+          "points": [
+            [
+              2,
+              12
+            ],
+            [
+              3,
+              11
+            ],
+            [
+              7,
+              11
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              15
+            ],
+            [
+              2,
+              15
+            ]
+          ],
+          "colour": "metal",
+          "clip": null
+        },
+        {
+          "name": "left-cap-glint",
+          "group": "apparatus",
+          "points": [
+            [
+              3,
+              12
+            ],
+            [
+              7,
+              12
+            ],
+            [
+              7,
+              13
+            ],
+            [
+              3,
+              13
+            ]
+          ],
+          "colour": "metal_edge",
+          "clip": null
+        },
+        {
+          "name": "left-foot",
+          "group": "apparatus",
+          "points": [
+            [
+              1,
+              108
+            ],
+            [
+              9,
+              108
+            ],
+            [
+              9,
+              112
+            ],
+            [
+              1,
+              112
+            ]
+          ],
+          "colour": "metal_dark",
+          "clip": null
+        },
+        {
+          "name": "left-foot-top",
+          "group": "apparatus",
+          "points": [
+            [
+              2,
+              109
+            ],
+            [
+              8,
+              109
+            ],
+            [
+              8,
+              110
+            ],
+            [
+              2,
+              110
+            ]
+          ],
+          "colour": "metal_light",
+          "clip": null
+        },
+        {
+          "name": "right-post-outline",
+          "group": "apparatus",
+          "points": [
+            [
+              120,
+              13
+            ],
+            [
+              126,
+              13
+            ],
+            [
+              126,
+              111
+            ],
+            [
+              120,
+              111
+            ]
+          ],
+          "colour": "metal_dark",
+          "clip": null
+        },
+        {
+          "name": "right-post-face",
+          "group": "apparatus",
+          "points": [
+            [
+              121,
+              17
+            ],
+            [
+              124,
+              17
+            ],
+            [
+              124,
+              108
+            ],
+            [
+              121,
+              108
+            ]
+          ],
+          "colour": "metal",
+          "clip": null
+        },
+        {
+          "name": "right-post-edge",
+          "group": "apparatus",
+          "points": [
+            [
+              121,
+              18
+            ],
+            [
+              122,
+              18
+            ],
+            [
+              122,
+              108
+            ],
+            [
+              121,
+              108
+            ]
+          ],
+          "colour": "metal_light",
+          "clip": null
+        },
+        {
+          "name": "right-post-cap",
+          "group": "apparatus",
+          "points": [
+            [
+              120,
+              12
+            ],
+            [
+              121,
+              11
+            ],
+            [
+              125,
+              11
+            ],
+            [
+              126,
+              12
+            ],
+            [
+              126,
+              15
+            ],
+            [
+              120,
+              15
+            ]
+          ],
+          "colour": "metal",
+          "clip": null
+        },
+        {
+          "name": "right-cap-glint",
+          "group": "apparatus",
+          "points": [
+            [
+              121,
+              12
+            ],
+            [
+              125,
+              12
+            ],
+            [
+              125,
+              13
+            ],
+            [
+              121,
+              13
+            ]
+          ],
+          "colour": "metal_edge",
+          "clip": null
+        },
+        {
+          "name": "right-foot",
+          "group": "apparatus",
+          "points": [
+            [
+              119,
+              108
+            ],
+            [
+              127,
+              108
+            ],
+            [
+              127,
+              112
+            ],
+            [
+              119,
+              112
+            ]
+          ],
+          "colour": "metal_dark",
+          "clip": null
+        },
+        {
+          "name": "right-foot-top",
+          "group": "apparatus",
+          "points": [
+            [
+              120,
+              109
+            ],
+            [
+              126,
+              109
+            ],
+            [
+              126,
+              110
+            ],
+            [
+              120,
+              110
+            ]
+          ],
+          "colour": "metal_light",
+          "clip": null
+        },
+        {
+          "name": "shaft-outline",
+          "group": "apparatus",
+          "points": [
+            [
+              5,
+              14
+            ],
+            [
+              123,
+              14
+            ],
+            [
+              123,
+              18
+            ],
+            [
+              5,
+              18
+            ]
+          ],
+          "colour": "metal_dark",
+          "clip": null
+        },
+        {
+          "name": "shaft-body",
+          "group": "apparatus",
+          "points": [
+            [
+              6,
+              15
+            ],
+            [
+              122,
+              15
+            ],
+            [
+              122,
+              17
+            ],
+            [
+              6,
+              17
+            ]
+          ],
+          "colour": "metal",
+          "clip": null
+        },
+        {
+          "name": "shaft-highlight",
+          "group": "apparatus",
+          "points": [
+            [
+              7,
+              15
+            ],
+            [
+              121,
+              15
+            ],
+            [
+              121,
+              16
+            ],
+            [
+              7,
+              16
+            ]
+          ],
+          "colour": "metal_edge",
+          "clip": null
+        },
+        {
+          "name": "far-arm-outline",
+          "group": "far-arm",
+          "points": [
+            [
+              31,
+              65
+            ],
+            [
+              30,
+              63
+            ],
+            [
+              28,
+              60
+            ],
+            [
+              29,
+              57
+            ],
+            [
+              31,
+              53
+            ],
+            [
+              32,
+              50
+            ],
+            [
+              33,
+              47
+            ],
+            [
+              35,
+              44
+            ],
+            [
+              36,
+              41
+            ],
+            [
+              36,
+              38
+            ],
+            [
+              36,
+              34
+            ],
+            [
+              37,
+              31
+            ],
+            [
+              39,
+              27
+            ],
+            [
+              41,
+              24
+            ],
+            [
+              41,
+              22
+            ],
+            [
+              45,
+              22
+            ],
+            [
+              44,
+              25
+            ],
+            [
+              45,
+              29
+            ],
+            [
+              45,
+              32
+            ],
+            [
+              45,
+              36
+            ],
+            [
+              44,
+              39
+            ],
+            [
+              42,
+              42
+            ],
+            [
+              42,
+              46
+            ],
+            [
+              43,
+              49
+            ],
+            [
+              43,
+              53
+            ],
+            [
+              43,
+              57
+            ],
+            [
+              41,
+              61
+            ],
+            [
+              39,
+              64
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "far-arm-base",
+          "group": "far-arm",
+          "points": [
+            [
+              33,
+              64
+            ],
+            [
+              31,
+              62
+            ],
+            [
+              30,
+              60
+            ],
+            [
+              30,
+              57
+            ],
+            [
+              32,
+              54
+            ],
+            [
+              34,
+              51
+            ],
+            [
+              34,
+              47
+            ],
+            [
+              36,
+              44
+            ],
+            [
+              37,
+              41
+            ],
+            [
+              37,
+              37
+            ],
+            [
+              37,
+              34
+            ],
+            [
+              38,
+              31
+            ],
+            [
+              40,
+              28
+            ],
+            [
+              42,
+              24
+            ],
+            [
+              42,
+              22
+            ],
+            [
+              44,
+              22
+            ],
+            [
+              43,
+              25
+            ],
+            [
+              44,
+              29
+            ],
+            [
+              44,
+              32
+            ],
+            [
+              44,
+              36
+            ],
+            [
+              43,
+              39
+            ],
+            [
+              41,
+              42
+            ],
+            [
+              41,
+              45
+            ],
+            [
+              42,
+              49
+            ],
+            [
+              42,
+              53
+            ],
+            [
+              42,
+              57
+            ],
+            [
+              40,
+              61
+            ],
+            [
+              38,
+              63
+            ]
+          ],
+          "colour": "far_skin",
+          "clip": null
+        },
+        {
+          "name": "far-arm-deltoid-shadow",
+          "group": "far-arm",
+          "points": [
+            [
+              36,
+              64
+            ],
+            [
+              39,
+              62
+            ],
+            [
+              41,
+              59
+            ],
+            [
+              41,
+              56
+            ],
+            [
+              40,
+              53
+            ],
+            [
+              38,
+              52
+            ],
+            [
+              37,
+              54
+            ],
+            [
+              39,
+              56
+            ],
+            [
+              39,
+              59
+            ],
+            [
+              37,
+              62
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-arm-deltoid-light",
+          "group": "far-arm",
+          "points": [
+            [
+              33,
+              62
+            ],
+            [
+              31,
+              60
+            ],
+            [
+              31,
+              57
+            ],
+            [
+              33,
+              54
+            ],
+            [
+              35,
+              53
+            ],
+            [
+              36,
+              55
+            ],
+            [
+              37,
+              57
+            ],
+            [
+              36,
+              60
+            ]
+          ],
+          "colour": "far_light",
+          "clip": null
+        },
+        {
+          "name": "far-arm-deltoid-separation",
+          "group": "far-arm",
+          "points": [
+            [
+              37,
+              55
+            ],
+            [
+              36,
+              53
+            ],
+            [
+              37,
+              51
+            ],
+            [
+              38,
+              51
+            ],
+            [
+              40,
+              53
+            ],
+            [
+              40,
+              55
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-arm-upper-light",
+          "group": "far-arm",
+          "points": [
+            [
+              35,
+              51
+            ],
+            [
+              35,
+              48
+            ],
+            [
+              36,
+              46
+            ],
+            [
+              38,
+              45
+            ],
+            [
+              39,
+              46
+            ],
+            [
+              40,
+              48
+            ],
+            [
+              41,
+              51
+            ],
+            [
+              39,
+              52
+            ]
+          ],
+          "colour": "far_light",
+          "clip": null
+        },
+        {
+          "name": "far-arm-biceps-mid-plane",
+          "group": "far-arm",
+          "points": [
+            [
+              41,
+              51
+            ],
+            [
+              40,
+              48
+            ],
+            [
+              39,
+              46
+            ],
+            [
+              40,
+              45
+            ],
+            [
+              41,
+              46
+            ],
+            [
+              42,
+              48
+            ],
+            [
+              42,
+              51
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-arm-upper-contour",
+          "group": "far-arm",
+          "points": [
+            [
+              41,
+              53
+            ],
+            [
+              42,
+              50
+            ],
+            [
+              41,
+              47
+            ],
+            [
+              40,
+              46
+            ],
+            [
+              41,
+              45
+            ],
+            [
+              42,
+              47
+            ],
+            [
+              43,
+              49
+            ],
+            [
+              42,
+              53
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-arm-elbow",
+          "group": "far-arm",
+          "points": [
+            [
+              37,
+              43
+            ],
+            [
+              37,
+              42
+            ],
+            [
+              39,
+              40
+            ],
+            [
+              41,
+              41
+            ],
+            [
+              41,
+              43
+            ],
+            [
+              39,
+              44
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-arm-forearm-light",
+          "group": "far-arm",
+          "points": [
+            [
+              38,
+              39
+            ],
+            [
+              38,
+              36
+            ],
+            [
+              38,
+              34
+            ],
+            [
+              39,
+              32
+            ],
+            [
+              40,
+              29
+            ],
+            [
+              41,
+              26
+            ],
+            [
+              42,
+              26
+            ],
+            [
+              42,
+              30
+            ],
+            [
+              42,
+              33
+            ],
+            [
+              42,
+              37
+            ],
+            [
+              41,
+              39
+            ]
+          ],
+          "colour": "far_light",
+          "clip": null
+        },
+        {
+          "name": "far-arm-forearm-mid-plane",
+          "group": "far-arm",
+          "points": [
+            [
+              42,
+              37
+            ],
+            [
+              42,
+              34
+            ],
+            [
+              42,
+              31
+            ],
+            [
+              42,
+              28
+            ],
+            [
+              43,
+              27
+            ],
+            [
+              43,
+              30
+            ],
+            [
+              44,
+              34
+            ],
+            [
+              44,
+              36
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-arm-forearm-contour",
+          "group": "far-arm",
+          "points": [
+            [
+              43,
+              39
+            ],
+            [
+              44,
+              37
+            ],
+            [
+              44,
+              34
+            ],
+            [
+              43,
+              30
+            ],
+            [
+              43,
+              27
+            ],
+            [
+              43,
+              26
+            ],
+            [
+              45,
+              30
+            ],
+            [
+              45,
+              34
+            ],
+            [
+              44,
+              36
+            ],
+            [
+              43,
+              38
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-leg-outline",
+          "group": "far-leg",
+          "points": [
+            [
+              74,
+              58
+            ],
+            [
+              79,
+              56
+            ],
+            [
+              84,
+              56
+            ],
+            [
+              89,
+              57
+            ],
+            [
+              94,
+              58
+            ],
+            [
+              99,
+              58
+            ],
+            [
+              104,
+              59
+            ],
+            [
+              108,
+              61
+            ],
+            [
+              108,
+              65
+            ],
+            [
+              104,
+              67
+            ],
+            [
+              99,
+              67
+            ],
+            [
+              94,
+              67
+            ],
+            [
+              89,
+              68
+            ],
+            [
+              84,
+              69
+            ],
+            [
+              79,
+              68
+            ],
+            [
+              75,
+              65
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "far-leg-skin",
+          "group": "far-leg",
+          "points": [
+            [
+              76,
+              59
+            ],
+            [
+              80,
+              58
+            ],
+            [
+              84,
+              58
+            ],
+            [
+              89,
+              59
+            ],
+            [
+              94,
+              60
+            ],
+            [
+              100,
+              60
+            ],
+            [
+              105,
+              61
+            ],
+            [
+              107,
+              62
+            ],
+            [
+              106,
+              64
+            ],
+            [
+              103,
+              65
+            ],
+            [
+              98,
+              65
+            ],
+            [
+              93,
+              65
+            ],
+            [
+              88,
+              66
+            ],
+            [
+              83,
+              67
+            ],
+            [
+              79,
+              66
+            ],
+            [
+              76,
+              64
+            ]
+          ],
+          "colour": "far_skin",
+          "clip": "far-leg-silhouette"
+        },
+        {
+          "name": "far-thigh-light",
+          "group": "far-leg",
+          "points": [
+            [
+              79,
+              59
+            ],
+            [
+              83,
+              58
+            ],
+            [
+              87,
+              59
+            ],
+            [
+              91,
+              60
+            ],
+            [
+              92,
+              61
+            ],
+            [
+              88,
+              62
+            ],
+            [
+              83,
+              63
+            ],
+            [
+              79,
+              62
+            ]
+          ],
+          "colour": "far_light",
+          "clip": "far-leg-silhouette"
+        },
+        {
+          "name": "far-thigh-contour",
+          "group": "far-leg",
+          "points": [
+            [
+              78,
+              65
+            ],
+            [
+              83,
+              66
+            ],
+            [
+              88,
+              65
+            ],
+            [
+              91,
+              64
+            ],
+            [
+              92,
+              65
+            ],
+            [
+              88,
+              66
+            ],
+            [
+              83,
+              67
+            ],
+            [
+              79,
+              66
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": "far-leg-silhouette"
+        },
+        {
+          "name": "far-knee-plane",
+          "group": "far-leg",
+          "points": [
+            [
+              89,
+              61
+            ],
+            [
+              93,
+              60
+            ],
+            [
+              96,
+              61
+            ],
+            [
+              95,
+              63
+            ],
+            [
+              91,
+              63
+            ]
+          ],
+          "colour": "far_light",
+          "clip": "far-leg-silhouette"
+        },
+        {
+          "name": "far-calf-plane",
+          "group": "far-leg",
+          "points": [
+            [
+              94,
+              61
+            ],
+            [
+              99,
+              61
+            ],
+            [
+              104,
+              62
+            ],
+            [
+              106,
+              63
+            ],
+            [
+              103,
+              64
+            ],
+            [
+              99,
+              63
+            ],
+            [
+              95,
+              63
+            ]
+          ],
+          "colour": "far_light",
+          "clip": "far-leg-silhouette"
+        },
+        {
+          "name": "far-calf-shadow",
+          "group": "far-leg",
+          "points": [
+            [
+              92,
+              65
+            ],
+            [
+              98,
+              65
+            ],
+            [
+              104,
+              64
+            ],
+            [
+              106,
+              64
+            ],
+            [
+              104,
+              65
+            ],
+            [
+              99,
+              66
+            ],
+            [
+              94,
+              66
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": "far-leg-silhouette"
+        },
+        {
+          "name": "far-shoe-outline",
+          "group": "far-shoe",
+          "points": [
+            [
+              104,
+              58
+            ],
+            [
+              108,
+              58
+            ],
+            [
+              109,
+              61
+            ],
+            [
+              111,
+              62
+            ],
+            [
+              112,
+              64
+            ],
+            [
+              111,
+              67
+            ],
+            [
+              104,
+              68
+            ],
+            [
+              102,
+              66
+            ],
+            [
+              103,
+              62
+            ]
+          ],
+          "colour": "cloth_dark",
+          "clip": null
+        },
+        {
+          "name": "far-shoe-upper",
+          "group": "far-shoe",
+          "points": [
+            [
+              105,
+              59
+            ],
+            [
+              107,
+              59
+            ],
+            [
+              108,
+              62
+            ],
+            [
+              110,
+              63
+            ],
+            [
+              110,
+              65
+            ],
+            [
+              104,
+              66
+            ],
+            [
+              104,
+              62
+            ]
+          ],
+          "colour": "cloth",
+          "clip": null
+        },
+        {
+          "name": "far-shoe-panel",
+          "group": "far-shoe",
+          "points": [
+            [
+              105,
+              62
+            ],
+            [
+              107,
+              62
+            ],
+            [
+              109,
+              64
+            ],
+            [
+              105,
+              64
+            ]
+          ],
+          "colour": "cloth_light",
+          "clip": null
+        },
+        {
+          "name": "far-shoe-sole",
+          "group": "far-shoe",
+          "points": [
+            [
+              104,
+              66
+            ],
+            [
+              110,
+              65
+            ],
+            [
+              111,
+              65
+            ],
+            [
+              111,
+              66
+            ],
+            [
+              104,
+              68
+            ],
+            [
+              103,
+              67
+            ]
+          ],
+          "colour": "sole_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-sock",
+          "group": "far-shoe",
+          "points": [
+            [
+              104,
+              59
+            ],
+            [
+              107,
+              59
+            ],
+            [
+              107,
+              61
+            ],
+            [
+              104,
+              62
+            ]
+          ],
+          "colour": "sole",
+          "clip": null
+        },
+        {
+          "name": "head-outline",
+          "group": "head",
+          "points": [
+            [
+              23,
+              61
+            ],
+            [
+              24,
+              58
+            ],
+            [
+              26,
+              56
+            ],
+            [
+              28,
+              56
+            ],
+            [
+              29,
+              54
+            ],
+            [
+              31,
+              54
+            ],
+            [
+              31,
+              57
+            ],
+            [
+              33,
+              58
+            ],
+            [
+              33,
+              60
+            ],
+            [
+              35,
+              61
+            ],
+            [
+              36,
+              63
+            ],
+            [
+              35,
+              66
+            ],
+            [
+              36,
+              68
+            ],
+            [
+              34,
+              71
+            ],
+            [
+              30,
+              73
+            ],
+            [
+              26,
+              72
+            ],
+            [
+              23,
+              70
+            ],
+            [
+              22,
+              67
+            ],
+            [
+              22,
+              64
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "neck",
+          "group": "neck",
+          "points": [
+            [
+              32,
+              65
+            ],
+            [
+              36,
+              63
+            ],
+            [
+              40,
+              63
+            ],
+            [
+              43,
+              66
+            ],
+            [
+              42,
+              72
+            ],
+            [
+              37,
+              73
+            ],
+            [
+              33,
+              70
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "neck-light",
+          "group": "neck",
+          "points": [
+            [
+              35,
+              65
+            ],
+            [
+              38,
+              65
+            ],
+            [
+              41,
+              67
+            ],
+            [
+              40,
+              70
+            ],
+            [
+              37,
+              70
+            ],
+            [
+              35,
+              68
+            ]
+          ],
+          "colour": "skin",
+          "clip": null
+        },
+        {
+          "name": "face",
+          "group": "head",
+          "points": [
+            [
+              25,
+              61
+            ],
+            [
+              25,
+              59
+            ],
+            [
+              27,
+              57
+            ],
+            [
+              29,
+              58
+            ],
+            [
+              30,
+              55
+            ],
+            [
+              30,
+              58
+            ],
+            [
+              32,
+              59
+            ],
+            [
+              31,
+              61
+            ],
+            [
+              34,
+              62
+            ],
+            [
+              35,
+              64
+            ],
+            [
+              33,
+              66
+            ],
+            [
+              34,
+              68
+            ],
+            [
+              32,
+              70
+            ],
+            [
+              29,
+              71
+            ],
+            [
+              26,
+              69
+            ],
+            [
+              24,
+              67
+            ],
+            [
+              24,
+              64
+            ]
+          ],
+          "colour": "skin",
+          "clip": null
+        },
+        {
+          "name": "face-light",
+          "group": "head",
+          "points": [
+            [
+              26,
+              61
+            ],
+            [
+              26,
+              59
+            ],
+            [
+              28,
+              58
+            ],
+            [
+              29,
+              59
+            ],
+            [
+              29,
+              57
+            ],
+            [
+              30,
+              59
+            ],
+            [
+              31,
+              60
+            ],
+            [
+              30,
+              62
+            ],
+            [
+              32,
+              63
+            ],
+            [
+              32,
+              65
+            ],
+            [
+              29,
+              66
+            ],
+            [
+              26,
+              65
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "jaw-shadow",
+          "group": "head",
+          "points": [
+            [
+              26,
+              67
+            ],
+            [
+              29,
+              68
+            ],
+            [
+              32,
+              66
+            ],
+            [
+              34,
+              65
+            ],
+            [
+              33,
+              67
+            ],
+            [
+              34,
+              68
+            ],
+            [
+              31,
+              70
+            ],
+            [
+              29,
+              71
+            ],
+            [
+              27,
+              69
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "brow",
+          "group": "head",
+          "points": [
+            [
+              26,
+              59
+            ],
+            [
+              28,
+              58
+            ],
+            [
+              29,
+              59
+            ],
+            [
+              27,
+              60
+            ]
+          ],
+          "colour": "hair_dark",
+          "clip": null
+        },
+        {
+          "name": "eye",
+          "group": "head",
+          "points": [
+            [
+              27,
+              61
+            ],
+            [
+              29,
+              60
+            ],
+            [
+              29,
+              61
+            ],
+            [
+              28,
+              62
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "nose-shadow",
+          "group": "head",
+          "points": [
+            [
+              30,
+              58
+            ],
+            [
+              32,
+              59
+            ],
+            [
+              31,
+              61
+            ],
+            [
+              30,
+              61
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "mouth",
+          "group": "head",
+          "points": [
+            [
+              32,
+              62
+            ],
+            [
+              34,
+              62
+            ],
+            [
+              34,
+              63
+            ],
+            [
+              32,
+              63
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "hair-main",
+          "group": "head",
+          "points": [
+            [
+              23,
+              61
+            ],
+            [
+              24,
+              59
+            ],
+            [
+              25,
+              58
+            ],
+            [
+              26,
+              57
+            ],
+            [
+              27,
+              58
+            ],
+            [
+              26,
+              61
+            ],
+            [
+              25,
+              63
+            ],
+            [
+              25,
+              66
+            ],
+            [
+              27,
+              68
+            ],
+            [
+              29,
+              70
+            ],
+            [
+              29,
+              72
+            ],
+            [
+              26,
+              72
+            ],
+            [
+              23,
+              70
+            ],
+            [
+              22,
+              67
+            ],
+            [
+              22,
+              64
+            ]
+          ],
+          "colour": "hair",
+          "clip": null
+        },
+        {
+          "name": "hair-dark-edge",
+          "group": "head",
+          "points": [
+            [
+              22,
+              64
+            ],
+            [
+              24,
+              63
+            ],
+            [
+              24,
+              67
+            ],
+            [
+              26,
+              70
+            ],
+            [
+              28,
+              71
+            ],
+            [
+              28,
+              72
+            ],
+            [
+              25,
+              71
+            ],
+            [
+              23,
+              69
+            ],
+            [
+              22,
+              67
+            ]
+          ],
+          "colour": "hair_dark",
+          "clip": null
+        },
+        {
+          "name": "hair-glint",
+          "group": "head",
+          "points": [
+            [
+              24,
+              61
+            ],
+            [
+              25,
+              59
+            ],
+            [
+              26,
+              58
+            ],
+            [
+              26,
+              60
+            ],
+            [
+              25,
+              62
+            ],
+            [
+              24,
+              65
+            ],
+            [
+              23,
+              65
+            ]
+          ],
+          "colour": "hair_light",
+          "clip": null
+        },
+        {
+          "name": "ear-shadow",
+          "group": "head",
+          "points": [
+            [
+              25,
+              65
+            ],
+            [
+              27,
+              64
+            ],
+            [
+              29,
+              65
+            ],
+            [
+              29,
+              68
+            ],
+            [
+              27,
+              69
+            ],
+            [
+              25,
+              68
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "ear",
+          "group": "head",
+          "points": [
+            [
+              26,
+              65
+            ],
+            [
+              27,
+              65
+            ],
+            [
+              28,
+              66
+            ],
+            [
+              27,
+              68
+            ],
+            [
+              26,
+              67
+            ]
+          ],
+          "colour": "skin",
+          "clip": null
+        },
+        {
+          "name": "torso-outline",
+          "group": "body",
+          "points": [
+            [
+              34,
+              61
+            ],
+            [
+              37,
+              56
+            ],
+            [
+              41,
+              53
+            ],
+            [
+              46,
+              52
+            ],
+            [
+              50,
+              54
+            ],
+            [
+              54,
+              57
+            ],
+            [
+              59,
+              58
+            ],
+            [
+              64,
+              57
+            ],
+            [
+              69,
+              57
+            ],
+            [
+              74,
+              58
+            ],
+            [
+              77,
+              61
+            ],
+            [
+              77,
+              72
+            ],
+            [
+              74,
+              77
+            ],
+            [
+              68,
+              80
+            ],
+            [
+              62,
+              81
+            ],
+            [
+              56,
+              79
+            ],
+            [
+              51,
+              81
+            ],
+            [
+              46,
+              81
+            ],
+            [
+              41,
+              79
+            ],
+            [
+              37,
+              76
+            ],
+            [
+              34,
+              71
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "torso-base",
+          "group": "body",
+          "points": [
+            [
+              36,
+              62
+            ],
+            [
+              39,
+              57
+            ],
+            [
+              42,
+              55
+            ],
+            [
+              46,
+              54
+            ],
+            [
+              49,
+              56
+            ],
+            [
+              53,
+              59
+            ],
+            [
+              59,
+              60
+            ],
+            [
+              64,
+              59
+            ],
+            [
+              69,
+              59
+            ],
+            [
+              73,
+              60
+            ],
+            [
+              75,
+              63
+            ],
+            [
+              75,
+              71
+            ],
+            [
+              72,
+              75
+            ],
+            [
+              67,
+              78
+            ],
+            [
+              62,
+              79
+            ],
+            [
+              56,
+              77
+            ],
+            [
+              51,
+              79
+            ],
+            [
+              46,
+              79
+            ],
+            [
+              42,
+              77
+            ],
+            [
+              38,
+              74
+            ],
+            [
+              36,
+              69
+            ]
+          ],
+          "colour": "skin",
+          "clip": null
+        },
+        {
+          "name": "ribcage-light",
+          "group": "body",
+          "points": [
+            [
+              39,
+              61
+            ],
+            [
+              41,
+              57
+            ],
+            [
+              44,
+              55
+            ],
+            [
+              47,
+              56
+            ],
+            [
+              50,
+              59
+            ],
+            [
+              52,
+              62
+            ],
+            [
+              51,
+              66
+            ],
+            [
+              48,
+              68
+            ],
+            [
+              43,
+              67
+            ],
+            [
+              40,
+              65
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "clavicle-plane",
+          "group": "body",
+          "points": [
+            [
+              39,
+              59
+            ],
+            [
+              42,
+              56
+            ],
+            [
+              46,
+              55
+            ],
+            [
+              49,
+              57
+            ],
+            [
+              50,
+              59
+            ],
+            [
+              46,
+              58
+            ],
+            [
+              43,
+              58
+            ],
+            [
+              40,
+              61
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "pectoral-shadow",
+          "group": "body",
+          "points": [
+            [
+              41,
+              66
+            ],
+            [
+              44,
+              68
+            ],
+            [
+              48,
+              69
+            ],
+            [
+              51,
+              67
+            ],
+            [
+              53,
+              64
+            ],
+            [
+              54,
+              66
+            ],
+            [
+              52,
+              70
+            ],
+            [
+              48,
+              72
+            ],
+            [
+              44,
+              71
+            ],
+            [
+              41,
+              69
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "pectoral-lower-rim",
+          "group": "body",
+          "points": [
+            [
+              43,
+              70
+            ],
+            [
+              47,
+              72
+            ],
+            [
+              51,
+              70
+            ],
+            [
+              53,
+              68
+            ],
+            [
+              54,
+              69
+            ],
+            [
+              52,
+              72
+            ],
+            [
+              48,
+              74
+            ],
+            [
+              44,
+              72
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "rib-side-shadow",
+          "group": "body",
+          "points": [
+            [
+              38,
+              68
+            ],
+            [
+              41,
+              73
+            ],
+            [
+              46,
+              76
+            ],
+            [
+              51,
+              75
+            ],
+            [
+              55,
+              77
+            ],
+            [
+              52,
+              79
+            ],
+            [
+              46,
+              79
+            ],
+            [
+              42,
+              77
+            ],
+            [
+              38,
+              73
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "rib-ridge",
+          "group": "body",
+          "points": [
+            [
+              42,
+              71
+            ],
+            [
+              46,
+              73
+            ],
+            [
+              49,
+              72
+            ],
+            [
+              51,
+              73
+            ],
+            [
+              48,
+              75
+            ],
+            [
+              44,
+              74
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "waist-highlight",
+          "group": "body",
+          "points": [
+            [
+              64,
+              62
+            ],
+            [
+              68,
+              61
+            ],
+            [
+              72,
+              61
+            ],
+            [
+              74,
+              63
+            ],
+            [
+              74,
+              67
+            ],
+            [
+              71,
+              68
+            ],
+            [
+              68,
+              66
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "hip-oblique",
+          "group": "body",
+          "points": [
+            [
+              64,
+              70
+            ],
+            [
+              68,
+              68
+            ],
+            [
+              72,
+              69
+            ],
+            [
+              74,
+              70
+            ],
+            [
+              71,
+              73
+            ],
+            [
+              66,
+              75
+            ],
+            [
+              63,
+              74
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "abdominals-shadow",
+          "group": "muscle-mask",
+          "points": [
+            [
+              53,
+              61
+            ],
+            [
+              59,
+              61
+            ],
+            [
+              65,
+              61
+            ],
+            [
+              66,
+              64
+            ],
+            [
+              65,
+              68
+            ],
+            [
+              62,
+              70
+            ],
+            [
+              56,
+              69
+            ],
+            [
+              53,
+              66
+            ]
+          ],
+          "colour": "red_shadow",
+          "clip": "torso-muscles"
+        },
+        {
+          "name": "upper-abdominals",
+          "group": "muscle-mask",
+          "points": [
+            [
+              54,
+              61
+            ],
+            [
+              58,
+              61
+            ],
+            [
+              59,
+              63
+            ],
+            [
+              58,
+              65
+            ],
+            [
+              54,
+              64
+            ]
+          ],
+          "colour": "red_light",
+          "clip": "torso-muscles"
+        },
+        {
+          "name": "middle-abdominals",
+          "group": "muscle-mask",
+          "points": [
+            [
+              59,
+              62
+            ],
+            [
+              63,
+              62
+            ],
+            [
+              64,
+              64
+            ],
+            [
+              62,
+              66
+            ],
+            [
+              59,
+              65
+            ]
+          ],
+          "colour": "red",
+          "clip": "torso-muscles"
+        },
+        {
+          "name": "lower-abdominals",
+          "group": "muscle-mask",
+          "points": [
+            [
+              55,
+              65
+            ],
+            [
+              58,
+              66
+            ],
+            [
+              61,
+              66
+            ],
+            [
+              63,
+              67
+            ],
+            [
+              61,
+              69
+            ],
+            [
+              57,
+              68
+            ],
+            [
+              55,
+              67
+            ]
+          ],
+          "colour": "red",
+          "clip": "torso-muscles"
+        },
+        {
+          "name": "latissimus-shadow",
+          "group": "muscle-mask",
+          "points": [
+            [
+              43,
+              70
+            ],
+            [
+              47,
+              71
+            ],
+            [
+              51,
+              71
+            ],
+            [
+              54,
+              73
+            ],
+            [
+              58,
+              73
+            ],
+            [
+              61,
+              75
+            ],
+            [
+              57,
+              76
+            ],
+            [
+              50,
+              76
+            ],
+            [
+              46,
+              74
+            ]
+          ],
+          "colour": "red_shadow",
+          "clip": "torso-muscles"
+        },
+        {
+          "name": "latissimus",
+          "group": "muscle-mask",
+          "points": [
+            [
+              46,
+              71
+            ],
+            [
+              50,
+              72
+            ],
+            [
+              53,
+              72
+            ],
+            [
+              55,
+              74
+            ],
+            [
+              58,
+              74
+            ],
+            [
+              57,
+              75
+            ],
+            [
+              51,
+              75
+            ],
+            [
+              47,
+              73
+            ]
+          ],
+          "colour": "red",
+          "clip": "torso-muscles"
+        },
+        {
+          "name": "latissimus-light",
+          "group": "muscle-mask",
+          "points": [
+            [
+              47,
+              72
+            ],
+            [
+              50,
+              73
+            ],
+            [
+              53,
+              73
+            ],
+            [
+              54,
+              74
+            ],
+            [
+              50,
+              74
+            ]
+          ],
+          "colour": "red_light",
+          "clip": "torso-muscles"
+        },
+        {
+          "name": "near-leg-outline",
+          "group": "near-leg",
+          "points": [
+            [
+              76,
+              64
+            ],
+            [
+              80,
+              62
+            ],
+            [
+              84,
+              62
+            ],
+            [
+              88,
+              63
+            ],
+            [
+              92,
+              64
+            ],
+            [
+              96,
+              65
+            ],
+            [
+              101,
+              65
+            ],
+            [
+              106,
+              66
+            ],
+            [
+              108,
+              68
+            ],
+            [
+              108,
+              71
+            ],
+            [
+              104,
+              73
+            ],
+            [
+              99,
+              73
+            ],
+            [
+              94,
+              73
+            ],
+            [
+              90,
+              74
+            ],
+            [
+              84,
+              75
+            ],
+            [
+              80,
+              75
+            ],
+            [
+              77,
+              72
+            ],
+            [
+              75,
+              68
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "near-leg-base",
+          "group": "near-leg",
+          "points": [
+            [
+              78,
+              65
+            ],
+            [
+              81,
+              64
+            ],
+            [
+              85,
+              64
+            ],
+            [
+              89,
+              65
+            ],
+            [
+              93,
+              66
+            ],
+            [
+              97,
+              67
+            ],
+            [
+              102,
+              67
+            ],
+            [
+              106,
+              68
+            ],
+            [
+              106,
+              70
+            ],
+            [
+              103,
+              71
+            ],
+            [
+              98,
+              71
+            ],
+            [
+              93,
+              71
+            ],
+            [
+              89,
+              72
+            ],
+            [
+              84,
+              73
+            ],
+            [
+              80,
+              73
+            ],
+            [
+              78,
+              71
+            ]
+          ],
+          "colour": "skin",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-quad-light",
+          "group": "near-leg",
+          "points": [
+            [
+              79,
+              65
+            ],
+            [
+              82,
+              64
+            ],
+            [
+              85,
+              65
+            ],
+            [
+              89,
+              66
+            ],
+            [
+              91,
+              67
+            ],
+            [
+              88,
+              68
+            ],
+            [
+              84,
+              69
+            ],
+            [
+              80,
+              69
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-quad-inner-plane",
+          "group": "near-leg",
+          "points": [
+            [
+              79,
+              70
+            ],
+            [
+              83,
+              71
+            ],
+            [
+              87,
+              70
+            ],
+            [
+              90,
+              69
+            ],
+            [
+              92,
+              69
+            ],
+            [
+              90,
+              71
+            ],
+            [
+              86,
+              72
+            ],
+            [
+              81,
+              73
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-quad-contour",
+          "group": "near-leg",
+          "points": [
+            [
+              79,
+              73
+            ],
+            [
+              84,
+              74
+            ],
+            [
+              89,
+              73
+            ],
+            [
+              92,
+              72
+            ],
+            [
+              93,
+              72
+            ],
+            [
+              90,
+              73
+            ],
+            [
+              84,
+              75
+            ],
+            [
+              80,
+              74
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-knee-cap",
+          "group": "near-leg",
+          "points": [
+            [
+              89,
+              67
+            ],
+            [
+              92,
+              66
+            ],
+            [
+              95,
+              67
+            ],
+            [
+              95,
+              68
+            ],
+            [
+              92,
+              69
+            ],
+            [
+              90,
+              69
+            ]
+          ],
+          "colour": "skin",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-knee-shadow",
+          "group": "near-leg",
+          "points": [
+            [
+              90,
+              70
+            ],
+            [
+              94,
+              69
+            ],
+            [
+              96,
+              69
+            ],
+            [
+              95,
+              70
+            ],
+            [
+              92,
+              71
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-tibia-light",
+          "group": "near-leg",
+          "points": [
+            [
+              92,
+              67
+            ],
+            [
+              97,
+              67
+            ],
+            [
+              102,
+              68
+            ],
+            [
+              105,
+              69
+            ],
+            [
+              104,
+              70
+            ],
+            [
+              100,
+              69
+            ],
+            [
+              95,
+              69
+            ],
+            [
+              92,
+              69
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-calf-belly",
+          "group": "near-leg",
+          "points": [
+            [
+              94,
+              70
+            ],
+            [
+              98,
+              70
+            ],
+            [
+              103,
+              70
+            ],
+            [
+              105,
+              70
+            ],
+            [
+              103,
+              71
+            ],
+            [
+              98,
+              72
+            ],
+            [
+              94,
+              72
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-calf-highlight",
+          "group": "near-leg",
+          "points": [
+            [
+              96,
+              69
+            ],
+            [
+              100,
+              69
+            ],
+            [
+              104,
+              70
+            ],
+            [
+              102,
+              70
+            ],
+            [
+              98,
+              70
+            ]
+          ],
+          "colour": "skin",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-calf-shadow",
+          "group": "near-leg",
+          "points": [
+            [
+              93,
+              72
+            ],
+            [
+              98,
+              72
+            ],
+            [
+              103,
+              71
+            ],
+            [
+              105,
+              71
+            ],
+            [
+              104,
+              72
+            ],
+            [
+              99,
+              73
+            ],
+            [
+              94,
+              73
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "shorts-outline",
+          "group": "clothing",
+          "points": [
+            [
+              69,
+              57
+            ],
+            [
+              74,
+              55
+            ],
+            [
+              79,
+              56
+            ],
+            [
+              82,
+              58
+            ],
+            [
+              83,
+              62
+            ],
+            [
+              81,
+              66
+            ],
+            [
+              82,
+              69
+            ],
+            [
+              80,
+              73
+            ],
+            [
+              76,
+              76
+            ],
+            [
+              71,
+              77
+            ],
+            [
+              68,
+              75
+            ],
+            [
+              68,
+              69
+            ],
+            [
+              67,
+              63
+            ]
+          ],
+          "colour": "cloth_dark",
+          "clip": null
+        },
+        {
+          "name": "shorts-base",
+          "group": "clothing",
+          "points": [
+            [
+              71,
+              58
+            ],
+            [
+              75,
+              57
+            ],
+            [
+              79,
+              58
+            ],
+            [
+              81,
+              60
+            ],
+            [
+              80,
+              64
+            ],
+            [
+              78,
+              67
+            ],
+            [
+              80,
+              69
+            ],
+            [
+              78,
+              72
+            ],
+            [
+              74,
+              74
+            ],
+            [
+              71,
+              74
+            ],
+            [
+              70,
+              69
+            ],
+            [
+              70,
+              63
+            ]
+          ],
+          "colour": "cloth",
+          "clip": null
+        },
+        {
+          "name": "shorts-waist-light",
+          "group": "clothing",
+          "points": [
+            [
+              71,
+              58
+            ],
+            [
+              75,
+              57
+            ],
+            [
+              79,
+              58
+            ],
+            [
+              80,
+              59
+            ],
+            [
+              76,
+              59
+            ],
+            [
+              73,
+              60
+            ],
+            [
+              71,
+              62
+            ]
+          ],
+          "colour": "cloth_light",
+          "clip": null
+        },
+        {
+          "name": "shorts-near-fold",
+          "group": "clothing",
+          "points": [
+            [
+              72,
+              64
+            ],
+            [
+              74,
+              62
+            ],
+            [
+              77,
+              61
+            ],
+            [
+              78,
+              62
+            ],
+            [
+              75,
+              64
+            ],
+            [
+              74,
+              69
+            ],
+            [
+              73,
+              72
+            ],
+            [
+              72,
+              71
+            ]
+          ],
+          "colour": "cloth_light",
+          "clip": null
+        },
+        {
+          "name": "shorts-leg-edge",
+          "group": "clothing",
+          "points": [
+            [
+              76,
+              70
+            ],
+            [
+              79,
+              68
+            ],
+            [
+              80,
+              69
+            ],
+            [
+              78,
+              72
+            ],
+            [
+              75,
+              74
+            ],
+            [
+              73,
+              74
+            ]
+          ],
+          "colour": "cloth_light",
+          "clip": null
+        },
+        {
+          "name": "near-shoe-outline",
+          "group": "near-shoe",
+          "points": [
+            [
+              105,
+              65
+            ],
+            [
+              108,
+              64
+            ],
+            [
+              110,
+              66
+            ],
+            [
+              110,
+              69
+            ],
+            [
+              113,
+              71
+            ],
+            [
+              114,
+              74
+            ],
+            [
+              112,
+              77
+            ],
+            [
+              105,
+              77
+            ],
+            [
+              103,
+              75
+            ],
+            [
+              104,
+              70
+            ]
+          ],
+          "colour": "cloth_dark",
+          "clip": null
+        },
+        {
+          "name": "near-shoe-upper",
+          "group": "near-shoe",
+          "points": [
+            [
+              106,
+              66
+            ],
+            [
+              108,
+              66
+            ],
+            [
+              108,
+              70
+            ],
+            [
+              111,
+              72
+            ],
+            [
+              112,
+              74
+            ],
+            [
+              110,
+              75
+            ],
+            [
+              106,
+              75
+            ],
+            [
+              105,
+              73
+            ]
+          ],
+          "colour": "cloth",
+          "clip": null
+        },
+        {
+          "name": "near-shoe-panel",
+          "group": "near-shoe",
+          "points": [
+            [
+              106,
+              70
+            ],
+            [
+              108,
+              70
+            ],
+            [
+              111,
+              73
+            ],
+            [
+              109,
+              74
+            ],
+            [
+              106,
+              73
+            ]
+          ],
+          "colour": "cloth_light",
+          "clip": null
+        },
+        {
+          "name": "near-shoe-sole",
+          "group": "near-shoe",
+          "points": [
+            [
+              105,
+              75
+            ],
+            [
+              110,
+              75
+            ],
+            [
+              113,
+              74
+            ],
+            [
+              112,
+              76
+            ],
+            [
+              106,
+              77
+            ],
+            [
+              104,
+              76
+            ]
+          ],
+          "colour": "sole",
+          "clip": null
+        },
+        {
+          "name": "near-sock",
+          "group": "near-shoe",
+          "points": [
+            [
+              106,
+              66
+            ],
+            [
+              108,
+              66
+            ],
+            [
+              108,
+              69
+            ],
+            [
+              105,
+              70
+            ]
+          ],
+          "colour": "sole",
+          "clip": null
+        },
+        {
+          "name": "near-arm-outline",
+          "group": "near-arm",
+          "points": [
+            [
+              37,
+              70
+            ],
+            [
+              35,
+              67
+            ],
+            [
+              34,
+              64
+            ],
+            [
+              35,
+              60
+            ],
+            [
+              37,
+              56
+            ],
+            [
+              39,
+              53
+            ],
+            [
+              40,
+              49
+            ],
+            [
+              43,
+              46
+            ],
+            [
+              44,
+              43
+            ],
+            [
+              44,
+              39
+            ],
+            [
+              45,
+              35
+            ],
+            [
+              46,
+              32
+            ],
+            [
+              48,
+              28
+            ],
+            [
+              50,
+              24
+            ],
+            [
+              51,
+              21
+            ],
+            [
+              55,
+              23
+            ],
+            [
+              54,
+              25
+            ],
+            [
+              54,
+              29
+            ],
+            [
+              54,
+              33
+            ],
+            [
+              54,
+              37
+            ],
+            [
+              52,
+              41
+            ],
+            [
+              50,
+              44
+            ],
+            [
+              50,
+              48
+            ],
+            [
+              51,
+              52
+            ],
+            [
+              50,
+              57
+            ],
+            [
+              50,
+              61
+            ],
+            [
+              47,
+              65
+            ],
+            [
+              44,
+              69
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "near-arm-base",
+          "group": "near-arm",
+          "points": [
+            [
+              38,
+              68
+            ],
+            [
+              37,
+              66
+            ],
+            [
+              37,
+              63
+            ],
+            [
+              37,
+              60
+            ],
+            [
+              39,
+              56
+            ],
+            [
+              41,
+              53
+            ],
+            [
+              42,
+              50
+            ],
+            [
+              44,
+              46
+            ],
+            [
+              45,
+              43
+            ],
+            [
+              45,
+              39
+            ],
+            [
+              46,
+              35
+            ],
+            [
+              47,
+              32
+            ],
+            [
+              49,
+              28
+            ],
+            [
+              51,
+              24
+            ],
+            [
+              52,
+              22
+            ],
+            [
+              54,
+              22
+            ],
+            [
+              53,
+              25
+            ],
+            [
+              53,
+              30
+            ],
+            [
+              53,
+              33
+            ],
+            [
+              53,
+              37
+            ],
+            [
+              52,
+              41
+            ],
+            [
+              49,
+              44
+            ],
+            [
+              49,
+              48
+            ],
+            [
+              49,
+              52
+            ],
+            [
+              49,
+              57
+            ],
+            [
+              48,
+              61
+            ],
+            [
+              47,
+              65
+            ],
+            [
+              44,
+              68
+            ]
+          ],
+          "colour": "skin",
+          "clip": null
+        },
+        {
+          "name": "near-arm-deltoid-shadow",
+          "group": "near-arm",
+          "points": [
+            [
+              41,
+              68
+            ],
+            [
+              45,
+              67
+            ],
+            [
+              47,
+              63
+            ],
+            [
+              48,
+              60
+            ],
+            [
+              47,
+              56
+            ],
+            [
+              45,
+              55
+            ],
+            [
+              44,
+              57
+            ],
+            [
+              45,
+              60
+            ],
+            [
+              45,
+              63
+            ],
+            [
+              43,
+              66
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "near-arm-deltoid-light",
+          "group": "near-arm",
+          "points": [
+            [
+              39,
+              66
+            ],
+            [
+              38,
+              63
+            ],
+            [
+              38,
+              60
+            ],
+            [
+              39,
+              57
+            ],
+            [
+              42,
+              56
+            ],
+            [
+              43,
+              58
+            ],
+            [
+              43,
+              61
+            ],
+            [
+              42,
+              64
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "near-arm-deltoid-separation",
+          "group": "near-arm",
+          "points": [
+            [
+              44,
+              58
+            ],
+            [
+              43,
+              56
+            ],
+            [
+              44,
+              54
+            ],
+            [
+              45,
+              54
+            ],
+            [
+              47,
+              56
+            ],
+            [
+              47,
+              58
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "near-arm-upper-light",
+          "group": "near-arm",
+          "points": [
+            [
+              42,
+              53
+            ],
+            [
+              42,
+              51
+            ],
+            [
+              44,
+              48
+            ],
+            [
+              46,
+              47
+            ],
+            [
+              47,
+              48
+            ],
+            [
+              48,
+              51
+            ],
+            [
+              48,
+              54
+            ],
+            [
+              46,
+              55
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "near-arm-biceps-mid-plane",
+          "group": "near-arm",
+          "points": [
+            [
+              48,
+              54
+            ],
+            [
+              48,
+              51
+            ],
+            [
+              47,
+              48
+            ],
+            [
+              47,
+              47
+            ],
+            [
+              48,
+              48
+            ],
+            [
+              49,
+              51
+            ],
+            [
+              49,
+              54
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "near-arm-upper-contour",
+          "group": "near-arm",
+          "points": [
+            [
+              48,
+              56
+            ],
+            [
+              49,
+              54
+            ],
+            [
+              48,
+              50
+            ],
+            [
+              48,
+              48
+            ],
+            [
+              49,
+              47
+            ],
+            [
+              50,
+              49
+            ],
+            [
+              50,
+              52
+            ],
+            [
+              49,
+              56
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "near-arm-elbow",
+          "group": "near-arm",
+          "points": [
+            [
+              45,
+              45
+            ],
+            [
+              45,
+              43
+            ],
+            [
+              47,
+              42
+            ],
+            [
+              49,
+              43
+            ],
+            [
+              49,
+              45
+            ],
+            [
+              47,
+              46
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "near-arm-forearm-light",
+          "group": "near-arm",
+          "points": [
+            [
+              46,
+              41
+            ],
+            [
+              46,
+              38
+            ],
+            [
+              46,
+              35
+            ],
+            [
+              48,
+              32
+            ],
+            [
+              49,
+              30
+            ],
+            [
+              51,
+              26
+            ],
+            [
+              52,
+              27
+            ],
+            [
+              51,
+              31
+            ],
+            [
+              51,
+              35
+            ],
+            [
+              51,
+              38
+            ],
+            [
+              49,
+              40
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "near-arm-forearm-mid-plane",
+          "group": "near-arm",
+          "points": [
+            [
+              50,
+              39
+            ],
+            [
+              50,
+              35
+            ],
+            [
+              51,
+              32
+            ],
+            [
+              51,
+              28
+            ],
+            [
+              52,
+              27
+            ],
+            [
+              53,
+              31
+            ],
+            [
+              53,
+              35
+            ],
+            [
+              52,
+              38
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "near-arm-forearm-contour",
+          "group": "near-arm",
+          "points": [
+            [
+              51,
+              41
+            ],
+            [
+              52,
+              38
+            ],
+            [
+              53,
+              35
+            ],
+            [
+              52,
+              31
+            ],
+            [
+              52,
+              27
+            ],
+            [
+              53,
+              26
+            ],
+            [
+              54,
+              31
+            ],
+            [
+              54,
+              35
+            ],
+            [
+              53,
+              38
+            ],
+            [
+              52,
+              40
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-hand-outline",
+          "group": "far-hand",
+          "points": [
+            [
+              40,
+              22
+            ],
+            [
+              39,
+              19
+            ],
+            [
+              39,
+              15
+            ],
+            [
+              40,
+              14
+            ],
+            [
+              40,
+              12
+            ],
+            [
+              42,
+              12
+            ],
+            [
+              42,
+              13
+            ],
+            [
+              43,
+              12
+            ],
+            [
+              45,
+              12
+            ],
+            [
+              45,
+              13
+            ],
+            [
+              47,
+              14
+            ],
+            [
+              47,
+              18
+            ],
+            [
+              45,
+              21
+            ],
+            [
+              45,
+              23
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "far-hand-skin",
+          "group": "far-hand",
+          "points": [
+            [
+              41,
+              21
+            ],
+            [
+              40,
+              18
+            ],
+            [
+              40,
+              15
+            ],
+            [
+              41,
+              15
+            ],
+            [
+              41,
+              13
+            ],
+            [
+              42,
+              13
+            ],
+            [
+              42,
+              15
+            ],
+            [
+              44,
+              15
+            ],
+            [
+              44,
+              13
+            ],
+            [
+              45,
+              14
+            ],
+            [
+              46,
+              15
+            ],
+            [
+              46,
+              18
+            ],
+            [
+              44,
+              20
+            ],
+            [
+              44,
+              22
+            ]
+          ],
+          "colour": "skin",
+          "clip": null
+        },
+        {
+          "name": "far-hand-knuckles",
+          "group": "far-hand",
+          "points": [
+            [
+              41,
+              15
+            ],
+            [
+              42,
+              15
+            ],
+            [
+              42,
+              17
+            ],
+            [
+              44,
+              17
+            ],
+            [
+              44,
+              15
+            ],
+            [
+              45,
+              15
+            ],
+            [
+              45,
+              18
+            ],
+            [
+              43,
+              19
+            ],
+            [
+              41,
+              18
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "far-hand-thumb",
+          "group": "far-hand",
+          "points": [
+            [
+              40,
+              18
+            ],
+            [
+              42,
+              18
+            ],
+            [
+              43,
+              19
+            ],
+            [
+              43,
+              21
+            ],
+            [
+              42,
+              22
+            ],
+            [
+              41,
+              21
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "near-hand-outline",
+          "group": "near-hand",
+          "points": [
+            [
+              50,
+              22
+            ],
+            [
+              49,
+              19
+            ],
+            [
+              49,
+              15
+            ],
+            [
+              50,
+              14
+            ],
+            [
+              50,
+              12
+            ],
+            [
+              52,
+              12
+            ],
+            [
+              52,
+              13
+            ],
+            [
+              53,
+              12
+            ],
+            [
+              55,
+              12
+            ],
+            [
+              55,
+              13
+            ],
+            [
+              57,
+              14
+            ],
+            [
+              57,
+              18
+            ],
+            [
+              55,
+              21
+            ],
+            [
+              55,
+              23
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "near-hand-skin",
+          "group": "near-hand",
+          "points": [
+            [
+              51,
+              21
+            ],
+            [
+              50,
+              18
+            ],
+            [
+              50,
+              15
+            ],
+            [
+              51,
+              15
+            ],
+            [
+              51,
+              13
+            ],
+            [
+              52,
+              13
+            ],
+            [
+              52,
+              15
+            ],
+            [
+              54,
+              15
+            ],
+            [
+              54,
+              13
+            ],
+            [
+              55,
+              14
+            ],
+            [
+              56,
+              15
+            ],
+            [
+              56,
+              18
+            ],
+            [
+              54,
+              20
+            ],
+            [
+              54,
+              22
+            ]
+          ],
+          "colour": "skin",
+          "clip": null
+        },
+        {
+          "name": "near-hand-knuckles",
+          "group": "near-hand",
+          "points": [
+            [
+              51,
+              15
+            ],
+            [
+              52,
+              15
+            ],
+            [
+              52,
+              17
+            ],
+            [
+              54,
+              17
+            ],
+            [
+              54,
+              15
+            ],
+            [
+              55,
+              15
+            ],
+            [
+              55,
+              18
+            ],
+            [
+              53,
+              19
+            ],
+            [
+              51,
+              18
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "near-hand-thumb",
+          "group": "near-hand",
+          "points": [
+            [
+              50,
+              18
+            ],
+            [
+              52,
+              18
+            ],
+            [
+              53,
+              19
+            ],
+            [
+              53,
+              21
+            ],
+            [
+              52,
+              22
+            ],
+            [
+              51,
+              21
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        }
+      ],
+      "acceptance": "UNREVIEWED_FINAL_SOURCE; actual64px independent visual review required"
+    },
+    {
+      "name": "front-lever-raise",
+      "canvas": [
+        128,
+        128
+      ],
+      "export": [
+        64,
+        64
+      ],
+      "phase_degrees_below_horizontal": 30.0,
+      "anatomy_revision": "pilot04-local-muscular-contours-neutral-supine-profile",
+      "preserved_endpoint_contract": "Unchanged shoulder/wrist/body-axis and closed-hand shaft contacts",
+      "face_orientation": "Supine; nose projects above forehead/chin, occiput behind ear; neutral neck",
+      "body_axis": {
+        "shoulder": [
+          41,
+          54
+        ],
+        "hip": [
+          69,
+          70
+        ],
+        "knee": [
+          84,
+          79
+        ],
+        "ankle": [
+          97,
+          86
+        ]
+      },
+      "arms": {
+        "far": {
+          "shoulder": [
+            38,
+            48
+          ],
+          "elbow": [
+            41.0,
+            35.0
+          ],
+          "wrist": [
+            44,
+            22
+          ]
+        },
+        "near": {
+          "shoulder": [
+            41,
+            54
+          ],
+          "elbow": [
+            50.0,
+            38.0
+          ],
+          "wrist": [
+            59,
+            22
+          ]
+        }
+      },
+      "contacts": [
+        {
+          "part": "far-hand",
+          "support": "shaft",
+          "at": [
+            44,
+            16
+          ]
+        },
+        {
+          "part": "near-hand",
+          "support": "shaft",
+          "at": [
+            59,
+            16
+          ]
+        }
+      ],
+      "forbidden_contacts": [
+        "head/post",
+        "torso/post",
+        "legs/post",
+        "shoes/post"
+      ],
+      "post_inner_edges": {
+        "left": 8,
+        "right": 120
+      },
+      "human_x_bounds": [
+        23,
+        104
+      ],
+      "post_clearance_at_64px": {
+        "left": 7.5,
+        "right": 8.0
+      },
+      "mask_names": [
+        "upper-abdominals",
+        "middle-abdominals",
+        "lower-abdominals",
+        "abdominals-shadow",
+        "latissimus",
+        "latissimus-light",
+        "latissimus-shadow"
+      ],
+      "mask_clip": "torso-muscles",
+      "allowed_red_regions": [
+        "abdominals",
+        "latissimus-dorsi"
+      ],
+      "red_forbidden_regions": [
+        "arms",
+        "deltoids",
+        "hands",
+        "chest",
+        "legs",
+        "shorts"
+      ],
+      "polygons": [
+        {
+          "name": "left-post-outline",
+          "group": "apparatus",
+          "points": [
+            [
+              2,
+              13
+            ],
+            [
+              8,
+              13
+            ],
+            [
+              8,
+              111
+            ],
+            [
+              2,
+              111
+            ]
+          ],
+          "colour": "metal_dark",
+          "clip": null
+        },
+        {
+          "name": "left-post-face",
+          "group": "apparatus",
+          "points": [
+            [
+              3,
+              17
+            ],
+            [
+              6,
+              17
+            ],
+            [
+              6,
+              108
+            ],
+            [
+              3,
+              108
+            ]
+          ],
+          "colour": "metal",
+          "clip": null
+        },
+        {
+          "name": "left-post-edge",
+          "group": "apparatus",
+          "points": [
+            [
+              3,
+              18
+            ],
+            [
+              4,
+              18
+            ],
+            [
+              4,
+              108
+            ],
+            [
+              3,
+              108
+            ]
+          ],
+          "colour": "metal_light",
+          "clip": null
+        },
+        {
+          "name": "left-post-cap",
+          "group": "apparatus",
+          "points": [
+            [
+              2,
+              12
+            ],
+            [
+              3,
+              11
+            ],
+            [
+              7,
+              11
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              15
+            ],
+            [
+              2,
+              15
+            ]
+          ],
+          "colour": "metal",
+          "clip": null
+        },
+        {
+          "name": "left-cap-glint",
+          "group": "apparatus",
+          "points": [
+            [
+              3,
+              12
+            ],
+            [
+              7,
+              12
+            ],
+            [
+              7,
+              13
+            ],
+            [
+              3,
+              13
+            ]
+          ],
+          "colour": "metal_edge",
+          "clip": null
+        },
+        {
+          "name": "left-foot",
+          "group": "apparatus",
+          "points": [
+            [
+              1,
+              108
+            ],
+            [
+              9,
+              108
+            ],
+            [
+              9,
+              112
+            ],
+            [
+              1,
+              112
+            ]
+          ],
+          "colour": "metal_dark",
+          "clip": null
+        },
+        {
+          "name": "left-foot-top",
+          "group": "apparatus",
+          "points": [
+            [
+              2,
+              109
+            ],
+            [
+              8,
+              109
+            ],
+            [
+              8,
+              110
+            ],
+            [
+              2,
+              110
+            ]
+          ],
+          "colour": "metal_light",
+          "clip": null
+        },
+        {
+          "name": "right-post-outline",
+          "group": "apparatus",
+          "points": [
+            [
+              120,
+              13
+            ],
+            [
+              126,
+              13
+            ],
+            [
+              126,
+              111
+            ],
+            [
+              120,
+              111
+            ]
+          ],
+          "colour": "metal_dark",
+          "clip": null
+        },
+        {
+          "name": "right-post-face",
+          "group": "apparatus",
+          "points": [
+            [
+              121,
+              17
+            ],
+            [
+              124,
+              17
+            ],
+            [
+              124,
+              108
+            ],
+            [
+              121,
+              108
+            ]
+          ],
+          "colour": "metal",
+          "clip": null
+        },
+        {
+          "name": "right-post-edge",
+          "group": "apparatus",
+          "points": [
+            [
+              121,
+              18
+            ],
+            [
+              122,
+              18
+            ],
+            [
+              122,
+              108
+            ],
+            [
+              121,
+              108
+            ]
+          ],
+          "colour": "metal_light",
+          "clip": null
+        },
+        {
+          "name": "right-post-cap",
+          "group": "apparatus",
+          "points": [
+            [
+              120,
+              12
+            ],
+            [
+              121,
+              11
+            ],
+            [
+              125,
+              11
+            ],
+            [
+              126,
+              12
+            ],
+            [
+              126,
+              15
+            ],
+            [
+              120,
+              15
+            ]
+          ],
+          "colour": "metal",
+          "clip": null
+        },
+        {
+          "name": "right-cap-glint",
+          "group": "apparatus",
+          "points": [
+            [
+              121,
+              12
+            ],
+            [
+              125,
+              12
+            ],
+            [
+              125,
+              13
+            ],
+            [
+              121,
+              13
+            ]
+          ],
+          "colour": "metal_edge",
+          "clip": null
+        },
+        {
+          "name": "right-foot",
+          "group": "apparatus",
+          "points": [
+            [
+              119,
+              108
+            ],
+            [
+              127,
+              108
+            ],
+            [
+              127,
+              112
+            ],
+            [
+              119,
+              112
+            ]
+          ],
+          "colour": "metal_dark",
+          "clip": null
+        },
+        {
+          "name": "right-foot-top",
+          "group": "apparatus",
+          "points": [
+            [
+              120,
+              109
+            ],
+            [
+              126,
+              109
+            ],
+            [
+              126,
+              110
+            ],
+            [
+              120,
+              110
+            ]
+          ],
+          "colour": "metal_light",
+          "clip": null
+        },
+        {
+          "name": "shaft-outline",
+          "group": "apparatus",
+          "points": [
+            [
+              5,
+              14
+            ],
+            [
+              123,
+              14
+            ],
+            [
+              123,
+              18
+            ],
+            [
+              5,
+              18
+            ]
+          ],
+          "colour": "metal_dark",
+          "clip": null
+        },
+        {
+          "name": "shaft-body",
+          "group": "apparatus",
+          "points": [
+            [
+              6,
+              15
+            ],
+            [
+              122,
+              15
+            ],
+            [
+              122,
+              17
+            ],
+            [
+              6,
+              17
+            ]
+          ],
+          "colour": "metal",
+          "clip": null
+        },
+        {
+          "name": "shaft-highlight",
+          "group": "apparatus",
+          "points": [
+            [
+              7,
+              15
+            ],
+            [
+              121,
+              15
+            ],
+            [
+              121,
+              16
+            ],
+            [
+              7,
+              16
+            ]
+          ],
+          "colour": "metal_edge",
+          "clip": null
+        },
+        {
+          "name": "far-arm-outline",
+          "group": "far-arm",
+          "points": [
+            [
+              34,
+              50
+            ],
+            [
+              33,
+              48
+            ],
+            [
+              31,
+              46
+            ],
+            [
+              32,
+              44
+            ],
+            [
+              33,
+              42
+            ],
+            [
+              35,
+              40
+            ],
+            [
+              35,
+              38
+            ],
+            [
+              37,
+              36
+            ],
+            [
+              38,
+              34
+            ],
+            [
+              38,
+              32
+            ],
+            [
+              38,
+              30
+            ],
+            [
+              39,
+              27
+            ],
+            [
+              40,
+              25
+            ],
+            [
+              42,
+              23
+            ],
+            [
+              42,
+              22
+            ],
+            [
+              46,
+              22
+            ],
+            [
+              46,
+              24
+            ],
+            [
+              46,
+              27
+            ],
+            [
+              47,
+              29
+            ],
+            [
+              47,
+              31
+            ],
+            [
+              46,
+              34
+            ],
+            [
+              44,
+              35
+            ],
+            [
+              44,
+              38
+            ],
+            [
+              45,
+              40
+            ],
+            [
+              45,
+              43
+            ],
+            [
+              46,
+              46
+            ],
+            [
+              44,
+              48
+            ],
+            [
+              42,
+              50
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "far-arm-base",
+          "group": "far-arm",
+          "points": [
+            [
+              36,
+              49
+            ],
+            [
+              34,
+              48
+            ],
+            [
+              33,
+              46
+            ],
+            [
+              33,
+              44
+            ],
+            [
+              35,
+              42
+            ],
+            [
+              36,
+              40
+            ],
+            [
+              37,
+              38
+            ],
+            [
+              38,
+              36
+            ],
+            [
+              39,
+              34
+            ],
+            [
+              39,
+              32
+            ],
+            [
+              39,
+              30
+            ],
+            [
+              40,
+              28
+            ],
+            [
+              41,
+              25
+            ],
+            [
+              43,
+              23
+            ],
+            [
+              43,
+              22
+            ],
+            [
+              45,
+              22
+            ],
+            [
+              45,
+              24
+            ],
+            [
+              45,
+              27
+            ],
+            [
+              45,
+              29
+            ],
+            [
+              46,
+              31
+            ],
+            [
+              45,
+              33
+            ],
+            [
+              43,
+              35
+            ],
+            [
+              44,
+              37
+            ],
+            [
+              44,
+              40
+            ],
+            [
+              44,
+              43
+            ],
+            [
+              44,
+              45
+            ],
+            [
+              43,
+              48
+            ],
+            [
+              41,
+              49
+            ]
+          ],
+          "colour": "far_skin",
+          "clip": null
+        },
+        {
+          "name": "far-arm-deltoid-shadow",
+          "group": "far-arm",
+          "points": [
+            [
+              39,
+              49
+            ],
+            [
+              42,
+              49
+            ],
+            [
+              43,
+              47
+            ],
+            [
+              44,
+              45
+            ],
+            [
+              43,
+              43
+            ],
+            [
+              41,
+              41
+            ],
+            [
+              40,
+              43
+            ],
+            [
+              41,
+              44
+            ],
+            [
+              41,
+              46
+            ],
+            [
+              40,
+              48
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-arm-deltoid-light",
+          "group": "far-arm",
+          "points": [
+            [
+              36,
+              48
+            ],
+            [
+              34,
+              46
+            ],
+            [
+              34,
+              44
+            ],
+            [
+              35,
+              42
+            ],
+            [
+              37,
+              42
+            ],
+            [
+              39,
+              43
+            ],
+            [
+              40,
+              45
+            ],
+            [
+              39,
+              47
+            ]
+          ],
+          "colour": "far_light",
+          "clip": null
+        },
+        {
+          "name": "far-arm-deltoid-separation",
+          "group": "far-arm",
+          "points": [
+            [
+              40,
+              44
+            ],
+            [
+              39,
+              42
+            ],
+            [
+              39,
+              41
+            ],
+            [
+              41,
+              41
+            ],
+            [
+              42,
+              42
+            ],
+            [
+              43,
+              44
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-arm-upper-light",
+          "group": "far-arm",
+          "points": [
+            [
+              37,
+              40
+            ],
+            [
+              37,
+              39
+            ],
+            [
+              38,
+              37
+            ],
+            [
+              40,
+              37
+            ],
+            [
+              41,
+              38
+            ],
+            [
+              43,
+              39
+            ],
+            [
+              43,
+              41
+            ],
+            [
+              42,
+              42
+            ]
+          ],
+          "colour": "far_light",
+          "clip": null
+        },
+        {
+          "name": "far-arm-biceps-mid-plane",
+          "group": "far-arm",
+          "points": [
+            [
+              43,
+              41
+            ],
+            [
+              43,
+              39
+            ],
+            [
+              41,
+              38
+            ],
+            [
+              42,
+              37
+            ],
+            [
+              43,
+              38
+            ],
+            [
+              44,
+              40
+            ],
+            [
+              44,
+              41
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-arm-upper-contour",
+          "group": "far-arm",
+          "points": [
+            [
+              44,
+              43
+            ],
+            [
+              44,
+              41
+            ],
+            [
+              43,
+              39
+            ],
+            [
+              42,
+              38
+            ],
+            [
+              43,
+              37
+            ],
+            [
+              44,
+              38
+            ],
+            [
+              45,
+              40
+            ],
+            [
+              45,
+              42
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-arm-elbow",
+          "group": "far-arm",
+          "points": [
+            [
+              39,
+              36
+            ],
+            [
+              39,
+              35
+            ],
+            [
+              41,
+              34
+            ],
+            [
+              43,
+              35
+            ],
+            [
+              43,
+              36
+            ],
+            [
+              41,
+              36
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-arm-forearm-light",
+          "group": "far-arm",
+          "points": [
+            [
+              40,
+              33
+            ],
+            [
+              39,
+              31
+            ],
+            [
+              39,
+              29
+            ],
+            [
+              40,
+              28
+            ],
+            [
+              41,
+              26
+            ],
+            [
+              42,
+              24
+            ],
+            [
+              43,
+              25
+            ],
+            [
+              43,
+              27
+            ],
+            [
+              44,
+              30
+            ],
+            [
+              44,
+              32
+            ],
+            [
+              43,
+              33
+            ]
+          ],
+          "colour": "far_light",
+          "clip": null
+        },
+        {
+          "name": "far-arm-forearm-mid-plane",
+          "group": "far-arm",
+          "points": [
+            [
+              44,
+              32
+            ],
+            [
+              43,
+              30
+            ],
+            [
+              43,
+              28
+            ],
+            [
+              43,
+              26
+            ],
+            [
+              44,
+              25
+            ],
+            [
+              45,
+              28
+            ],
+            [
+              45,
+              30
+            ],
+            [
+              45,
+              32
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-arm-forearm-contour",
+          "group": "far-arm",
+          "points": [
+            [
+              44,
+              33
+            ],
+            [
+              45,
+              32
+            ],
+            [
+              45,
+              30
+            ],
+            [
+              44,
+              28
+            ],
+            [
+              44,
+              25
+            ],
+            [
+              44,
+              25
+            ],
+            [
+              46,
+              27
+            ],
+            [
+              46,
+              30
+            ],
+            [
+              46,
+              32
+            ],
+            [
+              45,
+              33
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-leg-outline",
+          "group": "far-leg",
+          "points": [
+            [
+              74,
+              64
+            ],
+            [
+              79,
+              64
+            ],
+            [
+              83,
+              67
+            ],
+            [
+              87,
+              70
+            ],
+            [
+              91,
+              74
+            ],
+            [
+              95,
+              76
+            ],
+            [
+              99,
+              79
+            ],
+            [
+              102,
+              83
+            ],
+            [
+              100,
+              87
+            ],
+            [
+              95,
+              86
+            ],
+            [
+              91,
+              84
+            ],
+            [
+              86,
+              81
+            ],
+            [
+              82,
+              80
+            ],
+            [
+              77,
+              78
+            ],
+            [
+              73,
+              75
+            ],
+            [
+              71,
+              70
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "far-leg-skin",
+          "group": "far-leg",
+          "points": [
+            [
+              75,
+              65
+            ],
+            [
+              79,
+              67
+            ],
+            [
+              82,
+              69
+            ],
+            [
+              86,
+              72
+            ],
+            [
+              90,
+              75
+            ],
+            [
+              95,
+              78
+            ],
+            [
+              99,
+              82
+            ],
+            [
+              100,
+              84
+            ],
+            [
+              98,
+              85
+            ],
+            [
+              95,
+              84
+            ],
+            [
+              91,
+              82
+            ],
+            [
+              87,
+              79
+            ],
+            [
+              82,
+              78
+            ],
+            [
+              77,
+              76
+            ],
+            [
+              74,
+              73
+            ],
+            [
+              72,
+              70
+            ]
+          ],
+          "colour": "far_skin",
+          "clip": "far-leg-silhouette"
+        },
+        {
+          "name": "far-thigh-light",
+          "group": "far-leg",
+          "points": [
+            [
+              77,
+              67
+            ],
+            [
+              81,
+              68
+            ],
+            [
+              84,
+              71
+            ],
+            [
+              87,
+              74
+            ],
+            [
+              88,
+              75
+            ],
+            [
+              84,
+              74
+            ],
+            [
+              79,
+              72
+            ],
+            [
+              76,
+              70
+            ]
+          ],
+          "colour": "far_light",
+          "clip": "far-leg-silhouette"
+        },
+        {
+          "name": "far-thigh-contour",
+          "group": "far-leg",
+          "points": [
+            [
+              74,
+              72
+            ],
+            [
+              77,
+              75
+            ],
+            [
+              82,
+              77
+            ],
+            [
+              85,
+              77
+            ],
+            [
+              86,
+              79
+            ],
+            [
+              82,
+              78
+            ],
+            [
+              77,
+              76
+            ],
+            [
+              74,
+              73
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": "far-leg-silhouette"
+        },
+        {
+          "name": "far-knee-plane",
+          "group": "far-leg",
+          "points": [
+            [
+              85,
+              74
+            ],
+            [
+              89,
+              75
+            ],
+            [
+              91,
+              77
+            ],
+            [
+              89,
+              78
+            ],
+            [
+              86,
+              76
+            ]
+          ],
+          "colour": "far_light",
+          "clip": "far-leg-silhouette"
+        },
+        {
+          "name": "far-calf-plane",
+          "group": "far-leg",
+          "points": [
+            [
+              89,
+              76
+            ],
+            [
+              94,
+              79
+            ],
+            [
+              98,
+              82
+            ],
+            [
+              99,
+              84
+            ],
+            [
+              96,
+              83
+            ],
+            [
+              93,
+              80
+            ],
+            [
+              89,
+              78
+            ]
+          ],
+          "colour": "far_light",
+          "clip": "far-leg-silhouette"
+        },
+        {
+          "name": "far-calf-shadow",
+          "group": "far-leg",
+          "points": [
+            [
+              86,
+              79
+            ],
+            [
+              91,
+              82
+            ],
+            [
+              97,
+              84
+            ],
+            [
+              98,
+              85
+            ],
+            [
+              96,
+              85
+            ],
+            [
+              91,
+              83
+            ],
+            [
+              87,
+              80
+            ]
+          ],
+          "colour": "far_shadow",
+          "clip": "far-leg-silhouette"
+        },
+        {
+          "name": "far-shoe-outline",
+          "group": "far-shoe",
+          "points": [
+            [
+              100,
+              79
+            ],
+            [
+              103,
+              81
+            ],
+            [
+              102,
+              84
+            ],
+            [
+              104,
+              86
+            ],
+            [
+              103,
+              88
+            ],
+            [
+              101,
+              90
+            ],
+            [
+              95,
+              87
+            ],
+            [
+              94,
+              84
+            ],
+            [
+              97,
+              82
+            ]
+          ],
+          "colour": "cloth_dark",
+          "clip": null
+        },
+        {
+          "name": "far-shoe-upper",
+          "group": "far-shoe",
+          "points": [
+            [
+              100,
+              80
+            ],
+            [
+              102,
+              81
+            ],
+            [
+              101,
+              84
+            ],
+            [
+              102,
+              86
+            ],
+            [
+              101,
+              88
+            ],
+            [
+              96,
+              86
+            ],
+            [
+              98,
+              82
+            ]
+          ],
+          "colour": "cloth",
+          "clip": null
+        },
+        {
+          "name": "far-shoe-panel",
+          "group": "far-shoe",
+          "points": [
+            [
+              98,
+              83
+            ],
+            [
+              100,
+              84
+            ],
+            [
+              101,
+              86
+            ],
+            [
+              97,
+              84
+            ]
+          ],
+          "colour": "cloth_light",
+          "clip": null
+        },
+        {
+          "name": "far-shoe-sole",
+          "group": "far-shoe",
+          "points": [
+            [
+              96,
+              86
+            ],
+            [
+              101,
+              88
+            ],
+            [
+              102,
+              88
+            ],
+            [
+              102,
+              89
+            ],
+            [
+              95,
+              87
+            ],
+            [
+              94,
+              86
+            ]
+          ],
+          "colour": "sole_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-sock",
+          "group": "far-shoe",
+          "points": [
+            [
+              99,
+              79
+            ],
+            [
+              102,
+              81
+            ],
+            [
+              101,
+              83
+            ],
+            [
+              98,
+              82
+            ]
+          ],
+          "colour": "sole",
+          "clip": null
+        },
+        {
+          "name": "head-outline",
+          "group": "head",
+          "points": [
+            [
+              28,
+              41
+            ],
+            [
+              30,
+              39
+            ],
+            [
+              33,
+              38
+            ],
+            [
+              35,
+              39
+            ],
+            [
+              37,
+              38
+            ],
+            [
+              38,
+              39
+            ],
+            [
+              37,
+              41
+            ],
+            [
+              38,
+              43
+            ],
+            [
+              37,
+              45
+            ],
+            [
+              38,
+              47
+            ],
+            [
+              38,
+              49
+            ],
+            [
+              36,
+              51
+            ],
+            [
+              36,
+              53
+            ],
+            [
+              32,
+              55
+            ],
+            [
+              28,
+              55
+            ],
+            [
+              25,
+              52
+            ],
+            [
+              23,
+              48
+            ],
+            [
+              24,
+              45
+            ],
+            [
+              26,
+              43
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "neck",
+          "group": "neck",
+          "points": [
+            [
+              34,
+              49
+            ],
+            [
+              38,
+              49
+            ],
+            [
+              42,
+              51
+            ],
+            [
+              43,
+              55
+            ],
+            [
+              39,
+              60
+            ],
+            [
+              34,
+              58
+            ],
+            [
+              32,
+              53
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "neck-light",
+          "group": "neck",
+          "points": [
+            [
+              36,
+              50
+            ],
+            [
+              39,
+              52
+            ],
+            [
+              40,
+              55
+            ],
+            [
+              38,
+              57
+            ],
+            [
+              36,
+              55
+            ],
+            [
+              35,
+              53
+            ]
+          ],
+          "colour": "skin",
+          "clip": null
+        },
+        {
+          "name": "face",
+          "group": "head",
+          "points": [
+            [
+              30,
+              42
+            ],
+            [
+              31,
+              40
+            ],
+            [
+              33,
+              39
+            ],
+            [
+              35,
+              41
+            ],
+            [
+              37,
+              39
+            ],
+            [
+              35,
+              42
+            ],
+            [
+              37,
+              43
+            ],
+            [
+              35,
+              45
+            ],
+            [
+              37,
+              47
+            ],
+            [
+              37,
+              49
+            ],
+            [
+              34,
+              50
+            ],
+            [
+              34,
+              52
+            ],
+            [
+              31,
+              53
+            ],
+            [
+              28,
+              52
+            ],
+            [
+              27,
+              49
+            ],
+            [
+              26,
+              46
+            ],
+            [
+              27,
+              44
+            ]
+          ],
+          "colour": "skin",
+          "clip": null
+        },
+        {
+          "name": "face-light",
+          "group": "head",
+          "points": [
+            [
+              31,
+              42
+            ],
+            [
+              32,
+              40
+            ],
+            [
+              34,
+              41
+            ],
+            [
+              34,
+              42
+            ],
+            [
+              35,
+              40
+            ],
+            [
+              35,
+              42
+            ],
+            [
+              35,
+              44
+            ],
+            [
+              33,
+              45
+            ],
+            [
+              35,
+              47
+            ],
+            [
+              34,
+              49
+            ],
+            [
+              31,
+              48
+            ],
+            [
+              29,
+              46
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "jaw-shadow",
+          "group": "head",
+          "points": [
+            [
+              28,
+              47
+            ],
+            [
+              30,
+              50
+            ],
+            [
+              33,
+              50
+            ],
+            [
+              35,
+              50
+            ],
+            [
+              34,
+              51
+            ],
+            [
+              34,
+              52
+            ],
+            [
+              30,
+              52
+            ],
+            [
+              28,
+              52
+            ],
+            [
+              27,
+              50
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "brow",
+          "group": "head",
+          "points": [
+            [
+              32,
+              40
+            ],
+            [
+              34,
+              41
+            ],
+            [
+              34,
+              42
+            ],
+            [
+              32,
+              42
+            ]
+          ],
+          "colour": "hair_dark",
+          "clip": null
+        },
+        {
+          "name": "eye",
+          "group": "head",
+          "points": [
+            [
+              31,
+              43
+            ],
+            [
+              34,
+              43
+            ],
+            [
+              33,
+              44
+            ],
+            [
+              32,
+              44
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "nose-shadow",
+          "group": "head",
+          "points": [
+            [
+              35,
+              42
+            ],
+            [
+              37,
+              43
+            ],
+            [
+              35,
+              45
+            ],
+            [
+              34,
+              44
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "mouth",
+          "group": "head",
+          "points": [
+            [
+              35,
+              46
+            ],
+            [
+              37,
+              47
+            ],
+            [
+              36,
+              48
+            ],
+            [
+              35,
+              47
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "hair-main",
+          "group": "head",
+          "points": [
+            [
+              28,
+              41
+            ],
+            [
+              30,
+              39
+            ],
+            [
+              31,
+              39
+            ],
+            [
+              33,
+              39
+            ],
+            [
+              33,
+              40
+            ],
+            [
+              31,
+              42
+            ],
+            [
+              29,
+              43
+            ],
+            [
+              27,
+              46
+            ],
+            [
+              28,
+              49
+            ],
+            [
+              29,
+              51
+            ],
+            [
+              28,
+              53
+            ],
+            [
+              25,
+              52
+            ],
+            [
+              23,
+              48
+            ],
+            [
+              24,
+              45
+            ],
+            [
+              26,
+              43
+            ]
+          ],
+          "colour": "hair",
+          "clip": null
+        },
+        {
+          "name": "hair-dark-edge",
+          "group": "head",
+          "points": [
+            [
+              26,
+              43
+            ],
+            [
+              28,
+              43
+            ],
+            [
+              26,
+              46
+            ],
+            [
+              26,
+              50
+            ],
+            [
+              27,
+              52
+            ],
+            [
+              27,
+              53
+            ],
+            [
+              25,
+              50
+            ],
+            [
+              24,
+              48
+            ],
+            [
+              24,
+              45
+            ]
+          ],
+          "colour": "hair_dark",
+          "clip": null
+        },
+        {
+          "name": "hair-glint",
+          "group": "head",
+          "points": [
+            [
+              29,
+              41
+            ],
+            [
+              31,
+              40
+            ],
+            [
+              32,
+              40
+            ],
+            [
+              31,
+              41
+            ],
+            [
+              29,
+              43
+            ],
+            [
+              27,
+              45
+            ],
+            [
+              26,
+              44
+            ]
+          ],
+          "colour": "hair_light",
+          "clip": null
+        },
+        {
+          "name": "ear-shadow",
+          "group": "head",
+          "points": [
+            [
+              28,
+              45
+            ],
+            [
+              30,
+              45
+            ],
+            [
+              31,
+              47
+            ],
+            [
+              30,
+              50
+            ],
+            [
+              27,
+              50
+            ],
+            [
+              26,
+              48
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "ear",
+          "group": "head",
+          "points": [
+            [
+              29,
+              46
+            ],
+            [
+              29,
+              46
+            ],
+            [
+              30,
+              48
+            ],
+            [
+              28,
+              49
+            ],
+            [
+              28,
+              47
+            ]
+          ],
+          "colour": "skin",
+          "clip": null
+        },
+        {
+          "name": "torso-outline",
+          "group": "body",
+          "points": [
+            [
+              37,
+              46
+            ],
+            [
+              43,
+              43
+            ],
+            [
+              48,
+              43
+            ],
+            [
+              52,
+              44
+            ],
+            [
+              55,
+              48
+            ],
+            [
+              57,
+              53
+            ],
+            [
+              61,
+              56
+            ],
+            [
+              65,
+              58
+            ],
+            [
+              70,
+              60
+            ],
+            [
+              74,
+              64
+            ],
+            [
+              75,
+              68
+            ],
+            [
+              69,
+              77
+            ],
+            [
+              64,
+              80
+            ],
+            [
+              57,
+              80
+            ],
+            [
+              52,
+              77
+            ],
+            [
+              47,
+              73
+            ],
+            [
+              42,
+              72
+            ],
+            [
+              38,
+              69
+            ],
+            [
+              34,
+              65
+            ],
+            [
+              33,
+              61
+            ],
+            [
+              32,
+              55
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "torso-base",
+          "group": "body",
+          "points": [
+            [
+              39,
+              48
+            ],
+            [
+              44,
+              45
+            ],
+            [
+              47,
+              45
+            ],
+            [
+              51,
+              46
+            ],
+            [
+              53,
+              49
+            ],
+            [
+              55,
+              54
+            ],
+            [
+              60,
+              58
+            ],
+            [
+              64,
+              59
+            ],
+            [
+              69,
+              62
+            ],
+            [
+              72,
+              65
+            ],
+            [
+              72,
+              68
+            ],
+            [
+              68,
+              75
+            ],
+            [
+              63,
+              77
+            ],
+            [
+              58,
+              77
+            ],
+            [
+              53,
+              76
+            ],
+            [
+              48,
+              71
+            ],
+            [
+              43,
+              70
+            ],
+            [
+              39,
+              68
+            ],
+            [
+              36,
+              64
+            ],
+            [
+              34,
+              59
+            ],
+            [
+              35,
+              54
+            ]
+          ],
+          "colour": "skin",
+          "clip": null
+        },
+        {
+          "name": "ribcage-light",
+          "group": "body",
+          "points": [
+            [
+              42,
+              49
+            ],
+            [
+              46,
+              46
+            ],
+            [
+              49,
+              46
+            ],
+            [
+              51,
+              48
+            ],
+            [
+              52,
+              52
+            ],
+            [
+              53,
+              56
+            ],
+            [
+              50,
+              59
+            ],
+            [
+              46,
+              59
+            ],
+            [
+              42,
+              56
+            ],
+            [
+              41,
+              53
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "clavicle-plane",
+          "group": "body",
+          "points": [
+            [
+              43,
+              47
+            ],
+            [
+              47,
+              46
+            ],
+            [
+              51,
+              47
+            ],
+            [
+              52,
+              50
+            ],
+            [
+              52,
+              52
+            ],
+            [
+              49,
+              50
+            ],
+            [
+              47,
+              48
+            ],
+            [
+              43,
+              49
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "pectoral-shadow",
+          "group": "body",
+          "points": [
+            [
+              41,
+              54
+            ],
+            [
+              43,
+              57
+            ],
+            [
+              46,
+              60
+            ],
+            [
+              49,
+              60
+            ],
+            [
+              52,
+              58
+            ],
+            [
+              52,
+              60
+            ],
+            [
+              49,
+              63
+            ],
+            [
+              44,
+              63
+            ],
+            [
+              41,
+              60
+            ],
+            [
+              40,
+              57
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "pectoral-lower-rim",
+          "group": "body",
+          "points": [
+            [
+              41,
+              58
+            ],
+            [
+              43,
+              62
+            ],
+            [
+              48,
+              62
+            ],
+            [
+              50,
+              62
+            ],
+            [
+              51,
+              63
+            ],
+            [
+              48,
+              65
+            ],
+            [
+              43,
+              64
+            ],
+            [
+              41,
+              61
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "rib-side-shadow",
+          "group": "body",
+          "points": [
+            [
+              37,
+              54
+            ],
+            [
+              38,
+              60
+            ],
+            [
+              40,
+              65
+            ],
+            [
+              45,
+              67
+            ],
+            [
+              48,
+              71
+            ],
+            [
+              44,
+              71
+            ],
+            [
+              39,
+              68
+            ],
+            [
+              36,
+              64
+            ],
+            [
+              35,
+              59
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "rib-ridge",
+          "group": "body",
+          "points": [
+            [
+              39,
+              59
+            ],
+            [
+              42,
+              63
+            ],
+            [
+              45,
+              63
+            ],
+            [
+              46,
+              65
+            ],
+            [
+              43,
+              65
+            ],
+            [
+              40,
+              62
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "waist-highlight",
+          "group": "body",
+          "points": [
+            [
+              63,
+              62
+            ],
+            [
+              67,
+              63
+            ],
+            [
+              70,
+              65
+            ],
+            [
+              71,
+              68
+            ],
+            [
+              69,
+              71
+            ],
+            [
+              66,
+              71
+            ],
+            [
+              64,
+              68
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "hip-oblique",
+          "group": "body",
+          "points": [
+            [
+              59,
+              69
+            ],
+            [
+              63,
+              69
+            ],
+            [
+              66,
+              72
+            ],
+            [
+              68,
+              74
+            ],
+            [
+              63,
+              75
+            ],
+            [
+              58,
+              74
+            ],
+            [
+              56,
+              72
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "abdominals-shadow",
+          "group": "muscle-mask",
+          "points": [
+            [
+              54,
+              56
+            ],
+            [
+              59,
+              59
+            ],
+            [
+              64,
+              62
+            ],
+            [
+              64,
+              65
+            ],
+            [
+              61,
+              68
+            ],
+            [
+              57,
+              68
+            ],
+            [
+              52,
+              64
+            ],
+            [
+              51,
+              60
+            ]
+          ],
+          "colour": "red_shadow",
+          "clip": "torso-muscles"
+        },
+        {
+          "name": "upper-abdominals",
+          "group": "muscle-mask",
+          "points": [
+            [
+              55,
+              56
+            ],
+            [
+              58,
+              58
+            ],
+            [
+              58,
+              60
+            ],
+            [
+              56,
+              62
+            ],
+            [
+              53,
+              59
+            ]
+          ],
+          "colour": "red_light",
+          "clip": "torso-muscles"
+        },
+        {
+          "name": "middle-abdominals",
+          "group": "muscle-mask",
+          "points": [
+            [
+              59,
+              60
+            ],
+            [
+              62,
+              62
+            ],
+            [
+              62,
+              64
+            ],
+            [
+              59,
+              64
+            ],
+            [
+              57,
+              62
+            ]
+          ],
+          "colour": "red",
+          "clip": "torso-muscles"
+        },
+        {
+          "name": "lower-abdominals",
+          "group": "muscle-mask",
+          "points": [
+            [
+              54,
+              60
+            ],
+            [
+              56,
+              62
+            ],
+            [
+              58,
+              64
+            ],
+            [
+              60,
+              66
+            ],
+            [
+              57,
+              67
+            ],
+            [
+              54,
+              64
+            ],
+            [
+              53,
+              62
+            ]
+          ],
+          "colour": "red",
+          "clip": "torso-muscles"
+        },
+        {
+          "name": "latissimus-shadow",
+          "group": "muscle-mask",
+          "points": [
+            [
+              41,
+              58
+            ],
+            [
+              44,
+              61
+            ],
+            [
+              47,
+              63
+            ],
+            [
+              49,
+              67
+            ],
+            [
+              52,
+              69
+            ],
+            [
+              54,
+              72
+            ],
+            [
+              50,
+              71
+            ],
+            [
+              44,
+              67
+            ],
+            [
+              41,
+              63
+            ]
+          ],
+          "colour": "red_shadow",
+          "clip": "torso-muscles"
+        },
+        {
+          "name": "latissimus",
+          "group": "muscle-mask",
+          "points": [
+            [
+              43,
+              61
+            ],
+            [
+              46,
+              64
+            ],
+            [
+              48,
+              65
+            ],
+            [
+              49,
+              68
+            ],
+            [
+              52,
+              69
+            ],
+            [
+              50,
+              70
+            ],
+            [
+              45,
+              67
+            ],
+            [
+              43,
+              63
+            ]
+          ],
+          "colour": "red",
+          "clip": "torso-muscles"
+        },
+        {
+          "name": "latissimus-light",
+          "group": "muscle-mask",
+          "points": [
+            [
+              43,
+              62
+            ],
+            [
+              45,
+              65
+            ],
+            [
+              48,
+              66
+            ],
+            [
+              48,
+              67
+            ],
+            [
+              45,
+              65
+            ]
+          ],
+          "colour": "red_light",
+          "clip": "torso-muscles"
+        },
+        {
+          "name": "near-leg-outline",
+          "group": "near-leg",
+          "points": [
+            [
+              72,
+              70
+            ],
+            [
+              77,
+              70
+            ],
+            [
+              80,
+              72
+            ],
+            [
+              83,
+              75
+            ],
+            [
+              86,
+              78
+            ],
+            [
+              89,
+              81
+            ],
+            [
+              93,
+              83
+            ],
+            [
+              97,
+              86
+            ],
+            [
+              98,
+              89
+            ],
+            [
+              97,
+              92
+            ],
+            [
+              92,
+              92
+            ],
+            [
+              88,
+              89
+            ],
+            [
+              83,
+              87
+            ],
+            [
+              79,
+              85
+            ],
+            [
+              74,
+              83
+            ],
+            [
+              70,
+              81
+            ],
+            [
+              69,
+              77
+            ],
+            [
+              69,
+              73
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "near-leg-base",
+          "group": "near-leg",
+          "points": [
+            [
+              74,
+              72
+            ],
+            [
+              77,
+              72
+            ],
+            [
+              80,
+              74
+            ],
+            [
+              83,
+              77
+            ],
+            [
+              86,
+              80
+            ],
+            [
+              89,
+              83
+            ],
+            [
+              93,
+              85
+            ],
+            [
+              96,
+              88
+            ],
+            [
+              95,
+              90
+            ],
+            [
+              92,
+              89
+            ],
+            [
+              88,
+              87
+            ],
+            [
+              84,
+              84
+            ],
+            [
+              80,
+              83
+            ],
+            [
+              75,
+              82
+            ],
+            [
+              71,
+              80
+            ],
+            [
+              71,
+              77
+            ]
+          ],
+          "colour": "skin",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-quad-light",
+          "group": "near-leg",
+          "points": [
+            [
+              74,
+              72
+            ],
+            [
+              78,
+              73
+            ],
+            [
+              80,
+              75
+            ],
+            [
+              83,
+              78
+            ],
+            [
+              84,
+              80
+            ],
+            [
+              81,
+              79
+            ],
+            [
+              77,
+              78
+            ],
+            [
+              73,
+              76
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-quad-inner-plane",
+          "group": "near-leg",
+          "points": [
+            [
+              72,
+              76
+            ],
+            [
+              75,
+              79
+            ],
+            [
+              79,
+              80
+            ],
+            [
+              82,
+              81
+            ],
+            [
+              84,
+              82
+            ],
+            [
+              81,
+              83
+            ],
+            [
+              77,
+              82
+            ],
+            [
+              72,
+              80
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-quad-contour",
+          "group": "near-leg",
+          "points": [
+            [
+              70,
+              79
+            ],
+            [
+              74,
+              82
+            ],
+            [
+              79,
+              84
+            ],
+            [
+              82,
+              85
+            ],
+            [
+              83,
+              85
+            ],
+            [
+              80,
+              85
+            ],
+            [
+              74,
+              83
+            ],
+            [
+              71,
+              80
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-knee-cap",
+          "group": "near-leg",
+          "points": [
+            [
+              82,
+              79
+            ],
+            [
+              85,
+              80
+            ],
+            [
+              87,
+              82
+            ],
+            [
+              87,
+              83
+            ],
+            [
+              84,
+              82
+            ],
+            [
+              82,
+              81
+            ]
+          ],
+          "colour": "skin",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-knee-shadow",
+          "group": "near-leg",
+          "points": [
+            [
+              81,
+              82
+            ],
+            [
+              85,
+              83
+            ],
+            [
+              87,
+              84
+            ],
+            [
+              86,
+              84
+            ],
+            [
+              83,
+              84
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-tibia-light",
+          "group": "near-leg",
+          "points": [
+            [
+              85,
+              80
+            ],
+            [
+              89,
+              83
+            ],
+            [
+              93,
+              86
+            ],
+            [
+              95,
+              89
+            ],
+            [
+              94,
+              89
+            ],
+            [
+              91,
+              86
+            ],
+            [
+              86,
+              84
+            ],
+            [
+              84,
+              82
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-calf-belly",
+          "group": "near-leg",
+          "points": [
+            [
+              85,
+              84
+            ],
+            [
+              88,
+              86
+            ],
+            [
+              93,
+              88
+            ],
+            [
+              94,
+              89
+            ],
+            [
+              92,
+              89
+            ],
+            [
+              87,
+              88
+            ],
+            [
+              84,
+              86
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-calf-highlight",
+          "group": "near-leg",
+          "points": [
+            [
+              87,
+              84
+            ],
+            [
+              91,
+              86
+            ],
+            [
+              94,
+              89
+            ],
+            [
+              92,
+              88
+            ],
+            [
+              88,
+              86
+            ]
+          ],
+          "colour": "skin",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "near-calf-shadow",
+          "group": "near-leg",
+          "points": [
+            [
+              83,
+              85
+            ],
+            [
+              87,
+              88
+            ],
+            [
+              92,
+              89
+            ],
+            [
+              94,
+              90
+            ],
+            [
+              93,
+              91
+            ],
+            [
+              88,
+              89
+            ],
+            [
+              83,
+              87
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": "near-leg-silhouette"
+        },
+        {
+          "name": "shorts-outline",
+          "group": "clothing",
+          "points": [
+            [
+              70,
+              60
+            ],
+            [
+              75,
+              61
+            ],
+            [
+              79,
+              64
+            ],
+            [
+              81,
+              68
+            ],
+            [
+              79,
+              72
+            ],
+            [
+              76,
+              74
+            ],
+            [
+              75,
+              77
+            ],
+            [
+              71,
+              80
+            ],
+            [
+              66,
+              80
+            ],
+            [
+              61,
+              79
+            ],
+            [
+              60,
+              75
+            ],
+            [
+              63,
+              70
+            ],
+            [
+              65,
+              64
+            ]
+          ],
+          "colour": "cloth_dark",
+          "clip": null
+        },
+        {
+          "name": "shorts-base",
+          "group": "clothing",
+          "points": [
+            [
+              71,
+              62
+            ],
+            [
+              75,
+              63
+            ],
+            [
+              78,
+              66
+            ],
+            [
+              79,
+              69
+            ],
+            [
+              76,
+              72
+            ],
+            [
+              73,
+              73
+            ],
+            [
+              73,
+              76
+            ],
+            [
+              70,
+              78
+            ],
+            [
+              66,
+              77
+            ],
+            [
+              63,
+              76
+            ],
+            [
+              65,
+              71
+            ],
+            [
+              68,
+              66
+            ]
+          ],
+          "colour": "cloth",
+          "clip": null
+        },
+        {
+          "name": "shorts-waist-light",
+          "group": "clothing",
+          "points": [
+            [
+              71,
+              62
+            ],
+            [
+              75,
+              63
+            ],
+            [
+              78,
+              66
+            ],
+            [
+              78,
+              67
+            ],
+            [
+              75,
+              65
+            ],
+            [
+              72,
+              65
+            ],
+            [
+              69,
+              66
+            ]
+          ],
+          "colour": "cloth_light",
+          "clip": null
+        },
+        {
+          "name": "shorts-near-fold",
+          "group": "clothing",
+          "points": [
+            [
+              69,
+              68
+            ],
+            [
+              72,
+              67
+            ],
+            [
+              75,
+              68
+            ],
+            [
+              75,
+              69
+            ],
+            [
+              71,
+              69
+            ],
+            [
+              68,
+              73
+            ],
+            [
+              66,
+              75
+            ],
+            [
+              65,
+              74
+            ]
+          ],
+          "colour": "cloth_light",
+          "clip": null
+        },
+        {
+          "name": "shorts-leg-edge",
+          "group": "clothing",
+          "points": [
+            [
+              69,
+              75
+            ],
+            [
+              73,
+              75
+            ],
+            [
+              73,
+              76
+            ],
+            [
+              70,
+              78
+            ],
+            [
+              66,
+              78
+            ],
+            [
+              65,
+              77
+            ]
+          ],
+          "colour": "cloth_light",
+          "clip": null
+        },
+        {
+          "name": "near-shoe-outline",
+          "group": "near-shoe",
+          "points": [
+            [
+              97,
+              85
+            ],
+            [
+              100,
+              86
+            ],
+            [
+              101,
+              88
+            ],
+            [
+              99,
+              91
+            ],
+            [
+              101,
+              94
+            ],
+            [
+              100,
+              97
+            ],
+            [
+              97,
+              99
+            ],
+            [
+              91,
+              96
+            ],
+            [
+              90,
+              93
+            ],
+            [
+              94,
+              89
+            ]
+          ],
+          "colour": "cloth_dark",
+          "clip": null
+        },
+        {
+          "name": "near-shoe-upper",
+          "group": "near-shoe",
+          "points": [
+            [
+              97,
+              86
+            ],
+            [
+              99,
+              88
+            ],
+            [
+              97,
+              91
+            ],
+            [
+              99,
+              94
+            ],
+            [
+              98,
+              96
+            ],
+            [
+              96,
+              96
+            ],
+            [
+              93,
+              94
+            ],
+            [
+              93,
+              92
+            ]
+          ],
+          "colour": "cloth",
+          "clip": null
+        },
+        {
+          "name": "near-shoe-panel",
+          "group": "near-shoe",
+          "points": [
+            [
+              95,
+              90
+            ],
+            [
+              97,
+              91
+            ],
+            [
+              98,
+              95
+            ],
+            [
+              96,
+              95
+            ],
+            [
+              94,
+              93
+            ]
+          ],
+          "colour": "cloth_light",
+          "clip": null
+        },
+        {
+          "name": "near-shoe-sole",
+          "group": "near-shoe",
+          "points": [
+            [
+              92,
+              94
+            ],
+            [
+              96,
+              96
+            ],
+            [
+              99,
+              97
+            ],
+            [
+              97,
+              98
+            ],
+            [
+              92,
+              96
+            ],
+            [
+              91,
+              94
+            ]
+          ],
+          "colour": "sole",
+          "clip": null
+        },
+        {
+          "name": "near-sock",
+          "group": "near-shoe",
+          "points": [
+            [
+              97,
+              86
+            ],
+            [
+              99,
+              88
+            ],
+            [
+              98,
+              90
+            ],
+            [
+              94,
+              89
+            ]
+          ],
+          "colour": "sole",
+          "clip": null
+        },
+        {
+          "name": "near-arm-outline",
+          "group": "near-arm",
+          "points": [
+            [
+              37,
+              56
+            ],
+            [
+              36,
+              53
+            ],
+            [
+              35,
+              50
+            ],
+            [
+              37,
+              47
+            ],
+            [
+              39,
+              45
+            ],
+            [
+              42,
+              43
+            ],
+            [
+              43,
+              40
+            ],
+            [
+              46,
+              38
+            ],
+            [
+              48,
+              36
+            ],
+            [
+              48,
+              33
+            ],
+            [
+              49,
+              30
+            ],
+            [
+              51,
+              28
+            ],
+            [
+              54,
+              25
+            ],
+            [
+              56,
+              23
+            ],
+            [
+              57,
+              21
+            ],
+            [
+              61,
+              23
+            ],
+            [
+              60,
+              25
+            ],
+            [
+              59,
+              28
+            ],
+            [
+              58,
+              31
+            ],
+            [
+              58,
+              35
+            ],
+            [
+              56,
+              37
+            ],
+            [
+              53,
+              39
+            ],
+            [
+              52,
+              42
+            ],
+            [
+              52,
+              45
+            ],
+            [
+              51,
+              49
+            ],
+            [
+              50,
+              53
+            ],
+            [
+              47,
+              55
+            ],
+            [
+              44,
+              57
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "near-arm-base",
+          "group": "near-arm",
+          "points": [
+            [
+              38,
+              55
+            ],
+            [
+              37,
+              53
+            ],
+            [
+              37,
+              51
+            ],
+            [
+              38,
+              48
+            ],
+            [
+              40,
+              46
+            ],
+            [
+              43,
+              44
+            ],
+            [
+              44,
+              41
+            ],
+            [
+              47,
+              39
+            ],
+            [
+              48,
+              37
+            ],
+            [
+              49,
+              33
+            ],
+            [
+              50,
+              31
+            ],
+            [
+              52,
+              28
+            ],
+            [
+              55,
+              26
+            ],
+            [
+              57,
+              23
+            ],
+            [
+              58,
+              22
+            ],
+            [
+              60,
+              22
+            ],
+            [
+              59,
+              25
+            ],
+            [
+              58,
+              28
+            ],
+            [
+              57,
+              31
+            ],
+            [
+              57,
+              34
+            ],
+            [
+              55,
+              37
+            ],
+            [
+              52,
+              39
+            ],
+            [
+              51,
+              42
+            ],
+            [
+              51,
+              45
+            ],
+            [
+              50,
+              49
+            ],
+            [
+              48,
+              52
+            ],
+            [
+              46,
+              55
+            ],
+            [
+              43,
+              56
+            ]
+          ],
+          "colour": "skin",
+          "clip": null
+        },
+        {
+          "name": "near-arm-deltoid-shadow",
+          "group": "near-arm",
+          "points": [
+            [
+              41,
+              56
+            ],
+            [
+              45,
+              56
+            ],
+            [
+              47,
+              53
+            ],
+            [
+              48,
+              51
+            ],
+            [
+              48,
+              48
+            ],
+            [
+              47,
+              46
+            ],
+            [
+              45,
+              48
+            ],
+            [
+              46,
+              50
+            ],
+            [
+              45,
+              53
+            ],
+            [
+              43,
+              54
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "near-arm-deltoid-light",
+          "group": "near-arm",
+          "points": [
+            [
+              39,
+              53
+            ],
+            [
+              38,
+              51
+            ],
+            [
+              39,
+              48
+            ],
+            [
+              41,
+              46
+            ],
+            [
+              43,
+              46
+            ],
+            [
+              44,
+              48
+            ],
+            [
+              44,
+              51
+            ],
+            [
+              42,
+              53
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "near-arm-deltoid-separation",
+          "group": "near-arm",
+          "points": [
+            [
+              45,
+              49
+            ],
+            [
+              45,
+              46
+            ],
+            [
+              45,
+              45
+            ],
+            [
+              47,
+              46
+            ],
+            [
+              48,
+              48
+            ],
+            [
+              48,
+              49
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "near-arm-upper-light",
+          "group": "near-arm",
+          "points": [
+            [
+              44,
+              44
+            ],
+            [
+              44,
+              42
+            ],
+            [
+              46,
+              41
+            ],
+            [
+              48,
+              40
+            ],
+            [
+              49,
+              41
+            ],
+            [
+              49,
+              44
+            ],
+            [
+              49,
+              46
+            ],
+            [
+              47,
+              47
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "near-arm-biceps-mid-plane",
+          "group": "near-arm",
+          "points": [
+            [
+              49,
+              46
+            ],
+            [
+              49,
+              44
+            ],
+            [
+              49,
+              41
+            ],
+            [
+              50,
+              40
+            ],
+            [
+              51,
+              42
+            ],
+            [
+              51,
+              44
+            ],
+            [
+              50,
+              47
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "near-arm-upper-contour",
+          "group": "near-arm",
+          "points": [
+            [
+              49,
+              48
+            ],
+            [
+              51,
+              46
+            ],
+            [
+              50,
+              43
+            ],
+            [
+              50,
+              42
+            ],
+            [
+              51,
+              41
+            ],
+            [
+              52,
+              43
+            ],
+            [
+              51,
+              46
+            ],
+            [
+              50,
+              48
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "near-arm-elbow",
+          "group": "near-arm",
+          "points": [
+            [
+              48,
+              39
+            ],
+            [
+              48,
+              37
+            ],
+            [
+              50,
+              36
+            ],
+            [
+              52,
+              38
+            ],
+            [
+              52,
+              39
+            ],
+            [
+              50,
+              40
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "near-arm-forearm-light",
+          "group": "near-arm",
+          "points": [
+            [
+              50,
+              35
+            ],
+            [
+              50,
+              33
+            ],
+            [
+              51,
+              30
+            ],
+            [
+              52,
+              29
+            ],
+            [
+              54,
+              27
+            ],
+            [
+              56,
+              25
+            ],
+            [
+              57,
+              26
+            ],
+            [
+              56,
+              29
+            ],
+            [
+              55,
+              32
+            ],
+            [
+              54,
+              35
+            ],
+            [
+              52,
+              36
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "near-arm-forearm-mid-plane",
+          "group": "near-arm",
+          "points": [
+            [
+              54,
+              35
+            ],
+            [
+              54,
+              32
+            ],
+            [
+              55,
+              29
+            ],
+            [
+              56,
+              26
+            ],
+            [
+              57,
+              26
+            ],
+            [
+              57,
+              29
+            ],
+            [
+              57,
+              32
+            ],
+            [
+              56,
+              35
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "near-arm-forearm-contour",
+          "group": "near-arm",
+          "points": [
+            [
+              54,
+              37
+            ],
+            [
+              56,
+              35
+            ],
+            [
+              57,
+              32
+            ],
+            [
+              57,
+              29
+            ],
+            [
+              57,
+              26
+            ],
+            [
+              58,
+              25
+            ],
+            [
+              58,
+              29
+            ],
+            [
+              58,
+              33
+            ],
+            [
+              56,
+              35
+            ],
+            [
+              55,
+              36
+            ]
+          ],
+          "colour": "skin_shadow",
+          "clip": null
+        },
+        {
+          "name": "far-hand-outline",
+          "group": "far-hand",
+          "points": [
+            [
+              41,
+              22
+            ],
+            [
+              40,
+              19
+            ],
+            [
+              40,
+              15
+            ],
+            [
+              41,
+              14
+            ],
+            [
+              41,
+              12
+            ],
+            [
+              43,
+              12
+            ],
+            [
+              43,
+              13
+            ],
+            [
+              44,
+              12
+            ],
+            [
+              46,
+              12
+            ],
+            [
+              46,
+              13
+            ],
+            [
+              48,
+              14
+            ],
+            [
+              48,
+              18
+            ],
+            [
+              46,
+              21
+            ],
+            [
+              46,
+              23
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "far-hand-skin",
+          "group": "far-hand",
+          "points": [
+            [
+              42,
+              21
+            ],
+            [
+              41,
+              18
+            ],
+            [
+              41,
+              15
+            ],
+            [
+              42,
+              15
+            ],
+            [
+              42,
+              13
+            ],
+            [
+              43,
+              13
+            ],
+            [
+              43,
+              15
+            ],
+            [
+              45,
+              15
+            ],
+            [
+              45,
+              13
+            ],
+            [
+              46,
+              14
+            ],
+            [
+              47,
+              15
+            ],
+            [
+              47,
+              18
+            ],
+            [
+              45,
+              20
+            ],
+            [
+              45,
+              22
+            ]
+          ],
+          "colour": "skin",
+          "clip": null
+        },
+        {
+          "name": "far-hand-knuckles",
+          "group": "far-hand",
+          "points": [
+            [
+              42,
+              15
+            ],
+            [
+              43,
+              15
+            ],
+            [
+              43,
+              17
+            ],
+            [
+              45,
+              17
+            ],
+            [
+              45,
+              15
+            ],
+            [
+              46,
+              15
+            ],
+            [
+              46,
+              18
+            ],
+            [
+              44,
+              19
+            ],
+            [
+              42,
+              18
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "far-hand-thumb",
+          "group": "far-hand",
+          "points": [
+            [
+              41,
+              18
+            ],
+            [
+              43,
+              18
+            ],
+            [
+              44,
+              19
+            ],
+            [
+              44,
+              21
+            ],
+            [
+              43,
+              22
+            ],
+            [
+              42,
+              21
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        },
+        {
+          "name": "near-hand-outline",
+          "group": "near-hand",
+          "points": [
+            [
+              56,
+              22
+            ],
+            [
+              55,
+              19
+            ],
+            [
+              55,
+              15
+            ],
+            [
+              56,
+              14
+            ],
+            [
+              56,
+              12
+            ],
+            [
+              58,
+              12
+            ],
+            [
+              58,
+              13
+            ],
+            [
+              59,
+              12
+            ],
+            [
+              61,
+              12
+            ],
+            [
+              61,
+              13
+            ],
+            [
+              63,
+              14
+            ],
+            [
+              63,
+              18
+            ],
+            [
+              61,
+              21
+            ],
+            [
+              61,
+              23
+            ]
+          ],
+          "colour": "outline",
+          "clip": null
+        },
+        {
+          "name": "near-hand-skin",
+          "group": "near-hand",
+          "points": [
+            [
+              57,
+              21
+            ],
+            [
+              56,
+              18
+            ],
+            [
+              56,
+              15
+            ],
+            [
+              57,
+              15
+            ],
+            [
+              57,
+              13
+            ],
+            [
+              58,
+              13
+            ],
+            [
+              58,
+              15
+            ],
+            [
+              60,
+              15
+            ],
+            [
+              60,
+              13
+            ],
+            [
+              61,
+              14
+            ],
+            [
+              62,
+              15
+            ],
+            [
+              62,
+              18
+            ],
+            [
+              60,
+              20
+            ],
+            [
+              60,
+              22
+            ]
+          ],
+          "colour": "skin",
+          "clip": null
+        },
+        {
+          "name": "near-hand-knuckles",
+          "group": "near-hand",
+          "points": [
+            [
+              57,
+              15
+            ],
+            [
+              58,
+              15
+            ],
+            [
+              58,
+              17
+            ],
+            [
+              60,
+              17
+            ],
+            [
+              60,
+              15
+            ],
+            [
+              61,
+              15
+            ],
+            [
+              61,
+              18
+            ],
+            [
+              59,
+              19
+            ],
+            [
+              57,
+              18
+            ]
+          ],
+          "colour": "skin_light",
+          "clip": null
+        },
+        {
+          "name": "near-hand-thumb",
+          "group": "near-hand",
+          "points": [
+            [
+              56,
+              18
+            ],
+            [
+              58,
+              18
+            ],
+            [
+              59,
+              19
+            ],
+            [
+              59,
+              21
+            ],
+            [
+              58,
+              22
+            ],
+            [
+              57,
+              21
+            ]
+          ],
+          "colour": "skin_mid",
+          "clip": null
+        }
+      ],
+      "acceptance": "UNREVIEWED_FINAL_SOURCE; actual64px independent visual review required"
+    }
+  ],
+  "limits": "No claim of final visual, anatomy, mechanical or runtime acceptance"
+}

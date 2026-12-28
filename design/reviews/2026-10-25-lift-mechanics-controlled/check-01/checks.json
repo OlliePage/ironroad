@@ -1,0 +1,9 @@
+{
+  "scope": "Static repository/source/inventory verification only",
+  "selectedAssets": 10,
+  "verifiedFiles": 40,
+  "syntaxSources": 6,
+  "artBreaches": [],
+  "diffCheckExit": 2,
+  "diffCheckOutput": "design/reviews/2026-10-25-lift-mechanics-controlled/gallery.md:34: new blank line at EOF.\n"
+}
