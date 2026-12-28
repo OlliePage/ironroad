@@ -85,7 +85,7 @@ struct WatchWorkoutDashboard: View {
 
     var body: some View {
         let geometry = WatchLauncherGeometry(size: size, includesSecondaryCells: true)
-        WatchHoneycombCanvas(geometry: geometry, showsCentreControl: true) {
+        WatchHoneycombCanvas(geometry: geometry, opensAtFoot: Self.opensAtFoot) {
             if showsTrain {
                 train(geometry: geometry)
                     .position(geometry.point(for: .centre))
@@ -97,10 +97,36 @@ struct WatchWorkoutDashboard: View {
             }
             ForEach(WatchWorkoutDashboardDestination.allCases.filter { $0 != .tab(.home) }) { item in
                 link(item, geometry: geometry)
+                    // As the launcher opens only the foot of RESULTS would show, with its word beside the app's name. It comes with the turn.
+                    .visualEffect { [isFirst = item == .results] cell, place in
+                        cell.opacity(isFirst ? min(1, max(0, (place.frame(in: .scrollView).midY + 5) / 25)) : 1)
+                    }
                     .position(geometry.point(for: item.position(withTrain: showsTrain)))
             }
+            brand(geometry)
         }
         .frame(width: size.width, height: size.height)
+    }
+
+    /// It goes up with the cells, and stays where it is when they go down.
+    private func brand(_ geometry: WatchLauncherGeometry) -> some View {
+        let top = geometry.titleY
+        return Text("IRONROAD").font(IronroadStyle.gameFont(size: geometry.titleSize)).foregroundStyle(WatchTrainColour.heading)
+            .shadow(color: .black, radius: 2, y: 1)
+            .fixedSize()
+            .visualEffect { name, place in name.offset(y: min(0, top - place.frame(in: .scrollView).minY)) }
+            .padding(.leading, geometry.titleX)
+            .padding(.top, geometry.point(for: .centre).y - geometry.homeY + top)
+            .frame(width: geometry.contentWidth, height: geometry.contentHeight, alignment: .topLeading)
+            .allowsHitTesting(false)
+    }
+
+    private static var opensAtFoot: Bool {
+        #if DEBUG
+        WatchTrainProof.state == .homeDown
+        #else
+        false
+        #endif
     }
 
     private func home(geometry: WatchLauncherGeometry) -> some View {
@@ -125,7 +151,7 @@ struct WatchWorkoutDashboard: View {
 
     private func train(geometry: WatchLauncherGeometry) -> some View {
         NavigationLink(value: WatchOutcomeDestination.tab(.train)) {
-            VStack(spacing: 0) {
+            VStack(spacing: 3) {
                 Image(ShellDestination.train.navigationAssetName).resizable().interpolation(.none).scaledToFit()
                     .frame(width: geometry.destinationIconSide * 1.2, height: geometry.destinationIconSide * 1.2)
                 Text(ShellDestination.train.compactTitle)
@@ -141,7 +167,7 @@ struct WatchWorkoutDashboard: View {
     private func link(_ item: WatchWorkoutDashboardDestination,
                       geometry: WatchLauncherGeometry) -> some View {
         NavigationLink(value: item.route) {
-            VStack(alignment: .center, spacing: -1) {
+            VStack(alignment: .center, spacing: 3) {
                 Image(item.assetName)
                     .resizable().renderingMode(.original)
                     .interpolation(.none).antialiased(false).scaledToFit()

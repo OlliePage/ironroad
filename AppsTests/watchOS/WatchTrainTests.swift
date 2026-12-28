@@ -87,7 +87,7 @@ struct WatchTrainTests {
         train.tick()
         guard case .strike(let strike) = train.page else { Issue.record("no strike"); return }
         #expect(strike.xp > 0 && strike.shares.map(\.skill) == [.chest, .triceps, .shoulders])
-        #expect(abs(strike.shares.reduce(0) { $0 + $1.xp } - strike.xp) < 0.01)
+        #expect(strike.shares.reduce(0) { $0 + $1.xp } == Int(strike.xp.rounded(.toNearestOrEven)))
         await practice.pass(2.1)
         guard case .rest = train.page else { Issue.record("no road"); return }
         await practice.pass(148)
@@ -97,6 +97,94 @@ struct WatchTrainTests {
         await practice.pass(30)
         train.settle()
         #expect(practice.haptics == [.restOver])
+    }
+
+    @Test("A set that beats a record has its page after its XP: one tap, three seconds, once, and then the road")
+    func record() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        train.turn(by: 1)
+        train.tick()
+        guard case .strike = train.page else { Issue.record("no strike"); return }
+        #expect(practice.haptics.isEmpty)
+        await practice.pass(2.1)
+        guard case .record(let record) = train.page else { Issue.record("no record"); return }
+        #expect(record.line == .record(.oneRepMax, figure: 104) && practice.haptics == [.record])
+        await practice.pass(3.1)
+        guard case .rest = train.page else { Issue.record("no road after it"); return }
+        train.leaveRest()
+        await practice.pass(5)
+        // The same again beats nothing.
+        train.turn(by: 1)
+        train.tick()
+        await practice.pass(2.1)
+        guard case .rest = train.page else { Issue.record("said twice"); return }
+        #expect(practice.haptics == [.record])
+    }
+
+    @Test("The rosette stands by the repetitions that would be a record, and goes with the weight")
+    func rosette() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        let row = try #require(train.shown)
+        #expect(train.recordRepetitions(row) == 9)
+        train.lit = .first
+        train.turn(by: -1)
+        #expect(train.recordRepetitions(row) == 10)
+        train.turn(by: 2)
+        #expect(train.recordRepetitions(row) == 7)
+        train.turn(by: 1)
+        #expect(train.recordRepetitions(row) == 6)
+        train.choose(kind: "warmup")
+        #expect(train.recordRepetitions(row) == nil)
+    }
+
+    @Test("A rest's heart is green once it is back where the last set began, not where it ended")
+    func heart() async throws {
+        let practice = WatchTrainPractice()
+        func beat(_ beats: Int) { practice.session.latest = .init(beatsPerMinute: beats, at: practice.now) }
+        let train = try await begun(practice)
+        beat(104)
+        train.open(try #require(train.workout?.blocks.first))
+        beat(141)
+        train.tick()
+        await practice.pass(2.1)
+        #expect(train.pulseAtSet == 104)
+        beat(110)
+        train.leaveRest()
+        #expect(train.pulseAtSet == 110)
+    }
+
+    @Test("Keep going opens the set the player was on, with the figures as they had turned them")
+    func keepGoing() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        await set(train, practice)
+        train.turn(by: 2)
+        let row = try #require(train.shown)
+        train.showOverview()
+        await train.beginFinish()
+        #expect(train.page == .finish)
+        train.keepGoing()
+        #expect(train.page == .set(row) && train.figures(row).count == 10)
+    }
+
+    @Test("Another exercise in place of one opens; one more waits at the end; both are priced")
+    func swapAndAdd() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        await train.store.exerciseList.refresh()
+        let bench = try #require(train.swappable)
+        train.openList(.swap(bench))
+        #expect(train.page == .list(.swap(bench)) && train.list?.alike.first?.title == "Chest Press Machine")
+        train.choose(try #require(train.list?.alike.first))
+        guard case .set(let row) = train.page else { Issue.record("it did not open"); return }
+        #expect(train.workout?.block(row.block)?.templateID == "7EB3F7C3" && train.workout?.block(bench) == nil)
+        train.showOverview()
+        train.openList(.add)
+        train.choose(try #require(train.list?.exercises.first { $0.title == "Lat Pulldown" }))
+        #expect(train.page == .overview && train.workout?.blocks.last?.title == "Lat Pulldown" && train.added == train.workout?.blocks.last?.id)
+        await eventually { train.workout?.unpriced == nil }
+        #expect(train.workout?.unpriced == nil)
     }
 
     @Test("A rest left early taps nobody")
@@ -235,6 +323,9 @@ struct WatchTrainTests {
         await train.refreshFromHevy()
         #expect(train.newRoutines == ["pull-c"] && train.refresh == .still)
         #expect(train.listed.map(\.routineID) == ["push-a", "pull-c", "pull-a", "day-1", "shoulders"])
+        // One that finds nothing more leaves nothing new.
+        await train.refreshFromHevy()
+        #expect(train.newRoutines.isEmpty && train.listed.last?.routineID == "pull-c")
         practice.hasSignal = false
         await train.refreshFromHevy()
         #expect(train.refresh == .failed(WorkoutLogCopy.noSignal) && train.listed.count == 5)

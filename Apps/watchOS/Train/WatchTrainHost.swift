@@ -15,6 +15,8 @@ struct WatchTrainHost: View {
             case .set(let row): WatchSetScreen(train: train, row: row).transition(.move(edge: .bottom))
             case .hold(let hold): WatchHoldScreen(train: train, hold: hold)
             case .strike(let strike): WatchStrikeScreen(strike: strike).transition(.opacity)
+            case .record(let record): WatchRecordScreen(record: record, time: train.time).transition(.opacity)
+            case .list(let choice): WatchExerciseListScreen(train: train).id(choice == .add)
             case .rest(let rest): WatchRestScreen(train: train, rest: rest).transition(.opacity)
             case .finish: if let finish = train.store.finish { WatchTrainFinishScreen(train: train, finish: finish, done: leave) }
             } }
