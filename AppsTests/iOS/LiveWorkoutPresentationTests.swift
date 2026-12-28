@@ -62,7 +62,8 @@ struct LiveWorkoutPresentationTests {
         #expect((2...3).contains(name.count), "\(name.map(\.text))")
         #expect(page.text.lowercased().contains("reps"))
         let words = name.map(\.text).joined(separator: " ").lowercased()
-        for word in ["single", "leg", "standing", "calf", "raise", "dumbbell"] { #expect(words.contains(word), "\(word) in \(words)") }
+        // The reader takes a g for a q or a C for an l in this face, but a cut name would be shorter.
+        #expect(words.count == longest.count && zip(words, longest.lowercased()).count { $0 != $1 } <= 3, "\(words)")
     }
 
     /// The boards give the name's own line to the way to swap the exercise too,
