@@ -3,7 +3,7 @@
   "releases": [
     {
       "date": "2026-12-28",
-      "label": "Server v50",
+      "label": "Server v51",
       "notes": [
         "A rest in Train with no note of yours can now show a checked fact. It is being tried out.",
         "When two apps record the same run, Ironroad now asks before the second one counts.",

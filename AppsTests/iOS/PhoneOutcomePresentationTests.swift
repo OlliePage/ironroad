@@ -858,7 +858,9 @@ extension PhoneOutcomePresentationTests {
         let proof = XCTAttachment(string: "font=\(font.fontName); pointSize=17; toastWidth=256; textWidth=\(textWidth); lines=\(measured.count); body=\(outcome.presentation.body)")
         proof.name = "workout-xp-root-font-measurement"; proof.lifetime = .keepAlways; add(proof)
         await f.inbox.handle(userInfo: phonePushPayload(eventID: outcome.id), origin: .foreground)
-        try await settle()
+        // The message slides in over 0.3 s and stays for 2. On a busy Mac 0.35 s
+        // caught it still moving.
+        try await Task.sleep(for: .milliseconds(800))
         let lines = try f.host.recognizedLines(test: self, name: "workout-xp-root-two-lines")
         let first = try XCTUnwrap(lines.first { $0.text.contains("xp") && $0.text.contains("from") })
         let top = (1 - first.box.maxY) * f.host.window.bounds.height
