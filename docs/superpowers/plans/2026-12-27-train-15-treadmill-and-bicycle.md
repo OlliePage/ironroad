@@ -290,7 +290,7 @@ with no `race`. If slice 11b is in, its panel reads km and km/h.
 - [ ] Slice 6's panel of kinds gains "Outdoor ride" and "Indoor ride"; indoors has the "Machine" line. "No rides to race yet.
   This one will be here next time." where there are none. The finish shows distance, time, km/h and last time, then the skills the
   server pays; the
-  title is "Stationary bike" indoors, as drawn, and "Outdoor ride" outdoors, both in `RunCopy`.
+  title is "Gym bike" indoors and "Outdoor cycle" outdoors, the names of the ten exercises (28 December 2026).
 - [ ] Photograph every state beside its board on both devices, the iPad wide, tall and narrow, and mend. Scripts `bike`, `bikeNoWatts`,
   `concept2Bike`.
 - [ ] `TrainRideTests` on the practice server, iPhone 17 Pro and iPad: join, ride, app closed part way, finish, save: paid by

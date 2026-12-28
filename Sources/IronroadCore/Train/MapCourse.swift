@@ -55,7 +55,7 @@ public struct MapCourse: Equatable, Sendable {
     /// The road taken, by the fixes that were kept. A run that never moved has no road to draw, so a finished one is nil and a
     /// new one is the place where it stands.
     public static func route(_ fixes: [RouteFix], runMetres: Double, activity: ActivityType, isWhole: Bool) -> MapCourse? {
-        let kept = clean(fixes, fastest: activity == .cycling ? 25 : RunDistanceFilter.fastest(activity))
+        let kept = clean(fixes, fastest: RunDistanceFilter.fastest(activity))
         guard kept.count > 1 || (!isWhole && kept.count == 1) else { return nil }
         let points = kept.map { GroundPoint(east: $0.east, north: $0.north) }
         let total = runMetres.isFinite ? max(0, runMetres) : 0
