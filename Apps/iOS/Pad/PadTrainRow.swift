@@ -124,7 +124,7 @@ struct PadTrainRow: View {
 
     @ViewBuilder
     private func strip(_ reading: RunReading) -> some View {
-        if let strip = reading.body.strip(at: reading.now) { TrainRunStrip(strip: strip) }
+        if let strip = reading.body.strip(at: reading.now) { TrainRunStrip(strip: strip, isLarge: true) }
     }
 
     /// The clock in its place where a time was set, as on iPhone (`RunLead`).

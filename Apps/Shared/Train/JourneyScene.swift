@@ -169,10 +169,12 @@ struct JourneyScene: View {
         let colour = instant.gap.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress
         let front = instant.inFrontFor.map(FrontWords.init)
         var taken: [CGRect] = []
+        // The width decides, and never the device: larger words across a wide iPad (board `PadRun`).
+        let isWide = size.width >= 1_100, text: CGFloat = isWide ? 28 : 20
         // Not while "You're in front" is up, for they share the place.
         if let name = instant.name, front == nil, let runner = frame.ghosts.last(where: \.ghost.isMain) {
-            let gap = IronroadStyle.numberText(RaceWords.gap(instant.gap), size: 20).foregroundStyle(colour)
-            let badge = context.resolve(Text("\(Text(verbatim: name).foregroundStyle(Self.ghostName)) \(gap)").font(IronroadStyle.gameFont(size: 20)))
+            let gap = IronroadStyle.numberText(RaceWords.gap(instant.gap), size: text).foregroundStyle(colour)
+            let badge = context.resolve(Text("\(Text(verbatim: name).foregroundStyle(Self.ghostName)) \(gap)").font(IronroadStyle.gameFont(size: text)))
             let medal = runner.ghost.medal, mark = medal == nil ? 0 : Self.coin + 6
             let room = badge.measure(in: CGSize(width: size.width - 32 - mark, height: 60))
             let width = room.width + 16 + mark, left = min(max(runner.middle - width / 2, 8), size.width - 8 - width)
@@ -196,9 +198,9 @@ struct JourneyScene: View {
         if let front {
             var pop = context
             pop.opacity = front.opacity
-            pop.translateBy(x: size.width / 2, y: size.height - 177 - front.lift)
+            pop.translateBy(x: size.width / 2, y: (isWide ? size.height * 0.375 : size.height - 177) - front.lift)
             pop.scaleBy(x: front.scale, y: front.scale)
-            let words = Text(RaceWords.inFront).font(IronroadStyle.gameFont(size: 34))
+            let words = Text(RaceWords.inFront).font(IronroadStyle.gameFont(size: isWide ? 52 : 34))
             pop.draw(words.foregroundStyle(.black), at: CGPoint(x: 3, y: 3))
             pop.draw(words.foregroundStyle(IronroadStyle.figure), at: .zero)
         }
