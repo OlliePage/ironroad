@@ -106,10 +106,11 @@ public struct SQLiteMonitoringStore: MonitoringStore {
                     """,
                 arguments: [user.rawValue]
             )
+            // One that waits for its player's weight has not failed.
             let failedIngests = try Int.fetchOne(
                 db,
-                sql: "SELECT COUNT(*) FROM ingest WHERE user_id = ? AND state = 'failed'",
-                arguments: [user.rawValue]
+                sql: "SELECT COUNT(*) FROM ingest WHERE user_id = ? AND state = 'failed' AND error IS NOT ?",
+                arguments: [user.rawValue, IngestStatus.needsWeight]
             ) ?? 0
             let staleInFlight = try Int.fetchOne(
                 db,

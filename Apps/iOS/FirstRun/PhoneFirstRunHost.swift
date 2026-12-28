@@ -27,19 +27,28 @@ extension EnvironmentValues {
 /// `FirstRunLaunchPolicy.isOpen`, and its opening screens, or all of it against
 /// a chosen server, whenever Settings asks for them.
 struct PhoneFirstRunHost: ViewModifier {
-    enum Showing: Equatable { case firstRun, tour, joining(ServerWorld) }
+    /// `alerts` is that one screen, after the first session of a player whose
+    /// welcome ended before they had one.
+    enum Showing: Equatable { case firstRun, tour, joining(ServerWorld), alerts }
 
     @ObservedObject var settings: ConnectionSettings
     /// Given the server to sign in to, when there is one.
     let services: (ServerWorld?) -> FirstRunServices
     /// Set while the welcome hides the game, so a keyboard cannot reach it either.
     @Binding var hidesGame: Bool
+    /// A session has been scored and nothing else is on screen.
+    let mayAskForAlerts: Bool
     /// What is on show, with the services it began with: made afresh whenever
     /// the game behind redraws, they would lose a sign-in half way through.
     @State private var open: (showing: Showing, services: FirstRunServices)?
     private var showing: Showing? { open?.showing }
 
-    private func show(_ showing: Showing) { open = (showing, services(showing.world)) }
+    private func show(_ showing: Showing) {
+        var services = self.services(showing.world)
+        // The session has just been celebrated, so its page does not follow.
+        if showing == .alerts { services.facts = { FirstRunFacts(isConnected: true) } }
+        open = (showing, services)
+    }
 
     func body(content: Content) -> some View {
         content
@@ -51,9 +60,13 @@ struct PhoneFirstRunHost: ViewModifier {
             .environment(\.joinAsNewPlayer, { show(.joining($0)) })
             .overlay {
                 if let (showing, services) = open {
-                    PhoneFirstRunScreen(startingAt: Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
+                    PhoneFirstRunScreen(startingAt: showing == .alerts
+                                            ? .alerts : Self.start(waitingWords: showing == .tour ? nil : services.waitingWords()),
                                         isTourOnly: showing == .tour, services: services) {
-                        if showing == .firstRun { Self.markCompleted(.standard) }
+                        if showing == .firstRun {
+                            Self.markCompleted(.standard)
+                            Self.keepAlertsForLater(services.facts(), in: .standard)
+                        }
                         open = nil
                     }
                     .transition(.opacity)
@@ -61,6 +74,14 @@ struct PhoneFirstRunHost: ViewModifier {
             }
             .animation(.easeOut(duration: 0.25), value: showing)
             .onChange(of: showing) { _, now in hidesGame = now != nil }
+            .task(id: mayAskForAlerts && showing == nil) {
+                guard mayAskForAlerts, showing == nil, Self.owesAlerts(.standard) else { return }
+                // Whatever else the session brought comes up first, and puts this off.
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                let isUndecided = await services(nil).areAlertsUndecided()
+                guard !Task.isCancelled, Self.takeAlerts(.standard), isUndecided else { return }
+                show(.alerts)
+            }
             .task {
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--ironroad-open=welcome") { show(.tour) }
@@ -90,6 +111,21 @@ struct PhoneFirstRunHost: ViewModifier {
 
     static func markCompleted(_ defaults: UserDefaults) {
         defaults.set(FirstRunLaunchPolicy.currentVersion, forKey: FirstRunLaunchPolicy.completedKey)
+    }
+
+    /// With no session yet the welcome passed over the alerts, which then had
+    /// nothing to say. They are asked about once, after the first.
+    static func keepAlertsForLater(_ facts: FirstRunFacts, in defaults: UserDefaults) {
+        defaults.set(facts.alertsUndecided && !facts.liftsCount, forKey: FirstRunLaunchPolicy.alertsKey)
+    }
+
+    static func owesAlerts(_ defaults: UserDefaults) -> Bool { defaults.bool(forKey: FirstRunLaunchPolicy.alertsKey) }
+
+    /// True once.
+    static func takeAlerts(_ defaults: UserDefaults) -> Bool {
+        guard owesAlerts(defaults) else { return false }
+        defaults.removeObject(forKey: FirstRunLaunchPolicy.alertsKey)
+        return true
     }
 }
 

@@ -129,6 +129,8 @@ public struct FirstRunFlow: Sendable, Equatable {
 
 public enum FirstRunLaunchPolicy {
     public static let completedKey = "ironroad.firstRun.completedVersion"
+    /// Set while the player has still to be asked about alerts.
+    public static let alertsKey = "ironroad.firstRun.asksForAlerts"
     public static let currentVersion = 1
     public static let forceArgument = "--ironroad-first-run"
     private static let developmentPrefixes = ["--ironroad-", "--roadwarden-", "--pause-curtain"]

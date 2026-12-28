@@ -45,6 +45,22 @@ struct PhoneFirstRunTests {
         #expect(PhoneFirstRunHost.start(waitingWords: ["amber", "otter"]) == .waiting)
     }
 
+    @Test("A welcome that ended before the first session asks about alerts after it, once")
+    func alertsOnce() throws {
+        try withDefaults { defaults in
+            #expect(!PhoneFirstRunHost.takeAlerts(defaults), "Somebody already playing never had a welcome")
+            PhoneFirstRunHost.keepAlertsForLater(FirstRunFacts(isConnected: true, alertsUndecided: true), in: defaults)
+            #expect(PhoneFirstRunHost.owesAlerts(defaults))
+            #expect(PhoneFirstRunHost.takeAlerts(defaults))
+            #expect(!PhoneFirstRunHost.takeAlerts(defaults))
+            // The welcome asked, or iOS has an answer already.
+            for facts in [FirstRunFacts(liftsCount: true, alertsUndecided: true, hasSession: true), FirstRunFacts(isConnected: true)] {
+                PhoneFirstRunHost.keepAlertsForLater(facts, in: defaults)
+                #expect(!PhoneFirstRunHost.owesAlerts(defaults))
+            }
+        }
+    }
+
     @Test("A weight the server takes moves on")
     func weightSaved() async {
         let fixture = MassModelFixture()

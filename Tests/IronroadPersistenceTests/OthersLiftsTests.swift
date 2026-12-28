@@ -153,8 +153,9 @@ struct OthersLiftsTests {
         let world = try World(), server = try await world.start(), lifts = try #require(server.othersLifts)
         let theirs = try await world.keep(1, for: Self.friend)
         #expect(await lifts.queue(for: Self.friend)?.submitLogged(workoutID: theirs) == .pending)
-        #expect(try await lifts.retry() == [theirs])
+        #expect(try await lifts.retry() == [], "It waits, and has not failed")
         #expect(try await world.paid(theirs, for: Self.friend) == nil)
+        #expect(try await world.stores.monitoring.measure(at: Self.now, for: Self.friend).failedIngests == 0)
 
         try await world.weigh(Self.friend, kilograms: 64)
         #expect(try await lifts.retry() == [theirs])

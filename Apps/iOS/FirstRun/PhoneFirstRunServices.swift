@@ -31,6 +31,8 @@ struct FirstRunServices {
     var copiedKey: () -> String?
     var turnOnHealth: ([FirstRunHealthSource]) async -> Void
     var turnOnAlerts: () async -> Void
+    /// Asks iOS itself: until the app has, it takes every player for undecided.
+    var areAlertsUndecided: () async -> Bool = { true }
     var session: () -> FirstRunSession?
 }
 
@@ -87,6 +89,7 @@ extension FirstRunServices {
                 }
             },
             turnOnAlerts: { await notifications.requestPermissionFromUser() },
+            areAlertsUndecided: { await SystemPhoneNotificationCenter().authorizationState() == .notDetermined },
             session: newestSession)
     }
 
