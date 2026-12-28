@@ -282,6 +282,13 @@ final class IronroadTrainTests: XCTestCase {
         XCTAssertEqual(aim.frame.midX, place, accuracy: 1)
         app.buttons["train.weight"].tap()
         XCTAssertTrue(app.buttons["train.weight.more"].waitForNonExistence(timeout: 5), "The weight did not close")
+        // So does a tap on nothing, and the new weight stays.
+        tap("train.weight")
+        XCTAssertTrue(app.buttons["train.weight.more"].waitForExistence(timeout: 5))
+        let chosen = app.buttons["train.weight"].label
+        element("train.set").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: -12)).tap()
+        XCTAssertTrue(app.buttons["train.weight.more"].waitForNonExistence(timeout: 5), "A tap outside did not close the weight")
+        XCTAssertEqual(app.buttons["train.weight"].label, chosen)
 
         let block = app.buttons.matching(identifier: "train.block").element(boundBy: 0), mark = block.label
         block.tap()

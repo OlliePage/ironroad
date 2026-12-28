@@ -66,6 +66,35 @@ struct LiveWorkoutPresentationTests {
         #expect(words.count == longest.count && zip(words, longest.lowercased()).count { $0 != $1 } <= 3, "\(words)")
     }
 
+    /// The board draws a name of one line, where the bar is 50 high.
+    @Test("Shrunk, the workout's bar grows for a long name, which is whole")
+    func longNameInTheBar() async throws {
+        let long = "Seated Cable Row - Bar Wide Grip", start = TrainFixture.start, first = start.exercises[0]
+        let payload = TrainStartPayload(
+            schemaVersion: 1, routineID: "long", title: "Pull A",
+            exercises: [.init(templateID: "no short name", title: long, notes: nil, supersetID: nil, restSeconds: 150, targets: first.targets)],
+            figures: start.figures, lastXP: nil)
+        var workout = LiveWorkout(payload, id: UUID(), at: TrainFixture.instant)
+        try workout.log(.repetitions(8), at: TrainFixture.instant)
+        func bar(_ workout: LiveWorkout) -> some View {
+            LiveWorkoutBar(workout: workout, isPad: false, canLog: true, open: {})
+                .environment(\.workoutInstant, TrainFixture.instant).frame(width: 358)
+        }
+        func height(_ workout: LiveWorkout) -> CGFloat {
+            UIHostingController(rootView: bar(workout)).sizeThatFits(in: CGSize(width: 358, height: 400)).height
+        }
+        #expect(height(LiveWorkout(start, id: UUID(), at: TrainFixture.instant)) == 50)
+        #expect(height(workout) > 60)
+        let host = try WorkoutViewHost(bar(workout).background(.black).preferredColorScheme(.dark))
+        defer { host.close() }
+        try await Task.sleep(for: .milliseconds(600))
+        let page = try PageReading(host.window), words = page.text.lowercased()
+        if let folder = ProcessInfo.processInfo.environment["TRAIN_PHOTOS"] {
+            try page.image.pngData()?.write(to: URL(fileURLWithPath: "\(folder)/long-bar.png"))
+        }
+        for word in ["seated", "cable", "row", "wide", "grip"] { #expect(words.contains(word), "\(word) in \(words)") }
+    }
+
     /// The boards give the name's own line to the way to swap the exercise too,
     /// which comes with a later slice. Its room is kept, so nothing moves then.
     @Test("A name with no room beside Swap is whole on two lines")
@@ -73,8 +102,10 @@ struct LiveWorkoutPresentationTests {
         let host = try Self.page(.loadAdded)
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(900))
-        let name = try PageReading(host.window).lines.map { $0.text.lowercased() }.filter { $0.contains("triceps") || $0.contains("weighted") }
-        #expect(name.count == 2, "\(name)")
+        let lines = try PageReading(host.window).lines.map { $0.text.lowercased() }
+        // Without its w, which the reader takes for "w'" in this face.
+        let name = lines.filter { $0.contains("triceps") || $0.contains("eighted)") }
+        #expect(name.count == 2, "\(name) in \(lines)")
     }
 
     /// Two warm-ups and four sets would leave the button half under the rest clock.
@@ -106,7 +137,9 @@ struct LiveWorkoutPresentationTests {
         let scene = try #require(TrainBoards.scene(for: board)), store = store(), place = TrainPlace()
         store.adopt(home: TrainFixture.home, opened: nil, workout: scene.workout, problem: nil)
         let host = try WorkoutViewHost(LiveWorkoutScreen(store: store, place: place, workout: try #require(store.workout), isInFront: true,
-                                                         isPad: false, contentPadding: 6).background(.black).preferredColorScheme(.dark))
+                                                         isPad: false, contentPadding: 6).background(.black).preferredColorScheme(.dark)
+            // The same picture each time, so it is read the same.
+            .environment(\.workoutInstant, TrainFixture.instant))
         host.window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
         return host
     }
