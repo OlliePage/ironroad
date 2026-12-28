@@ -44,7 +44,7 @@ public struct JourneyFrame: Sendable, Equatable {
         public let opacity: Double
     }
 
-    /// Art pixels a metre, the length of the ground's picture and of the hills'.
+    /// Art pixels a metre on foot, the length of the ground's picture and of the hills'.
     public static let pixelsPerMetre = 29.0, groundLength = 268.0, hillsLength = 536.0, hillsSlower = 25.0
     public static let bursts = (drawings: 34, seconds: 0.069)
 
@@ -79,7 +79,7 @@ public struct JourneyFrame: Sendable, Equatable {
     public init(_ instant: RaceInstant, kit: JourneyKit, yourCycles: Double? = nil, width: Double, height: Double) {
         size = (width, height)
         scale = Self.scale(width: width, height: height)
-        let gone = max(0, instant.you) * Self.pixelsPerMetre
+        let gone = max(0, instant.you) * kit.roadPixels
         ground = gone.truncatingRemainder(dividingBy: Self.groundLength)
         hills = (gone / Self.hillsSlower).truncatingRemainder(dividingBy: Self.hillsLength)
         dusk = instant.dusk

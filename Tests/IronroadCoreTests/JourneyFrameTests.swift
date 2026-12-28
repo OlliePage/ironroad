@@ -109,6 +109,8 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         }
         #expect(ride(60).you == .stride(0) && ride(63).you == .stride(4) && ride(60, turns: 0.5).you == .stride(4))
         #expect(ride(60, turns: 0.5).ground == ride(60).ground && ride(61).ground != ride(60).ground)
+        // Boards `Ride` and `Run`, at 35.4 km/h and at 5:38: about twice as fast.
+        #expect(near(ride(35.4 / 3.6).ground / frame(1_000 / 338).ground, 2, 0.1))
         // At rest nobody gets off, no feet kick up dust, and 54 m is as near as 13.5 on foot.
         #expect(ride(63, standing: true).you == .stride(4) && ride(63).dust.isEmpty)
         #expect(near(ride(60).ghosts.first?.middle, 201 + GhostScale.offset(gap: 13.5, width: 402)))
