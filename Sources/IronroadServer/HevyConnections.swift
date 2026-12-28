@@ -83,7 +83,7 @@ public actor HevyConnections {
 
     public func status(for user: UserID) async throws -> HevyConnectionPayload {
         guard user != .owner else { return HevyConnectionPayload(state: .server) }
-        guard let kept = try await store.connection(for: user) else { return HevyConnectionPayload(state: .none) }
+        guard let kept = try await store.connection(for: user) else { return HevyConnectionPayload(state: .notConnected) }
         return HevyConnectionPayload(state: reader(for: kept) == nil ? .refused : .connected, connectedAt: kept.connectedAt)
     }
 
@@ -131,7 +131,7 @@ public actor HevyConnections {
         forget(user)
         lookAgain()
         logger.info("A player took their Hevy key back, if they had given one", metadata: Self.whose(user))
-        return HevyConnectionPayload(state: .none)
+        return HevyConnectionPayload(state: .notConnected)
     }
 
     private func mayTry(_ user: UserID) -> Bool {

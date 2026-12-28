@@ -7,7 +7,7 @@ public struct HevyConnectionPayload: Codable, Sendable, Equatable {
 
     public enum State: String, Sendable, CaseIterable {
         /// No key has been given.
-        case none
+        case notConnected = "none"
         case connected
         /// Hevy no longer takes the key, or the server can no longer read it.
         /// A new one puts either right.
