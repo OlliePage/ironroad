@@ -12631,6 +12631,23 @@
       "branch": "claude/in-train-track"
     },
     {
+      "id": "in-train-true-ghost",
+      "area": "ingest",
+      "title": "A ghost runs the run as it was run",
+      "status": "branch",
+      "size": "S",
+      "summary": "A past run is replayed with its sprints, slow stretches and stops, not at one even pace.",
+      "depends": [
+        "in-train-track"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/GhostTests.swift"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/distracted-diffie-9bfb1c"
+    },
+    {
       "id": "in-train-run-history",
       "area": "ingest",
       "title": "Past runs ready to race",
@@ -13832,7 +13849,8 @@
       "size": "L",
       "summary": "Run the road against last time, a best, any past run or a set pace, with the next level ahead and fireworks as it is passed.",
       "depends": [
-        "in-train-run-history"
+        "in-train-run-history",
+        "in-train-true-ghost"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-07-race-the-ghost.md"
