@@ -19,7 +19,7 @@ struct MachineListPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(MachineCopy.title).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
+            IronroadStyle.wordsText(MachineCopy.title, size: 30).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
                 .padding(.top, isCard ? 18 : 12)
             if session.blockedBy == nil {
                 line(MachineCopy.hint, IronroadStyle.muted, id: "train.machines.hint").padding(.top, 4)
@@ -72,7 +72,7 @@ struct MachineListPanel: View {
         return Button { session.pick(machine.id) } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: machine.title).font(IronroadStyle.gameFont(size: 25))
+                    IronroadStyle.wordsText(machine.title, size: 25).font(IronroadStyle.gameFont(size: 25))
                         .foregroundStyle(isPicked ? IronroadStyle.figure : IronroadStyle.cream).lineLimit(1)
                     if isPicked || machine.isKnown {
                         Text(isPicked ? MachineCopy.joining : MachineCopy.usedBefore).font(IronroadStyle.gameFont(size: 20))
@@ -115,8 +115,8 @@ struct TrainMachineLine: View {
             Button(action: open) {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(verbatim: title).font(IronroadStyle.gameFont(size: isPad ? 28 : 25)).foregroundStyle(session.isJoined ? IronroadStyle.figure : IronroadStyle.cream)
-                            .lineLimit(1)
+                        IronroadStyle.wordsText(title, size: isPad ? 28 : 25).font(IronroadStyle.gameFont(size: isPad ? 28 : 25))
+                            .foregroundStyle(session.isJoined ? IronroadStyle.figure : IronroadStyle.cream).lineLimit(1)
                         IronroadStyle.wordsText(detail.words, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(detail.colour)
                             .fixedSize(horizontal: false, vertical: true)
                             .multilineTextAlignment(.leading)

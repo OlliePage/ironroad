@@ -287,7 +287,7 @@ private struct SetRowView: View {
             Color.clear.frame(width: sizes.block)
         } last: {
             if let last = row.last {
-                Text(last)
+                IronroadStyle.numberText(last, size: sizes.lastText)
                     .font(IronroadStyle.gameFont(size: last == WorkoutLogCopy.firstTime ? sizes.lastText * 0.9 : sizes.lastText))
                     .foregroundStyle(row.beatsLast ? TrainPalette.good : isLogged ? TrainPalette.loggedLast : TrainPalette.toDo)
                     .fixedSize()
@@ -365,7 +365,7 @@ struct CurrentSetPanel: View {
                     ZStack(alignment: .leading) {
                         Color.clear
                         if let last = row.last {
-                            Text(last)
+                            IronroadStyle.numberText(last, size: sizes.lastText)
                                 .font(IronroadStyle.gameFont(size: last == WorkoutLogCopy.firstTime ? sizes.lastText * 0.9 : sizes.lastText))
                                 .foregroundStyle(TrainPalette.heads)
                                 .fixedSize()
@@ -494,7 +494,7 @@ struct DistanceFigures: View {
                     .darkEdge(2)
                     .frame(height: 151)
                 HStack(spacing: 12) {
-                    figure(.distance, size: 30, colour: IronroadStyle.cream) { Text(distance) }
+                    figure(.distance, size: 30, colour: IronroadStyle.cream) { IronroadStyle.numberText(distance, size: 30) }
                     Spacer(minLength: 0)
                     Text(last).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.muted).fixedSize()
                 }
@@ -505,7 +505,7 @@ struct DistanceFigures: View {
                         figure(.time, size: clockSize ?? sizes.clock, colour: IronroadStyle.figure) { time(set, clock) }
                         Spacer(minLength: 0)
                         VStack(alignment: .trailing, spacing: 0) {
-                            figure(.distance, size: sizes.cardFacts, colour: IronroadStyle.cream) { Text(distance) }.frame(height: sizes.cardFacts * 0.923)
+                            figure(.distance, size: sizes.cardFacts, colour: IronroadStyle.cream) { IronroadStyle.numberText(distance, size: sizes.cardFacts) }.frame(height: sizes.cardFacts * 0.923)
                             Text(last)
                                 .font(IronroadStyle.gameFont(size: sizes.cardFacts))
                                 .foregroundStyle(IronroadStyle.muted)
@@ -513,7 +513,7 @@ struct DistanceFigures: View {
                                 .frame(height: sizes.cardFacts * 0.923)
                         }
                     } else {
-                        figure(.distance, size: sizes.distance, colour: IronroadStyle.figure) { Text(distance) }
+                        figure(.distance, size: sizes.distance, colour: IronroadStyle.figure) { IronroadStyle.numberText(distance, size: sizes.distance) }
                         Spacer(minLength: 0)
                         figure(.time, size: sizes.cardFacts, colour: IronroadStyle.muted) { Text(last) }.offset(y: sizes.factsDrop)
                     }

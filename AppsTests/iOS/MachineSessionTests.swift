@@ -160,6 +160,18 @@ struct MachineSessionTests {
         #expect(again.body?.metres == 324 && again.body?.distanceSource == .machine)
     }
 
+    @Test("The link goes and the app is closed before its next save, and all that was shown is there")
+    func closedWithoutItsLink() async {
+        let gym = Gym(), run = await aMinute(gym)
+        await gym.row(run, for: 7)
+        gym.link.onInput?(.dropped(Self.machine))
+        await gym.settle()
+        #expect(run.signal == .lost && run.body?.metres == 268)
+        let again = gym.open()
+        await again.load()
+        #expect(again.body?.metres == 268)
+    }
+
     @Test("A machine that never says how far is let go of, with nobody to race, and the player is asked at the end")
     func noDistance() async throws {
         let gym = Gym(), run = gym.open()

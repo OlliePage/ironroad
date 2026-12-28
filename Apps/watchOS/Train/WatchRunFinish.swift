@@ -128,7 +128,7 @@ struct WatchRunFinish: View {
             four(finish, scale)
             if let words {
                 VStack(spacing: scale(3)) {
-                    Text(words.words).font(IronroadStyle.gameFont(size: scale(18))).foregroundStyle(WatchTrainColour.done)
+                    IronroadStyle.wordsText(words.words, size: scale(18)).font(IronroadStyle.gameFont(size: scale(18))).foregroundStyle(WatchTrainColour.done)
                     if let note = words.note { Text(note).font(IronroadStyle.gameFont(size: scale(14))).foregroundStyle(WatchTrainColour.quiet) }
                 }
                 .multilineTextAlignment(.center).minimumScaleFactor(0.7)

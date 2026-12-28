@@ -12948,7 +12948,8 @@
       "evidence": [
         "Tests/IronroadCoreTests/FitnessMachineParserTests.swift",
         "Tests/IronroadCoreTests/MachineLinkRulesTests.swift",
-        "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md"
+        "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md",
+        "teardown 2026-12-28: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
@@ -13540,7 +13541,8 @@
         "pl-train-release-route"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-12-27-train-0-programme.md"
+        "docs/superpowers/plans/2026-12-27-train-0-programme.md",
+        "teardown 2026-12-28: freed 4.0 GB; worktree removed"
       ],
       "updated": "2026-12-28",
       "branch": "claude/pl-train-mends"
@@ -13755,7 +13757,8 @@
       "evidence": [
         "AppsTests/iOS/TrainPanelViewTests.swift",
         "Tests/IronroadAppOrchestrationTests/TrainPanelRunTests.swift",
-        "docs/superpowers/plans/2026-12-27-train-11-the-locked-phone.md"
+        "docs/superpowers/plans/2026-12-27-train-11-the-locked-phone.md",
+        "teardown 2026-12-28: freed 0.0 GB; worktree kept (worktree holds ignored files that are not build output: qa/certs/); simulators: 0 removed, 1 kept"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
@@ -13952,7 +13955,8 @@
         "sh-train-records"
       ],
       "evidence": [
-        "Tests/IronroadCoreTests/LiftRecordCopyTests.swift"
+        "Tests/IronroadCoreTests/LiftRecordCopyTests.swift",
+        "teardown 2026-12-28: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
@@ -14096,7 +14100,8 @@
         "design/concepts/train/09d-winning-a-medal.png",
         "design/concepts/train/09f-kinetics-at-the-finish.png",
         "docs/superpowers/plans/2026-12-28-train-medals.md",
-        "docs/superpowers/specs/2026-12-28-medal-ghosts-design.md"
+        "docs/superpowers/specs/2026-12-28-medal-ghosts-design.md",
+        "teardown 2026-12-28: freed 3.0 GB; worktree removed"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
@@ -14214,7 +14219,8 @@
       "evidence": [
         "Tests/IronroadCoreTests/LiftRecordRulesTests.swift",
         "Tests/IronroadServerTests/LiftRecordsRouteTests.swift",
-        "docs/superpowers/plans/2026-12-27-train-04-records.md"
+        "docs/superpowers/plans/2026-12-27-train-04-records.md",
+        "teardown 2026-12-28: freed 6.9 GB; worktree removed; simulators: 1 removed, 1 kept"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
@@ -14286,7 +14292,8 @@
         "sh-train-ghost"
       ],
       "evidence": [
-        "Tests/IronroadCoreTests/GhostRaceTests.swift"
+        "Tests/IronroadCoreTests/GhostRaceTests.swift",
+        "teardown 2026-12-28: freed 0.0 GB; worktree removed; simulators: 2 removed, 0 kept"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "Mends additions Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
@@ -14410,7 +14417,8 @@
       "evidence": [
         "Tests/IronroadServerTests/OwnExerciseRouteTests.swift",
         "Tests/iOSUITests/IronroadTrainOwnExerciseTests.swift",
-        "docs/superpowers/plans/2026-12-27-train-10-your-own-exercise.md"
+        "docs/superpowers/plans/2026-12-27-train-10-your-own-exercise.md",
+        "teardown 2026-12-28: freed 4.9 GB; worktree removed"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
@@ -14460,9 +14468,10 @@
         "sh-train-watch-run-adapters"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-12-27-train-13-run-from-the-watch.md"
+        "docs/superpowers/plans/2026-12-27-train-13-run-from-the-watch.md",
+        "teardown 2026-12-28: freed 1.4 GB; worktree kept (worktree is in use or process snapshot is untrusted); simulators: 2 removed, 0 kept"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
@@ -14779,7 +14788,8 @@
         "sh-train-watch-lifting"
       ],
       "evidence": [
-        "Tests/IronroadAppOrchestrationTests/WatchRunPresentationTests.swift"
+        "Tests/IronroadAppOrchestrationTests/WatchRunPresentationTests.swift",
+        "teardown 2026-12-28: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
