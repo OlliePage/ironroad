@@ -11,9 +11,14 @@ import Testing
 struct PhoneJourneyStoreTests {
     private static let fell = Date(timeIntervalSince1970: 1_788_270_000)
 
-    private func store(_ stub: FightServerStub) throws -> PhoneJourneyStore {
+    /// Who is signed in on the phone.
+    private final class SignedIn {
+        var name = "owner"
+    }
+
+    private func store(_ stub: FightServerStub, for player: SignedIn = SignedIn()) throws -> PhoneJourneyStore {
         let defaults = try #require(UserDefaults(suiteName: "journey-store-\(UUID().uuidString)"))
-        return PhoneJourneyStore(region: .lowlands, defaults: defaults, makeClient: {
+        return PhoneJourneyStore(region: .lowlands, defaults: defaults, player: { player.name }, makeClient: {
             SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read",
                             appWriteKey: "write", transport: { try await stub.send($0) })
         })
@@ -94,6 +99,22 @@ struct PhoneJourneyStoreTests {
         await journey.pickUpPile()
         #expect(journey.phase == .pile(found, failure: JourneyPileCopy.failed))
         await journey.pickUpPile()
+        #expect(journey.phase == .idle)
+        #expect(journey.pile == nil)
+    }
+    @Test("What one player dropped is not the next one's to pick up, though the card was open when they signed in")
+    func aPileIsOnePlayers() async throws {
+        let stub = FightServerStub()
+        await stub.reply("GET", "/journey", status: 200, body: try APIJSONCoding.encode(state(position: 5, ordinal: 1)))
+        await stub.reply("GET", "/pile", status: 200, body: try APIJSONCoding.encode(pile(onLeg: 5)))
+        await stub.reply("GET", "/pile", status: 200, body: try APIJSONCoding.encode(PilePayload.empty))
+        let phone = SignedIn()
+        let journey = try store(stub, for: phone)
+        await journey.refresh()
+        journey.openPile()
+        phone.name = "friend"
+        await journey.pickUpPile()
+        #expect(await stub.requests("POST", "/pile/recover").isEmpty)
         #expect(journey.phase == .idle)
         #expect(journey.pile == nil)
     }
