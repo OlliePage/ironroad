@@ -73,7 +73,7 @@ enum ChooserBoards {
 
     /// What is planned for the Monday.
     private static let planned: Row? = switch board {
-    case .trainRoutines, .routineInTrain, .padTrainRoutines, .planAdded, .padExercises: pull
+    case .trainRoutines, .routineInTrain, .padTrainRoutines, .planAdded: pull
     case .update, .padUpdate: reintro
     default: nil
     }
