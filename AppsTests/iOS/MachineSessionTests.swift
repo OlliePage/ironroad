@@ -1,0 +1,235 @@
+import Foundation
+import IronroadCore
+import Testing
+
+@testable import Ironroad
+
+/// A row on a machine whose every message is written here: what counts is what
+/// the player rowed on it since START, whatever the link and the screen do.
+@Suite("A row on a joined machine")
+@MainActor
+struct MachineSessionTests {
+    nonisolated private static let start = Date(timeIntervalSince1970: 1_798_394_400)
+    private static let rowing = WorkoutRecordingKind(activity: .rowing, isIndoor: true)
+    /// Exactly as quick as everybody here rows.
+    private static let ghost = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 1_250, distanceMetres: 5_000, headStartMetres: 0)
+    private static let machine = ScriptedMachineLink.machine
+
+    @MainActor private final class Gym {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("row-\(UUID().uuidString)", isDirectory: true)
+        let defaults = UserDefaults(suiteName: "row-\(UUID().uuidString)")!
+        var now = MachineSessionTests.start
+        /// On the machine's own screen.
+        var metres = 0.0, seconds = 0.0, beats: Int?
+        private(set) var link = ScriptedMachineLink()
+        private(set) var session: MachineSession!
+        private(set) var script = ScriptedRun()
+
+        /// The app, opened. The machine goes on without it.
+        func open(heart: [ScriptedRun.Heart] = []) -> LiveRun {
+            let link = ScriptedMachineLink(), script = ScriptedRun(heart: heart)
+            let session = MachineSession(link: link, known: KnownMachines(defaults: defaults), followsTime: false, now: { self.now })
+            (self.link, self.session, self.script) = (link, session, script)
+            return LiveRun(.init(
+                client: {
+                    SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "one", appWriteKey: "key",
+                                    transport: { _ in throw URLError(.notConnectedToInternet) })
+                }, scope: { "one" }, now: { self.now }, defaults: defaults, files: LiveWorkoutFiles(directory: folder), recorder: script.recorder,
+                distance: { _, _ in session.isHeld ? session : nil }, rejoin: { session.resume($0) }, heart: { script.heart },
+                recorded: RecordedRuns(defaults: defaults), followsTime: false))
+        }
+
+        func look() {
+            session.open(for: .rowing)
+            link.onInput?(.ready)
+            link.hear(ScriptedMachineLink.other, "PM5 430500042 Row", signal: -40)
+            link.hear(ScriptedMachineLink.machine, "PM5 430501610 Row", signal: -70)
+        }
+
+        func join() {
+            look()
+            session.pick(ScriptedMachineLink.machine)
+            link.onInput?(.linked(ScriptedMachineLink.machine))
+        }
+
+        func say(isMoving: Bool = true) { link.say(metres: metres, seconds: seconds, isMoving: isMoving, beats: beats) }
+
+        /// The readings are heard through a stream, which takes a turn or two.
+        func settle() async { for _ in 0..<50 { await Task.yield() } }
+
+        /// At 4 m a second, with a message for each. `isHeard` is false while the link is gone.
+        func row(_ run: LiveRun, for count: Int, isHeard: Bool = true) async {
+            for _ in 0..<count {
+                (now, seconds, metres) = (now.addingTimeInterval(1), seconds + 1, metres + 4)
+                if isHeard { say() }
+                await settle()
+                session.tick()
+                run.tick()
+            }
+        }
+    }
+
+    /// Joined, and a minute rowed.
+    private func aMinute(_ gym: Gym) async -> LiveRun {
+        let run = gym.open()
+        gym.join()
+        #expect(await run.start(Self.rowing, plannedMetres: 5_000, against: Self.ghost))
+        await gym.row(run, for: 60)
+        return run
+    }
+
+    @Test("The figure, the track and the race go by the machine")
+    func followsTheMachine() async throws {
+        let gym = Gym(), run = await aMinute(gym), body = try #require(run.body)
+        #expect(body.distanceSource == .machine && body.metres == 240 && body.track == [40, 80, 120, 160, 200, 240])
+        #expect(run.cadence == 24 && abs(body.race?.gap(at: 60) ?? 99) < 1)
+    }
+
+    @Test("Thirty seconds with no link: the race waits, and then every metre rowed meanwhile counts, once")
+    func drop() async throws {
+        let gym = Gym(), run = await aMinute(gym)
+        gym.link.onInput?(.dropped(Self.machine))
+        await gym.row(run, for: 30, isHeard: false)
+        let away = try #require(run.body?.race)
+        #expect(run.signal == .lost && run.body?.metres == 240 && away.isCutOff && abs(away.instant(atRaceSeconds: 90).gap) < 1)
+        gym.link.onInput?(.linked(Self.machine))
+        await gym.row(run, for: 1)
+        let back = try #require(run.body)
+        #expect(run.signal == .good && back.metres == 364 && back.race?.isCutOff == false && back.track.count == 9)
+        #expect(gym.link.asked.contains(.rejoin(Self.machine)) && !gym.link.asked.contains(.leave(Self.machine)))
+    }
+
+    @Test("Eight metres are the end of a stroke, and twelve end the pause")
+    func rowingOnEndsAPause() async {
+        let gym = Gym(), run = await aMinute(gym)
+        run.pause()
+        await gym.row(run, for: 2)
+        #expect(run.body?.clock.isPaused == true && run.body?.metres == 240)
+        await gym.row(run, for: 1)
+        #expect(run.body?.clock.isPaused == false && run.body?.metres == 252)
+        #expect(run.body?.clock.activeSeconds(at: gym.now) == 60)
+    }
+
+    @Test("A piece under way before START counts only when the player says it is theirs", arguments: [true, false])
+    func joinedPartWay(isOurs: Bool) async throws {
+        let gym = Gym(), run = gym.open()
+        gym.join()
+        (gym.metres, gym.seconds) = (1_000, 240)
+        gym.say()
+        #expect(gym.session.offer == MachineFigures(metres: 1_000, seconds: 240) && !gym.session.isOurs)
+        if isOurs { gym.session.say(isOurs: true) }
+        #expect(await run.start(Self.rowing, plannedMetres: nil))
+        await gym.settle()
+        let body = try #require(run.body)
+        #expect(body.metres == (isOurs ? 1_000 : 0) && body.clock.activeSeconds(at: gym.now) == (isOurs ? 240 : 0))
+        #expect(body.track.count == (isOurs ? 24 : 0) && body.track.last == (isOurs ? 1_000 : nil))
+        await gym.row(run, for: 10)
+        #expect(run.body?.metres == (isOurs ? 1_040 : 40))
+    }
+
+    @Test("Finish stops the count, Keep going carries on, and Save lets the next person join")
+    func finish() async {
+        let gym = Gym(), run = await aMinute(gym)
+        await run.finish()
+        await gym.row(run, for: 5)
+        #expect(run.body?.metres == 240 && gym.session.isHeld)
+        run.keepGoing()
+        await gym.row(run, for: 1)
+        #expect(run.body?.metres == 264)
+        await run.finish()
+        await run.save()
+        #expect(run.ending?.metres == 264 && run.ending?.machine == nil && !gym.session.isHeld && gym.link.asked.last == .leave(Self.machine))
+        // It still stands on the machine, and it has been saved.
+        gym.join()
+        gym.say()
+        #expect(gym.session.isJoined && gym.session.offer == nil)
+    }
+
+    @Test("Closed and opened again part way, it asks for the same machine and ends on the same total")
+    func openedAgain() async {
+        let gym = Gym()
+        _ = await aMinute(gym)
+        let again = gym.open()
+        (gym.now, gym.metres, gym.seconds) = (gym.now.addingTimeInterval(20), gym.metres + 80, gym.seconds + 20)
+        await again.load()
+        #expect(again.body?.metres == 240 && again.signal == .lost)
+        gym.link.onInput?(.ready)
+        #expect(gym.link.asked == [.startRadio, .rejoin(Self.machine), .look])
+        gym.link.onInput?(.linked(Self.machine))
+        await gym.row(again, for: 1)
+        #expect(again.body?.metres == 324 && again.body?.distanceSource == .machine)
+    }
+
+    @Test("A machine that never says how far is let go of, with nobody to race, and the player is asked at the end")
+    func noDistance() async throws {
+        let gym = Gym(), run = gym.open()
+        gym.join()
+        #expect(await run.start(Self.rowing, plannedMetres: 5_000, against: Self.ghost))
+        for _ in 0..<7 {
+            gym.now = gym.now.addingTimeInterval(1)
+            gym.link.onPacket?(ScriptedMachineLink.common(speed: 4))
+            gym.session.tick()
+            await gym.settle()
+            run.tick()
+        }
+        let body = try #require(run.body)
+        #expect(body.metres == nil && body.distanceSource == .typed && body.race?.race.ghost == nil && !gym.session.isHeld)
+        await run.finish()
+        #expect(run.asksHowFar)
+    }
+
+    @Test("What the player wears is believed before the machine's own heart rate")
+    func heart() async {
+        let gym = Gym(), run = gym.open(heart: [.init(second: 3, beats: 150)])
+        gym.join()
+        #expect(await run.start(Self.rowing, plannedMetres: nil))
+        gym.beats = 120
+        await gym.row(run, for: 3)
+        #expect(run.heart?.beats == 120)
+        gym.script.play(through: 3, startedAt: Self.start)
+        await gym.settle()
+        #expect(run.heart?.beats == 150)
+        await gym.row(run, for: 15)
+        #expect(run.heart?.beats == 120)
+    }
+
+    // MARK: - The list
+
+    @Test("There is no radio until the list opens, and one used before comes first however far away")
+    func list() async {
+        let gym = Gym(), run = gym.open()
+        await run.load()
+        #expect(gym.link.asked.isEmpty)
+        gym.join()
+        _ = gym.open()
+        gym.look()
+        gym.session.tick()
+        #expect(gym.session.rows.map(\.digits) == ["1610", "0042"] && gym.session.rows.map(\.isKnown) == [true, false])
+    }
+
+    @Test("With Bluetooth off, refused or missing, or no machine about, the row still starts and is typed",
+          arguments: [MachineBlock.bluetoothOff, .notAllowed, .notSupported, nil])
+    func without(_ block: MachineBlock?) async {
+        let gym = Gym(), run = gym.open()
+        gym.session.open(for: .rowing)
+        let answer: MachineLinkInput = if let block { .blocked(block) } else { .ready }
+        gym.link.onInput?(answer)
+        gym.now = gym.now.addingTimeInterval(11)
+        gym.session.tick()
+        #expect(gym.session.blockedBy == block && gym.session.hasFoundNothing == (block == nil))
+        gym.session.letGo()
+        #expect(gym.session.state == .idle)
+        #expect(await run.start(Self.rowing, plannedMetres: 5_000))
+        #expect(run.body?.distanceSource == .typed)
+    }
+
+    @Test("A ski machine is let go of, and the list says why")
+    func wrongKind() {
+        let gym = Gym()
+        _ = gym.open()
+        gym.join()
+        gym.link.say(metres: 0, seconds: 0, type: 128)
+        #expect(!gym.session.isHeld && gym.session.note == .otherKind && gym.link.asked.contains(.leave(Self.machine)))
+        #expect(gym.link.asked.last == .startRadio)
+    }
+}

@@ -8,6 +8,8 @@ struct TrainGhostControls: View {
     var pace = PaceUnit.perKilometre
     /// Those there are: last time, the usual and the best.
     let offers: [GhostOffer]
+    /// On a wide iPad.
+    var isLarge = false
     let step: (_ isFaster: Bool) -> Void
     let choose: (GhostOffer) -> Void
     let stayAhead: () -> Void
@@ -16,7 +18,7 @@ struct TrainGhostControls: View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
                 Button(RaceWords.slower) { step(false) }
-                    .buttonStyle(TrainQuietButtonStyle(width: 92, height: 54, text: 22)).accessibilityIdentifier("train.run.slower")
+                    .buttonStyle(TrainQuietButtonStyle(width: isLarge ? 104 : 92, height: isLarge ? 70 : 54, text: isLarge ? 25 : 22)).accessibilityIdentifier("train.run.slower")
                 HStack(spacing: 8) {
                     if ghost != nil { GhostTile() }
                     Text(verbatim: words).font(IronroadStyle.gameFont(size: 34)).foregroundStyle(JourneyScene.ghostName)
@@ -25,7 +27,7 @@ struct TrainGhostControls: View {
                 }
                 .frame(maxWidth: .infinity)
                 Button(RaceWords.faster) { step(true) }
-                    .buttonStyle(TrainQuietButtonStyle(width: 92, height: 54, text: 22)).accessibilityIdentifier("train.run.faster")
+                    .buttonStyle(TrainQuietButtonStyle(width: isLarge ? 104 : 92, height: isLarge ? 70 : 54, text: isLarge ? 25 : 22)).accessibilityIdentifier("train.run.faster")
             }
             HStack(spacing: 0) {
                 ForEach(offers.filter { [.lastTime, .usual, .best].contains($0.row) }) { offer in
@@ -34,7 +36,7 @@ struct TrainGhostControls: View {
                 }
                 part(RaceWords.justAhead, isChosen: ghost?.kind == .justAhead, act: stayAhead).accessibilityIdentifier("train.run.ghost.justAhead")
             }
-            .modifier(TrainPartsFrame(height: 46))
+            .modifier(TrainPartsFrame(height: isLarge ? 60 : 46))
         }
     }
 
@@ -57,7 +59,7 @@ struct TrainGhostControls: View {
     }
 
     private func part(_ word: String, isChosen: Bool, act: @escaping () -> Void) -> some View {
-        Button(word, action: act).buttonStyle(TrainPartStyle(isChosen: isChosen, text: 19))
+        Button(word, action: act).buttonStyle(TrainPartStyle(isChosen: isChosen, text: isLarge ? 22 : 19))
     }
 }
 

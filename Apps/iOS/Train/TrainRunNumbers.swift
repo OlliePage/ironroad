@@ -98,22 +98,23 @@ struct TrainRunNumbers: View {
 /// "25,377 XP", and "62 in 820 m" at the other end.
 struct RunXPLine: View {
     let page: RunNumbers
+    var size: CGFloat = 26, next: CGFloat = 20
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             if let paid = page.xp {
-                IronroadStyle.numberText(paid, size: 26).font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
+                IronroadStyle.numberText(paid, size: size).font(IronroadStyle.gameFont(size: size)).foregroundStyle(IronroadStyle.figure)
                     .accessibilityIdentifier("train.run.xp")
             }
             Spacer(minLength: 0)
             if let further = page.next {
-                IronroadStyle.numberText(further, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(TrainPalette.good)
+                IronroadStyle.numberText(further, size: next).font(IronroadStyle.gameFont(size: next)).foregroundStyle(TrainPalette.good)
                     .accessibilityIdentifier("train.run.next-level")
             }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)
-        .frame(height: 26)
+        .frame(height: size)
     }
 }
 
@@ -214,6 +215,7 @@ struct RunZoneBars: View {
 /// Time, Pace and Average. Only what is known is there.
 struct RunFigures: View {
     let page: RunNumbers
+    var size: CGFloat = 36, caption: CGFloat = 17
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -229,8 +231,8 @@ struct RunFigures: View {
 
     private func figure(_ words: String, _ caption: String, _ id: String, colour: Color = IronroadStyle.cream) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            RunBigFigure(words: words, size: 36, id: id).foregroundStyle(colour).frame(height: 32)
-            Text(caption).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.muted)
+            RunBigFigure(words: words, size: size, id: id).foregroundStyle(colour).frame(height: size * 8 / 9)
+            Text(caption).font(IronroadStyle.gameFont(size: self.caption)).foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
