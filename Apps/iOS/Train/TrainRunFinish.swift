@@ -306,7 +306,7 @@ struct TrainRunFinish: View {
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
             // The row is measured by these words, which are not seen. A field tells its own width late, and what stands after it was
             // then placed by the width it had before, over its last figure.
-            Text(verbatim: words.isEmpty ? prompt : words)
+            IronroadStyle.numberText(words.isEmpty ? prompt : words, size: sizes.typed)
                 .font(IronroadStyle.gameFont(size: sizes.typed))
                 .fixedSize()
                 .frame(minWidth: 40, alignment: .trailing)
