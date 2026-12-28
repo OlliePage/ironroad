@@ -24,8 +24,8 @@
     "note": "Code only, no picture yet. Gold border, #3A2F1A ground, gold box with a dark tick; the others #4A3D2A and an empty box (ChooserRow)."
   },
   "several": {
-    "verdict": "match",
-    "note": "Code only, no picture yet. Planning's tick is symmetricDifference and xp is the sum of what is ticked (ChooserModel.tick, ChooserModelTests)."
+    "verdict": "differs",
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. The button counts what is ticked, as the drawing's own code has it: \"Add 2 to Monday\"."
   },
   "adds": {
     "verdict": "match",

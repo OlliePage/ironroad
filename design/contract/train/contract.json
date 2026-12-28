@@ -13497,7 +13497,7 @@
     {
      "id": "several",
      "kind": "behaviour",
-     "text": "Nothing is ticked when it opens. Pressing a row ticks it and pressing it again takes the tick off. Several can be ticked, and the box adds them up."
+     "text": "Nothing is ticked when it opens. Pressing a row ticks it and pressing it again takes the tick off. Several can be ticked: the box adds them up, and the button says \"Add 2 to Monday\"."
     },
     {
      "id": "adds",

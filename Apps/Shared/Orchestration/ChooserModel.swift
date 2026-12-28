@@ -244,7 +244,7 @@ public struct ChooserModel: Equatable, Sendable {
         case .planning(let day):
             topLine = ChooserCopy.addTo(day, in: calendar)
             weekHead = calendar.weekOffset(of: day, from: now) == 0 ? ChooserText.thisWeek : "THAT WEEK"
-            button = ChooserCopy.add(to: day, in: calendar)
+            button = ChooserCopy.add(chosen.count, to: day, in: calendar)
             canPress = !chosen.isEmpty
         }
     }
@@ -282,8 +282,10 @@ public enum ChooserCopy {
         "ADD TO \(calendar.dayTitle(calendar.day(containing: day)).uppercased())"
     }
 
-    /// "Add to Wednesday".
-    public static func add(to day: Date, in calendar: XPForecastCalendar) -> String { "Add to \(weekday(day, in: calendar))" }
+    /// "Add to Wednesday", or "Add 2 to Wednesday".
+    public static func add(_ count: Int = 1, to day: Date, in calendar: XPForecastCalendar) -> String {
+        "Add \(count > 1 ? "\(count) " : "")to \(weekday(day, in: calendar))"
+    }
 
     /// "Planned for Monday, Wednesday".
     static func planned(for dates: [Date], in calendar: XPForecastCalendar) -> String {
