@@ -265,8 +265,10 @@ struct PourBanner: View {
         HStack(spacing: isPad ? 20 : 14) {
             LevelUpSubjectIcon(subject: notice.subject).frame(width: icon, height: icon)
             VStack(alignment: .leading, spacing: 0) {
-                Text(notice.title).font(IronroadStyle.gameFont(size: isPad ? 36 : 28)).foregroundStyle(Color(hex: 0x1410C8))
-                Text(notice.body).font(IronroadStyle.gameFont(size: isPad ? 27 : 21)).foregroundStyle(IronroadStyle.darkLabel)
+                IronroadStyle.wordsText(notice.title, size: isPad ? 36 : 28)
+                    .font(IronroadStyle.gameFont(size: isPad ? 36 : 28)).foregroundStyle(Color(hex: 0x1410C8))
+                IronroadStyle.wordsText(notice.body, size: isPad ? 27 : 21)
+                    .font(IronroadStyle.gameFont(size: isPad ? 27 : 21)).foregroundStyle(IronroadStyle.darkLabel)
                     .accessibilityIdentifier("train.pour.banner")
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -354,7 +356,8 @@ struct FinishPrizes: View {
                 .frame(minHeight: sizes.figure)
                 .accessibilityIdentifier("train.finish.prize")
             if let note {
-                Text(note).font(IronroadStyle.gameFont(size: sizes.note)).foregroundStyle(IronroadStyle.muted)
+                IronroadStyle.wordsText(note, size: sizes.note)
+                    .font(IronroadStyle.gameFont(size: sizes.note)).foregroundStyle(IronroadStyle.muted)
                     .frame(minHeight: sizes.note - 2)
             }
             // By itself, so that a long one is never joined to a figure or cut.
