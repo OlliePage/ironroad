@@ -1,8 +1,9 @@
 import IronroadCore
 
 /// The Log's Collections tab: the item collection with the pets below it and,
-/// once the world is open, the bestiary below them, on one page. Each part has its own store, so one that is missing, reading or
-/// failing says so in its own section and leaves the other alone.
+/// once the world is open, the bestiary below them, on one page. Each part has
+/// its own store, so one that is missing, reading or failing says so in its own
+/// section and leaves the others alone.
 public enum LogCollectionsPresentation {
     public enum Part: Sendable, Equatable, Hashable, CaseIterable {
         case items

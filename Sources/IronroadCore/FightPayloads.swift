@@ -54,16 +54,21 @@ public struct FightPreviewPayload: Codable, Sendable, Equatable {
     /// the card's Flee lock line reads the same rules a real fight would
     /// (`Flee.locked`/`Flee.unlockLevel`) without opening one to find out.
     public let rulesVersion: Int
+    /// Present when the card is the player's former self.
+    public let formerSelf: FormerSelf?
 
-    public init(species: Species, character: CombatStatistics, weapon: ItemID?, rulesVersion: Int) {
+    public init(
+        species: Species, character: CombatStatistics, weapon: ItemID?, rulesVersion: Int, formerSelf: FormerSelf? = nil
+    ) {
         self.species = species
         self.character = character
         self.weapon = weapon
         self.rulesVersion = rulesVersion
+        self.formerSelf = formerSelf
     }
 
     private enum CodingKeys: String, CodingKey {
-        case species, character, weapon, rulesVersion
+        case species, character, weapon, rulesVersion, formerSelf
     }
 
     public init(from decoder: Decoder) throws {
@@ -77,6 +82,7 @@ public struct FightPreviewPayload: Codable, Sendable, Equatable {
         // explicit version; this fallback never chooses a replay's rules.
         rulesVersion = try container.decodeIfPresent(Int.self, forKey: .rulesVersion)
             ?? CombatRules.v3.schemaVersion
+        formerSelf = try container.decodeIfPresent(FormerSelf.self, forKey: .formerSelf)
     }
 }
 
@@ -439,10 +445,14 @@ public struct CompendiumPayload: Codable, Sendable, Equatable {
     /// (decision 34). One still to appear is not named, or even counted.
     /// Optional on the wire: an older server sends none.
     public let biomes: [BiomeNotePayload]?
+    /// Every former self beaten, oldest first. Nil before the first, so the
+    /// book says nothing of them until there is one.
+    public let formerSelves: [FormerSelfRecordPayload]?
 
     public init(
         records: [SpeciesRecordPayload], speciesCount: Int, encounteredCount: Int,
-        killedCount: Int, killedRepeatedlyThreshold: Int, biomes: [BiomeNotePayload]? = nil
+        killedCount: Int, killedRepeatedlyThreshold: Int, biomes: [BiomeNotePayload]? = nil,
+        formerSelves: [FormerSelfRecordPayload]? = nil
     ) {
         self.biomes = biomes
         self.records = records
@@ -450,6 +460,7 @@ public struct CompendiumPayload: Codable, Sendable, Equatable {
         self.encounteredCount = encounteredCount
         self.killedCount = killedCount
         self.killedRepeatedlyThreshold = killedRepeatedlyThreshold
+        self.formerSelves = formerSelves
     }
 }
 
@@ -488,6 +499,7 @@ public enum Compendium {
     public static func build(
         records: [SpeciesRecordCounts],
         walkedRegionIDs: Set<String> = [],
+        formerSelves: [FormerSelfRecordPayload] = [],
         rules: CombatRules = .default,
         journey: Journey.Constants = .default
     ) -> CompendiumPayload {
@@ -507,6 +519,8 @@ public enum Compendium {
         var encountered = 0
         var killed = 0
         for species in SpeciesRegistry.all {
+            // Every creature in the registry has one, and `SpeciesRegistryTests` holds it.
+            guard let weakness = species.weakness else { continue }
             let counts = countsByID[species.id]
                 ?? SpeciesRecordCounts(speciesID: species.id, fought: 0, killed: 0, killedYou: 0, dropsSeen: [])
             // A beaten boss stays dead, so its one kill has to teach
@@ -527,7 +541,7 @@ public enum Compendium {
 
             let card: SpeciesCardPayload? = state == .undiscovered ? nil : SpeciesCardPayload(
                 name: species.name, kind: species.kind, tier: species.tier, lean: species.lean,
-                weakness: species.weakness, resistances: species.resistances,
+                weakness: weakness, resistances: species.resistances,
                 accuracy: species.accuracy, defence: species.defence,
                 hitPoints: species.hitPoints, escapeThreshold: species.escapeThreshold,
                 ceiling: state >= rules.creatureMaxHitRevealState
@@ -555,7 +569,8 @@ public enum Compendium {
             records: payloads, speciesCount: SpeciesRegistry.all.count,
             encounteredCount: encountered, killedCount: killed,
             killedRepeatedlyThreshold: rules.killedRepeatedlyThreshold,
-            biomes: WorldRegistry.biomes.filter { walked.contains($0.id) }.map { BiomeNotePayload($0) }
+            biomes: WorldRegistry.biomes.filter { walked.contains($0.id) }.map { BiomeNotePayload($0) },
+            formerSelves: formerSelves.isEmpty ? nil : formerSelves
         )
     }
 }

@@ -113,10 +113,14 @@ public protocol FightStore: Sendable {
 
     /// One entry per species the user has fought, derived from the log.
     func records(for user: UserID) async throws -> [SpeciesRecordCounts]
+
+    /// Every former self the player has beaten, oldest first.
+    func formerSelves(for user: UserID) async throws -> [FormerSelfRecordPayload]
 }
 
 public extension FightStore {
     func hasOpenFight(for user: UserID) async throws -> Bool? { nil }
+    func formerSelves(for user: UserID) async throws -> [FormerSelfRecordPayload] { [] }
 
     /// Under the rules new fights open with, at the reference body mass. The
     /// routes never call these: they pass what the phone can play

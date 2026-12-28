@@ -69,13 +69,13 @@ public struct FightSession: Sendable, Equatable {
     public struct TraitLine: Sendable, Equatable {
         public let lean: String
         /// Nil while hidden, as `resistances` is; an empty list is a species
-        /// that resists nothing.
+        /// that resists nothing, and "None" one that is weak to nothing.
         public let weakness: String?
         public let resistances: [String]?
 
         public init(species: Species, sight: SpeciesSight) {
             lean = FightCopy.lean(species.lean)
-            weakness = sight.showsWeakness ? species.weakness.cardLabel : nil
+            weakness = sight.showsWeakness ? species.weakness?.cardLabel ?? "None" : nil
             resistances = sight.showsResistances ? species.resistances.map(\.cardLabel) : nil
         }
     }
@@ -197,6 +197,9 @@ public struct FightSession: Sendable, Equatable {
     }
 
     public var traitLine: TraitLine { TraitLine(species: species, sight: sight) }
+
+    /// Who the opponent is, when it is the player's own former self.
+    public var formerSelf: FormerSelf? { state.input.formerSelf }
 
     public var intentPanel: IntentPanel {
         if state.enemyStaggered { return .staggered }
