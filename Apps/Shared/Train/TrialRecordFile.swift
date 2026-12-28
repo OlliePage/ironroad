@@ -7,13 +7,15 @@ import IronroadCore
 final class TrialRecordFile {
     let url: URL
     private var record: TrialRecord
-    private var startedAt = Date()
+    private var startedAt: Date
 
     init(directory: URL? = nil) {
         let directory = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Ironroad/Train", isDirectory: true)
         url = directory.appendingPathComponent("Ironroad trial record.txt")
         record = TrialRecord((try? String(contentsOf: url, encoding: .utf8)) ?? "")
+        // The app was closed during a run: its times still count from START.
+        startedAt = record.startedAt ?? Date()
     }
 
     /// Nil until something has been written.
