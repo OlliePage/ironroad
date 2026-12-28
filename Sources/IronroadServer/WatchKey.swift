@@ -62,8 +62,8 @@ public protocol WatchKeyStore: Sendable {
     ///
     /// - Parameter madeBy: The fingerprint of the app-write key that asked.
     func makeWatchKey(for caller: Caller, madeBy: Data, at date: Date) async throws -> WatchKey?
-    /// Ends both.
-    func endWatchKey(for user: UserID) async throws
+    /// Ends both, and with its own the Watch's sign-in.
+    func endWatchKey(for user: UserID, at date: Date) async throws
     /// Notes that the player's key worked, at most once a day.
     func noteWatchKeyUse(for user: UserID, at date: Date) async throws
 }

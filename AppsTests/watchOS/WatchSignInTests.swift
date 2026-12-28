@@ -77,6 +77,27 @@ struct WatchSignInTests {
         #expect(second.signIn.problem == SignInProblem.offline.message)
     }
 
+    @Test("When the server refuses its key for changes, the whole sign-in is over and Apple's button is back")
+    func refused() async throws {
+        let server = Server([Self.letIn, Self.letIn])
+        let (settings, signIn) = watch(server)
+        await signIn.signIn()
+        await settings.requestWatchGrant(.refused)
+        #expect(settings.signInHasEnded && settings.configuration == nil && !signIn.isSignedIn)
+        await signIn.signIn()
+        #expect(settings.configuration?.key == "irk1_read" && signIn.isSignedIn)
+    }
+
+    @Test("Off on the iPhone is off, however the Watch is connected")
+    func changesOff() async throws {
+        let (settings, signIn) = watch(Server([Self.letIn]))
+        await signIn.signIn()
+        settings.takeWatchGrant(WatchGrant(scope: ReadRequestIdentity.current(settings).scope, revision: 9, watchKey: nil,
+                                           changes: .off, readsOutings: false))
+        #expect(settings.watchWriteConfiguration == nil && settings.watchGrant?.changes == .off)
+        #expect(settings.configuration != nil)
+    }
+
     @Test("Removing Ironroad from the Apple Account signs the Watch out")
     func leftApple() async throws {
         let server = Server([Self.letIn])

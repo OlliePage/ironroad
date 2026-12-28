@@ -134,7 +134,7 @@ public struct SQLiteSignInStore: SignInStore {
         return !open.isEmpty
     }
 
-    private static func endOne(_ id: String, for user: UserID, because reason: SignInEnd, at date: Date, in db: Database) throws {
+    static func endOne(_ id: String, for user: UserID, because reason: SignInEnd, at date: Date, in db: Database) throws {
         try SQLiteDevicePushRegistrationStore.switchOff(.with(signInID: id), for: user, at: date, in: db)
         // One made with a shared key goes with no sign-in, so this leaves it: the
         // iPhone may have gone back to a setup code since.

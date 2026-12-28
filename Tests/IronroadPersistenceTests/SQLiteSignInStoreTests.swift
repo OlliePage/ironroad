@@ -343,9 +343,9 @@ struct SQLiteSignInStoreTests {
         #expect(try await server.store.end(phone.id, for: .owner, because: .signedOut, at: Self.now))
         #expect(try await works(own))
         #expect(try await !works(asked))
-        try await watchKeys.endWatchKey(for: .owner)
+        try await watchKeys.endWatchKey(for: .owner, at: Self.now)
         #expect(try await !works(own))
-        #expect(try await server.open(read) != nil, "it still shows progress")
+        #expect(try await server.open(read) == nil, "a sign-in was left half open")
     }
 
     @Test("Everyone signed in, registered or holding a Watch key before the change keeps what they had")

@@ -599,7 +599,8 @@ struct WatchConnectionOwnershipTests {
         #expect(model.profile.readKey == "irk1_watch", "the refused keys came back")
         #expect(model.receive(try transfer(host: "phone", generation: 6, revision: 2)))
         #expect(model.profile.connectionSource == .iPhone)
-        #expect(!model.keyWasRefused() || model.profile.readKey == "irk1_watch")
+        #expect(model.keyWasRefused() && model.profile.readKey == "irk1_watch")
+        #expect(model.receive(try transfer(host: "phone", generation: 7, revision: 3)))
     }
 
     private func makeModel(_ profile: WatchNotificationConnectionProfile, snapshot cached: RecoveryEnergyDeviceSnapshot? = nil,

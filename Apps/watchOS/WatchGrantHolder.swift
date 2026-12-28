@@ -118,7 +118,8 @@ extension ConnectionSettings {
     var watchGrant: WatchGrant? {
         let scope = ReadRequestIdentity.current(self).scope
         let grant = watchGrantHolder.last.flatMap { $0.scope == scope ? $0 : nil }
-        guard watchConnectionSource == .local, let key = watchSignInHolder.current?.watchKey else { return grant }
+        // Off is the player's answer, however the Watch is connected.
+        guard watchConnectionSource == .local, grant?.changes != .off, let key = watchSignInHolder.usable?.watchKey else { return grant }
         return .init(scope: scope, revision: grant?.revision ?? 1, watchKey: key, changes: .on, readsOutings: grant?.readsOutings ?? true)
     }
 
@@ -151,11 +152,7 @@ extension ConnectionSettings {
             guard grant?.watchKey == nil, grant?.changes ?? .on == .on else { return }
         case .refused:
             guard grant?.watchKey != nil else { return }
-            if watchConnectionSource == .local, var own = watchSignInHolder.current, own.watchKey != nil {
-                own.watchKey = nil
-                _ = watchSignInHolder.keep(own)
-                objectWillChange.send()
-            }
+            ownSignInWasRefused()
         }
         takeWatchGrant(await watchGrantHolder.ask(reason))
     }

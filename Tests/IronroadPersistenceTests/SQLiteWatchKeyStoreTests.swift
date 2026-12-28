@@ -343,7 +343,7 @@ struct SQLiteWatchKeyStoreTests {
         let caller = try await server.signIn()
         let key = try await server.make(caller)
         let theirs = try await server.make(server.signIn(Self.friend))
-        for _ in 0..<2 { try await server.store.endWatchKey(for: .owner) }
+        for _ in 0..<2 { try await server.store.endWatchKey(for: .owner, at: Self.now) }
         #expect(try await !server.works(key))
         #expect(try await server.works(theirs))
         // The sign-in goes on, so the iPhone can ask again.
@@ -370,7 +370,7 @@ struct SQLiteWatchKeyStoreTests {
         #expect(try await used(at: Self.now) == Self.now)
 
         // The key may have ended by the time its use is written down.
-        try await server.store.endWatchKey(for: .owner)
+        try await server.store.endWatchKey(for: .owner, at: Self.now)
         #expect(try await used(at: Self.day(5)) == nil)
         #expect(try await server.rows() == 1)
     }

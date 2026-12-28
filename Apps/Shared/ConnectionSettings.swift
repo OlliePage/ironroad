@@ -203,12 +203,11 @@ final class WatchConnectionOwnershipModel {
     private var latestObserved: WatchConnectionTransfer?
     private let persist: (Data) -> OSStatus
     private let ownSignIn: () -> WatchCompanionConnectionConfiguration?
-    /// Until the app next starts: keys the server did not know.
+    /// Until the app next starts: the iPhone's keys that the server did not know.
     private var refusedPhoneGeneration: Int64?
-    private var ownIsRefused = false
 
     /// - Parameter ownSignIn: What signing in on the Watch itself gave, if it is
-    ///   signed in.
+    ///   signed in and the server still knows it.
     init(profile: WatchNotificationConnectionProfile, snapshot: RecoveryEnergyDeviceSnapshot,
          hasPersistedProfile: Bool, allowsAutomaticUpdates: Bool = true,
          persistenceErrorMessage: String? = nil,
@@ -299,7 +298,6 @@ final class WatchConnectionOwnershipModel {
     /// The player signed in or out on the Watch itself.
     func ownSignInChanged() -> Bool {
         guard allowsAutomaticUpdates else { return false }
-        ownIsRefused = false
         let phone = latestObserved?.configuration ?? profile.iPhoneConfiguration
         guard profile.connectionSource == .local || !isUsable(phone) else { return true }
         return adoptPhone(phone ?? .init(serverURL: "", readKey: "", notificationWriteKey: "", connectivityGeneration: 0),
@@ -311,7 +309,6 @@ final class WatchConnectionOwnershipModel {
         guard allowsAutomaticUpdates, let phone = profile.iPhoneConfiguration ?? latestObserved?.configuration else { return false }
         if profile.connectionSource == .local {
             guard isUsable(phone) else { return false }
-            ownIsRefused = true
         } else {
             // Noted even with no sign-in here, for when the player makes one.
             refusedPhoneGeneration = phone.connectivityGeneration
@@ -321,7 +318,7 @@ final class WatchConnectionOwnershipModel {
     }
 
     private var usableOwn: WatchCompanionConnectionConfiguration? {
-        guard !ownIsRefused, let own = ownSignIn(), own.isUsable else { return nil }
+        guard let own = ownSignIn(), own.isUsable else { return nil }
         return own
     }
 
@@ -1028,7 +1025,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 snapshot: recoveryEnergySnapshot, hasPersistedProfile: hasStoredConnectionProfile,
                 allowsAutomaticUpdates: initialPersistenceErrorMessage == nil,
                 persistenceErrorMessage: initialPersistenceErrorMessage,
-                ownSignIn: { [watchSignInHolder] in watchSignInHolder.current?.connection },
+                ownSignIn: { [watchSignInHolder] in watchSignInHolder.usable?.connection },
                 persist: watchProfileWriter ?? { Self.storeData($0, account: Keys.watchConnectionProfileKeychainAccount) })
             watchConnectionOwnership = ownership
             watchConnectionSource = ownership.profile.connectionSource
@@ -1287,6 +1284,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         guard !signInHasEnded, AccountTag.isPersonal(key),
               [persistedReadKey, persistedAppWriteKey, persistedNotificationWriteKey].contains(key) else { return }
         #if os(watchOS)
+            if watchConnectionSource == .local { watchSignInHolder.wasRefused = true }
             if changeWatchConnection({ $0.keyWasRefused() }) { return }
         #endif
         signInHasEnded = true
@@ -1340,6 +1338,13 @@ final class ConnectionSettings: NSObject, ObservableObject {
         var watchGrantHolder: WatchGrantHolder
         /// What signing in on this Watch gave it (`WatchSignIn`).
         let watchSignInHolder: WatchSignInHolder
+
+        /// The server did not know the Watch's own key for changes, which ends
+        /// only with the whole sign-in.
+        func ownSignInWasRefused() {
+            guard watchConnectionSource == .local else { return }
+            serverRefused(key: persistedReadKey)
+        }
 
         /// Uses, or lets go of, what `watchSignInHolder` now has.
         func ownSignInChanged() -> Bool {

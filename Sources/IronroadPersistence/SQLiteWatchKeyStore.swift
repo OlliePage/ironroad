@@ -69,9 +69,14 @@ public struct SQLiteWatchKeyStore: WatchKeyStore {
             """, arguments: arguments &+ SQLiteSignInStore.limits(at: date)) != nil
     }
 
-    public func endWatchKey(for user: UserID) async throws {
-        // Both, or "off" on the iPhone would leave a lost Watch making changes.
+    public func endWatchKey(for user: UserID, at date: Date) async throws {
+        // Its own too, or "off" on the iPhone would leave a lost Watch making
+        // changes. That goes with its sign-in, so that none is left half open.
         try await database.writer.write { db in
+            for signIn in try String.fetchAll(db, sql: "SELECT sign_in_id FROM watch_key WHERE user_id = ? AND is_own = 1",
+                                              arguments: [user.rawValue]) {
+                try SQLiteSignInStore.endOne(signIn, for: user, because: .signedOut, at: date, in: db)
+            }
             try db.execute(sql: "DELETE FROM watch_key WHERE user_id = ?", arguments: [user.rawValue])
         }
     }

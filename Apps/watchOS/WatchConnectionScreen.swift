@@ -45,10 +45,7 @@ struct WatchConnectionScreen: View {
         .navigationTitle("Connection")
         .tint(WatchWorkoutStyle.gold)
         .accessibilityIdentifier("watch.connection.screen")
-        .task {
-            settings.requestPhoneConnectionSync()
-            await signIn.keepUp()
-        }
+        .task { settings.requestPhoneConnectionSync() }
         .onChange(of: settings.configurationVersion) { _, _ in
             if settings.configuration != nil { onSaved() }
         }

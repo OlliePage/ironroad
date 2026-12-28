@@ -530,5 +530,5 @@ private final class WatchShelf: WatchKeyStore, @unchecked Sendable {
     }
 
     func makeWatchKey(for caller: Caller, madeBy: Data, at date: Date) async throws -> WatchKey? { throw Fault() }
-    func endWatchKey(for user: UserID) async throws { throw Fault() }
+    func endWatchKey(for user: UserID, at date: Date) async throws { throw Fault() }
 }

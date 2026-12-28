@@ -243,10 +243,10 @@ final class SettingsForm {
 
     /// Where Apple's button leads, unless the player is signed in there already.
     /// That is Ironroad itself until Developer settings picks the test world.
-    var worldToSignInTo: ServerWorld? { endedWorld ?? (selectedWorld == signedInWorld ? nil : selectedWorld) }
+    var worldToSignInTo: ServerWorld? { selectedWorld == signedInWorld ? endedWorld : selectedWorld }
 
     /// Only the test world lets the owner join again as somebody new.
-    var worldToJoinAsNew: ServerWorld? { worldToSignInTo == .dev ? .dev : nil }
+    var worldToJoinAsNew: ServerWorld? { selectedWorld == .dev && signedInWorld != .dev ? .dev : nil }
 
     enum Answer: Equatable { case connected(canWrite: Bool), refused, asksToReplace }
 
@@ -285,7 +285,10 @@ final class SettingsForm {
             say(failure: ConnectionCopy.bundledConnectionUnreadable)
             return .refused
         }
-        return apply(code)
+        let answer = apply(code)
+        // Its question or its reason stands under Developer settings.
+        if answer == .refused || answer == .asksToReplace { showsDeveloperSettings = true }
+        return answer
     }
 
     func say(failure message: String) {

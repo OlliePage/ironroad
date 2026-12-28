@@ -12,8 +12,8 @@ struct WatchOwnSignIn: Codable, Equatable, CustomStringConvertible, CustomDebugS
     let accountTag: String
     let readKey: String
     let notificationWriteKey: String
-    /// Nil once the server has refused it: the iPhone's switch ends this one too.
-    var watchKey: String?
+    /// Ends only with the sign-in, which the iPhone's switch for Watch changes does too.
+    let watchKey: String
     let appleUser: String
 
     var connection: WatchCompanionConnectionConfiguration {
@@ -35,6 +35,9 @@ final class WatchSignInHolder {
     private let save: (Data) -> OSStatus
     private var stored: WatchOwnSignIn?
     private var hasRead = false
+    /// The server did not know it. It is kept, and tried again when the app next
+    /// starts, in case the server was at fault.
+    var wasRefused = false
 
     init(
         load: @escaping () -> ConnectionSettings.KeychainDataLoadResult = {
@@ -63,9 +66,11 @@ final class WatchSignInHolder {
         return stored
     }
 
+    var usable: WatchOwnSignIn? { wasRefused ? nil : current }
+
     func keep(_ signIn: WatchOwnSignIn?) -> Bool {
         guard let data = try? JSONEncoder().encode(signIn), save(data) == errSecSuccess else { return false }
-        (stored, hasRead) = (signIn, true)
+        (stored, hasRead, wasRefused) = (signIn, true, false)
         return true
     }
 }
@@ -98,9 +103,8 @@ final class WatchSignIn: ObservableObject {
         self.services = services
     }
 
-    /// Signed in here, whichever connection is in use. Without a key to make
-    /// changes with, signing in again is the way to get one.
-    var isSignedIn: Bool { settings.watchSignInHolder.current?.watchKey != nil && !settings.signInHasEnded }
+    /// Signed in here, whichever connection is in use.
+    var isSignedIn: Bool { settings.watchSignInHolder.usable != nil }
 
     func signIn() async {
         await ask {
@@ -126,16 +130,14 @@ final class WatchSignIn: ObservableObject {
     func signOut(because reason: OwedSignOut.Reason = .player) async {
         await ask {
             guard let own = settings.watchSignInHolder.current else { return }
-            if let key = own.watchKey {
-                let owed = OwedSignOut(address: own.serverURL, appWriteKey: key, reason: reason)
-                guard await exchange(own.serverURL).signOut(owed) else { throw SignInProblem.offline }
-            }
+            let owed = OwedSignOut(address: own.serverURL, appWriteKey: own.watchKey, reason: reason)
+            guard await exchange(own.serverURL).signOut(owed) else { throw SignInProblem.offline }
             guard settings.watchSignInHolder.keep(nil) else { throw SignInProblem.unexpected }
             _ = settings.ownSignInChanged()
         }
     }
 
-    /// Each time the app comes to the front.
+    /// Each time the app comes to the front (`WatchSignInUpkeep`).
     func keepUp() async {
         guard let own = settings.watchSignInHolder.current, await services.hasLeftApple(own.appleUser),
               settings.watchSignInHolder.current == own else { return }
@@ -157,6 +159,23 @@ final class WatchSignIn: ObservableObject {
 
     private func exchange(_ address: String) -> SignInExchange {
         SignInExchange(address: address, device: .watch, post: services.post(address))
+    }
+}
+
+/// Leaves when Apple says that the player has.
+struct WatchSignInUpkeep: ViewModifier {
+    let settings: ConnectionSettings
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: scenePhase) {
+                guard scenePhase == .active else { return }
+                await WatchSignIn(settings: settings).keepUp()
+            }
+            .onReceive(NotificationCenter.default
+                .publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)
+                .receive(on: DispatchQueue.main)) { _ in Task { await WatchSignIn(settings: settings).keepUp() } }
     }
 }
 
