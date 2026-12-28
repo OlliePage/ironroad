@@ -61,9 +61,11 @@ struct MedalClimbView: View {
     }
 
     private func words(_ frame: MedalClimb.Frame, _ prize: MedalClimb.Frame.Prize, _ scale: CGFloat) -> some View {
-        let settled = frame.settled
+        let settled = frame.settled, title = MedalWords.title(climb.win, kind: kind)
+        // "Bronze, Half marathon" is too long for the full size beside the medal.
+        let large = title.count > 16 ? 34.0 : 40
         return VStack(alignment: .leading, spacing: 0) {
-            line(MedalWords.title(climb.win, kind: kind), size: (40 - 12 * settled) * scale, height: (40 - 12 * settled) * scale)
+            line(title, size: (large - (large - 28) * settled) * scale, height: (40 - 12 * settled) * scale)
                 .foregroundStyle(IronroadStyle.figure)
             line(settled > 0.5 ? MedalWords.rank(climb.win) : MedalWords.story(climb.win, kind: kind),
                  size: (22 - 2 * settled) * scale, height: (24 - 2 * settled) * scale)

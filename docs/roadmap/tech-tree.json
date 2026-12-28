@@ -13739,11 +13739,12 @@
         "in-train-medal-rules"
       ],
       "evidence": [
+        "Tests/IronroadCoreTests/MedalClimbTests.swift",
         "design/concepts/train/art/medals/sheet.png"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/train-medal-climb"
+      "branch": "claude/train-medal-title"
     },
     {
       "id": "sh-train-medals",
