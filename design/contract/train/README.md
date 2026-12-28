@@ -153,3 +153,7 @@ disagreed, the app was mended to the drawing, but for these, where the line was 
 
 `RunPickKind`, `RowPick` and `RowPickKind` were taken out on the same day: the kind is chosen from the ten Exercises, and each has a page
 of its own, as `Exercises`, `ExerciseRun`, `ExerciseSwim` and `PadExercises` draw them.
+
+`RoutinePick` has one row more than its picture since 28 December 2026: equipment ("Barbell", "Dumbbell") under the muscles, in their boxes and
+colours, and both rows work together. The lead asked for it on Ollie's "you can decide and ship", and Ollie has not seen it drawn. It is not on the
+canvas yet, so `top` differs by that row alone, and the exercises begin 64 points lower.

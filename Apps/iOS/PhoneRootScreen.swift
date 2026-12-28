@@ -1777,7 +1777,7 @@ struct PhoneRootScreen: View {
                 lampSpends: lampSpends, clueScrolls: clueScrolls, place: place.kit,
                 bagItems: bagStore.items, bagReady: bagStore.ready,
                 bagReadStartedAt: bagStore.lastSuccessfulReadStartedAt, bagIsLoading: bagStore.isLoading,
-                bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier,
+                bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier, skillGear: bagStore.skillGear,
                 // Rubbing a lamp or opening a clue casket changes the bag
                 // on the server.
                 onBagChanged: {
@@ -1835,6 +1835,7 @@ struct PhoneRootScreen: View {
         case .wornEquipment:
             PhoneEquipmentScreen(
                 viewModel: equipmentModel, bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier,
+                skillGear: bagStore.skillGear,
                 bagIsUpdating: bagStore.isUpdating,
                 onTakeOff: { slot in await changeKit(nil, in: slot) },
                 onRefreshBag: { await bagStore.refresh() })

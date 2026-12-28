@@ -18,18 +18,13 @@ struct ExerciseArtworkCoverageInventoryTests {
         #expect(ExerciseArtworkCoverage.knownTemplateIDs.isDisjoint(with: ExerciseArtworkCoverage.exclusionReasons.keys))
     }
 
-    @Test("Every fixture built-in has art, a deliberate exclusion, or an explicitly shrinking gap")
-    func fixtureCoverageGuard() throws {
-        struct Template: Decodable {
-            let id: String
-            let is_custom: Bool
-        }
-        let templates = try JSONDecoder().decode([Template].self, from: Data(contentsOf: Self.root.appendingPathComponent("qa/fixtures/exercise-templates.json")))
+    @Test("Every exercise in the library has art, a deliberate exclusion, or an explicitly shrinking gap")
+    func libraryCoverageGuard() throws {
         let lines = try String(contentsOf: Self.root.appendingPathComponent("Tests/Allowlists/exercise-art-gaps.txt"), encoding: .utf8)
             .split(separator: "\n").filter { !$0.hasPrefix("#") }.map(String.init)
         let gaps = Set(lines)
         #expect(gaps.count == lines.count)
-        let missing = Set(templates.filter { !$0.is_custom && ExerciseArtworkCoverage.needsArtwork(templateID: $0.id) }.map(\.id))
+        let missing = Set(ExerciseLibrary.all.map(\.id).filter { ExerciseArtworkCoverage.needsArtwork(templateID: $0) })
         #expect(missing == gaps, "add approved pictures for new gaps; remove stale allowlist entries when pictures arrive")
     }
 

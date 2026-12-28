@@ -193,7 +193,8 @@ enum TrainBoards {
         // The fewer of its muscles one shares, the later a swap offers it.
         func one(_ id: String, _ title: String, _ main: Skill, _ other: [Skill], days: Double? = nil, _ kilograms: Double? = nil, _ count: Int = 10,
                  kind: LiftEntryKind = .weighted) -> TrainExerciseListing {
-            TrainExerciseListing(id: id, title: title, entryKind: kind, mainSkills: [main], otherSkills: other, last: days.map {
+            TrainExerciseListing(id: id, title: title, mark: CanonicalLiftMovements.entry(for: id)?.movement.mark,
+                                 entryKind: kind, mainSkills: [main], otherSkills: other, last: days.map {
                 .init(at: TrainFixture.instant.addingTimeInterval(-$0 * 86_400),
                       sets: sets(3, kilograms, count))
             })

@@ -293,8 +293,10 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 // Protect Item is a perk of the prayer level, never lit in a fight.
                 let protectItem = input.character.prayer >= storedRules.protectItemPrayerLevel
                 let bag = try readStacks(db, for: user).map { ItemStack(itemID: $0.itemID, quantity: $0.quantity) }
+                // Where gear counts for XP, no fight takes any that raises it.
+                let gear = outfits.map { $0.itemIDs.union(SkillGearRules.live.itemIDs) } ?? []
                 let resolution = DeathResolver.resolve(bag: bag, protectItem: protectItem,
-                                                       alwaysKept: outfits?.itemIDs ?? [], rules: storedRules)
+                                                       alwaysKept: gear, rules: storedRules)
                 kept = resolution.kept
                 dropped = resolution.dropped
                 for stack in dropped {

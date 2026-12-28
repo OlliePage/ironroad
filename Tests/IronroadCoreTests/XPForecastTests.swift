@@ -187,6 +187,37 @@ struct XPForecastTests {
         #expect(forecast.sessions[0].topSkill == .endurance)
     }
 
+    @Test("A planned run is paid for the Endurance gear on now, as the run itself will be")
+    func wornGear() throws {
+        let nine = [version.id: version, 9: ScoringVersion.v9]
+        let outfit = try #require(SkillGearRules.live.outfits.first { $0.setID == "fellrunner" })
+        let worn = Dictionary(uniqueKeysWithValues: zip(OutfitLadder.slots, outfit.itemIDs))
+        // Every level the outfit asks for, reached the day before.
+        let levels = ProjectionEntry.derivedAward(DerivedAwardEntry(
+            id: "levels", occurredAt: day(49), scoringVersion: version.id,
+            xpBySkill: [.endurance: 30_000, .flexibility: 30_000], source: "test", energyMultiplier: 1))
+        let stream = history + [levels]
+        let base = try XPForecast.fold(stream: stream, versions: nine, asOf: now, kineticsWallet: .init(balance: 0, remainderUnits: 0)).state
+        let run = XPForecast.PlannedActivity(key: "a0", title: "Running", baseXPBySkill: [.endurance: 600, .quads: 50], activity: .running)
+        func forecast(_ worn: [WornSlot: ItemID]) throws -> XPForecast.Forecast {
+            let session = XPForecast.PlannedSession(
+                id: "run", title: "Run", plannedAt: day(51), scoringVersion: 9, exercises: [], bodyMassKilograms: 80, activities: [run],
+                energyMultiplier: 1, coverage: .init(exerciseCount: 0, estimatedExerciseCount: 0, notEstimated: []), worn: worn)
+            return try XPForecast.forecast(state: base, sessions: [session], horizon: day(52))
+        }
+        let dressed = try forecast(worn), bare = try forecast([:])
+        let replayed = try Projection.replay(
+            stream: stream + [.derivedAward(DerivedAwardEntry(
+                id: "plan:run:a0", occurredAt: day(51), scoringVersion: 9, xpBySkill: [.endurance: 600, .quads: 50], source: "plan",
+                energyMultiplier: 1, worn: worn, activity: .running))],
+            versions: nine, evaluateDecayThrough: day(52)).totals
+        for skill in [Skill.endurance, .quads] {
+            #expect(abs(dressed.plan.end.xpBySkill[skill]! - replayed[skill]!.total) < 1e-6, "\(skill)")
+        }
+        #expect(dressed.plan.end.xpBySkill[.endurance]! > bare.plan.end.xpBySkill[.endurance]! + 100)
+        #expect(abs(dressed.plan.end.xpBySkill[.quads]! - bare.plan.end.xpBySkill[.quads]!) < 1e-6)
+    }
+
     @Test("A past day cannot be planned, ids are unique, and sessions past the horizon wait")
     func validation() throws {
         let s = try state()
