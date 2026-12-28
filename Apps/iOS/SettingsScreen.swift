@@ -991,6 +991,7 @@ struct PhoneWorkoutDiagnostics: View {
                 isLoading: skills.isLoading, errorMessage: skills.errorMessage,
                 cacheErrorMessage: skills.cacheErrorMessage)
             PhoneWorkoutSyncStatusView(viewModel: syncStatus)
+            TrialRecordRow()
         }
     }
 }

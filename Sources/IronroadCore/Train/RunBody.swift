@@ -24,7 +24,13 @@ public struct RunBody: Codable, Sendable, Equatable {
     public private(set) var highestTotal = 0.0
     /// The skill `highestXP` was mostly paid to.
     public private(set) var lead: Skill?
-    public var save = RunSaveStep.running
+    public var save = RunSaveStep.running {
+        didSet { if case .healthAnswered(let answer) = save { healthAnswer = answer } }
+    }
+    /// Kept beside the step, because the steps after it need it too.
+    public private(set) var healthAnswer: WorkoutRecorderSave?
+    /// Why the server will never take it. It is kept, and not sent again.
+    public var setAsideReason: String?
     /// Read at START and again at Finish. Nil while neither got through.
     public var figures: TrainPlayerFigures?
     /// Race time at the last reading.

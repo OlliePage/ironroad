@@ -44,6 +44,9 @@ final class LiveWorkoutStore {
         case noSignal, notConnected, server
     }
 
+    /// START of a lift while a run is going, which is brought forward instead.
+    struct RunIsGoing: Error {}
+
     /// What is wrong with the workout on this device's disk.
     enum DraftProblem: Error, Equatable {
         /// A newer app's, or a sort this app does not know. It is left alone,
@@ -184,6 +187,9 @@ final class LiveWorkoutStore {
                 if draft.body.finishedAt != nil { Task { await readFinishFigures() } }
                 // One left running as the app closed may have ended since.
                 settleHold()
+            case .run?:
+                // A run is going (`LiveRun`). `mayStart` sees to it that no lift begins over it.
+                problem = nil
             case .leftAlone?:
                 problem = .fromANewerApp
             case .damaged?:
@@ -658,6 +664,7 @@ final class LiveWorkoutStore {
     private func mayStart() throws -> Bool {
         load()
         if let problem, problem == .fromANewerApp || problem == .couldNotOpen { throw problem }
+        if case .run? = try services.files.readDraft(scope: scope) { throw RunIsGoing() }
         return workout == nil
     }
 

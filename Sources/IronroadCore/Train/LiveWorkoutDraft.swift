@@ -26,6 +26,7 @@ public struct LiveWorkoutDraft: Codable, Sendable, Equatable {
 
     public enum Reading: Sendable, Equatable {
         case draft(LiveWorkoutDraft)
+        case run(RunDraft)
         case leftAlone(kind: String, schemaVersion: Int)
         case damaged
     }
@@ -40,6 +41,9 @@ public struct LiveWorkoutDraft: Codable, Sendable, Equatable {
 
     public static func read(_ data: Data) -> Reading {
         guard let envelope = try? JSONDecoder().decode(Envelope.self, from: data) else { return .damaged }
+        if envelope.kind == RunDraft.run, envelope.schemaVersion == RunDraft.currentSchemaVersion {
+            return (try? JSONDecoder().decode(RunDraft.self, from: data)).map(Reading.run) ?? .damaged
+        }
         guard envelope.kind == lift, envelope.schemaVersion == currentSchemaVersion else {
             return .leftAlone(kind: envelope.kind, schemaVersion: envelope.schemaVersion)
         }
