@@ -82,7 +82,7 @@ in `boards/`.
 
 - **Screens this slice builds:** `Finish`, `Rush`, `RushUp`, `RushDone`, `RushDoneTwoBests`, `RushDonePlain`, `RushNine`, `PadRush`,
   `PadRushUp`, `PadRushDone`, `PadRushNarrow`.
-- [ ] Each of these opens in the DEBUG app with `--ironroad-train-state <name>`, as the real screen with the board's figures.
+- [x] Each of these opens in the DEBUG app with `--ironroad-train-state <name>`, as the real screen with the board's figures.
 - [ ] `python3 tools/design/train_contract.py capture`, then `pair`, for slice 2. Mend until nothing differs. A fresh agent who
   built none of it then answers every line with `record`, and `gate` passes, which looks again at every screen built before.
 - [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
@@ -96,7 +96,7 @@ New:
 - `Apps/iOS/Train/WorkoutPourPieces.swift`: a skill's row, the gold squares, the tiles
 - Built into `TrainFixture`, `TrainBoards` and `TrainLogBoards` instead of a `WorkoutPourProof.swift`: the figures behind each state name
 - `Tests/IronroadCoreTests/WorkoutPourPlanTests.swift`, `AppsTests/iOS/PhoneClaimedResultTests.swift`,
-  `AppsTests/iOS/WorkoutPourScreenTests.swift`. The practice-server tests are in `IronroadTrainTests`, with its helpers
+  `AppsTests/iOS/WorkoutPourScreenTests.swift`. The practice-server tests are in `IronroadJourneyTests`
 
 Changed:
 - `Apps/iOS/PhoneOutcomeInbox.swift`: the claim, and which results are owed a pour
@@ -286,7 +286,7 @@ public struct FinishExtraLine: Equatable, Sendable {                    // a run
 
 ### Task 4: The pictures
 
-- [ ] Draw the six states above from the app's own pieces, run `python3 tools/art/validate_art.py`, add rows to
+- [x] Draw the six states above from the app's own pieces, run `python3 tools/art/validate_art.py`, add rows to
   `design/concepts/train/README.md` and `docs/art/decision-log.md` as `proposed`, add each to `contract.json` under slice 2,
   and send them to Ollie. Task 5's views need the drawings, not an answer.
 
@@ -341,7 +341,7 @@ struct WorkoutPourScreen: View {
   the finish stays in the framed page, as slice 1 leaves it.
 - New fixed words join `WorkoutLogCopy` under slice 1's tier.
 
-- [ ] Failing `WorkoutPourScreenTests`:
+- [x] Failing `WorkoutPourScreenTests`:
   - `theClockIsAStoredTime`: start at 18:00:00; at 18:00:02 `elapsed` is 2; a second `start()` at 18:00:03 changes nothing; at
     18:05:00 the frame is finished. `finishNow()` at 18:00:01 gives the finished frame.
   - `seenElsewhereOpensFinished`: `pours: false` gives a finished frame at 0.
@@ -351,7 +351,7 @@ struct WorkoutPourScreen: View {
     the frame, and the longest captured title, "Single Leg Standing Calf Raise (Dumbbell)", is read back whole with
     `recognizedLines(test:name:)`. That helper takes an `XCTestCase`, so this test has a class of its own in the same file,
     `WorkoutPourFitTests`.
-- [ ] `APP WorkoutPourScreenTests`; expect "cannot find 'WorkoutPourModel' in scope". Implement, run
+- [x] `APP WorkoutPourScreenTests`; expect "cannot find 'WorkoutPourModel' in scope". Implement, run
   `scripts/regenerate-project.sh`, run it with `APP WorkoutPourFitTests`, then `PKG 'ScanTests|DisplayCopy'`. Compare every
   proof state with its picture at full size and mend what differs. Commit.
 
@@ -397,7 +397,7 @@ is no warm-up.
   `WorkoutPourScreen` with no summary in place of the forge, and stays on its collected page. `shouldForge` is false for it.
   Once played, the same result opened from the bell or the Log is today's result page.
 
-- [ ] Failing tests: `theClaimComesBeforeTheRequest` (a recording client and inbox: claim, then the body, then the fetch);
+- [x] Failing tests: `theClaimComesBeforeTheRequest` (a recording client and inbox: claim, then the body, then the fetch);
   `aResultAfterTwentyFiveSecondsPoursInPlace`; `keepBothClaimsAgain`; `closingRefreshesTheDiaryBook` (one refresh, and the
   workout's title is kept); `theCoverPoursOnlyWhatIsOwed` (recorded here and owed gives the pour; recorded here and played gives
   the result; Hevy with Kinetics gives the forge); `summary` (a workout of 52 minutes and 16 logged sets with two warm-ups and
@@ -406,17 +406,17 @@ is no warm-up.
   the result then comes as a banner); `openingTheChestKeepsTheFinish`; `aTappedNoticeKeepsTheFinish` (this result's notice keeps
   it, another's closes it); `rowsKeepTheirOrder` (a first exercise with shares chest 1 and triceps 0.33, then one with shoulders
   1, gives chest, triceps, shoulders).
-- [ ] Run, see them fail, implement, run them with `PhoneOutcomePresentationTests` and `PhoneLevelUpSequenceTests` unchanged.
+- [x] Run, see them fail, implement, run them with `PhoneOutcomePresentationTests` and `PhoneLevelUpSequenceTests` unchanged.
   Commit.
 
 ### Task 7: The whole thing, on both devices
 
 **Files:** `IronroadTrainFinishTests.swift`, the runner.
 
-- [ ] `testSavePoursOnce`: on the practice server with `WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`, do the routine, press
+- [x] `testSavePoursOnce`, now the ending of `IronroadJourneyTests/testALiftFromStartToPaid` (passed on an iPhone, 28 December): on the practice server with `WORKOUT_XP_FINALIZATION_POLICY=immediateNeutral`, do the routine, press
   Save, see the pour, tap to its end, open the chest, close. No banner follows. Close and open the app: nothing pops up. The Log
   holds one workout with the total that was shown.
-- [ ] `testTheAppClosedBeforeTheResult`: stop the server, Save, close the app, start the server, open the app. The app looks for
+- [ ] `IronroadJourneyTests/testTheAppClosedBeforeTheResult` (written, not yet run): stop the server, Save, close the app, start the server, open the app. The app looks for
   new results before the workout has been sent and scored, so wait for its banner or for the cover, whichever comes, and tap the
   banner. It pours once in the cover; opened again from the Log it does not.
 - [ ] Run both on an iPhone 17 Pro and an iPad, and open the iPad wide, tall and at 507 points while it pours. Then do the
