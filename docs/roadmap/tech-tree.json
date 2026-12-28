@@ -15036,7 +15036,7 @@
       "id": "sh-train-treadmill",
       "area": "shell",
       "title": "Join a treadmill",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The road follows the treadmill's own distance, on iPhone and iPad.",
       "depends": [
@@ -15045,8 +15045,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-15-treadmill-and-bicycle.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-treadmill — Joining a treadmill or a gym's bike, and asking whose the metres are after five minutes away"
     },
     {
       "id": "sh-train-map-layout",

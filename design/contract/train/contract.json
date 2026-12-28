@@ -6009,6 +6009,11 @@
      "id": "rest-as-runpause",
      "kind": "layout",
      "text": "Everything else matches RunPause (time-word, ghost-control, four-choices, buttons), with Ride's figures above."
+    },
+    {
+     "id": "medals-have-room",
+     "kind": "layout",
+     "text": "The board has no medals, because its figures have none. In the app a ride at a distance that has some shows their three switches under the four choices, where MedalPause has them for a run: 8 below the choices and 18 above RESUME, touching neither. With no medals there is no row and the controls stand where the board has them."
     }
    ]
   },
@@ -6868,6 +6873,11 @@
      "id": "rest-as-runpause",
      "kind": "layout",
      "text": "Everything else matches RunPause (time-word, ghost-control, four-choices, buttons), with Row's figures above."
+    },
+    {
+     "id": "medals-have-room",
+     "kind": "layout",
+     "text": "The board has no medals, because its figures have none. In the app a row at a distance that has some shows their three switches under the four choices, where MedalPause has them for a run: 8 below the choices and 18 above RESUME, touching neither. With no medals there is no row and the controls stand where the board has them."
     }
    ]
   },
@@ -9893,6 +9903,207 @@
      "id": "speed-is-green",
      "kind": "look",
      "text": "The speed is green when you are at or above the ghost's speed and amber when below."
+    }
+   ]
+  },
+  "MachineList": {
+   "board": "MachineList",
+   "device": "iphone",
+   "slice": "15",
+   "picture": "752f252c6c70098e32116c776d59f6b8d2f4a1f5cfe91007bcd2bc0d609fabb9",
+   "title": "Machines near a treadmill",
+   "figures": "Treadmill run, 6 km. One machine, Treadmill 7.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "page-behind",
+     "kind": "layout",
+     "text": "Behind the sheet is the page before a treadmill run, dark: 'TRAIN NOW' over 'Treadmill run', the three choices, 6 km, and under them the row 'Join a machine' with 'Its own distance moves the runner'."
+    },
+    {
+     "id": "sheet",
+     "kind": "layout",
+     "text": "A sheet from the foot with a bronze edge at its top and a small bar. 'Machines near you' is in gold at 30, and under it in grey 'Start the machine first, and stand next to it. Not every machine shares its distance.'"
+    },
+    {
+     "id": "rows",
+     "kind": "layout",
+     "text": "Each machine is a row about 62 high with the name it gives itself. A Concept2 has the last four figures of its number at the right. No row moves from under a finger: the order changes every two seconds at most."
+    },
+    {
+     "id": "no-rowers",
+     "kind": "behaviour",
+     "text": "No Concept2 rowing machine is listed before a run. Before a ride a Concept2 bike is."
+    },
+    {
+     "id": "way-on",
+     "kind": "words",
+     "text": "'Carry on without a machine' is at the foot in every state of the list: Bluetooth off, not allowed, nothing found or nothing shared. It closes the list, and the distance is typed at the end."
+    },
+    {
+     "id": "radio",
+     "kind": "behaviour",
+     "text": "Bluetooth is not touched, and Apple's question about it is not asked, before this list is opened."
+    }
+   ]
+  },
+  "MachineNone": {
+   "board": "MachineNone",
+   "device": "iphone",
+   "slice": "15",
+   "picture": "3d9c952122171346154d3004f1b13f24d8921882106a29814351f6e7d9af9542",
+   "title": "A treadmill that does not share its distance",
+   "figures": "LF 4021 was tapped, and shares nothing.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "says-so",
+     "kind": "words",
+     "text": "Over the rows, in orange: 'That machine does not share its distance. Carry on without one and type it at the end.'"
+    },
+    {
+     "id": "still-open",
+     "kind": "behaviour",
+     "text": "The list stays open and the machine is let go of, so another can be tapped at once."
+    },
+    {
+     "id": "never-made-up",
+     "kind": "behaviour",
+     "text": "No distance is worked out from the belt's speed. A treadmill that is joined and gives no distance in its first five seconds is let go of, and the run is typed."
+    },
+    {
+     "id": "way-on",
+     "kind": "words",
+     "text": "'Carry on without a machine' is at the foot in every state of the list: Bluetooth off, not allowed, nothing found or nothing shared. It closes the list, and the distance is typed at the end."
+    }
+   ]
+  },
+  "MachineJoined": {
+   "board": "MachineJoined",
+   "device": "iphone",
+   "slice": "15",
+   "picture": "3861216eeb1089d07a36428ea951224a7745122c69c0820bbaeec48419e051ee",
+   "title": "A treadmill joined, with metres on it already",
+   "figures": "Treadmill 7, joined, 1,240 m on it at 8:00. 6 km. Runs on a treadmill only: last time Tuesday, 6 km, 5:38, chosen.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "joined",
+     "kind": "look",
+     "text": "The row has a gold edge, the machine's name in gold and 'Joined' in green."
+    },
+    {
+     "id": "whose",
+     "kind": "words",
+     "text": "Under it: '1,240 m on it already. Yours?' and two halves, 'Start from 0 m', chosen, and 'Count them'. With nothing on the machine neither is there."
+    },
+    {
+     "id": "nothing-before",
+     "kind": "behaviour",
+     "text": "Nothing on the machine before START counts unless 'Count them' is pressed."
+    },
+    {
+     "id": "run-with",
+     "kind": "layout",
+     "text": "The runs to race are there once a machine is joined, with the first one chosen, and scroll under START. Before that there is the picture, for nobody can be raced on a run that is typed."
+    },
+    {
+     "id": "own-kind",
+     "kind": "behaviour",
+     "text": "Only runs on a treadmill are offered, and only runs outdoors before one of those."
+    }
+   ]
+  },
+  "MachineWho": {
+   "board": "MachineWho",
+   "device": "iphone",
+   "slice": "15",
+   "picture": "dd448a9540b194093d901e998a675071fb280814a7199fd4c14ecde746f242e1",
+   "title": "Somebody is on the machine again: whose metres?",
+   "figures": "The row of RowPause, held at 3,483 m. 640 m came on the machine since.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "held",
+     "kind": "layout",
+     "text": "Behind the sheet the row stands still and dark, as on its pause page."
+    },
+    {
+     "id": "asks",
+     "kind": "words",
+     "text": "'640 m more on it since. Yours?' in cream at 28, then 'Count them' in gold and 'Leave them out' under it, both about 370 by 60."
+    },
+    {
+     "id": "when",
+     "kind": "behaviour",
+     "text": "It is asked when somebody moves the machine after it has stood still for five minutes, or five minutes after the player's piece on it ended or another began, with nothing pressed meanwhile. Out of reach, with its own clock stopped, three minutes are enough. A long row, ride or run without a stop is never asked about."
+    },
+    {
+     "id": "yes",
+     "kind": "behaviour",
+     "text": "'Count them' adds the metres and the time they took, and the workout goes on."
+    },
+    {
+     "id": "no",
+     "kind": "behaviour",
+     "text": "'Leave them out' adds neither, and nothing more counts until RESUME."
+    },
+    {
+     "id": "no-other-way",
+     "kind": "behaviour",
+     "text": "A tap beside the sheet does nothing. Saved from the Watch or the Lock Screen without an answer, the metres do not count."
+    },
+    {
+     "id": "no-metres",
+     "kind": "words",
+     "text": "A bike that tells no distance is asked about in other words: 'The machine is going again. Is it you?', 'Yes' and 'No'."
+    }
+   ]
+  },
+  "PadMachineWho": {
+   "board": "PadMachineWho",
+   "device": "ipad",
+   "slice": "15",
+   "picture": "03c26fdec38c05f136feec990c6929ef747a5bc7c5cadaf34799525f72d52eeb",
+   "title": "Whose metres, on iPad",
+   "figures": "As MachineWho, over PadRowPause.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "card",
+     "kind": "layout",
+     "text": "The same question and answers in a sheet 520 wide in the middle of the foot, with a bronze edge at its top and sides."
+    },
+    {
+     "id": "held",
+     "kind": "layout",
+     "text": "The held row fills the rest of the page, dark."
+    }
+   ]
+  },
+  "PadMachineList": {
+   "board": "PadMachineList",
+   "device": "ipad",
+   "slice": "15",
+   "picture": "4dac03cf54c6d70e5b73b3e58d7493729dcdcac6666db187c55e9d57e9108cbe",
+   "title": "Machines near a treadmill, on iPad",
+   "figures": "As MachineList.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "card",
+     "kind": "layout",
+     "text": "A card 420 wide hangs from the row 'Join a machine', with a point up to it, and all of it is on the page: with the iPad on its side it is as high as the room under the row."
+    },
+    {
+     "id": "same",
+     "kind": "words",
+     "text": "The words and the rows are those of MachineList, and 'Carry on without a machine' is at its foot."
+    },
+    {
+     "id": "beside",
+     "kind": "behaviour",
+     "text": "A tap beside the card closes it."
     }
    ]
   },

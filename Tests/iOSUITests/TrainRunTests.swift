@@ -387,8 +387,32 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(element("train.run.finish").waitForNonExistence(timeout: 10), "The row is still there")
     }
 
-    /// From the list of ten to the river, on a machine that is joined.
-    private func startRow(on script: String, beforeStart: () -> Void = {}) throws {
+    /// A belt at 10 km/h. Run as the two before it.
+    func testATreadmillRunIsKeptAndPaid() async throws {
+        try startRow(on: "treadmill", "running.indoor")
+        reach(0.05)
+        photograph("treadmill-1 on the road")
+        tap("train.run.pause")
+        see("train.run.resume")
+        let held = element("train.run.distance").label
+        // The belt runs on without the player.
+        sleep(5)
+        XCTAssertEqual(element("train.run.distance").label, held)
+        photograph("treadmill-2 held")
+        tap("train.run.resume")
+        reach((Double(held) ?? 0) + 0.02)
+        tap("train.run.finish")
+        see("train.finish.save")
+        XCTAssertFalse(app.textFields["train.run.typed"].exists, "The machine said how far, and it asks")
+        photograph("treadmill-3 finish")
+        tap("train.finish.save")
+        let paid = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'XP'"), object: element("train.finish.caption"))
+        XCTAssertEqual(XCTWaiter.wait(for: [paid], timeout: 90), .completed, "It was not paid")
+        photograph("treadmill-4 paid")
+    }
+
+    /// From the list of ten to the road or the river, on a machine that is joined.
+    private func startRow(on script: String, _ exercise: String = "rowing.indoor", beforeStart: () -> Void = {}) throws {
         let server = try PracticeServer()
         app = XCUIApplication()
         app.launchArguments = ["--ironroad-home-first"]
@@ -399,7 +423,7 @@ final class TrainRunTests: XCTestCase {
         app.launch()
         tap("phone.navigation.train")
         tap("train.exercises.open")
-        tap("train.exercises.rowing.indoor")
+        tap("train.exercises.\(exercise)")
         tap("train.run.machine")
         let machine = app.buttons["train.machines.row"].firstMatch
         XCTAssertTrue(machine.waitForExistence(timeout: 20), "No machine is in the list")

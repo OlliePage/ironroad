@@ -7,6 +7,8 @@ import IronroadCore
 struct KnownMachines {
     private struct Kept: Codable {
         let id: UUID
+        /// Missing in one kept by a build that joined only rowing machines.
+        var kind: MachineKind?
         var counted: MachineFigures?
         var countedAt: Date?
     }
@@ -25,16 +27,18 @@ struct KnownMachines {
         nonmutating set { if let data = try? JSONEncoder().encode(newValue) { defaults.set(data, forKey: Self.place) } }
     }
 
-    var ids: [UUID] { kept.map(\.id) }
+    func ids(for kind: MachineKind) -> [UUID] { kept.filter { ($0.kind ?? .rowing) == kind }.map(\.id) }
 
-    func joined(_ id: UUID) {
+    func joined(_ id: UUID, as kind: MachineKind) {
         let all = kept
-        kept = [all.first { $0.id == id } ?? Kept(id: id)] + all.filter { $0.id != id }.prefix(Self.most - 1)
+        var machine = all.first { $0.id == id } ?? Kept(id: id)
+        machine.kind = kind
+        kept = [machine] + all.filter { $0.id != id }.prefix(Self.most - 1)
     }
 
     /// These are part of a workout now, so nobody is asked about them again.
     func count(_ figures: MachineFigures, on id: UUID, at now: Date) {
-        kept = kept.map { $0.id == id ? Kept(id: id, counted: figures, countedAt: now) : $0 }
+        kept = kept.map { $0.id == id ? Kept(id: id, kind: $0.kind, counted: figures, countedAt: now) : $0 }
     }
 
     func counted(on id: UUID, at now: Date) -> MachineFigures? {

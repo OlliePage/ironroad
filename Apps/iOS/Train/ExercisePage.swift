@@ -9,7 +9,7 @@ struct ExercisePage: View {
     let runs: RunsToRace?
     /// Whether any of it can be raced: one that is measured, has a road and starts now.
     let hasGhosts: Bool
-    /// Before a row on a machine, where the player may join one.
+    /// Before anything done on a machine, where the player may join one.
     let machine: MachineSession?
     /// What this device was not allowed, one line each.
     let refusals: [String]
@@ -19,6 +19,8 @@ struct ExercisePage: View {
     var isBeside = false
     /// History is open from the first, in this order (contract).
     var history: RunHistoryList.Order?
+    /// So is the list of machines (contract).
+    var findsMachine = false
     let button: String
     let press: () -> Void
     let back: () -> Void
@@ -30,7 +32,8 @@ struct ExercisePage: View {
     private var ghosts: RunsToRace? { hasGhosts ? runs : nil }
     /// On an iPhone the six rows, the pace under one of them and the medals all stand over START
     /// without scrolling. That takes every gap here: 778 points on an iPhone 17 Pro, 4 of them spare.
-    private var isClose: Bool { ghosts != nil && !isPad }
+    /// A machine's line takes more than there is, so under one they scroll instead (board `MachineJoined`).
+    private var isClose: Bool { ghosts != nil && machine == nil && !isPad }
     private var own: [RunHistoryItem] { runs.map { ExercisePageCopy.own(aim.kind, in: $0.runs) } ?? [] }
     /// The last time is all there is to go by before there are two.
     private var about: String? { aim.about(GhostChoices.usual(own) ?? own.first?.secondsPerKilometre) }
@@ -40,8 +43,8 @@ struct ExercisePage: View {
             VStack(spacing: isPad ? 16 : isClose ? 4 : 10) {
                 heading
                 TrainTargetPicker(aim: $aim, about: about, isPad: isPad, isClose: isClose)
-                if let machine {
-                    TrainMachineLine(session: machine, isPad: isPad) { isFindingMachine = true }
+                if let machine, let kind = aim.kind.machine {
+                    TrainMachineLine(session: machine, kind: kind, isPad: isPad) { isFindingMachine = true }
                         .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isFindingMachine ? PanelAnchors(button: $0) : nil }
                 }
             }
@@ -51,7 +54,7 @@ struct ExercisePage: View {
                 ScrollView {
                     TrainGhostPicker(runs: ghosts, about: isClose ? about : nil, isClose: isClose, keepsPlace: refusals.isEmpty) { showsHistory = true }
                         .modifier(ExerciseColumn(isPad: isPad))
-                        .padding(.top, isPad ? 24 : 8)
+                        .padding(.top, isPad ? 24 : isClose ? 8 : 12)
                         .frame(maxWidth: .infinity)
                 }
                 .scrollBounceBehavior(.basedOnSize)
@@ -65,7 +68,7 @@ struct ExercisePage: View {
                 Button(button, action: press)
                     .buttonStyle(TrainStartButtonStyle(height: isPad ? 72 : 60, text: isPad ? 30 : 24))
                     .modifier(ExerciseColumn(isPad: isPad))
-                    .padding(.top, isPad ? 20 : isClose ? 6 : 16)
+                    .padding(.top, isPad ? 20 : ghosts == nil ? 16 : 6)
                     .padding(.bottom, isPad ? 24 : isClose ? 2 : 4)
                     .accessibilityIdentifier("train.run.start")
             }
@@ -76,9 +79,12 @@ struct ExercisePage: View {
             if let ghosts, showsHistory { TrainRunHistoryPanel(runs: ghosts, order: history ?? .newest) { showsHistory = false } }
         }
         .onAppear { if history != nil { showsHistory = true } }
+        .onChange(of: machine != nil, initial: true) { if findsMachine, $1 { isFindingMachine = true } }
         .onChange(of: aim, initial: true) { if let runs { (runs.target, runs.isIndoor) = (aim.target, aim.kind.isIndoor) } }
         .task(id: runs?.activity) { await runs?.refresh() }
-        .onChange(of: isFindingMachine) { _, isOpen in if isOpen { machine?.open(for: .rowing) } else { machine?.close() } }
+        .onChange(of: isFindingMachine) { _, isOpen in
+            if isOpen, let kind = aim.kind.machine { machine?.open(for: kind) } else { machine?.close() }
+        }
         .onChange(of: aim.kind) { isFindingMachine = false }
         .containerIdentifier("train.run.setup")
     }
@@ -108,10 +114,12 @@ struct ExercisePage: View {
             if let machine { FinishSheet(isOpen: isFindingMachine, putAway: putAway) { MachineListPanel(session: machine, done: putAway) } }
         } else if let anchor, let machine, isFindingMachine {
             GeometryReader { proxy in
-                let size = CGSize(width: min(420, proxy.size.width - 16), height: min(MachineListPanel.height, proxy.size.height - 16))
+                // On an iPad on its side there is less room under the button than the list would take.
+                let button = proxy[anchor], room = max(button.minY, proxy.size.height - button.maxY) - 24
+                let size = CGSize(width: min(420, proxy.size.width - 16), height: min(MachineListPanel.height, room))
                 Color.black.opacity(0.6).ignoresSafeArea().contentShape(Rectangle()).onTapGesture(perform: putAway)
                     .accessibilityIdentifier("train.panel.scrim")
-                PadPanelCard(anchor: proxy[anchor], page: proxy.size, size: size, side: .above) {
+                PadPanelCard(anchor: button, page: proxy.size, size: size, side: .above) {
                     MachineListPanel(session: machine, width: size.width, done: putAway)
                 }
             }
@@ -157,7 +165,7 @@ extension ExercisePage {
     init(desk: RunDesk, source: any RunSource, isPad: Bool, isBeside: Bool = false) {
         self.init(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), runs: desk.runs, hasGhosts: desk.hasGhosts, machine: desk.machine,
                   refusals: source.refusals(for: desk.aim.kind), measures: source.measures, isPad: isPad, isBeside: isBeside,
-                  history: desk.history, button: WorkoutLogCopy.start, press: desk.start, back: desk.close)
+                  history: desk.history, findsMachine: desk.findsMachine, button: WorkoutLogCopy.start, press: desk.start, back: desk.close)
     }
 }
 
