@@ -11,8 +11,8 @@ slice starts. This is the last look: what nobody has tried yet, the machines, an
 **Read again on 28 December 2026** against the code of the release being joined that evening. What had moved:
 
 - **The trial record holds runs and walks only.** Nothing about a lift is written down, so of a lift the only evidence is what Ollie says and photographs.
-- **The Watch's record cannot leave the Watch.** Slice 8's Task 5a was never built: the iPhone's "Send trial record" shares the iPhone's own file and
-  nothing else, and the iPad's shares the iPad's.
+- **The Watch's record could not leave the Watch.** Slice 8's Task 5a had not been built. It was, the same evening (`sh-train-watch-record`): the iPhone's
+  "Send trial record" now shares two files, its own and the Watch's. The iPad's shares the iPad's.
 - **A run's times began again from 0** if the app was closed and opened during it. Mended with this task. Builds 3638 and before still did it, and the
   replay refuses such a record by name.
 - **The track runs by the race's clock,** which does not stop for a pause, and not by active time.
@@ -159,7 +159,8 @@ struct TrialReplay {
 
 - [x] Written, with `TrialReplayTests`: `aFileOfTwoWorkouts`, `aCutLastLineIsDropped`, `onlyItsOwnWords` (a place, a distance or a heart rate is refused),
       `aGapIsReported`, `aRunIsPlayedAgain`, `keptGoing`, `timesBeginAgain`.
-- [x] `TrialRecordFile` counts from START again after the app has been closed (`TrialRecord.startedAt`).
+- [x] Every line is timed from its own run's START and goes under that run, after the app was closed, or another run has begun, as well
+      (`TrialRecord.add(_:at:of:)`, in `sh-train-watch-record`).
 - [ ] Run once in the sweep, `--filter TrialRe`. Then merge and release `qa-train-replay` as `done`.
 
 **To make a test of a fault:** put the record in `Tests/Fixtures/train/<visit>/record.txt` and the server's answer for the track in `track.json`, read them off the disk as

@@ -13961,6 +13961,22 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-watch-record",
+      "area": "shell",
+      "title": "A Watch run can be looked into",
+      "status": "active",
+      "size": "S",
+      "summary": "What the Watch wrote down about its runs goes to your own iPhone, and is sent with the iPhone's when you press Send trial record.",
+      "session": "claude/sh-train-watch-record — The Watch's trial record goes to its iPhone, and a late save line goes under its own run",
+      "depends": [
+        "qa-train-replay",
+        "sh-train-watch-run"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-map-proof",
       "area": "shell",
       "title": "Proof that a run can become a drawn map",
