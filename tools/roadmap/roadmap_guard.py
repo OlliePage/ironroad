@@ -11,8 +11,8 @@ never brick legitimate work. Escape hatch for one session:
               refuses an edit to a work path on a branch with no claimed node
     bash      PreToolUse Bash
               on `git push` / `gh pr create` / `gh pr merge`: refuses when work
-              changed but the graph did not, when a built page is stale, or
-              (merge / push to master) when a claim is still unreleased
+              changed but the graph did not, when the graph is malformed, when
+              the built pages are back in Git, or (merge / push to master) when a claim is still unreleased
     published PostToolUse Bash
               after a merge or a push to master, publishes the page mirror
     stop      Stop
@@ -20,7 +20,7 @@ never brick legitimate work. Escape hatch for one session:
     session   SessionStart
               tells the agent the contract, its claims and the ready frontier
     ci        --base <ref> --head <ref> --branch <name>
-              the same three checks for a pull request
+              the same checks for a pull request
 
 A "claim" is a node whose status is `active` and whose `session` names the
 current branch. `tools/roadmap/claim.py` writes one.
@@ -35,6 +35,7 @@ import sys
 from pathlib import Path
 
 GRAPH_REL = "docs/roadmap/tech-tree.json"
+BUILT_PAGES = ("docs/roadmap/index.html", "docs/roadmap/tech-tree.html")
 EXEMPT_PREFIXES = ("docs/roadmap/", "tools/roadmap/", ".claude/", ".superpowers/", ".github/")
 EXEMPT_FILES = {"CLAUDE.md", "AGENTS.md", ".gitignore"}
 CLAIM_CMD = 'python3 tools/roadmap/claim.py <node-id> "what you are doing"'
@@ -128,6 +129,19 @@ def run_check(root: Path) -> tuple[bool, str]:
     return rc == 0, out
 
 
+def pages_put_back(root: Path, sha: str) -> str | None:
+    """Why this commit is refused, when it keeps the built pages and the master it
+    has joined does not. A branch cut before master dropped them may still hold them."""
+    def kept(ref: str) -> set[str]:
+        return set(sh(["git", "-C", str(root), "ls-tree", "--name-only", ref, "--", *BUILT_PAGES])[1].splitlines())
+
+    rc, joined = sh(["git", "-C", str(root), "merge-base", sha, "refs/remotes/origin/master"])
+    if rc != 0 or not kept(sha) - kept(joined):
+        return None
+    return ("the two built roadmap pages are no longer kept in Git. Take them out with "
+            f"`git rm -q --cached {' '.join(BUILT_PAGES)}`, commit, and push again")
+
+
 def deny(reason: str) -> None:
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                              "permissionDecisionReason": reason}}))
@@ -216,17 +230,20 @@ def mode_bash() -> None:
                 if not (base_graph and (claims(base_graph, br) or checkpoints(base_graph, br))):
                     deny(f"Roadmap contract: this branch changes {len(work)} work file(s) but {GRAPH_REL} has not moved "
                          f"since it left master. Claim or move the node this work is for ({CLAIM_CMD}; when done "
-                         f"{RELEASE_CMD}), commit the graph and both built pages, then push.")
+                         f"{RELEASE_CMD}), commit the graph, then push.")
         ok, out = run_check(root)
         if not ok:
-            deny("Roadmap contract: the built pages are stale or the graph is invalid. Run "
-                 "`python3 tools/roadmap/build_tech_tree.py`, commit docs/roadmap, then retry.\n" + out[-800:])
+            deny("Roadmap contract: the graph is invalid. Mend what "
+                 "`python3 tools/roadmap/build_tech_tree.py` names, commit the graph, then retry.\n" + out[-800:])
+        put_back = pages_put_back(root, "HEAD")
+        if put_back:
+            deny(f"Roadmap contract: {put_back}.")
         if merging:
             held = claims(load_graph(root), br)
             if held:
                 ids = ", ".join(n["id"] for n in held)
                 deny(f"Roadmap contract: release the claim before merging. Node(s) still active on '{br}': {ids}. "
-                     f"Set the status the merge earns and cite the evidence: {RELEASE_CMD}; rebuild; commit; retry.")
+                     f"Set the status the merge earns and cite the evidence: {RELEASE_CMD}; commit; retry.")
         return
 
     # On master (or detached): a merge from the shared checkout. Ask gh which branch it is.
@@ -240,7 +257,7 @@ def mode_bash() -> None:
         if held:
             ids = ", ".join(n["id"] for n in held)
             deny(f"Roadmap contract: PR branch '{head}' still holds an active claim ({ids}). Release it on that "
-                 f"branch first: {RELEASE_CMD}; rebuild; commit; push; then merge.")
+                 f"branch first: {RELEASE_CMD}; commit; push; then merge.")
 
 
 def mode_published() -> None:
@@ -296,7 +313,7 @@ def mode_stop() -> None:
                       "reason": f"Roadmap contract: branch '{br}' has changes to work files ({sample}) but no node "
                                 f"is claimed for them. Before finishing, claim the node this work moves "
                                 f"({CLAIM_CMD}) or, if it is done, move its status with evidence "
-                                f"({RELEASE_CMD}); the command rebuilds the page. Then commit docs/roadmap with "
+                                f"({RELEASE_CMD}). Then commit {GRAPH_REL} with "
                                 f"the work."}))
 
 
@@ -316,20 +333,21 @@ def mode_session() -> None:
     by_id = {n["id"]: n for n in nodes}
     ready = [n for n in nodes if n.get("status") in ("designed", "open")
              and all(by_id.get(d, {}).get("status") in settled for d in n.get("depends", []))]
-    pages = (graph.get("meta") or {}).get("pagesUrl") or "docs/roadmap/index.html"
+    pages = (graph.get("meta") or {}).get("pagesUrl") or "not published"
     artifact = (graph.get("meta") or {}).get("artifactUrl")
     lines = [
         "ROADMAP CONTRACT (docs/roadmap/production-schematic.md §4; page: " + pages + ").",
         "Every change to code or docs on a branch moves one node in docs/roadmap/tech-tree.json. "
         f"Claim it before editing: {CLAIM_CMD}. When the evidence exists, release it: {RELEASE_CMD}. "
-        "Commit the graph and both built pages with the work. Hooks refuse edits without a claim, pushes "
+        "Commit the graph with the work; the two pages it builds stay out of Git. Hooks refuse edits without a claim, pushes "
         "whose graph did not move, and merges with an unreleased claim.",
     ]
     if artifact:
         lines.append(
             "After every claim.py write, republish docs/roadmap/tech-tree.html to the live preview "
             f"with the Artifact tool (url: {artifact}); Pages only follows master, the preview is what "
-            "Ollie watches during the session, and no hook can do this for you."
+            "Ollie watches during the session, and no hook can do this for you. Git does not keep that "
+            "file: with no claim to write, build it first with python3 tools/roadmap/build_tech_tree.py."
         )
     lines += [
         f"Branch: {br}. " + (
@@ -359,6 +377,9 @@ def mode_ci(argv: list[str]) -> int:
     ok, out = run_check(root)
     if not ok:
         findings.append("build_tech_tree.py --check failed:\n" + out)
+    put_back = pages_put_back(root, head)
+    if put_back:
+        findings.append(put_back)
     g = graph_at(root, head) or load_graph(root)
     held = claims(g, br)
     if held:
@@ -369,7 +390,7 @@ def mode_ci(argv: list[str]) -> int:
         for f in findings:
             print("  -", f)
         return 1
-    print("roadmap contract: graph moved with the work, pages current, no unreleased claim")
+    print("roadmap contract: graph valid and moved with the work, no unreleased claim")
     return 0
 
 

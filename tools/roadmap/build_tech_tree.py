@@ -5,15 +5,16 @@ Standard library only. Exits non-zero, printing every finding, when the graph
 is malformed, so an agent that edits the JSON cannot publish a page whose
 numbers are wrong.
 
-Outputs, both committed:
+Outputs, neither kept in Git (every branch that moved a card clashed in both):
   docs/roadmap/index.html      the standalone page GitHub Pages serves
   docs/roadmap/tech-tree.html  the same page as an Artifact fragment (no
                                doctype/head/body; the Artifact host adds them)
 
     python3 tools/roadmap/build_tech_tree.py            # validate + render
-    python3 tools/roadmap/build_tech_tree.py --check    # validate, and fail if
-                                                        # the committed pages
-                                                        # are stale
+    python3 tools/roadmap/build_tech_tree.py --check    # validate, write nothing
+
+A fresh checkout has no pages, and joining master leaves yours behind the graph:
+run the first command before reading or publishing one.
 
 The published page also carries an update log (who changed the graph, in which
 commit and pull request, how long ago, and what moved), computed from git:
@@ -24,10 +25,9 @@ With --history the page also carries a burn-up: finished and total size points
 after every change to the graph on that ref, whose ratio is the headline
 percentage, so a day that finishes work while adding scope is still visible.
 
-The committed pages never embed history or the burn-up: the page is built
-before the commit that carries it, so a page that knew its own commit could
-never be current. publish_pages.sh renders with --history from master at
-publish time.
+A page built in a working tree has neither, because the change it shows is not
+committed yet. publish_pages.sh renders with --history from master at publish
+time.
 """
 from __future__ import annotations
 
@@ -486,7 +486,7 @@ def parse_args(argv: list[str]) -> dict:
             raise SystemExit(f"unknown argument {a}")
         i += 1
     if opts["check"] and (opts["history"] or opts["out"]):
-        raise SystemExit("--check compares the committed pages, which never carry history or a custom --out")
+        raise SystemExit("--check writes nothing, so it takes neither --history nor --out")
     return opts
 
 
@@ -499,6 +499,9 @@ def main(argv: list[str]) -> int:
         for f in findings:
             print("  -", f)
         return 1
+    # Worked out here because a date kept in the graph clashed whenever two
+    # branches moved cards on different days.
+    tree["meta"]["asOf"] = max(node["updated"] for node in tree["nodes"])
     computed = compute(tree)
     computed["history"] = history(opts["root"], opts["history"], opts["limit"]) if opts["history"] else []
     computed["historyRef"] = opts["history"]
@@ -510,14 +513,7 @@ def main(argv: list[str]) -> int:
           + (f", history {len(computed['history'])} update(s) from {opts['history']}" if opts["history"] else ""))
     fragment, standalone = render(tree, computed)
     if opts["check"]:
-        stale = [p.relative_to(ROOT) for p, want in ((FRAGMENT, fragment), (STANDALONE, standalone))
-                 if not p.exists() or p.read_text(encoding="utf-8") != want]
-        if stale:
-            print("stale built page(s); run the script without --check and commit:")
-            for p in stale:
-                print("  -", p)
-            return 1
-        print("built pages are current")
+        print("the graph is valid and its pages build")
         return 0
     frag_path, page_path = FRAGMENT, STANDALONE
     if opts["out"]:

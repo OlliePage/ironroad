@@ -29,7 +29,8 @@
         and the simulators named "<id>" or "<id> ...", unless in use.
     claim.py --new <node-id> --area <area-id> --title "..." --size S|M|L \
              [--depends a,b] --summary "..." "what you are doing"
-        adds the node (status active, claimed) at the end of its area
+        adds the node (status active, claimed) in its area, after the nearest
+        id before it in the alphabet
     claim.py --connect <node-id> --into <existing-node-id>
         adds <node-id> to <existing-node-id>'s depends, so a leaf node (e.g. a
         just-finished feature) becomes reachable from whatever gate names it
@@ -37,7 +38,8 @@
     claim.py --list [ready|active|blocked|<area code>]
 
 Every write runs tools/roadmap/build_tech_tree.py, so the graph is validated
-and both built pages are current. Standard library only.
+and both pages in this checkout match it. Commit the graph only: Git ignores
+the pages. Standard library only.
 """
 
 from __future__ import annotations
@@ -60,7 +62,6 @@ def load() -> dict:
 
 
 def save(tree: dict) -> None:
-    tree.setdefault("meta", {})["asOf"] = today()  # "as of" is the last graph edit
     GRAPH.write_text(
         json.dumps(tree, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -221,11 +222,13 @@ def main(argv: list[str]) -> int:
             "evidence": [],
             "updated": today(),
         }
-        last = max(
-            (i for i, n in enumerate(tree["nodes"]) if n["area"] == area),
-            default=len(tree["nodes"]) - 1,
-        )
-        tree["nodes"].insert(last + 1, node)
+        # Not at the end of the area: two branches that each added a card there
+        # clashed in Git every time.
+        lane = [n["id"] for n in tree["nodes"] if n["area"] == area]
+        before = max((i for i in lane if i < nid), default=None)
+        ids = [n["id"] for n in tree["nodes"]]
+        at = ids.index(before) + 1 if before else ids.index(lane[0]) if lane else len(ids)
+        tree["nodes"].insert(at, node)
         save(tree)
         print(f"added and claimed {nid} on {br}")
         return rebuild()

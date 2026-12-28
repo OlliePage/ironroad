@@ -7,16 +7,19 @@ The production schematic and the tech tree that tracks it.
 | `production-schematic.md` | The eleven areas, the nine gates, the status vocabulary and the filing rules. Read this first. |
 | `tech-tree.json` | The graph: every node with its area, status, size, dependencies, evidence and, where relevant, its branch, blocker or session. **The single source of truth.** |
 | `tech-tree.template.html` | The page, with a `__TECH_TREE_DATA__` placeholder. |
-| `index.html` | The built standalone page GitHub Pages serves. Generated; do not hand-edit. |
-| `tech-tree.html` | The same page as an Artifact fragment (no doctype/head/body). Generated; do not hand-edit. |
+| `index.html` | The standalone page GitHub Pages serves. Built, ignored by Git; do not hand-edit. |
+| `tech-tree.html` | The same page as an Artifact fragment (no doctype/head/body). Built, ignored by Git; do not hand-edit. |
 | `../../tools/roadmap/build_tech_tree.py` | Validates the graph and renders the page. |
+
+A fresh checkout has neither page, and joining master leaves yours behind the graph.
+`python3 tools/roadmap/build_tech_tree.py` makes both; every `claim.py` write runs it.
 
 ## The published page
 
 **Canonical:** https://olliepage.github.io/p-b34bad6f3a43/ — GitHub Pages, served from the public mirror repo
 `OlliePage/p-b34bad6f3a43`, which holds nothing but the built page, `.nojekyll` and a `robots.txt` that keeps it
-out of search engines. `ironroad` itself stays private. `tools/roadmap/publish_pages.sh` pushes
-master's built page to the mirror; the merge hook in `.claude/settings.json` calls it after every
+out of search engines. `ironroad` itself stays private. `tools/roadmap/publish_pages.sh` builds
+the page from master's graph and pushes it to the mirror; the merge hook in `.claude/settings.json` calls it after every
 merge to master (the workflow's `publish` job is manual-only reference: hosted Actions is off by
 decision, because this hobby project pays GitHub nothing). The mirror was created once with
 `tools/roadmap/bootstrap_pages_mirror.sh`.
@@ -25,8 +28,8 @@ decision, because this hobby project pays GitHub nothing). The mirror was create
 pull request, how long ago, and a chevron per update that unfolds a readable diff (nodes moved,
 added, claimed, released, re-blocked; completion before and after). It is computed from git by
 `build_tech_tree.py --history origin/master` at publish time, so the page always knows its own
-latest commit; the committed `index.html` carries no history because it is built before the commit
-that carries it. "Who" is read from the commits' `Co-Authored-By` trailers (the agent model) and the
+latest commit; the `index.html` in a checkout carries no history because its change is not committed
+yet. "Who" is read from the commits' `Co-Authored-By` trailers (the agent model) and the
 `Claude-Session` trailer (a link to the session); the branch and pull request come from the merge
 commit. Session display names are not in git, so the branch name stands in for them.
 
@@ -53,16 +56,34 @@ python3 tools/roadmap/shipped.py --app-commit <sha> --server-commit <sha> --labe
 # 1. edit docs/roadmap/tech-tree.json (status, evidence, a new node, a session note)
 # 2. validate and render both pages
 python3 tools/roadmap/build_tech_tree.py
-# 3. commit the JSON and both built pages, merge to master; Pages redeploys itself
-git add docs/roadmap && git commit -m "Roadmap: <what moved>"
+# 3. commit the JSON, merge to master; Pages redeploys itself
+git add docs/roadmap/tech-tree.json && git commit -m "Roadmap: <what moved>"
 ```
 
-`python3 tools/roadmap/build_tech_tree.py --check` validates and fails if the committed
-pages are stale; the push hook runs it before every `git push` and `gh pr create`. Hosted
+`python3 tools/roadmap/build_tech_tree.py --check` validates without writing the
+pages; the push hook builds the pushed graph before every `git push` and `gh pr create`. Hosted
 Actions is off by decision, so nothing runs it on GitHub. The script refuses to render when the
 graph has an unknown id, a cycle, a shipped node without evidence, a blocked node without
 a blocker, an active node without a session, or a branch node without a branch. Fix the
 finding it prints; never hand-edit a built page.
+
+## When two branches move cards
+
+Different cards join by themselves, whatever the day. The graph still clashes when both sides
+changed the same card, or each added a card in the same place: `claim.py --new` puts a card after
+the nearest id before it in its area, so two new cards clash only when no existing id falls between
+them. Your own card counts as "the same card" if master holds an earlier copy of it, so run
+`push_roadmap_to_master.sh` before joining master.
+
+**Joining a branch cut before 28 December 2026.** Master no longer keeps the two built pages, so
+Git reports both as deleted there and changed on the branch. Mend any other conflict, then:
+
+```sh
+git rm -q --cached --ignore-unmatch docs/roadmap/index.html docs/roadmap/tech-tree.html && git commit --no-edit
+```
+
+Until it has joined, such a branch can still push itself, but its own `push_roadmap_to_master.sh`
+stops at "ignored by one of your .gitignore files" with master untouched.
 
 ## Filing a piece of work
 
