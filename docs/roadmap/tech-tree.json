@@ -3606,14 +3606,19 @@
       "id": "sh-drawer-quick-press",
       "area": "shell",
       "title": "Pages stay whole when tabs are pressed quickly",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "A tab pressed while another page is still sliding no longer parts the page's frame from its words, and no line crosses the wall to the pressed tab.",
-      "session": "claude/stone-drawer-quick-press — Giving the frame's slide its own timing",
       "depends": [
         "sh-stone-drawer"
       ],
-      "evidence": [],
+      "evidence": [
+        "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
+        "Quick presses filmed at a tenth of their speed on iPhone 17 Pro and 13-inch iPad simulators, 28 Dec 2026",
+        "https://github.com/OlliePage/ironroad/pull/531",
+        "teardown 2026-12-28: freed 1.8 GB; worktree kept (no worktree at that path); simulators: 0 removed, 2 kept",
+        "teardown 2026-12-28: freed 5.9 GB; worktree kept (no worktree at that path); simulators: 2 removed, 0 kept"
+      ],
       "updated": "2026-12-28"
     },
     {
@@ -14324,13 +14329,13 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-run-recorder — the run on disk, its clock and the three protocols"
+      "session": "claude/sh-train-run-recorder — the package compiles and 39 of 41 tests pass; two faults mended, app tests next"
     },
     {
       "id": "sh-train-lifts-health",
       "area": "shell",
       "title": "Lifts in Apple Health",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A lift logged in Ironroad is saved to Apple Health.",
       "depends": [
@@ -14339,11 +14344,11 @@
       "evidence": [
         "AppsTests/iOS/LiftsToHealthTests.swift",
         "docs/superpowers/plans/2026-12-27-train-06-record-a-run.md",
+        "teardown 2026-12-28: kept resources — Merged and released first; the build and simulator go right after",
         "teardown 2026-12-28: freed 5.7 GB; worktree removed; simulators: 1 removed, 0 kept"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-lifts-health"
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-watch-session",
