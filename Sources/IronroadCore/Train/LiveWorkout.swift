@@ -293,6 +293,13 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
 
     // MARK: - Changing what is there
 
+    /// The count a set still to do will be logged with, unless it is changed
+    /// again. A logged one is changed by taking it back.
+    public mutating func setRepetitions(_ count: Int, _ reference: RowReference) {
+        guard row(reference)?.loggedAt == nil else { return }
+        change(reference) { $0.set = $0.set.with { $0.repetitions = count } }
+    }
+
     public mutating func setDistance(_ metres: Double?, _ reference: RowReference) {
         change(reference) { $0.set = $0.set.with { $0.distanceMetres = metres } }
     }

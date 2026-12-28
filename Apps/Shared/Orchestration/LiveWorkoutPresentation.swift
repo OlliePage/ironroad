@@ -172,14 +172,17 @@ struct LiveWorkoutPresentation {
 
     // MARK: - The set in hand
 
-    /// The count the strip opens on and rings: the routine's, else last time's,
-    /// else what the set already says, else eight. Steps of five seconds for a hold.
+    /// The count the strip opens on and rings: the set's own where it is not the
+    /// routine's, because the player changed it on the Lock Screen or took it
+    /// back; else the routine's, else last time's, else eight. Steps of five
+    /// seconds for a hold.
     func aim(_ row: LiveWorkout.RowReference) -> Int {
         guard let block = workout.block(row.block), let set = workout.row(row) else { return Self.usualAim }
         let sets = [set.target, last(row), set.set]
+        let changed = set.set.repetitions == set.target?.repetitions ? nil : set.set.repetitions
         let aim = kind(block) == .timed
             ? sets.lazy.compactMap { $0?.durationSeconds }.first.map { Int(($0 / Double(LiveWorkoutScorer.holdStep)).rounded()) }
-            : sets.lazy.compactMap { $0?.repetitions }.first
+            : changed ?? sets.lazy.compactMap { $0?.repetitions }.first
         return min(max(1, aim ?? Self.usualAim), LiveWorkoutScorer.stripLength(workout, row: row))
     }
 

@@ -44,6 +44,12 @@ public enum WorkoutLogCopy {
     /// The alert when a rest ends on a locked screen.
     public static let restIsOver = "Rest is over"
 
+    /// The Lock Screen's panel, beside `allSetsDone`, `finish` and `xpWaiting`.
+    public static let restHead = "Rest", logSet = "Log set", open = "Open", fifteenMore = "+15 s", oneMoreRep = "+1 rep"
+    /// Its row in Settings.
+    public static let lockScreenPanel = "Lock Screen panel", whileLocked = "Your workout while the screen is locked."
+    public static let liveActivitiesOff = "Live Activities are off for Ironroad in the Settings app."
+
     /// At the head of the line on the rest road.
     public static func heading(_ kind: RestLine.Kind) -> String { kind == .note ? "Your note" : "Did you know?" }
     /// Beside the weight on the rest road: what to do before the next set.
@@ -210,7 +216,8 @@ public enum WorkoutLogCopy {
          finish, finishAll, allSetsDone, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger,
          firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
-         eachHand, added, ofHelp, ready, lastSet, restIsOver, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
+         eachHand, added, ofHelp, ready, lastSet, restIsOver,
+         restHead, logSet, open, fifteenMore, oneMoreRep, lockScreenPanel, whileLocked, liveActivitiesOff, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
          size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),
          updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone"),
          updateToSend(on: "iPhone"), unsentCouldNotBeRead(on: "iPhone"), saveWorkout, keepGoing, keepGoingAlone, discard, noSetsYet, xpOnItsWay,

@@ -34,6 +34,8 @@ final class LiveWorkoutStore {
         var restFacts = RestFacts.builtIn
         /// Whether alerts are allowed, asking the player if they never answered.
         var askForAlerts: () async -> Bool = { true }
+        /// The same without asking, for when there is nobody to ask.
+        var areAlertsAllowed: () async -> Bool = { true }
         /// How long the finish waits for figures newer than START's.
         var figuresWait: Duration = .seconds(5)
         /// How long the finish waits for the workout's result before it says that it is on its way.
@@ -94,8 +96,12 @@ final class LiveWorkoutStore {
             guard isAway != oldValue else { return }
             if isAway == false { settleHold() }
             followRest()
+            onWrite?()
         }
     }
+    /// Called after anything the Lock Screen's panel shows or depends on may
+    /// have changed, once it is on disk.
+    @ObservationIgnored var onWrite: (() -> Void)?
     /// The rest during which the player is told that no alert will come.
     private var restWithNotice: Date?
     var saysAlertsAreOff: Bool { restWithNotice != nil && restWithNotice == workout?.rest?.startedAt }
@@ -127,12 +133,12 @@ final class LiveWorkoutStore {
     /// What doing it as planned would pay.
     private(set) var plan: LiveWorkoutPresentation?
     /// The parts of Train the server has switched on, as last read for this account.
-    private(set) var parts: TrainParts
+    private(set) var parts: TrainParts { didSet { if parts != oldValue { onWrite?() } } }
     /// Routines nobody has read from Hevy yet are read once without being asked for.
     @ObservationIgnored private var hasAskedForRoutines = false
     @ObservationIgnored private var scope: String
     /// How many times this workout has been written.
-    @ObservationIgnored private var revision = 0
+    @ObservationIgnored private(set) var revision = 0
     @ObservationIgnored private let services: Services
 
     init(_ services: Services) {
@@ -164,6 +170,7 @@ final class LiveWorkoutStore {
     /// is written.
     func load() {
         guard services.isReady, canLog else { return }
+        defer { onWrite?() }
         if home == nil { home = services.files.keptHome(scope: scope) }
         outbox.load(scope: scope)
         if let workout {
@@ -237,6 +244,7 @@ final class LiveWorkoutStore {
         workout = after
         showFigures(after, scorer, reading)
         followRest()
+        onWrite?()
     }
 
     /// Logs the set in hand. A figure no set can have logs nothing.
@@ -246,6 +254,45 @@ final class LiveWorkoutStore {
 
     /// DONE on a run, a row or a ride: the time typed, else the clock's.
     func logDistance(_ row: LiveWorkout.RowReference) { try? change { try $0.logDistance(row, at: now) } }
+
+    // MARK: - From the Lock Screen
+
+    /// A press on the panel, with no screen and perhaps in an app that was just
+    /// started for it. Nobody would see a warning, so a change that will not go
+    /// on the disk is taken back: the panel stays as it was and can be pressed again.
+    @discardableResult
+    func perform(_ action: TrainPanelAction) -> TrainPanelRule.Decision {
+        load()
+        let decision = TrainPanelRule.decide(action, workout: workout, now: now)
+        guard decision == .go, let before = workout else { return decision }
+        let problemBefore = problem
+        switch action {
+        case .logSet(_, let count): log(.repetitions(count))
+        case .changeRepetitions(_, let step):
+            guard let row = before.current else { return decision }
+            let count = LiveWorkoutPresentation(workout: before, reading: nil, road: nil).aim(row) + step
+            change { $0.setRepetitions(min(max(1, count), LiveWorkoutScorer.stripLength(before, row: row)), row) }
+        case .addRest(let seconds): change { $0.moveRest(by: TimeInterval(seconds), now: now) }
+        }
+        if problem == .couldNotWrite, workout != before {
+            workout = before
+            problem = problemBefore
+            hit = nil
+            showFigures(before)
+            followRest()
+        }
+        return decision
+    }
+
+    /// The alert of a rest that a press has begun or moved. An app started for
+    /// the press has no scene to say that it is away, and does not know yet
+    /// whether alerts are allowed.
+    func followPress() async {
+        guard isAway != false, isAway == nil || !alertsAreAllowed else { return }
+        alertsAreAllowed = await services.areAlertsAllowed()
+        // The player may have come to the app meanwhile, and that has its own way.
+        if isAway == nil { isAway = true } else { followRest() }
+    }
 
     // MARK: - A hold
 
@@ -301,6 +348,7 @@ final class LiveWorkoutStore {
         hit = nil
         finishFigures = nil
         followRest()
+        onWrite?()
     }
 
     // MARK: - The finish
@@ -337,6 +385,7 @@ final class LiveWorkoutStore {
             hit = nil
             showFigures(workout)
             followRest()
+            onWrite?()
         }
         await readFinishFigures()
     }
@@ -386,6 +435,7 @@ final class LiveWorkoutStore {
         self.workout = workout
         showFigures(workout)
         followRest()
+        onWrite?()
     }
 
     /// Saves the finished workout and sends it. It is on the disk as what is to
@@ -639,6 +689,7 @@ final class LiveWorkoutStore {
         write(started)
         showFigures(started)
         workout = started
+        onWrite?()
     }
 
     /// Whether another workout may begin. Throws when there is one on the disk
