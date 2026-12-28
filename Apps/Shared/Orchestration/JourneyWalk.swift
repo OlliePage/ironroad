@@ -92,6 +92,13 @@ public enum JourneySpendOrdinal {
         )
     }
 
+    /// Where a spend nobody has answered would put the traveller. It may have
+    /// landed or not, so the road shows it as neither walked nor to be had.
+    public static func awaited(_ pending: JourneyPendingSpend?, in state: JourneyStatePayload) -> Int? {
+        guard let pending, !hasLanded(pending, in: state), pending.toLeg > state.position else { return nil }
+        return pending.toLeg
+    }
+
     /// Whether the server's log has reached the pending spend's ordinal:
     /// then it landed (or another device used that ordinal first), and
     /// either way it must never be sent again.

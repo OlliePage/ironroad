@@ -31,6 +31,11 @@ final class PhoneJourneyStore: ObservableObject {
     @Published private(set) var phase: Phase = .idle
 
     let region: WorldMapRegion
+    /// Whether the traveller has been seen to get to a stop. The 3D road takes
+    /// its own time over a walk, and nothing met there may show before.
+    var hasArrived: (@MainActor (Int) -> Bool)?
+    /// A walk on a road that is not being drawn is not waited for longer.
+    private static let longestWalk = 40
     private let makeClient: (() throws -> SkillsAPIClient)?
     private let pendingStore: JourneyPendingSpendStore
     private let isDemo: Bool
@@ -73,6 +78,12 @@ final class PhoneJourneyStore: ObservableObject {
     /// moves the avatar and records nothing, the demo-fight precedent.
     static func demo(at leg: Int, region: WorldMapRegion = .lowlands) -> PhoneJourneyStore {
         PhoneJourneyStore(demoAt: leg, region: region)
+    }
+
+    /// The stop asked for in a spend nobody has answered yet.
+    var sentFor: Int? {
+        if case .spending(let plan) = phase { return plan.toLeg }
+        return state.flatMap { JourneySpendOrdinal.awaited(pendingStore.pendingSpend, in: $0) }
     }
 
     // MARK: Reading
@@ -210,6 +221,12 @@ final class PhoneJourneyStore: ObservableObject {
             phase = .walking
             displayedLeg = step.leg
             try? await Task.sleep(for: Self.stepPause)
+            // Legs with nothing on them are walked as one.
+            if step.show != nil || queue.isEmpty {
+                for _ in 0..<Self.longestWalk where hasArrived?(step.leg) == false {
+                    try? await Task.sleep(for: .milliseconds(300))
+                }
+            }
             if step.show != nil {
                 phase = .arrival(step)
                 return

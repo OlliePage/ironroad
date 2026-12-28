@@ -49,6 +49,10 @@ struct VistaRoute: Sendable, Equatable {
         return stretch.fromMM + stretch.lengthMM
     }
 
+    func nearestStop(alongMM along: Int) -> Int {
+        (0...lastStop).min { abs(alongMM(stop: $0) - along) < abs(alongMM(stop: $1) - along) } ?? 0
+    }
+
     /// At a stop, the end of the road that led to it.
     func place(alongMM: Int) -> Place {
         let along = min(max(alongMM, 0), lengthMM)
