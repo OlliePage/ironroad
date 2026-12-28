@@ -7,11 +7,14 @@ import Foundation
 /// history workout are treated identically once they arrive as
 /// `LiftObservation` rows. Plan 2026-09-27, decisions D3–D8.
 public enum LiftRecords {
+    /// `recordHistory` is the stricter word on the older history that new bests
+    /// go by. The lifts have their four records only when it is complete.
     public static func skillLifts(
         skill: Skill,
         templates: [LiftTemplate],
         observations: [LiftObservation],
         history: LiftHistoryStatusPayload,
+        recordHistory: LiftHistoryStatusPayload? = nil,
         epleyRepetitionDivisor: Double = LiftingXP.Constants.default.epleyRepetitionDivisor
     ) -> SkillLiftsPayload {
         let aggregation = LiftAggregation(
@@ -19,7 +22,7 @@ public enum LiftRecords {
             observations: observations,
             epleyRepetitionDivisor: epleyRepetitionDivisor
         )
-        let lifts = aggregation.payloads(forSkill: skill)
+        let lifts = aggregation.payloads(forSkill: skill, includeRecords: recordHistory?.state == .complete)
         // Dictionary iteration order is stable within one process but not
         // between processes, so both buckets must be fully (re-)ordered
         // here rather than trusting whatever order `payloads(forSkill:)`
@@ -490,6 +493,17 @@ private struct LiftAggregation {
 
     private static func records(of sets: [(observation: LiftObservation, set: LiftRecordSet)], against marks: LiftRecordMarks,
                                 in lift: Lift) -> [WorkoutRecordPayload] {
+        best(of: sets, against: marks).compactMap { observation, hit in
+            guard let templateID = observation.templateID else { return nil }
+            return WorkoutRecordPayload(
+                kind: hit.kind.rawValue, key: lift.key, name: lift.name, skill: lift.skill, templateID: templateID,
+                exerciseIndex: observation.exerciseIndex, setIndex: observation.setIndex, weightKilograms: hit.weightKilograms,
+                repetitions: hit.repetitions, figure: hit.figure, previousFigure: hit.previous)
+        }
+    }
+
+    private static func best(of sets: [(observation: LiftObservation, set: LiftRecordSet)], against marks: LiftRecordMarks)
+        -> [(observation: LiftObservation, hit: LiftRecordHit)] {
         let hits = sets.sorted { ($0.observation.exerciseIndex, $0.observation.setIndex) < ($1.observation.exerciseIndex, $1.observation.setIndex) }
             .flatMap { own in LiftRecordRules.hits(own.set, against: marks).map { (observation: own.observation, hit: $0) } }
         return LiftRecordKind.allCases.compactMap { kind in
@@ -501,16 +515,31 @@ private struct LiftAggregation {
                     : next.hit.figure > held.figure
                 if isBetter { best = next }
             }
-            guard let best, let templateID = best.observation.templateID else { return nil }
-            return WorkoutRecordPayload(
-                kind: kind.rawValue, key: lift.key, name: lift.name, skill: lift.skill, templateID: templateID,
-                exerciseIndex: best.observation.exerciseIndex, setIndex: best.observation.setIndex, weightKilograms: best.hit.weightKilograms,
-                repetitions: best.hit.repetitions, figure: best.hit.figure, previousFigure: best.hit.previous)
+            return best
         }
     }
 
-    func payloads(forSkill skill: Skill) -> [LiftRecordPayload] {
-        lifts.values.filter { $0.skill == skill }.map(payload(for:))
+    /// The records a lift has now, each from the workout that first reached it.
+    /// The most repetitions are the newest such record: every weight has its own.
+    private func standingRecords(_ liftKey: String) -> [LiftStandingRecordPayload]? {
+        guard let sets = recordSets[liftKey] else { return nil }
+        var marks = LiftRecordMarks(beforeTheFirst: liftKey), standing: [LiftRecordKind: LiftStandingRecordPayload] = [:], times = 0
+        for (endedAt, together) in Dictionary(grouping: sets, by: \.observation.endedAt).sorted(by: { $0.key < $1.key }) {
+            let before = marks
+            for own in together { marks.take(own.set) }
+            for (observation, hit) in Self.best(of: together, against: before) {
+                standing[hit.kind] = LiftStandingRecordPayload(
+                    kind: hit.kind.rawValue, figure: hit.figure, weightKilograms: hit.weightKilograms, repetitions: hit.repetitions,
+                    reachedAt: endedAt, workoutID: observation.workoutID, previousFigure: times == 0 ? nil : hit.previous)
+            }
+            if together.contains(where: \.set.canHoldRecord) { times += 1 }
+        }
+        guard times > 0 else { return nil }
+        return times == 1 ? [] : LiftRecordKind.allCases.compactMap { standing[$0] }
+    }
+
+    func payloads(forSkill skill: Skill, includeRecords: Bool) -> [LiftRecordPayload] {
+        lifts.filter { $0.value.skill == skill }.map { payload(for: $0.value, records: includeRecords ? standingRecords($0.key) : nil) }
     }
 
     func sessionsPayload(skill: Skill, key: String, includeNewBests: Bool) -> LiftSessionsPayload? {
@@ -559,7 +588,7 @@ private struct LiftAggregation {
         return result.mapValues { $0.sorted { ($0.exerciseIndex, $0.key) < ($1.exerciseIndex, $1.key) } }
     }
 
-    private func payload(for lift: Lift) -> LiftRecordPayload {
+    private func payload(for lift: Lift, records: [LiftStandingRecordPayload]?) -> LiftRecordPayload {
         let variants = lift.variants
             .map { variant in
                 LiftVariantPayload(
@@ -593,7 +622,8 @@ private struct LiftAggregation {
             lifetimeVolumeKilograms: volume,
             firstLoggedAt: lift.sessions.first?.endedAt,
             milestones: milestones,
-            nextMilestone: sessionsTotal > 0 ? nextMilestone(sessions: sessionsTotal, repetitions: repetitionsTotal) : nil
+            nextMilestone: sessionsTotal > 0 ? nextMilestone(sessions: sessionsTotal, repetitions: repetitionsTotal) : nil,
+            standingRecords: records
         )
     }
 

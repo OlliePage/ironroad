@@ -78,8 +78,15 @@ final class HealthKitOutingReader: WatchOutingReading {
     }
 
     nonisolated static func batch(_ samples: [HKSample], _ reached: HKQueryAnchor?) -> WatchOutingBatch {
-        .init(workouts: samples.compactMap { ($0 as? HKWorkout).flatMap { HealthWorkoutMapping.workout(from: $0) } },
+        .init(workouts: samples.compactMap { ($0 as? HKWorkout).flatMap { isSentByItself($0.metadata, source: $0.sourceRevision.source.bundleIdentifier) ? nil : HealthWorkoutMapping.workout(from: $0) } },
               anchor: reached.flatMap { try? NSKeyedArchiver.archivedData(withRootObject: $0, requiringSecureCoding: true) })
+    }
+
+    /// One that Ironroad recorded, here or on the iPhone, which sends it with
+    /// its own time standing still left out. Health can hand it over a moment
+    /// before that, and the first to reach the server is the one it pays.
+    nonisolated static func isSentByItself(_ metadata: [String: Any]?, source: String) -> Bool {
+        metadata?[HKMetadataKeyExternalUUID] != nil && source.hasPrefix("uk.co.ollie.ironroad")
     }
 
     nonisolated static func readError(_ error: any Error) -> WatchOutingReadError {

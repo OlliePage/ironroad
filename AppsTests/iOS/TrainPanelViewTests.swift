@@ -25,6 +25,8 @@ struct TrainPanelViewTests {
               rest: rest, answer: answer, picture: picture)
     }
 
+    private static let record = TrainPanelState.Record(name: "Bench Press", text: "Best one-rep max, 104 kg")
+
     private static var sheet: [(name: String, lift: TrainPanelState.Lift)] {
         [("LockScreen", lift(rest: rest(.running, left: 96))),
          ("LockRestOver", lift(rest: rest(.over, left: -60))),
@@ -35,7 +37,33 @@ struct TrainPanelViewTests {
          ("LockLongName", lift(longestName, (2, 3), load: "12 kg", repetitions: 15, rest: rest(.running, left: 41, of: 90), answer: .init(xp: 412))),
          ("LockBodyWeight", lift("Push Up", (2, 3), load: nil, repetitions: 15, rest: rest(.running, left: 62, of: 90), answer: .init(xp: 1_204))),
          ("a hold going on", lift(rest: rest(.running, left: 180))),
-         ("a long name with no rest", lift(longestName, (1, 3), load: "12 kg", repetitions: 15, rest: nil, answer: nil))]
+         ("a long name with no rest", lift(longestName, (1, 3), load: "12 kg", repetitions: 15, rest: nil, answer: nil)),
+         ("LockRecord", lift(rest: rest(.running, left: 96), answer: .init(xp: 1_747, record: record))),
+         ("LockRecordNext", lift(longestName, (1, 3), load: "12 kg", repetitions: 15, rest: rest(.running, left: 96), answer: .init(xp: 1_747, record: record))),
+         ("a record as the last set of all", .init(next: nil, rest: nil, answer: .init(xp: 360, record: record), picture: nil))]
+    }
+
+    private static func run(distance: String? = "4.18", beats: String? = "159", pace: String? = "4:55", gap: String? = "+14 m", name: String = "Last time",
+                            paused: TimeInterval? = nil, active: TimeInterval = 1_408, xp: String = "25,377 XP", next: String = "62 in 820 m") -> TrainPanelState.Run {
+        let now = Date.now
+        return .init(distance: distance, countsFrom: now.addingTimeInterval(-active), pausedAt: paused.map { now.addingTimeInterval(-$0) }, beats: beats,
+                     pace: pace, ghost: gap.map { .init(name: name, gap: $0, isInFront: $0.hasPrefix("+")) },
+                     strip: distance == nil ? nil : .init(xp: xp, next: next, progress: 0.6967, ghost: gap == nil ? nil : 0.6943, marks: [
+                        .init(skill: .calves, at: 0.3833, isReached: true), .init(skill: .endurance, at: 0.8333, isReached: false),
+                     ], hasFlag: true), writtenAt: now)
+    }
+
+    /// Those of its boards, and the longest that a very long run could make.
+    private static var runs: [(name: String, run: TrainPanelState.Run, isStale: Bool)] {
+        [("RunLock", run(), false), ("RunLockBehind", run(distance: "3.62", pace: "5:32", gap: "−26 m"), false),
+         ("RunLockPlain", run(gap: nil), false), ("RunLockNoHeart", run(beats: nil), false),
+         ("RunLockPause", run(beats: nil, pace: nil, gap: nil, paused: 48), false), ("RunLockOld", run(), true),
+         ("RunLockClock", run(distance: nil, pace: nil, gap: nil), false),
+         ("a marathon", run(distance: "42.19", beats: "188", pace: "12:47", gap: "+1,204 m", name: "Your best half marathon", active: 19_000, xp: "256,163 XP",
+                            next: "71 in 12.4 km"), false),
+         ("a marathon, stale", run(distance: "42.19", gap: "+1,204 m", active: 19_000, xp: "256,163 XP"), true),
+         ("a marathon with no heart", run(distance: "42.19", beats: nil, pace: "12:47", gap: "+1,204 m", active: 38_000), false),
+         ("hours by the clock", run(distance: nil, pace: nil, gap: nil, active: 19_000), false)]
     }
 
     private static func size(_ view: some View, width: CGFloat) -> CGSize {
@@ -44,8 +72,12 @@ struct TrainPanelViewTests {
 
     /// The panel as it stands, and what it says, a line at a time and in lower case.
     private static func words(_ lift: TrainPanelState.Lift, isStale: Bool = false, width: CGFloat) throws -> String {
+        try words(.lift(lift), isStale: isStale, width: width)
+    }
+
+    private static func words(_ body: TrainPanelState.Body, isStale: Bool, width: CGFloat) throws -> String {
         let host = try WorkoutViewHost(
-            TrainPanelView(state: .init(revision: 1, body: .lift(lift)), isStale: isStale)
+            TrainPanelView(state: .init(revision: 1, body: body), isStale: isStale)
                 .frame(width: width).background(TrainPanelPalette.panel)
                 .frame(maxWidth: .infinity, maxHeight: .infinity).background(.black))
         defer { host.close() }
@@ -68,6 +100,38 @@ struct TrainPanelViewTests {
             let words = try Self.words(lift, width: width)
             #expect(words.contains("single leg standing") && words.contains("raise (dumbbell)"), "\(name): \(words)")
             #expect(!words.contains("…") && !words.contains("..."), "\(name): \(words)")
+        }
+    }
+
+    @Test("Nothing of a run is cut off or too wide", arguments: widths)
+    func runHeight(_ width: CGFloat) throws {
+        for (name, run, isStale) in Self.runs {
+            let size = Self.size(TrainPanelRunView(run: run, isStale: isStale), width: width)
+            #expect(size.height <= 160 && size.width <= width, "\(name): \(size)")
+            let words = try Self.words(.run(run), isStale: isStale, width: width)
+            #expect(!words.contains("…") && !words.contains("..."), "\(name): \(words)")
+            if let distance = run.distance { #expect(words.contains(distance), "\(name): \(words)") }
+        }
+    }
+
+    @Test("Each state of a run says what is known, and nothing that is old")
+    func runWords() throws {
+        func words(_ name: String) throws -> String {
+            let (_, run, isStale) = try #require(Self.runs.first { $0.name == name })
+            return try Self.words(.run(run), isStale: isStale, width: 370)
+        }
+        let going = try words("RunLock"), paused = try words("RunLockPause"), old = try words("RunLockOld"), clock = try words("RunLockClock")
+        for word in ["159", "heart", "4:55", "pace", "14 m", "last time", "25,377 xp", "62 in 820 m"] { #expect(going.contains(word), "\(word): \(going)") }
+        #expect(paused.contains("23:28") && paused.contains("paused") && paused.contains("0:4") && !paused.contains("heart"), "\(paused)")
+        #expect(old.contains("open ironroad to carry on") && old.contains("23:2") && !old.contains("pace") && !old.contains("heart") && !old.contains("820"), "\(old)")
+        #expect(clock.contains("23:2") && clock.contains("159") && !clock.contains("km") && !clock.contains("open"), "\(clock)")
+    }
+
+    @Test("A record is said with its lift's name, and the set, its XP and the clock stay", arguments: widths)
+    func recordWords(_ width: CGFloat) throws {
+        for (name, lift) in Self.sheet where lift.answer?.record != nil && lift.next != nil {
+            let words = try Self.words(lift, width: width)
+            for word in ["bench press", "one-rep max", "104 kg", "1,747 xp", "log set"] { #expect(words.contains(word), "\(name), \(word): \(words)") }
         }
     }
 

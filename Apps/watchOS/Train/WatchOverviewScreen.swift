@@ -115,16 +115,19 @@ struct WatchTrainActions: View {
 struct WatchDiscardScreen: View {
     let sets: Int
     let xp: Double?
+    var title = WorkoutLogCopy.discardThis
+    /// What will go, for a run, which has no sets.
+    var detail: String?
     let discard: () -> Void
     let keep: () -> Void
 
     var body: some View {
         WatchTrainPage { scale in
-            Text(WorkoutLogCopy.discardThis)
+            Text(title)
                 .font(IronroadStyle.gameFont(size: scale(22)))
                 .foregroundStyle(WatchTrainColour.cream)
                 .placed(scale, 4, 58, 200, 26)
-            IronroadStyle.wordsText(WorkoutLogCopy.willGo(sets: sets, xp: xp.map(XPFormat.whole)), size: scale(16))
+            IronroadStyle.wordsText(detail ?? WorkoutLogCopy.willGo(sets: sets, xp: xp.map(XPFormat.whole)), size: scale(16))
                 .foregroundStyle(WatchTrainColour.quiet)
                 .placed(scale, 4, 88, 200, 20)
             Button(WorkoutLogCopy.discard, action: discard)

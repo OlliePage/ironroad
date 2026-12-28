@@ -221,6 +221,32 @@ struct LiveRunTests {
         await again.discard()
     }
 
+    @Test("Its panel is told of every second, of each turn, and once of going past the ghost")
+    func moments() async {
+        // Thirty metres behind at half a minute, and quicker from then on.
+        let device = Device()
+        let run = device.open((1...60).map { second in
+            let metres: Double = second <= 30 ? Double(second) * 2 : 60 + Double(second - 30) * 5
+            return .init(second: Double(second), metres: metres)
+        })
+        var told: [RunPanelPacing.Moment] = []
+        run.moved = { told.append($0) }
+        #expect(!run.hasLooked)
+        await run.load()
+        #expect(run.hasLooked && told == [.turned])
+        let ghost = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 100, distanceMetres: 300, headStartMetres: 0)
+        #expect(await run.start(Self.outdoors, plannedMetres: nil, against: ghost))
+        #expect(told.count == 2 && told.last == .turned)
+        await device.pass(run, through: 60)
+        #expect(told.filter { $0 == .tookTheLead }.count == 1 && told.filter { $0 == .tick }.count >= 55)
+        told = []
+        run.pause()
+        run.resume()
+        #expect(told == [.turned, .turned])
+        await run.discard()
+        #expect(told.last == .turned && run.reading(at: device.now) == nil)
+    }
+
     @Test("With no distance there is nobody to race")
     func notRaced() async throws {
         let device = Device()

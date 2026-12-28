@@ -21,6 +21,8 @@ enum TrainBoards {
         /// Last time's sets, where they were not the targets.
         var last: [LoggedSet]?
         var superset: Int?
+        /// Without them no set of it is a record.
+        var hasMarks = true
         var rest = 150
         var note: String?
     }
@@ -152,7 +154,7 @@ enum TrainBoards {
                       rollingBest: lift.best.map { .init(exerciseID: lift.id, peak: $0, referenceValue: $0,
                                                          lastObservation: TrainFixture.instant.addingTimeInterval(-86_400)) },
                       lastSets: lift.last ?? lift.targets,
-                      marks: lift.kind == .weighted ? (lift.record ?? lift.best).map { best in
+                      marks: lift.kind == .weighted && lift.hasMarks ? (lift.record ?? lift.best).map { best in
                           TrainRecordMarks(standing: LiftRecordMarks(group: lift.id, sets: ([.init(kind: "normal", weightKilograms: best, repetitions: 1)] + lift.targets).map {
                               LiftRecordSet(type: $0.kind, weightKilograms: $0.weightKilograms, repetitions: $0.repetitions.map(Double.init))
                           }))
@@ -190,6 +192,36 @@ enum TrainBoards {
             one("C3BCABB3", "Seated Cable Row - Bar Wide Grip", .back, pull, days: 7, 55), one("6A8D3193", "Chest Supported T Bar Row", .back, pull),
         ]
     }()
+
+    // MARK: An exercise of the player's own
+
+    private static func zercher(_ name: String = "Zercher Carry", others: [Skill] = [.back, .biceps]) -> OwnExercise {
+        OwnExercise(id: "own-00000000-0000-4000-8000-000000000001", name: name, main: .core, others: others, counted: .weightAndRepetitions)
+    }
+    /// Its row, made a moment ago and not done yet.
+    static let carry = TrainExerciseListing(zercher(), madeAt: TrainFixture.instant)
+
+    /// What the page has on it. Nil for a board of the list.
+    static func form(for board: TrainFixture.Board) -> OwnExerciseForm? {
+        func filled(_ name: String = "Zercher Carry", _ muscles: [Skill] = [.core, .back, .biceps]) -> OwnExerciseForm {
+            var form = OwnExerciseForm(search: name)
+            muscles.forEach { form.tap($0) }
+            return form
+        }
+        switch board {
+        case .own: return filled()
+        case .padOwn, .padOwnWorkout, .padOwnTall: return filled("Zercher Carry", [.core, .back])
+        case .ownBlank: return OwnExerciseForm()
+        case .ownTyping: return filled("Zerch", [])
+        case .ownFull: return filled("Zercher Carry", [.core, .back, .biceps, .shoulders, .forearms, .quads])
+        case .ownNoSignal:
+            var form = filled()
+            form.problem = .noSignal
+            return form
+        case .ownCorrect: return OwnExerciseForm(correcting: zercher())
+        default: return nil
+        }
+    }
 
     static let pushA = payload([bench, incline(), overhead(), lateral(), rope])
     static let planned = payload([bench(0.9999), incline(2_340.0 / 2_253), overhead(1_740.0 / 1_661), lateral(642.0 / 625), rope])
@@ -301,7 +333,7 @@ enum TrainBoards {
         typealias Board = TrainFixture.Board
         // On an iPad on its side the boards are two minutes later.
         let gone: TimeInterval = [Board.padSet, .padCable, .padDumbbell, .padSprint, .padRestTable, .padHoldBefore, .padHoldGetReady, .padHolding, .padHoldLonger,
-                                  .padHoldFirstTime, .padHoldNoPicture].contains(board) ? 1_570
+                                  .padHoldFirstTime, .padHoldNoPicture, .padOwnWorkout].contains(board) ? 1_570
             : [.allDone, .padAllDone].contains(board) ? 3_080 : board == .finishEmpty ? 180 : board.isFinish ? 3_100 : 1_450
         var workout = LiveWorkout(payload ?? Self.payload(lifts), id: UUID(), at: TrainFixture.instant.addingTimeInterval(-gone))
         var left = done.joined().count
@@ -335,8 +367,15 @@ enum TrainBoards {
         func scene(_ lift: Lift, _ before: [Done], rested: TimeInterval) -> Scene {
             Scene(workout: make([bench, incline(), overhead(), lift, rope], [benchDone, three(10), three(8), before], rested: rested, for: board))
         }
-        let push = [bench, incline(), overhead(), lateral(), rope]
+        // Its third set beats one, which only the record's own boards show.
+        var plain = bench
+        plain.hasMarks = false
+        let push = [plain, incline(), overhead(), lateral(), rope]
         switch board {
+        case .lockRecord: return Scene(workout: make([bench] + push.dropFirst(), [started + [Done(9)]], rested: 54, for: board))
+        case .lockRecordNext:
+            let short = Lift(id: bench.id, name: bench.name, mark: bench.mark, best: bench.best, shares: bench.shares, targets: sets(1, 80, 8))
+            return Scene(workout: make([short, calfRaise] + push.dropFirst(), [[Done(9)]], rested: 54, for: board))
         case .lock, .lockRestOver:
             return Scene(workout: make(push, [started + [Done(9)]], rested: board == .lock ? 54 : 150, for: board))
         case .lockNoRest:
@@ -386,7 +425,8 @@ enum TrainBoards {
                            targets: sets(3, 24, 10))
             let workout = make([row, lateral(), rope], [], rested: nil)
             return Scene(workout: workout, panel: workout.blocks.first.map { .swap($0.id) })
-        case .pick: return Scene(workout: make(push, [started]), panel: .addExercises)
+        case .pick, .padOwnTall: return Scene(workout: make(push, [started]), panel: .addExercises)
+        case .padOwnWorkout: return Scene(workout: make(push, [started], rested: nil), panel: .addExercises)
         case .kind:
             let workout = make(push, [started + [Done(9)]])
             return Scene(workout: workout, panel: .kind(.init(block: workout.blocks[0].id, row: workout.blocks[0].rows[1].id)))
@@ -435,7 +475,8 @@ enum TrainBoards {
                                payload: payload(push, levels: finishLevels))
             workout.finishedAt = TrainFixture.instant
             return Scene(workout: workout, panel: board == .finishDiscard || board == .padFinishDiscard ? .discard : nil)
-        case .rush, .rushUp, .finish, .rushDone, .rushDoneTwoBests, .rushDonePlain, .padRush, .padRushUp, .padRushDone, .padRushNarrow:
+        case .rush, .rushUp, .finish, .rushDone, .rushDoneTwoBests, .rushDoneRecords, .rushDonePlain,
+             .padRush, .padRushUp, .padRushDone, .padRushDoneRecords, .padRushNarrow:
             // Four of its sets beat last time's, or there was no last time.
             let isFirst = board == .rushDonePlain
             var better = incline()

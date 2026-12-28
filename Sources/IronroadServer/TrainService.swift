@@ -15,6 +15,7 @@ public struct TrainService: Sendable {
     private let forecasts: XPForecastService
     let workouts: any LoggedWorkoutStore
     let ownRoutines: (any OwnRoutineStore)?
+    let ownExercises: (any OwnExerciseStore)?
     private let history: any WorkoutHistoryStore
     private let templates: PlayerExerciseTemplates
     private let library: (any TrainExerciseStore)?
@@ -26,12 +27,13 @@ public struct TrainService: Sendable {
 
     public init(forecasts: XPForecastService, workouts: any LoggedWorkoutStore, history: any WorkoutHistoryStore,
                 templates: PlayerExerciseTemplates, library: (any TrainExerciseStore)? = nil, countsHistory: Bool = false,
-                parts: Set<TrainPart>, ownRoutines: (any OwnRoutineStore)? = nil,
+                parts: Set<TrainPart>, ownRoutines: (any OwnRoutineStore)? = nil, ownExercises: (any OwnExerciseStore)? = nil,
                 records: (any LiftRecordsStore)? = nil, historyEnabled: Bool = false,
                 now: @escaping @Sendable () -> Date = Date.init) {
         self.forecasts = forecasts
         self.workouts = workouts
         self.ownRoutines = ownRoutines
+        self.ownExercises = ownExercises
         self.history = history
         self.templates = templates
         self.library = library
@@ -133,10 +135,13 @@ public struct TrainService: Sendable {
         let levels = try await forecasts.levelsInReach(
             startable.map { (routine: $0.routine, overrides: Self.overrides($0, templates: templates, last: last)) },
             templates: templates, at: instant, energy: energy, for: user)
+        let marks = try await records?.recordMarks(templateIDs: Set(Self.templateIDs(of: startable.map(\.routine))),
+                                                   historyEnabled: historyEnabled, for: user) ?? [:]
         var cards: [TrainRoutineCard] = []
         for (entry, levels) in zip(startable, levels) {
             cards.append(try await card(entry, document: document(of: entry, templates: templates, last: last), templates: templates,
-                                        inReach: Array(levels.prefix(2)), for: user))
+                                        inReach: Array(levels.prefix(2)),
+                                        recordInReach: Self.recordInReach(entry, templates: templates, last: last, marks: marks), for: user))
         }
 
         let planned = try await forecasts.routineIDPlannedToday(at: instant, timeZone: timeZone, for: user)
@@ -153,7 +158,8 @@ public struct TrainService: Sendable {
     }
 
     private func card(_ entry: Routine, document: RoutineDocument, templates: [String: HevyExerciseTemplate],
-                      inReach: [XPForecastLevelUpPayload], for user: UserID) async throws -> TrainRoutineCard {
+                      inReach: [XPForecastLevelUpPayload], recordInReach: TrainRecordInReach?, for user: UserID) async throws
+        -> TrainRoutineCard {
         let routine = entry.routine
         let runs = try await runs(of: entry, for: user)
         let exercises = (routine.exercises ?? []).filter { $0.exerciseTemplateID != nil }
@@ -172,7 +178,20 @@ public struct TrainService: Sendable {
             // The skills' own order settles a tie: a sort alone would not keep it.
             skills: Skill.allCases.enumerated().filter { (weights[$1] ?? 0) > 0 }
                 .sorted { (-weights[$0.element]!, $0.offset) < (-weights[$1.element]!, $1.offset) }.map(\.element.rawValue),
-            templateIDs: Self.templateIDs(of: [routine]), inReach: inReach)
+            templateIDs: Self.templateIDs(of: [routine]), inReach: inReach, recordInReach: recordInReach)
+    }
+
+    /// The nearest record to what the routine's sets ask for, at the weights it offers.
+    private static func recordInReach(_ entry: Routine, templates: [String: HevyExerciseTemplate], last: [String: TrainLastSets],
+                                      marks: [String: LiftRecordMarks]) -> TrainRecordInReach? {
+        LiftRecordRules.inReach((entry.routine.exercises ?? []).enumerated().flatMap { index, exercise -> [LiftRecordRules.PlannedSet] in
+            guard let id = exercise.exerciseTemplateID, let own = marks[id] else { return [] }
+            let title = movement(id, templates[id])?.name ?? exercise.title ?? templates[id]?.title ?? "Exercise"
+            return targets(exercise, own: entry.document?.exercises[index], kind: kind(templates[id]), last: last[id]).compactMap { set in
+                guard !set.isWarmUp, let weight = set.weightKilograms, let count = set.repetitions else { return nil }
+                return .init(templateID: id, title: title, weightKilograms: weight, repetitions: count, marks: own)
+            }
+        })
     }
 
     /// What the Log says the workout brought.
@@ -277,8 +296,7 @@ public struct TrainService: Sendable {
         return TrainFiguresPayload(player: player, exercises: ids.map { id in
             // An exercise nobody can look up is kept, with nothing to score it by.
             let template = templates[id]
-            let movement = CanonicalLiftMovements.entry(for: id)?.movement
-                ?? template?.title.map { LiftMovement.parse(title: $0, templateType: template?.type) }
+            let movement = Self.movement(id, template)
             return TrainExerciseFigures(
                 templateID: id, title: template?.title ?? id, shortName: movement?.name, mark: movement?.mark,
                 entryKind: Self.kind(template),
@@ -302,6 +320,12 @@ public struct TrainService: Sendable {
     }
 
     // MARK: Small things
+
+    private static func movement(_ id: String, _ template: HevyExerciseTemplate?) -> LiftMovement? {
+        // Nothing is read out of a name the player typed.
+        if OwnExerciseID.isOwn(id) { return nil }
+        return CanonicalLiftMovements.entry(for: id)?.movement ?? template?.title.map { LiftMovement.parse(title: $0, templateType: template?.type) }
+    }
 
     /// A weight and its repetitions, for a type nobody has taught the app.
     private static func kind(_ template: HevyExerciseTemplate?) -> LiftEntryKind {

@@ -1,11 +1,12 @@
 import Foundation
 import HealthKit
+import IronroadCore
 import Observation
 
 enum WatchSessionState: Equatable, Sendable { case idle, running, refused, takenByAnotherApp, failed }
 
 /// How Apple Health took the workout.
-enum WatchHealthSave: Equatable, Sendable { case saved, refused, noAnswer }
+enum WatchHealthSave: Equatable, Sendable { case saved(SavedWorkout), refused, noAnswer }
 
 struct WatchPulse: Equatable, Sendable {
     let beatsPerMinute: Int
@@ -15,20 +16,41 @@ struct WatchPulse: Equatable, Sendable {
 }
 
 /// Apple's workout session, which keeps the app awake on the wrist, reads the
-/// heart and saves the workout to Apple Health. A lift never waits for it: with
-/// Health refused, or the session lost, every set is logged and saved the same.
+/// heart, measures a run and saves the workout to Apple Health. A lift never
+/// waits for it: with Health refused, or the session lost, every set is logged
+/// and saved the same. A run is the same but for its distance, which is Apple's.
 @MainActor protocol WatchWorkoutKeeping: AnyObject {
     var state: WatchSessionState { get }
     var latest: WatchPulse? { get }
     var stateChanged: (@MainActor () -> Void)? { get set }
-    func start(workoutID: String, at start: Date) async
-    func finish(at end: Date) async -> WatchHealthSave
+    /// Both side buttons pressed together. Apple asks the app, and does nothing itself.
+    var pauseAsked: (@MainActor () -> Void)? { get set }
+    /// Whose session this is. Nil when there is none.
+    var workoutID: String? { get }
+    /// As Apple has it, which is what an app opened again must go by.
+    var isPaused: Bool { get }
+    /// Health's own question, for a lift or for a run. Asked once, by Apple.
+    func ask(for run: WorkoutRecordingKind?) async
+    /// `run` is nil for a lift.
+    func start(workoutID: String, run: WorkoutRecordingKind?, at start: Date) async
+    func pause()
+    func resume()
+    /// Each run asks for streams of its own, before `start`.
+    func distances() -> AsyncStream<DistanceReading>
+    func pulses() -> AsyncStream<HeartRateReading>
+    /// The workout Health already has under this ID. Throws when Health cannot say.
+    func find(workoutID: String) async throws -> SavedWorkout?
+    /// `route` is the file of a run's route, for Apple's map.
+    func finish(at end: Date, route: URL?) async -> WatchHealthSave
     func discard() async
     /// Takes up the session of this workout that was going when the app closed.
     func recover(workoutID: String) async -> Bool
 }
 
 extension WatchWorkoutKeeping {
+    func start(workoutID: String, at start: Date) async { await self.start(workoutID: workoutID, run: nil, at: start) }
+    func finish(at end: Date) async -> WatchHealthSave { await finish(at: end, route: nil) }
+
     func pulse(at now: Date) -> Int? {
         latest.flatMap { (0...WatchPulse.goodFor).contains(now.timeIntervalSince($0.at)) ? $0.beatsPerMinute : nil }
     }
@@ -37,29 +59,57 @@ extension WatchWorkoutKeeping {
 @MainActor @Observable
 final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
     private(set) var state = WatchSessionState.idle {
-        didSet { if state != oldValue { stateChanged?() } }
+        didSet {
+            guard state != oldValue else { return }
+            stateChanged?()
+            // Nothing will measure the run any more, and it should not wait for it.
+            if [.refused, .takenByAnotherApp, .failed].contains(state) { distanceVoice?.yield(.init(metres: 0, at: Date(), signal: .refused)) }
+        }
     }
     private(set) var latest: WatchPulse?
     @ObservationIgnored var stateChanged: (@MainActor () -> Void)?
+    @ObservationIgnored var pauseAsked: (@MainActor () -> Void)?
+    @ObservationIgnored private var distanceVoice: AsyncStream<DistanceReading>.Continuation?
+    @ObservationIgnored private var heartVoice: AsyncStream<HeartRateReading>.Continuation?
     @ObservationIgnored private let health = HKHealthStore()
     @ObservationIgnored private var session: HKWorkoutSession?
     @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
     /// Goes up with every start and every end, so that an answer about one session never settles another.
     @ObservationIgnored private var turn = 0
 
-    func start(workoutID: String, at start: Date) async {
+    nonisolated private static let way = HKQuantityType(.distanceWalkingRunning)
+
+    var workoutID: String? { builder?.metadata[HKMetadataKeyExternalUUID] as? String }
+    var isPaused: Bool { session?.state == .paused }
+    /// The player has said no to Health, or the Watch has none.
+    static var isRefused: Bool {
+        !HKHealthStore.isHealthDataAvailable() || HKHealthStore().authorizationStatus(for: .workoutType()) == .sharingDenied
+    }
+
+    func ask(for run: WorkoutRecordingKind?) async {
+        guard HKHealthStore.isHealthDataAvailable() else { return }
+        try? await health.requestAuthorization(
+            toShare: run == nil ? [.workoutType()] : [.workoutType(), HKSeriesType.workoutRoute()],
+            read: Set([HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)] + (run == nil ? [] : [Self.way])))
+    }
+
+    private static func configuration(_ run: WorkoutRecordingKind?) -> HKWorkoutConfiguration {
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = run.map { $0.activity == .walking ? .walking : .running } ?? .traditionalStrengthTraining
+        configuration.locationType = run?.isIndoor == false ? .outdoor : .indoor
+        return configuration
+    }
+
+    func start(workoutID: String, run: WorkoutRecordingKind?, at start: Date) async {
         guard session == nil else { return }
         guard HKHealthStore.isHealthDataAvailable() else { return state = .refused }
         turn += 1
         let own = turn
-        try? await health.requestAuthorization(toShare: [.workoutType()],
-                                               read: [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)])
+        await ask(for: run)
         // The player may have discarded it while the question was open.
         guard own == turn, session == nil else { return }
         guard health.authorizationStatus(for: .workoutType()) == .sharingAuthorized else { return state = .refused }
-        let configuration = HKWorkoutConfiguration()
-        configuration.activityType = .traditionalStrengthTraining
-        configuration.locationType = .indoor
+        let configuration = Self.configuration(run)
         do {
             let session = try HKWorkoutSession(healthStore: health, configuration: configuration)
             let builder = session.associatedWorkoutBuilder()
@@ -67,7 +117,9 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
             hold(session, builder)
             session.startActivity(with: start)
             try await builder.beginCollection(at: start)
-            try await builder.addMetadata([HKMetadataKeyExternalUUID: workoutID])
+            var metadata: [String: any Sendable] = [HKMetadataKeyExternalUUID: workoutID]
+            if let run { metadata[HKMetadataKeyIndoorWorkout] = run.isIndoor }
+            try await builder.addMetadata(metadata)
             if own == turn, state != .takenByAnotherApp { state = .running }
         } catch {
             guard own == turn else { return }
@@ -77,6 +129,13 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
     }
 
     func recover(workoutID: String) async -> Bool {
+        let isHere = await takeUp(workoutID)
+        // Nothing measures the rest of this run.
+        if !isHere { distanceVoice?.yield(.init(metres: 0, at: Date(), signal: .refused)) }
+        return isHere
+    }
+
+    private func takeUp(_ workoutID: String) async -> Bool {
         guard session == nil, HKHealthStore.isHealthDataAvailable() else { return false }
         turn += 1
         let own = turn
@@ -94,16 +153,50 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
         return true
     }
 
+    func pause() { session?.pause() }
+    func resume() { session?.resume() }
+
+    func distances() -> AsyncStream<DistanceReading> {
+        distanceVoice?.finish()
+        let (stream, voice) = AsyncStream.makeStream(of: DistanceReading.self)
+        distanceVoice = voice
+        return stream
+    }
+
+    func pulses() -> AsyncStream<HeartRateReading> {
+        heartVoice?.finish()
+        let (stream, voice) = AsyncStream.makeStream(of: HeartRateReading.self)
+        heartVoice = voice
+        return stream
+    }
+
+    func find(workoutID: String) async throws -> SavedWorkout? {
+        guard HKHealthStore.isHealthDataAvailable(), health.authorizationStatus(for: .workoutType()) == .sharingAuthorized else { return nil }
+        let mine = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyExternalUUID, allowedValues: [workoutID]),
+            HKQuery.predicateForObjects(from: .default()),
+        ])
+        return try await HKSampleQueryDescriptor(predicates: [.workout(mine)], sortDescriptors: [], limit: 1).result(for: health).first
+            .map(Self.saved)
+    }
+
+    nonisolated private static func saved(_ workout: HKWorkout) -> SavedWorkout {
+        SavedWorkout(id: workout.uuid.uuidString.lowercased(), start: workout.startDate, end: workout.endDate)
+    }
+
     /// Ten seconds at most: the workout has been sent already, and the player is waiting for the next page.
-    func finish(at end: Date) async -> WatchHealthSave {
+    func finish(at end: Date, route: URL?) async -> WatchHealthSave {
         guard let session, let builder else { return .refused }
+        let health = health
         forget(.idle)
         session.end()
         return await withTaskGroup(of: WatchHealthSave.self) { group in
             group.addTask {
                 do {
+                    if let route { await WatchRouteReader.add(route, to: builder, of: health, until: end) }
                     try await builder.endCollection(at: max(end, builder.startDate ?? end))
-                    return try await builder.finishWorkout() == nil ? .refused : .saved
+                    // Nil on a locked Watch, where it is saved and cannot be read back.
+                    return try await builder.finishWorkout().map { .saved(Self.saved($0)) } ?? .noAnswer
                 } catch { return .refused }
             }
             group.addTask {
@@ -147,6 +240,17 @@ final class WatchWorkoutSession: NSObject, WatchWorkoutKeeping {
     private func read(_ pulse: WatchPulse, from builder: ObjectIdentifier) {
         guard self.builder.map(ObjectIdentifier.init) == builder else { return }
         latest = pulse
+        heartVoice?.yield(.init(beats: Double(pulse.beatsPerMinute), at: pulse.at))
+    }
+
+    private func read(_ metres: Double, at: Date, from builder: ObjectIdentifier) {
+        guard self.builder.map(ObjectIdentifier.init) == builder else { return }
+        distanceVoice?.yield(.init(metres: metres, at: at, signal: .good))
+    }
+
+    private func askToPause(_ asked: ObjectIdentifier) {
+        guard session.map(ObjectIdentifier.init) == asked else { return }
+        pauseAsked?()
     }
 }
 
@@ -163,16 +267,26 @@ extension WatchWorkoutSession: HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDel
         Task { @MainActor in self.ended(which, as: .failed) }
     }
 
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didGenerate event: HKWorkoutEvent) {
+        guard event.type == .pauseOrResumeRequest else { return }
+        let which = ObjectIdentifier(workoutSession)
+        Task { @MainActor in self.askToPause(which) }
+    }
+
     nonisolated func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {}
 
     nonisolated func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>) {
+        let builder = ObjectIdentifier(workoutBuilder)
+        if collectedTypes.contains(Self.way), let read = workoutBuilder.statistics(for: Self.way), let sum = read.sumQuantity() {
+            let metres = sum.doubleValue(for: .meter()), at = read.mostRecentQuantityDateInterval()?.end ?? read.endDate
+            Task { @MainActor in self.read(metres, at: at, from: builder) }
+        }
         let heart = HKQuantityType(.heartRate)
         guard collectedTypes.contains(heart), let read = workoutBuilder.statistics(for: heart),
               let quantity = read.mostRecentQuantity() else { return }
         let beats = quantity.doubleValue(for: .count().unitDivided(by: .minute()))
         let pulse = WatchPulse(beatsPerMinute: Int(beats.rounded()), at: read.mostRecentQuantityDateInterval()?.end ?? Date())
-        let which = ObjectIdentifier(workoutBuilder)
-        Task { @MainActor in self.read(pulse, from: which) }
+        Task { @MainActor in self.read(pulse, from: builder) }
     }
 }
 
@@ -181,27 +295,67 @@ extension WatchWorkoutSession: HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDel
 @MainActor @Observable
 final class ScriptedWatchSession: WatchWorkoutKeeping {
     var state = WatchSessionState.idle { didSet { if state != oldValue { stateChanged?() } } }
-    var latest: WatchPulse?
+    var latest: WatchPulse? { didSet { if let latest { heartVoice?.yield(.init(beats: Double(latest.beatsPerMinute), at: latest.at)) } } }
     @ObservationIgnored var stateChanged: (@MainActor () -> Void)?
+    @ObservationIgnored var pauseAsked: (@MainActor () -> Void)?
+    @ObservationIgnored private var distanceVoice: AsyncStream<DistanceReading>.Continuation?
+    @ObservationIgnored private var heartVoice: AsyncStream<HeartRateReading>.Continuation?
     var isRefused = false
     var canRecover = false
+    /// Nil saves it under `healthID`.
+    var answer: WatchHealthSave?
+    /// What Health has already, and whether it can say so.
+    var held: SavedWorkout?
+    var cannotSay = false
+    static let healthID = "5c0e7a52-0000-4000-8000-00000000a001"
+    private(set) var workoutID: String?
+    private(set) var run: WorkoutRecordingKind?
+    private(set) var startedAt = Date.distantPast
+    var isPaused = false
+    private(set) var routes: [URL] = []
     private(set) var started: [String] = []
     private(set) var finished = 0
     private(set) var discarded = 0
 
-    func start(workoutID: String, at start: Date) async {
+    func ask(for run: WorkoutRecordingKind?) async {}
+    func start(workoutID: String, run: WorkoutRecordingKind?, at start: Date) async {
         started.append(workoutID)
+        (self.workoutID, self.run, startedAt, isPaused) = (isRefused ? nil : workoutID, run, start, false)
         state = isRefused ? .refused : .running
+        if isRefused { distanceVoice?.yield(.init(metres: 0, at: start, signal: .refused)) }
     }
-    func finish(at end: Date) async -> WatchHealthSave {
-        guard state == .running else { return .refused }
+    func pause() { isPaused = true }
+    func resume() { isPaused = false }
+    func distances() -> AsyncStream<DistanceReading> {
+        let (stream, voice) = AsyncStream.makeStream(of: DistanceReading.self)
+        distanceVoice = voice
+        return stream
+    }
+    func pulses() -> AsyncStream<HeartRateReading> {
+        let (stream, voice) = AsyncStream.makeStream(of: HeartRateReading.self)
+        heartVoice = voice
+        return stream
+    }
+    /// The wrist has measured this much since START.
+    func measure(_ metres: Double, at: Date, signal: DistanceReading.Signal = .good) {
+        distanceVoice?.yield(.init(metres: metres, at: at, signal: signal))
+    }
+    func find(workoutID: String) async throws -> SavedWorkout? {
+        if cannotSay { throw CancellationError() }
+        return held
+    }
+    func finish(at end: Date, route: URL?) async -> WatchHealthSave {
+        guard state == .running, workoutID != nil else { return .refused }
         finished += 1
-        state = .idle
-        return .saved
+        if let route { routes.append(route) }
+        (state, workoutID) = (.idle, nil)
+        return answer ?? .saved(.init(id: Self.healthID, start: startedAt, end: end))
     }
-    func discard() async { discarded += 1; state = .idle }
+    func discard() async { discarded += 1; (state, workoutID) = (.idle, nil) }
+    /// The app has closed. What Apple still has is what `recover` finds.
+    func appClosed() { (state, workoutID) = (.idle, nil) }
     func recover(workoutID: String) async -> Bool {
-        if canRecover { state = .running }
+        if canRecover { (state, self.workoutID) = (.running, workoutID) } else { distanceVoice?.yield(.init(metres: 0, at: startedAt, signal: .refused)) }
         return canRecover
     }
 }

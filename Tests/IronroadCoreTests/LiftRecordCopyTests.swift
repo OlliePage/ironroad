@@ -50,6 +50,22 @@ struct LiftRecordCopyTests {
         }
     }
 
+    @Test("A lift's four records are named, sourced and dated in the agreed words")
+    func records() {
+        let kinds = LiftRecordKind.allCases
+        #expect(kinds.map { LiftRecordCopy.recordKind($0, kilograms: "82.5 kg") }
+            == ["Best one-rep max", "Best weight", "Most reps at 82.5 kg", "Biggest set"])
+        #expect(kinds.map { LiftRecordCopy.recordSource($0, set: "80 kg × 9") } == ["An estimate, from 80 kg × 9", "80 kg × 9", nil, "80 kg × 9"])
+        #expect(LiftRecordCopy.recordReached(gain: "2.7 kg", date: "3 Dec") == "+2.7 kg on 3 Dec")
+        #expect(LiftRecordCopy.recordReached(gain: nil, date: "3 Dec") == "First set on 3 Dec")
+        #expect(LiftRecordCopy.recordsHeading == "RECORDS" && LiftRecordCopy.recordsEmpty == "Records start the second time you do this.")
+        #expect(["1", "2"].map(LiftRecordCopy.reps) == ["1 rep", "2 reps"])
+        let samples = LiftRecordCopy.sampleStrings()
+        for text in ["RECORDS", "Records start the second time you do this.", "Most reps at 82.5 kg", "An estimate, from 80 kg × 9", "First set on 3 Dec"] {
+            #expect(samples.contains(text), "\(text) is not in sampleStrings()")
+        }
+    }
+
     @Test("Every sample passes the record tier and names no session or workout")
     func policy() {
         for text in LiftRecordCopy.sampleStrings() {

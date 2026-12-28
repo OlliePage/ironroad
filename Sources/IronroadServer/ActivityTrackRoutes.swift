@@ -5,14 +5,14 @@ import Logging
 
 extension WebhookRouter {
     /// A recorded run's distance every ten seconds, and the runs there are to
-    /// race. They answer only while `run` is in `IRONROAD_TRAIN_PARTS`.
+    /// race. They answer while `run` or `watchRun` is in `IRONROAD_TRAIN_PARTS`.
     static func registerActivityTrackRoutes(
         on players: PlayerRoutes, service: TrainService?, tracks: (any ActivityTrackStore)?,
         now: @escaping @Sendable () -> Date, logger: Logger
     ) {
         /// The store, for a caller who may use it.
         @Sendable func open(to caller: Caller) -> (tracks: (any ActivityTrackStore)?, refusal: Response) {
-            let (service, refusal) = trainService(service, openFor: [.run], to: caller)
+            let (service, refusal) = trainService(service, openFor: [.run, .watchRun], to: caller)
             return (service == nil ? nil : tracks, refusal)
         }
         @Sendable func invalid(_ reason: String? = nil) -> Response {
@@ -24,7 +24,9 @@ extension WebhookRouter {
             return trainUnavailable()
         }
 
-        players.post("/activities/track", .appWrite) { request, _, caller -> Response in
+        // A Watch sends the track of a run that it sent itself. `save` finds the
+        // run among the caller's own, so nobody else's can be reached.
+        players.post("/activities/track", .appWrite, watch: .ordinary) { request, _, caller -> Response in
             let (tracks, refusal) = open(to: caller)
             guard let tracks else { return refusal }
             guard let buffer = try? await request.body.collect(upTo: ActivityTrackSubmission.maximumBodyBytes) else {

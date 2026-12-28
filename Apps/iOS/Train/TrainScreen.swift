@@ -53,12 +53,14 @@ enum TrainPalette {
 /// plain weight when it has none.
 struct TrainExerciseArt: View {
     let templateID: String?
+    /// Close to a border or a name it is drawn a size down sooner than touch it.
+    var staysInside = false
 
     var body: some View {
         if let name = ExercisePicture.assetName(templateID: templateID) {
-            ExercisePictureImage(assetName: name)
+            ExercisePictureImage(assetName: name, most: staysInside ? WholePixelImage.inside : 1.2)
         } else {
-            WholePixelImage(assetName: "NavTrain", grid: 50, most: 1.1)
+            WholePixelImage(assetName: "NavTrain", grid: 50, most: staysInside ? WholePixelImage.inside : 1.1)
         }
     }
 }
@@ -150,7 +152,7 @@ struct TrainRoutineBigCard: View {
             ForEach(0..<5, id: \.self) { index in
                 if index > 0 { Spacer(minLength: 4) }
                 let isShown = index < card.templateIDs.count
-                TrainExerciseArt(templateID: isShown ? card.templateIDs[index] : nil)
+                TrainExerciseArt(templateID: isShown ? card.templateIDs[index] : nil, staysInside: true)
                     .padding(sizes.pictureInset)
                     // Smaller where five would not fit, as on an iPad held upright.
                     .frame(maxWidth: sizes.picture)
@@ -190,9 +192,10 @@ struct EmptyWorkoutCard: View {
     }
 }
 
-/// The levels the routine could bring today, two at the most.
+/// The levels the routine could bring today, two at the most, and a record it comes near.
 struct TrainInReach: View {
     let levels: [XPForecastLevelUpPayload]
+    let record: TrainRecordInReach?
     let snapshots: [SkillSnapshot]
     let sizes: TrainSizes
 
@@ -218,22 +221,36 @@ struct TrainInReach: View {
 
     var body: some View {
         let tiles = tiles
-        if !tiles.isEmpty {
+        if !tiles.isEmpty || record != nil {
             VStack(alignment: .leading, spacing: sizes.headingGaps.bottom) {
                 Text(WorkoutLogCopy.inReach)
                     .font(IronroadStyle.gameFont(size: sizes.heading))
                     .foregroundStyle(IronroadStyle.cream)
-                HStack(spacing: sizes.tileGap) {
-                    ForEach(tiles) { tile($0).accessibilityIdentifier("train.in-reach.\($0.skill.rawValue)") }
+                if let record {
+                    // Three as large as an iPad's do not fit beside its list when it stands upright.
+                    ViewThatFits(in: .horizontal) {
+                        row(tiles, record, sizes)
+                        row(tiles, record, .phone)
+                    }
+                } else {
+                    row(tiles, nil, sizes)
                 }
             }
             .padding(.top, sizes.headingGaps.top)
         }
     }
 
-    private func tile(_ tile: Tile) -> some View {
-        let shape = EquipmentChamferedRectangle(cornerCut: 7)
-        return HStack(spacing: sizes.tilePadding - 2) {
+    private func row(_ tiles: [Tile], _ record: TrainRecordInReach?, _ sizes: TrainSizes) -> some View {
+        HStack(spacing: sizes.tileGap) {
+            ForEach(tiles) { tile($0, sizes, isOfThree: record != nil).accessibilityIdentifier("train.in-reach.\($0.skill.rawValue)") }
+            if let record { TrainRecordTile(record: record, sizes: sizes).accessibilityIdentifier("train.in-reach.record") }
+        }
+        // All as high as the highest, which a long name may be.
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func tile(_ tile: Tile, _ sizes: TrainSizes, isOfThree: Bool) -> some View {
+        HStack(spacing: sizes.tilePadding - (isOfThree ? 4 : 2)) {
             SkillIcon(skill: tile.skill).frame(width: sizes.tileIcon, height: sizes.tileIcon)
             // The two lines stand closer than the face's own line height.
             VStack(alignment: .leading, spacing: -2) {
@@ -244,18 +261,14 @@ struct TrainInReach: View {
                 IronroadStyle.numberText("\(XPFormat.whole(tile.left)) XP", size: sizes.levelXP)
                     .font(IronroadStyle.gameFont(size: sizes.levelXP))
                     .foregroundStyle(Color(hex: 0xD8CFB4))
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, sizes.tilePadding + 2)
+        .padding(.leading, sizes.tilePadding + (isOfThree ? 0 : 2))
+        .padding(.trailing, isOfThree ? 4 : sizes.tilePadding + 2)
         .padding(.bottom, sizes.bar + sizes.barInset.foot + 3)
-        .frame(maxWidth: .infinity)
-        .frame(height: sizes.tile)
-        .background {
-            shape.fill(LinearGradient(colors: [Color(hex: 0x565654), Color(hex: 0x434341)], startPoint: .top, endPoint: .bottom))
-        }
-        .overlay { shape.inset(by: 2).strokeBorder(Color(hex: 0x312F2D), lineWidth: 1) }
-        .overlay { shape.strokeBorder(IronroadStyle.skillBevel, lineWidth: 2) }
+        .modifier(TrainTileStone(height: sizes.tile))
         .overlay(alignment: .bottom) {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
@@ -267,6 +280,68 @@ struct TrainInReach: View {
             .padding(.horizontal, sizes.barInset.side + 2)
             .padding(.bottom, sizes.barInset.foot + 2)
         }
+    }
+}
+
+/// The face of a tile in reach.
+private struct TrainTileStone: ViewModifier {
+    let height: CGFloat
+
+    func body(content: Content) -> some View {
+        let shape = EquipmentChamferedRectangle(cornerCut: 7)
+        content
+            .frame(maxWidth: .infinity, minHeight: height, maxHeight: .infinity)
+            .background {
+                shape.fill(LinearGradient(colors: [Color(hex: 0x565654), Color(hex: 0x434341)], startPoint: .top, endPoint: .bottom))
+            }
+            .overlay { shape.inset(by: 2).strokeBorder(Color(hex: 0x312F2D), lineWidth: 1) }
+            .overlay { shape.strokeBorder(IronroadStyle.skillBevel, lineWidth: 2) }
+    }
+}
+
+/// The lift that is near a record, and the set that would be one.
+private struct TrainRecordTile: View {
+    let record: TrainRecordInReach
+    let sizes: TrainSizes
+
+    private var text: CGFloat { sizes.levelXP + 1 }
+
+    var body: some View {
+        // A long word goes under the rosette, where it has the whole of the tile.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: sizes.tilePadding - 4) {
+                PhoneNewBestRosette(size: sizes.tileIcon)
+                VStack(alignment: .leading, spacing: 0) { name; set }
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 4) {
+                    PhoneNewBestRosette(size: (sizes.tileIcon * 0.7).rounded())
+                    set.minimumScaleFactor(0.7)
+                }
+                name
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, sizes.tilePadding)
+        .padding(.vertical, 4)
+        .padding(.trailing, 4)
+        .modifier(TrainTileStone(height: sizes.tile))
+    }
+
+    /// As wide as its longest word at the least, so that none is broken.
+    private var name: some View {
+        ZStack(alignment: .topLeading) {
+            line(record.title.components(separatedBy: " ").max { $0.count < $1.count } ?? "").fixedSize().hidden()
+            line(record.title).fixedSize(horizontal: false, vertical: true)
+                .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+        }
+        .foregroundStyle(IronroadStyle.cream)
+    }
+
+    private var set: some View { line(WorkoutLogCopy.recordInReach(record)).foregroundStyle(IronroadStyle.figure).lineLimit(1) }
+
+    private func line(_ words: String) -> some View {
+        IronroadStyle.numberText(words, size: text).font(IronroadStyle.gameFont(size: text))
     }
 }
 
@@ -296,7 +371,7 @@ struct TrainScreen: View {
                         TrainRoutineBigCard(card: chosen, sizes: sizes, start: { start(chosen.routineID) },
                                             open: { open(chosen.routineID) })
                             .id(Self.card)
-                        TrainInReach(levels: chosen.inReach, snapshots: snapshots, sizes: sizes)
+                        TrainInReach(levels: chosen.inReach, record: chosen.recordInReach, snapshots: snapshots, sizes: sizes)
                     }
                     if run != nil || openList != nil {
                         HStack(spacing: sizes.tileGap) {

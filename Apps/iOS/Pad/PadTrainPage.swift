@@ -32,7 +32,7 @@ struct PadTrainPage: View {
                     if let chosen {
                         TrainRoutineBigCard(card: chosen, sizes: sizes, start: { start(chosen.routineID) },
                                             open: { open(chosen.routineID) })
-                        TrainInReach(levels: chosen.inReach, snapshots: snapshots, sizes: sizes)
+                        TrainInReach(levels: chosen.inReach, record: chosen.recordInReach, snapshots: snapshots, sizes: sizes)
                     }
                     if run != nil || openList != nil {
                         HStack(spacing: sizes.tileGap) {

@@ -19,15 +19,16 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
     }
 
     public func skillLifts(_ skill: Skill, historyEnabled: Bool, for user: UserID) async throws -> SkillLiftsPayload {
-        let (templates, observations, history) = try await database.writer.read { db in
+        let (templates, observations, history, recordHistory) = try await database.writer.read { db in
             (
                 try Self.readTemplates(from: db, for: user),
                 try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user),
-                try Self.readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
+                try Self.readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user),
+                try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
             )
         }
         return LiftRecords.skillLifts(
-            skill: skill, templates: templates, observations: observations, history: history,
+            skill: skill, templates: templates, observations: observations, history: history, recordHistory: recordHistory,
             epleyRepetitionDivisor: epleyRepetitionDivisor
         )
     }
@@ -131,7 +132,12 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
             SELECT id, title, type, primary_muscle_group, is_custom FROM exercise_template
             WHERE \(isVisibleTemplate) ORDER BY id
             """, arguments: visibleTemplateArguments(for: user))
-        return rows.map { row in
+        // Those made in Ironroad count as Hevy's custom ones do, removed or not:
+        // what was lifted in one still stands.
+        let own = try SQLiteOwnExerciseStore.kept(withRemoved: true, in: db, for: user).map(\.exercise).map {
+            LiftTemplate(id: $0.id, title: $0.name, type: $0.template.type, skill: $0.main, isCustom: true)
+        }
+        return own + rows.map { row in
             let id: String = row["id"]
             let title: String? = row["title"]
             let type: String? = row["type"]

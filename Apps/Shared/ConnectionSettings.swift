@@ -67,6 +67,7 @@ struct WatchConnectionTransfer: Sendable, Equatable {
     let snapshot: RecoveryEnergyDeviceSnapshot
     var inventory: InventoryArrangementTransfer? = nil
     var sound: AppSoundPreferenceTransfer? = nil
+    var heart: WatchHeartReference? = nil
 
     static func parse(_ context: [String: Any]) -> Self? {
         let generation: Int64
@@ -99,7 +100,8 @@ struct WatchConnectionTransfer: Sendable, Equatable {
             }.flatMap { $0.isValid ? $0 : nil },
             sound: (context["appSoundPreference"] as? Data).flatMap {
                 try? JSONDecoder().decode(AppSoundPreferenceTransfer.self, from: $0)
-            })
+            },
+            heart: .parse(context[WatchHeartReference.contextKey]))
     }
 }
 
@@ -1161,6 +1163,24 @@ final class ConnectionSettings: NSObject, ObservableObject {
         #endif
     }
 
+    // MARK: - The heart's own figures, for the zones on the Watch
+
+    private static func heartKey(_ scope: String) -> String { "ironroad.heartReference." + scope }
+
+    /// The iPhone tells its Watch, and nobody else. With no highest rate known there is nothing to tell.
+    func publishHeartReference(_ reference: WatchHeartReference?) {
+        #if os(iOS)
+            guard let reference, reference != heartReference(in: savedAccountScope) else { return }
+            defaults.set(reference.data, forKey: Self.heartKey(savedAccountScope))
+            sendConfigurationToWatch()
+        #endif
+    }
+
+    private func heartReference(in scope: String) -> WatchHeartReference? { .parse(defaults.data(forKey: Self.heartKey(scope))) }
+
+    /// As the iPhone last sent it for this player.
+    var heartReference: WatchHeartReference? { heartReference(in: savedAccountScope) }
+
     static func preview(
         snapshot: RecoveryEnergyDeviceSnapshot = .initial(),
         bundledCredentials: @escaping @Sendable (ServerWorld) -> ServerWorldCredentials? = { _ in nil }
@@ -1493,6 +1513,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
                     defaults.set(Date(), forKey: Self.inventoryAcceptedKey(ReadRequestIdentity.current(self).scope))
                     storeInventoryTransfer(inventory)
                 }
+                if let heart = transfer.heart, transfer.configuration == watchConnectionOwnership?.profile.iPhoneConfiguration {
+                    defaults.set(heart.data, forKey: Self.heartKey(savedAccountScope))
+                }
                 watchConnectionSyncMessage = nil
                 phoneConnectivityNeedsRetry = false
             }
@@ -1764,6 +1787,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         if let sound = soundPreferences.transfer, let data = try? JSONEncoder().encode(sound) {
             context["appSoundPreference"] = data
         }
+        if let heart = heartReference?.data { context[WatchHeartReference.contextKey] = heart }
         #if os(iOS)
             if let grant = watchGrantToSend, grant.scope == savedAccountScope {
                 context.merge(grant.message) { _, new in new }

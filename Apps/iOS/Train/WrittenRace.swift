@@ -26,7 +26,7 @@ final class WrittenRace: RunSource {
         return (km - (from.metres + (to.metres - from.metres) * part * part * (3 - 2 * part)) / 1_000) * 338
     }
     /// Kilometres from START.
-    private static let places = ["RunBehind": 3.62, "RunFar": 4.5, "RunPass": 4.0, "PickNobody": 2.6, "PickRun": 2.6,
+    private static let places = ["RunBehind": 3.62, "RunLockBehind": 3.62, "RunFar": 4.5, "RunPass": 4.0, "PickNobody": 2.6, "PickRun": 2.6,
                                  "MedalRun": 4.35, "MedalNumbers": 4.35, "MedalPause": 4.35]
     /// The 47 runs of the board, the newest first: day, kilometres and seconds.
     private static let written = """
@@ -49,7 +49,7 @@ final class WrittenRace: RunSource {
         runs = RunsToRace(activity: .running, plannedMetres: board == .medalNear ? 15_000 : 6_000, written: written, now: instant)
         runs.set(medals: board.isOfMedals ? Set(Medal.allCases) : [])
         switch board {
-        case .pickNobody: runs.choose(.nobody)
+        case .pickNobody, .runLockPlain: runs.choose(.nobody)
         case .pickDone, .pickRun: runs.pick(written[4])
         case .pickPace: runs.pace = 330; runs.choose(.setPace)
         case let board where board.isOfMedals: runs.pace = 335; runs.choose(.setPace)
@@ -62,7 +62,7 @@ final class WrittenRace: RunSource {
         for second in stride(from: 1.0, to: opened, by: 1) { reach(started.addingTimeInterval(second)) }
         let here = started.addingTimeInterval(opened)
         reach(here)
-        if [.runPause, .runGhost, .medalPause].contains(board) { hold(at: here) }
+        if [.runPause, .runGhost, .runLockPause, .medalPause].contains(board) { hold(at: here) }
         if board == .runGhost {
             body?.stepRace(isFaster: true, at: here.addingTimeInterval(1))
             body?.stepRace(isFaster: true, at: here.addingTimeInterval(1.1))

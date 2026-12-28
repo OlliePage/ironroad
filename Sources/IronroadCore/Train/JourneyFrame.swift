@@ -67,6 +67,12 @@ public struct JourneyFrame: Sendable, Equatable {
     public let dusk: Double
 
     public var middle: Double { size.width / 2 }
+    public var isOnWrist: Bool { scale == 1 }
+    /// Points to one pixel of the hills. The wrist has them at half size, or the
+    /// clock would stand on bare rock and no sky would show.
+    public var hillsScale: Double { isOnWrist ? 0.5 : scale }
+    /// Points up from the bottom of the road to the top of the hills.
+    public var hillsTop: Double { isOnWrist ? size.height + 2 : 188 * scale }
 
     /// `yourCycles` is for a machine that counts strokes or turns. On foot the
     /// stride comes from the metres, so that a foot on the ground stays there.
@@ -115,7 +121,7 @@ public struct JourneyFrame: Sendable, Equatable {
 
     /// Points to one of a stone's own pixels. It stands further off than the
     /// runners, so it is smaller, and still a whole number of the screen's.
-    public static func stoneScale(_ scale: Double) -> Double { scale > 2 ? 2 : scale * 2 / 3 }
+    public static func stoneScale(_ scale: Double) -> Double { scale > 2 ? 2 : scale == 1 ? 1 : scale * 2 / 3 }
 
     /// The medals run a little further up the road than the one you run with.
     private static func top(_ ghost: JourneyGhost) -> Double {

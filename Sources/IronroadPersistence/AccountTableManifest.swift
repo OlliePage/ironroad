@@ -141,6 +141,7 @@ enum AccountTableManifest {
         .account("muscle_memory_event"),
         .account("notification_preference"),
         .account("operator_item_grant"),
+        .account("own_exercise"),
         .account("pile_item"),
         .account("projection_run"),
         .account("push_delivery"),

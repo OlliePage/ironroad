@@ -29,8 +29,8 @@ extension TrainFixture.Board {
 
     /// Saved, and its result is here.
     var isPaid: Bool {
-        [.rush, .rushUp, .finish, .rushDone, .rushDoneTwoBests, .rushDonePlain, .rushNine,
-         .padRush, .padRushUp, .padRushDone, .padRushNarrow].contains(self)
+        [.rush, .rushUp, .finish, .rushDone, .rushDoneTwoBests, .rushDoneRecords, .rushDonePlain, .rushNine,
+         .padRush, .padRushUp, .padRushDone, .padRushDoneRecords, .padRushNarrow].contains(self)
     }
 
     /// What the server paid, where the finish shows it.
@@ -48,6 +48,7 @@ extension TrainFixture.Board {
         case .rushNine: TrainLogBoards.fullBody
         case .rushDone: TrainLogBoards.pushA(bench: "Bench Press (Barbell)", bests: 1)
         case .rushDoneTwoBests: TrainLogBoards.pushA(bests: 2)
+        case .rushDoneRecords, .padRushDoneRecords: TrainLogBoards.pushARecords
         case .rushDonePlain: TrainLogBoards.pushA(bests: 0)
         default: TrainLogBoards.pushA
         }
@@ -57,7 +58,7 @@ extension TrainFixture.Board {
     var energy: Int { self == .logRow || self == .logDetail ? 82 : 100 }
 
     /// The three that Push A earned are in the purse.
-    var coins: Int64 { [.logRow, .logDetail, .padRushDone, .padRushNarrow].contains(self) ? 15 : 12 }
+    var coins: Int64 { [.logRow, .logDetail, .padRushDone, .padRushDoneRecords, .padRushNarrow].contains(self) ? 15 : 12 }
 
     /// What is open there, as `--ironroad-open=` would name it.
     var logWords: [String]? {
@@ -67,6 +68,8 @@ extension TrainFixture.Board {
         case .logDetail: ["log", "plain", "workout", "0"]
         case .shrunkOnLog: ["log", "plain", "workout", "2", "exercise", "0"]
         case .choice: ["settings", "cardio", "sample"]
+        case .liftPage, .liftPageOnce: ["log", "lifts"]
+        case .padLiftPage: ["log", "lifts", "0"]
         default: nil
         }
     }
@@ -137,14 +140,30 @@ enum TrainLogBoards {
 
     static let pushA = pushA(bests: 1)
 
-    static func pushA(bench: String = "Bench Press", bests: Int, _ badge: LogBadge = .ironroad, ended end: Date = ended(12, 18, 32)) -> WorkoutDetailPayload {
+    /// The first set of the bench beat three of its records. The press went up in weight.
+    static let pushARecords: WorkoutDetailPayload = {
+        var detail = pushA(bench: "Bench Press (Barbell)", press: "Standing Overhead Press (Barbell)", bests: 1)
+        func record(_ kind: LiftRecordKind, _ lift: (name: String, skill: Skill, id: String, index: Int), _ set: (Double, Double),
+                    _ figure: Double, over previous: Double) -> WorkoutRecordPayload {
+            .init(kind: kind.rawValue, key: "movement:\(lift.name)", name: lift.name, skill: lift.skill, templateID: lift.id, exerciseIndex: lift.index,
+                  setIndex: 0, weightKilograms: set.0, repetitions: set.1, figure: figure, previousFigure: previous)
+        }
+        let bench = (name: "Bench Press", skill: Skill.chest, id: "79D0BB3A", index: 0)
+        detail.records = [record(.oneRepMax, bench, (80, 9), 104, over: 101.3), record(.mostReps, bench, (80, 9), 9, over: 8),
+                          record(.biggestSet, bench, (80, 9), 720, over: 640),
+                          record(.heaviestWeight, (name: "Overhead Press", skill: .shoulders, id: "7B8D84E8", index: 2), (45, 8), 45, over: 42.5)]
+        return detail
+    }()
+
+    static func pushA(bench: String = "Bench Press", press: String = "Overhead Press", bests: Int,
+                      _ badge: LogBadge = .ironroad, ended end: Date = ended(12, 18, 32)) -> WorkoutDetailPayload {
         var detail = workout(
             "ironroad-push-a", "Push A", badge, ended: end, minutes: 52,
             xp: [.init(skill: .chest, xp: 4_078), .init(skill: .shoulders, xp: 3_217), .init(skill: .triceps, xp: 5_155)],
             exercises: exercises([
                 ("79D0BB3A", bench, [(80, 9, 1), (80, 8, 1), (80, 8, 1), (80, 8, 1)], [.chest: 2_500, .shoulders: 700, .triceps: 1_700]),
                 ("07B38369", "Incline Press", three(28, 10), [.chest: 1_578, .shoulders: 517, .triceps: 455]),
-                ("7B8D84E8", "Overhead Press", three(45, 8), [.shoulders: 1_200, .triceps: 1_000]),
+                ("7B8D84E8", press, three(45, 8), [.shoulders: 1_200, .triceps: 1_000]),
                 ("422B08F1", "Lateral Raise", three(10, 15), [.shoulders: 800]),
                 ("94B7239B", "Rope Pushdown", three(27.5, 12), [.triceps: 2_000]),
             ]), energy: (18, 11))

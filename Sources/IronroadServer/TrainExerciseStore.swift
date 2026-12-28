@@ -7,10 +7,19 @@ import IronroadCore
 public struct TrainKnownExercise: Sendable {
     public let template: HevyExerciseTemplate
     public let last: TrainLastSets?
+    /// Set on one the player made in Ironroad.
+    public let own: KeptOwnExercise?
 
     public init(template: HevyExerciseTemplate, last: TrainLastSets?) {
         self.template = template
         self.last = last
+        own = nil
+    }
+
+    public init(own: KeptOwnExercise, last: TrainLastSets?) {
+        template = own.exercise.template
+        self.last = last
+        self.own = own
     }
 }
 
@@ -20,6 +29,11 @@ public protocol TrainExerciseStore: Sendable {
 
 extension TrainExerciseListing {
     init?(_ known: TrainKnownExercise) {
+        let last = known.last.map { Last(at: $0.doneAt, sets: $0.sets) }
+        if let own = known.own {
+            self.init(own.exercise, madeAt: own.madeAt, last: last)
+            return
+        }
         guard let id = known.template.id else { return nil }
         let title = (known.template.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let kind = HevyExerciseType(rawValue: known.template.type).entryKind ?? .weighted
@@ -34,6 +48,6 @@ extension TrainExerciseListing {
         self.init(id: id, title: title.isEmpty ? id : title, shortName: movement?.name, movement: movement?.key, mark: movement?.mark,
                   entryKind: kind, mainSkills: Skill.allCases.filter { roles[$0] == .main },
                   otherSkills: Skill.allCases.filter { roles[$0] == .supporting },
-                  last: known.last.map { Last(at: $0.doneAt, sets: $0.sets) })
+                  last: last)
     }
 }

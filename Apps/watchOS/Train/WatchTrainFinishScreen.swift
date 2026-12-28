@@ -120,7 +120,7 @@ struct WatchTrainFinishScreen: View {
     }
 }
 
-private struct WatchDoneButton: View {
+struct WatchDoneButton: View {
     let scale: WatchBoardScale
     let done: () -> Void
 
@@ -134,7 +134,7 @@ private struct WatchDoneButton: View {
 
 /// The workout paid: its bars fill one skill at a time, and a level is told
 /// here for the first time.
-private struct WatchSavedScreen: View {
+struct WatchSavedScreen: View {
     let outcome: WorkoutOutcomePayload
     let plan: WorkoutPourPlan
     let since: Date

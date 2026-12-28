@@ -31,6 +31,8 @@
    "LockLongName.dc.html": "568e4a63a5eedb66ce36d47a3d466088d5b5429b99762a384635917a45b0ecc9",
    "LockNoRest.dc.html": "773e73e11241990fd2db8162915a8bdd2bdb3d8d6d9b6a8e0b6b08078f032cc0",
    "LockRestOver.dc.html": "c2b67ec8d8c93fbd47527971f63e184a274d6545fc190fb90be87ed21404dedb",
+   "LockRecord.dc.html": "fa15b85607ae08b67d194498c3a687ddda8e2e7df6eb774a1ac9f41a8910120d",
+   "LockRecordNext.dc.html": "76a4d3ba60601b2c6fd56b260057364a6d6632eb2ae44320a6f9458bda5cc599",
    "LockScreen.dc.html": "1b9ed53649696ad636613306db0828e746979cb047286e9e7688aefb801e3db9",
    "LockWaiting.dc.html": "3c9fe8ba7ea37265dc7765e166ae1ae106d8b70145e95bbfc63f60478adaf60a",
    "LogDetailIronroad.dc.html": "86ab80273ac1b75b09831e3058bc41333b039e755b1f460bc2d1bf4e59396d8c",
@@ -85,6 +87,12 @@
    "Run.dc.html": "c4fc9604baa9eb85d48e69bd56a80582261a69123cb5462f7f6844a6db0be963",
    "RunDone.dc.html": "a25fd6c4d3df45b395158151628742965e38206b6a85768a3a82da499784ead0",
    "RunLock.dc.html": "9dce63027534a04e22c80a7c124861b85a84d14a386f6180006e0f790b8f29f4",
+   "RunLockBehind.dc.html": "66782d702dde8e3b9f19bd75a35f58ee71097d995648778b93044b31073f30d6",
+   "RunLockClock.dc.html": "0967f7fdcd6ccd1607718ad9c0c711dc17c7d018fe141899d19290d277409aa0",
+   "RunLockNoHeart.dc.html": "37719cf96c4414d7fe0c2cd018efe540e8f6d187cf544521fa60f0e60df9f7fe",
+   "RunLockOld.dc.html": "4dc0c35034e5e8213c48062b9a3d585ff55109c88d9b4a0f9279cd99b1ce4ede",
+   "RunLockPause.dc.html": "085fbd105273cc99fd228eed083b7f9379fc6dcccfa90bbdf8368a075654e13d",
+   "RunLockPlain.dc.html": "3785416d8752eb7658d73cd741e324a50ebb7fb7cd42192b3caa87cd1ba1ebd0",
    "RunMap.dc.html": "e7f20d3cc5cb91c2e8e8a9217fdf8f44eb858220c706466f1b071de791681042",
    "RunPause.dc.html": "497bf0b082f0bda7f0ab7fc04813bf726585ca709e2b5f55a6d87907c2445a8b",
    "RunPick.dc.html": "1fd7473f4e8e711615c413aa8ad313e53d99f33bf7ead1151a94144770577b46",
@@ -165,7 +173,16 @@
    "MedalNew.dc.html": "21792e340c1c2494ba5f5799845158a4201e0d2c2d3e363c68382d5cccf0c8f6",
    "MedalRun.dc.html": "221f08ab8b3800589d498199d756c30b4a5002392f22341f65a213127c06b48d",
    "MedalNumbers.dc.html": "b96d3891cc3913ed529806507883aba0e646293ee2888658f1fd892183a2ebfb",
-   "MedalPause.dc.html": "6a1ee38485e592cb5eb1b828cf3021e643beea74f145b3fe44b3956cdf51655f"
+   "MedalPause.dc.html": "6a1ee38485e592cb5eb1b828cf3021e643beea74f145b3fe44b3956cdf51655f",
+   "OwnBlank.dc.html": "21f31e0a55c29accb14727c1198c55b6d014ce269291cf6c02ba8cb624535111",
+   "OwnTyping.dc.html": "6c603d110b4805a69c81d582f0ed911fd7c84712d0935418ef2ebea32fded8d7",
+   "OwnFull.dc.html": "77a717133d151d8e8feba2e6308f3e6ce2b1c9f0b223133f1fbd1f8a26f5f927",
+   "OwnNoSignal.dc.html": "b347eb5916d6fdc18a8dcd6cf01452ce72913bb23ce687771770d6df87919aed",
+   "OwnCorrect.dc.html": "55fd8debb6f4f2eacb681ccf326f3b5068fe5365a9b5c8854afc742efdb9771d",
+   "OwnRow.dc.html": "babca90c6dbf2a2b3aa3101ae3f282c0a6ea6bcb64385350bf03e6ce23ac8839",
+   "OwnUndo.dc.html": "221708d6b3112516a31b2a132dab9212a87121b102e5a7908de7fda65e352676",
+   "PadOwnWorkout.dc.html": "b21031e3f2a4aede3417ef1f0181d77096c907ef046168dc6246456cbfa2ef86",
+   "PadOwnTall.dc.html": "4218ad40646cd830fdea5de7f8888f57c431cd622f948c6643b9884b2e0876eb"
   },
   "notScreens": [
    "Count.dc.html",
@@ -192,7 +209,8 @@
   ],
   "4": [
    "in-train-records",
-   "sh-train-records"
+   "sh-train-records",
+   "sh-train-lift-page"
   ],
   "5": [
    "in-train-sources",
@@ -1690,6 +1708,56 @@
      "id": "stays-true",
      "kind": "behaviour",
      "text": "It reads so whether or not anything has redrawn it since the rest ended."
+    }
+   ]
+  },
+  "LockRecord": {
+   "board": "LockRecord",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "69562df0e57f2ac9bf9bc071a1f4bacac145c85c979661ac26b331627e4ea075",
+   "title": "A record on the locked iPhone",
+   "figures": "Drawn at 402 by 874. Bench Press, Set 4 of 4, 80 kg × 8, 1:36 left of a 2:30 rest, +1,747 XP, best one-rep max 104 kg.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+    },
+    {
+     "id": "one-line",
+     "kind": "words",
+     "text": "One gold-edged line reads 'Bench Press' in white and 'Best one-rep max, 104 kg' in yellow. The lift's name stands where the app has a rosette."
+    },
+    {
+     "id": "its-place",
+     "kind": "layout",
+     "text": "It takes the place of the bar and nothing else. The set, its XP, the reps, the clock and all four buttons are still there."
+    }
+   ]
+  },
+  "LockRecordNext": {
+   "board": "LockRecordNext",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "71de53a4ca0d71cd5710d0e0c2e8b5efce84a41e5fd838d561f706156d466e92",
+   "title": "A record and then the longest name, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. Single Leg Standing Calf Raise (Dumbbell), Set 1 of 3, 12 kg × 15, 1:36 left of 2:30, +1,747 XP, best one-rep max 104 kg on Bench Press.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+    },
+    {
+     "id": "whose",
+     "kind": "words",
+     "text": "The line names Bench Press, the lift the record was on, and not the one that comes next."
+    },
+    {
+     "id": "fits",
+     "kind": "layout",
+     "text": "The next lift's whole name is there on two lines, and nothing is cut off or touches the edge."
     }
    ]
   },
@@ -7007,6 +7075,156 @@
     }
    ]
   },
+  "RunLockBehind": {
+   "board": "RunLockBehind",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "ddf0aa08846586d45baa648deccbfab6f3bf7dade0f93bef31547ce99677acb4",
+   "title": "Behind your ghost, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 3.62 km, 159 Heart, 5:32 Pace, −26 m on Last time, 21,977 XP, 62 in 1.4 km.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+    },
+    {
+     "id": "amber",
+     "kind": "look",
+     "text": "The gap reads '−26 m' in amber #E8A33D over 'Last time', and nothing else on the panel has changed colour."
+    },
+    {
+     "id": "no-light",
+     "kind": "behaviour",
+     "text": "Being passed lights nothing and makes no sound. Only your going past does, once a minute at most."
+    }
+   ]
+  },
+  "RunLockPlain": {
+   "board": "RunLockPlain",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "f5a540f0c52fcb4d3937f4e4f9162f76be1d19974a8e6abd8381f72518610f93",
+   "title": "A run with nobody to race, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 4.18 km, 159 Heart, 4:55 Pace, 23:28 Time, 25,377 XP, 62 in 820 m.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+    },
+    {
+     "id": "time",
+     "kind": "words",
+     "text": "The time stands where the gap would: '23:28' over 'Time', in white, and it goes on by itself."
+    },
+    {
+     "id": "no-ghost",
+     "kind": "layout",
+     "text": "There is no gap, no ghost's name and no grey-blue mark on the strip."
+    }
+   ]
+  },
+  "RunLockNoHeart": {
+   "board": "RunLockNoHeart",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "312eb848d11463c3dd531eb7367b1f4d5f8e7c00d97e2f49c6ef900961271238",
+   "title": "A run with no heart rate, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 4.18 km, 4:55 Pace, +14 m on Last time, 23:28 Time.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+    },
+    {
+     "id": "left-out",
+     "kind": "words",
+     "text": "'Heart' is not there: no zero, no dash and no old reading. Pace, the gap and then the time stand beside the distance."
+    }
+   ]
+  },
+  "RunLockPause": {
+   "board": "RunLockPause",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "82bb8e92aa57fa5f7dab635424d7e4c68dcfe4b5e526ff5ad551bf48a7be69ff",
+   "title": "A paused run on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 4.18 km, 23:28 Time, Paused 0:48 (any time counting up will do), 25,377 XP, 62 in 820 m.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+    },
+    {
+     "id": "stands",
+     "kind": "behaviour",
+     "text": "The time stands still and 'Paused' counts up by itself."
+    },
+    {
+     "id": "nothing-old",
+     "kind": "layout",
+     "text": "The heart, the pace, the gap and the ghost's mark are away, because the ghost runs on and nobody writes them while you stand."
+    }
+   ]
+  },
+  "RunLockOld": {
+   "board": "RunLockOld",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "a32d23e6eb3ae4d56db7061e12fd4e4320757e36c26705702b90698afd060798",
+   "title": "A run whose app has gone, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 4.18 km, the time going on, 25,377 XP.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+    },
+    {
+     "id": "asks",
+     "kind": "words",
+     "text": "'Open Ironroad to carry on' stands in white at the right beneath the strip."
+    },
+    {
+     "id": "what-holds",
+     "kind": "layout",
+     "text": "The distance, the XP, the levels and the clock are still there. The heart, the pace, the gap, the ghost's mark and the next level are not."
+    },
+    {
+     "id": "when",
+     "kind": "behaviour",
+     "text": "It comes when nobody has written to the panel for two minutes, which is as soon as iOS allows. To see it: open RunLock, lock the iPhone and end the app."
+    }
+   ]
+  },
+  "RunLockClock": {
+   "board": "RunLockClock",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "e87102099b8d921ea8a864bba9b3441a73ae957b459accd34d2a4d57a968398d",
+   "title": "A run that nothing measures, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 23:28, 159 Heart.",
+   "must": [
+    {
+     "id": "clock-biggest",
+     "kind": "look",
+     "text": "The clock is the largest, 42 points in bold gold, where the distance would be. It goes on by itself."
+    },
+    {
+     "id": "no-strip",
+     "kind": "layout",
+     "text": "No strip, no XP, no pace and no gap: nothing is worked out until a distance is known. The panel is only as high as its one row."
+    },
+    {
+     "id": "stays-true",
+     "kind": "behaviour",
+     "text": "With the app gone the heart goes away and the clock stays, with no message."
+    }
+   ]
+  },
   "RunMap": {
    "board": "RunMap",
    "device": "iphone",
@@ -9996,6 +10214,217 @@
    ],
    "clock": "18:32"
   },
+  "LiftPage": {
+   "board": "LiftPage",
+   "device": "iphone",
+   "slice": "4",
+   "picture": "9bdf0dabbf5b55e601aa79834b859e091fe27b7d21eacf0533bdeb76d0bdf051",
+   "title": "A lift's own page, with its four records",
+   "figures": "402 x 874, status bar 18:06. Reverse Grip Triceps Pushdown, Triceps, since 26 Nov 2026, done 3 times. Best one-rep max 52 kg from 40 kg x 9, +1.3 kg on 3 Dec; best weight 42.5 kg from 42.5 kg x 3, +1.25 kg on 10 Dec; most reps at 41.25 kg 6, +1 rep on 10 Dec; biggest set 360 kg from 40 kg x 9, +40 kg on 3 Dec. Pill 62, 55, 100, 12.",
+   "must": [
+    {
+     "id": "name-whole",
+     "kind": "words",
+     "text": "The lift's name is at the top in yellow capitals of 22 points beside its picture. A long one takes a second line and is whole: 'REVERSE GRIP TRICEPS' and 'PUSHDOWN' here."
+    },
+    {
+     "id": "four-tiles",
+     "kind": "layout",
+     "text": "Under the name, 'RECORDS' heads four tiles of equal width, two in a row and 10 apart: best one-rep max, best weight, most reps at a weight, biggest set."
+    },
+    {
+     "id": "all-in-sight",
+     "kind": "layout",
+     "text": "All four records can be read as the page opens, with no scroll. What the lift was done, its volume and its history come after them."
+    },
+    {
+     "id": "tile",
+     "kind": "look",
+     "text": "Each tile has the drawn blue rosette, 28 points, beside its name in cream at 16, then the figure in yellow at 25, then muted lines of 15 for the set it came from and what it was beaten by."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "'An estimate, from 40 kg × 9' stands on the one-rep max alone. The gain and its day share a line, '+1.3 kg on 3 Dec'. The most reps say 'Most reps at 41.25 kg' and '6 reps', with no set beneath."
+    },
+    {
+     "id": "sets-whole",
+     "kind": "words",
+     "text": "Neither a weight nor a set is broken over two lines: '40 kg × 9' goes to the next line in one piece."
+    },
+    {
+     "id": "one-best-gone",
+     "kind": "behaviour",
+     "text": "The single BEST E1RM tile is not on this page. A server that sends no records still gets it, and the page is then as it was."
+    },
+    {
+     "id": "history-below",
+     "kind": "behaviour",
+     "text": "Scrolled down, the page has LIFETIME COUNT, LIFETIME VOLUME and HISTORY with every workout's sets, the newest first."
+    }
+   ],
+   "clock": "18:06"
+  },
+  "LiftPageOnce": {
+   "board": "LiftPageOnce",
+   "device": "iphone",
+   "slice": "4",
+   "picture": "1b8a9d6ca59accf90f86a131c3667da7523b4a212912da0ea17943764479f853",
+   "title": "The page of a lift done once",
+   "figures": "402 x 874, status bar 18:06. Incline Bench Press, Chest, since 10 Dec 2026: 1 time, 3 sets, 27 reps, 1.1 t. Next: the 100th, 99 to go. Pill 62, 55, 100, 12.",
+   "must": [
+    {
+     "id": "sentence",
+     "kind": "words",
+     "text": "Under 'RECORDS' one box says 'Records start the second time you do this.' in cream at 17 points, whole."
+    },
+    {
+     "id": "no-tiles",
+     "kind": "layout",
+     "text": "There is no rosette, no empty tile and no BEST E1RM. LIFETIME COUNT and LIFETIME VOLUME follow at once."
+    }
+   ],
+   "clock": "18:06"
+  },
+  "RushDoneRecords": {
+   "board": "RushDoneRecords",
+   "device": "iphone",
+   "slice": "4",
+   "picture": "e900371cea0e49292121d8741adc5d9ff05b2c169a792d2b61783f1c6596aa32",
+   "title": "Collected on the iPhone, with four records from two lifts",
+   "figures": "402 x 874, status bar 18:32. As RushDone, with 4 records: Bench Press (Barbell) best one-rep max 104 kg, most reps at 80 kg 9, biggest set 720 kg; Standing Overhead Press (Barbell) best weight 45 kg.",
+   "must": [
+    {
+     "id": "rest-as-finish",
+     "kind": "layout",
+     "text": "The heading, the skill rows, the prizes and the button stand where they stand on RushDone."
+    },
+    {
+     "id": "counted-tile",
+     "kind": "words",
+     "text": "The first prize is the rosette over '4 records' in yellow at 20 points, with nothing under it. One record alone keeps the tile of RushDone."
+    },
+    {
+     "id": "by-lift",
+     "kind": "words",
+     "text": "Under the prizes each lift's name stands by itself in cream, whole, on two lines if it needs them. Its records are under it, one to a line: the words muted at the left, the figure yellow at the right."
+    },
+    {
+     "id": "chest-beside",
+     "kind": "layout",
+     "text": "The chest, its wood about 124 wide as on RushDone, stands at the right of the list and touches neither the list, the prizes nor the button. All four records and the chest are on the page at once."
+    },
+    {
+     "id": "longer-scrolls",
+     "kind": "behaviour",
+     "text": "With more records than there is room for, the part above the button scrolls and the button stays."
+    }
+   ],
+   "clock": "18:32"
+  },
+  "PadLiftPage": {
+   "board": "PadLiftPage",
+   "device": "ipad",
+   "slice": "4",
+   "picture": "304ee536f6dfe504103f4f9aa35ffb289713aa5dae89c2e06b0e568be2b91e61",
+   "title": "A lift's own page in the iPad's Log",
+   "figures": "1194 x 834, status bar 18:06. Bench Press, Chest, since 14 Jan 2021, 512 times. Best one-rep max 92.5 kg from 75 kg x 7, +0.7 kg on 5 Oct; best weight 85 kg from 85 kg x 1, +2.5 kg on 3 Aug; most reps at 75 kg 7, +1 rep on 5 Oct; biggest set 700 kg from 50 kg x 14, first set on 14 Jan 2021. Pill 62, 55, 100, 12.",
+   "must": [
+    {
+     "id": "two-columns",
+     "kind": "layout",
+     "text": "The chosen lift is joined to its page. The page has the name, the records and the counts at the left, and HISTORY at the right of an upright line."
+    },
+    {
+     "id": "four-tiles",
+     "kind": "layout",
+     "text": "The four records are under the name, two in a row and 12 apart, in the brown of the iPad's other cards."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "The words are the iPhone's. A biggest set that never beat another says 'First set on 14 Jan 2021', with its year because it is not this one."
+    },
+    {
+     "id": "sets-whole",
+     "kind": "words",
+     "text": "Neither a weight nor a set is broken over two lines."
+    },
+    {
+     "id": "one-best-gone",
+     "kind": "behaviour",
+     "text": "There is no BEST E1RM card. LIFETIME VOLUME has a card as wide as the count's."
+    }
+   ],
+   "clock": "18:06"
+  },
+  "PadRushDoneRecords": {
+   "board": "PadRushDoneRecords",
+   "device": "ipad",
+   "slice": "4",
+   "picture": "7683592db64a9c64d6353eed37eb85d9305a3c6427d7b78dac31deb0280f1ae5",
+   "title": "Collected on the iPad, with four records from two lifts",
+   "figures": "1194 x 834, status bar 18:32. As PadRushDone, with the four records of RushDoneRecords.",
+   "must": [
+    {
+     "id": "nothing-moved",
+     "kind": "layout",
+     "text": "The exercises, the total, the skill rows, the prizes, the chest and the button stand where they stand on PadRushDone."
+    },
+    {
+     "id": "counted-tile",
+     "kind": "words",
+     "text": "The first prize is the rosette over '4 records', with nothing under it."
+    },
+    {
+     "id": "list-under-exercises",
+     "kind": "layout",
+     "text": "The records stand in a box of their own at the foot of the exercises' column, as wide as an exercise's row. Its foot is level with the button's."
+    },
+    {
+     "id": "by-lift",
+     "kind": "words",
+     "text": "Each lift's name is in cream with its records under it, one to a line: the words muted at the left, the figure yellow at the right."
+    },
+    {
+     "id": "many-exercises",
+     "kind": "behaviour",
+     "text": "With more exercises than fit above the box, they scroll and the box stays."
+    }
+   ],
+   "clock": "18:32"
+  },
+  "PadTrainRecord": {
+   "board": "PadTrainRecord",
+   "device": "ipad",
+   "slice": "4",
+   "picture": "5c0ac93808cff6f6f377a8785468233c90590a6cdaf9dcb34c38ddb11243d22d",
+   "title": "TRAIN on the iPad, with a record in reach",
+   "figures": "1194 x 834, status bar 18:04. As PadTrainHome, with a third tile: Overhead Press 45 x 9. Pill 62, 55, 100, 12.",
+   "must": [
+    {
+     "id": "three-tiles",
+     "kind": "layout",
+     "text": "IN REACH TODAY has three grey tiles of equal width, 104 high and 12 apart: the two levels, then the record. Everything else is as on PadTrainHome."
+    },
+    {
+     "id": "record-tile",
+     "kind": "art",
+     "text": "The record's tile has the drawn blue rosette, 62 points, with 'Overhead Press' in cream beside it on two lines and '45 × 9' in yellow beneath. It has no bar."
+    },
+    {
+     "id": "name-whole",
+     "kind": "words",
+     "text": "No word of a name is broken or cut. One too long to stand beside the rosette goes under it."
+    },
+    {
+     "id": "gone-without",
+     "kind": "behaviour",
+     "text": "With no record in reach, or a server that names none, there are two tiles, as wide as on PadTrainHome."
+    }
+   ],
+   "clock": "18:04"
+  },
   "RunPickKind": {
    "board": "RunPickKind",
    "device": "iphone",
@@ -11052,6 +11481,206 @@
      "id": "empty",
      "kind": "behaviour",
      "text": "A place with no medal is a dark coin, \"To win\". With no medals at all there is no row."
+    }
+   ]
+  },
+  "OwnBlank": {
+   "board": "OwnBlank",
+   "device": "iphone",
+   "slice": "10",
+   "picture": "3d8bb7ee80e3d128607733f3f74d1d2ee0f9728ed9953e616c98688f4a4b682f",
+   "title": "Making an exercise: nothing chosen yet",
+   "figures": "Opened from the list with nothing searched for.",
+   "must": [
+    {
+     "id": "waits",
+     "kind": "look",
+     "text": "The name box says 'Name', no muscle is lit and 'kg and reps' is. ADD is faded and does nothing."
+    },
+    {
+     "id": "nothing-moves",
+     "kind": "layout",
+     "text": "Everything stands where it does on RoutineOwn."
+    }
+   ]
+  },
+  "OwnTyping": {
+   "board": "OwnTyping",
+   "device": "iphone",
+   "slice": "10",
+   "picture": "e5d1818b921f0871fc5a064f93d7b71443c8b8d57d131ab40ded58d079c170a7",
+   "title": "Making an exercise: typing its name",
+   "figures": "'Zerch' typed so far, no muscle yet.",
+   "must": [
+    {
+     "id": "keyboard-over",
+     "kind": "behaviour",
+     "text": "The keyboard comes over the foot of the page and moves nothing. Its last key says done."
+    },
+    {
+     "id": "name-in-sight",
+     "kind": "layout",
+     "text": "The name being typed and the muscles are both in sight above it."
+    },
+    {
+     "id": "muscle-closes",
+     "kind": "behaviour",
+     "text": "A tap on a muscle puts the keyboard away."
+    }
+   ]
+  },
+  "OwnFull": {
+   "board": "OwnFull",
+   "device": "iphone",
+   "slice": "10",
+   "picture": "32523b2ad73cafbab7b22a507116de6a5eb84c0b64a5891310ccd58f4a988bff",
+   "title": "Making an exercise: five others chosen",
+   "figures": "Core main; Back, Biceps, Shoulders, Forearms and Quads second.",
+   "must": [
+    {
+     "id": "five-others",
+     "kind": "look",
+     "text": "Five muscles have the bronze border and one the bright gold."
+    },
+    {
+     "id": "rest-dimmed",
+     "kind": "behaviour",
+     "text": "The other five are dimmed and a tap on one does nothing, until one that is chosen is tapped out."
+    }
+   ]
+  },
+  "OwnNoSignal": {
+   "board": "OwnNoSignal",
+   "device": "iphone",
+   "slice": "10",
+   "picture": "9d72a789c22690b578549c7e810f4742a45133a85daa53337040c8fc1f60d237",
+   "title": "Making an exercise with no signal",
+   "figures": "RoutineOwn after ADD with no signal.",
+   "must": [
+    {
+     "id": "says-why",
+     "kind": "words",
+     "text": "Over ADD, in the middle: 'That needs a signal. Nothing here is lost.'"
+    },
+    {
+     "id": "all-stays",
+     "kind": "behaviour",
+     "text": "The name, the muscles and what is counted all stay, and ADD can be pressed again."
+    }
+   ]
+  },
+  "OwnCorrect": {
+   "board": "OwnCorrect",
+   "device": "iphone",
+   "slice": "10",
+   "picture": "a7d32cee98758b3ae7cbafaf74ca0955af010ab9ffc96f87af4944599065fc06",
+   "title": "Correcting an exercise of your own",
+   "figures": "Zercher Carry as it was made: Core main, Back and Biceps second, kg and reps.",
+   "must": [
+    {
+     "id": "save",
+     "kind": "words",
+     "text": "The same page with SAVE at the foot in place of ADD."
+    },
+    {
+     "id": "count-fixed",
+     "kind": "behaviour",
+     "text": "Under 'What do you count?' stands 'kg and reps' as plain words. It cannot be changed."
+    },
+    {
+     "id": "remove",
+     "kind": "words",
+     "text": "Below it, in red: 'Remove exercise'. It asks nothing first."
+    }
+   ]
+  },
+  "OwnRow": {
+   "board": "OwnRow",
+   "device": "iphone",
+   "slice": "10",
+   "picture": "fb3869b37c6770a36ae5c21c7725f753ea5dd4ce8c7d3639beb7d26976db418b",
+   "title": "An exercise of your own in the list",
+   "figures": "Zercher Carry, just made, first in the list. Push A is the routine.",
+   "must": [
+    {
+     "id": "own-row",
+     "kind": "look",
+     "text": "Its row is like any other, with the drawn dumbbell for its picture and 'New to you' under its name."
+    },
+    {
+     "id": "pencil",
+     "kind": "behaviour",
+     "text": "A small pencil stands before its ring. The pencil opens the page that corrects it; the rest of the row chooses it."
+    },
+    {
+     "id": "only-own",
+     "kind": "look",
+     "text": "No other row has a pencil."
+    }
+   ]
+  },
+  "OwnUndo": {
+   "board": "OwnUndo",
+   "device": "iphone",
+   "slice": "10",
+   "picture": "784957c66282cf65f97df6a2641188b64b35cca515da8dfd212a6e6bc6619deb",
+   "title": "An exercise of your own removed",
+   "figures": "Zercher Carry has just been removed.",
+   "must": [
+    {
+     "id": "gone",
+     "kind": "behaviour",
+     "text": "Its row is out of the list."
+    },
+    {
+     "id": "undo",
+     "kind": "words",
+     "text": "Along the foot: 'Exercise removed' with 'Undo' at its right, in the strip a routine's own Undo has. It goes by itself."
+    }
+   ]
+  },
+  "PadOwnWorkout": {
+   "board": "PadOwnWorkout",
+   "device": "ipad",
+   "slice": "10",
+   "picture": "1707683bc358ef8d73be4657005004659aca3e2093beefa95c67a9b05536aad2",
+   "title": "Making an exercise beside a workout",
+   "figures": "Push A, 26:10, as on PadSet. Zercher Carry, Core main and Back second.",
+   "must": [
+    {
+     "id": "workout-stays",
+     "kind": "layout",
+     "text": "The workout stays down the left as on PadSet, with Swap and Finish under it. Only its sets give way to the page."
+    },
+    {
+     "id": "six-across",
+     "kind": "art",
+     "text": "The muscles stand six across."
+    },
+    {
+     "id": "no-scroll",
+     "kind": "layout",
+     "text": "The three questions and ADD all fit without scrolling."
+    }
+   ]
+  },
+  "PadOwnTall": {
+   "board": "PadOwnTall",
+   "device": "ipad-mini",
+   "slice": "10",
+   "picture": "4463a7a01d842f0f80b664bea0570203cdd1115eaa3eb5aa63067de186c10204",
+   "title": "Making an exercise on a small upright iPad",
+   "figures": "744 x 1133. Push A, 24:10, resting with 1:36 left, as on PadTrainNarrow. Zercher Carry, Core main and Back second.",
+   "must": [
+    {
+     "id": "one-column",
+     "kind": "layout",
+     "text": "The page takes the place of the sets in one column, with the muscles six across and ADD at its foot."
+    },
+    {
+     "id": "rest-stays",
+     "kind": "layout",
+     "text": "The rest clock with its two buttons stays under it."
     }
    ]
   }
