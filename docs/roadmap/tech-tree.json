@@ -3275,7 +3275,8 @@
         "pl-two-devices"
       ],
       "evidence": [
-        "Tests/IronroadPersistenceTests/SQLiteSignInStoreTests.swift"
+        "Tests/IronroadPersistenceTests/SQLiteSignInStoreTests.swift",
+        "Tests/IronroadServerTests/SignInRoutesTests.swift"
       ],
       "updated": "2026-12-28",
       "branch": "claude/sign-in-every-device"
