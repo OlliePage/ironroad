@@ -12670,7 +12670,7 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-any-exercise — building the Hevy switch on the server"
+      "session": "claude/sh-train-any-exercise — The server half is written: a Hevy switch, and what finished while it was off stays out. Tests next."
     },
     {
       "id": "in-train-exercise-list",
@@ -13967,7 +13967,7 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-any-exercise — building Every workout counts"
+      "session": "claude/sh-train-any-exercise — The page is written: four workouts, a switch for Apple Health and for Hevy. Tests next."
     },
     {
       "id": "sh-train-run",
