@@ -1,0 +1,66 @@
+{
+ "board": "bf3bcc19e40efc5b5f1d57eef81a6d97c09bfaa6c172506855466d08dcf6aa8d",
+ "source": "cc5031393220b3679569e3ca429da1e797b532f42b646240b340eeeb6e9b0ceb",
+ "photo": "3b6f8ab148814183d1cfd9a426ba4d7eae9554dbd5c559d67c2a652af4e61c98",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 4",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "pill-says-little": {
+   "verdict": "match",
+   "note": "The record and its figure and nothing else: \"Best weight\", \"Most reps\", \"Biggest set\" in the same pill. RecordPopUpTimelineTests has it.",
+   "asked": "The pill says which record it is and the figure, and nothing else: no exercise's name, picture, old figure, gain, 'New' or second line. The other kinds read best weight, most reps and biggest set in the same shape."
+  },
+  "light-goes-round": {
+   "verdict": "match",
+   "note": "From 0.3 seconds it goes clockwise from above the rosette and meets its tail at 1.65 with the spark, the glow and the jump. Gold until 2.15, and gone by 2.70. RecordPopUpTimelineTests has it.",
+   "asked": "A gold light runs once round the pill's edge. Photograph at 300, 1,000, 1,650, 2,000 and 2,700 ms from the pill's start: it starts above the rosette; about half way round with the gold line left behind it; the head meets the tail in a spark, the pill glows and the rosette jumps; the whole edge gold; the gold gone."
+  },
+  "one-lap": {
+   "verdict": "match",
+   "note": "The edge is drawn once from 0.3 to 1.65 seconds and never again.",
+   "asked": "The light makes one lap and stops. Over a five-second film it never starts a second lap or repeats."
+  },
+  "comes-and-goes": {
+   "verdict": "match",
+   "note": "Down in 0.32 seconds, up from 2.74 to 3.00, by itself. RecordPopUpTimelineTests has it.",
+   "asked": "The pill drops in from above the screen and leaves the same way with no tap. Photograph at 0, 320, 2,740 and 3,000 ms: out of sight; in place; still in place; gone upwards."
+  },
+  "after-the-xp": {
+   "verdict": "match",
+   "note": "The plate is gone at 1.05 seconds and the pill starts at 1.06.",
+   "asked": "The pill starts only once the set's XP has reached the total, about a second after the tap; the +1,747 plate and the pill are never on screen together."
+  },
+  "rosette-moves-on": {
+   "verdict": "match",
+   "note": "The next set is judged against the one just done, so the rosette goes to the first count that beats it. LiftRecordRulesTests has it.",
+   "asked": "On the next set's strip at 80 kg the rosette now hangs over 10, because 9 has just become the best."
+  },
+  "road-waits": {
+   "verdict": "match",
+   "note": "The road waits for the pill's end and 0.64 seconds more. The rest runs from the tap.",
+   "asked": "The rest road does not open until the pill has gone. The rest clock has been running since the set was tapped."
+  },
+  "pill": {
+   "verdict": "match",
+   "note": "378 by 58 at the top, as drawn: the rosette, the words at 24 and 104 kg at 32. The photograph is held a moment after the board, with the glow at its brightest and the rosette in its jump.",
+   "asked": "One pill, about 378 by 58, fully rounded and dark brown (#2B2417), sits at the very top of the screen on one line: the drawn blue rosette, 'Best one-rep max' in cream (24), and '104 kg' in yellow (32) at the right."
+  },
+  "row-medal": {
+   "verdict": "match",
+   "note": "The rosette, 28, in the box where the 3 was. The row is green with its tick, 9 and 1,747.",
+   "asked": "In the finished row the number 3 is replaced by the drawn rosette, about 28 points; the row stays green with its tick, 9 and 1,747. On a failure or drop set the letter stays and the rosette takes the tick's place. A warm-up never has one."
+  },
+  "panel-clear": {
+   "verdict": "match",
+   "note": "The pill ends above the road. The panel and the rest clock stand where the board has them.",
+   "asked": "The pill never covers the current set's panel or the rest clock, moves nothing beneath it, and taps still reach the strip."
+  },
+  "rest-as-hit": {
+   "verdict": "match",
+   "note": "5,508, the chest ringed green, set 4 in its panel, 2:28: each in its drawn place.",
+   "asked": "Everything else matches the board Hit once its XP has landed: total 5,508, chest marker ringed green, set 4 in its panel."
+  }
+ }
+}

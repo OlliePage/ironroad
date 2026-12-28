@@ -221,7 +221,9 @@
    "WatchSetResting.dc.html": "d514643bef8c36324aeea83f604bf371deff1c1345fa3276cc3b0e85b1b6bfa8",
    "KinForge.dc.html": "d3b6c03575d8df4861f6d1f76d1b929de95349a58cefd2ae779aa8d0544c8101",
    "KinShort.dc.html": "577849d90331f79d7b2cc3f850694504c394f08d49a50d23d039c369a0e7059b",
-   "KinWatch.dc.html": "31ba9ff416d4f0374ba53e96253b4bfe39ed6289e60a1175aa4c5282718060e5"
+   "KinWatch.dc.html": "31ba9ff416d4f0374ba53e96253b4bfe39ed6289e60a1175aa4c5282718060e5",
+   "MedalWatch.dc.html": "661a29495a97642ca2d60c1ee513394b7aea7140397a6d103256315545f9075d",
+   "MedalWatchWon.dc.html": "32ce6304fefabc95128e5466878b3c5371ff119a97df497c8699f14249722ca1"
   },
   "notScreens": [
    "Count.dc.html",
@@ -331,6 +333,9 @@
   ],
   "21": [
    "sh-train-pad-finished"
+  ],
+  "23": [
+   "sh-train-watch-medals"
   ]
  },
  "states": {
@@ -13526,6 +13531,101 @@
      "id": "none-made",
      "kind": "words",
      "text": "With none made it says 'Next Kinetic', and the coin is grey."
+    }
+   ]
+  },
+  "MedalWatch": {
+   "board": "MedalWatch",
+   "device": "watch",
+   "slice": "23",
+   "picture": "bb4db9b6e5df18f46fce399a5ae262ada8d8bb0555db638218bb15af2959f575",
+   "title": "A run on the Watch with medals on the road",
+   "figures": "Clock 07:21. 4.30 km of 6, heart rate 160, 4:53 /km, \"62 in 700 m\". The ghost, \"Last time +30 m\", holds silver. Gold is 34 m in front; bronze, 67 m behind, is off the road.",
+   "must": [
+    {
+     "id": "tinted",
+     "kind": "art",
+     "text": "Gold, silver and bronze are the same runner, faint, each in its own metal, a little further up the road than the ghost, with its coin over its head and no name."
+    },
+    {
+     "id": "no-tabs",
+     "kind": "behaviour",
+     "text": "A medal more than 48 m away is not on the road, and nothing at the edge says so. It is still on the strip."
+    },
+    {
+     "id": "coin-clear",
+     "kind": "layout",
+     "text": "A coin never lies over the ghost's name or over another coin. One that would goes up, straight above its runner, until it is clear."
+    },
+    {
+     "id": "strip",
+     "kind": "layout",
+     "text": "On the strip each coin is at its true distance. Those that would touch you or each other stand in a column: over the line when in front of you, under it when behind, the nearest closest to it. None is moved sideways, and you are drawn on top."
+    },
+    {
+     "id": "ghost-is-a-medal",
+     "kind": "behaviour",
+     "text": "A ghost that is also a medal is one runner: grey, with the coin inside its label before the name, and no second figure."
+    },
+    {
+     "id": "passing",
+     "kind": "motion",
+     "text": "Photograph at 0, 175, 350 and 700 ms after passing one. Its coin turns over once. There are no words, no sound and no buzz."
+    },
+    {
+     "id": "nothing-else-moved",
+     "kind": "layout",
+     "text": "All the rest of the page is where WatchRun has it, and with every medal switched off it is WatchRun exactly."
+    },
+    {
+     "id": "iphone-switches",
+     "kind": "behaviour",
+     "text": "Which medals run is what was last set on the iPhone for that kind of outing. The Watch has no switches of its own, and with none set it shows no medals."
+    }
+   ]
+  },
+  "MedalWatchWon": {
+   "board": "MedalWatchWon",
+   "device": "watch",
+   "slice": "23",
+   "picture": "353020324cea2d0c2e946de6688b2f89db265dcc07c059e8f7d065b0d94b52c2",
+   "title": "A medal won, on the Watch",
+   "figures": "Silver at 6 km, up from bronze.",
+   "must": [
+    {
+     "id": "three-things",
+     "kind": "words",
+     "text": "There are three things and no more, top to bottom: the medal, \"Silver\", and \"6 km, up from bronze\". No XP, no podium and no runner."
+    },
+    {
+     "id": "name-biggest",
+     "kind": "look",
+     "text": "\"Silver\" is the biggest, yellow with a dark outline (60-point letters), across the middle. The line beneath is cream and about a third of the size."
+    },
+    {
+     "id": "medal-art",
+     "kind": "art",
+     "text": "The medal is the drawn one, 69 by 87 points, every square whole and three points wide: blue ribbon with gold edges, the metal's own colour and the place's number on it."
+    },
+    {
+     "id": "light-round-edge",
+     "kind": "motion",
+     "text": "Photograph at 0.2, 0.9, 1.7, 1.9 and 3 s. The record's own light, in the medal's metal instead of gold: it sets off at the top, goes round clockwise, closes on itself with a spark by the medal, and has gone by 3 s. Once, and not again."
+    },
+    {
+     "id": "place-in-order",
+     "kind": "behaviour",
+     "text": "It comes when the XP has been counted out, and before the Kinetics. It leaves by itself after four seconds, or at a touch."
+    },
+    {
+     "id": "no-pay",
+     "kind": "behaviour",
+     "text": "A medal pays no XP. The figures before and after it are the same with it or without."
+    },
+    {
+     "id": "only-when-won",
+     "kind": "behaviour",
+     "text": "It is shown only for a medal the server says this run has won. A run that is still waiting for its XP shows none."
     }
    ]
   }

@@ -316,7 +316,7 @@ private struct RunMedalGaps: View {
                 HStack(spacing: 8) {
                     MedalMark(medal: gap.medal, isCoin: true, size: 85.0 / 3)
                     IronroadStyle.numberText(RaceWords.gap(gap.metres), size: 28).font(IronroadStyle.gameFont(size: 28))
-                        .foregroundStyle(gap.metres < 0 ? IronroadStyle.lagging : IronroadStyle.progress).lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(gap.metres.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("train.run.medal-gap.\(gap.medal.rawValue)")

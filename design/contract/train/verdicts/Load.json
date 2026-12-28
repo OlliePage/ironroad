@@ -1,20 +1,20 @@
 {
  "board": "64eb0a32249edb9dbedab4978e11701b8ba02b727207203161bab6e534b523b2",
  "source": "22491c81fbb4ca3c4f692c34553a486293ec864abffe18b606a4cac368bfa8ef",
- "photo": "d13bb52179c18d9703ab218a3ce8a8f1dab89aa90dab3ef80611f89d5ab7fd73",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "5147666d3075c8f96e293034810e65e73dcb214c09a7a1e319a7dfc14d250d33",
+ "commit": "eea754530",
+ "builtBy": "set table builder, and the builder of records for the rosette, and the builder of any exercise for Swap and the drawn bar",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "panel-from-foot": {
    "verdict": "match",
-   "note": "No bar is drawn yet, so it is about 122 high, with the line and ground of the other weight boards.",
+   "note": "Picture: full width from y 626 to the foot, 248 high, now that the bar is drawn in it.",
    "asked": "A dark panel (#1C170F), the full width and about 248 high, rises from the foot. It is the app's own panel and starts about y626, below the current set. With no bar drawn in it (before slice 5, and always for a dumbbell, machine or cable) it is about 122 high."
   },
   "set-stays-in-view": {
    "verdict": "match",
-   "note": "The set, its button with the yellow edge and its strip are above the panel. The page stands lower than on the board because the two warm-ups the board leaves out are still there.",
+   "note": "Picture: the set, its button with the yellow edge and its whole strip are above the panel. The page stands 34 lower than on the board, because the two warm-ups the board leaves out are still there.",
    "asked": "The current set, its weight button and its whole rep strip stay visible above the panel. The weight button has a 2-point yellow edge while the panel is open."
   },
   "figure-and-steps": {
@@ -41,6 +41,21 @@
    "verdict": "match",
    "note": "Laid over Main and Hit: heads, columns, rows, panel and foot agree to a point.",
    "asked": "Everything else matches the board Main."
+  },
+  "drawn-bar": {
+   "verdict": "match",
+   "note": "Picture, laid beside the board: knurled shaft, collar, blue 20, green 10, steel 1.25 and the gold clip, the heaviest innermost, in the board's own painted pixels.",
+   "asked": "Above the figure is a drawn picture of one loaded end of a bar: knurled shaft, collar, big blue 20, smaller green 10, small steel 1.25, then a gold clip. The heaviest plate is innermost. It is painted pixel art, never plain rectangles."
+  },
+  "plates-match": {
+   "verdict": "match",
+   "note": "Picture for 82.5: '20 + 10 + 1.25 each side' under the same three plates. Code for the rest: the picture and the words are both made from the one PlateRule.load, which gives 20 + 10 at 80 and 20 + 10 + 2.5 at 85, and follow the weight at each tap.",
+   "asked": "The picture and the words beneath always agree with the weight: 82.5 is '20 + 10 + 1.25 each side', 80 is '20 + 10 each side', 85 is '20 + 10 + 2.5 each side'. Both change with each tap."
+  },
+  "rosette-follows": {
+   "verdict": "match",
+   "note": "Picture: one on the strip, on 8 at 82.5. Worked out by the app's own rule for a best of 104: 11 at 77.5, 10 at 80, 8 at 82.5, 7 at 85. The one in set 3's row is that set's own, as drawn.",
+   "asked": "As the weight goes up the rosette moves to fewer reps: on this board, with a best of 104 kg, it is on 11 at 77.5 kg, 10 at 80, 8 at 82.5 and 7 at 85. There is only ever one."
   }
  }
 }
