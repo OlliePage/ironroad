@@ -8,6 +8,15 @@ Read this, then `docs/superpowers/plans/2026-12-27-train-0-programme.md`. Ollie 
 and the cards are moved. Skip "First thing to do" and "When it is on TestFlight": both are finished and kept only as history.
 Start at "Built, merged, and still owed something".
 
+## Update, 28 December, 21:20: what Ollie decided this evening
+
+- **The run map is decided.** Ollie answered "Yes" that the maps look drawn, and "One per skill" for the red mountains. The rule is in
+  slice 16's plan under "Held", and wins over any line here that calls the map open. Pull request 563 is building it.
+- **The private roadmap page shows the progress graph** after every ordinary build of the page, once a branch has joined master.
+- **54 old branches and 15 folders were removed from the M5 Mac mini**, with Ollie's yes. All of it is in
+  `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/branch-tidy-2026-12-28/`.
+- The session that wrote this note builds nothing more. The open pull requests belong to the sessions that opened them.
+
 ## First thing to do: finish the release
 
 The server is live as **v53**, commit `9caa1934e`, since 16:19 (migrations v98 and v99). Runs, the Lock Screen and
@@ -94,11 +103,25 @@ approval gate". Each has its plan in `docs/superpowers/plans/`; the design is
 | Trophies on the running road | `2026-12-28-train-medals.md`, spec `2026-12-28-medal-ghosts-design.md` | sh-train-medals, sh-train-medals-road. The climb and its rules are merged but hidden. Whole-pixel sprites on iPad |
 | No written plan yet | | sh-train-lift-page, sh-train-stretches, sh-train-friends |
 
-Smaller things still to do: swap and add on the Watch; records at the finish; a "record in reach" tile; upload the finish, rest,
-hold and Lock Screen boards to the canvas; larger iPad paintings for the closed gate and lamp stone; iPad road photographs;
-sending older outings with real Health history now runs are on; the empty bar on the iPad rush screen; the Log's bell count after
-a Train workout; the routine picker's Refresh waiting three times ten seconds; "20 sets" counting warm-ups; the run panel going
-stale after 30 seconds; `RestRoadScreenTests` flaking at width 402; `PhoneResultsOnTwoDevicesTests` using a fixed 15 January 2027 time.
+Smaller things still to do:
+
+- Upload the finish, rest, hold and Lock Screen boards to the canvas.
+- Larger iPad paintings for the closed gate and lamp stone; iPad road photographs.
+
+Smaller things that were on this list and are done:
+
+- ~~Swap and add on the Watch~~: `31261c9ea`.
+- ~~Records at the finish, and a "record in reach" tile~~: `fce53f459`.
+- ~~The run panel going stale after 30 seconds~~: `226bac0da` made it two minutes, the soonest that iOS allows.
+- ~~The routine picker's Refresh waiting three times ten seconds~~: a try that ran out of time is not made again (`Sources/HevyKit/HevyClient.swift`).
+- ~~"20 sets" counting warm-ups~~: `d40ce71a0` on TRAIN's cards, and now on a workout's page from Home (`XPForecastText.setCount`).
+- ~~The Log's bell count after a Train workout~~: a result shown whole at the finish stays in the bell and is not counted as unread (`PhoneOutcomeInbox.releaseClaim`).
+- ~~The empty bar on the iPad rush screen~~: it was the raised skill's bar under its banner (`PadRushUp`). It starts with the sliver the board draws, on iPhone and after a run too (`FinishSkillRow`).
+- ~~`RestRoadScreenTests` flaking at width 402; `PhoneResultsOnTwoDevicesTests` using a fixed 15 January 2027 time~~: the first waits for the road and reads it at several sizes, the second takes its time from the clock.
+- ~~Sending older outings with real Health history now runs are on~~: read through on 28 December, and a run saved in Ironroad cannot
+  be paid twice this way. What pays leaves out Ironroad's own workouts by who wrote them (`e038619cb`). An older outing goes only to
+  the diaries (`0ba551618`), where nothing pays XP and an old one ticks nothing; `paidOnce` in
+  `SQLiteActivityTrackStoreTests` holds that. Only a real phone can show the sending itself.
 
 ## Ollie's answers of 28 December 2026, evening
 
@@ -108,7 +131,8 @@ Written on [the page of four questions](https://claude.ai/artifact/RNXY5Yw94aiLn
 1. The small muscle marks on the XP line: "A". **They stay.** (Claude had recommended removing them.)
 2. Finished exercises on the iPhone screen: "B". **They are listed at the bottom, in green.** Card `sh-train-finished-list`.
 3. What to build next: "All of it in parallel."
-4. The maps: **not answered, so slice 16 is not approved.** Ollie asked how the red mountains scale. See slice 16's plan, "Held".
+4. The maps: at first not answered. At about 20:46, shown the twenty maps again, Ollie answered "Yes": **their look is approved and slice 16 is
+   being built.** How the red mountains scale, which Ollie asked, is still open. See the top of slice 16's plan.
 
 Before Train opens to anyone but Ollie, a decision on what it stores about other people is owed.
 

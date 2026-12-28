@@ -87,9 +87,10 @@ final class WorkoutOutbox {
     /// False when the next one would fare no better.
     private func send(_ unsent: UnsentWorkout, by client: SkillsAPIClient) async -> Bool {
         let asked = scope
-        var kept = unsent, saved: Saved, goesOn = true
+        var kept = unsent, saved: Saved, answer: TrialEvent.Answer, goesOn = true
         do {
             let receipt = try await client.saveLoggedWorkout(body: unsent.body)
+            note(.ok, of: unsent)
             // Before it leaves the outbox, so that closing the app here loses nothing.
             toHealth?.add(unsent, scope: asked)
             // Left on the disk it would only be sent again, and paid no second time.
@@ -102,24 +103,25 @@ final class WorkoutOutbox {
             return true
         } catch LoggedWorkoutRefusal.alreadyInLog(let there) {
             kept.question = there
-            saved = .alreadyInLog(there)
+            (saved, answer) = (.alreadyInLog(there), .asked)
         } catch LoggedWorkoutRefusal.invalid(reason: "endedAt") where !hasWaitedLongEnough(&kept) {
-            saved = .waitingForSignal
+            (saved, answer) = (.waitingForSignal, .refused)
         } catch LoggedWorkoutRefusal.invalid {
-            saved = .setAside(UnsentWorkout.invalid)
+            (saved, answer) = (.setAside(UnsentWorkout.invalid), .refused)
         } catch LoggedWorkoutRefusal.tooLarge {
-            saved = .setAside(UnsentWorkout.tooLarge)
+            (saved, answer) = (.setAside(UnsentWorkout.tooLarge), .refused)
         } catch LoggedWorkoutRefusal.conflict {
-            saved = .setAside(UnsentWorkout.conflict)
+            (saved, answer) = (.setAside(UnsentWorkout.conflict), .refused)
         } catch SkillsAPIError.server(let status) where status >= 500 {
             // It may be this one that the server falls over on, and then the
             // others would wait behind it for ever.
-            saved = .waitingForSignal
+            (saved, answer) = (.waitingForSignal, .serverError)
         } catch {
             // No signal, a lost answer, or a server that cannot say now.
-            saved = .waitingForSignal
+            (saved, answer) = (.waitingForSignal, .noSignal)
             goesOn = false
         }
+        note(answer, of: unsent)
         if case .setAside(let reason) = saved { kept.setAsideReason = reason }
         if kept != unsent { try? services.files.write(kept, scope: asked) }
         if asked == scope {
@@ -127,6 +129,11 @@ final class WorkoutOutbox {
             answers[unsent.id] = saved
         }
         return goesOn
+    }
+
+    /// In the trial record, under its own lift.
+    private func note(_ answer: TrialEvent.Answer, of unsent: UnsentWorkout) {
+        services.trial?.add(.save(.submission, answer), at: services.now(), of: unsent.startedAt)
     }
 
     private func hasWaitedLongEnough(_ unsent: inout UnsentWorkout) -> Bool {

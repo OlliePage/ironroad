@@ -9,7 +9,7 @@ import Foundation
 public struct MachineOdometer: Codable, Equatable, Sendable {
     /// What was done about a figure, for the trial record. The last fifty.
     public enum Event: Codable, Equatable, Sendable {
-        /// The first figure was somebody else's, and counting began from it.
+        /// The figure was somebody else's, at first or after a long silence, and counting began from it.
         case leftover(Double)
         /// The first figure was the player's own, rowed before START.
         case adopted(Double)
@@ -24,9 +24,14 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
     private static let longestSeconds = 3.0 * 3_600
     private static let staleSeconds = 3.0
     private static let unsharedSeconds = 5.0
+    /// With nothing heard for longer than this, somebody else may have sat down.
+    private static let longestAway = 180.0
+    /// Less than this on a machine is not worth a question.
+    private static let leastUnderWay = 10.0
 
     private let reference: Double
-    private let activeSecondsAlready: Double
+    private let secondsAlready: Double
+    private let isOurs: Bool
     private let notBefore: Date?
 
     /// The workout's distance so far.
@@ -36,22 +41,26 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
     public private(set) var events: [Event] = []
 
     /// The machine's own figures, as last believed.
-    private var figure: Double?
-    private var machineSeconds: Double?
+    public private(set) var figure: Double?
+    public private(set) var machineSeconds: Double?
     /// When `figure` last changed. A machine that moves in steps of a hundredth
     /// of a mile says the same thing many times in between.
     private var changedAt = Date.distantPast
-    private var heardAt: Date?
+    public private(set) var heardAt: Date?
+    /// When a figure last came, the same one or another.
+    private var figuredAt: Date?
     private var movingSince: Date?
     private var isSetAside = false
 
     /// - Parameters:
-    ///   - activeSecondsAlready: how long the workout had run when the machine was joined.
+    ///   - secondsAlready: how long ago START was when the machine was first heard.
+    ///   - isOurs: the player has said that what is on the machine is theirs.
     ///   - notBefore: the end of the last workout saved here. A piece that began
     ///     before it was paid with that workout.
-    public init(kind: MachineKind, activeSecondsAlready: Double = 0, notBefore: Date? = nil) {
+    public init(kind: MachineKind, secondsAlready: Double = 0, isOurs: Bool = false, notBefore: Date? = nil) {
         reference = kind.referenceSpeed
-        self.activeSecondsAlready = activeSecondsAlready
+        self.secondsAlready = secondsAlready
+        self.isOurs = isOurs
         self.notBefore = notBefore
     }
 
@@ -69,13 +78,26 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
             movingSince = nil
         }
         guard let new = reading.metres, new.isFinite, new >= 0 else { return }
+        let away = figuredAt.map { now.timeIntervalSince($0) } ?? 0
+        figuredAt = now
         defer { machineSeconds = max(machineSeconds ?? 0, reading.machineSeconds ?? 0) }
         guard let old = figure else {
             begin(at: new, reading, now: now)
             return follow(new, now)
         }
         let believable = 3 * reference * (max(0, now.timeIntervalSince(changedAt)) + 1)
-        if new <= old - 3 || (reading.machineSeconds ?? .infinity) <= (machineSeconds ?? 0) - 2 {
+        let hasBegunAgain = new <= old - 3 || (reading.machineSeconds ?? .infinity) <= (machineSeconds ?? 0) - 2
+        if away > Self.longestAway {
+            // The app was closed, or the phone was out of reach. Somebody who only
+            // rowed on has kept the machine's clock going nearly all that time.
+            let worked = reading.machineSeconds.map { hasBegunAgain ? $0 : $0 - (machineSeconds ?? 0) } ?? 0
+            guard worked >= away - Self.longestAway else {
+                note(.leftover(new))
+                machineSeconds = nil
+                return follow(new, now)
+            }
+        }
+        if hasBegunAgain {
             // The new piece counts from 0. After one wild reading, though, the
             // right figure is a fall too, and would count the whole row twice.
             note(.reset(at: old))
@@ -92,18 +114,42 @@ public struct MachineOdometer: Codable, Equatable, Sendable {
         // A smaller fall is held, so that what comes back is not counted twice.
     }
 
-    /// The first figure of all: the player's if they are rowing now and could
-    /// have rowed it in the time the machine says, and else somebody else's.
+    /// The first figure of all. A piece that somebody left unfinished still says
+    /// that it is under way, its clock may still be running, and it climbs again
+    /// at the next person's first stroke. Nothing the machine sends tells it from
+    /// the player's own, so it counts only when the player has said so, or when
+    /// the machine's clock says that it began after START.
     private mutating func begin(at new: Double, _ reading: MachineReading, now: Date) {
-        if reading.isMoving, let seconds = reading.machineSeconds, seconds <= Self.longestSeconds, new <= 2 * reference * seconds,
-           now.addingTimeInterval(-seconds) >= notBefore ?? .distantPast {
-            metres = new
-            backdateSeconds = max(0, seconds - activeSecondsAlready)
-            if new > 0 { note(.adopted(new)) }
-        } else if new > 0 {
-            note(.leftover(new))
-        }
+        guard new > 0 else { return }
+        guard let seconds = Self.believable(new, reading, reference: reference, now: now, notBefore: notBefore),
+              isOurs || reading.isMoving && seconds <= secondsAlready else { return note(.leftover(new)) }
+        metres = new
+        backdateSeconds = max(0, seconds - secondsAlready)
+        note(.adopted(new))
     }
+
+    /// The machine's seconds for a first figure that one person could have done
+    /// in them since `notBefore`. Nil for any other.
+    private static func believable(_ metres: Double, _ reading: MachineReading, reference: Double, now: Date, notBefore: Date?) -> Double? {
+        guard let seconds = reading.machineSeconds, seconds <= longestSeconds, metres <= 2 * reference * seconds,
+              now.addingTimeInterval(-seconds) >= notBefore ?? .distantPast else { return nil }
+        return seconds
+    }
+
+    /// What stands on a machine before START and could be the player's, for the
+    /// question on the page: metres under way, and how long they took.
+    /// - Parameter counted: this machine's figures when a workout on it was last
+    ///   saved here. As much or more on it is that piece again, unless it has begun anew.
+    public static func underWay(_ reading: MachineReading, kind: MachineKind, now: Date, notBefore: Date? = nil,
+                                counted: MachineFigures? = nil) -> MachineFigures? {
+        guard let metres = reading.metres, metres >= leastUnderWay, [.moving, .resting, .unknown].contains(reading.phase),
+              let seconds = believable(metres, reading, reference: kind.referenceSpeed, now: now, notBefore: notBefore) else { return nil }
+        if let counted, metres >= counted.metres, seconds >= counted.seconds { return nil }
+        return MachineFigures(metres: metres, seconds: seconds)
+    }
+
+    /// The machine's own figures now, to know the same piece by.
+    public var figures: MachineFigures? { figure.map { MachineFigures(metres: $0, seconds: machineSeconds ?? 0) } }
 
     private mutating func count(_ rise: Double) { if !isSetAside { metres += rise } }
 
@@ -134,5 +180,28 @@ extension MachineKind {
         case .running: .running
         }
         return ActivityScoring.Rules.v6.registry[activity]?.referenceSpeedMetresPerSecond ?? 500 / 150
+    }
+}
+
+/// What stood on a machine's own screen at one moment.
+public struct MachineFigures: Codable, Equatable, Sendable {
+    public let metres: Double
+    public let seconds: Double
+
+    public init(metres: Double, seconds: Double) {
+        self.metres = metres
+        self.seconds = seconds
+    }
+}
+
+/// The machine a workout is joined to, kept with it, so that the app can be
+/// closed and opened again part way and go on counting from where it was.
+public struct SavedMachine: Codable, Equatable, Sendable {
+    public let id: UUID
+    public let odometer: MachineOdometer
+
+    public init(id: UUID, odometer: MachineOdometer) {
+        self.id = id
+        self.odometer = odometer
     }
 }

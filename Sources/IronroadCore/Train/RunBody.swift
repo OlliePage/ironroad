@@ -45,6 +45,8 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var typedWatts: Double?
     /// The turns of the pedals, for a machine that counts them.
     public var turns: TurnCount?
+    /// The machine this row is joined to, and its running total (`SavedMachine`). Nil without one.
+    public var machine: SavedMachine?
     /// Race time at the last reading.
     private var reachedSeconds = 0.0
     /// The same by the reading's own time, on the Watch, which has it a few seconds late.

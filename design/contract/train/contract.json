@@ -208,7 +208,10 @@
    "SetsHeartLost.dc.html": "90f9f92d29bd2a81f083a45e1fee5eac66f7e5428031b7b5d0aa48342dba14f3",
    "SetsHeartAsking.dc.html": "3bef0dff7a8a15b522bdcf0ce34c80fc20a33e252e175910dc6f98b2b68f8b6f",
    "PadRunTallHeart.dc.html": "3c8142a42a273c8dcdad5584bc773070fb9e2ba4299fa8567ed63749b677cf04",
-   "PadRunNarrowHeart.dc.html": "85a4b8f6521e97ccde3104219aa200a8c0bb02ead5d952eace8b3ba92e2bd8ad"
+   "PadRunNarrowHeart.dc.html": "85a4b8f6521e97ccde3104219aa200a8c0bb02ead5d952eace8b3ba92e2bd8ad",
+   "SettingsHeartOff.dc.html": "918a4454fafddf62086712d7f0c136c1d0eb5dbb8f648fecba6004a804c23fcb",
+   "SettingsHeartOn.dc.html": "1fc44a07945cea53beeb430fa654337404ace24f89985bbf94a89612d2465618",
+   "SettingsHeartRefused.dc.html": "49e31537c45f6f952ffb004cd5a1a9a2ed3633e0583e4ed15c6ab8b7ee05b641"
   },
   "notScreens": [
    "Count.dc.html",
@@ -277,7 +280,8 @@
   "12": [
    "sh-train-beside-link",
    "sh-train-pad-beside",
-   "sh-train-watch-beside"
+   "sh-train-watch-beside",
+   "sh-train-pad-heart-shown"
   ],
   "13": [
    "sh-train-watch-run-adapters",
@@ -12678,6 +12682,81 @@
     }
    ],
    "clock": "07:21"
+  },
+  "SettingsHeartOff": {
+   "board": "SettingsHeartOff",
+   "device": "iphone",
+   "slice": "12",
+   "picture": "fb59ac1b5da565559e71fbe420e38d27273a03ae3a668dbcfc088a744754d9da",
+   "title": "Heart rate on your iPad: the switch as it begins",
+   "figures": "Settings on the iPhone, scrolled to the foot of YOUR PREFERENCES. Sound and Lock Screen panel are on.",
+   "must": [
+    {
+     "id": "last-row",
+     "kind": "layout",
+     "text": "The last row of YOUR PREFERENCES, under 'Lock Screen panel': an outlined heart, 'Heart rate on your iPad' in cream, its line in grey beneath and the switch at the right, drawn as the rows above it."
+    },
+    {
+     "id": "off-words",
+     "kind": "words",
+     "text": "'From your Watch, through this iPhone nearby.' under the name. Nothing is cut and there are no dots."
+    },
+    {
+     "id": "starts-off",
+     "kind": "behaviour",
+     "text": "The switch is off until the player turns it on, also where Bluetooth was already allowed for a machine in a gym. While it is off the iPhone does not advertise, the iPad does not look, and neither asks for Bluetooth for it."
+    },
+    {
+     "id": "only-with-watch",
+     "kind": "behaviour",
+     "text": "The row is there only on an iPhone with a paired Watch. An iPad has no such row."
+    }
+   ]
+  },
+  "SettingsHeartOn": {
+   "board": "SettingsHeartOn",
+   "device": "iphone",
+   "slice": "12",
+   "picture": "fca9f1a125d9b6f10d59a985dbe63cf0118ee2e5c8d537be465bf8b5719f564d",
+   "title": "Heart rate on your iPad, turned on",
+   "figures": "Settings on the iPhone, scrolled to the foot of YOUR PREFERENCES. Sound and Lock Screen panel are on.",
+   "must": [
+    {
+     "id": "on-words",
+     "kind": "words",
+     "text": "'Keep this iPhone near. Both need iCloud Keychain.' under the name."
+    },
+    {
+     "id": "bronze",
+     "kind": "look",
+     "text": "The switch is the bronze #8B6A35 of the others."
+    },
+    {
+     "id": "asks-then",
+     "kind": "behaviour",
+     "text": "Turning it on is what asks for Bluetooth, and nothing asks before. Turning it off stops it at once and deletes the key from every device."
+    }
+   ]
+  },
+  "SettingsHeartRefused": {
+   "board": "SettingsHeartRefused",
+   "device": "iphone",
+   "slice": "12",
+   "picture": "8a2c946979325df6869ec323001b56bcf50f23be6077c06fdaf1bd21957d39bc",
+   "title": "Heart rate on your iPad, with Bluetooth refused",
+   "figures": "Settings on the iPhone, scrolled to the foot of YOUR PREFERENCES. Sound and Lock Screen panel are on.",
+   "must": [
+    {
+     "id": "refused-words",
+     "kind": "words",
+     "text": "'Bluetooth is off for Ironroad in the Settings app.' under the name, in the same grey."
+    },
+    {
+     "id": "stays-on",
+     "kind": "behaviour",
+     "text": "The switch stays on, so that allowing Bluetooth later is all there is to do."
+    }
+   ]
   }
  }
 }

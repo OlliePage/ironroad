@@ -290,6 +290,8 @@ struct TrainRunRoad: View {
     let race: RaceState
     let clock: ActiveClock
     var turns: TurnCount?
+    /// Across a wide iPad, with larger words.
+    var isWide = false
     @State private var art: JourneyArt?
     @Environment(\.workoutInstant) private var still
 
@@ -304,9 +306,9 @@ struct TrainRunRoad: View {
                                      second: now.timeIntervalSinceReferenceDate, turns: turns?.count(at: now))
                         if let held = clock.pausedFor(at: now) {
                             Text(verbatim: RunCopy.paused(WorkoutLogCopy.clock(held)))
-                                .font(IronroadStyle.gameFont(size: 34)).foregroundStyle(IronroadStyle.figure)
+                                .font(IronroadStyle.gameFont(size: isWide ? 56 : 34)).foregroundStyle(IronroadStyle.figure)
                                 .shadow(color: .black, radius: 0, x: 3, y: 3)
-                                .padding(.leading, 22).padding(.top, 66)
+                                .padding(.leading, isWide ? 76 : 22).padding(.top, isWide ? 40 : 66)
                                 .accessibilityIdentifier("train.run.paused-for")
                         }
                     }

@@ -33,6 +33,8 @@ protocol RunSource: AnyObject, Observable {
     var measures: Bool { get }
     /// What was done of this before, and whoever of it can be raced.
     func runsToRace(_ activity: ActivityType) -> RunsToRace?
+    /// What joins a gym machine. Nil where nothing can.
+    var machine: MachineSession? { get }
     var race: RaceActions { get }
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async
     func answer(_ answer: ActivityAnswer)
@@ -52,6 +54,7 @@ extension RunSource {
     var measures: Bool { true }
     var race: RaceActions { RaceActions() }
     func runsToRace(_ activity: ActivityType) -> RunsToRace? { nil }
+    var machine: MachineSession? { nil }
     func readBefore() async {}
     func settle() async {}
 }
@@ -61,7 +64,10 @@ extension RunSource {
 final class RunDesk {
     /// Nil where nothing can record one. There is then no way in.
     var source: (any RunSource)?
-    var aim = RunAim()
+    var aim = RunAim() {
+        // One machine takes one app, so it is not kept for a run.
+        didSet { if !aim.kind.isOnRowingMachine { source?.machine?.letGo() } }
+    }
     private(set) var isSettingUp = false
     /// The page's question or panel is open from the first (contract).
     @ObservationIgnored var isChoosing = false
@@ -77,6 +83,8 @@ final class RunDesk {
     /// What was set before has been read. Until then `aim` is nobody's choice, and may not be kept.
     @ObservationIgnored private var hasRead = false
     @ObservationIgnored private let defaults = UserDefaults.standard
+    /// Whether the server lets this player join a machine.
+    var offersMachines = false
 
     var isOpen: Bool { isSettingUp || source?.stage != nil }
 
@@ -100,9 +108,16 @@ final class RunDesk {
         (aim, hasRead) = (.kept(in: defaults), true)
     }
 
-    /// Only what is drawn on its way can be raced, and only by what goes along to measure it.
-    var hasGhosts: Bool { source?.measures == true && aim.kind.isMeasured && aim.kind.hasRoad && runs != nil }
+    /// Only what is drawn on its way can be raced, and only by what measures it: what goes along, or a rowing machine that is joined.
+    var hasGhosts: Bool {
+        guard runs != nil else { return false }
+        if aim.kind.isOnRowingMachine { return machine?.isHeld == true }
+        return source?.measures == true && aim.kind.isMeasured && aim.kind.hasRoad
+    }
     var runs: RunsToRace? { runs(for: aim.kind) }
+
+    /// Offered before a row on a machine, where the server has it switched on.
+    var machine: MachineSession? { offersMachines && aim.kind.isOnRowingMachine ? source?.machine : nil }
 
     func runs(for kind: WorkoutRecordingKind) -> RunsToRace? {
         if let kept = toRace[kind.activity] { return kept }
@@ -113,7 +128,10 @@ final class RunDesk {
         return made
     }
 
-    func close() { isSettingUp = false }
+    func close() {
+        isSettingUp = false
+        source?.machine?.letGo()
+    }
 
     func start() {
         guard let source, !isStarting else { return }
@@ -149,6 +167,7 @@ struct TrainRunHost: ViewModifier {
     let finishClosed: (WorkoutOutcomePayload) -> Void
 
     @Environment(LiveRun.self) private var live: LiveRun?
+    @Environment(LiveWorkoutStore.self) private var train: LiveWorkoutStore?
     @Environment(\.scenePhase) private var scenePhase
 
     /// A run in front of the player must not go dark. Held, it may.
@@ -180,6 +199,8 @@ struct TrainRunHost: ViewModifier {
                     desk.source = LiveRunSource(live, client: client, inbox: inbox, refresh: refresh)
                 }
             }
+            // Switched on for each player by the server.
+            .onChange(of: train?.home?.parts[.machines] == true, initial: true) { desk.offersMachines = $1 }
             .task(id: desk.source?.stage != nil) { if desk.source?.stage != nil { await desk.source?.readBefore() } }
             .task(id: desk.source?.settles) { await desk.source?.settle() }
             .onChange(of: staysLit) { _, isLit in UIApplication.shared.isIdleTimerDisabled = isLit }

@@ -23,7 +23,7 @@ struct IronroadApp: App {
     private let lockScreenPanel: TrainPanelHost
     /// The Watch as a helper. Nil where there can be none.
     private let watchBeside: WatchBeside?
-    /// Passes the Watch's heart rate to the player's own iPad. Nil on an iPad, and until `NearbyHeart.isShown`.
+    /// Passes the Watch's heart rate to the player's own iPad. Nil on an iPad, which only listens.
     private let nearbyHeart: NearbyHeart?
     @State private var keyboard = ShellKeyboard()
     private let runsLiveRefreshes: Bool
@@ -232,12 +232,14 @@ struct IronroadApp: App {
                 return notifications.authorizationState.permitsDelivery
             },
             areAlertsAllowed: { await SystemPhoneNotificationCenter().authorizationState().permitsDelivery },
-            health: isUISmokeTest ? nil : LiftHealthWriter())
+            health: isUISmokeTest ? nil : LiftHealthWriter(),
+            trial: .shared)
         #if DEBUG
         let liveWorkout = TrainFixture.makeStore() ?? LiveWorkoutStore(trainServices)
         #else
         let liveWorkout = LiveWorkoutStore(trainServices)
         #endif
+        restEnd.said = { [weak liveWorkout] in liveWorkout?.note($0, ofRest: $1) }
         _liveWorkout = State(initialValue: liveWorkout)
         let runHeart = WatchFirstHeart()
         let liveRun = isUISmokeTest ? nil : RunRecording.make(

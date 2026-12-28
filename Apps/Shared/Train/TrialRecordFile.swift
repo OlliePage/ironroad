@@ -39,9 +39,14 @@ final class TrialRecordFile {
 
     /// The same for something that writes beside a run, or where nothing else
     /// does: a workout with no header yet has one first.
-    func add(_ event: TrialEvent, kind: String, at now: Date, of start: Date) {
+    func add(_ event: TrialEvent, kind: String, at now: Date, of start: Date) { add([(at: now, event: event)], kind: kind, of: start) }
+
+    /// What came of one change is one writing.
+    func add(_ events: [(at: Date, event: TrialEvent)], kind: String, of start: Date) {
+        guard !events.isEmpty else { return }
         if !record.has(workoutFrom: start) { begin(kind: kind, startedAt: start) }
-        add(event, at: now, of: start)
+        for made in events { record.add(made.event, at: made.at, of: start) }
+        write()
     }
 
     private func write() { try? Self.write(Data(record.text.utf8), to: url) }

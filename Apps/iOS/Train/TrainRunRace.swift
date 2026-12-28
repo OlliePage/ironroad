@@ -22,7 +22,10 @@ struct TrainRunRacePages: View {
 
     var body: some View {
         // Taken up again after the app was closed, the runs do not know what this one was set to.
-        page.onAppear { runs?.target = read(.now).body.target }
+        page.onAppear {
+            let body = read(.now).body
+            if let runs { (runs.target, runs.isIndoor) = (body.target, body.isIndoor) }
+        }
     }
 
     /// Switched for this run, and for the next one too.
@@ -34,10 +37,27 @@ struct TrainRunRacePages: View {
 
     @ViewBuilder
     private var page: some View {
-        if isPad, read(.now).body.metres == nil, !showsRoad || read(.now).body.clock.isPaused {
+        if isPad, read(.now).body.metres != nil {
+            // The width decides, and never the device.
+            GeometryReader { proxy in
+                if proxy.size.width >= PadTrainRow.narrowest {
+                    PadTrainRow(height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom, read: read, offers: runs?.offers ?? [],
+                                ghost: { runs?.ghost(for: $0) }, showsRoad: $showsRoad, actions: actions, race: race)
+                } else {
+                    column(isPad: proxy.size.width >= 700)
+                }
+            }
+        } else if isPad, !showsRoad || read(.now).body.clock.isPaused {
             // An iPad's own pages, which have a road of their own while it is held.
             PadTrainRun(isPaused: read(.now).body.clock.isPaused, read: read, actions: actions, showsRoad: $showsRoad)
-        } else if showsRoad {
+        } else {
+            column(isPad: isPad)
+        }
+    }
+
+    @ViewBuilder
+    private func column(isPad: Bool) -> some View {
+        if showsRoad {
             TrainRunRace(read: read, isPad: isPad, offers: runs?.offers ?? [], ghost: { runs?.ghost(for: $0) }, medals: runs?.medals,
                          turn: { turn($0) }, showsRoad: $showsRoad, actions: actions, race: race)
         } else if read(.now).body.clock.isPaused {
@@ -166,7 +186,7 @@ struct TrainRunRace: View {
     @ViewBuilder
     private func unmeasuredName(_ page: RunNumbers, size: CGFloat) -> some View {
         if page.isLooking {
-            Text(RunCopy.lookingForYou).font(IronroadStyle.gameFont(size: 44)).foregroundStyle(IronroadStyle.figure)
+            Text(page.lookingWords).font(IronroadStyle.gameFont(size: 44)).foregroundStyle(IronroadStyle.figure)
                 .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("train.run.looking")
         } else {
             IronroadStyle.wordsText(page.title, size: size).font(IronroadStyle.gameFont(size: size)).foregroundStyle(IronroadStyle.cream)
@@ -189,21 +209,23 @@ struct TrainRunRace: View {
 }
 
 /// The time, or the distance under a clock that leads, your pace and the last
-/// kilometre, or the turns of the pedals: green when it was as quick as the
-/// ghost's own average, whoever is in front.
-private struct RaceFigures: View {
+/// kilometre: green when it was as quick as the ghost's own average, whoever is in front.
+/// On a machine that says them, the strokes a minute or the turns of the pedals have the place of the kilometre.
+struct RaceFigures: View {
     let page: RunNumbers
+    var size: CGFloat = 36, caption: CGFloat = 17
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             if page.isTimed, let far = page.distance {
-                figure(far, RunCopy.kilometresHead, IronroadStyle.cream, "train.run.distance")
+                figure(far, page.distanceHead, IronroadStyle.cream, "train.run.distance")
             } else {
                 figure(page.clock, page.paused == nil ? RunCopy.time : RunCopy.pausedHead, IronroadStyle.cream, "train.run.clock")
             }
             if let pace = page.pace { figure(pace, page.paceHead, colour(page.isFast), "train.run.pace") }
-            if let turns = page.turns {
-                figure(turns, RunCopy.rpm, IronroadStyle.cream, "train.run.turns")
+            if let cadence = page.cadence {
+                // The gap in the name's badge is the one from before the link went.
+                figure(cadence, page.isReconnecting ? MachineCopy.reconnecting : page.cadenceHead, IronroadStyle.cream, "train.run.strokes")
             } else if let last = page.splits.last {
                 figure(last.time, RaceWords.kilometre(last.kilometre), colour(last.isFast), "train.run.last-split")
             } else if let average = page.average {
@@ -216,8 +238,8 @@ private struct RaceFigures: View {
 
     private func figure(_ words: String, _ caption: String, _ colour: Color, _ id: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            RunBigFigure(words: words, size: 36, id: id).foregroundStyle(colour).frame(height: 32)
-            Text(caption).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.muted)
+            RunBigFigure(words: words, size: size, id: id).foregroundStyle(colour).frame(height: size * 8 / 9)
+            Text(caption).font(IronroadStyle.gameFont(size: self.caption)).foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

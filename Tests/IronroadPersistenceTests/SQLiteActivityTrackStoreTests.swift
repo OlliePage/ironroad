@@ -277,6 +277,35 @@ struct SQLiteActivityTrackStoreTests {
         #expect(try await world.store.history(kind: .running, limit: 10, before: "outing-\(Self.uuid(7))", for: .owner) == nil)
     }
 
+    @Test("A run that was paid and comes again as an older outing, by its own ID or another, is paid nothing more")
+    func paidOnce() async throws {
+        let world = try World()
+        try await world.run(1, hoursAgo: 1)
+        #expect(try await skillTotals(world.database).values.contains { $0 > 0 })
+        // Two tasks, so that the run ticks one and finishes no tier.
+        let catalogue = try DiaryCatalogue(document: ContentDocument(
+            diaries: [DiaryRow(id: "test", position: 1, name: "Test", motto: "Keep moving forward.", icon: "barbell")],
+            movements: [MovementRow(id: "bench", types: "weight_reps", allOf: "bench press")],
+            tasks: [DiaryTaskRow(id: "test.easy.bench", diaryID: "test", tier: "easy", position: 1,
+                                 text: "Log a working set of the bench.", checkKind: "log_lift", movement: "bench"),
+                    DiaryTaskRow(id: "test.easy.run", diaryID: "test", tier: "easy", position: 2,
+                                 text: "Cover 1 km in one run.", checkKind: "activity_distance", activities: "running", metres: 1_000)],
+            rewards: []))
+        let diaries = SQLiteDiaryStore(database: world.database, bodyMass: SQLiteBodyMassProvider(database: world.database),
+                                       source: DiaryCatalogueSource(version: 1, catalogue: catalogue), enabled: true)
+        _ = try await diaries.diaries(at: Self.now, for: .owner)
+        let before = try await world.everything(except: ["diary_outing", "diary_notice"])
+
+        let start = Self.now.addingTimeInterval(-3_600)
+        for number in [1, 2] {
+            let outing = DiaryOutingPayload(id: Self.uuid(number), kind: .running, startedAt: start, endedAt: start.addingTimeInterval(1_800),
+                                            durationSeconds: 1_800, distanceMetres: 5_000, ascentMetres: nil)
+            let receipt = try await diaries.recordOutings(DiaryOutingSubmission(outings: [outing]), at: Self.now, for: .owner)
+            #expect(receipt.recorded == 1)
+        }
+        #expect(try await world.everything(except: ["diary_outing", "diary_notice"]) == before)
+    }
+
     @Test("A row on a machine, one from Hevy and one from Apple Health are the past rows, and none of them is a run")
     func rows() async throws {
         let world = try World()

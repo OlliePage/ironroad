@@ -176,7 +176,7 @@ private struct WatchBesideRun: View {
                 WatchBesideWaiting(scale: scale).placed(scale, 22, 152, 168, 50, alignment: .topLeading)
                 small
             } else if let metres = state?.metres {
-                WatchRunDistance(distance: RunCopy.distance(metres), size: 58, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
+                WatchRunDistance(distance: RunCopy.distance(metres), head: RunCopy.kilometresHead, size: 58, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
                     .outlined(scale(2)).placed(scale, 22, 146, 172, 58, alignment: .leading)
                 small
             } else if state != nil {
@@ -281,7 +281,7 @@ private struct WatchBesideWristDown: View {
                     .font(IronroadStyle.gameFont(size: scale(44))).foregroundStyle(WatchTrainColour.cream).lineLimit(1)
                     .placed(scale, 22, 86, 172, 42, alignment: .leading)
                 if let metres = state.metres {
-                    WatchRunDistance(distance: RunCopy.distance(metres), size: 44, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
+                    WatchRunDistance(distance: RunCopy.distance(metres), head: RunCopy.kilometresHead, size: 44, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
                         .placed(scale, 22, 140, 172, 46, alignment: .leading)
                 } else if let next = state.next {
                     WatchBesideNext(name: next, colour: WatchTrainColour.quiet, scale: scale).placed(scale, 22, 144, 168, 66, alignment: .topLeading)

@@ -1,4 +1,5 @@
 import CoreBluetooth
+import CryptoKit
 import Foundation
 import IronroadCore
 import Observation
@@ -39,10 +40,8 @@ final class NearbyHeart {
         follow()
     }
 
-    /// False until the iPad's rest and run show the reading, because a switch
-    /// that does nothing is worse than none. The change that draws them makes it
-    /// true, and adds the line to What's new.
-    static let isShown = false
+    /// Whether an iPhone has the switch at all. False takes it away again, and with it all of the iPhone's Bluetooth.
+    static let isShown = true
 
     /// The app's own. Nil on an iPad, which only listens (`PadBesideLink`).
     static func make(settings: ConnectionSettings, store: LiveWorkoutStore, run: LiveRun?, watch: any BesideLink) -> NearbyHeart? {
@@ -145,3 +144,43 @@ struct SettingsNearbyHeartRow: View {
         return heart.isOn ? WorkoutLogCopy.padHeartOn : WorkoutLogCopy.padHeartOff
     }
 }
+
+#if DEBUG
+extension TrainFixture.Board {
+    var hasHeartSwitch: Bool { [.heartSwitchOff, .heartSwitchOn, .heartSwitchRefused].contains(self) }
+
+    /// The switch as those boards have it. It reaches no Keychain and no Bluetooth.
+    @MainActor
+    func nearbyHeart() -> NearbyHeart? {
+        @MainActor final class Silence: NearbyRadio {
+            func start(_ hear: @escaping (NearbyEvent) -> Void) {}
+            func stop() {}
+            func send(_ pieces: [Data], to peer: UUID) {}
+            func dismiss(_ peer: UUID) {}
+        }
+        guard hasHeartSwitch else { return nil }
+        let key = SymmetricKey(size: .bits256), name = "ironroad-heart-switch", answer: CBManagerAuthorization = self == .heartSwitchRefused ? .denied : .allowedAlways
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        let heart = NearbyHeart(.init(player: { "one" }, partIsOn: { true }, hasWatch: { true }, hasOwnWorkout: { false },
+                                      keys: .init(read: { _ in key }, make: { _ in key }, delete: { _ in }), bluetooth: { answer }, defaults: defaults),
+                                watch: ScriptedBesideLink(), radio: Silence())
+        if self != .heartSwitchOff { heart.turn(true) }
+        return heart
+    }
+}
+
+/// For those boards' photographs: the row is further down than the list is high.
+struct ShowsHeartSwitch: ViewModifier {
+    func body(content: Content) -> some View {
+        ScrollViewReader { scroll in
+            content.task {
+                guard TrainFixture.board?.hasHeartSwitch == true else { return }
+                // The rows above it have their second lines by then.
+                try? await Task.sleep(for: .seconds(1))
+                scroll.scrollTo(SettingsRow.padHeart, anchor: .center)
+            }
+        }
+    }
+}
+#endif

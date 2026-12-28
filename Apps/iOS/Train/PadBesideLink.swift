@@ -194,6 +194,8 @@ final class PadBesideLink: BesideLink {
     /// Once a second while a workout goes on.
     func tick() {
         guard workout != nil else { return }
+        // Turned off on the iPhone meanwhile: there is nobody to look for.
+        if iPhone == nil, key() == nil { return forget() }
         let now = self.now()
         for (peer, met) in peers where peer != iPhone && now.timeIntervalSince(met.since) >= Self.stranger { dismiss(peer) }
         if state == .asking, now.timeIntervalSince(askedAt) >= Self.patience { turn(.none, .link(.noAnswer)) }

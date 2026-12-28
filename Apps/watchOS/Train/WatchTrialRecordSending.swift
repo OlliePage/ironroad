@@ -2,7 +2,7 @@ import Foundation
 import IronroadCore
 import WatchConnectivity
 
-/// Passes what this Watch wrote down about its runs on to its own iPhone, where
+/// Passes what this Watch wrote down about its workouts on to its own iPhone, where
 /// "Send trial record" is. It goes nowhere else, and there it waits for the player.
 @MainActor
 final class WatchTrialRecordSending {
@@ -20,7 +20,7 @@ final class WatchTrialRecordSending {
         self.post = post
     }
 
-    /// A copy goes, because the record itself grows with the next run.
+    /// A copy goes, because the record itself grows with the next workout.
     func send() {
         guard record.toShare != nil else { return }
         let data = Data(record.text.utf8)

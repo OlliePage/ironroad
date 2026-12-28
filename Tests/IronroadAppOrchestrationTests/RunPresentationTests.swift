@@ -216,13 +216,13 @@ struct RunPresentationTests {
         #expect(uses == [true, false, true, false, true, false, false, false, true, false])
     }
 
-    @Test("A ride is told by its speed and a row for 500 m, its splits as well")
+    @Test("A ride is told by its speed and a row for 500 m, with no splits before the first five kilometres or without a machine")
     func otherPaces() {
         // 28.8 km/h, and 2:30 for 500 m.
         let ride = RunNumbers(.init(body: run(.cycling, planned: nil, metres: 2_400, seconds: 300), now: at(300), signal: .good))
         #expect(ride.title == "Cycle" && ride.pace == "28.8" && ride.average == "28.8" && ride.paceHead == "km/h" && ride.splits.isEmpty)
         let row = RunNumbers(.init(body: run(.rowing, planned: 5_000, metres: 2_000, seconds: 600), now: at(600), signal: .good))
-        #expect(row.title == "Row" && row.pace == "2:30" && row.paceHead == "Pace /500 m" && row.planned == "5,000 m" && row.splits.map(\.time) == ["2:30", "2:30"])
+        #expect(row.title == "Row" && row.pace == "2:30" && row.paceHead == "Pace /500 m" && row.planned == "5,000 m" && row.splits.isEmpty)
         let swim = RunNumbers(.init(body: run(.swimming, isIndoor: true, planned: 1_200, metres: nil, seconds: 60), now: at(60), signal: nil))
         #expect(swim.title == "Swim" && swim.planned == "1,200 m" && swim.pace == nil)
         let bike = RunNumbers(.init(body: run(.cycling, isIndoor: true, metres: nil, seconds: 60), now: at(60), signal: nil))
@@ -247,10 +247,10 @@ struct RunPresentationTests {
         var body = run(.cycling, isIndoor: true, planned: 20_000, metres: 13_900, seconds: 1_668)
         var turns = TurnCount()
         turns.take(93.4, at: at(1_667))
-        body.turns = turns
+        (body.turns, body.distanceSource) = (turns, .machine)
         let worth = RunWorth(total: 15_076, bySkill: [:], next: .init(level: 62, metres: 720))
         let page = RunNumbers(.init(body: body, now: at(1_668), signal: .good, worth: worth))
-        #expect(page.title == "Gym bike" && page.distance == "13.9" && page.turns == "93")
+        #expect(page.title == "Gym bike" && page.distance == "13.9" && page.cadence == "93" && page.cadenceHead == "Rpm")
         #expect(page.pace == "30.0" && page.average == "30.0" && page.paceHead == "km/h" && page.isFast)
         #expect(page.next == "62 in 0.7 km")
         #expect(page.splits.map(\.kilometre) == [5, 10] && page.splits.allSatisfy { $0.time == "30.0" && $0.isFast })
@@ -403,6 +403,31 @@ struct RunPresentationTests {
         page = RunFinish(.init(body: measured, now: at(2_372), signal: nil))
         #expect(!page.asksHowFar && !page.asksWatts && page.figures.first?.words == "20.0")
         #expect(!RunFinish(.init(body: run(.cycling, metres: 20_000, seconds: 2_372), now: at(2_372), signal: .good)).asksWatts)
+    }
+
+    @Test("A row on a machine: whole metres, the pace for 500 m and the strokes, and with the link gone the race waits")
+    func machineRow() throws {
+        var body = RunBody(runID: UUID(), activity: .rowing, isIndoor: true, plannedMetres: 5_000, startedAt: Self.start, distanceSource: .machine)
+        body.race = RaceState(activity: .rowing, plannedMetres: 5_000, ghost: .init(kind: .lastTime, name: "Last time", raceSeconds: 1_370, distanceMetres: 5_000,
+                                                                                    headStartMetres: 0))
+        for second in stride(from: 10.0, through: 950, by: 10) {
+            body.reach(second * 3_483.6 / 950, at: at(second))
+            body.reachRace(at: at(second))
+        }
+        var reading = RunReading(body: body, now: at(950), signal: .good)
+        reading.cadence = 28.4
+        var page = RunNumbers(reading)
+        #expect(page.distance == "3,483" && page.distanceHead == "m" && page.pace == "2:16" && page.paceHead == "Pace /500 m" && page.cadence == "28")
+        #expect(page.splits.map(\.kilometre) == [1, 2, 3] && page.splits.allSatisfy { $0.time == "2:16" })
+        let gap = try #require(page.gap)
+        #expect(gap.name == "Last time" && gap.isInFront)
+        // Ten seconds later nothing has been heard, and nobody has come nearer.
+        body.race?.cutOff()
+        page = RunNumbers(RunReading(body: body, now: at(960), signal: .lost))
+        #expect(page.isReconnecting && page.gap?.name == "Reconnecting" && page.gap?.words == gap.words && page.distance == "3,483")
+        body.finishPressedAt = at(960)
+        let end = RunFinish(.init(body: body, now: at(960), signal: .lost))
+        #expect(end.figures.first?.words == "3,483" && end.figures.first?.caption == "m")
     }
 
     @Test("A swim with no distance is saved, and shows what its time is worth")

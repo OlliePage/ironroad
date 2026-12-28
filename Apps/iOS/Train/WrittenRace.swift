@@ -199,7 +199,7 @@ final class WrittenRace: RunSource {
     func reading(at now: Date) -> RunReading? {
         guard let body else { return nil }
         let metres = body.metres ?? 0, level = isRide ? Self.rideLevel : 5_000
-        return RunReading(body: body, now: now, signal: isRide ? nil : .good, heart: HeartRateReading(beats: isRide ? 161 : 159, at: now), heartZone: 4,
+        return RunReading(body: body, now: now, signal: .good, heart: HeartRateReading(beats: isRide ? 161 : 159, at: now), heartZone: 4,
                           worth: RunWorth(total: metres * (isRide ? 1.0823 : 6.071), bySkill: [:], next: metres < level ? .init(level: 62, metres: level - metres) : nil))
     }
 
