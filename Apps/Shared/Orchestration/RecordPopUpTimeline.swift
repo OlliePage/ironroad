@@ -29,26 +29,30 @@ enum RecordPopUpTimeline {
         return left * left
     }
 
-    static func spark(at time: TimeInterval) -> Double { peak(time, from: 1.58, for: 0.6, highestAt: 0.3) }
+    static func spark(at time: TimeInterval) -> (scale: Double, opacity: Double) {
+        let part = part(time, from: 1.58, for: 0.6)
+        return (frames(part, [(0, 0.1), (0.3, 1.15), (0.55, 0.9), (1, 0.2)]), frames(part, [(0, 0), (0.3, 1), (0.55, 1), (1, 0)]))
+    }
+
     /// The whole pill's own light.
-    static func glow(at time: TimeInterval) -> Double { peak(time, from: 1.6, for: 0.75, highestAt: 0.25) }
+    static func glow(at time: TimeInterval) -> Double { frames(part(time, from: 1.6, for: 0.75), [(0, 0), (0.25, 1), (1, 0)]) }
     /// The rosette starts at the light.
-    static func jump(at time: TimeInterval) -> Double { peak(time, from: 1.6, for: 0.5, highestAt: 0.35) }
+    static func jump(at time: TimeInterval) -> Double { frames(part(time, from: 1.6, for: 0.5), [(0, 0), (0.35, 1), (1, 0)]) }
 
     /// How far out the small squares of the spark are, and how bright.
     static func squares(at time: TimeInterval) -> (out: Double, opacity: Double) {
         let part = part(time, from: 1.62, for: 0.62)
-        return (1 - pow(1 - part, 3), part <= 0 ? 0 : part < 0.12 ? part / 0.12 : part < 0.65 ? 1 : (1 - part) / 0.35)
+        return (part <= 0 ? 0 : part >= 1 ? 1 : SetHitMotion.bezier(part, 0.1, 0.7, 0.4, 1), frames(part, [(0, 0), (0.12, 1), (0.65, 1), (1, 0)]))
     }
 
     private static func part(_ time: TimeInterval, from start: TimeInterval, for length: TimeInterval) -> Double {
         min(1, max(0, (time - start) / length))
     }
 
-    /// Up to 1 and back to 0.
-    private static func peak(_ time: TimeInterval, from start: TimeInterval, for length: TimeInterval, highestAt top: Double) -> Double {
-        let part = part(time, from: start, for: length)
-        let height = part < top ? part / top : (1 - part) / (1 - top)
-        return height * (2 - height)
+    /// The board's keyframes. Each step begins fast and ends slowly, as they do there.
+    private static func frames(_ part: Double, _ frames: [(at: Double, value: Double)]) -> Double {
+        guard let next = frames.firstIndex(where: { $0.at > part }), next > 0 else { return part <= 0 ? frames[0].value : frames[frames.count - 1].value }
+        let from = frames[next - 1], to = frames[next], left = 1 - (part - from.at) / (to.at - from.at)
+        return to.value + (from.value - to.value) * left * left
     }
 }

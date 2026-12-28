@@ -18,8 +18,8 @@ struct RecordPopUpTimelineTests {
         #expect(RecordPopUpTimeline.edge(at: 0.3) == 0 && RecordPopUpTimeline.edge(at: 1.65) == 1 && RecordPopUpTimeline.edge(at: 3) == 1)
         #expect(near(RecordPopUpTimeline.edge(at: 0.9), 0.52, 0.01))
         #expect(RecordPopUpTimeline.line(at: 2.15) == 1 && near(RecordPopUpTimeline.line(at: 2.7), 0))
-        #expect([1.58, 1.76, 2.18].map(RecordPopUpTimeline.spark).elementsEqual([0, 1, 0]) { near($0, $1) })
-        #expect([1.6, 1.7875, 2.35].map(RecordPopUpTimeline.glow).elementsEqual([0, 1, 0]) { near($0, $1) })
+        #expect([1.58, 1.76, 2.18].map { RecordPopUpTimeline.spark(at: $0).opacity }.elementsEqual([0, 1, 0]) { near($0, $1) })
+        #expect([1.6, 1.7875, 2.06875, 2.35].map(RecordPopUpTimeline.glow).elementsEqual([0, 1, 0.25, 0]) { near($0, $1) })
     }
 
     @Test("Which record and its figure, and nothing else")

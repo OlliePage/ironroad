@@ -90,11 +90,11 @@ struct RecordPopUp: View {
     private func spark(_ time: TimeInterval) -> some View {
         let spark = RecordPopUpTimeline.spark(at: time), squares = RecordPopUpTimeline.squares(at: time)
         ZStack {
-            if spark > 0 {
+            if spark.opacity > 0 {
                 SparkStar().fill(Color(hex: 0xFFF6C8), style: FillStyle(antialiased: false))
-                    .frame(width: 42, height: 42)
-                    .scaleEffect(0.1 + 1.05 * spark)
-                    .opacity(min(1, spark * 2))
+                    .frame(width: 52, height: 52)
+                    .scaleEffect(spark.scale)
+                    .opacity(spark.opacity)
             }
             if squares.opacity > 0 {
                 ForEach(Self.squares.indices, id: \.self) { index in
