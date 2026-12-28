@@ -23,8 +23,22 @@ protocol RunSource: AnyObject, Observable {
     /// What was paid, where it does not come by the inbox.
     var result: PhoneClaimedResult? { get }
     var actions: RunActions { get }
+    /// The last change is not on the disk, or the disk could not be read.
+    var problem: String? { get }
     func start(_ aim: RunAim) async
     func answer(_ answer: ActivityAnswer)
+    /// Reads the run before this one.
+    func readBefore() async
+    /// Follows a saved run to its result.
+    func settle() async
+    var settles: String { get }
+}
+
+extension RunSource {
+    var problem: String? { nil }
+    var settles: String { "" }
+    func readBefore() async {}
+    func settle() async {}
 }
 
 /// What is open of a run: the page before START, and the run itself.
@@ -77,7 +91,16 @@ struct TrainRunHost: ViewModifier {
     let isPad: Bool
     @ObservedObject var inbox: PhoneOutcomeInbox
     let services: WorkoutPourServices
+    let client: () -> SkillsAPIClient?
+    /// Everything a paid workout changes, read again.
+    let refresh: () async -> Void
     let finishClosed: (WorkoutOutcomePayload) -> Void
+
+    @Environment(LiveRun.self) private var live: LiveRun?
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// A run in front of the player must not go dark. Held, it may.
+    private var staysLit: Bool { desk.source?.stage == .going && scenePhase == .active }
 
     func body(content: Content) -> some View {
         content
@@ -92,12 +115,23 @@ struct TrainRunHost: ViewModifier {
                         }
                     }
                     .background(IronroadStyle.background.ignoresSafeArea())
+                    .overlay(alignment: .top) {
+                        if let words = source.problem { TrainNotice(words: words, isPad: isPad) }
+                    }
                     // Nothing behind it is touched.
                     .contentShape(Rectangle())
                     .transition(.opacity)
                 }
             }
             .animation(.easeOut(duration: 0.2), value: desk.isOpen)
+            .task {
+                if desk.source == nil, let live, live.canRecord {
+                    desk.source = LiveRunSource(live, client: client, inbox: inbox, refresh: refresh)
+                }
+            }
+            .task(id: desk.source?.stage != nil) { if desk.source?.stage != nil { await desk.source?.readBefore() } }
+            .task(id: desk.source?.settles) { await desk.source?.settle() }
+            .onChange(of: staysLit) { _, isLit in UIApplication.shared.isIdleTimerDisabled = isLit }
     }
 
     @ViewBuilder
@@ -139,6 +173,29 @@ struct TrainRunHost: ViewModifier {
             guard let result else { return }
             await inbox.didRenderCanonical(.init(outcome: result.outcome, identity: inbox.presentationIdentity))
         }
+    }
+}
+
+/// Something is wrong with what is kept on this device, in the player's words.
+private struct TrainNotice: View {
+    let words: String
+    let isPad: Bool
+
+    var body: some View {
+        IronroadStyle.wordsText(words, size: 20)
+            .font(IronroadStyle.gameFont(size: 20))
+            .foregroundStyle(IronroadStyle.cream)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(maxWidth: isPad ? 620 : .infinity)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 8)
+                shape.fill(TrainPalette.quiet).overlay { shape.strokeBorder(TrainPalette.quietEdge) }
+            }
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("train.run.problem")
     }
 }
 

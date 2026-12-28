@@ -83,9 +83,11 @@ public struct RunReading: Equatable, Sendable {
     public var worth: RunWorth?
     /// The newest run before this one, of the same activity.
     public var before: RunHistoryItem?
+    /// Nobody goes this far in this time, so it has no XP until the distance is put right.
+    public var isTooFast: Bool
 
     public init(body: RunBody, now: Date, signal: DistanceReading.Signal?, heart: HeartRateReading? = nil, heartZone: Int? = nil,
-                worth: RunWorth? = nil, before: RunHistoryItem? = nil) {
+                worth: RunWorth? = nil, before: RunHistoryItem? = nil, isTooFast: Bool = false) {
         self.body = body
         self.now = now
         self.signal = signal
@@ -93,6 +95,7 @@ public struct RunReading: Equatable, Sendable {
         self.heartZone = heartZone
         self.worth = worth
         self.before = before
+        self.isTooFast = isTooFast
     }
 
     /// Something measures it, or did until the signal was lost.
@@ -210,6 +213,8 @@ public struct RunFinish: Equatable, Sendable {
     public let skills: [SkillRow]
     /// Without a distance there is nothing to save.
     public let canSave: Bool
+    /// Under the total, and alone where there is none.
+    public let caption: String?
 
     /// A pause shorter than this says nothing about the run.
     private static let leastPause = 1.0
@@ -236,6 +241,7 @@ public struct RunFinish: Equatable, Sendable {
         self.figures = figures
         bothTimes = all - active >= Self.leastPause
             ? RunCopy.bothTimes(body.activity, active: WorkoutLogCopy.clock(active), all: WorkoutLogCopy.clock(all)) : nil
+        caption = !canSave ? nil : reading.isTooFast ? RunCopy.checkDistance : RunCopy.xpWaiting
         total = canSave ? reading.worth.map { XPFormat.whole($0.total) } : nil
 
         guard canSave, let worth = reading.worth, let player = body.figures else {

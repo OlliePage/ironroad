@@ -293,6 +293,9 @@ final class LiveRun {
         if next.clock.activeSeconds(at: now) - writtenAt >= 10 { write() }
     }
 
+    /// The zone the heart is in now, 1 to 5. Nil with no fresh reading.
+    var heartZone: Int? { body.flatMap { zone($0, at: now) } }
+
     private func zone(_ body: RunBody, at now: Date) -> Int? {
         guard let heartRate, heartRate.isFresh(at: now), let reference = services.heartReference() else { return nil }
         let version = body.figures.flatMap { ScoringVersion.supported(id: $0.scoringVersion) } ?? .current

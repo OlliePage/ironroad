@@ -582,7 +582,9 @@ struct PhoneRootScreen: View {
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
                                   inbox: outcomeInbox, services: pourServices, openTrain: openTrain, finishClosed: finishClosed))
         .modifier(TrainRunHost(desk: place.train.run, isPad: shellLayout.style == .pad, inbox: outcomeInbox, services: pourServices,
-                               finishClosed: finishClosed))
+                               client: { [settings] in
+                                   settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) }
+                               }, refresh: workoutLifecycle.refresh, finishClosed: finishClosed))
         .task { widgetPublisher.synchronize() }
         .onChange(of: xpForecast.holding, initial: true) { _, workouts in widgetPublisher.share(holding: workouts) }
         .onOpenURL { url in

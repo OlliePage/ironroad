@@ -330,8 +330,8 @@ struct TrainRunFinish: View {
                     .accessibilityIdentifier("train.finish.total")
             }
             // With nothing typed there is nothing waiting either.
-            if figure != nil || page.canSave {
-                Text(frame == nil ? RunCopy.xpWaiting : WorkoutLogCopy.xp)
+            if let caption = frame == nil ? page.caption : WorkoutLogCopy.xp {
+                Text(caption)
                     .font(IronroadStyle.gameFont(size: sizes.caption))
                     .foregroundStyle(IronroadStyle.figure)
                     .accessibilityIdentifier("train.finish.caption")
