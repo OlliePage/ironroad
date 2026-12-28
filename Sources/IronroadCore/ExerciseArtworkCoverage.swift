@@ -72,8 +72,40 @@ public enum ExerciseArtworkCoverage {
         "a677401e-df94-45f2-a0e1-04ea6e5b9a3b": "Weighted Kneeled Barista: deliberately skipped."
     ]
 
+    /// Exercises that use another exercise's drawing: the left one shows the right one's.
+    /// Only where the body is in the same position and the drawing has the same equipment in it, so a
+    /// barbell never stands for a dumbbell, a band or a Smith machine. One step only: the right one has a
+    /// drawing of its own. When the left one is drawn, take it out and give it its own.
+    public static let sharedPictures: [String: String] = [
+        // The same lift under another name, or from another start. The drawing shows where it ends.
+        "36E8F14E": "234897AB", // Hammer Curl (Cable): Rope Cable Curl
+        "BE289E45": "DE68C825", // Lateral Raise (Cable): Single Arm Lateral Raise (Cable)
+        "78683336": "9DCE2D64", // Chest Fly (Machine): Butterfly (Pec Deck)
+        "059E835D": "9237BAD1", // Shoulder Press (Machine Plates): Seated Shoulder Press (Machine), drawn with plates
+        "473CF5B8": "72880C57", // Lat Pulldown (Machine): Vertical Traction (Machine)
+        "5E1A7777": "C284D923", // Lunge: Reverse Lunge, drawn with nothing in the hands
+        "FB09C938": "F4E77594", // Snatch: Hang Snatch
+        "E22F9358": "F4E77594", // Power Snatch: Hang Snatch
+        "2CFED196": "F4E77594", // Overhead Squat: Hang Snatch, a squat with the bar overhead
+        "E764B907": "9E09CEC3", // Split Jerk: Clean and Jerk
+        "8C9D2928": "7DA843A3", // Yoga: Downward Dog
+        "1C34A172": "33EDD7DB", // Hiking: Walking
+        // The same exercise with weight or help added, which the drawing leaves out, as Ollie accepted
+        // for the chin up and the sit up (AD-036).
+        "29472BE1": "6FCD7755", // Chest Dip (Weighted): Chest Dip
+        "E9E4089F": "6FCD7755", // Chest Dip (Assisted): Chest Dip
+        "2C37EC5E": "1B2B1E7C", // Pull Up (Assisted): Pull Up
+        "19372ABC": "392887AA", // Push Up (Weighted): Push Up
+    ]
+
+    /// The exercise whose drawing this one shows: its own, the one it shares, or none.
+    public static func pictureTemplateID(for templateID: String?) -> String? {
+        guard let templateID else { return nil }
+        return knownTemplateIDs.contains(templateID) ? templateID : sharedPictures[templateID]
+    }
+
     public static func needsArtwork(templateID: String?) -> Bool {
         guard let templateID else { return true }
-        return !knownTemplateIDs.contains(templateID) && exclusionReasons[templateID] == nil
+        return pictureTemplateID(for: templateID) == nil && exclusionReasons[templateID] == nil
     }
 }

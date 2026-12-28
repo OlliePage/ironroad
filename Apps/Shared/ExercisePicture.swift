@@ -1,3 +1,4 @@
+import IronroadCore
 import SwiftUI
 
 /// The pixel-art picture drawn for an exercise, where one exists.
@@ -11,7 +12,8 @@ import SwiftUI
 /// anything else keeps the generic
 /// weight icon until its picture is drawn. Two names for one lift share a
 /// picture (Standing Military Press is the barbell overhead press; Seated
-/// Overhead Press is the seated dumbbell press).
+/// Overhead Press is the seated dumbbell press). An exercise with no drawing of
+/// its own may show another's: `ExerciseArtworkCoverage.sharedPictures`.
 enum ExercisePicture {
     static let assetNames: [String: String] = [
         // Logged since joining Ironroad
@@ -379,7 +381,7 @@ enum ExercisePicture {
     ]
 
     static func assetName(templateID: String?) -> String? {
-        templateID.flatMap { assetNames[$0] }
+        ExerciseArtworkCoverage.pictureTemplateID(for: templateID).flatMap { assetNames[$0] }
     }
 }
 
