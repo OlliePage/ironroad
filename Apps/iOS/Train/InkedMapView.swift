@@ -284,7 +284,7 @@ private struct InkedMapMarks: View {
         let places = MarkerStack.place(coins.map { point($0.metres) }, gaps: coins.map(\.gap), you: point(runners.you), by: sizes.steps)
         let side = WholePixelImage.side(within: sizes.coin, grid: 17, displayScale: displayScale)
         for (coin, place) in zip(coins, places) {
-            func whole(_ middle: Double) -> CGFloat { ((middle - side / 2) * displayScale).rounded() / displayScale }
+            func whole(_ middle: CGFloat) -> CGFloat { ((middle - side / 2) * displayScale).rounded() / displayScale }
             context.draw(Image(coin.medal.coin).interpolation(.none), in: CGRect(x: whole(place.x), y: whole(place.y), width: side, height: side))
         }
     }
