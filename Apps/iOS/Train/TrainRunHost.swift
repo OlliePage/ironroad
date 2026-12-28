@@ -65,8 +65,8 @@ final class RunDesk {
     /// Nil where nothing can record one. There is then no way in.
     var source: (any RunSource)?
     var aim = RunAim() {
-        // One machine takes one app, so it is not kept for a run.
-        didSet { if !aim.kind.isOnRowingMachine { source?.machine?.letGo() } }
+        // One machine takes one app, so it is not kept for anything else.
+        didSet { if aim.kind.machine != oldValue.kind.machine { source?.machine?.letGo() } }
     }
     private(set) var isSettingUp = false
     /// The page's question or panel is open from the first (contract).
@@ -108,16 +108,16 @@ final class RunDesk {
         (aim, hasRead) = (.kept(in: defaults), true)
     }
 
-    /// Only what is drawn on its way can be raced, and only by what measures it: what goes along, or a rowing machine that is joined.
+    /// Only what is drawn on its way can be raced, and only by what measures it: what goes along, or a machine that is joined.
     var hasGhosts: Bool {
         guard runs != nil else { return false }
-        if aim.kind.isOnRowingMachine { return machine?.isHeld == true }
+        if let kind = aim.kind.machine { return machine?.isHeld(for: kind) == true && aim.kind.hasRoad }
         return source?.measures == true && aim.kind.isMeasured && aim.kind.hasRoad
     }
     var runs: RunsToRace? { runs(for: aim.kind) }
 
-    /// Offered before a row on a machine, where the server has it switched on.
-    var machine: MachineSession? { offersMachines && aim.kind.isOnRowingMachine ? source?.machine : nil }
+    /// Offered before anything done on a machine, where the server has it switched on.
+    var machine: MachineSession? { offersMachines && aim.kind.machine != nil ? source?.machine : nil }
 
     func runs(for kind: WorkoutRecordingKind) -> RunsToRace? {
         if let kept = toRace[kind.activity] { return kept }

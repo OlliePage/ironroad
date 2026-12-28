@@ -9,7 +9,7 @@ struct ExercisePage: View {
     let runs: RunsToRace?
     /// Whether any of it can be raced: one that is measured, has a road and starts now.
     let hasGhosts: Bool
-    /// Before a row on a machine, where the player may join one.
+    /// Before anything done on a machine, where the player may join one.
     let machine: MachineSession?
     /// What this device was not allowed, one line each.
     let refusals: [String]
@@ -37,8 +37,8 @@ struct ExercisePage: View {
             VStack(spacing: isPad ? 16 : 10) {
                 heading
                 TrainTargetPicker(aim: $aim, about: about, isPad: isPad)
-                if let machine {
-                    TrainMachineLine(session: machine, isPad: isPad) { isFindingMachine = true }
+                if let machine, let kind = aim.kind.machine {
+                    TrainMachineLine(session: machine, kind: kind, isPad: isPad) { isFindingMachine = true }
                         .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isFindingMachine ? PanelAnchors(button: $0) : nil }
                 }
             }
@@ -76,7 +76,9 @@ struct ExercisePage: View {
         .onAppear { if history != nil { showsHistory = true } }
         .onChange(of: aim, initial: true) { if let runs { (runs.target, runs.isIndoor) = (aim.target, aim.kind.isIndoor) } }
         .task(id: runs?.activity) { await runs?.refresh() }
-        .onChange(of: isFindingMachine) { _, isOpen in if isOpen { machine?.open(for: .rowing) } else { machine?.close() } }
+        .onChange(of: isFindingMachine) { _, isOpen in
+            if isOpen, let kind = aim.kind.machine { machine?.open(for: kind) } else { machine?.close() }
+        }
         .onChange(of: aim.kind) { isFindingMachine = false }
         .containerIdentifier("train.run.setup")
     }
