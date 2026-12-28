@@ -160,8 +160,10 @@ struct WatchRunTests {
         if canRecover { await go(run, practice, 20, metres: { $0 * 3 }) }
         await run.finish()
         #expect(run.live.asksHowFar == !canRecover)
-        // It is kept every ten seconds, and the wrist's last reading before that was at 90.
-        #expect(run.live.body?.distance == (canRecover ? 540 : 270))
+        // It is kept every ten seconds. The last time was at 100, and the wrist's reading of that
+        // same second is either in it already or was the one at 90.
+        let kept = try #require(run.live.body?.distance)
+        #expect(canRecover ? kept == 540 : kept == 270 || kept == 300)
     }
 
     // MARK: - Saving
