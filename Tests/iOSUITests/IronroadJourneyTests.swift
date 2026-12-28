@@ -319,7 +319,7 @@ final class IronroadJourneyTests: XCTestCase {
         check(finished().last?.contains("10") == true, "\(finished()) are logged")
         // The last, by its seconds.
         tap("train.hold.type")
-        tap("train.rep.3")
+        tap("train.rep.15")
         rows(are: 5)
         check(finished().last?.contains("15") == true, "\(finished()) are logged")
     }
