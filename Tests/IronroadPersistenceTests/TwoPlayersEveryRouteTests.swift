@@ -103,16 +103,16 @@ struct TwoPlayersEveryRouteTests {
             }
         }
         // An account that is closed is on nobody's leaderboard.
-        func close(_ date: Double?) async throws {
+        func setClosed(_ date: Double?) async throws {
             try await both.database.writer.write { db in
                 try db.execute(sql: "UPDATE account SET closed_at = ? WHERE user_id = ?", arguments: [date, other.rawValue])
             }
         }
-        try await close(1)
+        try await setClosed(1)
         if let answers = try await leaderboards(in: both, and: one, keys), let difference = answers.0.difference(from: answers.1) {
             found.add("\(Leaderboard.route), once \(other)'s account is closed: \(difference)")
         }
-        try await close(nil)
+        try await setClosed(nil)
     }
 
     /// As the asker is given it in each, or nil on a server without one.
