@@ -2723,6 +2723,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v96-decay-speed") { db in
             try migrateDecaySpeeds(in: db)
         }
+        // `in-train-track`: a recorded run's distance every ten seconds
+        // (`SQLiteActivityTrackStore`).
+        migrator.registerMigration("v97-activity-track") { db in
+            try migrateActivityTracks(in: db)
+        }
         return migrator
     }
 }

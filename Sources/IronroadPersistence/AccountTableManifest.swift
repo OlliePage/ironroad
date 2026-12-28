@@ -58,6 +58,7 @@ enum AccountTableManifest {
         .account("activity_record"),
         .account("activity_revision"),
         .account("activity_settlement"),
+        .account("activity_track"),
         .account("bag_item"),
         .account("body_mass_reading"),
         .account("bonus_weekend_notice"),

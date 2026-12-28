@@ -268,6 +268,84 @@ struct TrainRouteTests {
         }
     }
 
+    // MARK: A run's distance
+
+    private static let runID = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
+
+    private static func track(_ runID: String = runID, from start: Double = 0, metres: Double = 5_000) -> ActivityTrackSubmission {
+        ActivityTrackSubmission(
+            recordID: "health-\(runID)", runID: runID, activity: .running, startedAt: at(start), endedAt: at(start + 30),
+            activeSeconds: 1_800, distanceMetres: metres, isIndoor: false, distanceSource: .gps,
+            metres: (1...180).map { Double($0) * metres / 180 })
+    }
+
+    @Test("A run is sent, then its track once, and it can be read back to race")
+    func runTrack() async throws {
+        try await withServer(parts: [.run]) { server in
+            let run = HealthActivitySubmission(
+                submissionID: "health-\(Self.runID)", workoutUUID: Self.runID, sourceRevision: 1, activity: .running,
+                startedAt: Self.at(0), endedAt: Self.at(30), activeSeconds: 1_800, distanceMetres: 5_000, averageWatts: nil,
+                method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+            let track = try APIJSONCoding.encode(Self.track())
+            try server.refused(.notFound, "record_not_found", await server.ask(.post, "/activities/track", track))
+            #expect(try await server.ask(.post, "/activities/health", APIJSONCoding.encode(run)).status == .ok)
+            #expect(try await server.log().map(\.badge) == ["health"])
+            #expect(try await server.ask(.post, "/activities/track", track).status == .created)
+            #expect(try await server.ask(.post, "/activities/track", track).status == .ok)
+            try server.refused(.conflict, "track_conflict",
+                               await server.ask(.post, "/activities/track", APIJSONCoding.encode(Self.track(metres: 4_990))))
+            #expect(try await server.log().map(\.badge) == ["ironroad"])
+
+            let page = try APIJSONCoding.decode(
+                RunHistoryPayload.self, from: await server.ask(.get, "/activities/history?kind=running&limit=5").body)
+            #expect(page.next == nil && page.items.map(\.recordID) == ["health-\(Self.runID)"] && page.items.map(\.hasTrack) == [true])
+            let kept = try APIJSONCoding.decode(
+                ActivityTrackPayload.self, from: await server.ask(.get, "/activities/track/health-\(Self.runID)").body)
+            #expect(kept.metres == Self.track().metres)
+            try server.refused(.notFound, "track_not_found", await server.ask(.get, "/activities/track/health-none"))
+            for query in ["", "?kind=flying", "?kind=running&limit=0", "?kind=running&limit=201", "?kind=running&before=nothing",
+                          "?kind=running&page=2", "?kind=running&kind=walking"] {
+                try server.refused(.badRequest, "invalid_request", await server.ask(.get, "/activities/history\(query)"))
+            }
+        }
+    }
+
+    /// Decision 16: how far and when, and nothing about where or the heart.
+    @Test("A track with a place or a heart rate in it, or too long, is refused whole")
+    func trackBodies() async throws {
+        try await withServer(parts: [.run]) { server in
+            let track = try APIJSONCoding.encode(Self.track())
+            for key in ["latitude", "route", "heartRate", "altitude"] {
+                var object = try #require(try JSONSerialization.jsonObject(with: track) as? [String: Any])
+                object[key] = [51.5]
+                try server.refused(.badRequest, "invalid_request",
+                                   await server.ask(.post, "/activities/track", JSONSerialization.data(withJSONObject: object)))
+            }
+            // At the limit it is read, and the run is then not found.
+            for (length, status, code) in [(65_536, HTTPResponse.Status.notFound, "record_not_found"),
+                                           (65_537, .contentTooLarge, "payload_too_large")] {
+                try server.refused(status, code, await server.ask(
+                    .post, "/activities/track", track + Data(repeating: 0x20, count: length - track.count)))
+            }
+            let late = try await server.ask(.post, "/activities/track", Data(String(decoding: track, as: UTF8.self)
+                .replacingOccurrences(of: "\"stepSeconds\":10", with: "\"stepSeconds\":5").utf8))
+            #expect(try APIJSONCoding.decode(Refusal.self, from: late.body).error.reason == "invalid_step")
+        }
+    }
+
+    @Test("With running switched off, a track is neither taken nor shown")
+    func tracksSwitchedOff() async throws {
+        try await withServer(parts: [.lift]) { server in
+            for answer in [
+                try await server.ask(.post, "/activities/track", APIJSONCoding.encode(Self.track())),
+                try await server.ask(.get, "/activities/history?kind=running"),
+                try await server.ask(.get, "/activities/track/health-\(Self.runID)")
+            ] {
+                try server.refused(.serviceUnavailable, "service_unavailable", answer)
+            }
+        }
+    }
+
     // MARK: The switch
 
     @Test("Switched off, the tab says so, the rest say try later, and nothing is kept")

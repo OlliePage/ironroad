@@ -241,7 +241,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     comeback: try readComeback(sourceID: workoutID, in: db, for: user),
                     drinks: try readUsedDrinks(workoutID: workoutID, in: db, for: user),
                     bonusAttributions: try readWorkoutBonus(id: workoutID, activities: inside, stored: stored, in: db, for: user),
-                    badge: LogBadge(entryID: workoutID).rawValue
+                    badge: try logBadge(ofEntry: workoutID, in: db, for: user).rawValue
                 )
             }
         }
@@ -332,7 +332,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     bonusWeekend: try readBonusWeekend(workoutID: workoutID, in: db, for: user),
                     comeback: try readComeback(sourceID: workoutID, in: db, for: user),
                     drinks: try readUsedDrinks(workoutID: workoutID, in: db, for: user),
-                    badge: LogBadge(entryID: workoutID).rawValue
+                    badge: try logBadge(ofEntry: workoutID, in: db, for: user).rawValue
                 )
             }
 
@@ -382,7 +382,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 activity: activity,
                 activities: activities,
                 bonusAttributions: try readWorkoutBonus(id: workoutID, activities: activities ?? [], stored: stored, in: db, for: user),
-                badge: LogBadge(entryID: workoutID).rawValue
+                badge: try logBadge(ofEntry: workoutID, in: db, for: user).rawValue
             )
             if !isDerivedAward {
                 try validateReconciliation(detail, constants: constants)

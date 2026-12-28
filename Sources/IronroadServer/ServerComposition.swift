@@ -561,6 +561,7 @@ public struct ServerComposition {
             xpForecast: xpForecast,
             xpForecastEnabled: xpForecastEnabled,
             train: train,
+            activityTracks: stores.activityTracks,
             now: now,
             logger: logger
         )

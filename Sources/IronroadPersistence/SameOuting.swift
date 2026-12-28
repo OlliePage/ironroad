@@ -43,7 +43,7 @@ func sameOuting(activity: ActivityType, start: Date, end: Date, distanceMetres: 
 
 /// The 5 per cent that also matches Hevy's record of an outing with Health's
 /// (D4). A distance of nothing is no distance, as it is there.
-private func distancesAgree(_ one: Double?, _ other: Double?) -> Bool {
+func distancesAgree(_ one: Double?, _ other: Double?) -> Bool {
     guard let one, let other, one > 0, other > 0 else { return true }
     return abs(one - other) <= ActivityMatching.Rules.v1.figureTolerance * max(one, other)
 }

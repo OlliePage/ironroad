@@ -275,8 +275,8 @@ link dropped, save result; no heart rate and no location), with one "Send trial 
 
 **No accessibility work, no Reduce Motion variants, no exercise named in code.**
 
-**Numbers, in the order the slices are built.** Player routes: 87 today, 91 after 1, 94 after 6, 97 after 5, 100 after 9, 102 after 10.
-Migrations: v95 logged workout (1), v96 activity track (6), v97 workout sources (5), v98 own routine (9), v99 own exercise (10). Writes
+**Numbers, in the order the slices are built.** Player routes: 98 after 6 (28 December 2026), then 101 after 5, 104 after 9, 106 after 10.
+Migrations: v95 logged workout (1), v97 activity track (6), then the next free number at merge: workout sources (5), own routine (9), own exercise (10). Writes
 open to a Watch key: 15 today, 16 after 8, 17 after 13. If the order changes, the numbers follow it.
 
 **The trial record leaves the Watch too.** The Watch sends its file to the iPhone when a workout ends and when the app opens; "Send trial

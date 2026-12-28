@@ -1,0 +1,24 @@
+import Foundation
+import IronroadCore
+
+public enum ActivityTrackSaving: Sendable, Equatable {
+    case recorded
+    /// The very same bytes again.
+    case duplicate
+    /// Another track is kept for that run, and stands.
+    case conflict
+    case noSuchRun
+    /// More than 5 per cent from the distance the run was recorded with.
+    case distanceDisagrees
+}
+
+/// How far a run had gone at every ten seconds, beside the run itself. Nothing
+/// here pays or changes any XP.
+public protocol ActivityTrackStore: Sendable {
+    /// `submission` has passed `validate()`. It is kept under the ID the run is
+    /// recorded by, which is another one when Apple Health's own copy came first.
+    func save(_ submission: ActivityTrackSubmission, body: Data, receivedAt: Date, for user: UserID) async throws -> ActivityTrackSaving
+    func track(recordID: String, for user: UserID) async throws -> ActivityTrackPayload?
+    /// Nil when `before` names nothing of this player's.
+    func history(kind: ActivityType, limit: Int, before: String?, for user: UserID) async throws -> RunHistoryPayload?
+}
