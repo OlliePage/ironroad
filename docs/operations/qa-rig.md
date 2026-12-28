@@ -1074,6 +1074,10 @@ A real run has `TrainRunTests/testARealRunIsKeptAndPaid`. Before it, set the Sim
 It answers Apple's questions, holds and resumes the run, closes the app on the way, saves with the server stopped, and is
 paid once it is back.
 
+A row on a machine has two, `TrainRunTests/testARowOnAMachineIsKeptAndPaid` and `…/testTheLastPersonsMetresAreNotMine`. No
+machine and no Bluetooth are needed: `--ironroad-machine=drop30` or `=leftover` plays one that rows itself. The other scripts, to
+look at the list by hand, are `good`, `noDistance`, `off`, `refused`, `nothing` and `ski`.
+
 Success means exactly that one test ran and passed. `--no-routines` leaves the routines
 out, to see a test fail for want of them; `--packages <folder>` reuses the packages
 the build downloaded. Xcode records the setup code as it is typed, so its log is

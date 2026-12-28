@@ -9,6 +9,8 @@ struct ExercisePage: View {
     let runs: RunsToRace?
     /// Whether any of it can be raced: a measured run or walk that starts now.
     let hasGhosts: Bool
+    /// Before a row on a machine, where the player may join one.
+    let machine: MachineSession?
     /// What this device was not allowed, one line each.
     let refusals: [String]
     /// Whether this device is one that can say how far.
@@ -22,6 +24,7 @@ struct ExercisePage: View {
     let back: () -> Void
 
     @State private var showsHistory = false
+    @State private var isFindingMachine = false
     @Environment(\.workoutInstant) private var still
 
     private var ghosts: RunsToRace? { hasGhosts ? runs : nil }
@@ -34,6 +37,10 @@ struct ExercisePage: View {
             VStack(spacing: isPad ? 16 : 10) {
                 heading
                 TrainTargetPicker(aim: $aim, about: about, isPad: isPad)
+                if let machine {
+                    TrainMachineLine(session: machine, isPad: isPad) { isFindingMachine = true }
+                        .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isFindingMachine ? PanelAnchors(button: $0) : nil }
+                }
             }
             .modifier(ExerciseColumn(isPad: isPad))
             .padding(.top, isPad ? 20 : 2)
@@ -62,12 +69,15 @@ struct ExercisePage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlayPreferenceValue(PanelAnchorKey.self) { anchors in machines(anchors?.button) }
         .overlay {
             if let ghosts, showsHistory { TrainRunHistoryPanel(runs: ghosts, order: history ?? .newest) { showsHistory = false } }
         }
         .onAppear { if history != nil { showsHistory = true } }
         .onChange(of: aim, initial: true) { if let runs { (runs.target, runs.isIndoor) = (aim.target, aim.kind.isIndoor) } }
         .task(id: runs?.activity) { await runs?.refresh() }
+        .onChange(of: isFindingMachine) { _, isOpen in if isOpen { machine?.open(for: .rowing) } else { machine?.close() } }
+        .onChange(of: aim.kind) { isFindingMachine = false }
         .containerIdentifier("train.run.setup")
     }
 
@@ -86,6 +96,25 @@ struct ExercisePage: View {
             Spacer(minLength: 0)
         }
         .frame(minHeight: 50)
+    }
+
+    /// The list of machines nearby.
+    @ViewBuilder
+    private func machines(_ anchor: Anchor<CGRect>?) -> some View {
+        let putAway = { isFindingMachine = false }
+        if !isPad {
+            if let machine { FinishSheet(isOpen: isFindingMachine, putAway: putAway) { MachineListPanel(session: machine, done: putAway) } }
+        } else if let anchor, let machine, isFindingMachine {
+            GeometryReader { proxy in
+                let size = CGSize(width: min(420, proxy.size.width - 16), height: min(MachineListPanel.height, proxy.size.height - 16))
+                Color.black.opacity(0.6).ignoresSafeArea().contentShape(Rectangle()).onTapGesture(perform: putAway)
+                    .accessibilityIdentifier("train.panel.scrim")
+                PadPanelCard(anchor: proxy[anchor], page: proxy.size, size: size, side: .above) {
+                    MachineListPanel(session: machine, width: size.width, done: putAway)
+                }
+            }
+            .modifier(TapsOnceStill())
+        }
     }
 
     /// As large as whole art pixels allow.
@@ -124,7 +153,7 @@ struct ExercisePage: View {
 extension ExercisePage {
     /// To do now, from what is open on TRAIN.
     init(desk: RunDesk, source: any RunSource, isPad: Bool, isBeside: Bool = false) {
-        self.init(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), runs: desk.runs, hasGhosts: desk.hasGhosts,
+        self.init(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), runs: desk.runs, hasGhosts: desk.hasGhosts, machine: desk.machine,
                   refusals: source.refusals(for: desk.aim.kind), measures: source.measures, isPad: isPad, isBeside: isBeside,
                   history: desk.history, button: WorkoutLogCopy.start, press: desk.start, back: desk.close)
     }

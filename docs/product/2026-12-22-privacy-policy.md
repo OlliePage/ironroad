@@ -48,6 +48,13 @@ them. The "Lock Screen panel" switch in Ironroad's Settings turns that off.
 
 Workouts, mindful sessions and weigh-ins also come with an id number from Health, so that nothing counts twice.
 
+**A rowing machine, if you join one:** Ironroad looks for machines over Bluetooth only while its list is open, or to
+find yours again when the link drops, and joins only the one you tap. It reads the distance, time, speed, strokes, power and
+heart rate that the machine sends, and sets nothing on it but how often it sends them. My server gets the row as it gets a run: when, how long, how far, and your distance at every ten seconds. It
+never gets your speed, strokes, power or heart rate from the machine, or which machine it was. Your iPhone or iPad remembers
+the machines you have used, and keeps what the last few sent, without the heart rate, in case something needs looking into.
+That goes nowhere unless you send it.
+
 **Your Energy level** goes to my server whether or not Sleep recovery is on, because the game needs it. With the
 switch off, the game assumes an ordinary night. With it on, the level includes what your sleep gave you, so it
 could give me a rough idea of how long and how well you slept.

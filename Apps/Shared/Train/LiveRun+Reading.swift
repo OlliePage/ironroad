@@ -13,7 +13,9 @@ extension LiveRun {
             worth = RunWorth(total: figures.total, bySkill: figures.bySkill,
                              next: figures.nextLevel.map { .init(level: $0.level, metres: $0.metresAway) })
         }
-        return RunReading(body: body, now: now, signal: signal, heart: heart, heartZone: heartZone, worth: worth, before: before,
-                          isTooFast: answer == .checkDistance)
+        var reading = RunReading(body: body, now: now, signal: signal, heart: heart, heartZone: heartZone, worth: worth, before: before,
+                                 isTooFast: answer == .checkDistance)
+        reading.cadence = cadence
+        return reading
     }
 }

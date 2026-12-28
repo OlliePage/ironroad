@@ -10,6 +10,8 @@ import UIKit
 enum RunRecording {
     /// For Apple opening the app again after a crash, before any page is up.
     private(set) static weak var current: LiveRun?
+    /// The gym machine a row is joined to. It has no radio until its list is opened.
+    private(set) static var machine: MachineSession?
 
     /// An iPad is propped up beside a treadmill, not carried.
     static var measures: Bool { UIDevice.current.userInterfaceIdiom == .phone }
@@ -19,11 +21,20 @@ enum RunRecording {
         guard #available(iOS 26.0, *) else { return nil }
         let strap = SessionHeartRateSource(), recorder = AppleWorkoutRecorder(heart: strap)
         heart.strap = strap
+        let machine = MachineSession(link: machineLink(), known: KnownMachines(), log: MachineRawLogFile())
+        self.machine = machine
         let run = LiveRun(.init(
             client: { settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) } },
             scope: { settings.accountScope },
             recorder: recorder,
-            distance: { kind, file in kind.isMeasured && measures ? GPSDistanceSource(routeFile: file, activity: kind.activity) : nil },
+            distance: { kind, file in
+                if kind.isOnRowingMachine, machine.isHeld {
+                    machine.record(besideRoute: file)
+                    return machine
+                }
+                return kind.isMeasured && measures ? GPSDistanceSource(routeFile: file, activity: kind.activity) : nil
+            },
+            rejoin: { machine.resume($0) },
             heart: { heart },
             heartReference: { cardio.maximumHeartRate.map { .init(maximumHeartRate: $0, restingHeartRate: cardio.restingHeartRate) } },
             prepare: { kind in
@@ -35,6 +46,13 @@ enum RunRecording {
             trial: .shared))
         current = run
         return run
+    }
+
+    private static func machineLink() -> any MachineLink {
+        #if DEBUG
+        if let scripted = ScriptedMachineLink.asked() { return scripted }
+        #endif
+        return BluetoothMachineLink()
     }
 
     /// The time set is up: a sound and a tap, or the tap alone with the iPhone
@@ -76,7 +94,7 @@ struct TrialRecordRow: View {
     @Environment(LiveRun.self) private var run: LiveRun?
 
     var body: some View {
-        let files = TrialRecordFile.toShare(own: run?.trialRecord)
+        let files = TrialRecordFile.toShare(own: run?.trialRecord) + (RunRecording.machine?.records ?? [])
         if let parts = train?.home?.parts, parts[.lift] || parts[.run], !files.isEmpty {
             ShareLink(items: files) { Text(SettingsCopy.sendTrialRecord) }
                 .buttonStyle(SettingsButtonStyle(weight: .quiet))

@@ -61,7 +61,7 @@ struct TrainPanelRunDistance: View {
     var body: some View {
         Group {
             if let distance = run.distance {
-                (Text(distance) + Text(" " + RunPanelCopy.kilometres).font(.system(size: size * 18 / 42, weight: .bold)).foregroundStyle(TrainPanelPalette.quiet))
+                (Text(distance) + Text(" " + RunPanelCopy.unit(run)).font(.system(size: size * 18 / 42, weight: .bold)).foregroundStyle(TrainPanelPalette.quiet))
                     .lineLimit(1).fixedSize()
             } else {
                 TrainPanelRunClock(run: run)
@@ -144,7 +144,7 @@ struct TrainPanelRunFigure: View {
     private var word: String {
         switch figure {
         case .heart: RunPanelCopy.heart
-        case .pace: RunPanelCopy.pace
+        case .pace: run.isRow ? RunPanelCopy.rowPace : RunPanelCopy.pace
         case .gap(let ghost): ghost.name
         case .time: RunPanelCopy.time
         case .paused: RunPanelCopy.paused
@@ -229,7 +229,7 @@ struct TrainPanelRunBrief: View {
     var body: some View {
         Group {
             if let distance = run.distance {
-                Text(hasUnit ? "\(distance) \(RunPanelCopy.kilometres)" : distance).lineLimit(1).minimumScaleFactor(0.7)
+                Text(hasUnit ? "\(distance) \(RunPanelCopy.unit(run))" : distance).lineLimit(1).minimumScaleFactor(0.7)
             } else {
                 TrainPanelRunClock(run: run)
             }

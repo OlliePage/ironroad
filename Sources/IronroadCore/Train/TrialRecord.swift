@@ -25,7 +25,7 @@ public enum TrialEvent: Sendable, Equatable {
     public enum Session: String, Sendable { case started, paused, resumed, finished, keptGoing, discarded, takenUpAgain, lostRefused, lostToAnotherApp, lostFailed }
     public enum App: String, Sendable { case asleep, awake, opened }
     public enum Source: String, Sendable { case distance, heart }
-    public enum Signal: String, Sendable { case looking, good, lost, refused }
+    public enum Signal: String, Sendable { case looking, good, lost, refused, notShared }
     public enum Step: String, Sendable { case health, submission, track, diary }
     /// Between an iPhone and the Watch that helps it.
     public enum Link: String, Sendable { case asked, noAnswer, cannotAsk, helping, silent, ended }

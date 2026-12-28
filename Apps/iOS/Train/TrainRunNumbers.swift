@@ -101,22 +101,23 @@ struct TrainRunNumbers: View {
 /// "25,377 XP", and "62 in 820 m" at the other end.
 struct RunXPLine: View {
     let page: RunNumbers
+    var size: CGFloat = 26, next: CGFloat = 20
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             if let paid = page.xp {
-                IronroadStyle.numberText(paid, size: 26).font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
+                IronroadStyle.numberText(paid, size: size).font(IronroadStyle.gameFont(size: size)).foregroundStyle(IronroadStyle.figure)
                     .accessibilityIdentifier("train.run.xp")
             }
             Spacer(minLength: 0)
             if let further = page.next {
-                IronroadStyle.numberText(further, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(TrainPalette.good)
+                IronroadStyle.numberText(further, size: next).font(IronroadStyle.gameFont(size: next)).foregroundStyle(TrainPalette.good)
                     .accessibilityIdentifier("train.run.next-level")
             }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)
-        .frame(height: 26)
+        .frame(height: size)
     }
 }
 
@@ -139,12 +140,12 @@ struct RunBackdrop: View {
             VStack(alignment: .leading, spacing: 0) {
                 Group {
                     if page.isLooking {
-                        Text(RunCopy.lookingForYou).font(IronroadStyle.gameFont(size: 44)).foregroundStyle(IronroadStyle.figure)
+                        Text(page.lookingWords).font(IronroadStyle.gameFont(size: 44)).foregroundStyle(IronroadStyle.figure)
                             .accessibilityIdentifier("train.run.looking")
                     } else if let far = page.distance, !page.isTimed {
                         HStack(alignment: .lastTextBaseline, spacing: 10) {
                             RunBigFigure(words: far, size: 148, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
-                            Text(RunCopy.kilometresHead).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.cream).fixedSize()
+                            Text(page.distanceHead).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.cream).fixedSize()
                         }
                     } else {
                         VStack(alignment: .leading, spacing: 4) {
@@ -217,7 +218,7 @@ struct RunLead: View {
                 if let whole = page.ofTime { RunOfTime(words: whole, size: 22) }
             } else {
                 RunBigFigure(words: page.distance ?? "", size: 92, id: "train.run.distance").foregroundStyle(IronroadStyle.figure)
-                Text(RunCopy.kilometresHead).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.muted).fixedSize()
+                Text(page.distanceHead).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.muted).fixedSize()
             }
         }
     }
@@ -258,25 +259,28 @@ struct RunZoneBars: View {
 /// Time, Pace and Average. Only what is known is there, and the distance is first where the clock leads.
 struct RunFigures: View {
     let page: RunNumbers
+    var size: CGFloat = 36, caption: CGFloat = 17
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             if page.isTimed, let far = page.distance {
-                figure(far, RunCopy.kilometresHead, "train.run.distance")
+                figure(far, page.distanceHead, "train.run.distance")
             } else {
                 figure(page.clock, page.paused == nil ? RunCopy.time : RunCopy.pausedHead, "train.run.clock")
             }
             if let now = page.pace { figure(now, page.paceHead, "train.run.pace", colour: page.isFast ? TrainPalette.good : IronroadStyle.cream) }
             if let gap = page.gap {
                 figure(gap.words, gap.name, "train.run.gap", colour: gap.isInFront ? IronroadStyle.progress : IronroadStyle.lagging)
+            } else if page.isReconnecting {
+                figure(RunCopy.noPace, MachineCopy.reconnecting, "train.run.reconnecting")
             } else if let own = page.average { figure(own, RunCopy.average, "train.run.average") }
         }
     }
 
     private func figure(_ words: String, _ caption: String, _ id: String, colour: Color = IronroadStyle.cream) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            RunBigFigure(words: words, size: 36, id: id).foregroundStyle(colour).frame(height: 32)
-            Text(caption).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.muted)
+            RunBigFigure(words: words, size: size, id: id).foregroundStyle(colour).frame(height: size * 8 / 9)
+            Text(caption).font(IronroadStyle.gameFont(size: self.caption)).foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
