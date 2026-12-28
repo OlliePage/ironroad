@@ -57,6 +57,30 @@ struct AccountScopeScanTests {
         #expect(gone.isEmpty, "On the list, but no longer in the code: \(gone)")
     }
 
+    /// What the server does by itself is done for each player in turn, unless it says here why not.
+    private static let once: [String: String] = [
+        "AccountUpkeepService": "ends the sign-ins that have run out, whoever's they are",
+        "PushDeliveryService": "one queue, and each notice in it names its player",
+        "UsageRecordingService": "counts each player's use of the server",
+        "RecoveryEnergyCheckService": "one round of everybody's workouts, and each names its player",
+        "RecoveryEnergyXPTimeoutService": "one round of everybody's workouts, and each names its player",
+        "FailedWorkoutRetryService": "lifts, which only the owner can send until sh-train-friends",
+        "WorkoutImportService": "reads Hevy, for which only the owner has a key", "WorkoutReconciliationService": "reads Hevy, as above",
+        "LiftHistoryImportService": "reads Hevy, as above", "HealthHeartbeatService": "tells the operator how the server is"
+    ]
+
+    @Test("What the server does by itself is done for every player, or is on the list")
+    func everyServiceIsForEverybody() throws {
+        var alone: Set<String> = []
+        for file in try SwiftLiteralMask.swiftFiles(under: "Sources/IronroadServer") {
+            let code = String(decoding: SwiftLiteralMask.mask(file.source), as: UTF8.self)
+            guard !code.contains("EveryPlayer") else { continue }
+            alone.formUnion(code.matches(of: #/(?:struct|class|actor) (\w+): Service\b/#).map { String($0.1) })
+        }
+        #expect(alone.subtracting(Self.once.keys).sorted() == [], "Go through EveryPlayer, or say on the list why not")
+        #expect(Set(Self.once.keys).subtracting(alone).sorted() == [], "On the list, but no longer in the code")
+    }
+
     private static func meansEverybody(_ statement: String, _ tables: Set<String>) -> Bool {
         guard ["FROM ", "JOIN ", "INTO ", "UPDATE "].contains(where: { statement.contains($0) }),
               !statement.contains("user_id"), statement.contains(#/\b(?:SELECT|INSERT|UPDATE|DELETE|REPLACE|WITH)\b/#)
