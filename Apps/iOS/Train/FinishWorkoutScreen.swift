@@ -47,7 +47,7 @@ struct FinishWorkoutScreen: View {
                     .id(result.outcome.id)
             } else {
                 FinishColumns(isPad: isPad, contentPadding: contentPadding, list: exercises) { work }
-                    .overlayPreferenceValue(PanelAnchorKey.self) { anchor in questions(anchor) }
+                    .overlayPreferenceValue(PanelAnchorKey.self) { anchors in questions(anchors?.button) }
             }
         }
         // Shrunk, it is still there to come back to, so it must not be found as open.
@@ -135,13 +135,13 @@ struct FinishWorkoutScreen: View {
             VStack(spacing: 12) {
                 Button(WorkoutLogCopy.saveWorkout, action: save)
                     .buttonStyle(TrainStartButtonStyle(height: sizes.save, text: sizes.saveText))
-                    .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { question == nil ? nil : $0 }
+                    .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { question == nil ? nil : PanelAnchors(button: $0) }
                     .accessibilityIdentifier("train.finish.save")
                 let keep = Button(WorkoutLogCopy.keepGoing, action: keepGoing)
                     .buttonStyle(TrainQuietButtonStyle(height: sizes.keep, text: sizes.keepText))
                     .accessibilityIdentifier("train.finish.keep-going")
                 let discard = discardButton { place.panel = .discard }
-                    .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { place.panel == .discard ? $0 : nil }
+                    .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { place.panel == .discard ? PanelAnchors(button: $0) : nil }
                 if isPad {
                     HStack(spacing: 12) { keep; discard }
                 } else {
