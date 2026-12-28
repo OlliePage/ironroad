@@ -13832,18 +13832,19 @@
       "id": "sh-train-holds",
       "area": "shell",
       "title": "Timed holds with the ring",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A plank or any timed set is held against a ring that fills.",
       "depends": [
         "sh-train-rest-road"
       ],
       "evidence": [
+        "docs/operations/2026-12-28-train-holds-note.md",
         "docs/superpowers/plans/2026-12-27-train-03-rest-and-holds.md"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-holds — The clock of a hold and the ring, iPhone and iPad: written, waiting for the Mac to compile and test it"
+      "branch": "claude/sh-train-holds"
     },
     {
       "id": "sh-train-records",
@@ -14195,10 +14196,10 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-03-rest-and-holds.md"
       ],
-      "status": "active",
+      "status": "branch",
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-rest-facts — 50 checked facts written and compiled in; checks waiting for the release to finish"
+      "branch": "claude/sh-train-holds"
     },
     {
       "id": "sh-train-swap",
