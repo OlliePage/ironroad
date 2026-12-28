@@ -42,6 +42,7 @@ enum TrainFixture {
         case holdBefore = "HoldBefore", holdGetReady = "HoldGetReady", holding = "Holding", holdLonger = "HoldLonger"
         case holdFirstTime = "HoldFirstTime", holdNoPicture = "HoldNoPicture", stretch = "Stretch"
         case padHoldBefore = "PadHoldBefore", padHoldGetReady = "PadHoldGetReady", padHolding = "PadHolding", padHoldLonger = "PadHoldLonger"
+        case swap = "Swap", swapLong = "SwapLong", pick = "RoutinePick", noRoutine = "TrainNoRoutine"
         case padHoldFirstTime = "PadHoldFirstTime", padHoldNoPicture = "PadHoldNoPicture"
     }
 
@@ -124,6 +125,7 @@ enum TrainFixture {
                                                return (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
                                            }, resultWait: .seconds(2)))
         guard let board else { return store }
+        store.exerciseList.adopt(TrainBoards.exerciseList)
         store.asDrawn = TrainBoards.drawn
         store.skillsAsDrawn = board.isFinish ? TrainBoards.finishGains : nil
         store.adopt(home: home, opened: board == .padPlan ? TrainBoards.planned : nil, workout: scene?.workout,
@@ -227,6 +229,9 @@ enum TrainFixture {
     }
 
     static let home: TrainHomePayload = {
+        if board == .noRoutine {
+            return TrainHomePayload(schemaVersion: 1, parts: .init([.lift]), suggested: nil, routines: [], problem: nil, fetchedAt: instant)
+        }
         var routines = [
             pushACard(inReach: []),
             card("pull-b", "Pull B", sets: 16, minutes: 42, xp: 11_908, skills: [.back, .biceps, .forearms],

@@ -164,6 +164,32 @@ struct TrainRoutineBigCard: View {
     }
 }
 
+/// For a player with no routines: a workout with nothing in it, to add to.
+struct EmptyWorkoutCard: View {
+    let sizes: TrainSizes
+    let start: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(WorkoutLogCopy.emptyWorkout)
+                .font(IronroadStyle.gameFont(size: sizes.title))
+                .foregroundStyle(IronroadStyle.figure)
+            TrainExerciseArt(templateID: nil)
+                .frame(width: 96, height: 96)
+                .frame(maxWidth: .infinity, minHeight: 112)
+            Button(WorkoutLogCopy.start, action: start)
+                .buttonStyle(TrainStartButtonStyle(height: sizes.start, text: sizes.startText))
+                .accessibilityIdentifier("train.start.empty")
+        }
+        .padding(sizes.cardPadding)
+        .background {
+            RoundedRectangle(cornerRadius: 8).fill(TrainPalette.card.opacity(0.93))
+                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.edge) }
+        }
+        .containerIdentifier("train.empty-workout")
+    }
+}
+
 /// The levels the routine could bring today, two at the most.
 struct TrainInReach: View {
     let levels: [XPForecastLevelUpPayload]
@@ -252,6 +278,8 @@ struct TrainScreen: View {
     let sizes: TrainSizes
     let start: (String) -> Void
     let choose: (String) -> Void
+    /// Nil where there are routines, or no exercises to choose from.
+    let startEmpty: (() -> Void)?
 
     private static let card = "card"
 
@@ -259,6 +287,7 @@ struct TrainScreen: View {
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    if let startEmpty { EmptyWorkoutCard(sizes: sizes, start: startEmpty).padding(.bottom, 8) }
                     if let chosen {
                         TrainRoutineBigCard(card: chosen, sizes: sizes, start: { start(chosen.routineID) })
                             .id(Self.card)

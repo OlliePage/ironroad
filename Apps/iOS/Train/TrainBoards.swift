@@ -156,6 +156,29 @@ enum TrainBoards {
         return payload([bench, side, down, hold, sprints(3)])
     }()
 
+    private static let floorBench = Lift(id: bench.id, name: bench.name, mark: bench.mark, best: bench.best, shares: bench.shares, targets: sets(4, 80, 8))
+
+    /// What `Swap`, `SwapLong` and `RoutinePick` have on them.
+    static let exerciseList: [TrainExerciseListing] = {
+        func one(_ id: String, _ title: String, _ main: Skill, _ other: [Skill], days: Double? = nil, _ kilograms: Double? = nil, _ count: Int = 10,
+                 kind: LiftEntryKind = .weighted) -> TrainExerciseListing {
+            TrainExerciseListing(id: id, title: title, entryKind: kind, mainSkills: [main], otherSkills: other, last: days.map {
+                .init(at: TrainFixture.instant.addingTimeInterval(-$0 * 86_400),
+                      sets: sets(3, kilograms, count))
+            })
+        }
+        let press: [Skill] = [.triceps, .shoulders], pull: [Skill] = [.biceps, .forearms]
+        return [
+            one(bench.id, "Bench Press", .chest, press, days: 7, 80, 8), one("7EB3F7C3", "Chest Press Machine", .chest, press, days: 9, 65),
+            one("07B38369", "Incline Press", .chest, press, days: 12, 28), one("D53F2886", "Floor Press", .chest, press),
+            one("12017185", "Chest Fly", .chest, [.shoulders], days: 20, 14, 12),
+            one("914F3A96", "Chest Supported Incline Row (Dumbbell)", .back, pull, days: 8, 24),
+            one("6A6C31A5", "Lat Pulldown", .back, pull, days: 3, 60), one("55E6546F", "Bent Over Row (Barbell)", .back, pull, days: 4, 70, 8),
+            one("1B2B1E7C", "Pull Up", .back, pull, days: 5, nil, 8, kind: .bodyweight), one("F1E57334", "Dumbbell Row", .back, pull, days: 6, 30, 9),
+            one("C3BCABB3", "Seated Cable Row - Bar Wide Grip", .back, pull, days: 7, 55), one("6A8D3193", "Chest Supported T Bar Row", .back, pull),
+        ]
+    }()
+
     static let pushA = payload([bench, incline(), overhead(), lateral(), rope])
     static let planned = payload([bench(0.9999), incline(2_340.0 / 2_253), overhead(1_740.0 / 1_661), lateral(642.0 / 625), rope])
 
@@ -297,6 +320,15 @@ enum TrainBoards {
             return Scene(workout: make(push, [started], rested: nil), tap: TrainFixture.moment == nil ? nil : .repetitions(8))
         case .workoutUpright, .workoutNarrow: return Scene(workout: make(push, [started]))
         case .hit: return Scene(workout: make(push, [started]), tap: .repetitions(9))
+        case .swap:
+            let workout = make([floorBench, incline(), overhead(), lateral(), rope], [], rested: nil)
+            return Scene(workout: workout, panel: workout.blocks.first.map { .swap($0.id) })
+        case .swapLong:
+            let row = Lift(id: "914F3A96", name: "Chest Supported Incline Row (Dumbbell)", shares: [(.back, 1), (.biceps, 0.5), (.forearms, 0.3)],
+                           targets: sets(3, 24, 10))
+            let workout = make([row, lateral(), rope], [], rested: nil)
+            return Scene(workout: workout, panel: workout.blocks.first.map { .swap($0.id) })
+        case .pick: return Scene(workout: make(push, [started]), panel: .addExercises)
         case .kind:
             let workout = make(push, [started + [Done(9)]])
             return Scene(workout: workout, panel: .kind(.init(block: workout.blocks[0].id, row: workout.blocks[0].rows[1].id)))

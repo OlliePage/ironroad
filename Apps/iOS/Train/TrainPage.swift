@@ -74,10 +74,10 @@ struct TrainPage: View {
         let isRoutineOpen = place.isRoutineOpen && shellLayout.style == .pad
         if layout.columns == 2 || isRoutineOpen {
             PadTrainPage(home: home, chosen: chosen, opened: store.opened, plan: store.plan, isRoutineOpen: isRoutineOpen,
-                         snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open)
+                         snapshots: skills.snapshots, layout: layout, start: start, choose: choose, open: open, startEmpty: startEmpty(home))
         } else {
             TrainScreen(home: home, chosen: chosen, snapshots: skills.snapshots,
-                        sizes: size.width < 500 ? .phone : .pad, start: start, choose: choose)
+                        sizes: size.width < 500 ? .phone : .pad, start: start, choose: choose, startEmpty: startEmpty(home))
         }
     }
 
@@ -89,14 +89,27 @@ struct TrainPage: View {
         place.isRoutineOpen = true
     }
 
+    private func startEmpty(_ home: TrainHomePayload) -> (() -> Void)? {
+        guard home.routines.isEmpty, home.suggested == nil, !store.exerciseList.exercises.isEmpty else { return nil }
+        return {
+            begin {
+                let isNew = store.workout == nil
+                try await store.startEmpty()
+                if isNew { place.panel = .addExercises }
+            }
+        }
+    }
+
     /// START, or back to the workout that is already going.
-    private func start(_ routineID: String) {
+    private func start(_ routineID: String) { begin { try await store.start(routineID: routineID) } }
+
+    private func begin(_ start: @escaping () async throws -> Void) {
         guard !isStarting else { return }
         isStarting = true
         Task {
             defer { isStarting = false }
             // The store says why beside the title when it cannot.
-            guard (try? await store.start(routineID: routineID)) != nil else { return }
+            guard (try? await start()) != nil else { return }
             openWorkout()
         }
     }

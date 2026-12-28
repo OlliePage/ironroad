@@ -27,7 +27,8 @@ struct LiveWorkoutScreen: View {
     private var hit: LiveWorkoutStore.Hit? { store.hit.flatMap { $0.id == settled ? nil : $0 } }
     private var hasLanded: Bool { moment.map { $0 >= SetHitMotion.landing } ?? (store.hit?.id == landed) }
     private var inHand: LiveWorkout.Block? { workout.inHand.flatMap(workout.block) }
-    private var isAllDone: Bool { workout.current == nil }
+    /// One with nothing in it yet is not done.
+    private var isAllDone: Bool { workout.current == nil && !workout.blocks.isEmpty }
     private var showsRoad: Bool { place.showsRoad(workout) }
 
     var body: some View {
