@@ -39,13 +39,6 @@ race it again. It never gets your route, or any place, or your heart rate. The r
 While you run, your distance, pace and heart rate also show on your locked iPhone, where anybody who can see it can read
 them. The "Lock Screen panel" switch in Ironroad's Settings turns that off.
 
-**A rowing machine, if you join one:** Ironroad looks for machines over Bluetooth only while its list is open, and joins
-only the one you tap. It reads the distance, time, speed, strokes, power and heart rate that the machine sends, and changes
-nothing on it. My server gets the row as it gets a run: when, how long, how far, and your distance at every ten seconds. It
-never gets your speed, strokes, power or heart rate from the machine, or which machine it was. Your iPhone or iPad remembers
-the machines you have used, and keeps what the last few sent, without the heart rate, in case something needs looking into.
-That goes nowhere unless you send it.
-
 | Switch | What my server gets | What it never gets |
 |---|---|---|
 | Apple Health, in Every workout counts | What you did and when, active time, distance, climb and cycling power, and a score worked out from your heart rate | Your heart-rate readings, your maximum and resting heart rates, your date of birth and the energy you burned |
@@ -54,6 +47,13 @@ That goes nowhere unless you send it.
 | Weigh-ins from Health | Your weight, and when you were weighed | Nothing is held back |
 
 Workouts, mindful sessions and weigh-ins also come with an id number from Health, so that nothing counts twice.
+
+**A rowing machine, if you join one:** Ironroad looks for machines over Bluetooth only while its list is open, and joins
+only the one you tap. It reads the distance, time, speed, strokes, power and heart rate that the machine sends, and changes
+nothing on it. My server gets the row as it gets a run: when, how long, how far, and your distance at every ten seconds. It
+never gets your speed, strokes, power or heart rate from the machine, or which machine it was. Your iPhone or iPad remembers
+the machines you have used, and keeps what the last few sent, without the heart rate, in case something needs looking into.
+That goes nowhere unless you send it.
 
 **Your Energy level** goes to my server whether or not Sleep recovery is on, because the game needs it. With the
 switch off, the game assumes an ordinary night. With it on, the level includes what your sleep gave you, so it
