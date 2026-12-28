@@ -1592,7 +1592,7 @@ added `user_id` to every user-owned table.
 Two mechanical checks keep the seam honest, and both now pass:
 
 ```sh
-# Thirty-seven hits, eight of them not described here yet: the v9 backfill (Database.swift), a doc comment naming
+# Forty-three hits, thirteen of them not described here yet: the v9 backfill (Database.swift), a doc comment naming
 # SingleOwnerUserResolver's body (ironroad-qa-server/Entrypoint.swift), the
 # two in-memory fakes' default seed key (InMemoryWorkoutOutcomeStore,
 # InMemoryNotificationPreferenceStore in WorkoutOutcomes.swift) - test
@@ -1612,7 +1612,8 @@ Two mechanical checks keep the seam honest, and both now pass:
 # owner's from everyone else: BODY_MASS_KG (ServerConfiguration.swift,
 # QAServerConfiguration.swift and XPForecastService.swift), the Hevy routines
 # (XPForecastService.swift) and made-up exercises (SQLiteLiftRecordsStore.swift).
-# The last keeps lifting in Train to the owner until friends may log (TrainService.swift).
+# The last two keep lifting in Train to the owner until friends may log, and the
+# asking for workouts of years ago until the privacy policy says it (TrainService.swift).
 grep -rn "\.owner\b" Sources/ --include="*.swift" \
     | grep -v CurrentUser.swift | grep -v UserID.swift
 

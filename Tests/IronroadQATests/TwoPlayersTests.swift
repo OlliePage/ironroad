@@ -285,6 +285,9 @@ struct TwoPlayersTests {
         for player in players {
             let runs = try await read("/activities/history?kind=running", for: player, as: RunHistoryPayload.self)
             #expect(runs.items.map(\.recordID) == ["health-\(player.run)"], "\(player.name)")
+            // The privacy policy says 30 days, so nobody but the owner is asked for the years before.
+            let book = try await read("/diaries", for: player, as: DiariesPayload.self)
+            #expect(book.wantsOlderOutings == (player.id == "owner" ? true : nil), "\(player.name)")
         }
     }
 

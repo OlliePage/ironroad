@@ -213,9 +213,10 @@ fails the same way, change the adapter, run every recording, one pull request.
 
 - [x] The two server rules and their tests, on 28 December under a card of their own (`qa-train-second-player`), written and not yet run. Still to do
       here: photograph TRAIN as that player sees it. **As built:** `aSecondPlayerGetsNoLifting` and `aSecondPlayersRunIsPriced` are steps of
-      `TwoPlayersTests`' `nothingCrosses`, because two players who both have a run and a weight are there already. With `run` on, three more things
-      open to a second player, each only on their own records: the runs to race and their tracks, medals, and the asking for older walks and runs in
-      Apple Health (`wantsOlderOutings`). The practice server leaves `lockScreen` off, so the parts there are `run`, `watchRun` and `machines`.
+      `TwoPlayersTests`' `nothingCrosses`, because two players who both have a run and a weight are there already. With `run` on, two more things
+      open to a second player, each only on their own records: the runs to race with their tracks, and medals. The asking for the runs, walks and
+      rides of all the years before Ironroad (`wantsOlderOutings`) stays the owner's, because the privacy policy promises everybody 30 days. The
+      practice server leaves `lockScreen` off, so the parts there are `run`, `watchRun` and `machines`.
 - [ ] Claim `qa-train-hands-on`. The rules, as they were asked for. Server: `theOwnerHasEveryPart`; `aSecondPlayerGetsNoLifting`: `parts(for:)` gives a second
       player `run`, `lockScreen`, `watchRun` and `machines` true, `lift` and `watch` false, and `POST /train/workouts` and `GET /train/figures`
       with `ids` still answer them 403. `aSecondPlayersRunIsPriced`: `GET /train/figures` with no `ids` answers any player who has `run`,

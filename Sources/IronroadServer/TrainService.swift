@@ -50,6 +50,11 @@ public struct TrainService: Sendable {
 
     public func parts(for user: UserID) -> TrainParts { TrainParts(user == .owner ? on : on.intersection(Self.everybodys)) }
 
+    /// Whether a player's phone is asked for the runs, walks and rides of all the
+    /// years before Ironroad. The owner's alone: the privacy policy promises
+    /// everybody else 30 days (`docs/product/2026-12-22-privacy-policy.md`).
+    func wantsOlderOutings(of user: UserID) -> Bool { user == .owner && on.contains(.run) }
+
     // MARK: Routines
 
     struct Routine: Sendable {
