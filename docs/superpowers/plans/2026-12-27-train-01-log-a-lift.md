@@ -916,8 +916,10 @@ there), sent by the server on every row, those read from a frozen original too, 
   the same copy.
 - [ ] Do the steps in "The contract for this slice", on iPhone and iPad, the new states included; differences mended. Parts of a board
   that belong to a later slice (rosettes, Swap, the drawn bar, tiles) are listed under that slice, never called a match here.
-- [ ] `python3 tools/art/validate_art.py`, `./scripts/test.sh`, `make app-check-full` once, on the branch. One review of the
-  branch.
+- [x] `python3 tools/art/validate_art.py`, `./scripts/test.sh`, `make app-check-full` once, on the branch. **As built:** the full
+  check's parts were run on the node's own simulators. What failed is not Train's: `testRegisteredRetryRestoresLostServerRegistration`
+  ends on "Registering", and five Watch screen tests refuse the 46 mm Watch that the full check picks.
+- [ ] One review of the branch.
 
 ### Task 20: Switch it on
 Done with the first look, after 1b:

@@ -850,11 +850,17 @@ final class IronroadTrainTests: XCTestCase {
         startAgain()
         logTheSquats()
         try await server.sendHevysCopy()
-        _ = try finishedTotal()
+        let shown = try finishedTotal()
+        photograph("practice-second-finish")
         tap("train.finish.save")
         tap("train.there.keep-both")
         isOnTheResult()
         try await server.check(ironroad: 1, hevy: 2)
+        // Its own XP, as three workouts have been paid.
+        tap("phone.navigation.adventure-log")
+        XCTAssertTrue(loggedHere.firstMatch.waitForExistence(timeout: 15))
+        let row = loggedHere.firstMatch.label
+        XCTAssertTrue(row.contains("+\(shown)") || row.contains("+\(shown.formatted(.number.locale(Locale(identifier: "en_GB"))))"), "\(shown) was shown: \(row)")
     }
 
     func testThePowerCardIsNotOpenedUnderTheWorkout() throws {
