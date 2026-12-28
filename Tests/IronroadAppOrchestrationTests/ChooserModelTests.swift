@@ -233,8 +233,8 @@ struct ChooserModelTests {
         ], weekXP: 0, weekKinetics: nil)
         let model = Self.model(.planning(day: Self.now), library: library, ticked: [.routine("push"), .routine("legs")])
         let push = try Self.row(model, .routine("push")), legs = try Self.row(model, .routine("legs"))
-        #expect(push.xpText == "≈ 5,000" && push.meta == "6 exercises · 1 not estimated" && !push.isEstimated)
-        #expect(legs.xpText == "?" && legs.meta == "6 exercises · not estimated" && !legs.isEstimated && legs.topSkill == nil)
+        #expect(push.xpText == "≈ 5,000" && push.meta == "5 of 6 estimated" && !push.isEstimated)
+        #expect(legs.xpText == "?" && legs.meta == "0 of 6 estimated" && !legs.isEstimated && legs.topSkill == nil)
         #expect(model.notEstimated == 2 && model.xp == "≈ 5,000" && model.weekKinetics == nil)
         // One that is planned with nothing in it to estimate.
         let planned = Self.model(home: Self.home([Self.plan("p", "push", "Push", xp: nil)]))

@@ -250,16 +250,7 @@ enum XPForecastPlanText {
     static let done = "Done. This day shows what was earned."
 
     static func meta(_ coverage: XPForecastCoveragePayload) -> String {
-        meta(exerciseCount: coverage.exerciseCount, coverage: coverage)
-    }
-
-    static func meta(exerciseCount count: Int, coverage: XPForecastCoveragePayload?) -> String {
-        var parts = ["\(count) exercise\(count == 1 ? "" : "s")"]
-        if let coverage, !coverage.isComplete {
-            parts.append(coverage.estimatedExerciseCount == 0 ? "not estimated"
-                         : "\(coverage.notEstimatedExerciseCount) not estimated")
-        }
-        return parts.joined(separator: " · ")
+        XPForecastText.exercises(coverage.exerciseCount, coverage: coverage)
     }
 }
 

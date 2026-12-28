@@ -164,7 +164,7 @@ public struct ChooserModel: Equatable, Sendable {
                 id: folder.key, title: folder.title, summary: XPForecastFolderFolding.summary(routineCount: folder.routines.count, tickedCount: count),
                 isTicked: count > 0, rows: found.map { routine in
                     row(.routine(routine.id), title: routine.title,
-                        meta: ChooserText.meta(exerciseCount: routine.exerciseCount, coverage: routine.estimate?.coverage),
+                        meta: XPForecastText.exercises(routine.exerciseCount, coverage: routine.estimate?.coverage),
                         skill: routine.firstSkill, isFromHevy: routine.isFromHevy, isNew: newIDs.contains(routine.id), isNewer: routine.isNewer, hasPage: true)
                 }, empty: nil))
         }
@@ -359,13 +359,6 @@ private struct Folder {
 
 private enum ChooserText {
     static let thisWeek = "THIS WEEK"
-
-    /// "6 exercises · 1 not estimated".
-    static func meta(exerciseCount count: Int, coverage: XPForecastCoveragePayload?) -> String {
-        let exercises = "\(count) exercise\(count == 1 ? "" : "s")"
-        guard let coverage, !coverage.isComplete else { return exercises }
-        return exercises + " · " + (coverage.estimatedExerciseCount == 0 ? "not estimated" : "\(coverage.notEstimatedExerciseCount) not estimated")
-    }
 
     /// What the list calls the activities that Ironroad can record itself.
     static let recorded: [String: WorkoutRecordingKind] = Dictionary(uniqueKeysWithValues: WorkoutRecordingKind.exercises.map { kinds in
