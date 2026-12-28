@@ -3603,6 +3603,20 @@
       "releaseExemption": "Optional developer-only second app; the production game does not require it."
     },
     {
+      "id": "sh-drawer-quick-press",
+      "area": "shell",
+      "title": "Pages stay whole when tabs are pressed quickly",
+      "status": "active",
+      "size": "S",
+      "summary": "A tab pressed while another page is still sliding no longer parts the page's frame from its words, and no line crosses the wall to the pressed tab.",
+      "session": "claude/stone-drawer-quick-press — Giving the frame's slide its own timing",
+      "depends": [
+        "sh-stone-drawer"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "qa-swift-suite",
       "area": "quality",
       "title": "Swift test suite",
@@ -4027,7 +4041,7 @@
         "tf-activity-result-levels",
         "nt-outcome-extra-fields",
         "in-indoor-ride-distance",
-        "sh-stone-drawer"
+        "sh-stone-drawer", "sh-drawer-quick-press"
       ],
       "evidence": [],
       "updated": "2026-12-28"
