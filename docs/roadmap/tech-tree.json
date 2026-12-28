@@ -3614,7 +3614,8 @@
       ],
       "evidence": [
         "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
-        "Quick presses filmed at a tenth of their speed on iPhone 17 Pro and 13-inch iPad simulators, 28 Dec 2026"
+        "Quick presses filmed at a tenth of their speed on iPhone 17 Pro and 13-inch iPad simulators, 28 Dec 2026",
+        "teardown 2026-12-28: freed 1.8 GB; worktree kept (no worktree at that path); simulators: 0 removed, 2 kept"
       ],
       "updated": "2026-12-28",
       "branch": "claude/stone-drawer-quick-press"
