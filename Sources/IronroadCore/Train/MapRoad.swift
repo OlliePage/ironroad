@@ -73,7 +73,8 @@ public struct MapRoad: Equatable, Sendable {
     /// The road to draw: each stretch once.
     public let lines: [[PagePoint]]
 
-    static let width = 16.0, half = 8.0, step = 4.0
+    public static let width = 16.0
+    static let half = 8.0, step = 4.0
 
     public func point(atMetres wanted: Double) -> PagePoint {
         guard let last = points.last, points.count > 1 else { return points.first ?? PagePoint(x: 500, y: 0) }

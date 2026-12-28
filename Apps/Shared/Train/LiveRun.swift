@@ -101,6 +101,8 @@ final class LiveRun {
     var canRecord: Bool { services.canRecord }
     /// Whose runs these are.
     var player: String { services.scope() }
+    /// The route of the run in hand or just saved, while this device keeps one.
+    var routeFile: URL? { (ending ?? body).map { services.files.routeFile($0.runID, scope: scope) } }
     /// What was written down about the runs recorded here, to send for a fault.
     var trialRecord: URL? { services.trial?.toShare }
 

@@ -352,24 +352,31 @@ struct RunSplitBars: View {
 struct RunButtons: View {
     let isPaused: Bool
     let height: CGFloat, text: CGFloat, gap: CGFloat
+    /// One over the other, beside an iPad's map.
+    var isColumn = false
     let actions: RunActions
 
     var body: some View {
-        HStack(spacing: gap) {
-            if isPaused {
-                Button(RunCopy.resume, action: actions.resume).buttonStyle(TrainStartButtonStyle(height: height, text: text))
-                    .accessibilityIdentifier("train.run.resume")
-                Button(RunCopy.finish, action: actions.finish).buttonStyle(TrainQuietButtonStyle(height: height, text: text))
-                    .accessibilityIdentifier("train.run.finish")
-            } else {
-                Button(RunCopy.pause, action: actions.pause).buttonStyle(TrainQuietButtonStyle(height: height, text: text))
-                    .accessibilityIdentifier("train.run.pause")
-                Button(RunCopy.finishGold, action: actions.finish).buttonStyle(TrainStartButtonStyle(height: height, text: text))
-                    .accessibilityIdentifier("train.run.finish")
-            }
+        Group {
+            if isColumn { VStack(spacing: gap) { both } } else { HStack(spacing: gap) { both } }
         }
         // Pause stands where RESUME comes up, and a second tap would start it again.
         .modifier(TapsOnceStill())
         .id(isPaused)
+    }
+
+    @ViewBuilder
+    private var both: some View {
+        if isPaused {
+            Button(RunCopy.resume, action: actions.resume).buttonStyle(TrainStartButtonStyle(height: height, text: text))
+                .accessibilityIdentifier("train.run.resume")
+            Button(RunCopy.finish, action: actions.finish).buttonStyle(TrainQuietButtonStyle(height: height, text: text))
+                .accessibilityIdentifier("train.run.finish")
+        } else {
+            Button(RunCopy.pause, action: actions.pause).buttonStyle(TrainQuietButtonStyle(height: height, text: text))
+                .accessibilityIdentifier("train.run.pause")
+            Button(RunCopy.finishGold, action: actions.finish).buttonStyle(TrainStartButtonStyle(height: height, text: text))
+                .accessibilityIdentifier("train.run.finish")
+        }
     }
 }

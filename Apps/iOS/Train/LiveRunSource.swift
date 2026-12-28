@@ -90,6 +90,8 @@ final class LiveRunSource: RunSource {
         _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals)
     }
 
+    var routeFile: URL? { run.routeFile }
+
     /// What the finish sets this run beside. With no answer, or no earlier one, it has nothing.
     func readBefore() async {
         guard let body = run.body ?? run.ending, before?.runID != body.runID,

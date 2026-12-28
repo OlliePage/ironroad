@@ -14512,7 +14512,7 @@
       "id": "sh-train-map",
       "area": "shell",
       "title": "The inked map",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "The route as a drawn map, with levels waiting on it as mountains.",
       "depends": [
@@ -14524,7 +14524,8 @@
         "docs/superpowers/plans/2026-12-27-train-16-the-inked-map.md"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-map — the map as the third view of a run"
     },
     {
       "id": "sh-train-stretches",
@@ -15022,7 +15023,7 @@
       "id": "sh-train-map-painter",
       "area": "shell",
       "title": "The map is painted",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Draws the inked map from its pieces.",
       "depends": [
@@ -15031,8 +15032,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-16-the-inked-map.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-map-painter — painting the run map: parchment, land, road, red ink and mountains"
     },
     {
       "id": "qa-train-first-look-contract",

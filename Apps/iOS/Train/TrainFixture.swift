@@ -90,6 +90,9 @@ enum TrainFixture {
         case runDoneSame = "RunDoneSame", runDoneDiscard = "RunDoneDiscard", runSavedRun = "RunSavedRun", runSavedWalk = "RunSavedWalk", runDonePlain = "RunDonePlain"
         // Theirs are in `WrittenRace`.
         case run = "Run", runBehind = "RunBehind", runFar = "RunFar", runPass = "RunPass", runPause = "RunPause", runGhost = "RunGhost"
+        /// On the drawn map.
+        case runMap = "RunMap", runNear = "RunNear", rideMap = "RideMap", rowMap = "RowMap"
+        case padRunMap = "PadRunMap", padRunGhost = "PadRunGhost", padRideMap = "PadRideMap", padRowMap = "PadRowMap"
         case pickDone = "PickDone", pickFast = "PickFast", pickHistory = "PickHist", pickNear = "PickNear", pickPace = "PickPace"
         /// The list of ten, and the page of one that nothing measures (`design/concepts/2026-12-28-one-routine-screen`).
         case exercises = "Exercises", exerciseSwim = "ExerciseSwim", padExercises = "PadExercises"
@@ -113,6 +116,8 @@ enum TrainFixture {
         case padMedalGold = "PadMedalGold", padMedalDone = "PadMedalDone"
         case medalPick = "MedalPick", medalTwo = "MedalTwo", medalOne = "MedalOne", medalNear = "MedalNear", medalNone = "MedalNone", medalNew = "MedalNew"
         case medalRun = "MedalRun", medalNumbers = "MedalNumbers", medalPause = "MedalPause"
+
+        var isOnMap: Bool { rawValue.hasSuffix("Map") || [.runNear, .padRunGhost].contains(self) }
 
         /// Its runs have their medals. The boards drawn before there were any have none.
         var isOfMedals: Bool { rawValue.contains("Medal") }
@@ -159,7 +164,7 @@ enum TrainFixture {
         // As dark as it gets, and long after the two presses.
         case .runPause, .ridePause, .rowPause, .padRowPause: 0.4
         case .medalPause: 64
-        case .runGhost, .rideGhost, .rowGhost: 42
+        case .runGhost, .rideGhost, .rowGhost, .runNear, .padRunGhost: 42
         // Of the climb: each with its medal in the sky.
         case .medalBronze: 2
         case .medalSilver: 2.9
@@ -204,6 +209,7 @@ enum TrainFixture {
             // The boards of the numbers are the slice before the road's.
             place.run.showsRoad = (board.isRow || board == .rideClock || board.isRace) && ![.runPlain, .medalNumbers, .ridePlain, .rowPlain, .padRowPlain].contains(board)
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
+            if board.isOnMap { place.run.view = .map }
             place.run.isChoosing = board == .runDoneDiscard
             if board.setsUpRun {
                 var aim = RunAim()
