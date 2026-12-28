@@ -16,16 +16,18 @@ struct FirstRunProgress {
 /// words in `FirstRunCopy`; this only draws them.
 struct PhoneFirstRunScreen: View {
     private let services: FirstRunServices
-    private let onFinish: () -> Void
+    /// Also given why the server would not let the player in, if it said.
+    private let onFinish: (FirstRunEnding, String?) -> Void
 
     @State private var flow: FirstRunFlow
     @State private var words: [String]
     @State private var progress: FirstRunProgress
+    @State private var refusal: String?
     /// Which side of the iPad's width the window was last on, as the shell remembers it.
     @State private var style: ShellLayout.Style?
 
     init(startingAt step: FirstRunStep = .gate, isTourOnly: Bool = false, progress: FirstRunProgress = .init(),
-         services: FirstRunServices, onFinish: @escaping () -> Void) {
+         services: FirstRunServices, onFinish: @escaping (FirstRunEnding, String?) -> Void) {
         self.services = services
         self.onFinish = onFinish
         _flow = State(initialValue: FirstRunFlow(startingAt: step, isTourOnly: isTourOnly))
@@ -50,7 +52,7 @@ struct PhoneFirstRunScreen: View {
         .background { backdrop }
         .containerIdentifier("phone.firstRun.\(flow.step.rawValue)")
         .animation(.easeOut(duration: 0.2), value: flow.step)
-        .onChange(of: flow.isFinished) { _, finished in if finished { onFinish() } }
+        .onChange(of: flow.ending) { _, ending in if let ending { onFinish(ending, refusal) } }
     }
 
     private func next() { flow.next(services.facts()) }
@@ -74,8 +76,8 @@ struct PhoneFirstRunScreen: View {
         case .levelUp: FirstRunLiftPage(lift: $progress.lift, next: next)
         case .loot: FirstRunLootPage(next: next)
         case .rest: FirstRunRestPage(hasSlept: $progress.hasSlept, next: next)
-        case .signIn: FirstRunSignInPage(privacyPolicy: services.privacyPolicy, signIn: signIn)
-        case .waiting: FirstRunWaitingPage(words: words, signIn: signIn)
+        case .signIn: FirstRunSignInPage(privacyPolicy: services.privacyPolicy, signIn: signIn, useCode: { flow.leaveForConnection() })
+        case .waiting: FirstRunWaitingPage(words: words, signIn: signIn, useCode: { flow.leaveForConnection() })
         case .weight: FirstRunWeightPage(weight: $progress.weight, save: services.saveWeight, next: next)
         case .hevy:
             FirstRunHevyPage(connection: progress.hevy, connect: connectHevy,
@@ -97,6 +99,10 @@ struct PhoneFirstRunScreen: View {
         case .waiting(let given):
             words = given
             flow.wait()
+            return nil
+        case .turnedAway(let message):
+            refusal = message
+            flow.leaveForConnection()
             return nil
         case .cancelled: return nil
         case .failed(let message): return message

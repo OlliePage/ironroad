@@ -1,3 +1,4 @@
+import Crypto
 import IronroadCore
 import Foundation
 import Testing
@@ -115,6 +116,14 @@ struct ServerConfigurationTests {
         #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_ITEM_MIXING": "true"])).mixingEnabled)
         #expect(throws: ServerConfiguration.ConfigurationError.self) {
             try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_ITEM_MIXING": "yes"]))
+        }
+    }
+
+    @Test func theShopIsShutUnlessToldOtherwise() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).shopOpen == false)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SHOP_OPEN": "true"])).shopOpen)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SHOP_OPEN": "yes"]))
         }
     }
 
@@ -425,6 +434,20 @@ struct ServerConfigurationTests {
             return
         }
         #expect(variable == "HEVY_WEBHOOK_SECRET")
+    }
+
+    @Test("Without Hevy no key is needed, and nobody knows the secret of its webhook")
+    func withoutHevy() throws {
+        let bare = environment(key: nil, secret: nil, extra: ["IRONROAD_HEVY": "false"])
+        let configuration = try ServerConfiguration.fromEnvironment(bare)
+        #expect(configuration.hevyAPIKey == nil)
+        #expect(try configuration.webhookSecret != ServerConfiguration.fromEnvironment(bare).webhookSecret)
+        #expect(WebhookAuthenticator.validateSecretStrength(configuration.webhookSecret) == [])
+        // Nor is a key that is there used.
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_HEVY": "0"])).hevyAPIKey == nil)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_HEVY": "maybe"]))
+        }
     }
 
     @Test("A blank value counts as missing")
@@ -1011,6 +1034,28 @@ struct ServerConfigurationTests {
                 ]))
             }
             #expect(!String(describing: error).contains(invalidPrivateKey))
+        }
+    }
+
+    @Test("The key for having Apple forget a player is whole or not there at all, and is never repeated in an error")
+    func appleRemovalKey() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).appleRemovalKey == nil)
+        let pem = P256.Signing.PrivateKey().pemRepresentation
+        let whole = environment(extra: [
+            "APNS_TEAM_ID": "TEAM123", "APPLE_SIGN_IN_KEY_ID": "KEY456",
+            "APPLE_SIGN_IN_PRIVATE_KEY_BASE64": Data(pem.utf8).base64EncodedString()
+        ])
+        let key = try #require(try ServerConfiguration.fromEnvironment(whole).appleRemovalKey)
+        #expect(key == (try AppleRemoval.Key(teamID: "TEAM123", keyID: "KEY456", privateKeyPEM: pem)))
+        for missing in ["APNS_TEAM_ID", "APPLE_SIGN_IN_KEY_ID", "APPLE_SIGN_IN_PRIVATE_KEY_BASE64"] {
+            var part = whole
+            part[missing] = nil
+            #expect(refused(part, "without \(missing)") == missing)
+        }
+        for bad in ["not base64", Data("not a key".utf8).base64EncodedString()] {
+            let values = whole.merging(["APPLE_SIGN_IN_PRIVATE_KEY_BASE64": bad]) { $1 }
+            let error = #expect(throws: ServerConfiguration.ConfigurationError.self) { try ServerConfiguration.fromEnvironment(values) }
+            #expect(error.map { "\($0)" }?.contains(bad) == false)
         }
     }
 

@@ -114,7 +114,7 @@ final class RunSender {
                 let activityID = ActivityAwards.activityID(foundingRecordID: sent.submissionID)
                 services.willSend(run.body.runID, activityID)
                 do {
-                    let receipt = try await client.submitHealthActivity(body: bytes)
+                    let receipt = try await client.submitHealthActivity(body: bytes, planID: run.body.planID)
                     // Another copy of this run came first, and the result is under its name.
                     if receipt.activityID != activityID, receipt.linkState != .pending { services.willSend(run.body.runID, receipt.activityID) }
                     note(.submission, receipt.linkState == .pending ? .asked : receipt.duplicate ? .duplicate : .ok, of: run.body)
@@ -162,6 +162,12 @@ final class RunSender {
                     } catch SkillsAPIError.transport {
                         note(.diary, .noSignal, of: run.body)
                         return false
+                    } catch SkillsAPIError.unauthorised {
+                        note(.diary, .serverError, of: run.body)
+                        return true
+                    } catch SkillsAPIError.server(let status) where status == 408 || status == 429 || status >= 500 {
+                        note(.diary, .serverError, of: run.body)
+                        return true
                     } catch {
                         note(.diary, .dropped, of: run.body)
                     }

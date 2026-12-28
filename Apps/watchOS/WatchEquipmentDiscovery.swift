@@ -71,6 +71,11 @@ struct WatchEquipmentDiscoveryScreen: View {
             await store.refresh(workoutID: workoutID)
             if let initialID { await store.open(id: initialID) }
         }
+        .task(id: store.selected?.id) {
+            // As on the iPhone: once, and not for one already chosen on.
+            guard let find = store.selected, find.seenAt == nil, store.claimFirstReveal(of: find.id) else { return }
+            SystemWatchHaptics().play(WatchOutcomeHaptic(.medium))
+        }
         .accessibilityIdentifier("watch.discovery.screen")
     }
 

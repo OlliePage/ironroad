@@ -175,13 +175,16 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
             try stampBonusWeekend(workoutID: request.awardID, startedAt: nil, occurredAt: request.occurredAt, receivedAt: receivedAt, in: db, for: user)
             let beforeTotals = try readTotals(in: db, for: user)
 
+            var wornGear = try WornGearHistory(in: db, for: user)
+            let worn = try wornGear.worn(at: receivedAt)
             let entry = ProjectionEntry.derivedAward(DerivedAwardEntry(id: request.awardID,
                 occurredAt: request.occurredAt, scoringVersion: scoringVersion,
-                xpBySkill: [request.skill: request.xp], source: source.id))
+                xpBySkill: [request.skill: request.xp], source: source.id, worn: worn))
             let prefix = try projectionState(before: entry, at: request.occurredAt, in: db, for: user,
                                              bodyMassResolver: bodyMassResolver)
             let graded = try WorkoutScoring.grade(baseXPBySkill: [request.skill: request.xp],
-                                                   version: version, totalsBefore: prefix.totals)
+                                                   version: version, totalsBefore: prefix.totals,
+                                                   gear: version.gearMultipliers(worn: worn, activity: nil, totalsBefore: prefix.totals))
             // Claim first, exactly as every other score commit does: a
             // failure past this point rolls the marker back too, so a
             // corrected retry is never blocked by a half-written award.

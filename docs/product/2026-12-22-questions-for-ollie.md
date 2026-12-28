@@ -85,7 +85,8 @@ quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built 
 29. *Settled by Claude (D11).* Do the level-99 capes keep "halves skill decay"? It clashes with the 3 October ruling. (`it-equipment-ladder`)
 30. Sell prices for the 17 approved Armoury pieces that have none. (`it-equipment-ladder`)
 31. The Whetstone: drop odds, and whether "half a level" is fixed when it is won or used. (`it-charged-items`)
-32. Your former self: what happens when you are weaker than 90 days ago, how often it appears, and what beating
+32. *Settled by Claude, 28 December 2026 ([design](../superpowers/specs/2026-12-28-former-self-design.md)):* it is not
+    there, once a region, and the margin. Your former self: what happens when you are weaker than 90 days ago, how often it appears, and what beating
     it gives. (`fi-former-self`)
 33. *Settled by Claude (D12).* Does the Bonus XP potion's "next session" mean only a gym session? Suggested: yes, so a short walk cannot
     use it up. (`it-potions`)
@@ -97,12 +98,14 @@ quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built 
 35. May the Kinetics wallet go below zero when a Hevy correction removes coins already spent? (`wd-move-point-economy`)
 36. May the shop open from the bag before the world opens? (`wd-shop-ui`)
 37. How does ninety days of training become the next region's shape: each skill's share of the total, or
-    compared with your busiest skill? (`wd-generator-window`)
+    compared with your busiest skill? Built as compared with your busiest until Ollie says otherwise: shares of
+    the total are so small that every region would look much alike. (`wd-generator-window`)
 38. *Settled by Claude (D13).* The Lowlands has no recorded biome. Suggested: lowland moor, home of its Moor Bandit. (`fi-wild-encounters`)
 39. *Settled by Claude (D14).* The campfire at stop 9 is only two stops from the boss; the rule says three. Move it? It is painted on the
     map. (`fi-bosses`)
 40. *Settled by Claude (D29).* Where does the bestiary live: the Log, Quests or the map? (`fi-compendium`)
-41. Where does the music come from, and does it play by default? (`wd-audio`)
+41. *Settled by Claude for now, 28 December: made in code, and heard only with Sound on (`docs/world/music.md`). You
+    have not heard it yet.* Where does the music come from, and does it play by default? (`wd-audio`)
 42. Are the world's props drawn or modelled? (`wd-journey-view`)
 
 ## Screens and rewards

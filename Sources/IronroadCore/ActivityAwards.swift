@@ -55,6 +55,8 @@ public struct ActivityRecord: Sendable, Equatable {
     /// Stage 3: present only for a Health record scored by heart rate on the
     /// phone, since the samples behind it never leave it (decision 16).
     public let heartRateBaseXP: Double?
+    /// The plan it was started from (`HealthActivities.planHeader`). It pays nothing, and is told by nobody but Ironroad.
+    public var planID: String?
 
     public init(
         recordID: String, source: ActivitySource, sourceWorkoutID: String, activity: ActivityType,

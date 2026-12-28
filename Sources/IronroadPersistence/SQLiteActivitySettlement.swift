@@ -110,7 +110,7 @@ func settleActivity(
         var stream = SeededStream(seed: seed, name: "gear:\(itemID.rawValue)")
         return stream.nextUnit()
     }
-    let draws = SessionRewardDraws.draw(baseXPBySkill: baseXPBySkill, occurredAt: occurredAt,
+    let draws = SessionRewardDraws.draw(baseXPBySkill: baseXPBySkill, activity: activityType, occurredAt: occurredAt,
                                         clueScrollRules: rules.clueScrollRules, mixingEnabled: rules.mixingEnabled,
                                         dropRoll: roller.next, gearRoll: gearRoll)
     let beforeTotals = try totalsWithoutActivity(activityID, in: db, for: user)
