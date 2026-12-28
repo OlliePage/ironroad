@@ -80,7 +80,7 @@ struct TrainRunNumbers: View {
                 } ?? []
                 if !medals.isEmpty { RunMedalGaps(gaps: medals).padding(.top, 18) }
                 if page.distance != nil || page.isLooking {
-                    RunSplitBars(splits: Array(page.splits.suffix(medals.isEmpty ? page.splits.count : 3)), row: 47).padding(.top, medals.isEmpty ? 22 : 16)
+                    RunSplitBars(splits: Array(page.splits.suffix(medals.isEmpty ? page.splits.count : 3)), row: 47).padding(.top, medals.isEmpty ? 26 : 16)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -175,7 +175,8 @@ struct RunBackdrop: View {
                     }
                     .darkEdge(2)
                     .frame(height: 76 * scale)
-                    .padding(.top, 5 * scale)
+                    // Under a distance there is a little more room than under a clock.
+                    .padding(.top, page.distance == nil ? 5 * scale : 10)
                 }
             }
             .padding(.top, 14 * scale)
