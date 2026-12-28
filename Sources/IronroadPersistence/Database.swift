@@ -2738,6 +2738,12 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v99-train-routine") { db in
             try migrateOwnRoutines(in: db)
         }
+        // `in-routine-library`: Hevy's routines and folders as Ironroad keeps
+        // them (`SQLiteRoutineLibrary.swift`). Nothing is copied here: the first
+        // reading of the library does that.
+        migrator.registerMigration("v100-routine-library") { db in
+            try migrateRoutineLibrary(in: db)
+        }
         return migrator
     }
 }
