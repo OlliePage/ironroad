@@ -28,27 +28,30 @@ struct ExercisePage: View {
     @Environment(\.workoutInstant) private var still
 
     private var ghosts: RunsToRace? { hasGhosts ? runs : nil }
+    /// On an iPhone the six rows, the pace under one of them and the medals all stand over START
+    /// without scrolling. That takes every gap here: 778 points on an iPhone 17 Pro, 4 of them spare.
+    private var isClose: Bool { ghosts != nil && !isPad }
     private var own: [RunHistoryItem] { runs.map { ExercisePageCopy.own(aim.kind, in: $0.runs) } ?? [] }
     /// The last time is all there is to go by before there are two.
     private var about: String? { aim.about(GhostChoices.usual(own) ?? own.first?.secondsPerKilometre) }
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: isPad ? 16 : 10) {
+            VStack(spacing: isPad ? 16 : isClose ? 4 : 10) {
                 heading
-                TrainTargetPicker(aim: $aim, about: about, isPad: isPad)
+                TrainTargetPicker(aim: $aim, about: about, isPad: isPad, isClose: isClose)
                 if let machine {
                     TrainMachineLine(session: machine, isPad: isPad) { isFindingMachine = true }
                         .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isFindingMachine ? PanelAnchors(button: $0) : nil }
                 }
             }
             .modifier(ExerciseColumn(isPad: isPad))
-            .padding(.top, isPad ? 20 : 2)
+            .padding(.top, isPad ? 20 : isClose ? 0 : 2)
             if let ghosts {
                 ScrollView {
-                    TrainGhostPicker(runs: ghosts) { showsHistory = true }
+                    TrainGhostPicker(runs: ghosts, about: isClose ? about : nil, isClose: isClose, keepsPlace: refusals.isEmpty) { showsHistory = true }
                         .modifier(ExerciseColumn(isPad: isPad))
-                        .padding(.top, isPad ? 24 : 12)
+                        .padding(.top, isPad ? 24 : 8)
                         .frame(maxWidth: .infinity)
                 }
                 .scrollBounceBehavior(.basedOnSize)
@@ -62,9 +65,8 @@ struct ExercisePage: View {
                 Button(button, action: press)
                     .buttonStyle(TrainStartButtonStyle(height: isPad ? 72 : 60, text: isPad ? 30 : 24))
                     .modifier(ExerciseColumn(isPad: isPad))
-                    // Every row and the medals under them are on an iPhone's screen at once.
-                    .padding(.top, isPad ? 20 : ghosts == nil ? 16 : 6)
-                    .padding(.bottom, isPad ? 24 : 4)
+                    .padding(.top, isPad ? 20 : isClose ? 6 : 16)
+                    .padding(.bottom, isPad ? 24 : isClose ? 2 : 4)
                     .accessibilityIdentifier("train.run.start")
             }
         }

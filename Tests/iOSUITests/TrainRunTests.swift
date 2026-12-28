@@ -117,7 +117,14 @@ final class TrainRunTests: XCTestCase {
     func testMedalsRunAlongAndOneIsWon() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
         openRun("running.outdoor", "--ironroad-train-medal", "silver")
-        for _ in 0..<5 where !element("train.run.medal.gold.off").waitForExistence(timeout: 2) || !app.buttons["train.run.medal.gold.off"].isHittable { app.swipeUp() }
+        // All of it stands over START without scrolling, with a pace open as well.
+        tap("train.run.with.setPace")
+        see("train.run.pace.faster")
+        let medal = element("train.run.medal.gold.off")
+        XCTAssertTrue(medal.waitForExistence(timeout: 10))
+        XCTAssertLessThanOrEqual(medal.frame.maxY, app.buttons["train.run.start"].frame.minY, "The medals are under START")
+        photograph("19 A pace open")
+        tap("train.run.with.lastTime")
         photograph("20 Medals off")
         tap("train.run.medal.gold.off")
         tap("train.run.medal.bronze.off")
