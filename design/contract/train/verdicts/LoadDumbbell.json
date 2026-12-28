@@ -1,10 +1,10 @@
 {
  "board": "368cbce3f9ccc328a276d99df261b899ade281a3c8998d741190ee2bd00fb1fa",
  "source": "eb330ab5ce7d50e9b5ebcfa00e13316950dd7197caad2e79ca17ae2d772478c4",
- "photo": "a44000fd13d66e9b7aa984ed6719c3a01f668a5277db19eb9cad14bcc6b56122",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "299758852243198b002170d6e8b755500241a1f0823e33298f2c1d90e4f51682",
+ "commit": "eea754530",
+ "builtBy": "set table builder, and the builder of records for the rosette, and the builder of any exercise for Swap",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "weight-panel": {
@@ -41,6 +41,16 @@
    "verdict": "match",
    "note": "The same heights as the other weight panels, with nothing where the picture will go.",
    "asked": "The buttons, the weight and the words under it sit at the same heights as on the Load board, so the drawn weights can grow above them later without moving them. In slice 1 there is no empty space or outline where that picture will go."
+  },
+  "record-rosette": {
+   "verdict": "match",
+   "note": "Picture: whole over the top edge of 9, 30 points, and over no other cell. 30 kg for 9 is the first to beat 38.5.",
+   "asked": "The rosette hangs over 9, the fewest reps at 30 kg that beat the best one-rep max."
+  },
+  "swap-button": {
+   "verdict": "match",
+   "note": "Picture: Swap at the right of the name, 66 by 40, as drawn.",
+   "asked": "A 'Swap' button 40 high is at the right of the exercise's name."
   }
  }
 }

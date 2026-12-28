@@ -1,0 +1,61 @@
+{
+ "board": "710a5e3099f31147e1f4e77cfd74d4d52309a4ed5e7c639e0e489f875b967771",
+ "source": "59a0f79ff03faa8b894604148e55e38b172d01c5350f46e6d795fb961c42e7a6",
+ "photo": "e114fc2f002daa914429332c9e3d0290440a39a6ce701692f1b6ae4c4bd3ffff",
+ "commit": "eea754530",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "train-centre": {
+   "verdict": "match",
+   "note": "Picture: TRAIN in the middle of the screen, SKILLS at its left and LOG at its right.",
+   "asked": "TRAIN is the middle hexagon of the honeycomb, dead centre across the screen, with SKILLS to its left and LOG to its right."
+  },
+  "train-stands-out": {
+   "verdict": "match",
+   "note": "Picture: TRAIN alone is #6B4A1C, the rest near-black green (#1D1D17) with one bronze edge. Its dumbbell and its word are larger than the others'.",
+   "asked": "TRAIN is the only cell filled warm brown (#6B4A1C); every other cell is near-black green (#1C1D14) with the same thin bronze edge. Its dumbbell (36 points) and its word (13 points) are a little larger than the other cells' (30 and 10)."
+  },
+  "ten-places": {
+   "verdict": "match",
+   "note": "Seven places, TRAIN, RESULTS and ENERGY are in the one list (WatchWorkoutDashboardDestination). The picture has seven whole and the tops of EQUIPMENT and ENERGY; RESULTS is above and comes with the first turn. HoneycombMouldTests has that the list turns until its first and last rows are whole.",
+   "asked": "There are ten places in all, reached by turning the crown: RESULTS, INVENTORY, CHALLENGES, SKILLS, TRAIN, LOG, HOME, SETTINGS, EQUIPMENT and ENERGY. None has been dropped to make room."
+  },
+  "name-top-left": {
+   "verdict": "match",
+   "note": "\"IRONROAD\" in the heading gold at the top left, with no button beside it.",
+   "asked": "\"IRONROAD\" stands small and gold at the top left, level with the clock at the right. No heading or button is added beside it."
+  },
+  "neighbours": {
+   "verdict": "match",
+   "note": "Picture: INVENTORY, CHALLENGES, SKILLS, LOG, HOME and SETTINGS each where drawn.",
+   "asked": "Round TRAIN: INVENTORY upper left, CHALLENGES upper right, SKILLS left, LOG right, HOME lower left, SETTINGS lower right."
+  },
+  "home-plain": {
+   "verdict": "match",
+   "note": "HOME has its picture and its word, and the number that stood beneath it is gone.",
+   "asked": "HOME is now an ordinary cell: the drawn cottage and the word, with no level number beneath it."
+  },
+  "same-size": {
+   "verdict": "match",
+   "note": "Picture: every cell is one size, TRAIN's too. It is 78 by 90 points on a 46 mm Watch, a little over the board's 74 by 84, which is the size the app had before this slice.",
+   "asked": "Every hexagon is the same size, TRAIN included: about 74 by 84 points on a 46 mm Watch, no smaller than in the app before this slice."
+  },
+  "dumbbell-art": {
+   "verdict": "match",
+   "note": "Picture: the drawn dumbbell, grey six-sided heads, brown handle, tilted.",
+   "asked": "The TRAIN picture is the drawn pixel dumbbell: chunky six-sided grey heads, a wooden-brown handle, lit from above and tilted. It is not a flat line icon, thin discs or an Apple symbol."
+  },
+  "vitals-strip": {
+   "verdict": "match",
+   "note": "Picture: heart, sword, boot and K coin, each beside its number, over the cells at the foot. The example's sword and boot read 12 and 88 for 55 and 100; mended in 940843f30.",
+   "asked": "The rounded strip stays fixed along the foot, over the cells, with a heart, a sword, a boot and a K coin, each beside its number."
+  },
+  "train-opens": {
+   "verdict": "match",
+   "note": "TRAIN opens the routine list, or whichever page the workout in progress is on.",
+   "asked": "Tapping TRAIN opens the routine list, or goes back to the workout if one is in progress."
+  }
+ }
+}

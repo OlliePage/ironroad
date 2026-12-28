@@ -1,0 +1,21 @@
+{
+ "board": "e6c4600bf04835ffb15c14ec688980706089925095715049aeec9ffe56b23d01",
+ "source": "8497471dc8450a67f2c70dcb6b940b1cab38098da147ff2d7002f919aaddf6b9",
+ "photo": "c43c4050cf11cac0c5bf2e11c12ac729b106cc8716374e97e52792abd280da9e",
+ "commit": "eea754530",
+ "builtBy": "the builder of runs from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "pause": {
+   "verdict": "match",
+   "note": "Picture: one gold PAUSE across the foot. The road, 4.18 km and 159 stay in sight and nothing shows from behind it.",
+   "asked": "One gold button, 'PAUSE', across the foot, in place of the pace and the strip. The road, the distance and the heart rate stay in sight, and nothing shows from behind the button."
+  },
+  "goes-away": {
+   "verdict": "match",
+   "note": "PAUSE goes after four seconds. Both side buttons together pause at once.",
+   "asked": "Left alone it goes after four seconds, so a wet sleeve does not stop a run. Both side buttons together pause at once."
+  }
+ }
+}

@@ -261,8 +261,8 @@ final class TrainRunTests: XCTestCase {
         collect()
     }
 
-    /// A swim has no distance until it is typed, and does not need one.
-    func testASwimIsSavedWithNoDistance() throws {
+    /// A swim has no distance until it is typed in metres, and Save waits for it.
+    func testASwimHasItsMetresTyped() throws {
         openRun("swimming.indoor")
         tap("train.target.none")
         photograph("40 A swim")
@@ -271,9 +271,17 @@ final class TrainRunTests: XCTestCase {
         sleep(3)
         photograph("41 Its clock")
         tap("train.run.finish")
-        XCTAssertTrue(app.textFields["train.run.typed"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["train.finish.save"].isEnabled, "It cannot be saved without a distance")
-        photograph("42 A swim's finish")
+        let field = app.textFields["train.run.typed"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["train.finish.save"].isEnabled, "It can be saved without a distance")
+        XCTAssertFalse(element("train.finish.total").exists, "It shows XP without a distance")
+        photograph("42 A swim with no distance")
+        field.tap()
+        field.typeText("400\n")
+        if app.keyboards.firstMatch.exists { element("train.run.name").tap() }
+        XCTAssertEqual(field.value as? String, "400")
+        XCTAssertTrue(app.buttons["train.finish.save"].isEnabled, "It cannot be saved with one")
+        photograph("43 A swim's finish")
         collect()
     }
 

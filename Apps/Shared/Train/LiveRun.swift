@@ -78,6 +78,8 @@ final class LiveRun {
     private(set) var owesClimb = false
     /// Nil when nothing measures this run: then there is a clock and no distance.
     private(set) var signal: DistanceReading.Signal?
+    /// What was measuring it before the player said how far it was, for Keep going.
+    private var measuredBy: ActivityDistanceSource?
     /// The last one from the Watch, a strap or earphones.
     private var worn: HeartRateReading?
     /// The last one. Show it only while it `isFresh`. A machine's own is for when nothing else gives one.
@@ -365,7 +367,7 @@ final class LiveRun {
         }
         if let cadence = reading.cadence {
             var turns = next.turns ?? TurnCount()
-            turns.take(isPaused ? 0 : cadence, at: at)
+            if isPaused { turns.pause(at: at) } else { turns.take(cadence, at: at) }
             next.turns = turns
         }
         body = next
@@ -375,11 +377,12 @@ final class LiveRun {
     private static let goesOnAfter = 10.0
 
     /// Nothing measures it after all, so there is nobody to race, and the player
-    /// says how far at the end.
+    /// says how far at the end. The road still goes by at a pace that was set.
     private func goWithout() {
         guard let old = body, old.metres == nil, old.distanceSource != .typed else { return }
+        let pace = old.race?.race.ghost.flatMap { $0.kind == .setPace ? $0 : nil }
         body?.distanceSource = .typed
-        body?.race = RaceState(activity: old.activity, plannedMetres: old.plannedMetres, ghost: nil)
+        body?.race = RaceState(activity: old.activity, plannedMetres: old.plannedMetres, ghost: pace)
         write()
         moved?(.turned)
     }
@@ -449,6 +452,8 @@ final class LiveRun {
         if distance == nil { body?.machine?.odometer.settle(isOurs: isOurs, at: at) }
         let total = asked.metres > 0 ? (body?.metres ?? 0) + asked.metres : body?.metres
         body?.settle(isOurs: isOurs, total: total, at: at)
+        // The machine has said how far after all, and what stood in the field was only the distance that was set.
+        if isFinishing, body?.isMeasured == true { takeBackTyped() }
         wasInDoubt = distance?.isInDoubt == true
         if was, body?.clock.isPaused == false { return goOn(.resumed) }
         write()
@@ -521,7 +526,7 @@ final class LiveRun {
         let at = now
         body?.clock.pause(at: at)
         body?.pauseRace(at: at)
-        body?.turns?.take(0, at: at)
+        body?.turns?.pause(at: at)
         // From here to `resume` the track is level. The last stroke before a pause
         // is on the machine too, and at the end it is taken in.
         let last = event == .finished ? distance?.newest?.metres : nil
@@ -612,7 +617,7 @@ final class LiveRun {
         // The page is read in a pause of its own, whatever is said of the one before it.
         if body?.unclaimed != nil, let end = body?.finishPressedAt { body?.clock.pauseAfresh(from: end) }
         body?.finishPressedAt = nil
-        body?.typedMetres = nil
+        takeBackTyped()
         body?.typedWatts = nil
         body?.save = .running
         // Its sources are gone if the app was closed on the finish.
@@ -630,11 +635,19 @@ final class LiveRun {
     }
 
     /// Nothing measures it, or something did and has stopped for good.
-    var asksHowFar: Bool { isFinishing && (body?.metres == nil || signal == .refused) }
+    var asksHowFar: Bool { isFinishing && (body?.isMeasured != true || signal == .refused) }
+
+    /// Whatever was measuring it has the word again.
+    private func takeBackTyped() {
+        if let measuredBy { body?.distanceSource = measuredBy }
+        measuredBy = nil
+        body?.typedMetres = nil
+    }
 
     /// How far it went, from the player, where nothing measured it to the end.
     func type(metres: Double?) {
         guard asksHowFar else { return }
+        measuredBy = measuredBy ?? body?.distanceSource
         body?.typedMetres = metres.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
         body?.distanceSource = .typed
         write()
@@ -654,9 +667,10 @@ final class LiveRun {
 
     /// Saves it. It is on the disk as what is to be sent before it is gone as
     /// the run in hand, and from then another workout can start. It returns
-    /// once this run has an answer, or none can be had now.
+    /// once this run has an answer, or none can be had now. One that needs a distance
+    /// stays in hand, and on the disk, until the player has said how far it was.
     func save() async {
-        guard var run = body, run.finishPressedAt != nil else { return }
+        guard var run = body, run.finishPressedAt != nil, !run.needsDistance else { return }
         run.save = .saving
         (run.machine, run.unclaimed) = (nil, nil)
         do {
@@ -693,6 +707,7 @@ final class LiveRun {
         stopListening()
         if body?.plannedSeconds != nil { services.timeAlert?.cancel() }
         body = nil
+        measuredBy = nil
         revision = 0
         writtenAt = 0
         problem = nil
