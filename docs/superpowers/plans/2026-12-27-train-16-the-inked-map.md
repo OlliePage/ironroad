@@ -33,7 +33,11 @@ This plan does not answer that: it allows four mountains, one for each level, an
 
 **Proposed by Claude, not decided by Ollie:** one mountain for each skill, not for each level; taller the more levels it gained; named
 with the range, such as "Calves 48 to 53". No levels means no red mountain. Ollie sees maps with 0, 1, 5, 15 and 25 levels before
-anything here is built. If Ollie agrees, "4 at most", `LevelMountain` and the tests below change to match.
+anything here is built. They are drawn: `design/concepts/train/map-proof/levels-ring.png` and `levels-city-blocks.png`, by
+`docs/handover/2026-12-28-train/tools/draw_map_levels.py`. A run pays five skills at most (Endurance, Conditioning, Calves, Quads and
+Hamstrings: `ActivityScoringRules.swift`), so a run's map never has more than five. All five found room on the three routes tried (ring,
+city blocks, lollipop); narrow routes such as the track and the canal are untried. Size a rock by its height, 46 + 30 times the square root
+of the levels, because drawings differ in shape. On the smallest rocks the name hides much of the rock: mend that when building. If Ollie agrees, "4 at most", `LevelMountain` and the tests below change to match.
 
 ## Constraints
 - **What the proof taught** (`tools/art/run_map_layout.py`, reviewed 27 December 2026). The board `RunMap` still wins on looks: its red is
