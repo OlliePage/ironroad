@@ -106,7 +106,7 @@ struct XPForecastRoutineScreen: View {
             if let session = detail.session {
                 XPForecastSessionEstimate(session: session, size: 22)
                 if !session.coverage.isComplete, session.coverage.estimatedExerciseCount > 0 {
-                    Text("\(session.coverage.notEstimatedExerciseCount) not estimated")
+                    Text(XPForecastPlanText.meta(session.coverage))
                         .font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.lagging)
                 }
             }
