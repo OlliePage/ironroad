@@ -88,7 +88,7 @@ struct InkedMapView: View {
             if !isOver { InkedMapMarks(page: page, runners: runners, sizes: sizes) }
         }
         // A lap begun again is a dry map, and the ink does not run back round it.
-        .id(page.sheet(runners.you))
+        .id(page.lapID(runners.you))
         .transition(.opacity)
         .clipped()
     }
@@ -317,7 +317,7 @@ struct LiveMap: View {
                 InkedMapView(page: page, activity: run.activity, runners: shown, sizes: sizes)
             }
         }
-        .animation(still == nil ? .easeInOut(duration: 0.4) : nil, value: shown.flatMap { desk.map.page?.sheet($0.you) })
+        .animation(still == nil ? .easeInOut(duration: 0.4) : nil, value: shown.flatMap { desk.map.page?.lapID($0.you) })
     }
 }
 
