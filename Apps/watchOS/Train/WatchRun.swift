@@ -45,6 +45,8 @@ final class WatchRun {
     private(set) var startProblem: String?
     /// The page with the figures, under the road.
     var showsNumbers = false
+    /// A touch on the road brings up PAUSE for a moment.
+    var showsPause = false
     var isAskingToDiscard = false
     private(set) var isSaving = false
     private(set) var result: ProgressionInboxItem?
@@ -79,6 +81,7 @@ final class WatchRun {
     private var now: Date { services.now() }
     /// A board's photograph is of one moment. Everywhere else the time is the time.
     func time(_ date: Date) -> Date { frozen ?? date }
+    var isPosed: Bool { frozen != nil }
 
     var page: Page? {
         if live.ending != nil || live.isFinishing { return .finish }
@@ -187,7 +190,7 @@ final class WatchRun {
         isStarting = true
         defer { isStarting = false }
         startProblem = nil
-        (showsNumbers, turnedAt) = (false, nil)
+        (showsNumbers, showsPause, turnedAt) = (false, false, nil)
         forgetFinish()
         guard await live.start(aim.kind, plannedMetres: aim.plannedMetres, against: runsToRace(aim.kind.activity).ghost) else {
             startProblem = live.problem == .couldNotOpen ? WorkoutLogCopy.couldNotOpen(on: "Watch") : nil

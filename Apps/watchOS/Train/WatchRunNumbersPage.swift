@@ -26,6 +26,8 @@ struct WatchRunNumbers: View {
             if let beats = numbers.beats {
                 HStack(spacing: scale(6)) {
                     Image("WatchHitPoints").resizable().interpolation(.none).scaledToFit().frame(width: scale(36), height: scale(36))
+                        // The picture stands on black.
+                        .blendMode(.screen)
                     Text(beats).font(IronroadStyle.gameFont(size: scale(50))).foregroundStyle(WatchTrainColour.cream).outlined(scale(2))
                 }
                 .placed(scale, 16, 98, 178, 44, alignment: .leading)

@@ -52,7 +52,6 @@ struct WatchCrown: ViewModifier {
 struct WatchRunGoing: View {
     let run: WatchRun
     let art: JourneyArt?
-    @State private var showsPause = false
     @Environment(\.isLuminanceReduced) private var isWristDown
 
     var body: some View {
@@ -68,27 +67,27 @@ struct WatchRunGoing: View {
                     }
                 }
                 WatchRunDots(isLower: run.showsNumbers, scale: scale)
-                if showsPause { pause(scale) }
+                if run.showsPause { pause(scale) }
             }
         }
         .animation(.easeOut(duration: 0.3), value: run.showsNumbers)
         .contentShape(Rectangle())
-        .onTapGesture { showsPause.toggle() }
+        .onTapGesture { run.showsPause.toggle() }
         .gesture(DragGesture(minimumDistance: 20).onEnded { drag in
             guard abs(drag.translation.height) > abs(drag.translation.width) else { return }
             run.showsNumbers = drag.translation.height < 0
         })
         .modifier(WatchCrown { notches in run.showsNumbers = notches > 0 })
-        .task(id: showsPause) {
-            guard showsPause, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
-            showsPause = false
+        .task(id: run.showsPause) {
+            guard run.showsPause, !run.isPosed, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            run.showsPause = false
         }
         .containerIdentifier(run.showsNumbers ? "watch.run.numbers" : "watch.run.road")
     }
 
     private func pause(_ scale: WatchBoardScale) -> some View {
         Button(RunCopy.pause) {
-            showsPause = false
+            run.showsPause = false
             run.live.pause()
         }
         .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 184, height: 52))
@@ -140,6 +139,8 @@ private struct WatchRunRoad: View {
             if let beats = numbers.beats {
                 HStack(spacing: scale(5)) {
                     Image("WatchHitPoints").resizable().interpolation(.none).scaledToFit().frame(width: scale(28), height: scale(28))
+                        // The picture stands on black.
+                        .blendMode(.screen)
                     Text(beats).font(IronroadStyle.gameFont(size: scale(36))).foregroundStyle(WatchTrainColour.cream).lineLimit(1)
                 }
                 .placed(scale, 125, 138, 80, 32, alignment: .leading)

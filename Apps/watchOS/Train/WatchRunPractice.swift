@@ -149,7 +149,7 @@ enum WatchRunBoards {
     enum Page: String {
         case run = "WatchRun", plain = "WatchRunPlain", pause = "WatchPause"
         case routines = "WatchRunRoutines", setUp = "WatchRunSetUp", with = "WatchRunWith", looking = "WatchRunLooking", clock = "WatchRunClock"
-        case front = "WatchRunFront", far = "WatchRunFar", fireworks = "WatchRunFireworks", held = "WatchRunHeld"
+        case front = "WatchRunFront", far = "WatchRunFar", fireworks = "WatchRunFireworks", held = "WatchRunHeld", touched = "WatchRunTouched"
         case done = "WatchRunDone", ask = "WatchRunDoneAsk", discard = "WatchRunDiscard", saved = "WatchRunSaved", kinetics = "WatchRunKinetics", waiting = "WatchRunWaiting"
         case same = "WatchRunSame", play = "WatchRunPlay"
 
@@ -200,6 +200,7 @@ enum WatchRunBoards {
         var isPosed = practice.now
         switch page {
         case .plain: run.showsNumbers = true
+        case .touched: run.showsPause = true
         case .pause, .held:
             run.live.pause()
             practice.now += 42
