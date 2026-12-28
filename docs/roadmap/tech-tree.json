@@ -15397,7 +15397,7 @@
         "sh-train-first-look"
       ],
       "evidence": [
-        "design/contract/train/verdicts/TrainHome.json",
+        "design/contract/train/README.md",
         "tools/design/train_contract.py"
       ],
       "updated": "2026-12-28",

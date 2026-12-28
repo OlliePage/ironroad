@@ -23,8 +23,7 @@ import UserNotifications
 enum TrainFixture {
     /// The boards that can be opened, by the names they have in the contract.
     enum Board: String, CaseIterable {
-        // `Train` is `TrainHome` until the tiles of later releases stand on it.
-        case train = "Train", home = "TrainHome", noSignal = "TrainNoSignal", padHome = "PadTrainHome", padPick = "PadTrainPick"
+        case noSignal = "TrainNoSignal"
         case routine = "RoutinePage", routineEdit = "RoutineEdit", routineLoad = "RoutineLoad", routineStart = "RoutineStart"
         case padRoutine = "PadRoutine", padRoutineSets = "PadRoutineSets"
         // `design/concepts/2026-12-28-one-routine-screen`. Their routines and their week are in `ChooserBoards`.
@@ -242,7 +241,7 @@ enum TrainFixture {
                 }
                 place.run.show(aim, isChoosing: false)
             }
-        } else if board == nil || board == .train, let speed = runSpeed ?? (board == .train ? 3 : nil) {
+        } else if board == nil, let speed = runSpeed {
             place.run.source = RunProof(speed: speed)
         } else if ChooserBoards.isOn {
             place.run.source = RunProof(speed: 3)
@@ -254,7 +253,6 @@ enum TrainFixture {
             var aim = RunAim()
             (aim.choice, aim.target) = (.time, .seconds(900))
             place.run.show(aim, isChoosing: false, isAlone: false)
-        case .padPick: place.ticked = [.routine("pull-b")]
         case .padPlan, .routine, .routineEdit, .routineLoad, .routineStart, .padRoutine, .padRoutineSets:
             place.isRoutineOpen = true
             guard let routine, [.routineEdit, .routineLoad, .padRoutineSets].contains(board) else { return }
@@ -531,23 +529,15 @@ enum TrainFixture {
     // MARK: - The routines on the boards
 
     private static func card(_ id: String, _ title: String, source: String = "hevy", sets: Int, minutes: Int, xp: Double? = nil,
-                             skills: [Skill], templates: [String], inReach: [XPForecastLevelUpPayload] = [],
-                             record: TrainRecordInReach? = nil) -> TrainRoutineCard {
+                             skills: [Skill], templates: [String], inReach: [XPForecastLevelUpPayload] = []) -> TrainRoutineCard {
         TrainRoutineCard(routineID: id, title: title, folderTitle: nil, source: source, exerciseCount: templates.count,
                          setCount: sets, minutes: minutes, lastXP: xp, lastDoneAt: nil, skills: skills.map(\.rawValue),
-                         templateIDs: templates, inReach: inReach, recordInReach: record)
-    }
-
-    /// What a set of Push A could be today, on the boards that say it.
-    private static let record: TrainRecordInReach? = switch board {
-    case .train: .init(templateID: "79D0BB3A", title: "Bench", weightKilograms: 80, repetitions: 9)
-    case .padRecord: .init(templateID: "7B8D84E8", title: "Overhead Press", weightKilograms: 45, repetitions: 9)
-    default: nil
+                         templateIDs: templates, inReach: inReach)
     }
 
     private static func pushACard(inReach: [XPForecastLevelUpPayload]) -> TrainRoutineCard {
         card("push-a", "Push A", source: "ironroad", sets: 16, minutes: 52, xp: 11_571, skills: [.chest, .triceps, .shoulders],
-             templates: ["79D0BB3A", "07B38369", "7B8D84E8", "422B08F1", "94B7239B"], inReach: inReach, record: inReach.isEmpty ? nil : record)
+             templates: ["79D0BB3A", "07B38369", "7B8D84E8", "422B08F1", "94B7239B"], inReach: inReach)
     }
 
     static let home: TrainHomePayload = {
@@ -555,24 +545,21 @@ enum TrainFixture {
         if board == .noRoutine {
             return TrainHomePayload(schemaVersion: 1, parts: .init([.lift]), suggested: nil, routines: [], problem: nil, fetchedAt: instant)
         }
-        var routines = [
+        let routines = [
             pushACard(inReach: []),
             card("pull-b", "Pull B", sets: 16, minutes: 42, xp: 11_908, skills: [.back, .biceps, .forearms],
                  templates: ["55E6546F", "6A6C31A5", "F1E57334", "37FCC2BB", "7E3BC8B6"],
                  inReach: [.init(skill: Skill.biceps.rawValue, from: 49, to: 50), .init(skill: Skill.forearms.rawValue, from: 47, to: 48)]),
             card("legs", "Legs", sets: 16, minutes: 49, skills: [.quads, .hamstrings, .calves],
                  templates: ["D04AC939", "B8127AD1", "AA52E8D2"]),
+            card("shoulders", "Shoulders, Arms and a Bit of Core", source: "ironroad", sets: 12, minutes: 29,
+                 skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]),
         ]
-        // `Train` and `TrainHome` list the two that fit above its foot.
-        if ![Board.home, .train, .noSignal].contains(board) {
-            routines.append(card("shoulders", "Shoulders, Arms and a Bit of Core", source: "ironroad", sets: 12, minutes: 29,
-                                 skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]))
-        }
         let running: Set<TrainPart> = board?.machineScript == nil ? [.lift, .run] : [.lift, .run, .machines]
         return TrainHomePayload(
             schemaVersion: 1, parts: .init(board?.isLock == true || board?.hasHeartSwitch == true ? [.lift, .lockScreen]
                                            : arguments.contains("--ironroad-train-records-runs") ? [.lift, .run, .lockScreen]
-                                           : board == .train || board?.isRun == true || runSpeed != nil ? running : [.lift]),
+                                           : board?.isRun == true || runSpeed != nil ? running : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),
                                            .init(skill: Skill.triceps.rawValue, from: 50, to: 51)]),
             routines: routines, problem: nil, fetchedAt: instant)

@@ -1,7 +1,7 @@
 {
   "heading": {
     "verdict": "differs",
-    "note": "Code only, no picture yet. An iPhone's shell still writes HOME in gold on a line of its own above ADD TO MONDAY 28 (PhoneRootScreen.title is nil for Home, so PhoneShellTitleWords writes the tab's name). The arrow is cream (RoutineBackButton), drawn gold. New routine and the one way back are as drawn."
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. HOME and the bell are gone from above ADD TO MONDAY 28 (614869b47). The arrow stays cream, by the lead's decision, and the line says so."
   },
   "switch": {
     "verdict": "match",
@@ -9,15 +9,15 @@
   },
   "in-reach": {
     "verdict": "differs",
-    "note": "Code only, no picture yet. Planning has no In reach: ChooserModel.inReach is empty unless isTraining. The line says \"+ 1 not estimated\" instead. TRAIN has it."
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. Planning says what is in reach too, two levels at most, from the figures TRAIN has (98a9a4db6)."
   },
   "search": {
     "verdict": "differs",
-    "note": "Code only, no picture yet. The field says \"Search routines and past sessions\" (ChooserCopy.search), drawn \"Routines and past sessions\". The glass, the round arrow and the time are there."
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. The field says \"Routines and past sessions\" (cd1bef81b)."
   },
   "not-known": {
     "verdict": "differs",
-    "note": "Code only, no picture yet. The app says \"7 exercises · not estimated\" and \"8 exercises · 4 not estimated\" (ChooserText.meta), drawn \"0 of 7 estimated\" and \"4 of 8 estimated\". The orange, the list mark and \"?\" are as drawn."
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. The rows say \"0 of 7 estimated\" and \"4 of 8 estimated\" (c40606cad)."
   },
   "ticked": {
     "verdict": "match",

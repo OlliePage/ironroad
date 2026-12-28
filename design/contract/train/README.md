@@ -128,9 +128,24 @@ gone from ours. Their files are that canvas's own, byte for byte. Its `Main.dc.h
 - `PadNewer`, `PadHevyVersion` and `PadFolders` open in the app and were never drawn, so they are not here. `look` of `PadUpdate` asks where they stand.
 
 `Routines`, `RoutineFirst` and `PadRoutineList` were taken out that day, because the pages they draw are gone: TRAIN itself is now the list of routines, with New
-routine at its top (rule 6 of that design), and Push, Pull and Legs stand in it for a player who has none (rule 8). `Train`, `TrainHome`, `TrainNoSignal`, `TrainNoRoutine`,
-`PadTrainHome`, `PadTrainPick` and `PadTrainRecord` still draw the big card and the tiles that rule 6 takes from TRAIN. They stay until somebody
-decides what becomes of them: where they and the screens above disagree, the ones above are newer.
+routine at its top (rule 6 of that design), and Push, Pull and Legs stand in it for a player who has none (rule 8). `Train`, `TrainHome`, `PadTrainHome` and
+`PadTrainPick`, which drew the big card and the tiles that rule 6 takes from TRAIN, went the same night: `TrainRoutines` and `PadTrainRoutines` draw those states now.
+
+`TrainNoSignal`, `TrainNoRoutine` and `PadTrainRecord` are states no newer drawing shows, so they stay, and their lines now ask for them on today's page. **Their pictures
+are still the old drawings.** Judge the lines, and of the picture only what a line names, until a photograph of the app takes its place.
+
+**Decided by the lead, not by Ollie,** on the night of 28 December 2026, after "you can decide and ship" (Ollie, 23:16). Where the app and the drawings above
+disagreed, the app was mended to the drawing, but for these, where the line was changed to the app's way. Ollie can still have any of them as drawn:
+
+| Line | Drawn | The app, and so the line |
+|---|---|---|
+| `heading` of `PlanRoutines` and `PlanExercises`, `page` of `RoutineInTrain` | A gold back arrow | Cream, as on every other page |
+| `facts` of `RoutineInTrain` and `HevyVersion` | "≈ 13,010 XP" | "13,010 XP", as on `RoutinePage` |
+| `skills` of `RoutineInTrain` | Three icons with their names | Up to four icons with their XP and a bar, as on `RoutinePage` |
+| `foot` of `PadUpdate` | Move to a folder and Delete routine at the foot of the card | Both on the routine's own page, one press away |
+| `worth` of `PlanBike` | No line of XP | What the ride would pay, over the button |
+| `who` of `PadExercises` | Six rows of "Run with" for an outdoor run | The runner's picture and no rows, because an iPad cannot measure one |
+| The three states above | The big card and its tiles | The list, with the same words, card and rosette |
 
 `RunPickKind`, `RowPick` and `RowPickKind` were taken out on the same day: the kind is chosen from the ten Exercises, and each has a page
 of its own, as `Exercises`, `ExerciseRun`, `ExerciseSwim` and `PadExercises` draw them.

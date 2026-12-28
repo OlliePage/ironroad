@@ -66,9 +66,7 @@
    "PadRushUp.dc.html": "678baf85d5ee85352ca77fce21c900e1f492a802bc1475fe247f403ede8e30db",
    "PadSet.dc.html": "50e2ca81f8a675b22b4c0fe31f690e900a99fc7247d4060220be3709f14aed4c",
    "PadSetsAllDone.dc.html": "9ea7318494c6256b385ca623087e7449c0abb360fbe9e84ce0b325526c9388ac",
-   "PadTrainHome.dc.html": "7abca28469f87778510caf6bcaf367fab78aba431c434d891b83b891c433a961",
    "PadTrainNarrow.dc.html": "d1400385e34344a3a621d125ce46525fcd4655ac951487e603f20e9c1ebd48ae",
-   "PadTrainPick.dc.html": "ccf84b8cc39638aafa2ced3f33a0e3dccdf278e3ff4f167d52a4862bd33722ad",
    "PadTrainPortrait.dc.html": "94a41cfc8602b1c8f54957e4ba1db4480c311d9b58efb00ab800162fd9d93b3b",
    "PadTrainShrunk.dc.html": "f05e59c1a297bd86ee1e13eaa0b1ccd264d177a662c25bca0ed29c06d8ec6ebf",
    "RestFirstSet.dc.html": "0a97b84e0fe30604e2f7cab4017efeb46d174ac35dd7bd0dbdc6c688874627d2",
@@ -112,8 +110,6 @@
    "Stretch.dc.html": "26cb32db17d7c37d598a8bf4394cccc7b9562d7e35ac27e7041435fa3dfdac97",
    "Swap.dc.html": "54f6683d4b1ca09dd291142c02b72a91d642506b05f828ce3c807462a2032367",
    "SwapLong.dc.html": "ff25581d33f6d0650e360fc3f143b5dd7633cc8243cfd5d6ec56bf839a9c3182",
-   "Train.dc.html": "8164386e5b50cc1ac0c2e7c856baafe5f906948935892b93997ef3b308fb5bd4",
-   "TrainHome.dc.html": "56f9958922802dd046bc189873383bf5ea64e1405543e5dd054385e68cb70287",
    "TrainNoRoutine.dc.html": "074604744b2fd496ced658b8d98d53a042eee69e18f0e1974ceae63fe25cdb55",
    "TrainNoSignal.dc.html": "638670ae33f0403b6e0c96a634b49070d2614646895a28d54bf14f8faba3262d",
    "WatchActions.dc.html": "61cc8532aaec3b5c7077e40a6276e9ab04ca7f581387dc479ec9e0abb62606cb",
@@ -244,9 +240,13 @@
   "notScreens": [
    "Count.dc.html",
    "Map.dc.html",
+   "PadTrainHome.dc.html",
+   "PadTrainPick.dc.html",
    "Piece-i6t9.dc.html",
    "RoutineFirst.dc.html",
-   "Routines.dc.html"
+   "Routines.dc.html",
+   "Train.dc.html",
+   "TrainHome.dc.html"
   ]
  },
  "slices": {
@@ -4590,71 +4590,6 @@
     }
    ]
   },
-  "PadTrainHome": {
-   "board": "PadTrainHome",
-   "device": "ipad",
-   "slice": "1",
-   "picture": "100fbfce318ac0e328b7813fbd06014db9b30fab0fcb9e2abb866b56e2b97079",
-   "title": "TRAIN on the iPad, with today's routine ready to start",
-   "figures": "Status bar 18:04. Push A 16 sets, about 52 min, last time 11,571 XP. In reach: Chest 56 for 2,429 XP (bar 86%), Triceps 51 for 4,900 XP (bar 54%). List: Push A; Pull B 16 sets, about 42 min (Hevy); Legs 16 sets, about 49 min (Hevy); Shoulders, Arms and a Bit of Core 12 sets, about 29 min. Pill 62, 55, 100, 12.",
-   "must": [
-    {
-     "id": "rail-and-page",
-     "kind": "layout",
-     "text": "Same frame as PadPlan: a rail 92 wide, one page 1084 x 800 with a 2 point #C8A452 border, TRAIN lit and joined to the page, the figures pill top right. The title is TRAIN in 36 point yellow capitals."
-    },
-    {
-     "id": "list-left-card-right",
-     "kind": "layout",
-     "text": "Every routine is in a list 340 wide at the left. The chosen one is a card 684 wide at the right, with IN REACH TODAY under it. Both start 96 from the top."
-    },
-    {
-     "id": "chosen-routine-marked",
-     "kind": "look",
-     "text": "The routine shown in the card has a 2 point yellow border (#FFE93F) and a yellow name in the list. Its row shows only its picture and name, because the card already gives its sets and minutes."
-    },
-    {
-     "id": "routine-rows",
-     "kind": "words",
-     "text": "Every other row has a 64 point picture of its first exercise, the name at 26 points and one line such as '16 sets, about 42 min'. Rows are at least 84 high with 8 between them."
-    },
-    {
-     "id": "hevy-badge",
-     "kind": "look",
-     "text": "A routine that came from Hevy has the white 34 point Hevy badge at the right of its row. Ironroad's own routines have no badge."
-    },
-    {
-     "id": "long-name-wraps",
-     "kind": "layout",
-     "text": "'Shoulders, Arms and a Bit of Core' wraps onto a second line and its row grows, with 11 points of ground above and below the words. No name is cut, shrunk or ended with dots."
-    },
-    {
-     "id": "card-words",
-     "kind": "words",
-     "text": "The card reads Push A (46 points, yellow), '16 sets, about 52 min', START, 'Last time 11,571 XP'."
-    },
-    {
-     "id": "card-pictures",
-     "kind": "art",
-     "text": "Five drawn exercise pictures in black squares of 118, in the routine's order, and three drawn skill pictures of 56 at the top right of the card. All are the pixel art used on the agreed boards."
-    },
-    {
-     "id": "start-is-biggest",
-     "kind": "look",
-     "text": "START is the full inside width of the card and 80 high, brown with a yellow border. It is the only filled button on the page."
-    },
-    {
-     "id": "in-reach-two-tiles",
-     "kind": "layout",
-     "text": "IN REACH TODAY has exactly two grey tiles, equal in width and 104 high: 56 with 2,429 XP and 51 with 4,900 XP, each with its skill picture and a green bar."
-    },
-    {
-     "id": "nothing-from-later-slices",
-     "kind": "words",
-     "text": "There is no Run, Stretch, Routines or record tile, and no gap where one would be."
-    }
-   ]
-  },
   "PadTrainNarrow": {
    "board": "PadTrainNarrow",
    "device": "ipad-mini",
@@ -4714,51 +4649,6 @@
      "kind": "behaviour",
      "text": "Swap stands to the left of Finish at the same size, in cream.",
      "slice": "5"
-    }
-   ]
-  },
-  "PadTrainPick": {
-   "board": "PadTrainPick",
-   "device": "ipad",
-   "slice": "1",
-   "picture": "5beee2b8a63353ce615cf208fc051e9eb714b432597c8164dfeac62562931379",
-   "title": "Another routine chosen on the iPad",
-   "figures": "Status bar 18:04. Pull B chosen: 16 sets, about 42 min, last time 11,908 XP. In reach: Biceps 50 for 2,691 XP (bar 72%), Forearms 48 for 1,104 XP (bar 86%).",
-   "must": [
-    {
-     "id": "tap-changes-the-card",
-     "kind": "behaviour",
-     "text": "Tapping a routine in the list changes the card and the tiles beside it on the same page. Nothing slides up and the list does not move or change order."
-    },
-    {
-     "id": "one-row-marked",
-     "kind": "look",
-     "text": "Pull B now has the yellow border and shows its name and Hevy badge only. Push A goes back to a plain row reading '16 sets, about 52 min'."
-    },
-    {
-     "id": "card-follows",
-     "kind": "words",
-     "text": "The card reads Pull B, '16 sets, about 42 min', START, 'Last time 11,908 XP', with back, biceps and forearms at the top right."
-    },
-    {
-     "id": "card-pictures-follow",
-     "kind": "art",
-     "text": "The five pictures are bent over row, lat pulldown, dumbbell row, bicep curl and hammer curl."
-    },
-    {
-     "id": "in-reach-follows",
-     "kind": "words",
-     "text": "IN REACH TODAY shows the levels this routine can reach: 50 with 2,691 XP and 48 with 1,104 XP. A level the routine cannot reach is not shown."
-    },
-    {
-     "id": "same-places",
-     "kind": "layout",
-     "text": "The card, START and the tiles are in exactly the same places as on PadTrainHome."
-    },
-    {
-     "id": "start-starts-it",
-     "kind": "behaviour",
-     "text": "START begins Pull B. Choosing a routine never starts it."
     }
    ]
   },
@@ -9104,138 +8994,23 @@
     }
    ]
   },
-  "Train": {
-   "board": "Train",
-   "device": "iphone",
-   "slice": "1",
-   "picture": "e629d86797d6e516113e80e643132a905afd3135e377762055f7e29bc00fd9c6",
-   "title": "The TRAIN page before a workout, with today's routine ready",
-   "figures": "Push A, 16 sets, about 52 min, last time 11,571 XP. In reach: Chest 56 for 2,429 XP, Triceps 51 for 4,900 XP, Bench 80 × 9. Energy pill: heart 62, sword 55, boot 100, coin 12. TRAIN tab selected.",
-   "must": [
-    {
-     "id": "start-biggest",
-     "kind": "layout",
-     "text": "START is the biggest control on the page: inside the suggested card, about 62 points high with 28-point gold capitals on brown #77502B and a 2-point gold #FFE93F border."
-    },
-    {
-     "id": "card-order",
-     "kind": "layout",
-     "text": "The suggested card is the first thing under the heading TRAIN and reads top to bottom: routine name (34-point gold, 'Push A' as typed and not in capitals), '16 sets, about 52 min' in muted text, a row of exercise pictures, START, then 'Last time 11,571 XP' centred. A longer routine name wraps and is whole."
-    },
-    {
-     "id": "card-pictures",
-     "kind": "art",
-     "text": "The card shows the routine's exercises as five drawn pixel pictures (about 54 points each) in one row and up to three drawn skill icons at its top right. None is a plain symbol, an emoji or an empty box."
-    },
-    {
-     "id": "in-reach",
-     "kind": "layout",
-     "text": "Below the card, 'IN REACH TODAY' heads a row of stone tiles 66 high. Each level tile shows the skill's icon, the level it would reach and the XP still wanted. Its green #4CE887 bar runs along the tile's bottom edge, clear of the icon.",
-     "ruling": "10af9e31-4a47-41a6-98d1-905e3779c480"
-    },
-    {
-     "id": "record-tile",
-     "kind": "art",
-     "text": "The third tile in that row is the drawn blue rosette with the exercise's name ('Bench' as drawn here; a longer one wraps and is whole) and '80 × 9' in gold beneath: the weight and reps that would beat its best.",
-     "slice": "4"
-    },
-    {
-     "id": "tab-order",
-     "kind": "layout",
-     "text": "The bottom tabs read MAP, HOME, TRAIN, LOG, SETTINGS from left to right. MAP is greyed out; TRAIN is lit with a gold label on a lighter brown ground."
-    },
-    {
-     "id": "rest-as-today",
-     "kind": "layout",
-     "text": "The top row (SKILLS, CHALLENGES, INVENTORY, EQUIPMENT, WIKI) and the four-figure pill above the bottom tabs are still there and look as they do on every other page today."
-    },
-    {
-     "id": "train-icon",
-     "kind": "art",
-     "text": "The TRAIN tab's icon is a drawn iron dumbbell with a leather grip and bronze caps, with the same thick dark outline and top-left light as the four icons beside it.",
-     "ruling": "fa382627-9f00-4c1a-86c3-5eb41e208dd3"
-    },
-    {
-     "id": "start-works",
-     "kind": "behaviour",
-     "text": "One tap on START opens the workout at its first set with the clock running. No page or question comes between."
-    },
-    {
-     "id": "run-tile",
-     "kind": "layout",
-     "text": "A Run tile stands under IN REACH TODAY, in a row of tiles 112 high, with the board's drawn runner above its word. It opens the run's set-up.",
-     "slice": "6"
-    },
-    {
-     "id": "routines-tile",
-     "kind": "layout",
-     "text": "A Routines tile with the drawn book stands in the same row and opens the Routines page.",
-     "slice": "9"
-    },
-    {
-     "id": "no-dead-tile",
-     "kind": "behaviour",
-     "text": "No tile is shown for something that cannot be used yet: until its slice is in, Run or Routines is absent rather than greyed or dead. Stretch stays absent until after 1.0."
-    }
-   ]
-  },
-  "TrainHome": {
-   "board": "TrainHome",
-   "device": "iphone",
-   "slice": "1",
-   "picture": "b7279a4cff05da59129cf92471d3bc5c22140417c766c5c5366f6a74e4b97184",
-   "title": "The TRAIN tab in slice 1, with a routine suggested and the others below",
-   "figures": "Status bar 18:04. Suggested Push A, 16 sets, about 52 min, last time 11,571 XP. In reach today: chest 56 (2,429 XP, bar 86%) and triceps 51 (4,900 XP, bar 54%). Other routines: Pull B, 16 sets, about 42 min, and Legs, 16 sets, about 49 min, both from Hevy. Pill 62, 55, 100, 12.",
-   "must": [
-    {
-     "id": "suggested-card",
-     "kind": "layout",
-     "text": "The suggested routine is the biggest thing on the page: a dark brown card 348 wide and 262 high holding 'Push A' in yellow at 34, '16 sets, about 52 min', three drawn muscles at the right, five drawn exercise pictures in boxes, a gold-edged START button 62 high and 'Last time 11,571 XP' in grey beneath it."
-    },
-    {
-     "id": "start-one-tap",
-     "kind": "behaviour",
-     "text": "START opens the workout on its first set in one tap, with no page in between."
-    },
-    {
-     "id": "in-reach",
-     "kind": "words",
-     "text": "Under 'IN REACH TODAY' two equal stone tiles, each 66 high and together the full 348 width, show a drawn muscle, the level in reach in yellow (56, 51), the XP it needs (2,429 XP, 4,900 XP) and a green bar. There is no record tile and no gap where one would be."
-    },
-    {
-     "id": "other-routines",
-     "kind": "layout",
-     "text": "Under the tiles, with 9 between, the other routines are a list of rows 348 wide and 56 high with 6 between: a 48-point drawn exercise, the name at 26, sets and minutes at 17 in grey, and a white Hevy badge, 34 square, only on those that came from Hevy. The suggested routine is not repeated in the list."
-    },
-    {
-     "id": "list-scrolls",
-     "kind": "behaviour",
-     "text": "The page scrolls under the pill when there are more routines than fit. Tapping a row puts that routine in the big card with START. A long name wraps to a second line, makes its row taller and is never cut."
-    },
-    {
-     "id": "nothing-missing",
-     "kind": "look",
-     "text": "There is no Run, Stretch, Routines or record tile, no greyed-out tile and no 'coming soon'. The frame is full from the heading to the pill, and at rest the page shows two whole rows, the last one ending about 7 points above the pill."
-    },
-    {
-     "id": "tab",
-     "kind": "look",
-     "text": "TRAIN is the lit middle tab with the drawn dumbbell, and the bars above and below are the same as on every other tab."
-    }
-   ]
-  },
   "TrainNoRoutine": {
    "board": "TrainNoRoutine",
    "device": "iphone",
-   "slice": "5",
+   "slice": "24",
    "picture": "425c053e7cbda653a2d4df4abe94b32e49b87797f963a3429865ac6e6d3ff9b5",
-   "title": "The TRAIN tab for a player with no routines",
+   "title": "TRAIN for a player with no routines",
    "figures": "No routines; an empty workout can be started. Pill 62, 55, 100, 12.",
    "must": [
     {
+     "id": "top",
+     "kind": "layout",
+     "text": "The top is that of TrainRoutines: TRAIN NOW in cream with '+ New routine' at its right, then the switch with Routines lit."
+    },
+    {
      "id": "empty-workout-card",
      "kind": "layout",
-     "text": "In the place of the suggested routine is a card 348 wide and 236 high with 'EMPTY WORKOUT' in yellow at 34, the drawn dumbbell at 96 points in the middle and the same gold-edged START button, 62 high."
+     "text": "In the place of the list, under TRAIN NOW and the switch, is a card 348 wide and 236 high with 'EMPTY WORKOUT' in yellow at 34, the drawn dumbbell at 96 points in the middle and a gold-edged START button, 62 high. There is no box, no search and no other button at the foot."
     },
     {
      "id": "start-empty",
@@ -9245,32 +9020,32 @@
     {
      "id": "where-routines-come-from",
      "kind": "words",
-     "text": "One row beneath, with 8 points between, has the white Hevy badge and exactly 'Your routines show here'. Nothing else on the page explains anything."
+     "text": "One row beneath, with 12 points between, has the white Hevy badge and exactly 'Your routines show here'. Nothing else on the page explains anything."
     },
     {
      "id": "no-empty-boxes",
      "kind": "look",
-     "text": "There is no 'IN REACH TODAY', no zeros, no empty list and no dimmed copy of a routine. Below the Hevy row is plain dark ground."
+     "text": "There are no zeros, no empty folder and no dimmed copy of a routine. Below the Hevy row is plain dark ground."
     }
    ]
   },
   "TrainNoSignal": {
    "board": "TrainNoSignal",
    "device": "iphone",
-   "slice": "1",
+   "slice": "24",
    "picture": "f96cbd3c7c05437da15ece9c9c2cf6a4a4bd74800045861c9c40245a4b760419",
-   "title": "The TRAIN tab with no signal, showing what was saved last",
-   "figures": "The same as TrainHome.",
+   "title": "TRAIN with no signal, showing what was read last",
+   "figures": "The same as TrainRoutines.",
    "must": [
     {
      "id": "no-signal",
      "kind": "words",
-     "text": "On the same line as the TRAIN heading, at the right, are exactly 'No signal' in grey and a 'Try again' button 36 high. There is no banner, pop-up or sentence about it, and nothing else on the page moves to make room."
+     "text": "On the line of TRAIN NOW, at the right, are exactly 'No signal' in grey and a 'Try again' button 36 high, in the place of '+ New routine'. There is no banner, pop-up or sentence about it, and nothing else on the page moves to make room."
     },
     {
      "id": "saved-page-stays",
      "kind": "layout",
-     "text": "Everything under the heading is where it is on TrainHome, with the figures saved last, at full strength and not greyed out."
+     "text": "Everything under that line is where it is on TrainRoutines, with the figures read last, at full strength and not greyed out."
     },
     {
      "id": "still-starts",
@@ -9280,7 +9055,7 @@
     {
      "id": "try-again",
      "kind": "behaviour",
-     "text": "When the signal is back, by itself or after 'Try again', 'No signal' and the button both go and nothing else moves."
+     "text": "When the signal is back, by itself or after 'Try again', 'No signal' and the button both go, '+ New routine' stands there again and nothing else moves."
     }
    ]
   },
@@ -11162,20 +10937,20 @@
   "PadTrainRecord": {
    "board": "PadTrainRecord",
    "device": "ipad",
-   "slice": "4",
+   "slice": "24",
    "picture": "5c0ac93808cff6f6f377a8785468233c90590a6cdaf9dcb34c38ddb11243d22d",
    "title": "TRAIN on the iPad, with a record in reach",
-   "figures": "1194 x 834, status bar 18:04. As PadTrainHome, with a third tile: Overhead Press 45 x 9. Pill 62, 55, 100, 12.",
+   "figures": "1194 x 834, status bar 18:04. As PadTrainRoutines, with a third tile: Lat Pulldown 60 x 11.",
    "must": [
     {
      "id": "three-tiles",
      "kind": "layout",
-     "text": "IN REACH TODAY has three grey tiles of equal width, 104 high and 12 apart: the two levels, then the record. Everything else is as on PadTrainHome."
+     "text": "IN REACH TODAY has three grey tiles of equal width, 104 high and 12 apart: the two levels, then the record. Everything else is as on PadTrainRoutines."
     },
     {
      "id": "record-tile",
      "kind": "art",
-     "text": "The record's tile has the drawn blue rosette, 62 points, with 'Overhead Press' in cream beside it on two lines and '45 × 9' in yellow beneath. It has no bar."
+     "text": "The record's tile has the drawn blue rosette, 62 points, with 'Lat Pulldown' in cream beside it and '60 × 11' in yellow beneath. It has no bar."
     },
     {
      "id": "name-whole",
@@ -11185,7 +10960,7 @@
     {
      "id": "gone-without",
      "kind": "behaviour",
-     "text": "With no record in reach, or a server that names none, there are two tiles, as wide as on PadTrainHome."
+     "text": "With no record in reach, or a server that names none, there are two tiles, as wide as on PadTrainRoutines."
     }
    ],
    "clock": "18:04"
@@ -13667,7 +13442,7 @@
     {
      "id": "heading",
      "kind": "words",
-     "text": "Inside the app's frame, at the top, \"ADD TO MONDAY 28\" is in cream after a gold back arrow, with \"+ New routine\" in an outlined button at the right of the same line. It is the only way back on the screen, and it goes to the week."
+     "text": "Inside the app's frame, at the top, \"ADD TO MONDAY 28\" is in cream after a cream back arrow, with \"+ New routine\" in an outlined button at the right of the same line. It is the only way back on the screen, and it goes to the week."
     },
     {
      "id": "switch",
@@ -13703,6 +13478,11 @@
      "id": "not-known",
      "kind": "words",
      "text": "What is not known is said and never guessed. Day 6 has \"0 of 7 estimated\" in orange, a list mark where the skill would be and \"?\" for its XP. Day 5 has \"4 of 8 estimated\"."
+    },
+    {
+     "id": "planned-already",
+     "kind": "words",
+     "text": "A workout that is in this week already says so in gold under its name, with the calendar: \"Planned for Monday\", or \"Planned for Monday, Wednesday\". On the picture the week is still empty, so none does."
     },
     {
      "id": "ticked",
@@ -13793,6 +13573,12 @@
      "id": "settles",
      "kind": "behaviour",
      "text": "With two workouts planned today, finishing one leaves the other planned, and it is ticked next."
+    },
+    {
+     "id": "train-icon",
+     "kind": "art",
+     "text": "The TRAIN tab's icon is a drawn iron dumbbell with a leather grip and bronze caps, with the same thick dark outline and top-left light as the four icons beside it.",
+     "ruling": "fa382627-9f00-4c1a-86c3-5eb41e208dd3"
     }
    ]
   },
@@ -13897,17 +13683,17 @@
     {
      "id": "page",
      "kind": "layout",
-     "text": "It is the page of RoutinePage, over the whole screen with no tabs: a gold back arrow, the name in gold, the facts, the skills, the exercises and a fixed button."
+     "text": "It is the page of RoutinePage, over the whole screen with no tabs: a cream back arrow, the name in gold, the facts, the skills, the exercises and a fixed button."
     },
     {
      "id": "facts",
      "kind": "words",
-     "text": "\"26 sets, about 71 min\" is in muted letters at the left and \"≈ 13,010 XP\" in large gold ones at the right. The XP is the row's, to the figure."
+     "text": "\"26 sets, about 71 min\" is in muted letters at the left and \"13,010 XP\" in large gold ones at the right. The XP is the row's, to the figure, without its \"≈\", as on RoutinePage."
     },
     {
      "id": "skills",
      "kind": "art",
-     "text": "The skills it raises stand in the order of their XP with their drawn icons: Back, Biceps and Forearms."
+     "text": "The skills it raises stand in the order of their XP, four at the most: Back, Biceps and Forearms. Each has its drawn icon, its XP and a bar under them, as on RoutinePage, and no name."
     },
     {
      "id": "cards",
@@ -14102,7 +13888,7 @@
     {
      "id": "facts",
      "kind": "words",
-     "text": "The sets, the minutes and the XP are those of Hevy's version: \"19 sets, about 60 min\" and \"≈ 44,120 XP\"."
+     "text": "The sets, the minutes and the XP are those of Hevy's version: \"19 sets, about 60 min\" and \"44,120 XP\", without \"≈\"."
     },
     {
      "id": "differs",
@@ -14222,7 +14008,7 @@
     {
      "id": "foot",
      "kind": "layout",
-     "text": "At the foot of the card are \"Move to a folder\" in cream at the left and \"Delete routine\" in red at the right."
+     "text": "The card has no foot. \"Move to a folder\" and \"Delete routine\" are on the routine's own page, one press on › away."
     },
     {
      "id": "in-reach",
@@ -14312,7 +14098,7 @@
     {
      "id": "heading",
      "kind": "words",
-     "text": "The first line is \"ADD TO MONDAY 28\" after the gold back arrow, with nothing at its right. The HOME tab is lit."
+     "text": "The first line is \"ADD TO MONDAY 28\" after the cream back arrow, with nothing at its right. The HOME tab is lit."
     },
     {
      "id": "one-back",
@@ -14516,6 +14302,11 @@
      "text": "Under it: \"Your iPhone times the ride. Enter the distance when you finish.\""
     },
     {
+     "id": "worth",
+     "kind": "words",
+     "text": "Over the button one line says what the ride would pay: \"≈ 3,070 XP\", in green. It is there from the first, so nothing moves when the figure comes in."
+    },
+    {
      "id": "button",
      "kind": "words",
      "text": "The button at the foot says \"Add to Monday\"."
@@ -14563,7 +14354,7 @@
     {
      "id": "who",
      "kind": "layout",
-     "text": "\"Run with\" has its six rows in two columns of three, and the chosen one has the gold border."
+     "text": "An outdoor run has no \"Run with\" on an iPad, which cannot measure one: the runner's picture stands there in a bordered box, large, with the last time under it."
     },
     {
      "id": "start",

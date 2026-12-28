@@ -73,7 +73,7 @@ enum ChooserBoards {
 
     /// What is planned for the Monday.
     private static let planned: Row? = switch board {
-    case .trainRoutines, .routineInTrain, .padTrainRoutines, .planAdded: pull
+    case .trainRoutines, .noSignal, .routineInTrain, .padTrainRoutines, .padRecord, .planAdded: pull
     case .update, .padUpdate: reintro
     default: nil
     }
@@ -87,6 +87,8 @@ enum ChooserBoards {
         "hevys": [.back: 9_800, .shoulders: 8_600, .glutes: 8_400, .quads: 6_200, .chest: 4_600, .triceps: 3_000, .hamstrings: 2_000, .biceps: 1_520],
     ]
     private static let inReach: [XPForecastLevelUpPayload] = [.init(skill: Skill.back.rawValue, from: 58, to: 59), .init(skill: Skill.biceps.rawValue, from: 41, to: 42)]
+
+    private static let record = TrainRecordInReach(templateID: "6A6C31A5", title: "Lat Pulldown", weightKilograms: 60, repetitions: 11)
 
     static let levels: [(skill: Skill, level: Int, xpLeft: Int)] = {
         let drawn: [(skill: Skill, level: Int, xpLeft: Int)] = [(.back, 58, 1_997), (.biceps, 41, 1_454), (.endurance, 61, 30_300), (.chest, 50, 9_000),
@@ -168,7 +170,8 @@ enum ChooserBoards {
             TrainRoutineCard(routineID: row.id, title: row.title, folderTitle: nil, source: hasNewer && row.id == newerID ? "ironroad" : "hevy",
                              exerciseCount: row.count, setCount: row.sets, minutes: row.minutes, lastXP: row.done?.xp,
                              lastDoneAt: row.done.flatMap { date($0.at) }, skills: row.skills.map(\.rawValue),
-                             templateIDs: start(routine: row.id)?.exercises.map(\.templateID) ?? [], inReach: gains[row.id] == nil ? [] : inReach)
+                             templateIDs: start(routine: row.id)?.exercises.map(\.templateID) ?? [], inReach: gains[row.id] == nil ? [] : inReach,
+                             recordInReach: board == .padRecord && row.id == pull.id ? record : nil)
         }
         let plans = planned.map { [TrainPlannedToday(planID: planID($0), routineID: $0.id, title: $0.title, xp: $0.xp, plannedAt: evening)] }
         return TrainHomePayload(schemaVersion: 1, parts: .init([.lift, .run]), suggested: nil, routines: cards, problem: nil, fetchedAt: TrainFixture.instant,
@@ -312,7 +315,7 @@ enum ChooserBoards {
 extension TrainFixture.Board {
     /// Its routines and its week are in `ChooserBoards`.
     var isOfRoutines: Bool {
-        plansTheDay || [.trainRoutines, .trainLongest, .routineInTrain, .padTrainRoutines, .update, .padUpdate, .newer, .hevysVersion, .folders,
+        plansTheDay || [.trainRoutines, .noSignal, .trainLongest, .routineInTrain, .padTrainRoutines, .padRecord, .update, .padUpdate, .newer, .hevysVersion, .folders,
                         .padNewer, .padHevysVersion, .padFolders, .exercises, .padExercises].contains(self)
     }
 
