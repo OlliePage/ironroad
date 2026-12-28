@@ -283,6 +283,7 @@ and say km. The submission carries `averageWatts` and, indoors, no distance. The
 `BesideState.Kind.ride` and `isIndoor`, as slice 14 does with `row`, and sends `race` once a second, so that the
 Watch draws `WatchRide` and `WatchRidePlain` by slice 14's pages with `JourneyKit.cycling`. An iPad asks through slice 12's relay,
 with no `race`. If slice 11b is in, its panel reads km and km/h.
+**The Watch as built:** see slice 14's note of 28 December 2026 in Task 9 of its plan. The pedals go by `cadence` when the bike sends one.
 
 - [ ] Failing `RunPreviewTests`: indoors 150 W for 1,800 s is 4,200.00 base XP by `performancePower`: Endurance 4,200.00, Quads
   and Glutes 1,386.00 each, the same at 10 km and at 20 km. `noWattsPaysByTime`: 1,800 s with 20 km typed is 2,100.00 by

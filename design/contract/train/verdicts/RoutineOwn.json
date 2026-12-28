@@ -1,0 +1,61 @@
+{
+ "board": "ff2d3d49e339b54f21e6b4732b3c744dbd2ec7e1b6643c0835afa316f7cd2124",
+ "source": "668cdccb4ffbe1fc5d37753e58e549eb7b2d1e6b533960e829b052fff232621f",
+ "photo": "303648151617be71827794546bf0edfb46342a7f4de117733a96bb587fda9002",
+ "commit": "eea754530",
+ "builtBy": "the own-exercise builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "tap-order": {
+   "verdict": "match",
+   "note": "Read. The first tapped is the main one, and when it is tapped out the next in order is. OwnExerciseFormTests.",
+   "asked": "The first muscle tapped is the main one. Tapping it again removes it, and the next in order becomes the main one."
+  },
+  "tap-words": {
+   "verdict": "match",
+   "note": "Read. These words, in grey at 20 points.",
+   "asked": "Under the grid it says 'Tap the main one first, then any others.'"
+  },
+  "add-wakes": {
+   "verdict": "match",
+   "note": "Read. At 38 in 100 and it takes no tap until there is a name and a muscle. OwnExerciseFormTests.",
+   "asked": "ADD at the foot is faded and does nothing until there is a name and at least one muscle."
+  },
+  "add-joins": {
+   "verdict": "match",
+   "note": "Read. It does what a tap on its row would have done.",
+   "asked": "ADD returns to the list or page it was opened from with the new exercise already chosen, as if its row had been tapped."
+  },
+  "search-carries": {
+   "verdict": "match",
+   "note": "Read. The words searched for are its name, with a capital to each. OwnExerciseFormTests.",
+   "asked": "Opened from a search that found nothing, the page already has the searched words as the name."
+  },
+  "one-page": {
+   "verdict": "match",
+   "note": "Seen. One page, in that order.",
+   "asked": "It is one page, top to bottom: 'Your own exercise' with 'Cancel', the name, 'What does it work?', 'What do you count?', ADD. Nothing is on a second step."
+  },
+  "name-box": {
+   "verdict": "match",
+   "note": "Seen and measured: 64 high, the dumbbell at its left, \"Zercher Carry\" in it.",
+   "asked": "The name box is about 64 high with the drawn dumbbell at its left and 'Zercher Carry' in it."
+  },
+  "muscle-grid": {
+   "verdict": "match",
+   "note": "Seen. All eleven, four across, in that order.",
+   "asked": "The eleven muscles are drawn pictures with their words in a grid of four across: Chest, Back, Shoulders, Biceps, Triceps, Forearms, Core, Quads, Hamstrings, Glutes, Calves."
+  },
+  "main-and-second": {
+   "verdict": "match",
+   "note": "Seen. Core #FFE93F with a gold word, Back and Biceps #C89A4A with a cream one, the rest plain.",
+   "asked": "The main muscle (Core) has a bright gold #FFE93F border and gold word; the others chosen (Back, Biceps) a duller bronze #C89A4A border and cream word; the rest are plain. The three kinds can be told apart at a glance."
+  },
+  "count-switch": {
+   "verdict": "match",
+   "note": "Seen. One switch of three with \"kg and reps\" lit.",
+   "asked": "'What do you count?' is one three-part switch: 'kg and reps', 'Reps', 'Time'. Exactly one is lit, and at first it is 'kg and reps'."
+  }
+ }
+}
