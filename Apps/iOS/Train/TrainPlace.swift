@@ -46,8 +46,6 @@ final class TrainPlace {
     /// The sets that go along with the weight in the open panel: those that held
     /// it as the panel was opened, whatever it passes on its way.
     @ObservationIgnored var following: Set<UUID>?
-    /// A narrow iPad shows the workout or its list of exercises, not both.
-    var showsRoutineList = false
 
     // The list of what there is to start.
 
@@ -140,7 +138,6 @@ final class TrainPlace {
         shrunkSetRoad = nil
         panel = nil
         typed = nil
-        showsRoutineList = false
         ticked = nil
         search = ""
         list = .routines
