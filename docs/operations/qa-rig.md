@@ -1062,6 +1062,9 @@ minute or more. `IronroadJourneyTests/testRestsOnTheRoad` needs it, and `testAHo
 `--panel` switches on the part of Train that shows a workout on the Lock Screen. `--routine r-legs-a --panel --test
 IronroadTrainPanelTests/testLogSetWithTheAppClosed` closes the app in the middle of a workout and logs a set from there.
 
+`IronroadTrainOwnExerciseTests/testAnExerciseOfYourOwnFromItsNameToItsXP` makes an exercise in no list with the server stopped
+and started, does it in a new routine, and sees it paid, there after the app is closed, removed and brought back.
+
 Run the iPhone's with `--routine r-legs-a`. It connects in Settings, logs every set of
 the routine, saves, and closes the result. Hevy's own copy is then
 sent and must change nothing, and deleting the workout from the Log must take its XP back.

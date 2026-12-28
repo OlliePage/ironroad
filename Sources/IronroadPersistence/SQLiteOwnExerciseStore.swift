@@ -32,7 +32,7 @@ public struct SQLiteOwnExerciseStore: OwnExerciseStore {
                                        arguments: [user.rawValue, exercise.id])
             if let row, row["counted"] as String != exercise.counted.rawValue { return .countedIsFixed }
             // One that is there already takes no more room.
-            if row == nil || row?["removed_at"] as Double? != nil {
+            if row.map({ ($0["removed_at"] as Double?) != nil }) ?? true {
                 let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM own_exercise WHERE user_id = ? AND removed_at IS NULL",
                                              arguments: [user.rawValue]) ?? 0
                 guard count < OwnExercise.maximumKept else { return .tooMany }

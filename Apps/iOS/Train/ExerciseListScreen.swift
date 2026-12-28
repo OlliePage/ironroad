@@ -35,7 +35,7 @@ struct ExerciseListScreen: View {
         if let form = place.ownExercise {
             // Its field may write once more as the page goes, which must not open it again.
             OwnExercisePage(store: store, form: Binding { place.ownExercise ?? form } set: { if place.ownExercise?.id == $0.id { place.ownExercise = $0 } },
-                            isPad: isPad, cancel: { place.ownExercise = nil }, kept: kept, removed: { place.ownExercise = nil })
+                            isPad: isPad, cancel: { place.ownExercise = nil }, kept: kept, removed: removed)
                 // Another exercise is another page.
                 .id(form.id)
         } else {
@@ -101,6 +101,11 @@ struct ExerciseListScreen: View {
         search = ""
         skill = nil
         if isSwap { choose([listing]) } else if let toggle { toggle(listing) } else { chosen.append(listing.id) }
+    }
+
+    private func removed() {
+        chosen.removeAll { $0 == place.ownExercise?.id }
+        place.ownExercise = nil
     }
 
     /// Beside the row it is on, so that neither takes the other's tap.
