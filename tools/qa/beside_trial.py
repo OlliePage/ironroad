@@ -6,6 +6,9 @@ as commands of their own, so that the day's limit on builds and tests sees them.
   make                 makes, pairs and starts "sh-train-beside-link iPhone" and "... Watch"
   install <products>   puts both apps on them (<products> is .../Build/Products)
   health               whether each app may save workouts
+  app                  a real lift through the app as it ships: the heart, the rest, the link lost, the saving
+  runs                 question 1 alone, for a run, in both orders
+  count                what the Watch has left at the end
   run mirror           every question, by Apple's mirrored session
   run messages         the other way, by WCSession: only if question 1 is a no
   read                 the answers, then where everything both devices wrote is, in order
@@ -190,13 +193,98 @@ def run(route):
     simctl('terminate', ids['phone'], APPS['phone'], check=False)
 
 
+def photo(name):
+    """Both screens. Whatever heart they show is a Simulator's, and nobody's."""
+    for side, udid in devices().items():
+        subprocess.Popen(['xcrun', 'simctl', 'io', udid, 'screenshot', str(OUT / f'{name}-{side}.png')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def said(side, since, words, seconds):
+    """The line with `words` in it, once it is written."""
+    end = time.time() + seconds
+    while time.time() < end:
+        for line in paper(side)[since:].splitlines():
+            if words in line:
+                return line
+        time.sleep(0.2)
+    mark(f'nothing said "{words}" in {seconds} s')
+    return None
+
+
+def away(since, name, watch_off=False):
+    """Leaves the app during a rest, photographs both as it ends, and comes back."""
+    line = said('phone', since, f'REST {name} ends', 90)
+    if not line:
+        return
+    ends = float(line.split(' ends ')[1].split(',')[0])
+    simctl('launch', devices()['phone'], 'com.apple.Preferences')
+    mark(f'another app is in front, {ends - time.time():.1f} s before the rest ends')
+    if watch_off:
+        mark('the Watch is switched off')
+        simctl('shutdown', devices()['watch'])
+    time.sleep(max(0, ends + 1.2 - time.time()))
+    photo(f'{name}-rest-over')
+    time.sleep(6)
+    simctl('launch', devices()['phone'], APPS['phone'])
+    mark('Ironroad is in front again')
+
+
+def app():
+    """What was asked for, through the app as it ships."""
+    find_papers()
+    before = len(paper('watch'))
+    launch('watch', 'route', 'mirror')
+    said('watch', before, 'phase route done', 30)
+    simctl('terminate', devices()['watch'], APPS['watch'], check=False)
+    since = len(paper('phone'))
+    mark('--- a lift, its app left during a rest, its link lost, and saved')
+    launch('phone', 'app', 'mirror')
+    # The system may open the app at the same moment, for a message of the Watch's, and then without our words.
+    if not said('phone', since, 'opened for app', 8):
+        launch('phone', 'app', 'mirror')
+    if said('phone', since, 'PHOTO heart', 110):
+        photo('heart')
+        away(since, 'away')
+        said('phone', since, 'phase app done', 150)
+    since = len(paper('phone'))
+    mark('--- a lift whose iPhone app is killed, and then its Watch switched off')
+    pid = launch('phone', 'app-kill', 'mirror')
+    if said('phone', since, 'KILL ME', 110):
+        time.sleep(1)
+        os.kill(pid, signal.SIGKILL)
+        mark("the iPhone's app is killed")
+        since = len(paper('phone'))
+        said('phone', since, 'BY THE SYSTEM', 25)
+        launch('phone', 'app-resume', 'mirror')
+        away(since, 'watch-gone', watch_off=True)
+        said('phone', since, 'phase app-resume done', 60)
+    records()
+
+
+def records():
+    """The app's own trial records, as a player would send them."""
+    for side, app in APPS.items():
+        root = Path(json.loads(PAPERS.read_text())[side]).parent.parent
+        for file in sorted(root.glob('Library/Application Support/Ironroad/Train/*trial record*.txt')):
+            (OUT / f'record-{side}-{file.name.replace(" ", "-")}').write_text(file.read_text())
+
+
+def count():
+    """What the Watch has left, once it is on again."""
+    simctl('boot', devices()['watch'], check=False)
+    simctl('bootstatus', devices()['watch'], '-b', seconds=300)
+    before = len(paper('watch'))
+    launch('watch', 'count', 'mirror')
+    said('watch', before, 'at the end', 40)
+
+
 def read():
     lines = sorted(line for text in (paper('phone'), paper('watch'), MAC.read_text() if MAC.exists() else '') for line in text.splitlines() if line[:1].isdigit())
     if not lines:
         raise SystemExit('nothing was written')
     start = float(lines[0].split()[0])
     told = [f'{float(line.split(" ", 1)[0]) - start:8.1f}  {line.split(" ", 1)[1]}' for line in lines]
-    for question in ('Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q8'):
+    for question in ('A1', 'A2', 'A3', 'A4', 'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q8'):
         print(f'== {question}')
         last, times = None, 0
         for line in told:
@@ -224,6 +312,9 @@ what = sys.argv[1:] or ['']
 if what[0] == 'make': make()
 elif what[0] == 'install' and len(what) == 2: install(what[1])
 elif what[0] == 'health': health()
+elif what[0] == 'app': app()
+elif what[0] == 'count': count()
+elif what[0] == 'runs': [phase(name, 'mirror', 200) for name in ('own-first', 'watch-first')]
 elif what[0] == 'run' and what[1:] in (['mirror'], ['messages']): run(what[1])
 elif what[0] == 'read': read()
 elif what[0] == 'shut': shut()

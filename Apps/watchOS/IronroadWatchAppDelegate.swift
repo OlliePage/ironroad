@@ -31,6 +31,8 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
                     await health.ask(for: WorkoutRecordingKind(activity: .running, isIndoor: false))
                     BesideTrial.say("Health lets the Watch save workouts: \(HKHealthStore().authorizationStatus(for: .workoutType()) == .sharingAuthorized)")
                 }
+                BesideTrial.say("A4 the Watch has \(Self.train?.store.unsent.count ?? -1) workouts waiting to be sent, and one in hand: \(Self.train?.store.workout != nil)")
+                if phase == "count" { await BesideTrial.countWorkouts("on the Watch, at the end") }
                 if phase == "handle" { _ = await Self.train?.beside?.asked(nil) }
                 BesideTrial.say("phase \(phase ?? "none") done")
             }

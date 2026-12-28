@@ -93,7 +93,9 @@ final class BesideTrialRunner {
 
     private func askHealth() async {
         await LiftHealthWriter().ask()
-        if #available(iOS 26.0, *) { await AppleWorkoutRecorder(heart: SessionHeartRateSource()).ask() }
+        if #available(iOS 26.0, *) { await AppleWorkoutRecorder(heart: SessionHeartRateSource()).ask(for: .init(activity: .running, isIndoor: false)) }
+        // The server switches the Watch's part on. There is none here.
+        UserDefaults.standard.set(try? JSONEncoder().encode(TrainParts(Set(TrainPart.allCases))), forKey: "ironroad.train.parts.\(settings.accountScope)")
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
         say("Health lets the iPhone save workouts: \(HKHealthStore().authorizationStatus(for: .workoutType()) == .sharingAuthorized)")
     }

@@ -592,6 +592,9 @@ struct PhoneRootScreen: View {
                                    settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) }
                                }, refresh: workoutLifecycle.refresh, finishClosed: finishClosed))
         .task { widgetPublisher.synchronize() }
+        #if DEBUG
+        .task { if BesideTrial.isOn, !BesideTrial.usesBench { place.train.isWorkoutOpen = true } }
+        #endif
         .onChange(of: xpForecast.holding, initial: true) { _, workouts in widgetPublisher.share(holding: workouts) }
         .onOpenURL { url in
             @MainActor func closeWhatIsOver() {
