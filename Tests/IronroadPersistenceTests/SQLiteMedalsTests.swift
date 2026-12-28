@@ -27,11 +27,11 @@ struct SQLiteMedalsTests {
     func everySource() async throws {
         let world = try Runs.World()
         try await world.run(1, hoursAgo: 90, seconds: 1_700)
-        try await world.workout("hevy", hoursAgo: 60, sets: [("normal", 5_000, 1_650)])
         try await world.older(2, hoursAgo: 900, seconds: 1_800)
         try await world.run(3, hoursAgo: 30, seconds: 1_900)
         for (number, seconds) in [(4, 480.0), (5, 500)] { try await world.run(number, hoursAgo: Double(number), metres: 2_000, seconds: seconds, .rowing) }
         for (number, seconds) in [(6, 900.0), (7, 880)] { try await world.run(number, hoursAgo: Double(number), metres: 750, seconds: seconds, .swimming) }
+        try await world.workout("hevy", hoursAgo: 60, sets: [("normal", 5_000, 1_650)])
         try await world.workout("lift", hoursAgo: 60, template: "3BC06AD3", sets: [("normal", 5_000, 1_000)])
 
         let ids = (1...7).map(Self.activity) + ["hevy", "lift"]
@@ -53,9 +53,9 @@ struct SQLiteMedalsTests {
     @Test("Five times 1 km in one workout is one medal at 1 km, and nothing at 5 km")
     func intervals() async throws {
         let world = try Runs.World()
-        try await world.workout("intervals", hoursAgo: 10, sets: (0..<5).map { ("normal", 1_000, 280 + Double($0)) })
         try await world.run(1, hoursAgo: 20, metres: 1_000, seconds: 300)
         try await world.run(2, hoursAgo: 30, seconds: 1_700)
+        try await world.workout("intervals", hoursAgo: 10, sets: (0..<5).map { ("normal", 1_000, 280 + Double($0)) })
         #expect(try await Self.held(world, ["intervals", Self.activity(1), Self.activity(2)]) == ["intervals": ["Gold, 1 km"]])
         #expect(try await world.history().items.filter { $0.medal != nil }.map(\.id) == ["set-intervals-0-0"])
     }
