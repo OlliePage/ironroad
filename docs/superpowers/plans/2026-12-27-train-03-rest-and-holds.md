@@ -384,19 +384,20 @@ func startHold(); func holdLonger(); func stopHold(); func settleHold(); func ho
 - `mark` is `last / target`, and nil without a last time or when last time was longer than the target. "Last time 1:00" is
   always written beneath, so nothing is hidden.
 - The seconds can still be typed instead, as in slice 1.
+- **Written on 28 December and not yet compiled or run:** a release held the Mac. The boxes below are ticked once each has passed.
 - As built: START is refused for a second after a set is logged, so a second press of Stop starts nothing.
 
-- [x] Failing `HoldClockTests`, tapped at 18:00:00 with target 45: `startedAt` 18:00:05; 18:00:02 is `.gettingReady(3)`;
+- [ ] Failing `HoldClockTests`, tapped at 18:00:00 with target 45: `startedAt` 18:00:05; 18:00:02 is `.gettingReady(3)`;
   18:00:22 is `.holding(elapsed: 17, left: 28, fill: 17/45)`; 18:00:50 is `.done`; `holdLonger` at 18:00:40 gives 60 and
   `endsAt` 18:01:05, and at 18:00:50 changes nothing. `mark`: 40 of 45 is 8/9; 45 of 45 is 1; 60 of 45 is nil. `target`: the
   routine's 45, else last time's 50, else 30.
-- [x] Failing store tests (as built: `holdEndsWhileClosed`, `holdLongerAndStop`, `holdXP`; the false start and the Undo are in
+- [ ] Failing store tests (as built: `holdEndsWhileClosed`, `holdLongerAndStop`, `holdXP`; the false start and the Undo are in
   `HoldClockTests`): `theTargetLogsItselfWhileClosed`: start a hold, open a new store over the folder at 18:03:00: one row
   logged with 45 seconds at 18:00:50, and a 90-second rest that ended at 18:02:20. `stopEarly`: 18:00:22 logs 17. `aFalseStart`:
   18:00:03 logs nothing and `hold == nil`. `loggedOnce`: two `settleHold()` calls leave one row. `anUndoEndsTheHold`. In
   `RestAlertTests`, `aHoldLeftRunningStillAlerts`: the same hold, background at 18:00:22, sets one alert for 18:02:20; as the last
   set it sets none; coming back cancels it.
-- [x] `PKG HoldClockTests` fails to compile. Implement, run it with `APP LiveWorkoutStoreTests` and `APP RestAlertTests`, commit.
+- [ ] `PKG HoldClockTests` fails to compile. Implement, run it with `APP LiveWorkoutStoreTests` and `APP RestAlertTests`, commit.
 
 ### Task 8: The ring
 
@@ -414,15 +415,15 @@ func startHold(); func holdLonger(); func stopHold(); func settleHold(); func ho
 - The board's level card is left out: the session road already shows the levels in reach. So are Skip, "4 of 8", the sides and
   "Then".
 
-- [x] Failing `HoldRingTests` (as built: each board's time, fill, mark and XP. The fill is `HoldClockTests`', the climb of the XP the
+- [ ] Failing `HoldRingTests` (as built: each board's time, fill, mark and XP. The fill is `HoldClockTests`', the climb of the XP the
   store's, and what fits is seen in the photographs at 402 × 874 and 1194 × 834): at 0, 17 and 45 seconds the drawn fill is 0, 17/45 and 1; XP over 1 to 45 seconds never falls,
   and at 45 equals what the row shows once logged; a first-time hold draws no figure; each state at 375 × 667, and in
   `TrainPageLayout.make(size:).work` for pages 640 and 1,043 wide, has every control inside. (640 is the whole page at which two
   columns begin, so the pane itself is about 400.)
-- [x] `testAHoldLogsItself`, with `qa/practice/holds.json`, on the iPhone (on iPad it was opened once and held): on both devices, start the 10-second hold, touch nothing: the row reads 0:10
+- [ ] `testAHoldLogsItself`, with `qa/practice/holds.json`, on the iPhone (on iPad, open it once and hold): on both devices, start the 10-second hold, touch nothing: the row reads 0:10
   and rest is running. Then Hold longer once gives 0:25; Stop early; close the app in the middle and come back after the end.
   Start one with the seconds typed.
-- [x] `APP HoldRingTests` fails to compile. Implement, commit. Do the steps in "The contract for this slice" for the
+- [ ] `APP HoldRingTests` fails to compile. Implement, commit. Do the steps in "The contract for this slice" for the
   ring's screens, and its gate for the whole slice. One review, then merge 3b.
 
 ### Task 9: Facts in the content file
