@@ -119,6 +119,10 @@ public struct SQLiteXPForecastStore: XPForecastStore {
         }
     }
 
+    public func usualSpeed(of kind: WorkoutRecordingKind, for user: UserID) async throws -> Double? {
+        try await database.writer.read { try readUsualSpeed(of: kind, in: $0, for: user) }
+    }
+
     public func pastSessions(from: Date, to: Date, for user: UserID) async throws -> [XPForecastPastSession] {
         try await database.writer.read { db in
             var sessions: [XPForecastPastSession] = []

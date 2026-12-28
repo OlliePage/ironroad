@@ -334,6 +334,25 @@ struct TrainRouteTests {
         }
     }
 
+    @Test("An exercise planned for today is told with its target, and is not started as a lift is")
+    func plannedExercise() async throws {
+        try await withServer { server in
+            let library = try await server.ask(.get, "/forecast/routines?timeZone=UTC")
+            #expect(try APIJSONCoding.decode(XPForecastRoutineLibraryPayload.self, from: library.body).takesExercises == true)
+            let exercise = PlannedExercisePayload(kind: .init(activity: .running, isIndoor: true), target: .seconds(900))
+            let made = try await server.ask(.post, "/forecast/plans", APIJSONCoding.encode(XPForecastPlanCreateRequest(
+                exercise: exercise, plannedAt: Self.now.addingTimeInterval(600), timeZone: "UTC")))
+            let plan = try APIJSONCoding.decode(XPForecastPlanPayload.self, from: made.body).id
+            let home = try APIJSONCoding.decode(TrainHomePayload.self, from: await server.ask(.get, "/train?timeZone=UTC").body)
+            let told = try #require(home.planned?.first)
+            #expect(told.planID == plan && told.exercise == exercise && told.title == "Treadmill run, 15 min")
+            #expect(told.routineID == nil && (told.xp ?? 0) > 0)
+            // An older app opens on a routine, and is told of an activity.
+            #expect(home.suggested?.routineID == "push" && told.pastSessionID?.hasPrefix("activity:") == true)
+            try server.refused(.badRequest, "invalid_request", await server.ask(.get, "/train/plans/\(plan)"))
+        }
+    }
+
     @Test("The list of exercises has the player's own first, with what they last did")
     func exercises() async throws {
         try await withServer { server in
