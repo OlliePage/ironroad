@@ -66,6 +66,9 @@ Its picture was drawn from the board's file with the app's own art. The answer b
 are still listed) is newer than two lines slice 1 was judged by, which say they are not: `last-exercise` of `SetsCable` and `comes-next`
 of `SetsDumbbell`. Whoever compares those two screens next answers both lines with it.
 
+A run, a row or a ride whose distance nobody knows can be saved, and is paid by its time (`docs/superpowers/plans/2026-12-28-exercises.md`, "Calls made without
+asking"; the server takes it). That is newer than `needs-one` of `RunDoneAsk`, `RowDoneAsk` and `WatchRunDoneAsk`, which say that it has no XP and that Save is dim.
+
 The three of slice 20 were made from the boards' own files on 28 December 2026 and are not on the canvas yet either: `WatchChange` and
 `WatchRemoved` from `WatchSet`, and `SetRemoved` from `SetsFirst` with the strip of `OwnUndo`.
 
