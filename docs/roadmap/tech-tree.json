@@ -11631,7 +11631,7 @@
       "id": "qa-journeys-ipad-watch",
       "area": "quality",
       "title": "Four journeys check the iPad and the Watch",
-      "status": "branch",
+      "status": "done",
       "size": "M",
       "summary": "Four screen journeys, two on iPad and two on the Watch, replace the fifty-two slow screen tests for those screens. What a journey cannot hold and matters moves to a fast test.",
       "depends": [
@@ -11641,14 +11641,13 @@
         "Tests/iOSUITests/IronroadPadTests.swift",
         "teardown 2026-12-28: freed 11.6 GB; worktree removed; simulators: 2 removed, 0 kept"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/qa-journeys-ipad-watch"
+      "updated": "2026-12-28"
     },
     {
       "id": "qa-journeys-iphone",
       "area": "quality",
       "title": "Eight iPhone journeys replace the old screen tests",
-      "status": "branch",
+      "status": "done",
       "size": "M",
       "summary": "Eight walks through the iPhone app, each as a player would take it, stand in for the many slow screen tests. What only a fast check should hold moves to one, and the old tests go.",
       "depends": [
@@ -11658,8 +11657,7 @@
         "Tests/iOSUITests/IronroadJourneyTests.swift",
         "teardown 2026-12-28: freed 11.3 GB; worktree removed; simulators: 3 removed, 0 kept"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/qa-journeys-iphone"
+      "updated": "2026-12-28"
     },
     {
       "id": "qa-audit-register-part-a",
