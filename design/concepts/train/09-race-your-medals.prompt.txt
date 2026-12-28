@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model
+date: 2026-12-28
+subject: sh-train-medals concept
+status: proposed
+prompt: Gold, silver and bronze as extra ghosts beside the chosen one: the switches before a run, medals in the history, the road with all of them, and the map.
