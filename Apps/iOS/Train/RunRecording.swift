@@ -21,7 +21,7 @@ enum RunRecording {
             scope: { settings.accountScope },
             recorder: recorder,
             distance: { kind, file in kind.isIndoor || !measures ? nil : GPSDistanceSource(routeFile: file) },
-            heartRate: { heart },
+            heart: { heart },
             heartReference: { cardio.maximumHeartRate.map { .init(maximumHeartRate: $0, restingHeartRate: cardio.restingHeartRate) } },
             prepare: { kind in
                 await recorder.ask()
