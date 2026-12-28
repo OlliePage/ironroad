@@ -14004,14 +14004,16 @@
       "id": "sh-train-hold-cards",
       "area": "shell",
       "title": "The level and what comes next, under a hold's ring",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "While a hold runs, a card counts down to the next level and another says what comes after it.",
-      "session": "claude/sh-train-hold-cards — Built and compared; an impatient test of the result page now waits for the levels; next a real plank on the simulator, then the release",
       "depends": [
         "sh-train-holds"
       ],
-      "evidence": [],
+      "evidence": [
+        "design/contract/train/built/Holding.jpg",
+        "teardown 2026-12-28: kept resources — The Lock Screen branch builds next from the same warm cache"
+      ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
