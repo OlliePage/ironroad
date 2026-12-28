@@ -86,6 +86,13 @@ public enum WorkoutLogCopy {
         }
     }
 
+    /// Under the weight of a barbell: the whole of what goes on it.
+    static func onTheBar(_ load: PlateRule.Load) -> String {
+        if load.isLighterThanBar { return "Lighter than the bar" }
+        if load.leftOver > 0 { return "\(number(load.leftOver)) kg more than these plates make" }
+        return advice(load.eachSide.isEmpty ? .justTheBar : .eachSide(load.eachSide))
+    }
+
     public static func rest(_ clock: String) -> String { "Rest \(clock)" }
     public static func last(_ figure: String) -> String { "Last \(figure)" }
     /// Beside a workout's own XP, which says the unit.
@@ -297,6 +304,7 @@ public enum WorkoutLogCopy {
          refusedAsTooLarge, refusedAsConflict, discard(sets: 1), discard(sets: 16), cannotBeBroughtBack(1), cannotBeBroughtBack(16),
          keep(1), keep(16), minutes(3_100), heading(.note), heading(.fact), advice(.eachSide([20, 10, 1.25])), advice(.add(1.25)),
          advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),
+         onTheBar(PlateRule.load(15)), onTheBar(PlateRule.load(80.5)),
          xp, moreThanLastTime("879"), bestOneRepMax, struck, beatLastTime, best(104), newBests(2),
          kinetics(3), openTheChest,
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]

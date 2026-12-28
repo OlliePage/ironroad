@@ -21,6 +21,17 @@ struct LiveWorkoutPresentationTests {
         Array(repeating: LoggedSet(kind: kind, weightKilograms: kilograms, repetitions: repetitions), count: count)
     }
 
+    @Test("Only a lift with a plate on each side has a bar to load", arguments: [
+        (Lift("A", mark: "BB", sets: []), true), (Lift("A", sets: []), true), (Lift("A", mark: "DB", sets: []), false),
+        (Lift("A", mark: "SM", sets: []), false), (Lift("923874CA", mark: "BB", sets: []), false),
+        (Lift("A", .weightedBodyweight, mark: "BB", sets: []), false),
+    ])
+    private func barLoads(lift: Lift, hasBar: Bool) throws {
+        let page = try Self.page([lift]), block = page.workout.blocks[0]
+        #expect((page.barLoad(block, 82.5) != nil) == hasBar)
+        #expect(page.barLoad(block, nil) == nil)
+    }
+
     private static func page(_ lifts: [Lift], bodyMass: Double? = 82, coreXP: Double? = nil, _ change: (inout LiveWorkout) throws -> Void = { _ in }) throws -> LiveWorkoutPresentation {
         var workout = LiveWorkout(TrainStartPayload(
             schemaVersion: 1, routineID: "r", title: "Push A",
