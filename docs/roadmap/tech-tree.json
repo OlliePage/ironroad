@@ -14858,6 +14858,22 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-watch-medals",
+      "area": "shell",
+      "title": "Medals on the Watch",
+      "status": "active",
+      "size": "M",
+      "summary": "Gold, silver and bronze run along on the Watch's road and its strip, by the switches last set on the iPhone. A medal won has the record's own screen, after the XP.",
+      "session": "claude/sh-train-watch-medals — the road, the strip and the medal's screen on the wrist",
+      "depends": [
+        "sh-train-watch-run",
+        "sh-train-medals-road"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-watch-mend",
       "area": "shell",
       "title": "The Watch's Train screens match their drawings",
