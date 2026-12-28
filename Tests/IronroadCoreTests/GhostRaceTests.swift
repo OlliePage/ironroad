@@ -15,7 +15,7 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
 
 @Suite struct GhostScaleTests {
     /// The boards have 9 m at 41 points, 14 m at 64, 29 m at 122 and 36 m at 136.
-    @Test(arguments: [(2.0, -9.2), (9, -41.2), (14, -63.4), (29, -118.2), (36, -135.1), (60, -162.8)])
+    @Test(arguments: [(2.0, -9.2), (9, -41.2), (14, -63.4), (29, -118.2), (36, -135.2), (60, -162.7)])
     func theDrawingsPlaces(gap: Double, points: Double) {
         #expect(near(GhostScale.offset(gap: gap, width: 402), points))
         #expect(near(GhostScale.offset(gap: -gap, width: 402), -points))
@@ -64,7 +64,7 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
             }
         }
         #expect(way(338, true, 3, own: 338) == ["5:35", "5:30", "5:25"])
-        #expect(way(325, false, 4, own: 338.3) == ["5:30", "5:35", "5:38", "5:40"])
+        #expect(way(325, false, 4, own: 338.3) == ["5:30", "5:35", "5:38", "5:45"])
         #expect(way(345, true, 3, own: 338) == ["5:40", "5:38", "5:35"])
         #expect(way(335, false, 2, own: 335) == ["5:40", "5:45"] && way(335, false, 1, own: nil) == ["5:40"])
         #expect(way(155, true, 2, own: 338) == ["2:30", "2:30"] && way(895, false, 2, own: nil) == ["15:00", "15:00"])
