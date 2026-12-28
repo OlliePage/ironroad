@@ -8,7 +8,8 @@ import Testing
 @Suite("World scenes")
 struct WorldSceneTests {
     /// A generated region with forks and short cuts, in several lands.
-    private static let wild = try! WorldGenerator.generate(seed: 0x1234_5678_9ABC_DEF0, levels: Array(repeating: 40, count: 15))
+    private static let wild = try! WorldGenerator.generate(
+        version: "1.0.0", seed: 0x1234_5678_9ABC_DEF0, levels: Array(repeating: 40, count: 15))
     private static let wilds = try! WorldSceneComposer(region: wild)
     private static let lowlands = try! WorldSceneComposer(region: .lowlands, dwellers: ["moor": "moor_bandit"])
 
@@ -264,6 +265,16 @@ struct WorldSceneTests {
         #expect(try kinds("moor", .init(node: "moor", state: "spent")).isEmpty)
         #expect(try Set(kinds("anvil").keys) == [.boss, .sentry])
         #expect(try kinds("anvil", .init(node: "anvil", state: "spent")).isEmpty)
+    }
+
+    @Test("The boss is seen whole from where the traveller stops")
+    func theBossFits() throws {
+        let place = try #require(Self.lowlands.arrival(at: "anvil"))
+        let scene = try Self.scene(Self.lowlands, place.leg, place.sMM)
+        let boss = try #require(scene.things.first { $0.kind == .boss })
+        let head = WorldPoint(boss.position.x, boss.position.y + boss.heightMM, boss.position.z)
+        #expect(try #require(scene.camera.project(head, in: .approved)).y > 0)
+        #expect(boss.asset == "boss_anvil" && boss.isLandmark)
     }
 
     @Test("The traveller can walk on past a cairn and a place to gather")
