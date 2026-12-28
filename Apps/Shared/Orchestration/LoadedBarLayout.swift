@@ -51,6 +51,31 @@ struct LoadedBarLayout: Equatable {
     }
 }
 
+/// iPad: where the card with the weight of a barbell lift stands, and how large
+/// its bar is. Over the button, but under the whole set where the bar is larger
+/// there: the first sets of an exercise have nothing over them to cover.
+struct WeightCardPlace: Equatable {
+    /// Between the card and what it stands under, and the least it leaves at its foot.
+    static let gap: CGFloat = 16
+    private static let footGap: CGFloat = 8
+
+    let barScale: CGFloat?
+    let isUnder: Bool
+
+    /// `button` is the top of the weight's button, `openSet` the foot of its set
+    /// and `foot` where the rest clock begins. `card` is the height with no bar.
+    init(button: CGFloat, openSet: CGFloat?, foot: CGFloat, card: CGFloat, isTyping: Bool, displayScale: CGFloat) {
+        func scale(_ room: CGFloat) -> CGFloat? { LoadedBarLayout.scale(in: room - card, displayScale: displayScale) }
+        let over = scale(button - 12)
+        // The keys cover what is under the set.
+        guard !isTyping, (over ?? 0) < 1.5, let openSet, let under = scale(foot - Self.footGap - openSet - Self.gap), under > over ?? 0 else {
+            (barScale, isUnder) = (over, false)
+            return
+        }
+        (barScale, isUnder) = (under, true)
+    }
+}
+
 extension LiveWorkoutPresentation {
     /// What goes on the bar for a set. Nil for a lift with no bar, and until it has a weight.
     func barLoad(_ block: LiveWorkout.Block, _ kilograms: Double?) -> PlateRule.Load? {

@@ -68,7 +68,7 @@ struct LiveWorkoutScreen: View {
         .overlay { recordPopUp }
         .overlay { road }
         .overlay { holdScreen }
-        .overlayPreferenceValue(PanelAnchorKey.self) { anchor in panels(anchor) }
+        .overlayPreferenceValue(PanelAnchorKey.self) { anchors in panels(anchors) }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
         .task(id: store.hit?.id) { await followHit() }
@@ -414,7 +414,7 @@ struct LiveWorkoutScreen: View {
     private var typing: some View {
         if let panel = footPanel {
             panel
-                .frame(height: WeightPanel.footHeight(footBarScale), alignment: .top)
+                .frame(height: WeightPanel.footHeight(footBarScale, isTyping: isTypingWeight), alignment: .top)
                 .background(alignment: .top) { footGround(line: TrainPalette.quietEdge) }
                 .transition(.move(edge: .bottom))
         }
@@ -494,7 +494,10 @@ struct LiveWorkoutScreen: View {
         guard case .weight(let row)? = place.panel, let block = workout.block(row.block) else { return nil }
         return page.barLoad(block, workout.row(row)?.set.weightKilograms)
     }
+    /// Before it has a weight, too.
+    private var hasBar: Bool { place.panel?.row.flatMap { workout.block($0.block) }.map { page.barLoad($0, 0) != nil } ?? false }
     private var drawsBar: Bool { barLoad.map { !$0.isLighterThanBar } ?? false }
+    private var isTypingWeight: Bool { if case .weight? = place.panel { place.typed != nil } else { false } }
     /// The number keys take the bar's room, or they would push the set off the page.
     private var footBarScale: CGFloat? { drawsBar && place.typed == nil ? 2 : nil }
 
@@ -532,13 +535,18 @@ struct LiveWorkoutScreen: View {
     }
 
     @ViewBuilder
-    private func panels(_ anchor: Anchor<CGRect>?) -> some View {
+    private func panels(_ anchors: PanelAnchors?) -> some View {
         if isPad {
-            if let anchor, let panel = place.panel {
+            if let anchors, let panel = place.panel {
                 GeometryReader { proxy in
-                    // As large as there is room for over the button, which the card must leave in view.
-                    let room = proxy[anchor].minY - 12 - WeightPanel.cardSize(nil).height
-                    let barScale = drawsBar ? LoadedBarLayout.scale(in: room, displayScale: displayScale) : nil
+                    let isWeight = if case .weight = panel { true } else { false }
+                    let anchor = proxy[anchors.button], openSet = anchors.openSet.map { proxy[$0].maxY }
+                    // Its place goes by the lift and not by the weight, or it would jump as the weight is stepped.
+                    let card = !isWeight || !hasBar ? nil : WeightCardPlace(button: anchor.minY, openSet: openSet, foot: proxy.size.height - RestClockBar.padHeight,
+                                                                            card: WeightPanel.cardSize(nil).height, isTyping: isTypingWeight, displayScale: displayScale)
+                    let isUnder = card?.isUnder ?? false
+                    // Under the set the room for the bar is kept, so that the buttons stay where they are.
+                    let barScale = drawsBar || isUnder ? card?.barScale : nil
                     let isKind = if case .kind = panel { true } else { false }
                     let isEntry = if case .entry = panel { true } else { false }
                     if isKind {
@@ -546,9 +554,9 @@ struct LiveWorkoutScreen: View {
                             .accessibilityIdentifier("train.panel.scrim")
                     }
                     if let content = panelContent(isCard: true, barScale: barScale) {
-                        PadPanelCard(anchor: proxy[anchor], page: proxy.size,
+                        PadPanelCard(anchor: anchor, page: proxy.size,
                                      size: isKind ? SetKindPanel.cardSize : isEntry ? TypedEntryPanel.cardSize : WeightPanel.cardSize(barScale),
-                                     side: isKind ? .beside : .above) { content }
+                                     side: isKind ? .beside : isUnder ? .under(openSet ?? 0) : .above) { content }
                     }
                 }
             }
