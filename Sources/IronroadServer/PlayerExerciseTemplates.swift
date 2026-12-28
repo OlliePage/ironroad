@@ -8,8 +8,12 @@ import IronroadCore
 public struct PlayerExerciseTemplates: Sendable {
     public typealias Own = @Sendable (_ ids: [String], _ user: UserID) async throws -> [String: HevyExerciseTemplate]
 
+    /// Nil for a player whose own Hevy is not being read.
+    public typealias Theirs = @Sendable (_ user: UserID) async throws -> (any ExerciseTemplateProviding)?
+
     private let library: any ExerciseTemplateProviding
     private let own: Own
+    private var theirs: Theirs?
 
     /// `own` is the one place that answers for a player's own exercises.
     public init(library: any ExerciseTemplateProviding, own: @escaping Own = { _, _ in [:] }) {
@@ -17,24 +21,33 @@ public struct PlayerExerciseTemplates: Sendable {
         self.own = own
     }
 
+    /// The same, except that each player with a Hevy of their own is given the
+    /// list as that has it, so that nobody's page is waited for from another's.
+    public func reading(_ theirs: @escaping Theirs) -> PlayerExerciseTemplates {
+        var templates = self
+        templates.theirs = theirs
+        return templates
+    }
+
     /// An ID nobody knows is absent.
     public func templates(forIDs ids: [String], for user: UserID) async throws -> [String: HevyExerciseTemplate] {
-        try await templates(forIDs: ids, for: user, from: library.templates)
+        try await templates(forIDs: ids, for: user) { try await $0.templates(forIDs: $1) }
     }
 
     /// The same for a page that is only read (`knownTemplates(forIDs:)`).
     public func knownTemplates(forIDs ids: [String], for user: UserID) async throws -> [String: HevyExerciseTemplate] {
-        try await templates(forIDs: ids, for: user, from: library.knownTemplates)
+        try await templates(forIDs: ids, for: user) { try await $0.knownTemplates(forIDs: $1) }
     }
 
-    private func templates(forIDs ids: [String], for user: UserID,
-                           from library: ([String]) async throws -> [String: HevyExerciseTemplate]) async throws
-        -> [String: HevyExerciseTemplate] {
+    private func templates(
+        forIDs ids: [String], for user: UserID,
+        _ look: (any ExerciseTemplateProviding, [String]) async throws -> [String: HevyExerciseTemplate]
+    ) async throws -> [String: HevyExerciseTemplate] {
         // The shared list reads every exercise from Hevy again when it is asked
         // for one it lacks, and Hevy never has these.
         let ownIDs = ids.filter(OwnExerciseID.isOwn)
         let sharedIDs = ids.filter { !OwnExerciseID.isOwn($0) }
-        let shared = sharedIDs.isEmpty ? [:] : try await library(sharedIDs)
+        let shared = sharedIDs.isEmpty ? [:] : try await look(try await theirs?(user) ?? library, sharedIDs)
         return ownIDs.isEmpty ? shared : try await own(ownIDs, user).merging(shared) { _, shared in shared }
     }
 

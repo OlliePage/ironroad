@@ -146,6 +146,10 @@ public struct ServerConfiguration: Sendable, Equatable {
 
     /// Hevy API key. Server-side only; it never reaches the device.
     public let hevyAPIKey: String
+    /// What players' own Hevy keys are sealed with, from
+    /// `HEVY_KEY_ENCRYPTION_KEY_BASE64`. Nil takes nobody's, and the owner's
+    /// Hevy is read with `hevyAPIKey` either way.
+    public let hevyKeyVault: HevyKeyVault?
 
     /// The exact authorization header value configured alongside the webhook
     /// URL at `hevy.com/settings?developer`, including any "Bearer " prefix.
@@ -328,6 +332,7 @@ public struct ServerConfiguration: Sendable, Equatable {
 
     public init(
         hevyAPIKey: String,
+        hevyKeyVault: HevyKeyVault? = nil,
         webhookSecret: String,
         bodyMassKilograms: Double,
         readAPIKey: String?,
@@ -382,6 +387,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         archiveDirectory: URL
     ) {
         self.hevyAPIKey = hevyAPIKey
+        self.hevyKeyVault = hevyKeyVault
         self.webhookSecret = webhookSecret
         self.bodyMassKilograms = bodyMassKilograms
         self.readAPIKey = readAPIKey
@@ -601,6 +607,21 @@ public struct ServerConfiguration: Sendable, Equatable {
         let contentPublishKey = try optionalKey("CONTENT_PUBLISH_API_KEY")
         let operatorKey = try optionalKey("OPERATOR_API_KEY")
         let ownersReadKey = try readKey ?? optionalKey("READ_API_KEY")
+
+        // Optional in the same way. Changing it makes every player give their
+        // key again, and nothing of the value is ever in an error.
+        let hevyKeyVault: HevyKeyVault?
+        let sealingSecret = environment["HEVY_KEY_ENCRYPTION_KEY_BASE64"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if sealingSecret.isEmpty {
+            hevyKeyVault = nil
+        } else if let secret = Data(base64Encoded: sealingSecret), Set(secret).count >= 8, let vault = HevyKeyVault(secret: secret) {
+            hevyKeyVault = vault
+        } else {
+            throw ConfigurationError.invalid(
+                variable: "HEVY_KEY_ENCRYPTION_KEY_BASE64",
+                reason: "must be \(HevyKeyVault.secretBytes) random bytes in base64, as `openssl rand -base64 32` makes"
+            )
+        }
 
         let scopedCredentials: [(String, String)] = [
             ("READ_API_KEY", ownersReadKey),
@@ -1014,6 +1035,7 @@ public struct ServerConfiguration: Sendable, Equatable {
 
         return ServerConfiguration(
             hevyAPIKey: apiKey,
+            hevyKeyVault: hevyKeyVault,
             webhookSecret: secret,
             bodyMassKilograms: bodyMass,
             readAPIKey: readKey,

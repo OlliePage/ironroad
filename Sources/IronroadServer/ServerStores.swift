@@ -147,6 +147,11 @@ public struct ServerStores: Sendable {
     public let trainExercises: (any TrainExerciseStore)?
     /// `GET` and `PUT /workout-sources`. Nil serves both as 503, and Hevy is on.
     public let workoutSources: (any WorkoutSourceStore)?
+    /// The keys players have given to their own Hevy. Nil, or a server with no
+    /// secret to seal them with, takes nobody's.
+    public let hevyConnections: (any HevyConnectionStore)?
+    /// What scores the workouts of a player who has given one.
+    public let hevyStores: (@Sendable (UserID) -> PlayerHevyStores)?
     public let signIns: (any SignInStore)?
     /// `POST` and `DELETE /watch/key`, and every request made with such a key.
     /// Without it a Watch has none, as with `WATCH_KEYS_ENABLED` off.
@@ -215,7 +220,9 @@ public struct ServerStores: Sendable {
         ownRoutines: (any OwnRoutineStore)? = nil,
         ownExercises: (any OwnExerciseStore)? = nil,
         trainExercises: (any TrainExerciseStore)? = nil,
-        workoutSources: (any WorkoutSourceStore)? = nil
+        workoutSources: (any WorkoutSourceStore)? = nil,
+        hevyConnections: (any HevyConnectionStore)? = nil,
+        hevyStores: (@Sendable (UserID) -> PlayerHevyStores)? = nil
     ) {
         self.projection = projection
         self.bodyMass = bodyMass
@@ -234,6 +241,8 @@ public struct ServerStores: Sendable {
         self.ownExercises = ownExercises
         self.trainExercises = trainExercises
         self.workoutSources = workoutSources
+        self.hevyConnections = hevyConnections
+        self.hevyStores = hevyStores
         self.collectionLog = collectionLog
         self.liftRecords = liftRecords
         self.liftHistoryImport = liftHistoryImport

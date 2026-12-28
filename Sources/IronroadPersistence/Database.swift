@@ -2754,6 +2754,10 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v102-sign-in-devices") { db in
             try migrateSignInDevices(in: db)
         }
+        // `pl-hevy-per-user`: each player's own Hevy (`SQLiteHevyConnectionStore`).
+        migrator.registerMigration("v106-hevy-per-player") { db in
+            try migrateHevyConnections(in: db)
+        }
         return migrator
     }
 }

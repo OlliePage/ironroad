@@ -2,6 +2,7 @@ import IronroadServer
 import Foundation
 import GRDB
 import HevyKit
+import IronroadCore
 import Logging
 
 public enum ExerciseTemplateCacheError: Error, Equatable, CustomStringConvertible {
@@ -19,6 +20,12 @@ public enum ExerciseTemplateCacheError: Error, Equatable, CustomStringConvertibl
 /// When a refresh fails, or is still going after `longestWait`, and every
 /// requested template is already saved, the saved ones are returned, however
 /// old: scoring a workout must not wait on Hevy being reachable.
+///
+/// There is one list, and each player's own Hevy renews it for them alone. The
+/// exercises Hevy made are the same in every account, so only the owner's
+/// refresh may change one that is there; another player's adds what is missing,
+/// and what they made up themselves, which `hevy_custom_exercise` remembers as
+/// theirs. Nobody is ever given one that somebody else made up.
 public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
     public static let defaultTimeToLive: TimeInterval = 24 * 60 * 60
     /// A silent Hevy holds a refresh for 31.6 seconds (three tries of ten) and
@@ -34,6 +41,7 @@ public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
         now: @escaping @Sendable () -> Date = { Date() },
         logger: Logger = Logger(label: "ironroad.exercise-templates"),
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        player: UserID = .owner,
         refresh: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         precondition(
@@ -46,6 +54,7 @@ public struct SQLiteExerciseTemplateCache: ExerciseTemplateProviding {
             now: now,
             logger: logger,
             sleep: sleep,
+            player: player,
             refresh: refresh
         )
     }
@@ -75,6 +84,7 @@ private actor TemplateCacheStorage {
     private let now: @Sendable () -> Date
     private let logger: Logger
     private let sleep: @Sendable (Duration) async throws -> Void
+    private let player: UserID
     private let refresh: @Sendable () async throws -> [HevyExerciseTemplate]
     private var refreshing: Refresh?
     private var refreshGeneration: UInt64 = 0
@@ -85,6 +95,7 @@ private actor TemplateCacheStorage {
         now: @escaping @Sendable () -> Date,
         logger: Logger,
         sleep: @escaping @Sendable (Duration) async throws -> Void,
+        player: UserID,
         refresh: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
     ) {
         self.database = database
@@ -92,6 +103,7 @@ private actor TemplateCacheStorage {
         self.now = now
         self.logger = logger
         self.sleep = sleep
+        self.player = player
         self.refresh = refresh
     }
 
@@ -100,11 +112,11 @@ private actor TemplateCacheStorage {
         guard !ids.isEmpty else { return [:] }
 
         let observedGeneration = refreshGeneration
-        let cached = try await readTemplates(ids: ids, from: database)
+        let cached = try await readTemplates(ids: ids, for: player, from: database)
         let timestamp = now().timeIntervalSince1970
         let needsRefresh = ids.contains { id in
             guard let entry = cached[id] else { return true }
-            return timestamp - entry.fetchedAt >= timeToLive
+            return entry.isRenewable && timestamp - entry.fetchedAt >= timeToLive
         }
         guard needsRefresh else {
             return cached.mapValues(\.template)
@@ -124,7 +136,7 @@ private actor TemplateCacheStorage {
             problem = "Hevy's exercise list could not be read; using the saved one"
         }
         guard let problem else {
-            return try await readTemplates(ids: ids, from: database).mapValues(\.template)
+            return try await readTemplates(ids: ids, for: player, from: database).mapValues(\.template)
         }
         // Counts and age only: the IDs say what a player trains. The rows
         // keep their old date, so the next call tries Hevy again.
@@ -176,7 +188,7 @@ private actor TemplateCacheStorage {
                 refreshing = nil
             }
             let templates = try await refresh()
-            try await writeTemplates(templates, fetchedAt: now(), to: database)
+            try await writeTemplates(templates, fetchedAt: now(), for: player, to: database)
             refreshGeneration &+= 1
         }
         let patience = Task { [sleep] in try await sleep(SQLiteExerciseTemplateCache.longestWait) }
@@ -189,29 +201,47 @@ private actor TemplateCacheStorage {
 private struct CachedExerciseTemplate: Sendable {
     let template: HevyExerciseTemplate
     let fetchedAt: TimeInterval
+    /// Whether the Hevy this list is read from could have a newer one.
+    let isRenewable: Bool
 }
 
+/// What this player may have of these, and when it was last known to be right.
+/// Their own refresh counts for all of them, and leaves the owner's dates alone.
+/// Asking the owner's Hevy again could not renew one from another player's.
 private func readTemplates(
     ids: [String],
+    for player: UserID,
     from database: IronroadDatabase
 ) async throws -> [String: CachedExerciseTemplate] {
     try await database.writer.read { db in
+        let isOwner = player == .owner
+        let ownRefresh = isOwner ? nil : try Double.fetchOne(
+            db, sql: "SELECT exercises_read_at FROM hevy_connection WHERE user_id = ?", arguments: [player.rawValue])
         let placeholders = Array(repeating: "?", count: ids.count).joined(separator: ", ")
         let rows = try Row.fetchAll(
             db,
             sql: """
                 SELECT id, title, type, primary_muscle_group,
-                       secondary_muscle_groups, is_custom, fetched_at
+                       secondary_muscle_groups, is_custom, fetched_at,
+                       EXISTS (SELECT 1 FROM hevy_custom_exercise
+                               WHERE template_id = exercise_template.id AND user_id = ?) AS is_theirs,
+                       EXISTS (SELECT 1 FROM hevy_custom_exercise
+                               WHERE template_id = exercise_template.id AND user_id <> ?) AS is_anothers
                 FROM exercise_template
                 WHERE id IN (\(placeholders))
                 """,
-            arguments: StatementArguments(ids)
+            arguments: [player.rawValue, player.rawValue] + StatementArguments(ids)
         )
 
         return try rows.reduce(into: [:]) { result, row in
+            // The owner's list also answers for a player with no Hevy connected
+            // now, who may still have workouts with one of their own in.
+            guard isOwner || (row["is_theirs"] as Bool) || (row["is_custom"] as Bool?) == false else { return }
+            let isAnothers: Bool = row["is_anothers"]
+            let fetchedAt: TimeInterval = row["fetched_at"]
             result[row["id"]] = CachedExerciseTemplate(
                 template: try decodeCachedExerciseTemplate(row),
-                fetchedAt: row["fetched_at"]
+                fetchedAt: max(fetchedAt, ownRefresh ?? fetchedAt), isRenewable: !isAnothers
             )
         }
     }
@@ -258,40 +288,65 @@ func decodeCachedExerciseTemplate(_ row: Row) throws -> HevyExerciseTemplate {
 private func writeTemplates(
     _ templates: [HevyExerciseTemplate],
     fetchedAt: Date,
+    for player: UserID,
     to database: IronroadDatabase
 ) async throws {
     let fetchedAt = fetchedAt.timeIntervalSince1970
     try await database.writer.write { db in
+        guard player != .owner else {
+            for template in templates { try write(template, fetchedAt: fetchedAt, in: db) }
+            // What is in the owner's Hevy is no other player's to keep.
+            for id in try String.fetchAll(db, sql: "SELECT DISTINCT template_id FROM hevy_custom_exercise")
+            where templates.contains(where: { $0.id == id }) {
+                try db.execute(sql: "DELETE FROM hevy_custom_exercise WHERE template_id = ?", arguments: [id])
+            }
+            return
+        }
+        // A key taken back while Hevy was answering leaves nothing behind it.
+        try db.execute(sql: "UPDATE hevy_connection SET exercises_read_at = ? WHERE user_id = ?", arguments: [fetchedAt, player.rawValue])
+        guard db.changesCount == 1 else { throw CancellationError() }
+        let theirs = try String.fetchSet(db, sql: "SELECT template_id FROM hevy_custom_exercise WHERE user_id = ?",
+                                         arguments: [player.rawValue])
+        let kept = try String.fetchSet(db, sql: "SELECT id FROM exercise_template")
         for template in templates {
-            guard let id = template.id else { continue }
-            let secondary = (template.secondaryMuscleGroups ?? []).map(\.rawValue)
-            let secondaryData = try JSONEncoder().encode(secondary)
-            let secondaryJSON = String(decoding: secondaryData, as: UTF8.self)
-
-            try db.execute(
-                sql: """
-                    INSERT INTO exercise_template
-                        (id, title, type, primary_muscle_group,
-                         secondary_muscle_groups, is_custom, fetched_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(id) DO UPDATE SET
-                        title = excluded.title,
-                        type = excluded.type,
-                        primary_muscle_group = excluded.primary_muscle_group,
-                        secondary_muscle_groups = excluded.secondary_muscle_groups,
-                        is_custom = excluded.is_custom,
-                        fetched_at = excluded.fetched_at
-                    """,
-                arguments: [
-                    id,
-                    template.title,
-                    template.type,
-                    template.primaryMuscleGroup?.rawValue,
-                    secondaryJSON,
-                    template.isCustom,
-                    fetchedAt
-                ]
-            )
+            guard let id = template.id, theirs.contains(id) || !kept.contains(id) else { continue }
+            try write(template, fetchedAt: fetchedAt, in: db)
+            // One that does not say counts as made up, as everywhere else.
+            guard template.isCustom != false, !theirs.contains(id) else { continue }
+            try db.execute(sql: "INSERT INTO hevy_custom_exercise (user_id, template_id, first_read_at) VALUES (?, ?, ?)",
+                           arguments: [player.rawValue, id, fetchedAt])
         }
     }
+}
+
+private func write(_ template: HevyExerciseTemplate, fetchedAt: TimeInterval, in db: Database) throws {
+    guard let id = template.id else { return }
+    let secondary = (template.secondaryMuscleGroups ?? []).map(\.rawValue)
+    let secondaryData = try JSONEncoder().encode(secondary)
+    let secondaryJSON = String(decoding: secondaryData, as: UTF8.self)
+
+    try db.execute(
+        sql: """
+            INSERT INTO exercise_template
+                (id, title, type, primary_muscle_group,
+                 secondary_muscle_groups, is_custom, fetched_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                title = excluded.title,
+                type = excluded.type,
+                primary_muscle_group = excluded.primary_muscle_group,
+                secondary_muscle_groups = excluded.secondary_muscle_groups,
+                is_custom = excluded.is_custom,
+                fetched_at = excluded.fetched_at
+            """,
+        arguments: [
+            id,
+            template.title,
+            template.type,
+            template.primaryMuscleGroup?.rawValue,
+            secondaryJSON,
+            template.isCustom,
+            fetchedAt
+        ]
+    )
 }

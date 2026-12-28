@@ -3530,7 +3530,7 @@
       "id": "pl-hevy-per-user",
       "area": "platform",
       "title": "Per-user Hevy keys",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Each friend gives their own Hevy key once, can see whether it works, and can take it back. The server seals the key and checks that player's Hevy every five minutes; there is no webhook to set up (D10, 22 December). Hevy Pro is required, which limits who can play this way. The owner's own key and webhook stay as they are. No friend sees a key box until Apple has said whether its rule on social networks covers Hevy. Decision 26.",
       "depends": [
@@ -3542,7 +3542,8 @@
         "docs/superpowers/plans/2026-12-22-next-features/hevykey.md",
         "docs/superpowers/plans/2026-12-22-next-features/hevysync.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/pl-hevy-per-user — each player connects their own Hevy: key, sealing, routes, own set of services, Settings"
     },
     {
       "id": "pl-privacy-policy",
