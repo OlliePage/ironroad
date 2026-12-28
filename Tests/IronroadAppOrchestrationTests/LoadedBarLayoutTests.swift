@@ -35,4 +35,17 @@ struct LoadedBarLayoutTests {
         let onPad = [500, 139, 105, 104, 70, 69].map { LoadedBarLayout.scale(in: $0, displayScale: 2) }
         #expect(onPad == [2, 1.5, 1.5, 1, 1, nil])
     }
+
+    @Test("On iPad the card goes under the set where the bar is larger there, clear of the rest clock", arguments: [
+        // The first set lying down and upright, one in the middle, and a late one with room over it.
+        (153, 344, 609, false, 1.5, true), (128, 317, 985, false, 2, true), (209, 398, 609, false, 1, false), (320, 509, 609, false, 2, false),
+        // Room neither over nor under, and the number keys up.
+        (153, 540, 609, false, nil, false), (128, 317, 985, true, nil, false), (209, 317, 985, true, 1, false),
+    ] as [(CGFloat, CGFloat, CGFloat, Bool, CGFloat?, Bool)])
+    func card(button: CGFloat, openSet: CGFloat, foot: CGFloat, isTyping: Bool, scale: CGFloat?, isUnder: Bool) {
+        let place = WeightCardPlace(button: button, openSet: openSet, foot: foot, card: 108, isTyping: isTyping, displayScale: 2)
+        #expect(place.barScale == scale)
+        #expect(place.isUnder == isUnder)
+        if isUnder, let scale { #expect(openSet + WeightCardPlace.gap + 108 + LoadedBarLayout.size.height * scale < foot) }
+    }
 }

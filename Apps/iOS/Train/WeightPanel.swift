@@ -20,7 +20,8 @@ struct WeightPanel: View {
     static func barHeight(_ scale: CGFloat?, isCard: Bool) -> CGFloat {
         scale.map { LoadedBarLayout.size.height * $0 - (isCard ? 0 : 14) } ?? 0
     }
-    static func footHeight(_ scale: CGFloat?) -> CGFloat { 88 + barHeight(scale, isCard: false) }
+    /// The number keys come up to its foot, so while they are there it is tall enough for the lowest words.
+    static func footHeight(_ scale: CGFloat?, isTyping: Bool) -> CGFloat { (isTyping ? 114 : 88) + barHeight(scale, isCard: false) }
     static func cardSize(_ scale: CGFloat?) -> CGSize { CGSize(width: 402, height: 108 + barHeight(scale, isCard: true)) }
 
     var body: some View {
@@ -53,7 +54,7 @@ struct WeightPanel: View {
         .padding(.horizontal, isCard ? 14 : 16)
         .padding(.top, (isCard ? 21 : 25) + Self.barHeight(barScale, isCard: isCard))
         .overlay(alignment: .top) {
-            if let load, let barScale { LoadedBar(eachSide: load.eachSide, scale: barScale).padding(.top, isCard ? 12 : 8) }
+            if let load, !load.isLighterThanBar, let barScale { LoadedBar(eachSide: load.eachSide, scale: barScale).padding(.top, isCard ? 12 : 8) }
         }
         .frame(maxWidth: .infinity, alignment: .top)
         .containerIdentifier("train.panel.weight")
