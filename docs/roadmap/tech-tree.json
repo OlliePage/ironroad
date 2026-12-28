@@ -4316,7 +4316,8 @@
         "sh-connection-save-press",
         "sh-small-faults-releases",
         "pl-smaller-app",
-        "en-standard-nights-return"
+        "en-standard-nights-return",
+        "sh-forge-muscle-blows"
       ],
       "evidence": [],
       "updated": "2026-12-27"
@@ -6626,6 +6627,20 @@
         "https://github.com/OlliePage/ironroad/pull/154"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "sh-forge-muscle-blows",
+      "area": "shell",
+      "title": "The forge: a blow for every muscle",
+      "status": "active",
+      "size": "M",
+      "summary": "Each trained muscle throws its effort on the anvil and lands its own blow; a coin is made only when 4,000 XP fills the channel. Full haptics and sound.",
+      "session": "claude/forge-muscle-blows — Building the approved forge with haptics",
+      "depends": [
+        "sh-kinetic-forge-redesign"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-complication-skill-picker",
