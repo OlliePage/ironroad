@@ -341,6 +341,17 @@ struct SQLiteJourneyKnockOutTests {
         #expect(try await world.journey.state(for: .owner).recentEncounters == nil)
     }
 
+    @Test("What is met on a leg takes nothing from what the leg's stop pays")
+    func anEncounterAndAStopOnOneLeg() async throws {
+        var constants = Journey.Constants.default
+        constants.regionWilds["lowlands"]?.encounterPerMille = 1_000
+        let world = try await makeWorld(constants: constants)
+        let answer = try await walk(world, to: 8, ordinal: 1, at: Self.minute(1))
+        #expect(answer.arrivals.filter { $0.wildSpeciesID != nil }.map(\.leg) == Array(1...7))
+        #expect(answer.arrivals.first { $0.leg == 4 }?.outcome?.gather != nil)
+        #expect(answer.arrivals.first { $0.leg == 5 }?.outcome?.item != nil)
+    }
+
     // MARK: The log
 
     @Test("Spend ordinals carry on across a knock-out, and a retried spend is still taken once")
