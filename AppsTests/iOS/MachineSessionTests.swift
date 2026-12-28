@@ -388,6 +388,16 @@ struct MachineSessionTests {
         #expect(run.body?.distanceSource == .typed)
     }
 
+    @Test("An old monitor, which does not say what it is, is joined and the list can close")
+    func oldMonitor() {
+        let gym = Gym()
+        _ = gym.open()
+        gym.join()
+        let message = ScriptedMachineLink.status(speed: 0, cadence: 0, beats: nil, type: 0)
+        gym.link.onPacket?(MachinePacket(from: message.from, bytes: Array(message.bytes.dropLast())))
+        #expect(gym.session.isRight && gym.session.isJoined && gym.session.note == nil)
+    }
+
     @Test("A ski machine is let go of, and the list says why")
     func wrongKind() {
         let gym = Gym()
