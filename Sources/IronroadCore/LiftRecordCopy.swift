@@ -142,6 +142,41 @@ public enum LiftRecordCopy {
         "New best · \(previous) → \(new) kg estimated 1RM"
     }
 
+    // MARK: A lift's four records
+
+    public static let recordsHeading = "RECORDS"
+    public static let recordsEmpty = "Records start the second time you do this."
+
+    /// `kilograms` is already formatted by the caller, unit included. Only the
+    /// most repetitions need it: every weight has its own.
+    public static func recordKind(_ kind: LiftRecordKind, kilograms: String) -> String {
+        switch kind {
+        case .oneRepMax: "Best one-rep max"
+        case .heaviestWeight: "Best weight"
+        case .mostReps: "Most reps at \(kilograms)"
+        case .biggestSet: "Biggest set"
+        }
+    }
+
+    /// The set a record came from, "80 kg × 9", as `historySet` writes it. A
+    /// one-rep max was never lifted, so its line says so. The most repetitions
+    /// have their set in their name and figure.
+    public static func recordSource(_ kind: LiftRecordKind, set: String) -> String? {
+        switch kind {
+        case .oneRepMax: "An estimate, from \(set)"
+        case .heaviestWeight, .biggestSet: set
+        case .mostReps: nil
+        }
+    }
+
+    /// `gain` ("2.7 kg", "1 rep") and `date` ("3 Dec") are already formatted by
+    /// the caller. With no gain the record has stood since the first time.
+    public static func recordReached(gain: String?, date: String) -> String {
+        gain.map { "+\($0) on \(date)" } ?? "First set on \(date)"
+    }
+
+    public static func reps(_ count: String) -> String { count == "1" ? "1 rep" : "\(count) reps" }
+
     public static let xpHistoryRow = "XP HISTORY"
     public static let loading = "Reading your lifts…"
     public static let unavailableTitle = "LIFTS UNAVAILABLE"
@@ -246,7 +281,13 @@ public enum LiftRecordCopy {
             logLiftsEmpty,
             logLiftsNoMatch("bench"),
             partialLoadFailure,
-        ]
+            recordsHeading,
+            recordsEmpty,
+            recordReached(gain: "2.7 kg", date: "3 Dec"),
+            recordReached(gain: reps("1"), date: "3 Dec 2025"),
+            recordReached(gain: nil, date: "3 Dec"),
+            reps("3"),
+        ] + LiftRecordKind.allCases.flatMap { [recordKind($0, kilograms: "82.5 kg"), recordSource($0, set: "80 kg × 9")].compactMap { $0 } }
         let historyStrings = [
             historyStatus(LiftHistoryStatusPayload(state: .counting, workoutsCounted: 40, countedFrom: nil)),
             historyStatus(LiftHistoryStatusPayload(state: .failed, workoutsCounted: 0, countedFrom: nil)),

@@ -19,15 +19,16 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
     }
 
     public func skillLifts(_ skill: Skill, historyEnabled: Bool, for user: UserID) async throws -> SkillLiftsPayload {
-        let (templates, observations, history) = try await database.writer.read { db in
+        let (templates, observations, history, recordHistory) = try await database.writer.read { db in
             (
                 try Self.readTemplates(from: db, for: user),
                 try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user),
-                try Self.readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
+                try Self.readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user),
+                try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
             )
         }
         return LiftRecords.skillLifts(
-            skill: skill, templates: templates, observations: observations, history: history,
+            skill: skill, templates: templates, observations: observations, history: history, recordHistory: recordHistory,
             epleyRepetitionDivisor: epleyRepetitionDivisor
         )
     }

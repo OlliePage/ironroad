@@ -5,6 +5,7 @@ import SwiftUI
 struct JourneyArt: Sendable {
     fileprivate let far: UIImage, ground: UIImage, stone: UIImage
     fileprivate let stride: [UIImage], fireworks: [UIImage]
+    fileprivate let coins: [Medal: UIImage]
     /// Somebody standing, above and below the waist.
     fileprivate let standing: (body: UIImage, legs: UIImage)
 
@@ -16,12 +17,19 @@ struct JourneyArt: Sendable {
             let paused = picture("TrainRunPaused")
             return JourneyArt(far: picture("TrainRunFar"), ground: picture("TrainRunGround"), stone: picture("TrainRunStone"),
                               stride: strip("TrainRunStride", of: 12), fireworks: strip("TrainRunFireworks", of: JourneyFrame.bursts.drawings),
+                              coins: Dictionary(uniqueKeysWithValues: Medal.allCases.map { ($0, picture($0.coin)) }),
                               standing: (cut(paused, CGRect(x: 0, y: 0, width: 72, height: waist)),
                                          cut(paused, CGRect(x: 0, y: waist, width: 72, height: 56 - waist))))
         }.value
     }
 
-    private static func picture(_ name: String) -> UIImage { UIImage(named: name).flatMap { $0.preparingForDisplay() ?? $0 } ?? UIImage() }
+    private static func picture(_ name: String) -> UIImage {
+        #if os(watchOS)
+        UIImage(named: name) ?? UIImage()
+        #else
+        UIImage(named: name).flatMap { $0.preparingForDisplay() ?? $0 } ?? UIImage()
+        #endif
+    }
 
     private static func strip(_ name: String, of count: Int) -> [UIImage] {
         let row = picture(name), width = row.size.width / CGFloat(count)
@@ -43,6 +51,8 @@ struct JourneyScene: View {
     @Environment(\.displayScale) private var displayScale
 
     static let ghostName = Color(hex: 0xCFE0EE)
+    /// As TRAIN's quiet buttons are edged on iPhone. The Watch draws this road too.
+    private static let tabEdge = Color(hex: 0x6D5A38)
 
     var body: some View {
         Canvas { context, size in
@@ -58,10 +68,12 @@ struct JourneyScene: View {
             if frame.dusk > 0 { context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x182041).opacity(0.6 * frame.dusk))) }
             for runner in frame.ghosts {
                 var ghost = context
-                ghost.opacity = 0.55
-                ghost.addFilter(.colorMatrix(runner.ghost.medal?.tint ?? .ghost))
+                // Whoever you run with is pale blue, medal or none.
+                let metal = runner.ghost.isMain ? nil : runner.ghost.medal
+                ghost.opacity = metal == nil ? 0.55 : 0.74
+                ghost.addFilter(.colorMatrix(metal?.tint ?? .ghost))
                 // Out of step in this too.
-                draw(runner.pose, middle: runner.middle, top: 77, breath: second + 1.1, frame, size, ghost)
+                draw(runner.pose, middle: runner.middle, top: runner.top, breath: second + 1.1, frame, size, ghost)
             }
             for grain in frame.dust {
                 let box = CGRect(x: frame.middle + grain.x * frame.scale, y: size.height - (20.5 + grain.y) * frame.scale,
@@ -69,7 +81,8 @@ struct JourneyScene: View {
                 context.fill(Path(whole(box)), with: .color(Color(hex: 0xD9C79C).opacity(grain.opacity)))
             }
             draw(frame.you, middle: frame.middle, top: 74, breath: second, frame, size, context)
-            words(frame, size, context)
+            // The wrist has a badge of its own size (`WatchRunBadge`).
+            if !frame.isOnWrist { words(frame, size, context) }
         }
         .accessibilityIdentifier("train.run.road")
     }
@@ -77,19 +90,18 @@ struct JourneyScene: View {
     // MARK: - The road
 
     private func scenery(_ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext) {
-        let scale = frame.scale
         // A road taller than the hills has sky above them.
         context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x2B2B45)))
-        func row(_ image: UIImage, _ length: Double, _ height: Double, top: Double, gone: Double) {
+        func row(_ image: UIImage, _ length: Double, _ height: Double, top: Double, gone: Double, scale: Double) {
             var left = -gone * scale + (size.width - length * scale) / 2
             while left > 0 { left -= length * scale }
             while left < size.width {
-                context.draw(pixels(image), in: whole(CGRect(x: left, y: size.height - top * scale, width: length * scale, height: height * scale)))
+                context.draw(pixels(image), in: whole(CGRect(x: left, y: size.height - top, width: length * scale, height: height * scale)))
                 left += length * scale
             }
         }
-        row(art.far, JourneyFrame.hillsLength, 180, top: 188, gone: frame.hills)
-        row(art.ground, JourneyFrame.groundLength, 66, top: 63, gone: frame.ground)
+        row(art.far, JourneyFrame.hillsLength, 180, top: frame.hillsTop, gone: frame.hills, scale: frame.hillsScale)
+        row(art.ground, JourneyFrame.groundLength, 66, top: 63 * frame.scale, gone: frame.ground, scale: frame.scale)
         let shade = CGRect(x: 0, y: 0, width: size.width, height: size.height * 0.35)
         context.fill(Path(shade), with: .linearGradient(
             Gradient(colors: [IronroadStyle.background.opacity(0.8), IronroadStyle.background.opacity(0)]),
@@ -130,17 +142,31 @@ struct JourneyScene: View {
     private func words(_ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext) {
         let colour = instant.gap.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress
         let front = instant.inFrontFor.map(FrontWords.init)
+        var taken: [CGRect] = []
         // Not while "You're in front" is up, for they share the place.
         if let name = instant.name, front == nil, let runner = frame.ghosts.last(where: \.ghost.isMain) {
             let gap = Text(verbatim: RaceWords.gap(instant.gap)).foregroundStyle(colour)
             let badge = context.resolve(Text("\(Text(verbatim: name).foregroundStyle(Self.ghostName)) \(gap)").font(IronroadStyle.gameFont(size: 20)))
-            let room = badge.measure(in: CGSize(width: size.width - 32, height: 60))
-            let width = room.width + 16, left = min(max(runner.middle - width / 2, 8), size.width - 8 - width)
+            let medal = runner.ghost.medal, mark = medal == nil ? 0 : Self.coin + 6
+            let room = badge.measure(in: CGSize(width: size.width - 32 - mark, height: 60))
+            let width = room.width + 16 + mark, left = min(max(runner.middle - width / 2, 8), size.width - 8 - width)
             let box = whole(CGRect(x: left, y: size.height - 77 * frame.scale - 24, width: width, height: room.height + 3))
             context.fill(Path(roundedRect: box, cornerRadius: 4), with: .color(IronroadStyle.background.opacity(0.77)))
-            context.draw(badge, in: CGRect(x: box.minX + 8, y: box.minY + 1, width: room.width, height: room.height))
+            if let medal { draw(medal, at: CGPoint(x: box.minX + 8 + Self.coin / 2, y: box.midY), context) }
+            context.draw(badge, in: CGRect(x: box.minX + 8 + mark, y: box.minY + 1, width: room.width, height: room.height))
+            taken.append(box)
         }
-        for edge in frame.edges where edge.ghost.isMain { draw(edge, size, colour, context) }
+        // A medal has no name. Its coin is over its head, and higher where something is there already.
+        for runner in frame.ghosts where !runner.ghost.isMain {
+            guard let medal = runner.ghost.medal else { continue }
+            var place = CGRect(x: runner.middle - Self.coin / 2, y: size.height - runner.top * frame.scale - 20, width: Self.coin, height: Self.coin)
+            while let other = taken.first(where: { $0.intersects(place) }) { place.origin.y = other.minY - Self.coin - 2 }
+            taken.append(place)
+            draw(medal, at: CGPoint(x: place.midX, y: place.midY), turned: runner.ghost.passedFor.map(MedalTurn.width) ?? 1, context)
+        }
+        for edge in frame.edges {
+            if edge.ghost.isMain { draw(edge, size, colour, context) } else { draw(medal: edge, size, context) }
+        }
         if let front {
             var pop = context
             pop.opacity = front.opacity
@@ -150,6 +176,39 @@ struct JourneyScene: View {
             pop.draw(words.foregroundStyle(.black), at: CGPoint(x: 3, y: 3))
             pop.draw(words.foregroundStyle(IronroadStyle.figure), at: .zero)
         }
+    }
+
+    /// The width of a medal's coin, 17 pixels of art.
+    private static let coin = 68.0 / 3
+
+    private func draw(_ medal: Medal, at place: CGPoint, turned: Double = 1, _ context: GraphicsContext) {
+        guard let coin = art.coins[medal] else { return }
+        let side = WholePixelImage.side(within: Self.coin, grid: 17, displayScale: displayScale)
+        let box = whole(CGRect(x: place.x - side / 2, y: place.y - side / 2, width: side, height: side))
+        context.draw(pixels(coin), in: box.insetBy(dx: side * (1 - turned) / 2, dy: 0))
+    }
+
+    /// A medal out of sight: a small tab low down, the nearest one lowest.
+    private func draw(medal edge: JourneyFrame.Edge, _ size: CGSize, _ context: GraphicsContext) {
+        guard let medal = edge.ghost.medal else { return }
+        let isBehind = edge.side == .behind
+        let gap = context.resolve(Text(verbatim: RaceWords.gap(edge.gap)).font(IronroadStyle.gameFont(size: 20))
+            .foregroundStyle(edge.gap < 0 ? IronroadStyle.lagging : IronroadStyle.progress))
+        let text = gap.measure(in: CGSize(width: size.width / 2, height: 34)), width = 39 + Self.coin + text.width, height = 34.0
+        let box = whole(CGRect(x: isBehind ? 0 : size.width - width, y: size.height - 42 - 38 * Double(edge.row), width: width, height: height))
+        let shape = UnevenRoundedRectangle(topLeadingRadius: isBehind ? 0 : 14, bottomLeadingRadius: isBehind ? 0 : 14,
+                                           bottomTrailingRadius: isBehind ? 14 : 0, topTrailingRadius: isBehind ? 14 : 0)
+        let outline = shape.path(in: CGRect(x: isBehind ? -4 : box.minX + 0.5, y: box.minY, width: width + 3.5, height: height))
+        context.fill(outline, with: .color(Color(hex: 0x10161B).opacity(0.9)))
+        context.stroke(outline, with: .color(Self.tabEdge), lineWidth: 1)
+        /// Points in from the edge of the screen.
+        func inward(_ far: Double) -> CGFloat { isBehind ? box.minX + far : box.maxX - far }
+        let middle = box.midY, back = inward(16)
+        context.stroke(Path { $0.addLines([CGPoint(x: back, y: middle - 6), CGPoint(x: inward(10), y: middle), CGPoint(x: back, y: middle + 6)]) },
+                       with: .color(IronroadStyle.muted), lineWidth: 2.5)
+        draw(medal, at: CGPoint(x: inward(23 + Self.coin / 2), y: middle), context)
+        let start = inward(29 + Self.coin)
+        context.draw(gap, in: CGRect(x: isBehind ? start : start - text.width, y: middle - text.height / 2, width: text.width, height: text.height))
     }
 
     /// Whoever is out of sight, at the side they went off.
@@ -174,7 +233,7 @@ struct JourneyScene: View {
         let figure = CGRect(x: isBehind ? box.minX + 26 : box.maxX - 56, y: middle - 16, width: 30, height: 32)
         var small = context
         small.clip(to: Path(figure))
-        small.addFilter(.colorMatrix(edge.ghost.medal?.tint ?? .ghost))
+        small.addFilter(.colorMatrix(.ghost))
         small.draw(pixels(art.stride[0]), in: CGRect(x: figure.minX - 21, y: figure.minY - 2, width: 72, height: 56))
 
         let left = isBehind ? figure.maxX + 6 : figure.minX - 6 - text, top = middle - (first.height + second.height) / 2
@@ -197,6 +256,7 @@ extension ColorMatrix {
     static let ghost = lit(red: 1.755, green: 1.86, blue: 1.946)
 }
 
+#if os(iOS)
 /// The road as it is run, thirty pictures a second.
 struct TrainRunRoad: View {
     let race: RaceState
@@ -227,3 +287,4 @@ struct TrainRunRoad: View {
         .task { if art == nil { art = await JourneyArt.load() } }
     }
 }
+#endif

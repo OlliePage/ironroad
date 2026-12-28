@@ -346,6 +346,24 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         XCTAssertTrue(marks.allSatisfy { $0.box.midY < newerEntry.midY && $0.box.midY > olderEntry.midY }, text)
     }
 
+    func testTheLiftPageHasItsRecordsInPlaceOfItsOneBest() async throws {
+        let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
+        for (lift, has, hasNot) in [
+            (LiftPageBoards.pushdown, ["records", "52 kg", "42.5 kg", "most reps", "360 kg", "reverse grip", "pushdown"], ["best e1rm", "second time"]),
+            (LiftPageBoards.once, ["records start the second time"], ["best e1rm", "biggest set"]),
+            (LiftHistoryReviewSamples.record, ["best e1rm", "27.9 kg"], ["records", "biggest set"]),
+        ] {
+            let host = try WorkoutViewHost(NavigationStack {
+                PhoneLiftRecordScreen(record: lift, skill: lift.skill, reviewHistory: LiftPageBoards.history(of: lift))
+            }.environmentObject(fixture.settings))
+            defer { host.close() }
+            let text = try await host.renderedText(test: self, name: "lift-page-\(lift.key)", until: { $0.contains("lifetime volume") })
+                .replacingOccurrences(of: "\n", with: " ")
+            for words in has { XCTAssertTrue(text.contains(words), "\(words): \(text)") }
+            for words in hasNot { XCTAssertFalse(text.contains(words), "\(words): \(text)") }
+        }
+    }
+
     /// Pixels of the rosette's blue level with a line of text, across the whole
     /// screen. Nothing else drawn on these pages is blue.
     private func rosettePixels(in image: UIImage, beside line: CGRect) throws -> Int {

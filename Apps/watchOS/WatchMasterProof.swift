@@ -8,7 +8,7 @@ import SwiftUI
 @MainActor
 enum WatchMasterProof {
     static var screen: String? {
-        if WatchTrainProof.state != nil { return "train" }
+        if WatchTrainProof.state != nil || WatchTrainProof.runState != nil { return "train" }
         let args = ProcessInfo.processInfo.arguments
         guard let index = args.firstIndex(of: "--watch-master-proof"), args.indices.contains(index + 1) else { return nil }
         return args[index + 1]

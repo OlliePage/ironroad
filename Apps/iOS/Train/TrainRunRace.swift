@@ -6,6 +6,8 @@ import SwiftUI
 struct RaceActions {
     var step: (_ isFaster: Bool) -> Void = { _ in }
     var choose: (Ghost) -> Void = { _ in }
+    /// Which medals run along from now on.
+    var medals: ([MedalGhost]) -> Void = { _ in }
 }
 
 /// A race on its road or in numbers, whichever the player looked at last.
@@ -19,12 +21,25 @@ struct TrainRunRacePages: View {
     let race: RaceActions
 
     var body: some View {
+        // Taken up again after the app was closed, the runs do not know how far this one goes.
+        page.onAppear { runs?.plannedMetres = read(.now).body.plannedMetres }
+    }
+
+    /// Switched for this run, and for the next one too.
+    private func turn(_ medal: Medal) {
+        guard let runs, let now = read(.now).body.race else { return }
+        runs.set(medals: Set(now.medals.map(\.medal)).symmetricDifference([medal]))
+        race.medals(runs.medalGhosts)
+    }
+
+    @ViewBuilder
+    private var page: some View {
         if isPad, read(.now).body.metres == nil, !showsRoad || read(.now).body.clock.isPaused {
             // An iPad's own pages, which have a road of their own while it is held.
             PadTrainRun(isPaused: read(.now).body.clock.isPaused, read: read, actions: actions, showsRoad: $showsRoad)
         } else if showsRoad {
-            TrainRunRace(read: read, isPad: isPad, offers: runs?.offers ?? [], ghost: { runs?.ghost(for: $0) }, showsRoad: $showsRoad,
-                         actions: actions, race: race)
+            TrainRunRace(read: read, isPad: isPad, offers: runs?.offers ?? [], ghost: { runs?.ghost(for: $0) }, medals: runs?.medals,
+                         turn: { turn($0) }, showsRoad: $showsRoad, actions: actions, race: race)
         } else if read(.now).body.clock.isPaused {
             TrainRunPaused(read: read, isPad: isPad, actions: actions)
                 .overlay(alignment: .topTrailing) { TrainRunViewSwitch(showsRoad: $showsRoad).padding(.top, isPad ? 24 : 8).padding(.trailing, isPad ? 28 : 14) }
@@ -43,6 +58,9 @@ struct TrainRunRace: View {
     let offers: [GhostOffer]
     /// Whoever a choice stands for, with their own track.
     let ghost: (GhostOffer) -> Ghost?
+    /// The medals that can run along, and what switches one on or off.
+    var medals: MedalOffer?
+    var turn: (Medal) -> Void = { _ in }
     @Binding var showsRoad: Bool
     let actions: RunActions
     let race: RaceActions
@@ -97,9 +115,15 @@ struct TrainRunRace: View {
                                choose: { ghost($0).map(race.choose) }, stayAhead: { race.choose(.justAhead(kit: .kit(for: body.activity))) })
                 .padding(.horizontal, isPad ? 0 : -6)
                 .padding(.top, 46)
+            if let medals, !medals.holders.isEmpty, let race = body.race {
+                MedalSwitches(offer: medals, on: Set(race.medals.map(\.medal)), withYou: MedalGhosts.withYou(medals.holders, ghost: race.race.ghost),
+                              hasDates: false, turn: turn)
+                    .padding(.horizontal, isPad ? 0 : -6)
+                    .padding(.top, 8)
+            }
         } else if let points = body.raceChart(at: reading.now) {
             TrainGapChart(points: points, caption: RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: .perKilometre),
-                          reaches: body.plannedMetres.map { min((body.metres ?? 0) / $0, 1) } ?? 1)
+                          reaches: body.plannedMetres.map { min((body.metres ?? 0) / $0, 1) } ?? 1, medals: body.medalLines(at: reading.now))
                 .padding(.top, 26)
         }
     }

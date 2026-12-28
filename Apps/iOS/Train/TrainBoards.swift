@@ -21,6 +21,8 @@ enum TrainBoards {
         /// Last time's sets, where they were not the targets.
         var last: [LoggedSet]?
         var superset: Int?
+        /// Without them no set of it is a record.
+        var hasMarks = true
         var rest = 150
         var note: String?
     }
@@ -152,7 +154,7 @@ enum TrainBoards {
                       rollingBest: lift.best.map { .init(exerciseID: lift.id, peak: $0, referenceValue: $0,
                                                          lastObservation: TrainFixture.instant.addingTimeInterval(-86_400)) },
                       lastSets: lift.last ?? lift.targets,
-                      marks: lift.kind == .weighted ? (lift.record ?? lift.best).map { best in
+                      marks: lift.kind == .weighted && lift.hasMarks ? (lift.record ?? lift.best).map { best in
                           TrainRecordMarks(standing: LiftRecordMarks(group: lift.id, sets: ([.init(kind: "normal", weightKilograms: best, repetitions: 1)] + lift.targets).map {
                               LiftRecordSet(type: $0.kind, weightKilograms: $0.weightKilograms, repetitions: $0.repetitions.map(Double.init))
                           }))
@@ -365,8 +367,15 @@ enum TrainBoards {
         func scene(_ lift: Lift, _ before: [Done], rested: TimeInterval) -> Scene {
             Scene(workout: make([bench, incline(), overhead(), lift, rope], [benchDone, three(10), three(8), before], rested: rested, for: board))
         }
-        let push = [bench, incline(), overhead(), lateral(), rope]
+        // Its third set beats one, which only the record's own boards show.
+        var plain = bench
+        plain.hasMarks = false
+        let push = [plain, incline(), overhead(), lateral(), rope]
         switch board {
+        case .lockRecord: return Scene(workout: make([bench] + push.dropFirst(), [started + [Done(9)]], rested: 54, for: board))
+        case .lockRecordNext:
+            let short = Lift(id: bench.id, name: bench.name, mark: bench.mark, best: bench.best, shares: bench.shares, targets: sets(1, 80, 8))
+            return Scene(workout: make([short, calfRaise] + push.dropFirst(), [[Done(9)]], rested: 54, for: board))
         case .lock, .lockRestOver:
             return Scene(workout: make(push, [started + [Done(9)]], rested: board == .lock ? 54 : 150, for: board))
         case .lockNoRest:
@@ -466,7 +475,8 @@ enum TrainBoards {
                                payload: payload(push, levels: finishLevels))
             workout.finishedAt = TrainFixture.instant
             return Scene(workout: workout, panel: board == .finishDiscard || board == .padFinishDiscard ? .discard : nil)
-        case .rush, .rushUp, .finish, .rushDone, .rushDoneTwoBests, .rushDonePlain, .padRush, .padRushUp, .padRushDone, .padRushNarrow:
+        case .rush, .rushUp, .finish, .rushDone, .rushDoneTwoBests, .rushDoneRecords, .rushDonePlain,
+             .padRush, .padRushUp, .padRushDone, .padRushDoneRecords, .padRushNarrow:
             // Four of its sets beat last time's, or there was no last time.
             let isFirst = board == .rushDonePlain
             var better = incline()

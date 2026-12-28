@@ -40,7 +40,8 @@ class PreparationTests(unittest.TestCase):
                 info.update(NSSupportsLiveActivities=True)
                 info.update(NSLocationWhenInUseUsageDescription='Measures a run.', UIBackgroundModes=['remote-notification', 'location'])
             if relative == 'Watch/Ironroad.app':
-                info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True, WKBackgroundModes=['workout-processing'])
+                info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True, WKBackgroundModes=['workout-processing'],
+                            NSLocationWhenInUseUsageDescription='Draws a route.', UIBackgroundModes=['remote-notification', 'location'])
             (bundle / 'Info.plist').write_bytes(plistlib.dumps(info))
         return app
 
@@ -229,6 +230,15 @@ class PreparationTests(unittest.TestCase):
                               ({'UIBackgroundModes': ['location', 'workout-processing']}, 'workout-processing')]:
             path.write_bytes(plistlib.dumps(plistlib.loads(original) | change))
             with self.subTest(change=change), self.assertRaisesRegex(tf.UpdateError, fault):
+                tf.audit(app, SHA, '3000', signed=self.entitlements)
+
+    def test_a_run_needs_its_location_words_and_mode_on_the_watch(self):
+        app = self.package()
+        path = app / 'Watch/Ironroad.app/Info.plist'
+        original = path.read_bytes()
+        for change in ({'NSLocationWhenInUseUsageDescription': ' '}, {'UIBackgroundModes': ['remote-notification']}):
+            path.write_bytes(plistlib.dumps(plistlib.loads(original) | change))
+            with self.subTest(change=change), self.assertRaisesRegex(tf.UpdateError, 'not switched on in the Watch app: location'):
                 tf.audit(app, SHA, '3000', signed=self.entitlements)
 
     def test_the_iphone_and_the_watch_each_need_their_health_entitlement(self):

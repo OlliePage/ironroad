@@ -29,10 +29,16 @@ struct PhoneLiftRecordScreen: View {
             ScrollView {
                 VStack(spacing: 12) {
                     hero
+                    let records = SkillLiftsPresentation.records(record)
+                    if let records { LiftRecordTiles(tiles: records, skill: skill, isPad: false) }
                     countCard
-                    HStack(spacing: 10) {
-                        bestTile
+                    if records != nil {
                         volumeTile
+                    } else {
+                        HStack(spacing: 10) {
+                            bestTile
+                            volumeTile
+                        }
                     }
                     // Observes the store live (review finding 2, PR #227):
                     // if the task this card names finishes or is struck
@@ -81,6 +87,10 @@ struct PhoneLiftRecordScreen: View {
            variantTemplateIDs.contains(entry.templateID),
            let sampleHistory = ApprovedLiftArtworkProof.sessions(entry) {
             history = SkillLiftsPresentation.historyRows(sampleHistory)
+            return
+        }
+        if TrainFixture.board?.lift?.key == record.key {
+            history = SkillLiftsPresentation.historyRows(LiftPageBoards.history(of: record))
             return
         }
         #endif
@@ -169,8 +179,7 @@ struct PhoneLiftRecordScreen: View {
                     .font(IronroadStyle.gameFont(size: 22))
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
-                    .minimumScaleFactor(0.7)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 if let firstLoggedAt = record.firstLoggedAt {
                     Text("\(skill.displayName.uppercased()) · " + LiftRecordCopy.since(date: SkillLiftsPresentation.date(firstLoggedAt)))

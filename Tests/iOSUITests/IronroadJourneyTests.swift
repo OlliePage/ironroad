@@ -138,7 +138,7 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.navigation.train")
         see("train.start", 20)
         // On an iPhone the routine that was chosen is in the card and no longer in the list.
-        if !words("train.card.title").hasPrefix("Legs A") { tap("train.routine.r-legs-a") }
+        if !words("train.card.title").hasPrefix("Legs A") { tapInView("train.routine.r-legs-a") }
         startWorkout()
         read("train.exercise.name", "== 'Squat'")
         log(8, rows: 1)
@@ -378,7 +378,7 @@ final class IronroadJourneyTests: XCTestCase {
         try server.connect(app)
         tap("phone.navigation.train")
         see("train.start", 20)
-        if !words("train.card.title").hasPrefix("Legs A") { tap("train.routine.r-legs-a") }
+        if !words("train.card.title").hasPrefix("Legs A") { tapInView("train.routine.r-legs-a") }
         startWorkout()
         log(8, rows: 1)
         allowAlerts()
@@ -908,16 +908,7 @@ final class IronroadJourneyTests: XCTestCase {
     private func tapInView(_ identifier: String, line: UInt = #line) {
         see(identifier, line: line)
         guard !isLost else { return }
-        let page = app.scrollViews.containing(NSPredicate(format: "identifier == %@", identifier)).firstMatch
-        for _ in 0..<8 where page.exists {
-            let whole = page.frame, pill = element("phone.resources.island")
-            let foot = pill.exists ? min(pill.frame.minY, whole.maxY) : whole.maxY, away = element(identifier).frame.midY - (whole.minY + foot) / 2
-            if abs(away) < (foot - whole.minY) / 2 - 25 { break }
-            // By the margin, half of the way on each side of its middle.
-            let step = max(-0.3, min(0.3, away / whole.height / 2))
-            page.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45 + step))
-                .press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45 - step)))
-        }
+        app.bringIntoView(identifier)
         tap(identifier, line: line)
     }
 
@@ -1007,7 +998,7 @@ final class IronroadJourneyTests: XCTestCase {
     }
 
     private func startWorkout(line: UInt = #line) {
-        tap("train.start", line: line)
+        tapInView("train.start", line: line)
         see("train.workout", 20, line: line)
         allowHealth()
     }

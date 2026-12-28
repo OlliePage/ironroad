@@ -196,6 +196,23 @@ public struct TrainStartPayload: Codable, Sendable, Equatable {
     }
 }
 
+/// A set that would beat a lift's best one-rep max, a repetition or two past
+/// what the routine asks for.
+public struct TrainRecordInReach: Codable, Sendable, Equatable {
+    public let templateID: String
+    /// The movement, "Bench Press": the weight says which version it is.
+    public let title: String
+    public let weightKilograms: Double
+    public let repetitions: Int
+
+    public init(templateID: String, title: String, weightKilograms: Double, repetitions: Int) {
+        self.templateID = templateID
+        self.title = title
+        self.weightKilograms = weightKilograms
+        self.repetitions = repetitions
+    }
+}
+
 public struct TrainRoutineCard: Codable, Sendable, Equatable {
     public let routineID: String
     public let title: String
@@ -215,10 +232,12 @@ public struct TrainRoutineCard: Codable, Sendable, Equatable {
     public let templateIDs: [String]
     /// Levels it would bring if it were done now, two at most.
     public let inReach: [XPForecastLevelUpPayload]
+    /// Nil when no set of it comes near one, and from an older server.
+    public let recordInReach: TrainRecordInReach?
 
     public init(routineID: String, title: String, folderTitle: String?, source: String, exerciseCount: Int, setCount: Int,
                 minutes: Int?, lastXP: Double?, lastDoneAt: Date?, skills: [String], templateIDs: [String],
-                inReach: [XPForecastLevelUpPayload]) {
+                inReach: [XPForecastLevelUpPayload], recordInReach: TrainRecordInReach? = nil) {
         self.routineID = routineID
         self.title = title
         self.folderTitle = folderTitle
@@ -231,6 +250,7 @@ public struct TrainRoutineCard: Codable, Sendable, Equatable {
         self.skills = skills
         self.templateIDs = templateIDs
         self.inReach = inReach
+        self.recordInReach = recordInReach
     }
 }
 

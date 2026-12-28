@@ -90,6 +90,10 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   step of saving answered. The player can send that record to somebody; it has no place, distance or heart rate in it.
 - **Location** is asked for at the first outdoor run, "while using the app", and read only from START to Finish. Two files may
   name it, and a test holds them to that (`LocationScanTests.swift`).
+- **On the locked iPhone** (added 28 December 2026): while a run goes on, its distance, pace, heart rate and the gap to the ghost
+  show on the Lock Screen and in the Dynamic Island, where anybody who can see the iPhone can read them. iOS holds the panel on
+  the device and nothing of it is sent (`TrainPanelActivities.swift`). It goes at Finish. The "Lock Screen panel" switch in
+  Settings turns it off, and iOS has one of its own.
 
 ### 1. Recorded workouts
 
@@ -123,6 +127,14 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   energy while the lift goes on (`Apps/watchOS/Train/WatchWorkoutSession.swift`). The page shows the newest heart
   rate for ten seconds. Ironroad neither keeps nor sends it. At the end the session saves one strength workout to
   Health, with those readings and Ironroad's id for it. The server gets the sets, by the Watch's own key.
+- **A run or a walk on the Watch (added 28 December 2026):** the same session also reads the distance, which is
+  Apple's own total. Outdoors, and only if the player allows it, the Watch reads its location until Finish
+  (`Apps/watchOS/Train/WatchRouteReader.swift`), for the route in Health and for nothing else. The places wait in a
+  file left out of backups, which is deleted once the run is sent or thrown away. The server gets one finished
+  activity, the distance at every ten seconds (`POST /activities/track`) and one outing, by the Watch's own key, and
+  never a place or a heart rate. The seconds in each of five heart zones stay in the run's file on the Watch. They are
+  counted by the player's highest and resting heart rates, which the iPhone sends to its own Watch beside the
+  connection (`WatchHeartReference.swift`), and to nobody else.
 
 ### 2. Heart rate
 

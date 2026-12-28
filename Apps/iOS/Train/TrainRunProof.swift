@@ -11,6 +11,8 @@ import Observation
 final class RunProof: RunSource {
     private(set) var stage: RunStage?
     private(set) var result: PhoneClaimedResult?
+    private(set) var win: MedalWin?
+    private(set) var owesClimb = false
     private var body: RunBody?
     private var signal: DistanceReading.Signal?
     private var heart: Double?
@@ -30,6 +32,8 @@ final class RunProof: RunSource {
                               worth: body.distance.map { Self.worth($0, body.activity, isDone: body.finishPressedAt != nil) }, before: before)
         }
     }
+
+    func climbStarted() { owesClimb = false }
 
     // MARK: - One that goes by itself
 
@@ -51,7 +55,10 @@ final class RunProof: RunSource {
             save: {
                 self.stage = .finish(.waiting)
                 Task {
-                    try? await Task.sleep(for: .seconds(1.2))
+                    try? await Task.sleep(for: .seconds(0.4))
+                    self.win = MedalClimbReview.value(after: "--ironroad-train-medal").flatMap(MedalClimbReview.win)
+                    self.owesClimb = self.win != nil
+                    try? await Task.sleep(for: .seconds(0.8))
                     if let body = self.body { self.result = .init(outcome: RunBoards.result(body, carried: 1_500, hasChest: true), pours: true) }
                 }
             },
@@ -59,7 +66,7 @@ final class RunProof: RunSource {
     }
 
     var race: RaceActions {
-        RaceActions(step: { self.body?.stepRace(isFaster: $0, at: .now) }, choose: { self.body?.race($0, at: .now) })
+        RaceActions(step: { self.body?.stepRace(isFaster: $0, at: .now) }, choose: { self.body?.race($0, at: .now) }, medals: { self.body?.race(medals: $0) })
     }
 
     func runsToRace(_ activity: ActivityType) -> RunsToRace? {
@@ -70,14 +77,15 @@ final class RunProof: RunSource {
 
     private func end() {
         going?.cancel()
-        (stage, body, result) = (nil, nil, nil)
+        (stage, body, result, win, owesClimb) = (nil, nil, nil, nil, false)
     }
 
-    func start(_ aim: RunAim, against ghost: Ghost?) async {
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
         let isMeasured = !aim.kind.isIndoor && DeviceWords.kind == "iPhone"
         body = RunBody(runID: UUID(), activity: aim.kind.activity, isIndoor: aim.kind.isIndoor, plannedMetres: aim.plannedMetres, startedAt: .now,
                        distanceSource: isMeasured ? .gps : .typed, figures: RunBoards.figures(aim.kind.activity))
-        body?.race = RaceState(activity: aim.kind.activity, plannedMetres: aim.plannedMetres, ghost: isMeasured ? ghost : nil)
+        body?.race = RaceState(activity: aim.kind.activity, plannedMetres: aim.plannedMetres, ghost: isMeasured ? ghost : nil,
+                               medals: isMeasured ? medals : [])
         signal = isMeasured ? .looking : nil
         stage = .going
         going = Task { [speed] in
@@ -150,12 +158,14 @@ final class RunProof: RunSource {
                                     raceSeconds: seconds, distanceMetres: (isTyped ? 5_000 : RunBoards.metres(activity)) - ahead, hasTrack: true, source: "ironroad")
         }
         if board.isPaidRun { result = .init(outcome: RunBoards.result(made, carried: board == .runDonePlain ? nil : 1_500, hasChest: board != .runDonePlain), pours: true) }
+        win = board.medal.flatMap(MedalClimbReview.win)
+        owesClimb = win != nil && !board.isPaidRun
         stage = switch board {
         case .runHeld, .padRunHeld: .paused
         case .runDoneNoSignal, .padRunDoneNoSignal:
             .finish(.kept(words: WorkoutLogCopy.saved(on: DeviceWords.kind), note: WorkoutLogCopy.sendsWithSignal))
         case .runDoneSame, .padRunDoneSame: .finish(.asks(RunBoards.question))
-        default: isDone ? .finish(board.isPaidRun ? .waiting : .no) : .going
+        default: isDone ? .finish(board.isPaidRun || win != nil ? .waiting : .no) : .going
         }
     }
 }
@@ -164,12 +174,22 @@ extension TrainFixture.Board {
     var isPad: Bool { rawValue.hasPrefix("Pad") }
     /// The page before START.
     var setsUpRun: Bool { [.runPick, .runPickKind, .runPickNone, .runPickRefused, .padRunPick].contains(self) || picksGhost }
-    var picksGhost: Bool { [.pickDone, .pickFast, .pickHistory, .pickNear, .pickPace].contains(self) }
+    var picksGhost: Bool { [.pickDone, .pickFast, .pickHistory, .pickNear, .pickPace, .medalHistory, .medalPick, .medalTwo, .medalOne, .medalNear, .medalNone, .medalNew].contains(self) }
     /// Somebody can be raced on it.
-    var isRace: Bool { [.runPick, .runPlain, .run, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun].contains(self) || picksGhost }
-    var isPaidRun: Bool { [.runSavedRun, .runSavedWalk, .runDonePlain, .padRunSaved].contains(self) }
+    var isRace: Bool { [.runPick, .runPlain, .run, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun, .medalRun, .medalNumbers, .medalPause].contains(self) || picksGhost }
+    var isPaidRun: Bool { [.runSavedRun, .runSavedWalk, .runDonePlain, .padRunSaved, .medalDone, .padMedalDone].contains(self) }
+    /// What it wins, in `MedalClimbReview`'s words.
+    var medal: String? {
+        switch self {
+        case .medalBronze: "bronze"
+        case .medalSilver, .medalDone, .padMedalDone: "silver"
+        case .medalGold, .padMedalGold: "gold"
+        case .medalFirst: "first"
+        default: nil
+        }
+    }
     var endsRun: Bool {
-        isPaidRun || [.runDoneRun, .runDoneWalk, .runDoneAsk, .runDoneNoSignal, .runDoneSame, .runDoneDiscard, .padRunDone, .padRunDoneAsk, .padRunDoneNoSignal,
+        isPaidRun || medal != nil || [.runDoneRun, .runDoneWalk, .runDoneAsk, .runDoneNoSignal, .runDoneSame, .runDoneDiscard, .padRunDone, .padRunDoneAsk, .padRunDoneNoSignal,
                       .padRunDoneSame].contains(self)
     }
     var isRun: Bool {

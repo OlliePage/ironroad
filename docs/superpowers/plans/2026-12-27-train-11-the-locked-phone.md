@@ -413,8 +413,32 @@ Bool`, as strict as `SkillsWidgetContract.accepts`; `SettingsRow.lockScreenPanel
 
 # 11b. The run, and a record
 
+### Read again on 28 December 2026, with slices 4, 6 and 7 joined
+What moved, and what is built instead. Where the text of Tasks 10 to 12 below differs, this holds.
+- **Thirty seconds cannot be kept.** The handover calls it "the run panel going stale after 30 seconds". There was no run panel yet: it is
+  this plan's `secondsUntilStale`. The cause is iOS, which marks a panel stale two minutes after its last update at the soonest, however
+  soon it is asked to (found in 11a). `secondsUntilStale` is therefore 120, and "within a minute" in Task 11 is "in two to three minutes".
+  Until then a dead app's last figures stand as they were. After a crash iOS opens the app again for the Health session, and it goes on.
+- **The panel's words are the run page's own.** `RunNumbers` already makes "4.18", "4:55", "159", "+14 m" and "62 in 820 m", so the state
+  carries those and the two can never differ. `TrainPanelState.run(_ reading: RunReading, revision:)` is in
+  `Apps/Shared/Orchestration/TrainPanelRun.swift`, beside `TrainPanelLift.swift`.
+- **The words the extension itself needs are few,** so they have a table of their own, `RunPanelCopy`, which `RunCopy` registers. With
+  `RunCopy` in the extension everything it names would have to go in as well.
+- `RecordAnnouncement` is only the pop-up's: a set logged with the app away has none. The panel asks `LiveRecords.line(for:)` instead.
+- **A record takes the bar's line and not the set's.** "Set 4 of 4" and "+1,747 XP" stay, because sets, reps and XP come first; the clock
+  still says how long is left. It is one gold pill, with the lift's name where the app has the rosette.
+- **While paused** the heart and the pace go too, not only the gap: nothing says how old they are. The panel then says nothing that
+  moves but "Paused", by itself, and is not written to again until the run goes on.
+- **There is no way to learn that figures while locked were refused.** Apple's talk on workouts (WWDC25, 322) and the iOS 27.3 headers give
+  none. It withholds what Health holds, which here is the heart rate alone; the distance, pace and gap are Ironroad's own, from its own
+  location permission. A heart rate that does not come is left out as any other, so `refusedShowsTimeOnly` is dropped.
+- `RunPanelPacing.Moment` has three cases, `tick`, `turned` and `tookTheLead`: a pause, another ghost and a level passed are all told at once.
+- **At launch** the lift is read before the run is. A run's panel is left alone until the run has been looked for, or a press, a crash or an
+  opening of the app would take it down and, with the app away, could not put it back.
+- An overtake obeys the Sound switch. The end of rest sounds as the ordinary alert does, as in 11a.
+
 ### Task 10: Read again, then the record's line
-- [ ] Claim `nt-train-lock-screen-run`, open its draft pull request, correct Tasks 10 to 12 against that day's code: slice 4's
+- [x] Claim `nt-train-lock-screen-run`, open its draft pull request, correct Tasks 10 to 12 against that day's code: slice 4's
   `RecordAnnouncement` and its words; slice 6's `ActiveClock`, `RunBody`, `RunPreview`, `HeartRateSource`; slice 7's `GhostGap` (one
   event, when *you* pass; being passed only turns the badge orange), `RunStrip`; what the Watch has since added. **If slice 14 has
   landed,** `Run` carries `activity: ActivityType?` from the start (none means a run), and pace, its words and the distance take their

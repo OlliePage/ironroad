@@ -2,19 +2,20 @@
 import IronroadCore
 import SwiftUI
 
-/// The climb by itself, with made-up runs, until a run's finish is there to
-/// play it: `--ironroad-demo-medal-climb <bronze|silver|gold|first|half>`.
+/// The climb by itself, with made-up runs:
+/// `--ironroad-demo-medal-climb <bronze|silver|gold|first|half>`.
+/// A run that goes by itself wins the medal after `--ironroad-train-medal`.
 /// `--ironroad-train-moment <milliseconds>` holds it at that time.
 struct MedalClimbReview: View {
     static let argument = "--ironroad-demo-medal-climb"
 
-    private static func value(after name: String) -> String? {
+    static func value(after name: String) -> String? {
         let arguments = ProcessInfo.processInfo.arguments
         return arguments.firstIndex(of: name).flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
     }
 
     /// Seconds a kilometre over 6 km, the newest of them last. Today's is 5:35.
-    private static let paces: [String: [Double]] = [
+    nonisolated private static let paces: [String: [Double]] = [
         "bronze": [321, 330, 337, 350, 351, 352, 353, 354, 340],
         "silver": [333, 336, 350, 351, 352, 353, 354, 355, 338],
         "gold": [336, 341, 350, 351, 352, 353, 354, 355, 338],
@@ -23,8 +24,7 @@ struct MedalClimbReview: View {
         "half": [321, 330, 337, 350, 351, 352, 353, 354, 340],
     ]
 
-    private static var win: MedalWin? {
-        let name = value(after: argument) ?? "silver"
+    nonisolated static func win(_ name: String) -> MedalWin? {
         let metres = name == "half" ? 21_097.5 : 6_000
         let runs = ((paces[name] ?? []) + [335]).enumerated().map { day, pace in
             MedalEffort(id: "\(day)", workoutID: "\(day)", startedAt: Date(timeIntervalSince1970: Double(day) * 86_400),
@@ -39,7 +39,7 @@ struct MedalClimbReview: View {
     var body: some View {
         ZStack {
             IronroadStyle.background.ignoresSafeArea()
-            if let win = Self.win {
+            if let win = Self.win(Self.value(after: Self.argument) ?? "silver") {
                 MedalClimbView(climb: MedalClimb(win: win), kind: .running) { isOver = true }.id(plays)
             }
             if isOver {

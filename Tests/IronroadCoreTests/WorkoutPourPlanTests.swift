@@ -181,9 +181,34 @@ struct WorkoutPourPlanTests {
         #expect(FinishTile.tiles(try result(forged: false), detail: detail(), summary: nil).isEmpty)
         let forged = try result(forged: true), coins = try #require(forged.kinetics?.forged)
         #expect(FinishTile.tiles(forged, detail: detail(bests: 1), summary: summary)
-            == [.best(name: "Bench Press (Barbell)", kilograms: 104), .kinetics(coins), .setsBeaten(4)])
+            == [.record(name: "Bench Press (Barbell)", kind: .oneRepMax, figure: 104, weightKilograms: 90), .kinetics(coins), .setsBeaten(4)])
         #expect(FinishTile.tiles(try result(), detail: detail(bests: 2), summary: summary) == [.bests(count: 2), .setsBeaten(4)])
         #expect(FinishTile.tiles(forged, detail: nil, summary: summary) == [.kinetics(coins), .setsBeaten(4)])
+    }
+
+    @Test func oneRecordHasItsTileAndMoreAreListedByLift() throws {
+        func record(_ exercise: Int, _ kind: String, _ figure: Double, set index: Int = 0, over previous: Double = 1) -> WorkoutRecordPayload {
+            .init(kind: kind, key: "lift-\(exercise)", name: "bench", skill: .chest, templateID: "T\(exercise)", exerciseIndex: exercise, setIndex: index,
+                  weightKilograms: 90, repetitions: 5, figure: figure, previousFigure: previous)
+        }
+        var detail = detail(bests: 2)
+        let result = try result()
+        func tiles(_ records: [WorkoutRecordPayload]) -> [FinishTile] {
+            detail.records = records
+            return FinishTile.tiles(result, detail: detail, summary: nil)
+        }
+        // A server that knows of records is believed when it says there are none.
+        #expect(tiles([]).isEmpty && FinishRecordGroup.list(detail).isEmpty)
+        #expect(tiles([record(1, "mostReps", 5)]) == [.record(name: "Overhead Press", kind: .mostReps, figure: 5, weightKilograms: 90)])
+        #expect(FinishRecordGroup.list(detail).isEmpty)
+        // One whose set is not on the page, one that beat nothing and one from a later server are left out of the count too.
+        #expect(tiles([record(1, "biggestSet", 450), record(0, "heaviestWeight", 90), record(0, "oneRepMax", 104),
+                       record(0, "mostReps", 5, set: 3), record(1, "mostReps", 5, over: 5), record(0, "longestRest", 9)]) == [.records(count: 3)])
+        #expect(FinishRecordGroup.list(detail) == [
+            .init(id: 0, name: "Bench Press (Barbell)", records: [.init(kind: .oneRepMax, figure: 104, weightKilograms: 90),
+                                                                  .init(kind: .heaviestWeight, figure: 90, weightKilograms: 90)]),
+            .init(id: 1, name: "Overhead Press", records: [.init(kind: .biggestSet, figure: 450, weightKilograms: 90)])])
+        #expect(FinishRecordGroup.list(nil).isEmpty)
     }
 
     private func detail(activities: [ActivityReceiptPayload]? = nil, bests: Int = 0) -> WorkoutDetailPayload {

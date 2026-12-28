@@ -237,7 +237,7 @@ struct ExerciseListScreen: View {
                 let isHere = list.state(listing) == .alreadyHere, name = listing.title
                 Button { toggle(listing) } label: {
                     VStack(spacing: 4) {
-                        TrainExerciseArt(templateID: listing.id).frame(width: 112, height: 112)
+                        TrainExerciseArt(templateID: listing.id, staysInside: true).frame(width: 112, height: 112)
                         IronroadStyle.wordsText(name, size: name.count > 22 ? 17 : 20)
                             .foregroundStyle(isHere ? IronroadStyle.figure : IronroadStyle.cream)
                         if !isHere { IronroadStyle.wordsText(list.line(listing), size: 17).foregroundStyle(IronroadStyle.muted) }
@@ -274,7 +274,7 @@ struct ExerciseListScreen: View {
             if isSwap { choose([listing]) } else { chosen = ExerciseListPresentation.toggled(listing.id, in: chosen) }
         } label: {
             HStack(spacing: 12) {
-                TrainExerciseArt(templateID: listing.id).frame(width: picture, height: picture)
+                TrainExerciseArt(templateID: listing.id, staysInside: isAlike).frame(width: picture, height: picture)
                 words(listing.title, list.line(listing), size: isAlike ? 26 : 23)
                 // Room for its pencil, which is a button of its own.
                 if listing.own != nil { Color.clear.frame(width: 44, height: 44) }

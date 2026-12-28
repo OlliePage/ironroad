@@ -245,6 +245,8 @@ At endurance 40 that is 70 per cent against a tier-one bandit and 20 per cent ag
 
 **Guards.** The live figure is provisional and the finalised score is the authority; a level-up banner never fires from the preview. No haptics, no audio, and the figure updates on wrist-raise rather than ticking continuously.
 
+**Superseded on the Watch, 28 December 2026:** three taps on the wrist (the end of a rest, a record, and going past the ghost) and a badge that counts live replace "no haptics" and "updates on wrist-raise". No sound, and no level-up from a live figure, both stand.
+
 **Accepted risk.** Distance-to-next-level is a target rather than a record, displayed at high heart rate.
 
 ## 26. Accounts: friends see the grid, and are ranked on total level

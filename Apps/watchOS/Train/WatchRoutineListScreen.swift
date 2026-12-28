@@ -10,14 +10,15 @@ struct WatchRoutineListScreen: View {
         WatchTrainPage { scale in
             ScrollView {
                 VStack(spacing: scale(5)) {
-                    Text(WorkoutLogCopy.routines)
+                    if train.offersRuns, let run = train.run { WatchRunButtons(run: run, scale: scale).padding(.top, scale(34)) }
+                    Text(train.offersLifts ? WorkoutLogCopy.routines : "")
                         .font(IronroadStyle.gameFont(size: scale(23)))
                         .foregroundStyle(WatchTrainColour.heading)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.leading, scale(16)).padding(.top, scale(30)).padding(.bottom, scale(1))
+                        .padding(.leading, scale(16)).padding(.top, scale(train.offersRuns ? 4 : 30)).padding(.bottom, scale(1))
                     if let words = train.startProblem ?? train.store.problem.map(problem) { line(words, scale) }
-                    if train.listed.isEmpty { line(train.store.homeProblem == nil ? WorkoutLogCopy.noRoutines : train.homeWords, scale) }
-                    ForEach(Array(train.listed.enumerated()), id: \.element.routineID) { index, card in
+                    if train.offersLifts, train.listed.isEmpty { line(train.store.homeProblem == nil ? WorkoutLogCopy.noRoutines : train.homeWords, scale) }
+                    ForEach(Array((train.offersLifts ? train.listed : []).enumerated()), id: \.element.routineID) { index, card in
                         Button { Task { await train.start(card.routineID) } } label: { row(card, isFirst: index == 0, scale) }
                             .buttonStyle(WatchCardButtonStyle())
                             .disabled(train.isStarting)

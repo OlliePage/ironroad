@@ -35,6 +35,7 @@ final class ShellPlace {
         }
         TrainFixture.arrange(train)
         if let words = TrainFixture.board?.logWords { open(words) }
+        if let lift = TrainFixture.board?.lift { log.openLift(lift) }
         #endif
     }
 

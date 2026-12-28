@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model
+date: 2026-12-28
+subject: nt-train-lock-screen-run concept
+status: proposed
+prompt: The Lock Screen panel of a run behind its ghost, with nobody to race, with no heart rate, paused, after Ironroad has closed, and with no distance; and a lift's record on one gold line with the lift's name. The approved RunLock board stands first for comparison.

@@ -31,6 +31,8 @@
    "LockLongName.dc.html": "568e4a63a5eedb66ce36d47a3d466088d5b5429b99762a384635917a45b0ecc9",
    "LockNoRest.dc.html": "773e73e11241990fd2db8162915a8bdd2bdb3d8d6d9b6a8e0b6b08078f032cc0",
    "LockRestOver.dc.html": "c2b67ec8d8c93fbd47527971f63e184a274d6545fc190fb90be87ed21404dedb",
+   "LockRecord.dc.html": "fa15b85607ae08b67d194498c3a687ddda8e2e7df6eb774a1ac9f41a8910120d",
+   "LockRecordNext.dc.html": "76a4d3ba60601b2c6fd56b260057364a6d6632eb2ae44320a6f9458bda5cc599",
    "LockScreen.dc.html": "1b9ed53649696ad636613306db0828e746979cb047286e9e7688aefb801e3db9",
    "LockWaiting.dc.html": "3c9fe8ba7ea37265dc7765e166ae1ae106d8b70145e95bbfc63f60478adaf60a",
    "LogDetailIronroad.dc.html": "86ab80273ac1b75b09831e3058bc41333b039e755b1f460bc2d1bf4e59396d8c",
@@ -85,6 +87,12 @@
    "Run.dc.html": "c4fc9604baa9eb85d48e69bd56a80582261a69123cb5462f7f6844a6db0be963",
    "RunDone.dc.html": "a25fd6c4d3df45b395158151628742965e38206b6a85768a3a82da499784ead0",
    "RunLock.dc.html": "9dce63027534a04e22c80a7c124861b85a84d14a386f6180006e0f790b8f29f4",
+   "RunLockBehind.dc.html": "66782d702dde8e3b9f19bd75a35f58ee71097d995648778b93044b31073f30d6",
+   "RunLockClock.dc.html": "0967f7fdcd6ccd1607718ad9c0c711dc17c7d018fe141899d19290d277409aa0",
+   "RunLockNoHeart.dc.html": "37719cf96c4414d7fe0c2cd018efe540e8f6d187cf544521fa60f0e60df9f7fe",
+   "RunLockOld.dc.html": "4dc0c35034e5e8213c48062b9a3d585ff55109c88d9b4a0f9279cd99b1ce4ede",
+   "RunLockPause.dc.html": "085fbd105273cc99fd228eed083b7f9379fc6dcccfa90bbdf8368a075654e13d",
+   "RunLockPlain.dc.html": "3785416d8752eb7658d73cd741e324a50ebb7fb7cd42192b3caa87cd1ba1ebd0",
    "RunMap.dc.html": "e7f20d3cc5cb91c2e8e8a9217fdf8f44eb858220c706466f1b071de791681042",
    "RunPause.dc.html": "497bf0b082f0bda7f0ab7fc04813bf726585ca709e2b5f55a6d87907c2445a8b",
    "RunPick.dc.html": "1fd7473f4e8e711615c413aa8ad313e53d99f33bf7ead1151a94144770577b46",
@@ -147,6 +155,25 @@
    "PadRunDoneAsk.dc.html": "5e64301b41b73ce9280bfe3165072f9b88ade6ef25bfa7c24dc5098e53de3cfb",
    "PadRunDoneNoSignal.dc.html": "2b5e5dc1c4c683c5c3ce49834d79ed325608b08aceaf73b4dea579dd759b37b8",
    "PadRunDoneSame.dc.html": "95a8cd9a72e3f5c62c2c8b4ab779f2000e60cfcc3d24abf732cfb3696967829a",
+   "MedalLog.dc.html": "0307e22ab1eb8fb2c6689f245afb49da9123e54c9ed8ac7a5dc3da4c4dc875ed",
+   "MedalPage.dc.html": "c5ffbe510c04d731d08ac31b5beaf54f8b29c4edafac3b0737a558d071515341",
+   "MedalHist.dc.html": "eac4df43ae7c501afe10f73ba4c76ed44455f792ae8131f159cc5b8c5db60d07",
+   "MedalBronze.dc.html": "543f260600cff5100835068c9382b005551146744539966be0230e587226b0cc",
+   "MedalSilver.dc.html": "573ffb418f8678989090d54a759202f5a15ac7e193ef313d55f1e20da37e9046",
+   "MedalGold.dc.html": "6f7548d9a7e3cfd9037c8485482f98e3bb4a3d59cb7a9714ed4439ae76731493",
+   "MedalFirst.dc.html": "5982222363f9d5dc406ec631265aeef300fa6eb2a9e707054d1f14825ee9ecc3",
+   "MedalDone.dc.html": "df1804cbae4b013d05da19831dd72f8c36ff99fcc38b01d3ecb6a882719c081b",
+   "PadMedalGold.dc.html": "b086e66a0031a8ed3e0f6b8a7fa75aa236ce803f228d714f8a686afefd43cc6d",
+   "PadMedalDone.dc.html": "7c6d407542e835c969cc8ea12f4a6d25a87b617d73ef7ec6a981890f89eaf52a",
+   "MedalPick.dc.html": "9df2c30fb6a6e8b856a2996d0bb74ffca906ef5ed59776dedc239d3f8edddd64",
+   "MedalTwo.dc.html": "199e54dba162cf101ba492e828110f54dbee9d64d342b02811edb8c47aa163e5",
+   "MedalOne.dc.html": "f5cfd34cab7efdbda1005c22c80c0684230286fe4763380dd3d6ee04c6a54ff0",
+   "MedalNear.dc.html": "9a5e9c6a96b31f07915caea6dd2c608983d58f22a12a0e487af4f87f20540fe8",
+   "MedalNone.dc.html": "4a126aa13c371d3afaa73fa51a796a45c070227dfc58a9f6058a9ba5478b34c9",
+   "MedalNew.dc.html": "21792e340c1c2494ba5f5799845158a4201e0d2c2d3e363c68382d5cccf0c8f6",
+   "MedalRun.dc.html": "221f08ab8b3800589d498199d756c30b4a5002392f22341f65a213127c06b48d",
+   "MedalNumbers.dc.html": "b96d3891cc3913ed529806507883aba0e646293ee2888658f1fd892183a2ebfb",
+   "MedalPause.dc.html": "6a1ee38485e592cb5eb1b828cf3021e643beea74f145b3fe44b3956cdf51655f",
    "OwnBlank.dc.html": "21f31e0a55c29accb14727c1198c55b6d014ce269291cf6c02ba8cb624535111",
    "OwnTyping.dc.html": "6c603d110b4805a69c81d582f0ed911fd7c84712d0935418ef2ebea32fded8d7",
    "OwnFull.dc.html": "77a717133d151d8e8feba2e6308f3e6ce2b1c9f0b223133f1fbd1f8a26f5f927",
@@ -155,7 +182,16 @@
    "OwnRow.dc.html": "babca90c6dbf2a2b3aa3101ae3f282c0a6ea6bcb64385350bf03e6ce23ac8839",
    "OwnUndo.dc.html": "221708d6b3112516a31b2a132dab9212a87121b102e5a7908de7fda65e352676",
    "PadOwnWorkout.dc.html": "b21031e3f2a4aede3417ef1f0181d77096c907ef046168dc6246456cbfa2ef86",
-   "PadOwnTall.dc.html": "4218ad40646cd830fdea5de7f8888f57c431cd622f948c6643b9884b2e0876eb"
+   "PadOwnTall.dc.html": "4218ad40646cd830fdea5de7f8888f57c431cd622f948c6643b9884b2e0876eb",
+   "WatchRunRoutines.dc.html": "c4dc1620302f7ba756bcad0d949feef8a597d934f9acf9f2dde9db7af48a36cb",
+   "WatchRunSetUp.dc.html": "b920541a96ef5fa4012c69783598cb60cc511dc351f1bf962f2ba6aa3d89265a",
+   "WatchRunWith.dc.html": "4f1e059aff2d79e4a63ed633c236c70ba48741612ed21ddd32b89960c7d709ab",
+   "WatchRunClock.dc.html": "68b5d17ce1a5316c009cad202c20ffe34f6341415e613f3cb5d1ca94acc63b52",
+   "WatchRunTouched.dc.html": "8497471dc8450a67f2c70dcb6b940b1cab38098da147ff2d7002f919aaddf6b9",
+   "WatchRunDone.dc.html": "7662cfb3aa8a75be2baf2a28ead901e34d457b78678611aa94accfaa09a146d0",
+   "WatchRunDoneAsk.dc.html": "d31689a0dd5cf43548b1b2fac69ca20cca367ab3c857b85f31ff8d43f0445267",
+   "WatchRunWaiting.dc.html": "339a3f74db72d4197e1901a63a3b8a5b65325ad715cd8fd8987b24d1ad6b265f",
+   "WatchRunSame.dc.html": "adc1e090f620de53161d0a62f18733ca188e1f0989744fd627b27ca74940455b"
   },
   "notScreens": [
    "Count.dc.html",
@@ -182,7 +218,8 @@
   ],
   "4": [
    "in-train-records",
-   "sh-train-records"
+   "sh-train-records",
+   "sh-train-lift-page"
   ],
   "5": [
    "in-train-sources",
@@ -243,6 +280,12 @@
    "sh-train-map-layout",
    "sh-train-map-painter",
    "sh-train-map"
+  ],
+  "17": [
+   "sh-train-medals"
+  ],
+  "18": [
+   "sh-train-medals-road"
   ]
  },
  "states": {
@@ -1674,6 +1717,56 @@
      "id": "stays-true",
      "kind": "behaviour",
      "text": "It reads so whether or not anything has redrawn it since the rest ended."
+    }
+   ]
+  },
+  "LockRecord": {
+   "board": "LockRecord",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "69562df0e57f2ac9bf9bc071a1f4bacac145c85c979661ac26b331627e4ea075",
+   "title": "A record on the locked iPhone",
+   "figures": "Drawn at 402 by 874. Bench Press, Set 4 of 4, 80 kg × 8, 1:36 left of a 2:30 rest, +1,747 XP, best one-rep max 104 kg.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+    },
+    {
+     "id": "one-line",
+     "kind": "words",
+     "text": "One gold-edged line reads 'Bench Press' in white and 'Best one-rep max, 104 kg' in yellow. The lift's name stands where the app has a rosette."
+    },
+    {
+     "id": "its-place",
+     "kind": "layout",
+     "text": "It takes the place of the bar and nothing else. The set, its XP, the reps, the clock and all four buttons are still there."
+    }
+   ]
+  },
+  "LockRecordNext": {
+   "board": "LockRecordNext",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "71de53a4ca0d71cd5710d0e0c2e8b5efce84a41e5fd838d561f706156d466e92",
+   "title": "A record and then the longest name, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. Single Leg Standing Calf Raise (Dumbbell), Set 1 of 3, 12 kg × 15, 1:36 left of 2:30, +1,747 XP, best one-rep max 104 kg on Bench Press.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+    },
+    {
+     "id": "whose",
+     "kind": "words",
+     "text": "The line names Bench Press, the lift the record was on, and not the one that comes next."
+    },
+    {
+     "id": "fits",
+     "kind": "layout",
+     "text": "The next lift's whole name is there on two lines, and nothing is cut off or touches the edge."
     }
    ]
   },
@@ -6991,6 +7084,156 @@
     }
    ]
   },
+  "RunLockBehind": {
+   "board": "RunLockBehind",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "ddf0aa08846586d45baa648deccbfab6f3bf7dade0f93bef31547ce99677acb4",
+   "title": "Behind your ghost, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 3.62 km, 159 Heart, 5:32 Pace, −26 m on Last time, 21,977 XP, 62 in 1.4 km.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+    },
+    {
+     "id": "amber",
+     "kind": "look",
+     "text": "The gap reads '−26 m' in amber #E8A33D over 'Last time', and nothing else on the panel has changed colour."
+    },
+    {
+     "id": "no-light",
+     "kind": "behaviour",
+     "text": "Being passed lights nothing and makes no sound. Only your going past does, once a minute at most."
+    }
+   ]
+  },
+  "RunLockPlain": {
+   "board": "RunLockPlain",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "f5a540f0c52fcb4d3937f4e4f9162f76be1d19974a8e6abd8381f72518610f93",
+   "title": "A run with nobody to race, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 4.18 km, 159 Heart, 4:55 Pace, 23:28 Time, 25,377 XP, 62 in 820 m.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+    },
+    {
+     "id": "time",
+     "kind": "words",
+     "text": "The time stands where the gap would: '23:28' over 'Time', in white, and it goes on by itself."
+    },
+    {
+     "id": "no-ghost",
+     "kind": "layout",
+     "text": "There is no gap, no ghost's name and no grey-blue mark on the strip."
+    }
+   ]
+  },
+  "RunLockNoHeart": {
+   "board": "RunLockNoHeart",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "312eb848d11463c3dd531eb7367b1f4d5f8e7c00d97e2f49c6ef900961271238",
+   "title": "A run with no heart rate, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 4.18 km, 4:55 Pace, +14 m on Last time, 23:28 Time.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+    },
+    {
+     "id": "left-out",
+     "kind": "words",
+     "text": "'Heart' is not there: no zero, no dash and no old reading. Pace, the gap and then the time stand beside the distance."
+    }
+   ]
+  },
+  "RunLockPause": {
+   "board": "RunLockPause",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "82bb8e92aa57fa5f7dab635424d7e4c68dcfe4b5e526ff5ad551bf48a7be69ff",
+   "title": "A paused run on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 4.18 km, 23:28 Time, Paused 0:48 (any time counting up will do), 25,377 XP, 62 in 820 m.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+    },
+    {
+     "id": "stands",
+     "kind": "behaviour",
+     "text": "The time stands still and 'Paused' counts up by itself."
+    },
+    {
+     "id": "nothing-old",
+     "kind": "layout",
+     "text": "The heart, the pace, the gap and the ghost's mark are away, because the ghost runs on and nobody writes them while you stand."
+    }
+   ]
+  },
+  "RunLockOld": {
+   "board": "RunLockOld",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "a32d23e6eb3ae4d56db7061e12fd4e4320757e36c26705702b90698afd060798",
+   "title": "A run whose app has gone, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 4.18 km, the time going on, 25,377 XP.",
+   "must": [
+    {
+     "id": "panel-same",
+     "kind": "look",
+     "text": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+    },
+    {
+     "id": "asks",
+     "kind": "words",
+     "text": "'Open Ironroad to carry on' stands in white at the right beneath the strip."
+    },
+    {
+     "id": "what-holds",
+     "kind": "layout",
+     "text": "The distance, the XP, the levels and the clock are still there. The heart, the pace, the gap, the ghost's mark and the next level are not."
+    },
+    {
+     "id": "when",
+     "kind": "behaviour",
+     "text": "It comes when nobody has written to the panel for two minutes, which is as soon as iOS allows. To see it: open RunLock, lock the iPhone and end the app."
+    }
+   ]
+  },
+  "RunLockClock": {
+   "board": "RunLockClock",
+   "device": "iphone",
+   "slice": "11b",
+   "picture": "e87102099b8d921ea8a864bba9b3441a73ae957b459accd34d2a4d57a968398d",
+   "title": "A run that nothing measures, on the locked iPhone",
+   "figures": "Drawn at 402 by 874. 23:28, 159 Heart.",
+   "must": [
+    {
+     "id": "clock-biggest",
+     "kind": "look",
+     "text": "The clock is the largest, 42 points in bold gold, where the distance would be. It goes on by itself."
+    },
+    {
+     "id": "no-strip",
+     "kind": "layout",
+     "text": "No strip, no XP, no pace and no gap: nothing is worked out until a distance is known. The panel is only as high as its one row."
+    },
+    {
+     "id": "stays-true",
+     "kind": "behaviour",
+     "text": "With the app gone the heart goes away and the clock stays, with no message."
+    }
+   ]
+  },
   "RunMap": {
    "board": "RunMap",
    "device": "iphone",
@@ -9980,6 +10223,217 @@
    ],
    "clock": "18:32"
   },
+  "LiftPage": {
+   "board": "LiftPage",
+   "device": "iphone",
+   "slice": "4",
+   "picture": "9bdf0dabbf5b55e601aa79834b859e091fe27b7d21eacf0533bdeb76d0bdf051",
+   "title": "A lift's own page, with its four records",
+   "figures": "402 x 874, status bar 18:06. Reverse Grip Triceps Pushdown, Triceps, since 26 Nov 2026, done 3 times. Best one-rep max 52 kg from 40 kg x 9, +1.3 kg on 3 Dec; best weight 42.5 kg from 42.5 kg x 3, +1.25 kg on 10 Dec; most reps at 41.25 kg 6, +1 rep on 10 Dec; biggest set 360 kg from 40 kg x 9, +40 kg on 3 Dec. Pill 62, 55, 100, 12.",
+   "must": [
+    {
+     "id": "name-whole",
+     "kind": "words",
+     "text": "The lift's name is at the top in yellow capitals of 22 points beside its picture. A long one takes a second line and is whole: 'REVERSE GRIP TRICEPS' and 'PUSHDOWN' here."
+    },
+    {
+     "id": "four-tiles",
+     "kind": "layout",
+     "text": "Under the name, 'RECORDS' heads four tiles of equal width, two in a row and 10 apart: best one-rep max, best weight, most reps at a weight, biggest set."
+    },
+    {
+     "id": "all-in-sight",
+     "kind": "layout",
+     "text": "All four records can be read as the page opens, with no scroll. What the lift was done, its volume and its history come after them."
+    },
+    {
+     "id": "tile",
+     "kind": "look",
+     "text": "Each tile has the drawn blue rosette, 28 points, beside its name in cream at 16, then the figure in yellow at 25, then muted lines of 15 for the set it came from and what it was beaten by."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "'An estimate, from 40 kg × 9' stands on the one-rep max alone. The gain and its day share a line, '+1.3 kg on 3 Dec'. The most reps say 'Most reps at 41.25 kg' and '6 reps', with no set beneath."
+    },
+    {
+     "id": "sets-whole",
+     "kind": "words",
+     "text": "Neither a weight nor a set is broken over two lines: '40 kg × 9' goes to the next line in one piece."
+    },
+    {
+     "id": "one-best-gone",
+     "kind": "behaviour",
+     "text": "The single BEST E1RM tile is not on this page. A server that sends no records still gets it, and the page is then as it was."
+    },
+    {
+     "id": "history-below",
+     "kind": "behaviour",
+     "text": "Scrolled down, the page has LIFETIME COUNT, LIFETIME VOLUME and HISTORY with every workout's sets, the newest first."
+    }
+   ],
+   "clock": "18:06"
+  },
+  "LiftPageOnce": {
+   "board": "LiftPageOnce",
+   "device": "iphone",
+   "slice": "4",
+   "picture": "1b8a9d6ca59accf90f86a131c3667da7523b4a212912da0ea17943764479f853",
+   "title": "The page of a lift done once",
+   "figures": "402 x 874, status bar 18:06. Incline Bench Press, Chest, since 10 Dec 2026: 1 time, 3 sets, 27 reps, 1.1 t. Next: the 100th, 99 to go. Pill 62, 55, 100, 12.",
+   "must": [
+    {
+     "id": "sentence",
+     "kind": "words",
+     "text": "Under 'RECORDS' one box says 'Records start the second time you do this.' in cream at 17 points, whole."
+    },
+    {
+     "id": "no-tiles",
+     "kind": "layout",
+     "text": "There is no rosette, no empty tile and no BEST E1RM. LIFETIME COUNT and LIFETIME VOLUME follow at once."
+    }
+   ],
+   "clock": "18:06"
+  },
+  "RushDoneRecords": {
+   "board": "RushDoneRecords",
+   "device": "iphone",
+   "slice": "4",
+   "picture": "e900371cea0e49292121d8741adc5d9ff05b2c169a792d2b61783f1c6596aa32",
+   "title": "Collected on the iPhone, with four records from two lifts",
+   "figures": "402 x 874, status bar 18:32. As RushDone, with 4 records: Bench Press (Barbell) best one-rep max 104 kg, most reps at 80 kg 9, biggest set 720 kg; Standing Overhead Press (Barbell) best weight 45 kg.",
+   "must": [
+    {
+     "id": "rest-as-finish",
+     "kind": "layout",
+     "text": "The heading, the skill rows, the prizes and the button stand where they stand on RushDone."
+    },
+    {
+     "id": "counted-tile",
+     "kind": "words",
+     "text": "The first prize is the rosette over '4 records' in yellow at 20 points, with nothing under it. One record alone keeps the tile of RushDone."
+    },
+    {
+     "id": "by-lift",
+     "kind": "words",
+     "text": "Under the prizes each lift's name stands by itself in cream, whole, on two lines if it needs them. Its records are under it, one to a line: the words muted at the left, the figure yellow at the right."
+    },
+    {
+     "id": "chest-beside",
+     "kind": "layout",
+     "text": "The chest, its wood about 124 wide as on RushDone, stands at the right of the list and touches neither the list, the prizes nor the button. All four records and the chest are on the page at once."
+    },
+    {
+     "id": "longer-scrolls",
+     "kind": "behaviour",
+     "text": "With more records than there is room for, the part above the button scrolls and the button stays."
+    }
+   ],
+   "clock": "18:32"
+  },
+  "PadLiftPage": {
+   "board": "PadLiftPage",
+   "device": "ipad",
+   "slice": "4",
+   "picture": "304ee536f6dfe504103f4f9aa35ffb289713aa5dae89c2e06b0e568be2b91e61",
+   "title": "A lift's own page in the iPad's Log",
+   "figures": "1194 x 834, status bar 18:06. Bench Press, Chest, since 14 Jan 2021, 512 times. Best one-rep max 92.5 kg from 75 kg x 7, +0.7 kg on 5 Oct; best weight 85 kg from 85 kg x 1, +2.5 kg on 3 Aug; most reps at 75 kg 7, +1 rep on 5 Oct; biggest set 700 kg from 50 kg x 14, first set on 14 Jan 2021. Pill 62, 55, 100, 12.",
+   "must": [
+    {
+     "id": "two-columns",
+     "kind": "layout",
+     "text": "The chosen lift is joined to its page. The page has the name, the records and the counts at the left, and HISTORY at the right of an upright line."
+    },
+    {
+     "id": "four-tiles",
+     "kind": "layout",
+     "text": "The four records are under the name, two in a row and 12 apart, in the brown of the iPad's other cards."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "The words are the iPhone's. A biggest set that never beat another says 'First set on 14 Jan 2021', with its year because it is not this one."
+    },
+    {
+     "id": "sets-whole",
+     "kind": "words",
+     "text": "Neither a weight nor a set is broken over two lines."
+    },
+    {
+     "id": "one-best-gone",
+     "kind": "behaviour",
+     "text": "There is no BEST E1RM card. LIFETIME VOLUME has a card as wide as the count's."
+    }
+   ],
+   "clock": "18:06"
+  },
+  "PadRushDoneRecords": {
+   "board": "PadRushDoneRecords",
+   "device": "ipad",
+   "slice": "4",
+   "picture": "7683592db64a9c64d6353eed37eb85d9305a3c6427d7b78dac31deb0280f1ae5",
+   "title": "Collected on the iPad, with four records from two lifts",
+   "figures": "1194 x 834, status bar 18:32. As PadRushDone, with the four records of RushDoneRecords.",
+   "must": [
+    {
+     "id": "nothing-moved",
+     "kind": "layout",
+     "text": "The exercises, the total, the skill rows, the prizes, the chest and the button stand where they stand on PadRushDone."
+    },
+    {
+     "id": "counted-tile",
+     "kind": "words",
+     "text": "The first prize is the rosette over '4 records', with nothing under it."
+    },
+    {
+     "id": "list-under-exercises",
+     "kind": "layout",
+     "text": "The records stand in a box of their own at the foot of the exercises' column, as wide as an exercise's row. Its foot is level with the button's."
+    },
+    {
+     "id": "by-lift",
+     "kind": "words",
+     "text": "Each lift's name is in cream with its records under it, one to a line: the words muted at the left, the figure yellow at the right."
+    },
+    {
+     "id": "many-exercises",
+     "kind": "behaviour",
+     "text": "With more exercises than fit above the box, they scroll and the box stays."
+    }
+   ],
+   "clock": "18:32"
+  },
+  "PadTrainRecord": {
+   "board": "PadTrainRecord",
+   "device": "ipad",
+   "slice": "4",
+   "picture": "5c0ac93808cff6f6f377a8785468233c90590a6cdaf9dcb34c38ddb11243d22d",
+   "title": "TRAIN on the iPad, with a record in reach",
+   "figures": "1194 x 834, status bar 18:04. As PadTrainHome, with a third tile: Overhead Press 45 x 9. Pill 62, 55, 100, 12.",
+   "must": [
+    {
+     "id": "three-tiles",
+     "kind": "layout",
+     "text": "IN REACH TODAY has three grey tiles of equal width, 104 high and 12 apart: the two levels, then the record. Everything else is as on PadTrainHome."
+    },
+    {
+     "id": "record-tile",
+     "kind": "art",
+     "text": "The record's tile has the drawn blue rosette, 62 points, with 'Overhead Press' in cream beside it on two lines and '45 × 9' in yellow beneath. It has no bar."
+    },
+    {
+     "id": "name-whole",
+     "kind": "words",
+     "text": "No word of a name is broken or cut. One too long to stand beside the rosette goes under it."
+    },
+    {
+     "id": "gone-without",
+     "kind": "behaviour",
+     "text": "With no record in reach, or a server that names none, there are two tiles, as wide as on PadTrainHome."
+    }
+   ],
+   "clock": "18:04"
+  },
   "RunPickKind": {
    "board": "RunPickKind",
    "device": "iphone",
@@ -10430,6 +10884,615 @@
     }
    ]
   },
+  "MedalLog": {
+   "board": "MedalLog",
+   "device": "iphone",
+   "slice": "17",
+   "picture": "8da7c5dbbd9e703ec166c0133ce5c6053f8dfc8d88e851bc69d6497ff6502e66",
+   "title": "The Log with a medal beside a workout's name",
+   "figures": "Outdoor run, Sat 12 Dec 2026 at 07:32, 33 min, 36,420 XP, silver. Swimming, Fri 11 Dec at 12:46, 28 min, 6,240 XP, gold. Push A, Tue 8 Dec at 18:14, 5 exercises, 52 min, 12,450 XP, a rosette.",
+   "clock": "18:34",
+   "must": [
+    {
+     "id": "coin-by-name",
+     "kind": "layout",
+     "text": "The medal's coin, 22 wide, stands just after the workout's name, where a lift has its rosette. Silver 2 for the run and gold 1 for the swim."
+    },
+    {
+     "id": "no-words",
+     "kind": "words",
+     "text": "Nothing else is added to the row: no pace, no distance and no \"Silver\"."
+    },
+    {
+     "id": "rosette-stays",
+     "kind": "art",
+     "text": "Push A keeps the blue rosette of lifting. A workout with no medal has neither, and no gap for one."
+    },
+    {
+     "id": "rest-as-log",
+     "kind": "layout",
+     "text": "Everything else in the row matches LogRowIronroad."
+    },
+    {
+     "id": "best-one",
+     "kind": "behaviour",
+     "text": "A workout that holds several medals shows its best."
+    }
+   ]
+  },
+  "MedalPage": {
+   "board": "MedalPage",
+   "device": "iphone",
+   "slice": "17",
+   "picture": "fca691cccdf1f9f133b2ac1e33edd56cb0f5a65629155824f9796acd57f4c8a4",
+   "title": "A run's own page in the Log, with its medal",
+   "figures": "Outdoor run, Sat 12 Dec 2026 at 07:32, 33 min, 36,420 XP. Silver at 6 km, 5:35 /km.",
+   "clock": "18:34",
+   "must": [
+    {
+     "id": "medal-line",
+     "kind": "layout",
+     "text": "Between the workout's card and its XP stands one dark panel: the medal on its ribbon, \"Silver, 6 km\" in gold, and the pace at the right."
+    },
+    {
+     "id": "every-medal",
+     "kind": "behaviour",
+     "text": "A workout that holds several has one panel for each, the best first."
+    },
+    {
+     "id": "no-medal",
+     "kind": "behaviour",
+     "text": "With none there is no panel and no gap."
+    },
+    {
+     "id": "rest-as-page",
+     "kind": "layout",
+     "text": "The card, the skills and the tabs match LogDetailIronroad."
+    }
+   ]
+  },
+  "MedalHist": {
+   "board": "MedalHist",
+   "device": "iphone",
+   "slice": "17",
+   "picture": "931308c9ea0144b3cea1f4f3b12049a688736c396662fa4187d0251012808c32",
+   "title": "History, fastest first, with its medals",
+   "figures": "47 runs. 6 km: 23 July 5:33 gold, 22 December 5:38 silver, 4 September 5:41 bronze, 19 July 5:42, 22 August 5:53, 12 September 6:00, 2 October 6:01, 16 September 6:05, 17 August 6:10. Then 10 km.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "medal-before-pace",
+     "kind": "layout",
+     "text": "A winner's medal on its ribbon stands just before its pace. The paces stay in one column, with or without one."
+    },
+    {
+     "id": "three-each",
+     "kind": "behaviour",
+     "text": "At most three medals at a distance, for its three quickest, and one run alone at a distance has none."
+    },
+    {
+     "id": "every-order",
+     "kind": "behaviour",
+     "text": "The medals are there in all three orders. \"Fastest\" puts the distance that is set first."
+    },
+    {
+     "id": "picker-rows",
+     "kind": "layout",
+     "text": "Behind it \"Last time\" and \"Your best\" wear their medal in the same place, before the pace."
+    },
+    {
+     "id": "rest-as-pickhist",
+     "kind": "layout",
+     "text": "Everything else matches PickHist."
+    }
+   ]
+  },
+  "MedalBronze": {
+   "board": "MedalBronze",
+   "device": "iphone",
+   "slice": "17",
+   "picture": "ea0646cd4d11566963876b22211b2e1e6425d24353658ad4af4ecf1788b1245b",
+   "title": "Winning bronze: one step up",
+   "figures": "Outdoor run, 6 km at 5:35 /km. 36,420 XP: Endurance +15,698, Conditioning +5,180, Calves +5,180, Quads +5,180, Hamstrings +5,180. Bronze at 6 km, up from fourth last time. Seen 2 seconds in.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "steps",
+     "kind": "art",
+     "text": "Three stone steps in the top of the screen, bronze lowest at the left, silver, then gold at the right, before the road's own hills at dusk, wall and grass. Each has its small medal and its pace."
+    },
+    {
+     "id": "you-stand",
+     "kind": "art",
+     "text": "You stand on the lowest step. The run that held it has stepped down and gone."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "\"Bronze, 6 km\" in gold, and under it \"Up from fourth last time\". The medal stands before both."
+    },
+    {
+     "id": "page-dimmed",
+     "kind": "layout",
+     "text": "Under the steps the rest of the page is dark but still there: the total, \"XP waiting\" and the five skills, none of them paid yet. No button shows."
+    },
+    {
+     "id": "sharp",
+     "kind": "look",
+     "text": "The medal, its number and every figure stand on whole pixels of the screen, none blurred or uneven."
+    },
+    {
+     "id": "feel",
+     "kind": "motion",
+     "text": "It lasts 3.3 seconds: a run in, one hop, dust and a bronze glow where you land, and the medal turning as it flies to its place."
+    },
+    {
+     "id": "once",
+     "kind": "behaviour",
+     "text": "It plays once for a run, whatever is turned, left or opened again. A tap anywhere goes to its end. The XP begins as it ends, or at once when there is no medal."
+    }
+   ]
+  },
+  "MedalSilver": {
+   "board": "MedalSilver",
+   "device": "iphone",
+   "slice": "17",
+   "picture": "f82c74931193f931d7112edffc86990b1960c704eeacc8d1fc852183c77d3574",
+   "title": "Winning silver: two steps up",
+   "figures": "Outdoor run, 6 km at 5:35 /km. 36,420 XP: Endurance +15,698, Conditioning +5,180, Calves +5,180, Quads +5,180, Hamstrings +5,180. Silver at 6 km, up from bronze last time. Seen 2.9 seconds in.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "steps",
+     "kind": "art",
+     "text": "Three stone steps in the top of the screen, bronze lowest at the left, silver, then gold at the right, before the road's own hills at dusk, wall and grass. Each has its small medal and its pace."
+    },
+    {
+     "id": "you-stand",
+     "kind": "art",
+     "text": "You stand on the middle step. The run that held it has hopped down to bronze, tinted in that metal, and gold has not moved."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "\"Silver, 6 km\" in gold, and under it \"Up from bronze last time\"."
+    },
+    {
+     "id": "page-dimmed",
+     "kind": "layout",
+     "text": "Under the steps the rest of the page is dark but still there: the total, \"XP waiting\" and the five skills, none of them paid yet. No button shows."
+    },
+    {
+     "id": "sharp",
+     "kind": "look",
+     "text": "The medal, its number and every figure stand on whole pixels of the screen, none blurred or uneven."
+    },
+    {
+     "id": "feel",
+     "kind": "motion",
+     "text": "It lasts 4 seconds. Each hop has a light tap, and the medal a firmer one."
+    }
+   ]
+  },
+  "MedalGold": {
+   "board": "MedalGold",
+   "device": "iphone",
+   "slice": "17",
+   "picture": "6a21e8e3e9a51dc2fc8f374dd22459899bb3b1bde397588785202432393ed537",
+   "title": "Winning gold: all three steps",
+   "figures": "Outdoor run, 6 km at 5:35 /km. 36,420 XP: Endurance +15,698, Conditioning +5,180, Calves +5,180, Quads +5,180, Hamstrings +5,180. Gold at 6 km, up from silver last time. Seen 3.4 seconds in.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "steps",
+     "kind": "art",
+     "text": "Three stone steps in the top of the screen, bronze lowest at the left, silver, then gold at the right, before the road's own hills at dusk, wall and grass. Each has its small medal and its pace."
+    },
+    {
+     "id": "you-stand",
+     "kind": "art",
+     "text": "You are on the highest step, with sun rays turning behind you and fireworks on either side. The two you passed stand one step lower than before."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "\"Gold, 6 km\" in gold, and under it \"Up from silver last time\"."
+    },
+    {
+     "id": "page-dimmed",
+     "kind": "layout",
+     "text": "Under the steps the rest of the page is dark but still there: the total, \"XP waiting\" and the five skills, none of them paid yet. No button shows."
+    },
+    {
+     "id": "sharp",
+     "kind": "look",
+     "text": "The medal, its number and every figure stand on whole pixels of the screen, none blurred or uneven."
+    },
+    {
+     "id": "feel",
+     "kind": "motion",
+     "text": "It lasts 4.9 seconds, with three jumps for joy and three fireworks."
+    }
+   ]
+  },
+  "MedalFirst": {
+   "board": "MedalFirst",
+   "device": "iphone",
+   "slice": "17",
+   "picture": "f976a2e8f5eff6b09902181e41464a88a02787d4a53fe476da7e2b90b0b6b28f",
+   "title": "A first medal at a distance",
+   "figures": "Outdoor run, 6 km at 5:35 /km. 36,420 XP: Endurance +15,698, Conditioning +5,180, Calves +5,180, Quads +5,180, Hamstrings +5,180. Gold at 6 km, the second run there. Seen 3.4 seconds in.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "steps",
+     "kind": "art",
+     "text": "The three steps, with nobody else on them. A step that nobody holds has a dark coin and no pace."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "\"Gold, 6 km\", and under it \"Your first medal at 6 km\"."
+    },
+    {
+     "id": "page-dimmed",
+     "kind": "layout",
+     "text": "Under the steps the rest of the page is dark but still there: the total, \"XP waiting\" and the five skills, none of them paid yet. No button shows."
+    },
+    {
+     "id": "sharp",
+     "kind": "look",
+     "text": "The medal, its number and every figure stand on whole pixels of the screen, none blurred or uneven."
+    }
+   ]
+  },
+  "MedalDone": {
+   "board": "MedalDone",
+   "device": "iphone",
+   "slice": "17",
+   "picture": "466c08f0c9827ec37bcf647a0c5c5a6526077125cef9b1df3968878695b1fe16",
+   "title": "The finish once the medal and the XP are in",
+   "figures": "Outdoor run, 6 km at 5:35 /km. 36,420 XP: Endurance +15,698, Conditioning +5,180, Calves +5,180, Quads +5,180, Hamstrings +5,180. Silver, second fastest of 10. 9 Kinetics, 1,920 of 4,000 XP.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "medal-at-foot",
+     "kind": "layout",
+     "text": "The medal has come to rest at the foot of the picture, at the left, 46 wide: \"Silver, 6 km\" in gold and \"Second fastest of 10\" under it. It stands where the run's name was."
+    },
+    {
+     "id": "stays",
+     "kind": "behaviour",
+     "text": "It stays there for as long as the page is open."
+    },
+    {
+     "id": "rest-as-saved",
+     "kind": "layout",
+     "text": "The figures, the total, the skills, the Kinetics, the chest and the button match RunSavedRun."
+    },
+    {
+     "id": "no-medal",
+     "kind": "behaviour",
+     "text": "A run with no medal has the page exactly as it was, with its name there."
+    },
+    {
+     "id": "picture-until-map",
+     "kind": "art",
+     "text": "Until slice 16 the picture is the drawn road and not the map."
+    }
+   ]
+  },
+  "PadMedalGold": {
+   "board": "PadMedalGold",
+   "device": "ipad",
+   "slice": "17",
+   "picture": "d50bd74864064041c27b5fd96907c5389afba4c16713a44abe5ed20285913050",
+   "title": "Winning gold on the iPad",
+   "figures": "Outdoor run, 6 km at 5:35 /km. 36,420 XP: Endurance +15,698, Conditioning +5,180, Calves +5,180, Quads +5,180, Hamstrings +5,180. Gold at 6 km, up from silver last time. Seen 3.4 seconds in.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "in-the-picture",
+     "kind": "layout",
+     "text": "The whole climb is inside the finish's picture, at the left over the run's figures, in the middle of it, with the hills and the grass going on to both its edges. It never lies over a figure."
+    },
+    {
+     "id": "steps",
+     "kind": "art",
+     "text": "The steps, the coins, the paces, the rays and the fireworks are those of MedalGold, half as large again."
+    },
+    {
+     "id": "sharp",
+     "kind": "look",
+     "text": "Every sprite is as sharp as on an iPhone: each of its pixels is the same whole number of the screen's, with none wider than another and no soft edges."
+    },
+    {
+     "id": "page-dimmed",
+     "kind": "layout",
+     "text": "The figures under it and the whole right side, with \"XP waiting\", are dark but still there."
+    },
+    {
+     "id": "turned",
+     "kind": "behaviour",
+     "text": "Turning the iPad half-way neither begins it again nor leaves it out of its picture."
+    }
+   ]
+  },
+  "PadMedalDone": {
+   "board": "PadMedalDone",
+   "device": "ipad",
+   "slice": "17",
+   "picture": "6aba88361a3021b967f3018587c2fbc42fc8042c98fba35dce4e64250b07ae02",
+   "title": "The iPad's finish once the medal and the XP are in",
+   "figures": "Outdoor run, 6 km at 5:35 /km. 36,420 XP: Endurance +15,698, Conditioning +5,180, Calves +5,180, Quads +5,180, Hamstrings +5,180. Silver, second fastest of 10. 9 Kinetics, 1,920 of 4,000 XP.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "medal-in-corner",
+     "kind": "layout",
+     "text": "The medal and its two lines are in the bottom left corner of the picture, half as large again as on an iPhone. The run's name keeps its place under the picture."
+    },
+    {
+     "id": "rest-as-saved",
+     "kind": "layout",
+     "text": "The figures, the total, the skills, the Kinetics, the chest and the button are the iPad's own finish."
+    }
+   ]
+  },
+  "MedalPick": {
+   "board": "MedalPick",
+   "device": "iphone",
+   "slice": "18",
+   "picture": "3e40fd119d409e6e4cdc36bdab7403ef55e9202741c604e02d4956fa96000f25",
+   "title": "Before a run: which medals run with you",
+   "figures": "47 runs. 6 km set, \"Set a pace\" 5:35 chosen. Also on the road, 6 km: gold 5:33 on 23 July, silver 5:38 on 22 December, bronze 5:41 on 4 September, all three on.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "also-on-the-road",
+     "kind": "layout",
+     "text": "Under the six rows of \"Run with\" and over START stands \"Also on the road\", with the distance at its right in grey, and three switches side by side."
+    },
+    {
+     "id": "switch-look",
+     "kind": "layout",
+     "text": "A switch that is on has a gold edge 2 thick, a brown fill, its coin and a gold pace over a grey date. One that is off is plain and dim."
+    },
+    {
+     "id": "fits",
+     "kind": "layout",
+     "text": "The rows are 58 high, and all of it is on the screen without scrolling."
+    },
+    {
+     "id": "off-at-first",
+     "kind": "behaviour",
+     "text": "All three are off until the player switches one on. After that the choice is kept on this device for each player and each kind of workout."
+    },
+    {
+     "id": "with-you",
+     "kind": "words",
+     "text": "When the one to run with is itself a medal, its switch says \"With you\" where the date was and cannot be switched off. It is never drawn twice."
+    },
+    {
+     "id": "any-number",
+     "kind": "behaviour",
+     "text": "Any number of them may be on, with any choice above, \"Nobody\" too."
+    }
+   ]
+  },
+  "MedalTwo": {
+   "board": "MedalTwo",
+   "device": "iphone",
+   "slice": "18",
+   "picture": "c8122c3aa93d1ffbe30247c3c2304b8cceb6d551f23b17ffad9ace5db5b64b92",
+   "title": "Before a run: gold and silver only",
+   "figures": "41 runs, three of them at 6 km: gold 5:38 on 22 December, silver 6:01 on 2 October.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "to-win",
+     "kind": "look",
+     "text": "Bronze is a dark coin in a dashed box with \"To win\". It cannot be pressed."
+    },
+    {
+     "id": "rest-as-pick",
+     "kind": "layout",
+     "text": "Everything else matches MedalPick."
+    }
+   ]
+  },
+  "MedalOne": {
+   "board": "MedalOne",
+   "device": "iphone",
+   "slice": "18",
+   "picture": "dbeeca67c169f7e4a42ae4a70eb987b05a7a02890e1395aef624a2424dba5401",
+   "title": "Before a run: gold only",
+   "figures": "40 runs, two of them at 6 km: gold 5:38 on 22 December.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "to-win",
+     "kind": "look",
+     "text": "Silver and bronze are both dark coins in dashed boxes with \"To win\"."
+    },
+    {
+     "id": "rest-as-pick",
+     "kind": "layout",
+     "text": "Everything else matches MedalPick."
+    }
+   ]
+  },
+  "MedalNear": {
+   "board": "MedalNear",
+   "device": "iphone",
+   "slice": "18",
+   "picture": "66c884bb02304b6ec1e84508eb7ce0755b1f382650d713a22bfd7eb55c613e6d",
+   "title": "Before a run at a distance with no medal",
+   "figures": "47 runs. 15 km set. The nearest with medals is 12 km: gold 5:42 on 7 August, silver 5:57 on 5 August.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "from",
+     "kind": "words",
+     "text": "\"From 12 km\" stands in amber where the distance was."
+    },
+    {
+     "id": "same-race",
+     "kind": "behaviour",
+     "text": "\"Your best\" is the quickest at that same distance, 12 km, so it and the medals speak of one race."
+    },
+    {
+     "id": "rest-as-two",
+     "kind": "layout",
+     "text": "Everything else matches MedalTwo."
+    }
+   ]
+  },
+  "MedalNone": {
+   "board": "MedalNone",
+   "device": "iphone",
+   "slice": "18",
+   "picture": "45355804b2030f605fc886c0a7b9d02f735490aa5be9d3adf65bd5c7482a8c7f",
+   "title": "Before a run: one at this distance and no medals",
+   "figures": "3 runs, one of them 6 km. No medals anywhere.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "one-panel",
+     "kind": "layout",
+     "text": "In place of the switches is one dashed panel with three dark coins that overlap."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "\"Run 6 km again\" and under it \"The faster of the two wins gold\". The verb is the workout's: \"Walk\", \"Row\", \"Ride\"."
+    },
+    {
+     "id": "no-distance",
+     "kind": "layout",
+     "text": "No distance is written beside \"Also on the road\"."
+    }
+   ]
+  },
+  "MedalNew": {
+   "board": "MedalNew",
+   "device": "iphone",
+   "slice": "18",
+   "picture": "a5bfb97784c16a952dc3924a5447b9a070e0ddb0f42b44d7089a76e220b75a13",
+   "title": "Before a first run",
+   "figures": "No runs yet.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "two-rows",
+     "kind": "layout",
+     "text": "\"Run with\" has only \"Set a pace\" and \"Nobody\", and the panel stands under them."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "\"Run any distance twice\" and under it \"Your faster run wins gold\"."
+    }
+   ]
+  },
+  "MedalRun": {
+   "board": "MedalRun",
+   "device": "iphone",
+   "slice": "18",
+   "picture": "1cebb84b7706cf689ba9625e7d030f44978a836dbc40bca2018a085de3c13012",
+   "title": "A run with three medals on the road",
+   "figures": "4.35 km, 24:18, 5:35 /km as the ghost, 3 m behind it. Gold 29 m in front, silver 36 m behind, bronze 74 m behind.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "tinted",
+     "kind": "art",
+     "text": "Each medal is the same runner, faint, in its own metal, a little further up the road than the ghost, with its coin over its head and no name."
+    },
+    {
+     "id": "tab",
+     "kind": "layout",
+     "text": "One more than 48 m away is a small tab low at that edge: an arrow, its coin and its gap, \"+74 m\" in green for one behind."
+    },
+    {
+     "id": "strip",
+     "kind": "layout",
+     "text": "On the strip each coin is at its true distance. Those that would touch stand in a column: over the line when in front of you, under it when behind, the nearest one closest to it. None is moved sideways."
+    },
+    {
+     "id": "chart",
+     "kind": "layout",
+     "text": "The chart has a thin line for each in its own metal, with its coin at the end. The scale is the one it had: a line beyond it waits at the edge."
+    },
+    {
+     "id": "one-list",
+     "kind": "behaviour",
+     "text": "The road, the strip, the numbers and the chart give the same metres at the same moment, and whoever has passed the level's stone on one has passed it on the other."
+    },
+    {
+     "id": "passing",
+     "kind": "motion",
+     "text": "Passing one turns its coin over once in 0.7 seconds. There are no words, no sound and no buzz."
+    },
+    {
+     "id": "ghost-is-a-medal",
+     "kind": "behaviour",
+     "text": "A ghost that is also a medal is one runner, and its name wears the medal."
+    }
+   ]
+  },
+  "MedalNumbers": {
+   "board": "MedalNumbers",
+   "device": "iphone",
+   "slice": "18",
+   "picture": "b87ffb8bd753afbe19d53c981935c3c9db8ed498ac36a06eb443fa427ba2b01d",
+   "title": "A run with three medals, just the numbers",
+   "figures": "4.35 km, 24:18. Gold -29 m, silver +36 m, bronze +74 m. The last three kilometres: 5:43, 5:43, 5:26.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "row",
+     "kind": "layout",
+     "text": "One row under the figures: each medal's coin with its gap, green when you are in front of it and amber when behind."
+    },
+    {
+     "id": "three-splits",
+     "kind": "layout",
+     "text": "The splits show the last three kilometres, not four, to make room."
+    },
+    {
+     "id": "none-on",
+     "kind": "behaviour",
+     "text": "With no medal switched on the page is as it was."
+    }
+   ]
+  },
+  "MedalPause": {
+   "board": "MedalPause",
+   "device": "iphone",
+   "slice": "18",
+   "picture": "ea1836e38be8cf9f68092d38a8c0e1a0d9c8a04f1ab23b89e05ede037ee5cd84",
+   "title": "A paused run, with its medals",
+   "figures": "Paused 1:04 at 4.35 km. All three on: 5:33, 5:38, 5:41.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "switches",
+     "kind": "layout",
+     "text": "The three switches stand under the ghost's own controls and over RESUME, each with its coin and its pace."
+    },
+    {
+     "id": "joins-in-place",
+     "kind": "behaviour",
+     "text": "One switched on part-way joins where it would really be by now, with no head start. One switched off leaves the road at once."
+    },
+    {
+     "id": "empty",
+     "kind": "behaviour",
+     "text": "A place with no medal is a dark coin, \"To win\". With no medals at all there is no row."
+    }
+   ]
+  },
   "OwnBlank": {
    "board": "OwnBlank",
    "device": "iphone",
@@ -10627,6 +11690,236 @@
      "id": "rest-stays",
      "kind": "layout",
      "text": "The rest clock with its two buttons stays under it."
+    }
+   ]
+  },
+  "WatchRunRoutines": {
+   "board": "WatchRunRoutines",
+   "device": "watch",
+   "slice": "13",
+   "picture": "ddf56f4207bf17adc887879f9f2c0055932a57d14a8284d34e6d49f7236d733c",
+   "title": "Train on the Watch: RUN and WALK above the routines",
+   "figures": "Clock 07:21. Push A, 5 exercises, 12,627 XP.",
+   "must": [
+    {
+     "id": "two-gold",
+     "kind": "layout",
+     "text": "RUN and WALK stand side by side at the top, the same size, gold letters on brown with the yellow edge. 'Routines' and its cards follow beneath."
+    },
+    {
+     "id": "one-touch",
+     "kind": "behaviour",
+     "text": "A touch opens the page before START for that kind, set as it was last time."
+    },
+    {
+     "id": "hidden",
+     "kind": "behaviour",
+     "text": "Where the server does not offer runs from the Watch neither button is there and the page is as it was."
+    }
+   ]
+  },
+  "WatchRunSetUp": {
+   "board": "WatchRunSetUp",
+   "device": "watch",
+   "slice": "13",
+   "picture": "8d7f8eaaf297081bef7a48d890dd4189f4212cb5dc1e9d8474672623207d7a3d",
+   "title": "Before a run on the Watch",
+   "figures": "Clock 06:57. Outdoors, 6 km, Last time 5:38 /km.",
+   "must": [
+    {
+     "id": "all-on-one",
+     "kind": "layout",
+     "text": "Everything fits one screen with no scrolling: the way back and 'Run', Outdoors and Indoors, 'How far' and 'Run with' side by side, START across the foot."
+    },
+    {
+     "id": "gold-is-chosen",
+     "kind": "look",
+     "text": "Outdoors is gold and Indoors dark, or the other way round."
+    },
+    {
+     "id": "drum-lit",
+     "kind": "look",
+     "text": "The middle of the drum reads '6 km' in yellow with 5 and 7 dim above and beneath, and the drum has the yellow edge because the crown turns it."
+    },
+    {
+     "id": "crown",
+     "kind": "behaviour",
+     "text": "A notch upwards goes a kilometre further. One step below 1 there is no distance set."
+    },
+    {
+     "id": "ghost",
+     "kind": "words",
+     "text": "The ghost's name is pale blue, its pace grey beneath: 'Last time', '5:38 /km'. A touch opens the list."
+    }
+   ]
+  },
+  "WatchRunWith": {
+   "board": "WatchRunWith",
+   "device": "watch",
+   "slice": "13",
+   "picture": "5a8cb36f91671e2f3114eb32348f05cd077b72967732d96a82221ef46cdeb466",
+   "title": "Who to run with, on the Watch",
+   "figures": "Clock 06:57. Last time, Tuesday, 6 km, 5:38. Your usual, last three runs, 5:47. Your best 6 km, 22 December, 5:38.",
+   "must": [
+    {
+     "id": "rows",
+     "kind": "layout",
+     "text": "One card for each: name, a grey line beneath and the pace at the right in pale blue. The one in use has the bright edge."
+    },
+    {
+     "id": "one-touch",
+     "kind": "behaviour",
+     "text": "A touch chooses and goes back. 'Set a pace' makes the box before START a second drum that the crown turns."
+    },
+    {
+     "id": "no-history",
+     "kind": "words",
+     "text": "There is no 'History' here: any other run is picked on the iPhone."
+    },
+    {
+     "id": "nobody",
+     "kind": "words",
+     "text": "'Nobody' is the last row, and stands alone before a first run with the pace to set."
+    }
+   ]
+  },
+  "WatchRunClock": {
+   "board": "WatchRunClock",
+   "device": "watch",
+   "slice": "13",
+   "picture": "7d07e819f298254cae857a8e9c69726875bb93759a51b6cd7c2c68c1f6aaf481",
+   "title": "A run on the Watch that nothing measures",
+   "figures": "Clock 07:21. 23:28, heart rate 159, no distance.",
+   "must": [
+    {
+     "id": "clock",
+     "kind": "layout",
+     "text": "The time stands where the distance was, in yellow, with 'No distance' in grey beneath. There is no pace, no strip and no badge."
+    },
+    {
+     "id": "road",
+     "kind": "behaviour",
+     "text": "The road goes by at an ordinary pace with you alone on it, and a distance that comes later takes its place."
+    }
+   ]
+  },
+  "WatchRunTouched": {
+   "board": "WatchRunTouched",
+   "device": "watch",
+   "slice": "13",
+   "picture": "e6c4600bf04835ffb15c14ec688980706089925095715049aeec9ffe56b23d01",
+   "title": "A run on the Watch, touched",
+   "figures": "Clock 07:21. The figures of WatchRun, with PAUSE at the foot.",
+   "must": [
+    {
+     "id": "pause",
+     "kind": "layout",
+     "text": "One gold button, 'PAUSE', across the foot, in place of the pace and the strip. The road, the distance and the heart rate stay in sight, and nothing shows from behind the button."
+    },
+    {
+     "id": "goes-away",
+     "kind": "behaviour",
+     "text": "Left alone it goes after four seconds, so a wet sleeve does not stop a run. Both side buttons together pause at once."
+    }
+   ]
+  },
+  "WatchRunDone": {
+   "board": "WatchRunDone",
+   "device": "watch",
+   "slice": "13",
+   "picture": "0ecfa8d5004eb3538cc44d265f78ec6ab95e824e8a2d9ce8fe7de54ea3bda895",
+   "title": "The finish of a run on the Watch, before it is saved",
+   "figures": "Clock 07:30. 6.00 km, 32:30, 5:25 /km, +231 m on Last time, 69,931 XP waiting.",
+   "must": [
+    {
+     "id": "four-figures",
+     "kind": "layout",
+     "text": "Distance in yellow, time, average pace and last time stand two by two, each with its word in grey beneath. In front of last time is green, behind it amber."
+    },
+    {
+     "id": "waiting",
+     "kind": "words",
+     "text": "The XP is 'waiting', not earned, and no level is named."
+    },
+    {
+     "id": "buttons",
+     "kind": "layout",
+     "text": "'Save workout' is gold and as wide as the screen. 'Keep going' and 'Discard', in red, share the row beneath. All of it fits without scrolling."
+    },
+    {
+     "id": "keep-going",
+     "kind": "behaviour",
+     "text": "Keep going goes back to the run with its distance and time as they were."
+    },
+    {
+     "id": "asks-once",
+     "kind": "behaviour",
+     "text": "Discard asks once and says how many kilometres go."
+    }
+   ]
+  },
+  "WatchRunDoneAsk": {
+   "board": "WatchRunDoneAsk",
+   "device": "watch",
+   "slice": "13",
+   "picture": "30de2e7be07ce7d7c495499acbed98ec95e67fa15d956de652c9fac65ce28686",
+   "title": "The finish of a run that nothing measured, on the Watch",
+   "figures": "Clock 07:21. 23:28, set to 6 km before START: 6.00 km, 3:55 /km, 94,699 XP waiting.",
+   "must": [
+    {
+     "id": "asks",
+     "kind": "words",
+     "text": "'How far did you go?' stands over a lit drum that opens at the distance set before START."
+    },
+    {
+     "id": "crown",
+     "kind": "behaviour",
+     "text": "Each notch is a tenth of a kilometre, and the pace and the XP follow at once."
+    },
+    {
+     "id": "needs-one",
+     "kind": "behaviour",
+     "text": "At 0.00 there is no XP and 'Save workout' is dim."
+    }
+   ]
+  },
+  "WatchRunWaiting": {
+   "board": "WatchRunWaiting",
+   "device": "watch",
+   "slice": "13",
+   "picture": "c7ea1c94edb6214ddaa5a1434cb2dd844fa75f28975b2c9b3ef4a3f7757c4214",
+   "title": "A run saved on the Watch with no signal",
+   "figures": "Clock 07:30. 6.00 km, 32:30, 5:25 /km, +231 m. Sent when there is signal.",
+   "must": [
+    {
+     "id": "safe",
+     "kind": "words",
+     "text": "'Saved on this Watch' in green, 'Sends when there is signal' in grey beneath, and one dark button, 'Done'."
+    },
+    {
+     "id": "goes-by-itself",
+     "kind": "behaviour",
+     "text": "With signal again it is sent once, without the player."
+    }
+   ]
+  },
+  "WatchRunSame": {
+   "board": "WatchRunSame",
+   "device": "watch",
+   "slice": "13",
+   "picture": "b1035e75d3fb67ad44d6ec6fe63580f5ba3780fafbd931ef890a96fed934121c",
+   "title": "Another app recorded the same run, asked on the Watch",
+   "figures": "Clock 07:30. Same activity?, Two apps recorded a run at about 07:00. Count them once or twice?, Same run, Two runs",
+   "must": [
+    {
+     "id": "question",
+     "kind": "words",
+     "text": "The server's own question and sentence, and its two answers as two buttons: one gold, one dark."
+    },
+    {
+     "id": "answers",
+     "kind": "behaviour",
+     "text": "Either answer is sent and closes the finish. Left alone, it is asked again in the Log."
     }
    ]
   }
