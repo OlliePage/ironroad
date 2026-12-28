@@ -2,7 +2,8 @@
 
 Drawn on 28 December 2026 from the app's own pieces, for
 `docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md`. Ollie has seen 01, 02 and 06, and approved
-the design on 28 December 2026. **07 to 12 were drawn after that and are not approved yet.** The playable canvas is
+the design on 28 December 2026. 07 to 12 were drawn after that, and Ollie
+said "Build it" to them the same day. The playable canvas is
 private to Ollie: https://claude.ai/artifact/WgKyPZyjhdaHTrGFiLspUD
 
 | Picture | What it shows |

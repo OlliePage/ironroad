@@ -493,6 +493,11 @@ python3 scripts/snapshot_rehearsal.py all --label v<N> --preapprove-rehearsal
 A second release on the same day gets a rehearsal of its own by itself. A rehearsal
 is over once production has changed, so its name is never used again.
 
+Add `--compare-routines` to a release that changes how routines are kept. The boot check then also starts
+today's server on a copy of its own, and stops the release unless both show the same routines, folders,
+order, last times and saved plans, and today's still lists every one after the new one has been. It costs
+one more start of a server and prints counts, never a name.
+
 | Minute (planned) | Server | iPhone and Watch |
 |---|---|---|
 | 0 to 8 | Snapshot, restore and download, while Fly builds the release image | Package tests, script tests, `scripts/app_check.py` and the signed archive, side by side |
