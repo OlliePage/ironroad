@@ -31,10 +31,10 @@ class CommandTests(unittest.TestCase):
     def only(self, command):
         return [part.split(':', 1)[1] for part in command if part.startswith('-only-testing:')]
 
-    def test_a_release_waits_for_every_unit_test_and_four_screen_tests(self):
+    def test_a_release_waits_for_every_unit_test_and_two_journeys(self):
         phone, watch = app_check.commands('P', 'W', Path('/out'))
         self.assertEqual(self.only(phone[1]), ['IronroadTests', *app_check.SCREENS])
-        self.assertEqual(len(app_check.SCREENS), 4)
+        self.assertEqual(len(app_check.SCREENS), 2)
         self.assertEqual(self.only(watch[1]), ['IronroadWatchTests'])
 
     def test_the_full_run_leaves_nothing_out(self):

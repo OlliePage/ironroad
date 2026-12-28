@@ -1,0 +1,803 @@
+import XCTest
+
+/// The iPhone's screen tests: eight journeys, each through several screens as a
+/// player would go, on the app's own demo data. What a page says, its sizes and
+/// its rarer states belong to the fast tests in AppsTests and Tests.
+///
+/// A step that fails ends the launch it is in, and the journey goes on with its
+/// next one, so a single run tells of every launch that is broken.
+@MainActor
+final class IronroadJourneyTests: XCTestCase {
+    private var app: XCUIApplication!
+    /// A step of this launch has failed, so the ones after it are not tried.
+    private var isLost = false
+
+    override func setUpWithError() throws { continueAfterFailure = true }
+    override func tearDownWithError() throws { app?.terminate() }
+
+    // MARK: - The journeys
+
+    /// The welcome, a first connection by Apple and by a setup code, and a weight
+    /// the server will not take. A release runs this one: nothing in it needs a server.
+    func testFirstSignInAndSetUp() {
+        open("--ironroad-first-run")
+        for (step, act) in [
+            ("gate", {}),
+            ("levelUp", { [self] in
+                for _ in 0..<3 { tap("phone.firstRun.lift") }
+                see("phone.firstRun.levelUp.parchment")
+            }),
+            ("loot", {}),
+            ("rest", { [self] in
+                tap("phone.firstRun.sleep")
+                read("phone.firstRun.energy", "== '100'")
+            })
+        ] as [(String, () -> Void)] {
+            see("phone.firstRun.\(step)")
+            act()
+            tap("phone.firstRun.primary")
+        }
+        tap("phone.firstRun.apple")
+        see("phone.firstRun.waiting")
+        tap("phone.firstRun.let-in")
+        see("phone.firstRun.weight")
+        let weight = words("phone.firstRun.kilograms")
+        tap("phone.firstRun.weight.heavier")
+        read("phone.firstRun.kilograms", "!= '\(weight)'")
+        tap("phone.firstRun.primary")
+        // Without Hevy Pro, with a key Hevy will not take, and with a good one.
+        tap("phone.firstRun.hevy.no-pro")
+        see("phone.firstRun.noHevyPro")
+        tap("phone.firstRun.hevy.back")
+        tap("phone.firstRun.hevy.refused")
+        see("phone.firstRun.hevyRefused")
+        tap("phone.firstRun.primary")
+        tap("phone.firstRun.hevy.paste")
+        see("phone.firstRun.hevy.connected")
+        tap("phone.firstRun.primary")
+        tap("phone.firstRun.health.activity.off")
+        see("phone.firstRun.health.activity.on")
+        tap("phone.firstRun.primary")
+        for step in ["alerts", "firstSession"] {
+            see("phone.firstRun.\(step)")
+            tap("phone.firstRun.primary")
+        }
+        see("phone.firstRun.finished")
+
+        open("--ironroad-ui-smoke", "--ironroad-home-first")
+        see("phone.home.screen")
+        check(!button("phone.navigation.map").isEnabled, "The Map is open before the road is")
+        tap("phone.connect-prompt.action")
+        see(Self.connection)
+        // A code that is none leaves the page open and says so.
+        type("not a setup code\n", into: "phone.settings.setup-code")
+        bring("phone.settings.setup-code.message", on: Self.connection)
+        see(Self.connection)
+        // Each world has its own address: a practice workout must never reach the real one.
+        bring("phone.settings.developer-disclosure", on: Self.connection)
+        tap("phone.settings.developer-disclosure")
+        bring("phone.settings.server-url", on: Self.connection)
+        let world = app.segmentedControls["phone.settings.world"].firstMatch
+        check(world.exists, "There is no choice of world")
+        if !isLost { world.buttons["Dev"].tap() }
+        read("phone.settings.server-url", "== 'https://ironroad-dev.fly.dev'", of: "value")
+        if !isLost { world.buttons["Prod"].tap() }
+        read("phone.settings.server-url", "== 'https://ironroad.fly.dev'", of: "value")
+        // The first sign-in waits to be let in and the second plays.
+        bring("phone.settings.sign-in", on: Self.connection)
+        tap("phone.settings.sign-in")
+        bring("phone.settings.sign-in.words", on: Self.connection)
+        bring("phone.settings.sign-in", on: Self.connection)
+        tap("phone.settings.sign-in")
+        see("phone.home.screen")
+        openConnection()
+        see("phone.settings.signed-in")
+        bring("phone.settings.sign-out", on: Self.connection)
+        tap("phone.settings.sign-out")
+        tap("phone.settings.sign-out.confirm")
+        gone("phone.settings.signed-in")
+        // A good code is the only step: it connects and opens Home.
+        type(Self.setupCode + "\n", into: "phone.settings.setup-code")
+        see("phone.home.screen")
+        gone(Self.connection)
+        openConnection()
+        bring("phone.settings.developer-disclosure", on: Self.connection)
+        tap("phone.settings.developer-disclosure")
+        bring("phone.settings.server-url", on: Self.connection)
+        read("phone.settings.server-url", "== 'https://ironroad-dev.fly.dev'", of: "value")
+
+        // Sent when it was recorded and again as the page opened, and refused both times.
+        open("--ironroad-ui-smoke", "--ironroad-body-weight-refused-proof")
+        seeWords("Sent: 2")
+        tap("phone.body-mass.retry")
+        seeWords("Sent: 3")
+        see("phone.body-mass.discard")
+        tap("phone.body-mass.discard")
+        gone("phone.body-mass.discard")
+        seeWords("Sent: 3")
+    }
+
+    /// START to paid, on the real app and a real server:
+    /// `tools/qa/check_train.py phone --routine r-legs-a --test IronroadJourneyTests/testALiftFromStartToPaid`.
+    func testALiftFromStartToPaid() async throws {
+        continueAfterFailure = false
+        let server = try PracticeServer()
+        open("--ironroad-home-first")
+        try server.connect(app)
+        tap("phone.navigation.train")
+        see("train.start", 20)
+        // On an iPhone the routine that was chosen is in the card and no longer in the list.
+        if !words("train.card.title").hasPrefix("Legs A") { tap("train.routine.r-legs-a") }
+        startWorkout()
+        read("train.exercise.name", "== 'Squat'")
+        log(8, rows: 1)
+        allowAlerts()
+        for row in 2...4 { log(6, rows: row) }
+        // Heavier than ever, and one more of them.
+        tap("train.weight")
+        tap("train.weight.more")
+        log(7, rows: 5)
+        // The superset, with no rest between its two, and the rest of the routine: Hevy's
+        // copy below has every set of it.
+        nextExercise()
+        for round in 1...3 {
+            log(8, rows: round - 1)
+            log(12, rows: round)
+        }
+        for count in [12, 6, 15] {
+            nextExercise()
+            for row in 1...3 { log(count, rows: row) }
+        }
+        tap("train.finish")
+        see("train.finish.save")
+        let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))
+        tap("train.finish.save")
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 40), "The result did not open")
+        close.tap()
+        see("train.page")
+        gone("train.bar")
+        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+
+        // Hevy's own copy of it is paid nothing and is not in the Log.
+        try await server.sendHevysCopy()
+        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+        tap("phone.navigation.adventure-log")
+        let logged = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.workout.row.ironroad-'"))
+        let row = logged.firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "It is not in the Log")
+        XCTAssertEqual(logged.count, 1)
+
+        // Deleted, it takes its XP with it.
+        row.swipeLeft()
+        let delete = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.workout.delete.ironroad-' OR label == 'Delete'")).firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        delete.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 20), "It is still in the Log")
+        try await server.check(ironroad: 0, hevy: 0, shown: 0)
+    }
+
+    /// A workout with no signal: the app closed part way, finished, and sent
+    /// once there is signal again.
+    func testAWorkoutWithNoSignalIsKeptAndThenSent() {
+        open("--ironroad-ui-smoke", "--ironroad-train-fixture", "--ironroad-train-answer", "none")
+        tap("phone.navigation.train")
+        startWorkout()
+        // Looking along the counts and back logs nothing.
+        see("train.rep.8")
+        if !isLost {
+            let here = button("train.rep.8").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let place = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: here.screenPoint.x, dy: here.screenPoint.y))
+            let along = place.withOffset(CGVector(dx: -120, dy: 0))
+            place.press(forDuration: 0.05, thenDragTo: along, withVelocity: .slow, thenHoldForDuration: 0.3)
+            along.press(forDuration: 0.05, thenDragTo: place, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        rows(are: 0)
+        for count in 1...3 { log(8, rows: count) }
+        see("train.rest-bar")
+        tap("train.undo")
+        rows(are: 2)
+        gone("train.rest-bar")
+        let before = words("train.weight")
+        tap("train.weight")
+        tap("train.weight.more")
+        read("train.weight", "!= '\(before)'")
+        log(8, rows: 3)
+        let total = settled("train.total")
+
+        let again = ["--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-train-fixture", "--ironroad-train-keeps",
+                     "--ironroad-train-answer"]
+        open(again + ["none"])
+        tap("train.bar")
+        see("train.workout")
+        rows(are: 3)
+        read("train.total", "== '\(total)'")
+        tap("train.finish")
+        see("train.finish.save")
+        tap("train.finish.keep-going", until: !element("train.finish.page").exists)
+        rows(are: 3)
+        tap("train.finish")
+        tap("train.finish.discard", until: element("train.panel.discard").exists)
+        tap("train.discard.keep", until: !element("train.panel.discard").exists)
+        tap("train.finish.save")
+        see("train.finish.saved", 15)
+        see("train.finish.note")
+        tap("train.finish.done", until: !element("train.finish.page").exists)
+        gone("train.bar")
+        tap("phone.navigation.adventure-log")
+        see("train.unsent.words")
+        check(!button("train.unsent.remove").exists, "One that only waits can be removed")
+
+        open(again + ["pending"])
+        tap("phone.navigation.adventure-log")
+        see("phone.adventure-log.screen")
+        gone("train.unsent.words", 20)
+        check(!button("train.bar").exists, "The workout is still going")
+    }
+
+    func testPlanningAWeek() {
+        let forecast = ["--ironroad-ui-smoke", "--ironroad-demo-world"]
+        // A past swim, found by its name and planned again.
+        open(forecast + ["--ironroad-xp-forecast-demo=repeat"])
+        tap("phone.navigation.home")
+        tapInView("phone.home.forecast.toggle")
+        tapInView("phone.home.forecast.set-up")
+        see("phone.forecast.plan")
+        tapInView("phone.forecast.plan.add")
+        see("phone.forecast.picker")
+        let search = app.textFields["Search routines and past sessions"].firstMatch
+        check(search.waitForExistence(timeout: 10), "There is no search")
+        if !isLost {
+            search.tap()
+            search.typeText("swim")
+        }
+        tap("phone.forecast.picker.past.activity:activity-health-5f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b")
+        // The sheet's own identifier overrides the button's.
+        tap(app.buttons["Add"].firstMatch, "Add")
+        see("phone.forecast.plan.repeats")
+        tap("phone.panel.back")
+        see("phone.home.forecast.session.plan-swim")
+
+        open(forecast + ["--ironroad-xp-forecast-demo=mid", "--ironroad-xp-forecast-changed-routine=plan-03"])
+        tap("phone.navigation.home")
+        tapInView("phone.home.forecast.toggle")
+        // A lift without a weight has no XP until it is given one.
+        tapInView("phone.forecast.day.9")
+        tapInView("phone.home.forecast.breakdown")
+        see("phone.forecast.session")
+        tapInView("phone.forecast.session.gaps.F1D60854")
+        see("phone.forecast.sets")
+        let unweighed = words("phone.forecast.sets.xp")
+        tap("phone.forecast.sets.kg.0")
+        for _ in 0..<2 { tap("phone.forecast.sets.more") }
+        read("phone.forecast.sets.xp", "!= '\(unweighed)'")
+        tap("phone.panel.back")
+        see("phone.forecast.session")
+        tap("phone.panel.back")
+        // A routine changed in Hevy since it was planned is taken in.
+        tapInView("phone.home.forecast.edit")
+        see("phone.forecast.plan")
+        tap("phone.forecast.plan.day.8")
+        tapInView("phone.forecast.plan.update")
+        gone("phone.forecast.plan.update")
+        see("phone.forecast.plan.remove")
+        tap("phone.forecast.plan.week.next")
+        see("phone.forecast.plan.day.12")
+        tapInView("phone.forecast.plan.compare")
+        see("phone.forecast.compare")
+        tap("phone.panel.back")
+        see("phone.forecast.plan.day.12")
+        tap("phone.panel.back")
+        tapInView("phone.home.forecast.month")
+        see("phone.forecast.month.day.10-31")
+        tap("phone.forecast.month.period.next")
+        see("phone.forecast.month.day.11-30")
+
+        // What the server will not take is said at once, on both ways to change the week.
+        open(forecast + ["--ironroad-xp-forecast-demo=mid", "--ironroad-xp-forecast-nudge=trainingDay:2026-10-08:plan-03",
+                         "--ironroad-xp-forecast-refuses-changes"])
+        see("phone.forecast.session")
+        tapFirst("phone.forecast.session.exercise.")
+        tap("phone.forecast.sets.reps.0")
+        tap("phone.forecast.sets.more")
+        tap("phone.panel.back")
+        dismissAlert("A set that was not saved")
+        tap("phone.panel.back")
+        tapInView("phone.home.forecast.edit")
+        tapInView("phone.forecast.plan.add-another")
+        see("phone.forecast.picker")
+        if !isLost, !element("phone.forecast.picker.routine.r-hills").exists { tap("phone.forecast.picker.folder.f2") }
+        tap("phone.forecast.picker.routine.r-hills")
+        tap(app.buttons["Add"].firstMatch, "Add")
+        dismissAlert("A routine that was not added")
+    }
+
+    func testTheLogAChestAndTheForge() {
+        open("--ironroad-ui-smoke", "--ironroad-demo-activity-receipts", "--ironroad-new-best-review", "--ironroad-energy-debt-review")
+        tap("phone.navigation.adventure-log")
+        see("phone.adventure-log.screen")
+        // A workout, where its XP came from, and its new best.
+        tapRow("Full body")
+        see("phone.workout.new-best.2")
+        seeWords("-106 Energy")
+        tapInView("phone.workout.skill-tile.back")
+        see("phone.workout.skill-sources")
+        tap("phone.workout.skill-source.exercise-2")
+        seeWords("EXERCISE 3")
+        tap("phone.panel.back")
+        see("phone.workout.skill-sources")
+        tap("phone.panel.back")
+        tapInView("phone.workout.new-best.2")
+        see("phone.workout.set.0.new-best")
+        tap("phone.panel.back")
+        see("phone.workout.new-best.2")
+        tap("phone.panel.back")
+        // Whether two recordings are one workout is asked, and answered once.
+        tapRow("Leg day")
+        tapInView("activity-question-separate")
+        gone("activity-question-separate")
+        tap("phone.panel.back")
+        tapRow("Walking")
+        see("activity-receipt-working-total")
+        tap("phone.panel.back")
+        for (tab, page) in [("lifts", "phone.log.lifts"), ("collections", "phone.item-log.screen"),
+                            ("collections", "phone.pets.screen"), ("workouts", "phone.adventure-log.screen")] {
+            tap("phone.adventure-log.tab.\(tab)")
+            see(page)
+        }
+
+        // A chest left while it opens still shows what it held.
+        open("--ironroad-ui-smoke", "--ironroad-demo-drop-log", "--ironroad-demo-drop-delay=5")
+        tap("phone.workout.drop.demo-legs")
+        see("phone.outcome.sealed-reward.open")
+        check(!app.staticTexts["LESSER LAMP"].exists, "A shut chest says what it holds")
+        tap("phone.outcome.sealed-reward.open")
+        tap("phone.panel.back")
+        gone("phone.adventure-log.drop", 4)
+        see("phone.adventure-log.drop", 15)
+        seeWords("LESSER LAMP")
+        tap("phone.outcome.reward-done")
+        gone("phone.adventure-log.drop")
+        check(!button("phone.workout.drop.demo-legs").exists, "An opened chest is still on its row")
+        tapRow("Leg day")
+        check(app.navigationBars["Workout"].waitForExistence(timeout: 5), "The row no longer opens its workout")
+
+        open("--ironroad-ui-smoke", "--ironroad-demo-forge")
+        tap("phone.forge.advance")
+        read("phone.forge.advance", "== 'View rewards'", 20)
+        seeWords("+12")
+        tap("phone.forge.advance")
+        gone("phone.forge.advance")
+        seeWords("31 Kinetics")
+    }
+
+    func testTheBagTheKitAndALamp() {
+        // The lamp's first answer is lost on the way, as on a bad signal, and the app is
+        // as slow to draw as a hot or busy one, which must still hear the finger lift.
+        open(["--ironroad-ui-smoke", "--ironroad-inventory-review", "--ironroad-lamp-ritual-review", "--ironroad-demo-inventory"],
+             ["IRONROAD_LAMP_REVIEW_LOSE_FIRST_REPLY": "1", "IRONROAD_LAMP_REVIEW_SLOW": "0.05"])
+        see("phone.inventory.slot.2")
+        if !isLost { held("kinetics").press(forDuration: 0.01, thenDragTo: element("phone.inventory.slot.15")) }
+        holds("kinetics.8", in: 15)
+        openTheLamp()
+        tap("phone.lamp.ritual.skill.quads")
+        see("phone.lamp.ritual.hold")
+        // A brush of the button spends nothing, and neither does a finger that slides off it.
+        if !isLost {
+            let hold = element("phone.lamp.ritual.hold")
+            hold.press(forDuration: 0.3)
+            hold.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+                forDuration: 0.4, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)),
+                withVelocity: .fast, thenHoldForDuration: 3)
+        }
+        see("phone.lamp.ritual.hold")
+        check(!element("phone.lamp.ritual.reveal").exists, "A short press spent the lamp")
+        holdTheLamp()
+        see("phone.lamp.ritual.check-result")
+        tap("phone.lamp.ritual.done")
+        // The lamp is not lost with the answer, and is not spent twice.
+        openTheLamp()
+        tap("phone.lamp.ritual.check-result")
+        see("phone.lamp.ritual.result")
+        tap("phone.lamp.ritual.rub-another")
+        holdTheLamp()
+        see("phone.lamp.ritual.result")
+        gone("phone.lamp.ritual.check-result")
+
+        open("--ironroad-ui-smoke", "--ironroad-inventory-review", "--ironroad-mixing-review", "--ironroad-kit-review",
+             "--ironroad-review-art-slots", "--ironroad-demo-inventory")
+        choose("equip", for: "bag:plate_cuirass")
+        check(held("bag:strongmans_harness").waitForExistence(timeout: 10), "What was worn did not come back to the bag")
+        check(!held("bag:plate_cuirass").exists, "The cuirass is worn and still in the bag")
+        choose("use", for: "bag:creatine_salts")
+        see("phone.inventory.mix.selection")
+        touch(held("bag:whey_shake"), "The whey shake")
+        see("phone.inventory.mix.result")
+        check(held("bag:creatine_shake").waitForExistence(timeout: 5), "Mixing made nothing")
+        choose("examine", for: "bag:wood_axe")
+        see("event.bag-item")
+        tap(app.buttons["Done"].firstMatch, "Done")
+        // Taken off, it is in the bag again.
+        tap("phone.navigation.worn-equipment")
+        see("phone.equipment.screen")
+        touch(element("phone.equipment.slot.body"), "The body slot")
+        tap("phone.navigation.inventory")
+        check(held("bag:plate_cuirass").waitForExistence(timeout: 10), "The cuirass was taken off and is not in the bag")
+    }
+
+    func testTheDiariesAndAVisitor() {
+        // A finished diary and a visitor at once: both are seen, in either order.
+        open(["--ironroad-ui-smoke", "--ironroad-visitor-qualification"], ["IRONROAD_VISITOR_QUALIFICATION": "diary-overlap"])
+        seeEither("phone.diary.celebration", "event.arrival")
+        let diaryCameFirst = element("phone.diary.celebration").exists
+        if diaryCameFirst { closeTheDiary() }
+        see("event.arrival")
+        tap("event.continue")
+        see("event.challenge")
+        tap("event.continue")
+        if !diaryCameFirst { closeTheDiary() }
+        see("event.board")
+        tap("phone.navigation.skills")
+        see("phone.skills.screen")
+        tap("phone.navigation.quests")
+        see("event.board")
+        tap("notice-board.tab-switch.achievements")
+        see("notice-board.achievements")
+
+        open(["--ironroad-ui-smoke", "--ironroad-diaries-review-shell", "--ironroad-diaries-review-achievements"])
+        see("notice-board.achievements.total")
+        tap("notice-board.diary-row.barbell")
+        see("notice-board.diary-page.barbell")
+        tapInView("notice-board.diary-task.barbell.hard.bench-150pc")
+        see("notice-board.diary-sheet")
+        let example = words("notice-board.diary-sheet.example")
+        tap("notice-board.diary-sheet.more.1")
+        read("notice-board.diary-sheet.example", "!= '\(example)'")
+
+        open(["--ironroad-ui-smoke", "--ironroad-diary-celebration-review"],
+             ["IRONROAD_DIARY_CELEBRATION_REVIEW_KIND": "tier", "IRONROAD_DIARY_CELEBRATION_REVIEW_MS": "live",
+              "IRONROAD_DIARY_CELEBRATION_REVIEW_CLAIM": "succeed"])
+        see("phone.diary.celebration.continue", 15)
+        // Continue is drawn before it answers. A tap before then only skips the opening.
+        let next = element("phone.diary.celebration.continue"), chest = element("phone.diary.chest.open")
+        for _ in 0..<6 where !isLost && next.exists && !chest.exists {
+            touch(next, "Continue")
+            _ = chest.waitForExistence(timeout: 3)
+        }
+        tap("phone.diary.chest.open")
+        see("phone.diary.chest.added")
+        tap("phone.diary.chest.continue")
+        gone("phone.diary.chest.continue")
+    }
+
+    /// Every tab, a den, Settings, a turn of a fight and the pause.
+    /// A release runs this one: nothing in it needs a server.
+    func testTheMapAFightAndSettings() {
+        open("--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-demo-journey-leg=8")
+        see("phone.map.avatar")
+        // There is no server here: that it says so shows that the den was reached.
+        touch(element("phone.map.node.moor"), "The den")
+        seeEither("phone.fight.failed", "phone.fight.encounter")
+        tap(app.buttons["Dismiss"].firstMatch, "Dismiss")
+        gone("phone.fight.failed")
+        for (tab, page) in [("home", "phone.home.screen"), ("inventory", "phone.inventory.screen"),
+                            ("worn-equipment", "phone.equipment.screen"), ("adventure-log", "phone.adventure-log.screen"),
+                            ("quests", "notice-board.achievements"), ("wiki", "phone.wiki.index"), ("skills", "phone.skills.screen")] {
+            tap("phone.navigation.\(tab)")
+            see(page)
+        }
+        tap("phone.skills.chest")
+        see("phone.skill.chest.detail")
+        tap("phone.navigation.map")
+        see("phone.route-map.screen")
+        tap("phone.route-map.zoom-in")
+        see("phone.route-map.zoom-150")
+        tap("phone.route-map.fit")
+        see("phone.route-map.zoom-100")
+        tap("phone.navigation.settings")
+        see(Self.settings)
+        for (row, page) in [("body-mass", "phone.body-mass.screen"), ("notifications", "phone.settings.notifications.screen"),
+                            ("workout-diagnostics", "phone.settings.diagnostics.screen"), ("whats-new", "phone.settings.whats-new.screen")] {
+            bring("phone.settings.\(row)", on: Self.settings)
+            tap("phone.settings.\(row)")
+            see(page)
+            tap("phone.panel.back")
+            gone(page)
+        }
+        // A tab tapped again closes its page, and the world is under it.
+        tap("phone.navigation.settings")
+        gone("phone.shell.overlay")
+
+        open("--ironroad-ui-smoke", "--ironroad-demo-fight")
+        see("phone.fight.screen")
+        check(!button("phone.navigation.map").exists, "The Map can be opened in a fight")
+        let turn = words("phone.fight.turn")
+        tap("phone.fight.end-turn")
+        read("phone.fight.turn", "!= '\(turn)'")
+        tap("phone.navigation.bag")
+        see("phone.fight.bag")
+
+        // Paused in Settings, and resumed from the curtain.
+        open("--ironroad-pause-curtain-shell-proof")
+        tap("phone.navigation.settings")
+        bring("phone.settings.decay.toggle", on: Self.settings)
+        // The label and the switch are one control, and only the switch turns it.
+        let pause = app.switches["phone.settings.decay.toggle"].firstMatch
+        if !isLost { pause.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
+        read("phone.settings.decay.toggle", "== '1'", of: "value")
+        tap("phone.navigation.settings")
+        see("phone.pause-curtain.resume")
+        touch(button("phone.pause-curtain.resume"), "Resume")
+        gone("phone.pause-curtain")
+        tap("phone.navigation.settings")
+        bring("phone.settings.decay.toggle", on: Self.settings)
+        read("phone.settings.decay.toggle", "== '0'", of: "value")
+    }
+
+    // MARK: - Steps
+
+    private static let settings = "phone.settings.screen", connection = "phone.settings.connection.screen"
+    /// Built by tools/connection/setup_code.py, for the test world, with made-up keys;
+    /// the same one that SetupCodeTests pins.
+    private static let setupCode = "IRONROAD1.eyJhIjoiYXBwa2V5MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsIm4iOiJub3RpZmtleTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiciI6InJlYWRrZXkwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1IjoiaHR0cHM6Ly9pcm9ucm9hZC1kZXYuZmx5LmRldiIsInYiOjF9"
+
+    private func open(_ arguments: String...) { open(arguments) }
+
+    private func open(_ arguments: [String], _ environment: [String: String] = [:]) {
+        app?.terminate()
+        isLost = false
+        app = XCUIApplication()
+        app.launchArguments = arguments
+        app.launchEnvironment = environment
+        app.launch()
+    }
+
+    private func check(_ isSo: Bool, _ problem: @autoclosure () -> String, line: UInt = #line) {
+        guard !isLost, !isSo else { return }
+        isLost = true
+        let page = XCTAttachment(string: app.debugDescription)
+        page.name = "What was on the screen"
+        add(page)
+        XCTFail(problem(), line: line)
+    }
+
+    private func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    private func button(_ identifier: String) -> XCUIElement { app.buttons.matching(identifier: identifier).firstMatch }
+
+    /// `waitForExistence` first looks after a second, which every step would pay.
+    private func comes(_ target: XCUIElement, _ seconds: TimeInterval = 10) -> Bool {
+        target.exists || target.waitForExistence(timeout: seconds)
+    }
+
+    private func see(_ identifier: String, _ seconds: TimeInterval = 10, line: UInt = #line) {
+        guard !isLost else { return }
+        check(comes(element(identifier), seconds), "\(identifier) did not come", line: line)
+    }
+
+    private func seeWords(_ words: String, line: UInt = #line) {
+        guard !isLost else { return }
+        check(comes(app.staticTexts[words].firstMatch), "\"\(words)\" is not there", line: line)
+    }
+
+    private func seeEither(_ one: String, _ other: String, line: UInt = #line) {
+        guard !isLost else { return }
+        let either = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@", [one, other])).firstMatch
+        check(comes(either, 15), "Neither \(one) nor \(other) came", line: line)
+    }
+
+    private func gone(_ identifier: String, _ seconds: TimeInterval = 10, line: UInt = #line) {
+        guard !isLost else { return }
+        check(element(identifier).waitForNonExistence(timeout: seconds), "\(identifier) is still there", line: line)
+    }
+
+    /// A text or a button by its identifier, which a container can carry as well.
+    private func worded(_ identifier: String) -> XCUIElement {
+        let text = app.staticTexts.matching(identifier: identifier).firstMatch
+        return text.exists ? text : button(identifier).exists ? button(identifier) : element(identifier)
+    }
+
+    private func words(_ identifier: String, line: UInt = #line) -> String {
+        see(identifier, line: line)
+        return isLost ? "" : worded(identifier).label
+    }
+
+    /// Waits until its words, or its value, are as the condition says.
+    private func read(_ identifier: String, _ condition: String, _ seconds: TimeInterval = 10, of key: String = "label", line: UInt = #line) {
+        see(identifier, line: line)
+        guard !isLost else { return }
+        let target = worded(identifier)
+        let isRight = NSPredicate(format: "\(key) \(condition)")
+        if isRight.evaluate(with: target) { return }
+        let isSo = XCTNSPredicateExpectation(predicate: isRight, object: target)
+        check(XCTWaiter.wait(for: [isSo], timeout: seconds) == .completed,
+              "\(identifier) is '\(target.exists ? "\(target.value(forKey: key) ?? "")" : "gone")', not \(condition)", line: line)
+    }
+
+    /// A figure that is still being worked out, once it has stood for six seconds.
+    private func settled(_ identifier: String, line: UInt = #line) -> String {
+        var last = words(identifier, line: line), since = Date()
+        let end = Date().addingTimeInterval(30)
+        while !isLost, Date().timeIntervalSince(since) < 6, Date() < end {
+            let now = worded(identifier).label
+            if now != last { (last, since) = (now, Date()) }
+        }
+        return last
+    }
+
+    /// `isHittable` is false for much that a touch does reach (iOS 27), so then its place is touched.
+    private func touch(_ target: XCUIElement, _ name: String, line: UInt = #line) {
+        guard !isLost else { return }
+        check(comes(target), "\(name) is not there to tap", line: line)
+        guard !isLost else { return }
+        if target.isHittable { target.tap() } else { target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+    }
+
+    private func tap(_ target: XCUIElement, _ name: String, line: UInt = #line) { touch(target, name, line: line) }
+
+    private func tap(_ identifier: String, line: UInt = #line) {
+        see(identifier, line: line)
+        guard !isLost else { return }
+        let its = button(identifier)
+        touch(its.exists ? its : element(identifier), identifier, line: line)
+    }
+
+    /// The same for something that can lie below the fold.
+    private func tapInView(_ identifier: String, line: UInt = #line) {
+        see(identifier, line: line)
+        guard !isLost else { return }
+        let page = app.scrollViews.containing(NSPredicate(format: "identifier == %@", identifier)).firstMatch
+        for _ in 0..<8 where page.exists {
+            let whole = page.frame, pill = element("phone.resources.island")
+            let foot = pill.exists ? min(pill.frame.minY, whole.maxY) : whole.maxY, away = element(identifier).frame.midY - (whole.minY + foot) / 2
+            if abs(away) < (foot - whole.minY) / 2 - 25 { break }
+            // By the margin, half of the way on each side of its middle.
+            let step = max(-0.3, min(0.3, away / whole.height / 2))
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45 + step))
+                .press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45 - step)))
+        }
+        tap(identifier, line: line)
+    }
+
+    private func tapFirst(_ prefix: String, line: UInt = #line) {
+        guard !isLost else { return }
+        let first = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+        check(comes(first), "Nothing begins with \(prefix)", line: line)
+        if !isLost { tapInView(first.identifier, line: line) }
+    }
+
+    private func tapRow(_ title: String, line: UInt = #line) {
+        touch(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch, title, line: line)
+    }
+
+    private func type(_ text: String, into identifier: String, line: UInt = #line) {
+        bring(identifier, on: Self.connection, line: line)
+        guard !isLost else { return }
+        let field = app.textFields[identifier].firstMatch
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        let old = field.value as? String ?? ""
+        let rubbedOut = old == field.placeholderValue ? "" : String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count)
+        field.typeText(rubbedOut + text)
+    }
+
+    /// Drags a page of Settings by its left margin, clear of its switches, until a row
+    /// lies between its top and the pill or keyboard over its foot. A row out of
+    /// sight may not exist yet, so it is looked for downwards and then up.
+    private func bring(_ identifier: String, on page: String, line: UInt = #line) {
+        see(page, line: line)
+        guard !isLost else { return }
+        let row = element(identifier), form = element(page)
+        _ = row.waitForExistence(timeout: 2)
+        for step in 0..<14 {
+            let covers = [element("phone.resources.island"), app.keyboards.firstMatch].filter(\.exists).map(\.frame.minY)
+            let foot = min(covers.min() ?? form.frame.maxY, form.frame.maxY)
+            var goesDown = step < 6
+            if row.exists, !row.frame.isEmpty {
+                if row.frame.minY >= form.frame.minY, row.frame.maxY <= foot { return }
+                goesDown = row.frame.maxY > foot
+            }
+            let ends = goesDown ? (0.5, 0.2) : (0.2, 0.5)
+            form.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: ends.0))
+                .press(forDuration: 0.1, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: ends.1)))
+        }
+        check(false, "\(identifier) does not come into view", line: line)
+    }
+
+    private func openConnection(line: UInt = #line) {
+        tap("phone.navigation.settings", line: line)
+        see(Self.settings, line: line)
+        bring("phone.settings.connection", on: Self.settings, line: line)
+        tap("phone.settings.connection", line: line)
+        see(Self.connection, line: line)
+    }
+
+    private func dismissAlert(_ what: String, line: UInt = #line) {
+        guard !isLost else { return }
+        check(app.alerts.firstMatch.waitForExistence(timeout: 10), "\(what) was not said", line: line)
+        if !isLost { app.alerts.buttons["OK"].firstMatch.tap() }
+    }
+
+    // MARK: A workout
+
+    private func startWorkout(line: UInt = #line) {
+        tap("train.start", line: line)
+        see("train.workout", 20, line: line)
+    }
+
+    /// What has only just come up takes no tap for half a second, lest a finger that
+    /// touches twice saves or discards what nobody has read. So it is tapped again.
+    private func tap(_ identifier: String, until isDone: @autoclosure () -> Bool, line: UInt = #line) {
+        for _ in 0..<4 where !isLost {
+            tap(identifier, line: line)
+            let end = Date().addingTimeInterval(2)
+            while Date() < end { if isDone() { return } }
+        }
+        check(false, "\(identifier) does nothing", line: line)
+    }
+
+    private func nextExercise(line: UInt = #line) {
+        tap("train.next-exercise", until: app.descendants(matching: .any).matching(identifier: "train.row.logged").count == 0, line: line)
+    }
+
+    private func rows(are count: Int, line: UInt = #line) {
+        guard !isLost else { return }
+        let logged = app.descendants(matching: .any).matching(identifier: "train.row.logged")
+        if logged.count == count { return }
+        let isSo = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == \(count)"), object: logged)
+        check(XCTWaiter.wait(for: [isSo], timeout: 10) == .completed, "\(logged.count) sets are logged, not \(count)", line: line)
+    }
+
+    /// One tap on a count, and nothing else, logs the set in hand.
+    private func log(_ count: Int, rows: Int, line: UInt = #line) {
+        tap("train.rep.\(count)", line: line)
+        self.rows(are: rows, line: line)
+    }
+
+    /// The first rest asks for alerts, over the workout.
+    private func allowAlerts() {
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+    }
+
+    // MARK: The bag
+
+    /// A slot's artwork carries `phone.inventory.slot.<n>.content.<what it holds>`.
+    private func held(_ item: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'phone.inventory.slot.' AND identifier CONTAINS %@", ".content.\(item)")).firstMatch
+    }
+
+    private func holds(_ item: String, in slot: Int, line: UInt = #line) {
+        guard !isLost else { return }
+        let place = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND identifier ENDSWITH %@", "phone.inventory.slot.\(slot).content.", item)).firstMatch
+        check(place.waitForExistence(timeout: 10), "Slot \(slot) does not hold \(item)", line: line)
+    }
+
+    private func choose(_ action: String, for item: String, line: UInt = #line) {
+        touch(held(item), item, line: line)
+        touch(button("phone.inventory.menu.\(action)"), action, line: line)
+    }
+
+    private func openTheLamp(line: UInt = #line) {
+        tap("phone.inventory.slot.2", line: line)
+        tap("phone.inventory.menu.rub", line: line)
+        see("phone.lamp.ritual", line: line)
+        seeWords("Lesser Lamp", line: line)
+    }
+
+    /// The app counts at most a fifth of a second for each frame it draws, so a
+    /// busy Mac that draws few of them needs a longer press.
+    private func holdTheLamp(line: UInt = #line) {
+        see("phone.lamp.ritual.hold", line: line)
+        if !isLost { element("phone.lamp.ritual.hold").press(forDuration: 4) }
+    }
+
+    private func closeTheDiary(line: UInt = #line) {
+        see("phone.diary.celebration", line: line)
+        tap("phone.diary.celebration.close", line: line)
+        gone("phone.diary.celebration", line: line)
+    }
+}

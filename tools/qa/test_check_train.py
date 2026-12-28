@@ -15,7 +15,7 @@ import check_train
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 NOW = datetime(2026, 12, 27, 18, 0, tzinfo=timezone.utc)
-TEST = 'IronroadPracticeRoutinesTests/testPracticeRoutinesReachThePlanner'
+TEST = 'IronroadJourneyTests/testALiftFromStartToPaid'
 SUMMARY = dict(result='Passed', totalTestCount=1, passedTests=1, failedTests=0, skippedTests=0, expectedFailures=0)
 CASE = dict(nodeType='Test Case', result='Passed', nodeIdentifier=TEST + '()',
             nodeIdentifierURL='test://com.apple.xcode/Ironroad/IronroadUITests/' + TEST)
@@ -125,7 +125,7 @@ class PhoneTests(unittest.TestCase):
     def test_one_passing_case_is_required(self):
         check_train.require_one_pass(SUMMARY, TREE, TEST)
         other = deepcopy(TREE)
-        other['testNodes'][0]['children'][0]['nodeIdentifier'] = 'IronroadPracticeRoutinesTests/testAnother()'
+        other['testNodes'][0]['children'][0]['nodeIdentifier'] = 'IronroadJourneyTests/testAnother()'
         for summary, tree in [
             (dict(SUMMARY, totalTestCount=0, passedTests=0), dict(testNodes=[])),
             (dict(SUMMARY, totalTestCount=2, passedTests=2), dict(testNodes=[CASE, CASE])),
@@ -138,12 +138,12 @@ class PhoneTests(unittest.TestCase):
 
     def test_only_a_train_simulator_is_used(self):
         """The app on it is removed and its keychain emptied, so it must be one a slice made for itself."""
-        for name in ('qa-train-routines iPhone', 'sh-train-run iPad', 'nt-train-lock-screen iPhone'):
+        for name in ('qa-train-routines iPhone', 'sh-train-run iPad', 'nt-train-lock-screen iPhone', 'qa-journeys-ipad-watch iPad'):
             check_train.require_train_simulator(name)
         for name in ('iPhone 17 Pro', 'Ironroad sign-in iPhone', 'my qa-train-routines iPhone'):
             with self.subTest(name=name), self.assertRaises(SystemExit) as refusal:
                 check_train.require_train_simulator(name)
-            for prefix in ('qa-train-', 'sh-train-', 'nt-train-'):
+            for prefix in ('qa-train-', 'sh-train-', 'nt-train-', 'qa-journeys-'):
                 self.assertIn(prefix, str(refusal.exception))
 
     def test_the_control_needs_its_key(self):

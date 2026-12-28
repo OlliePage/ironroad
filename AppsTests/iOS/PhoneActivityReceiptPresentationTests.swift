@@ -245,7 +245,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
     }
 
     /// The `--ironroad-demo-activity-receipts` fixture that
-    /// `IronroadActivityReceiptAcceptanceTests` drives must place by
+    /// `IronroadJourneyTests` drives must place by
     /// `hevyExerciseIndex` the way the server does; without it both of its
     /// Hevy-held receipts silently vanished from their exercise rows.
     func testDemoFixtureReceiptsSitUnderTheirExercises() async throws {
