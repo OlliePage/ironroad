@@ -178,7 +178,7 @@ struct ShowsHeartSwitch: ViewModifier {
                 guard TrainFixture.board?.hasHeartSwitch == true else { return }
                 // The rows above it have their second lines by then.
                 try? await Task.sleep(for: .seconds(1))
-                scroll.scrollTo(SettingsRow.padHeart, anchor: .bottom)
+                scroll.scrollTo(SettingsRow.padHeart, anchor: .center)
             }
         }
     }

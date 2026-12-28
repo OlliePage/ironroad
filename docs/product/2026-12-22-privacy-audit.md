@@ -118,7 +118,7 @@ for the player.
   player has one of their own, and it is never sent to the server. Turning the switch off deletes it from all of them
   (`NearbyKey.swift`).
 - **With the switch off,** as it is to begin with, the iPhone does not advertise, the iPad does not look, and neither asks for
-  Bluetooth. `NearbyRelayTests.swift` and `PadBesideLinkTests.swift` hold them to it. A yes to Bluetooth for a rowing machine
+  Bluetooth for it. `NearbyRelayTests.swift` and `PadBesideLinkTests.swift` hold them to it. A yes to Bluetooth for a rowing machine
   does not turn it on.
 - **With it on,** the iPhone can be found at any time and the iPad looks during its workouts. Somebody near with a Bluetooth
   scanner can tell that such an iPhone is there. The number it gives out is the same for every player and names nobody.
