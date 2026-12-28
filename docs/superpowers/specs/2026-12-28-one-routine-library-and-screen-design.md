@@ -78,7 +78,7 @@ same in both. These differ:
 | Already ticked | Nothing | Today's planned workout |
 | How many | Several | One |
 | Main button | Add to Monday | START |
-| Also there | Back to the week | Run |
+| Also there | Back to the week | |
 
 1. **What TRAIN ticks.** The first workout planned for today that is not done. With none, the routine done longest ago,
    as now. The row says why: "Planned for today" or "Longest since you did it". The list opens with it in view.
@@ -101,7 +101,9 @@ same in both. These differ:
 10. **iPad.** The list is on the right in both. On the left is the week, or the ticked routine with the levels in reach.
 11. **Watch.** Its list keeps its look. It reads the same library, and ticks and starts by rules 1 to 3.
 
-## Exercises (proposed, waiting for Ollie)
+## Exercises
+
+Ollie approved this on 28 December 2026: "Yes", to the drawing in pictures 13 to 18.
 
 Ollie, 28 December 2026: "I'm looking for a single exercise, like a run or a swim or a cycle or a walk, whereas a routine has
 sets and multiple things. What if I just want to have one thing and what if I also just want to have it as a one-off rather
@@ -111,7 +113,7 @@ than a recurring thing that I save as a routine?"
 say that walks are in it. There is no cycle and no swim, one lift can be started alone only while there are no routines, and
 planning offers a run or a swim only by copying a past one. A run can be set by distance, and not by time.
 
-**Proposed.** Under the line at the top, two choices: **Routines** and **Exercises**. Routines is what stands above.
+**What it becomes.** Under the line at the top, two choices: **Routines** and **Exercises**. Routines is what stands above.
 
 12. **Exercises** lists Run, Walk, Cycle, Swim and Row, each with its two kinds as two buttons: Outdoors or Treadmill, Outdoors or
     Treadmill, Outdoors or Gym bike, Open water or Pool, Outdoors or Machine. All exercises stands under them. It is the same in planning
@@ -133,6 +135,9 @@ planning offers a run or a swim only by copying a past one. A run can be set by 
 20. **A planned one** shows on its day with its name and target, "Treadmill run, 15 min", and TRAIN ticks it by rule 1.
 21. **The Watch's run page** gets Distance, Time and No target too.
 
+22. **On iPad** the list and START stay on the right, and the exercise chosen opens on the left, where a routine does. An iPad cannot
+    measure how far, so for a cycle or a row outdoors it keeps the time and asks, and says "Your iPad".
+
 This changes rule 7: a swim can be started, so a past one is no longer dimmed in TRAIN.
 
 **Ollie's corrections to the first drawing,** 28 December 2026. The heading was "Just one thing": "It's sloppy copy. You need to think of a
@@ -141,7 +146,7 @@ a treadmill, walking and walking on a treadmill, cycling and cycling on a spin".
 sets up the workouts, you have the option of time or distance and so should we."
 
 Pictures: `13-exercises-training`, `14-exercises-planning`, `15-a-15-minute-run`, `16-on-that-run`, `17-a-20-minute-swim`,
-`18-planning-the-gym-bike`. A gym bike and a rowing boat need pictures of their own in the app's style.
+`18-planning-the-gym-bike`, `19-ipad-exercises`. A gym bike and a rowing boat need pictures of their own in the app's style.
 
 # For whoever builds it
 
@@ -194,7 +199,7 @@ changing routines on the Watch.
 
 - Updates run only when the button is pressed, so the list never moves by itself.
 - A deleted routine is kept on the server, but there is no screen to bring it back after the six seconds.
-- Run is on TRAIN only, because it starts a run there and then. *(To be replaced by "Exercises", if Ollie approves it.)*
+- Run is on TRAIN only, because it starts a run there and then. *(Part 2 replaces it with "Exercises".)*
 - A past lifting workout can be started from TRAIN. Until now only a routine could.
 - Finishing one of two planned workouts leaves the other planned (Part 2, rule 2).
 - Planning's XP uses the weights last lifted (Part 1, rule 8).
