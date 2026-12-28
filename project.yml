@@ -82,11 +82,16 @@ targets:
         IronroadAPSEnvironment: $(APS_ENVIRONMENT)
         IronroadSourceRevision: $(IRONROAD_SOURCE_REVISION)
         ITSAppUsesNonExemptEncryption: false
+        # Without it iOS refuses TRAIN's panel on the Lock Screen.
+        NSSupportsLiveActivities: true
         # D4 follow-up (Ollie, 25 Sep): lets a content-available quiet-hours
         # wake-up reach `application(_:didReceiveRemoteNotification:)` even
         # when this app is backgrounded, not only foreground.
+        # `location` keeps a run measured with the iPhone locked. An iPhone has no
+        # `workout-processing`: Apple refuses an upload that names it.
         UIBackgroundModes:
           - remote-notification
+          - location
         # One window on an iPad, of any size: two would each hold a bag of
         # their own while sharing one inbox. Xcode's generated manifest allows
         # several.
@@ -104,8 +109,9 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_KEY_CFBundleDisplayName: Ironroad
-        INFOPLIST_KEY_NSHealthShareUsageDescription: Ironroad reads your workouts, heart rate, resting heart rate, active energy, cycling power, date of birth, sleep, mindful minutes and weight from Apple Health to work out XP and Energy. Your server gets the results, a summary of each workout and your weight, but never your heart-rate readings, date of birth or sleep times.
-        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Ironroad saves the lifts you log in it to Apple Health. It never changes or deletes anything already there.
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Ironroad reads your workouts, heart rate, resting heart rate, active energy, cycling power, date of birth, sleep, mindful minutes and weight from Apple Health to work out XP and Energy. Your server gets the results, a summary of each workout and your weight, but never your heart-rate readings, date of birth or sleep times. For a run you record here your server also gets your distance every ten seconds, never your route.
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Ironroad uses your location while you record an outdoor run or walk, to measure how far you have gone and draw your route. The route stays in Apple Health and is never sent to your server.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Ironroad saves the lifts, runs and walks you record in it to Apple Health. It never changes or deletes anything already there.
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -138,6 +144,10 @@ targets:
     sources:
       - path: Apps/SkillsWidgets
       - path: Apps/SkillsWidgetSupport
+      # The Lock Screen panel's words and pictures.
+      - path: Apps/Shared/Orchestration/WorkoutLogCopy.swift
+      - path: Apps/Shared/ExercisePictures.xcassets
+      - path: Apps/Shared/TrainIcon.xcassets
       - path: Apps/Shared/SkillIcon.swift
       - path: Apps/Shared/FadingArrow.swift
       - path: Apps/Shared/SkillIcons.xcassets
@@ -309,6 +319,10 @@ targets:
         # app is backgrounded, not only foreground.
         UIBackgroundModes:
           - remote-notification
+        # A lift keeps the app awake on the wrist (`WatchWorkoutSession`).
+        # Apple takes this key from a Watch app alone.
+        WKBackgroundModes:
+          - workout-processing
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: uk.co.ollie.ironroad.watch
@@ -319,8 +333,8 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Ironroad
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: uk.co.ollie.ironroad
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: true
-        INFOPLIST_KEY_NSHealthShareUsageDescription: Ironroad reads the outings you record on your Watch to work out XP. Your server gets a summary of each one, never your heart rate.
-        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Ironroad only reads the Health data you choose to share; it never changes your records.
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Ironroad shows your heart rate during a workout and reads the outings you record, to work out XP. Your server gets a summary, never your heart rate.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Ironroad saves the workouts you record here to Apple Health, so they count towards your rings.
         TARGETED_DEVICE_FAMILY: 4
         SDKROOT: watchos
         SKIP_INSTALL: true
@@ -380,6 +394,8 @@ targets:
       - path: AppsTests/watchOS
       # Both apps must turn one recorded outing into the same bytes.
       - path: AppsTests/Shared/HealthWorkoutMappingTests.swift
+      # The two apps share the drawn comma.
+      - path: AppsTests/Shared/HouseCommaTests.swift
     dependencies:
       - target: IronroadWatch
       - package: IronroadPackage

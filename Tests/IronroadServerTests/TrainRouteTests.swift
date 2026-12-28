@@ -65,6 +65,14 @@ struct TrainRouteTests {
             try await ask(.post, "/train/workouts", APIJSONCoding.encode(submission))
         }
 
+        /// The key an iPhone gets for its Watch, and what a workout sent with it is answered.
+        func sendFromAWatch(_ submission: LoggedWorkoutSubmission) async throws -> (status: HTTPResponse.Status, body: Data) {
+            struct Made: Decodable { let watchKey: String }
+            let key = try JSONDecoder().decode(Made.self, from: await ask(.post, "/watch/key").body).watchKey
+            return try await client.execute(uri: "/train/workouts", method: .post, headers: [.authorization: key],
+                body: ByteBuffer(bytes: APIJSONCoding.encode(submission))) { ($0.status, Data(buffer: $0.body)) }
+        }
+
         func refused(_ status: HTTPResponse.Status, _ code: String, _ answer: (status: HTTPResponse.Status, body: Data),
                      sourceLocation: SourceLocation = #_sourceLocation) throws {
             let said = try APIJSONCoding.decode(Refusal.self, from: answer.body).error.code
@@ -144,6 +152,27 @@ struct TrainRouteTests {
             #expect(shown.resultID == resultID)
 
             try server.refused(.conflict, "logged_workout_conflict", await server.send(Self.lift(title: "Pusg")))
+        }
+    }
+
+    /// `watch` hides the Watch's screens. A lift already done must still get in.
+    @Test("A Watch's own key sends a lift with only lifting switched on, and the iPhone's copy of it brings nothing new")
+    func fromAWatch() async throws {
+        try await withServer(parts: [.lift]) { server in
+            let answer = try await server.sendFromAWatch(Self.lift())
+            #expect(answer.status == .ok)
+            let receipt = try APIJSONCoding.decode(LoggedWorkoutReceipt.self, from: answer.body)
+            #expect(receipt.workoutID == Self.workoutID && receipt.state == .scored && !receipt.duplicate)
+            let again = try APIJSONCoding.decode(LoggedWorkoutReceipt.self, from: await server.send(Self.lift()).body)
+            #expect(again.duplicate && again.resultID == receipt.resultID)
+            let old = Self.lift(id: "9c858901-8a57-4791-81fe-4c455b099bc9", from: -31 * 24 * 60)
+            try server.refused(.badRequest, "logged_workout_invalid", await server.sendFromAWatch(old))
+            #expect(try await server.log().count == 1)
+        }
+        try await withServer(parts: [.run]) { server in
+            let answer = try await server.sendFromAWatch(Self.lift())
+            #expect(answer.status == .serviceUnavailable)
+            #expect(try await !server.kept())
         }
     }
 

@@ -283,6 +283,7 @@ struct TrainScreen: View {
     let startEmpty: (() -> Void)?
     /// The page of all the routines. Nil on a server with no exercises to make one from.
     let openList: (() -> Void)?
+    var run: (() -> Void)?
 
     private static let card = "card"
 
@@ -297,8 +298,12 @@ struct TrainScreen: View {
                             .id(Self.card)
                         TrainInReach(levels: chosen.inReach, snapshots: snapshots, sizes: sizes)
                     }
-                    if let openList {
-                        TrainRoutinesTile(isPad: sizes.start > 62, open: openList).padding(.top, chosen == nil ? 0 : sizes.tileGap)
+                    if run != nil || openList != nil {
+                        HStack(spacing: sizes.tileGap) {
+                            if let run { TrainRunTile(isPad: sizes.start > 62, open: run) }
+                            if let openList { TrainRoutinesTile(isPad: sizes.start > 62, open: openList) }
+                        }
+                        .padding(.top, chosen == nil ? 0 : sizes.tileGap)
                     }
                     let others = home.routines.filter { $0.routineID != chosen?.routineID }
                     TrainRoutineList(routines: others, chosenID: nil, isEmpty: home.routines.isEmpty, sizes: sizes) { id in

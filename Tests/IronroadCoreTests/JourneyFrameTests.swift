@@ -1,0 +1,215 @@
+import Foundation
+import Testing
+@testable import IronroadCore
+
+private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> Bool { one.map { abs($0 - other) <= within } ?? false }
+
+@Suite struct JourneyFrameTests {
+    private func frame(_ you: Double, ghosts: [JourneyGhost] = [], standing: Bool = false, width: Double = 402, height: Double = 318,
+                       change: (inout RaceInstant) -> Void = { _ in }) -> JourneyFrame {
+        var instant = RaceInstant(you: you)
+        instant.ghosts = ghosts
+        instant.isStanding = standing
+        change(&instant)
+        return JourneyFrame(instant, kit: .running, width: width, height: height)
+    }
+
+    @Test func theGroundGoesByAtTheRunnersOwnScale() {
+        #expect(near(frame(1).ground, 29))
+        #expect(near(frame(10).ground, 290 - 268))
+        #expect(near(frame(100).hills, 2_900 / 25))
+        #expect(frame(0).scale == 2 && frame(0, width: 1_194, height: 460).scale == 2.5 && frame(0, width: 208, height: 248).scale == 1)
+    }
+
+    /// Between one drawing and the next the ground goes as far as the foot on it.
+    @Test func aStrideTakesItsOwnLengthOfRoad() {
+        #expect(frame(0).you == .stride(0) && frame(1.1).you == .stride(6) && frame(2.2).you == .stride(0))
+        let drawings = stride(from: 0, to: 2.2, by: 0.01).map { frame($0).you }
+        #expect((0..<12).allSatisfy { drawings.contains(.stride($0)) })
+    }
+
+    @Test func aGhostBesideYouIsOutOfStep() {
+        #expect(frame(1.1, ghosts: [.init(metres: 1.1, isMain: true)]).ghosts.first?.pose == .stride(10))
+        #expect(frame(1.1, ghosts: [.init(metres: 10, isMain: true, isStanding: true)]).ghosts.first?.pose == .standing)
+        #expect(frame(1.1, standing: true).you == .standing)
+    }
+
+    @Test func severalGhostsTheNearestDrawnLast() {
+        let race = frame(1_000, ghosts: [.init(metres: 990, isMain: true), .init(metres: 1_030, isMain: false, medal: .gold),
+                                         .init(metres: 1_100, isMain: false, medal: .silver), .init(metres: 940, isMain: false, medal: .bronze)])
+        #expect(race.ghosts.map(\.ghost.medal) == [.gold, nil])
+        #expect(near(race.ghosts.last?.middle, 201 - 0.62 * 402 / 4))
+        #expect(race.edges.map(\.ghost.medal) == [.silver, .bronze] && race.edges.map(\.side) == [.ahead, .behind])
+    }
+
+    @Test func aStoneSlidesInFromTheRightAndOutAtTheLeft() {
+        func middle(_ away: Double) -> Double? { frame(1_000) { $0.stones = [.init(skill: .endurance, level: 62, atMetres: 1_000 + away)] }.stones.first?.middle }
+        #expect(middle(300) == nil && middle(-300) == nil && middle(0) == 201)
+        let places = stride(from: 120.0, through: -120, by: -1).compactMap(middle)
+        #expect(places.first! > 402 && places.last! < 0 && zip(places, places.dropFirst()).allSatisfy { $0 > $1 })
+    }
+
+    @Test func fireworksHaveAnEnd() {
+        func drawing(_ seconds: Double) -> Int? { frame(5) { $0.bursts = [.init(atMetres: 5, seconds: seconds)] }.fireworks.first?.drawing }
+        #expect(drawing(0) == 0 && drawing(1) == 14 && drawing(2.34) == 33 && drawing(2.4) == nil)
+    }
+
+    @Test func dustIsOnlyKickedUpByFeet() {
+        #expect(frame(50, standing: true).dust.isEmpty && frame(0).dust.isEmpty)
+        #expect(stride(from: 50, to: 52.2, by: 0.1).contains { !frame($0).dust.isEmpty })
+        #expect(stride(from: 50, to: 52.2, by: 0.01).flatMap { frame($0).dust }.allSatisfy { $0.y >= 0 && $0.opacity > 0 })
+    }
+}
+
+@Suite struct RoadGlideTests {
+    @Test func theRoadRunsOnBetweenReadingsAndThenWaits() {
+        var road = RoadGlide()
+        road.read(metres: 100, at: 40, speed: 3)
+        #expect(near(road.drawn(at: 41), 103) && near(road.drawn(at: 41.5), 104.5))
+        #expect(near(road.drawn(at: 60), 109) && !road.isMoving(at: 60) && road.isMoving(at: 41))
+    }
+
+    @Test func itNeverGoesBackAndNeverJumpsShortOfALongSleep() {
+        var road = RoadGlide(), last = 0.0
+        // Readings that come early, late, short and long of the pace.
+        for (index, metres) in [3.0, 5, 11, 11, 13, 20, 21, 24].enumerated() {
+            road.read(metres: metres, at: Double(index), speed: 3)
+            for part in 0..<30 {
+                let now = road.drawn(at: Double(index) + Double(part) / 30)
+                #expect(now >= last - 1e-9 && now - last < 1)
+                last = now
+            }
+        }
+        #expect(abs(road.drawn(at: 8) - 27) < 3)
+        road.read(metres: 900, at: 200, speed: 3)
+        #expect(road.drawn(at: 200) == 900)
+    }
+}
+
+@Suite struct LevelStonesTests {
+    private let ahead = [LevelAhead(skill: .endurance, level: 62, atMetres: 5_000), LevelAhead(skill: .calves, level: 50, atMetres: 2_300)]
+
+    @Test func aLevelComesOnceAndNotAgainAfterTheAppWasClosed() throws {
+        var stones = LevelStones(levels: [.endurance: 61, .calves: 49])
+        #expect(stones.update(metres: 2_290, ahead: ahead, reached: [(.endurance, 61), (.calves, 49)]).isEmpty)
+        #expect(stones.ahead.map(\.level) == [50, 62])
+        #expect(stones.update(metres: 2_301, ahead: ahead, reached: [(.endurance, 61), (.calves, 50)])
+            == [LevelPassed(skill: .calves, level: 50, atMetres: 2_301)])
+        var back = try JSONDecoder().decode(LevelStones.self, from: JSONEncoder().encode(stones))
+        #expect(back.update(metres: 2_310, ahead: ahead, reached: [(.endurance, 61), (.calves, 50)]).isEmpty)
+        #expect(back.ahead.map(\.level) == [62] && back.passed.count == 1)
+    }
+
+    @Test func twoLevelsOfOneSkillAreOneMilestone() {
+        var stones = LevelStones(levels: [.endurance: 61, .calves: 49])
+        #expect(stones.update(metres: 9, ahead: [], reached: [(.endurance, 63), (.calves, 50)]).map(\.level) == [63, 50])
+    }
+
+    @Test func theStripKeepsItsEndUntilItIsReached() {
+        var stones = LevelStones(levels: [.endurance: 61, .calves: 49])
+        _ = stones.update(metres: 100, ahead: ahead, reached: [])
+        #expect(stones.end == 2_300)
+        _ = stones.update(metres: 900, ahead: [LevelAhead(skill: .calves, level: 50, atMetres: 2_420)], reached: [])
+        #expect(stones.end == 2_300)
+        _ = stones.update(metres: 2_420, ahead: [ahead[0]], reached: [(.calves, 50)])
+        #expect(stones.end == 5_000)
+        let open = RunStrip(you: 2_500, ghost: 9_000, plannedMetres: nil, stones: stones)
+        #expect(open.end == 5_000 && open.you == 0.5 && open.ghost == 1 && !open.hasFlag)
+        #expect(open.levels.map(\.isPassed) == [true, false] && open.kilometres == [0.2, 0.4, 0.6, 0.8])
+    }
+
+    /// A stone is never behind you before its level has come.
+    @Test func aLevelThatIsLateWaitsBesideYou() {
+        var stones = LevelStones(levels: [.endurance: 61])
+        _ = stones.update(metres: 5_040, ahead: ahead, reached: [(.endurance, 61)])
+        #expect(stones.ahead.allSatisfy { $0.atMetres >= 5_040 })
+    }
+}
+
+/// A whole run, told a reading a second.
+@Suite struct RaceStateTests {
+    @Test("Until the first fix you stand still, and then the road runs up to you")
+    func looking() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var body = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: nil, startedAt: start, distanceSource: .gps)
+        body.race = RaceState(activity: .running, plannedMetres: nil, ghost: .pace(360, kit: .running))
+        for second in 1...5 { body.reachRace(at: start + Double(second), isLooking: true) }
+        #expect(body.race?.instant(atRaceSeconds: 5).you == 0 && body.race?.instant(atRaceSeconds: 5).isStanding == true)
+        body.reach(15, at: start + 5)
+        body.reachRace(at: start + 5)
+        let first = body.race?.instant(atRaceSeconds: 5.1).you ?? 99, settled = body.race?.instant(atRaceSeconds: 6).you ?? 0
+        #expect(first < 3 && settled >= 15 && body.race?.gap(at: 5) != nil)
+    }
+
+    private let last = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 2_000, distanceMetres: 6_000, headStartMetres: 9)
+
+    /// `speed` is by the second, for as many as there are.
+    private func run(_ race: inout RaceState, from: Int, metres: Double, speeds: [Double]) -> Double {
+        var metres = metres
+        for (index, speed) in speeds.enumerated() {
+            metres += speed
+            race.read(metres: metres, raceSeconds: Double(from + index + 1), activeSeconds: Double(from + index + 1), speed: speed)
+        }
+        return metres
+    }
+
+    @Test func theRoadTheStripAndTheFiguresAgree() {
+        var race = RaceState(activity: .running, plannedMetres: 6_000, ghost: last)
+        let you = run(&race, from: 0, metres: 0, speeds: Array(repeating: 2.9, count: 200))
+        let instant = race.instant(atRaceSeconds: 200)
+        #expect(near(instant.you, you) && near(instant.gap, -20) && near(instant.ghost, 600) && instant.name == "Last time")
+        #expect(near(race.strip(instant).ghost, 0.1) && race.strip(instant).hasFlag)
+        #expect(instant.inFrontFor == nil && !instant.isStanding)
+    }
+
+    @Test func youGoPastWhereTheGhostStandsBesideYou() {
+        var race = RaceState(activity: .running, plannedMetres: nil, ghost: last)
+        var you = run(&race, from: 0, metres: 0, speeds: Array(repeating: 2.5, count: 60)), told: [Double] = []
+        for second in 61...200 {
+            you = run(&race, from: second - 1, metres: you, speeds: [3.5])
+            let instant = race.instant(atRaceSeconds: Double(second))
+            if instant.inFrontFor == 0 {
+                told.append(instant.gap)
+                #expect(near(instant.ghost, instant.you, 0.6))
+            }
+        }
+        #expect(told.count == 1 && told[0] >= 0 && told[0] < 0.6)
+    }
+
+    @Test func whileYouStandTheGhostRunsOn() {
+        var race = RaceState(activity: .running, plannedMetres: nil, ghost: last)
+        let you = run(&race, from: 0, metres: 0, speeds: Array(repeating: 3, count: 100))
+        race.pause(atRaceSeconds: 100)
+        let later = race.instant(atRaceSeconds: 110)
+        #expect(later.you == you && later.isStanding && near(later.gap, -30) && later.ghosts.first?.isStanding == false)
+        race.step(isFaster: true, present: nil, atRaceSeconds: 110)
+        // It slides back to you, and does not jump.
+        #expect(near(race.instant(atRaceSeconds: 110).ghost, 330) && near(race.instant(atRaceSeconds: 110.45).ghost, 309))
+        let between = race.instant(atRaceSeconds: 110.1).ghost ?? 0
+        #expect(between > 309 && between < 330)
+        #expect(race.instant(atRaceSeconds: 140).gap == -9 && race.instant(atRaceSeconds: 140).ghosts.first?.isStanding == true)
+        race.resume(atRaceSeconds: 140)
+        // 5:30 a kilometre, by a runner at 4 m a second.
+        _ = run(&race, from: 140, metres: you, speeds: Array(repeating: 4, count: 5))
+        #expect(near(race.instant(atRaceSeconds: 145).gap, 20 - 9 - 5 * 1_000 / 330))
+    }
+
+    @Test func withNoDistanceTheRoadMovesAndNobodyIsRaced() {
+        var race = RaceState(activity: .running, plannedMetres: nil, ghost: .pace(330, kit: .running))
+        for second in 1...60 { race.read(metres: nil, raceSeconds: Double(second), activeSeconds: Double(second), speed: 0) }
+        let blind = race.instant(atRaceSeconds: 60)
+        #expect(near(blind.you, 60_000 / 330) && blind.ghosts.isEmpty && blind.name == nil && !blind.isStanding)
+        // The sky answers after a minute: the real distance, and somebody to race.
+        race.read(metres: 170, raceSeconds: 61, activeSeconds: 61, speed: 3)
+        let found = race.instant(atRaceSeconds: 61)
+        #expect(found.you == 170 && near(found.gap, 170 - 61_000 / 330) && found.ghosts.count == 1)
+    }
+
+    @Test func twoLevelsAtOnceGoUpOneAfterTheOther() {
+        var race = RaceState(activity: .running, plannedMetres: nil, ghost: nil, levels: [.endurance: 61, .calves: 49])
+        race.read(metres: 100, raceSeconds: 40, activeSeconds: 40, speed: 3, reached: [(.endurance, 62), (.calves, 50)])
+        #expect(race.instant(atRaceSeconds: 41).bursts.count == 1)
+        #expect(near(race.instant(atRaceSeconds: 43).bursts.first?.seconds, 0.65) && race.instant(atRaceSeconds: 45).bursts.isEmpty)
+        #expect(race.instant(atRaceSeconds: 41).stones.map(\.level) == [62, 50])
+    }
+}

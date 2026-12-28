@@ -109,6 +109,12 @@ public struct SQLiteReconciliationStore: ReconciliationStore {
             for workoutID in repeats where facts[workoutID] == nil {
                 facts[workoutID] = .repeatOfLogged
             }
+            let leftOut = try String.fetchAll(
+                db, sql: "SELECT workout_id FROM hevy_workout_left_out WHERE user_id = ? AND workout_id IN (\(placeholders))",
+                arguments: StatementArguments([user.rawValue] + workoutIDs))
+            for workoutID in leftOut where facts[workoutID] == nil {
+                facts[workoutID] = .leftOut
+            }
 
             for workoutID in workoutIDs where facts[workoutID] == nil {
                 facts[workoutID] = .unknown

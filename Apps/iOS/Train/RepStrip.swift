@@ -8,6 +8,8 @@ struct RepStrip: View {
     /// 1 for repetitions, 5 for a hold's seconds.
     let step: Int
     let aim: Int
+    /// The fewest repetitions that beat the best one-rep max.
+    var record: Int?
     let sizes: SetTableSizes
     let log: (Int) -> Void
 
@@ -17,7 +19,7 @@ struct RepStrip: View {
     var body: some View {
         GeometryReader { proxy in
             if proxy.size.width > 0 {
-                Cells(xp: xp, step: step, aim: aim, sizes: sizes, width: proxy.size.width,
+                Cells(xp: xp, step: step, aim: aim, record: record, sizes: sizes, width: proxy.size.width,
                       shift: 150 * (moment.map(SetHitMotion.roll) ?? (hasRolledIn ? 0 : 1)), log: log)
                     // Another width is another strip, open on the aim: one that
                     // is only resized stops between two cells.
@@ -35,6 +37,7 @@ struct RepStrip: View {
         let xp: [SetXP]
         let step: Int
         let aim: Int
+        let record: Int?
         let sizes: SetTableSizes
         let width: CGFloat
         /// How far it still has to slide in.
@@ -48,11 +51,12 @@ struct RepStrip: View {
             let isBefore: Bool, isAfter: Bool
         }
 
-        init(xp: [SetXP], step: Int, aim: Int, sizes: SetTableSizes, width: CGFloat, shift: CGFloat,
+        init(xp: [SetXP], step: Int, aim: Int, record: Int?, sizes: SetTableSizes, width: CGFloat, shift: CGFloat,
              log: @escaping (Int) -> Void) {
             self.xp = xp
             self.step = step
             self.aim = aim
+            self.record = record
             self.sizes = sizes
             self.width = width
             self.shift = shift
@@ -72,6 +76,14 @@ struct RepStrip: View {
                         Button { log(count) } label: { cell(count) }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("train.rep.\(count * step)")
+                            .overlay(alignment: .top) {
+                                if count == record {
+                                    RecordRosette(size: sizes.rosette.strip)
+                                        .offset(y: -sizes.rosette.over)
+                                        .allowsHitTesting(false)
+                                        .accessibilityIdentifier("train.rep.\(count * step).rosette")
+                                }
+                            }
                     }
                 }
                 .padding(.horizontal, sizes.cellGap)

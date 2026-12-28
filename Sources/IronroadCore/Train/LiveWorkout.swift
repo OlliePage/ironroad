@@ -137,6 +137,9 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     public internal(set) var restLine: RestLine?
     /// Every line this workout has shown, by its ID, so that none comes twice.
     public internal(set) var linesShown: [String]?
+    /// The records already said, by set and kind, with their figures. Optional,
+    /// as a draft of an earlier version has none.
+    var announced: [String: Double]?
     public var figures: TrainFiguresPayload
     /// The XP figure on screen, which never falls because of a sum done again.
     public var shownXP: Double
@@ -247,7 +250,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         try log(entry, in: current, at: instant)
     }
 
-    mutating func log(_ entry: Entry, in reference: RowReference, at instant: Date) throws {
+    /// Logs one set of the player's own choosing, whatever comes next in the workout.
+    public mutating func log(_ entry: Entry, in reference: RowReference, at instant: Date) throws {
         func holds(_ seconds: Double) -> Bool { seconds >= LoggedWorkoutLimits.shortest && seconds <= LoggedWorkoutLimits.length }
         switch entry {
         case .repetitions(let count):
@@ -306,6 +310,13 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     }
 
     // MARK: - Changing what is there
+
+    /// The count a set still to do will be logged with, unless it is changed
+    /// again. A logged one is changed by taking it back.
+    public mutating func setRepetitions(_ count: Int, _ reference: RowReference) {
+        guard row(reference)?.loggedAt == nil else { return }
+        change(reference) { $0.set = $0.set.with { $0.repetitions = count } }
+    }
 
     public mutating func setDistance(_ metres: Double?, _ reference: RowReference) {
         change(reference) { $0.set = $0.set.with { $0.distanceMetres = metres } }

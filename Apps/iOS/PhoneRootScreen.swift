@@ -18,6 +18,7 @@ struct PhoneRootScreen: View {
     @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var decayPause: PhoneDecayPauseStore
     @StateObject private var fadingSpeed: PhoneFadingSpeedStore
+    @StateObject private var hevySwitch: PhoneHevySwitchStore
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
@@ -77,6 +78,7 @@ struct PhoneRootScreen: View {
     private let runsLiveRefreshes: Bool
     private let runsPauseRefreshes: Bool
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.lockScreenPanel) private var lockScreenPanel
     /// Missing from the review fixtures, which take no keyboard.
     @Environment(ShellKeyboard.self) private var keyboard: ShellKeyboard?
     @State private var firstRunHidesGame = false
@@ -142,7 +144,7 @@ struct PhoneRootScreen: View {
     /// The player has the workout open and nothing may come up over it. A window
     /// just made wide is a moment behind in opening TRAIN's page, and counts too:
     /// a result let through in that moment would close the workout.
-    private var workoutIsOpen: Bool { place.train.isWorkoutOpen && liveWorkout.hasPage && !fight.isInFight }
+    private var workoutIsOpen: Bool { (place.train.isWorkoutOpen && liveWorkout.hasPage || place.train.run.isOpen) && !fight.isInFight }
     /// The workout has the screen: all of an iPhone, or an iPad's TRAIN page.
     private var workoutIsInFront: Bool {
         workoutIsOpen && (shellLayout.style == .phone || shell.openDestination == .train)
@@ -207,6 +209,7 @@ struct PhoneRootScreen: View {
         _bodyMassHealthSync = StateObject(wrappedValue: bodyMassHealthSync ?? BodyMassHealthSyncStore(settings: settings))
         _decayPause = StateObject(wrappedValue: pauseStore?() ?? PhoneDecayPauseStore(settings: settings))
         _fadingSpeed = StateObject(wrappedValue: PhoneFadingSpeedStore(settings: settings))
+        _hevySwitch = StateObject(wrappedValue: PhoneHevySwitchStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: randomEvents ?? PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
@@ -582,17 +585,25 @@ struct PhoneRootScreen: View {
         .modifier(RoutineHost(store: liveWorkout, place: place.train, isPhone: shellLayout.style == .phone))
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
                                   inbox: outcomeInbox, services: pourServices, openTrain: openTrain, finishClosed: finishClosed))
+        .modifier(TrainRunHost(desk: place.train.run, isPad: shellLayout.style == .pad, inbox: outcomeInbox, services: pourServices,
+                               client: { [settings] in
+                                   settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) }
+                               }, refresh: workoutLifecycle.refresh, finishClosed: finishClosed))
         .task { widgetPublisher.synchronize() }
         .onChange(of: xpForecast.holding, initial: true) { _, workouts in widgetPublisher.share(holding: workouts) }
         .onOpenURL { url in
-            PhoneSkillsWidgetRoute.open(url, shell: &shell) {
-                shrinkWorkout()
+            @MainActor func closeWhatIsOver() {
                 fitnessGuideSource = nil
                 outcomeInbox.presentedDetail = nil
                 outcomeInbox.isShowingInbox = false
                 presentsRandomEvent = false
                 announcesRandomEvent = false
                 randomEventReservation = nil
+            }
+            if PhoneWorkoutRouter.shared.open(url) { return closeWhatIsOver() }
+            PhoneSkillsWidgetRoute.open(url, shell: &shell) {
+                shrinkWorkout()
+                closeWhatIsOver()
                 widgetDefersRandomEvent = true
                 widgetPresentationRevision &+= 1
             }
@@ -1573,13 +1584,21 @@ struct PhoneRootScreen: View {
                 cardioStore: cardioStore,
                 prayerStore: prayerStore,
                 decayPauseStore: decayPause,
-                fadingSpeedStore: fadingSpeed
+                fadingSpeedStore: fadingSpeed,
+                lockScreenPanel: lockScreenPanel,
+                hevySwitch: hevySwitch,
+                workoutHistory: workoutHistory,
+                logsHere: showsTrain
             )
             if shellLayout.style == .pad {
                 PadSettingsPage(screen: screen, form: form, presentation: settingsPresentationID,
                                 isActive: shell.openDestination == .settings)
             } else {
+                #if DEBUG
+                (form.samples?.screen(in: screen, form: form) ?? screen).id(settingsPresentationID).task { await form.samples?.start() }
+                #else
                 screen.id(settingsPresentationID)
+                #endif
             }
         case .home:
             HomePage(

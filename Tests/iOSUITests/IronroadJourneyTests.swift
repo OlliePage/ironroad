@@ -210,6 +210,18 @@ final class IronroadJourneyTests: XCTestCase {
         delete.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 20), "It is still in the Log")
         try await server.check(ironroad: 0, hevy: 0, shown: 0)
+
+        // Hevy is switched off on the server, not only on the page, and comes back on.
+        let isOff = NSPredicate(format: "label BEGINSWITH 'Off since'")
+        for off in [true, false] {
+            open("--ironroad-home-first")
+            tap("phone.navigation.settings")
+            bring("phone.settings.cardio", on: Self.settings)
+            tap("phone.settings.cardio")
+            see("phone.settings.hevy.toggle", 20)
+            XCTAssertEqual(app.staticTexts.matching(isOff).count, off ? 0 : 1, "The server did not keep the switch")
+            tap("phone.settings.hevy.toggle", until: app.staticTexts.matching(isOff).count == (off ? 1 : 0))
+        }
     }
 
     /// Rests on the real app and a real server, with short ones:
@@ -770,6 +782,20 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.navigation.settings")
         bring("phone.settings.decay.toggle", on: Self.settings)
         read("phone.settings.decay.toggle", "== '0'", of: "value")
+
+        // Hevy and Apple Health are switched off and on: their workouts dim, and none goes.
+        open("--ironroad-train-state", "Choice")
+        see("phone.settings.cardio.screen", 20)
+        let dimmed = app.descendants(matching: .any).matching(identifier: "settings.sources.workout.off")
+        let bright = app.descendants(matching: .any).matching(identifier: "settings.sources.workout.on")
+        XCTAssertTrue(button("phone.settings.hevy.toggle").waitForExistence(timeout: 10))
+        for (app, off) in [("hevy", 1), ("cardio", 2), ("hevy", 1), ("cardio", 0)] {
+            tap("phone.settings.\(app).toggle", until: dimmed.count == off)
+            XCTAssertEqual(bright.count, 4 - off, "A workout has gone from the list")
+            photograph("sources-\(app)-\(off)")
+        }
+        bring("phone.settings.cardio.maximum", on: "phone.settings.cardio.screen")
+        photograph("sources-heart-rate")
     }
 
     // MARK: - Steps

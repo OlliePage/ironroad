@@ -36,8 +36,11 @@ class PreparationTests(unittest.TestCase):
             if relative in ('', 'Watch/Ironroad.app'):
                 info.update(NSHealthShareUsageDescription='Read Health records for game progress.',
                             NSHealthUpdateUsageDescription='Ironroad does not write Health records.')
+            if relative == '':
+                info.update(NSSupportsLiveActivities=True)
+                info.update(NSLocationWhenInUseUsageDescription='Measures a run.', UIBackgroundModes=['remote-notification', 'location'])
             if relative == 'Watch/Ironroad.app':
-                info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True)
+                info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True, WKBackgroundModes=['workout-processing'])
             (bundle / 'Info.plist').write_bytes(plistlib.dumps(info))
         return app
 
@@ -177,14 +180,56 @@ class PreparationTests(unittest.TestCase):
             path.write_bytes(original)
         tf.audit(app, SHA, '3000', signed=self.entitlements)
 
+    def test_a_release_without_the_lock_screen_panel_is_refused(self):
+        # Without the key iOS refuses every panel, and nothing in the app says so.
+        app = self.package()
+        path = app / 'Info.plist'
+        original = path.read_bytes()
+        for value in (None, False, 'YES'):
+            info = plistlib.loads(original)
+            if value is None: info.pop('NSSupportsLiveActivities')
+            else: info['NSSupportsLiveActivities'] = value
+            path.write_bytes(plistlib.dumps(info))
+            with self.subTest(value=value), self.assertRaisesRegex(tf.UpdateError, 'Lock Screen panel is not switched on in the app'):
+                tf.audit(app, SHA, '3000', signed=self.entitlements)
+        path.write_bytes(original)
+        self.assertNotIn('NSSupportsLiveActivities', plistlib.loads((app / 'Watch/Ironroad.app/Info.plist').read_bytes()))
+        tf.audit(app, SHA, '3000', signed=self.entitlements)
+
+    def test_only_the_watch_keeps_a_workout_awake(self):
+        app = self.package()
+        for relative, modes, words in (('Watch/Ironroad.app', None, 'Watch workouts are not switched on in the app'),
+                                       ('', ['workout-processing'], 'Only a Watch app')):
+            path = app / relative / 'Info.plist'
+            original = path.read_bytes()
+            info = plistlib.loads(original)
+            info.pop('WKBackgroundModes', None)
+            if modes: info['UIBackgroundModes'] = modes
+            path.write_bytes(plistlib.dumps(info))
+            with self.subTest(app=relative), self.assertRaisesRegex(tf.UpdateError, words):
+                tf.audit(app, SHA, '3000', signed=self.entitlements)
+            path.write_bytes(original)
+        tf.audit(app, SHA, '3000', signed=self.entitlements)
+
     def test_the_iphone_may_not_say_it_only_reads_health(self):
         app = self.package()
         path = app / 'Info.plist'
-        info = plistlib.loads(path.read_bytes())
-        info['NSHealthUpdateUsageDescription'] = 'Ironroad only reads the Health data you choose to share.'
-        path.write_bytes(plistlib.dumps(info))
-        with self.assertRaisesRegex(tf.UpdateError, 'saves lifts'):
-            tf.audit(app, SHA, '3000', signed=self.entitlements)
+        original = path.read_bytes()
+        for words in ('Ironroad only reads the Health data you choose to share.', 'It never changes your records.'):
+            path.write_bytes(plistlib.dumps(plistlib.loads(original) | {'NSHealthUpdateUsageDescription': words}))
+            with self.subTest(words=words), self.assertRaisesRegex(tf.UpdateError, 'saves lifts'):
+                tf.audit(app, SHA, '3000', signed=self.entitlements)
+
+    def test_a_run_needs_its_location_words_and_mode_on_the_iphone(self):
+        app = self.package()
+        path = app / 'Info.plist'
+        original = path.read_bytes()
+        for change, fault in [({'NSLocationWhenInUseUsageDescription': ' '}, 'NSLocationWhenInUse'),
+                              ({'UIBackgroundModes': ['remote-notification']}, 'missing: location'),
+                              ({'UIBackgroundModes': ['location', 'workout-processing']}, 'workout-processing')]:
+            path.write_bytes(plistlib.dumps(plistlib.loads(original) | change))
+            with self.subTest(change=change), self.assertRaisesRegex(tf.UpdateError, fault):
+                tf.audit(app, SHA, '3000', signed=self.entitlements)
 
     def test_the_iphone_and_the_watch_each_need_their_health_entitlement(self):
         app = self.package()

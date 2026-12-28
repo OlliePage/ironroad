@@ -23,15 +23,23 @@ It also copies your workouts from before you joined, to count your records, but 
 and the exercises, sets, weights and repetitions. If you did the latest in the two weeks before you joined, that
 one earns XP and is kept like a new one.
 
-**From Apple Health:** only what you switch on. There are four switches, all off to begin with, and your iPhone
-or iPad asks you as well. Your Watch may ask too, when you let it look for your outings.
+You can switch Hevy off in Settings. Ironroad then keeps the day and time of each switch, and of each workout you
+finished while it was off only its id number and when it ended, so that it stays out.
 
-**Into Apple Health:** if you allow it, the lifts you log in Ironroad, as a strength workout with its start and end. Ironroad
-never changes or deletes anything already there.
+**From Apple Health:** only what you switch on. There are four switches, all off to begin with, and your iPhone
+or iPad asks you as well. Your Watch may ask too, when you let it look for your outings or start a lift on it.
+
+**Into Apple Health:** if you allow it, the lifts you log in Ironroad, as a strength workout with its start and end, and
+the runs and walks you record in it, with their distance and route. A lift you do on your Watch keeps the heart rate and
+active energy your Watch measured during it. Ironroad never changes or deletes anything already there.
+
+**A run or walk you record in Ironroad:** outdoors your iPhone uses your location while you are recording, to measure how far
+you have gone. My server gets what it was, when, how long, how far, and your distance at every ten seconds, so that you can
+race it again. It never gets your route, or any place, or your heart rate. The route is kept in Apple Health.
 
 | Switch | What my server gets | What it never gets |
 |---|---|---|
-| Recorded workouts | What you did and when, active time, distance, climb and cycling power, and a score worked out from your heart rate | Your heart-rate readings, your maximum and resting heart rates, your date of birth and the energy you burned |
+| Apple Health, in Every workout counts | What you did and when, active time, distance, climb and cycling power, and a score worked out from your heart rate | Your heart-rate readings, your maximum and resting heart rates, your date of birth and the energy you burned |
 | Sleep recovery | Whether your sleep is being counted. Your sleep also raises your Energy level, explained below | When you slept, for how long, and your sleep stages |
 | Mindfulness from Health | The XP you earned, when you began and finished, how many minutes counted and the day they counted for | Which app or device recorded it |
 | Weigh-ins from Health | Your weight, and when you were weighed | Nothing is held back |
@@ -44,12 +52,13 @@ could give me a rough idea of how long and how well you slept.
 
 **Switching on also looks back:**
 
-- **Recorded workouts:** 14 days. The game's diaries (its lists of goals) can look further back for walks, runs,
+- **Workouts:** 14 days. The game's diaries (its lists of goals) can look further back for walks, runs,
   rides, swims, yoga and similar: to the first session that earned you XP, or 30 days if there is none yet.
 - **Weigh-ins:** 14 days. **Mindfulness:** not at all.
-- **On your Watch:** Recorded workouts looks for finished runs, walks, hikes, swims and rides from the day you turned
-  it on there. It never reads your heart rate.
-- **On your iPhone and iPad, never on your Watch:** Recorded workouts reads your heart rate during the past year's
+- **On your Watch:** the workouts switch looks for finished runs, walks, hikes, swims and rides from the day you turned
+  it on there, and never reads your heart rate for that. During a lift you start on the Watch it shows your heart
+  rate on the page, and keeps and sends none of it. It saves the finished lift to Apple Health.
+- **On your iPhone and iPad, never on your Watch:** the workouts switch reads your heart rate during the past year's
   workouts, to find your highest. Sleep recovery reads your sleep since the day you first connected that device.
 
 **Switching off** stops Ironroad reading that from Health and sending anything new from it. What has already
@@ -114,7 +123,7 @@ Nobody else gets your information, unless the law makes me hand it over.
 - **After you ask:** I delete it within one month. Fly.io's daily copies go within 15 days of that, its logs
   within about 30 and its traffic samples within 60. Any copy I made by hand goes within 30 days too.
 - **On your iPhone, iPad and Watch:** until you delete the app. Your Watch also keeps an outing it has not been able to
-  send yet, until it is sent, or you turn off Recorded workouts or "Watch can make changes". What an iPhone or iPad keeps
+  send yet, until it is sent, or you turn off Apple Health in Every workout counts or "Watch can make changes". What an iPhone or iPad keeps
   includes how long you slept on each night that counted, and when it ended, even after you switch Sleep recovery
   off. A backup of the device may still hold some of what the app keeps, such as recent workouts, your weight and past
   notifications. The app's connection details, and the levels shown on your Watch face, can stay in the Keychain,

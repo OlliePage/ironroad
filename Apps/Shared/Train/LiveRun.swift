@@ -1,0 +1,531 @@
+import Foundation
+import IronroadCore
+import Observation
+
+/// A run or a walk being recorded, and what has just become of it. It has no
+/// screen: the page, the Lock Screen and the Watch all read this one. It is on
+/// the disk at START, every ten seconds and at every press, before Apple or the
+/// server is asked for anything, so the app can be closed at any moment.
+@MainActor @Observable
+final class LiveRun {
+    @MainActor struct Services {
+        /// Nil while no server is connected.
+        var client: () -> SkillsAPIClient?
+        /// `ConnectionSettings.accountScope`: whose run this is.
+        var scope: () -> String
+        var now: () -> Date = Date.init
+        /// Whether this device and this build can record at all.
+        var canRecord = true
+        var defaults = UserDefaults.standard
+        var files = LiveWorkoutFiles()
+        var recorder: any WorkoutRecorder
+        /// What measures this sort of run here. Nil when nothing does, and the distance is typed at the end.
+        var distance: (_ kind: WorkoutRecordingKind, _ routeFile: URL) -> (any RaceDistanceSource)? = { _, _ in nil }
+        var heart: () -> (any HeartRateSource)? = { nil }
+        /// Nil until a highest heart rate is known, and then there are no zones.
+        var heartReference: () -> CardioXP.HeartRateReference? = { nil }
+        /// Asks for what the first run needs, before its clock starts.
+        var prepare: (_ kind: WorkoutRecordingKind) async -> Void = { _ in }
+        /// The result with this ID belongs to the finish on screen, and no
+        /// longer does.
+        var claim: (_ activityID: String) -> Void = { _ in }
+        var release: (_ activityID: String) -> Void = { _ in }
+        var recorded = RecordedRuns.shared
+        var trial: TrialRecordFile?
+        var healthWait: Duration = .seconds(10)
+        /// False in a test, which moves the time on itself (`tick`).
+        var followsTime = true
+    }
+
+    /// What has become of a run that was saved.
+    enum Saved: Equatable, Sendable {
+        /// On its way to Health and the server.
+        case sending
+        /// "XP waiting". It goes by itself.
+        case waitingForSignal
+        /// The server has it. The result with this ID pays it.
+        case accepted(activityID: String)
+        /// "Same activity?" It is not paid until the player says.
+        case asked(HealthActivityReceiptPayload)
+        /// The server will never take it: one of `RunSender`'s reasons.
+        case setAside(String)
+    }
+
+    enum Problem: Equatable {
+        /// The last change is on screen and not on the disk. The next one takes it along.
+        case couldNotWrite
+        case couldNotOpen
+    }
+
+    /// The run in hand, from START to Save. Nil when there is none.
+    private(set) var body: RunBody?
+    /// The run just saved, for its page alone, until `leaveFinish`.
+    private(set) var ending: RunBody?
+    private(set) var saved: Saved?
+    /// Nil when nothing measures this run: then there is a clock and no distance.
+    private(set) var signal: DistanceReading.Signal?
+    /// The last one. Show it only while it `isFresh`.
+    private(set) var heart: HeartRateReading?
+    /// What it pays so far, or the true figure once Finish is pressed.
+    private(set) var preview = RunPreview.Answer.noDistance
+    /// Runs that are saved and not with the server yet, the oldest first.
+    private(set) var unsent: [RunBody] = []
+    private(set) var problem: Problem?
+
+    /// Whether Health is recording it. The run goes on without.
+    var health: WorkoutRecorderState { services.recorder.state }
+    var isFinishing: Bool { body?.finishPressedAt != nil }
+    var hasPage: Bool { body != nil || ending != nil }
+    var now: Date { services.now() }
+    var canRecord: Bool { services.canRecord }
+    /// Whose runs these are.
+    var player: String { services.scope() }
+    /// What was written down about the runs recorded here, to send for a fault.
+    var trialRecord: URL? { services.trial?.toShare }
+
+    @ObservationIgnored private let services: Services
+    @ObservationIgnored private var sender: RunSender!
+    @ObservationIgnored private var scope: String
+    @ObservationIgnored private var revision = 0
+    @ObservationIgnored private var isStarting = false
+    @ObservationIgnored private var distance: (any RaceDistanceSource)?
+    @ObservationIgnored private var listening: [Task<Void, Never>] = []
+    /// Active time when it was last written.
+    @ObservationIgnored private var writtenAt = 0.0
+    @ObservationIgnored private var lastDistanceAt: Date?
+    @ObservationIgnored private var claimed: String?
+
+    init(_ services: Services) {
+        self.services = services
+        scope = services.scope()
+        sender = RunSender(.init(
+            client: services.client, scope: services.scope, now: services.now, files: services.files, recorder: services.recorder,
+            healthWait: services.healthWait, willSend: { [weak self] in self?.willSend($0, $1) }, received: { [weak self] in self?.received($0, $1) },
+            changed: { [weak self] in self?.readUnsent() }, trial: services.trial))
+    }
+
+    // MARK: - On this device
+
+    /// Takes up what is on the disk. A run in hand stays as it is, so this can
+    /// be asked again at any time.
+    func load() async {
+        guard services.canRecord, !isStarting else { return }
+        readUnsent()
+        guard body == nil else {
+            if problem == .couldNotWrite { write() }
+            return
+        }
+        do {
+            guard case .run(let draft)? = try services.files.readDraft(scope: scope) else { return }
+            guard !(try services.files.unsentRuns(scope: scope)).contains(where: { $0.body.runID == draft.body.runID }) else {
+                // The app closed after it was saved and before this was removed.
+                return try services.files.removeDraft(scope: scope)
+            }
+            revision = draft.revision
+            body = draft.body
+            problem = nil
+            services.trial?.add(.session(.takenUpAgain), at: now)
+            await takeUpAgain()
+        } catch {
+            problem = .couldNotOpen
+        }
+    }
+
+    /// The clock goes on by the dates. The seconds with the app closed join the
+    /// last heart zone, and the distance the straight line to the next reading.
+    private func takeUpAgain() async {
+        guard let taken = body else { return }
+        guard taken.finishPressedAt == nil else {
+            showPreview()
+            // Its session waits for Save, if Apple kept it.
+            _ = await services.recorder.recover()
+            return
+        }
+        // Heard before Health is, because a run is measured without Health.
+        listen(taken)
+        tick()
+        await distance?.start(from: taken.metres ?? 0, at: now)
+        if taken.clock.isPaused { distance?.pause(at: now) }
+        _ = await services.recorder.recover()
+        if body?.figures == nil { await readFigures() }
+    }
+
+    private func readUnsent() { unsent = ((try? services.files.unsentRuns(scope: scope)) ?? []).map(\.body).filter(Self.isWaiting) }
+
+    /// Its track and its diary may still be on their way, and that is nobody's concern.
+    private static func isWaiting(_ body: RunBody) -> Bool {
+        switch body.save {
+        case .accepted, .trackSent, .done: false
+        default: true
+        }
+    }
+
+    private func write() {
+        guard let body else { return }
+        do {
+            try services.files.write(RunDraft(deviceID: deviceID, revision: revision + 1, updatedAt: now, body: body), scope: scope)
+            revision += 1
+            writtenAt = body.clock.activeSeconds(at: now)
+            problem = nil
+        } catch {
+            problem = .couldNotWrite
+        }
+    }
+
+    /// The same install's name as a lift's (`LiveWorkoutStore`).
+    private var deviceID: String {
+        let key = "ironroad.train.device"
+        if let kept = services.defaults.string(forKey: key) { return kept }
+        let made = UUID().uuidString.lowercased()
+        services.defaults.set(made, forKey: key)
+        return made
+    }
+
+    // MARK: - Running
+
+    /// START. False when a workout is going already, which is brought forward instead.
+    func start(_ kind: WorkoutRecordingKind, plannedMetres: Double?, against ghost: Ghost? = nil) async -> Bool {
+        guard services.canRecord, body == nil, !isStarting else { return false }
+        isStarting = true
+        defer { isStarting = false }
+        guard placeIsFree() else { return false }
+        let asked = scope
+        await services.prepare(kind)
+        // Reading the question can take a while.
+        guard asked == scope, placeIsFree() else { return false }
+        leaveFinish()
+        let at = now, runID = UUID()
+        var started = RunBody(runID: runID, activity: kind.activity, isIndoor: kind.isIndoor, plannedMetres: plannedMetres, startedAt: at,
+                              distanceSource: .typed)
+        listen(started)
+        if let distance { started.distanceSource = distance.kind }
+        // With no distance the road still moves, and there is nobody on it.
+        started.race = RaceState(activity: kind.activity, plannedMetres: plannedMetres, ghost: distance == nil ? nil : ghost)
+        body = started
+        write()
+        services.trial?.begin(kind: kind.activity.rawValue + (kind.isIndoor ? " indoor" : ""), startedAt: at)
+        services.trial?.add(.session(.started), at: at)
+        showPreview()
+        Task { await readFigures() }
+        await distance?.start(from: 0, at: at)
+        await services.recorder.start(kind: kind, workoutID: runID.uuidString.lowercased(), at: at)
+        if case .lost(let loss) = services.recorder.state {
+            services.trial?.add(.session(loss == .refused ? .lostRefused : loss == .anotherApp ? .lostToAnotherApp : .lostFailed), at: now)
+        }
+        // Paused, finished or thrown away while Apple was still starting.
+        if body?.runID != runID { await services.recorder.discard() } else if body?.clock.isPaused == true { services.recorder.pause(at: now) }
+        return true
+    }
+
+    private func placeIsFree() -> Bool {
+        do { return try services.files.readDraft(scope: scope) == nil } catch {
+            problem = .couldNotOpen
+            return false
+        }
+    }
+
+    private func listen(_ body: RunBody) {
+        stopListening()
+        distance = services.distance(body.kind, services.files.routeFile(body.runID, scope: scope))
+        signal = distance.map { _ in .looking }
+        if let distance {
+            let readings = distance.readings()
+            listening.append(Task { [weak self] in for await reading in readings { self?.hear(reading) } })
+        }
+        if let heart = services.heart() {
+            let readings = heart.readings()
+            listening.append(Task { [weak self] in for await reading in readings { self?.hear(reading) } })
+        }
+        guard services.followsTime else { return }
+        listening.append(Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                self?.tick()
+            }
+        })
+    }
+
+    private func stopListening() {
+        distance?.stop()
+        distance = nil
+        listening.forEach { $0.cancel() }
+        listening = []
+        signal = nil
+        heart = nil
+        lastDistanceAt = nil
+    }
+
+    private func hear(_ reading: DistanceReading) {
+        guard body != nil, !isFinishing else { return }
+        if signal != reading.signal {
+            signal = reading.signal
+            services.trial?.add(.signal(.init(rawValue: reading.signal.rawValue) ?? .lost), at: reading.at)
+        }
+        switch reading.signal {
+        case .looking, .refused: return
+        case .good, .lost: break
+        }
+        if reading.signal == .good {
+            if let last = lastDistanceAt, reading.at.timeIntervalSince(last) > 15 {
+                services.trial?.add(.gap(.distance, seconds: Int(reading.at.timeIntervalSince(last))), at: reading.at)
+            }
+            lastDistanceAt = reading.at
+        }
+        guard body?.clock.isPaused == false else { return }
+        body?.reach(reading.metres, at: reading.at)
+        tick()
+    }
+
+    private func hear(_ reading: HeartRateReading) {
+        // The time up to now belongs to the zone before it.
+        tick()
+        if let last = heart?.at, reading.at.timeIntervalSince(last) > 15 {
+            services.trial?.add(.gap(.heart, seconds: Int(reading.at.timeIntervalSince(last))), at: reading.at)
+        }
+        heart = reading
+    }
+
+    /// Once a second. Every sum here is made from dates, so a second missed, or
+    /// an hour, is made up by the next one.
+    func tick() {
+        guard var next = body, !isFinishing else { return }
+        let now = now
+        next.clock.reach(now)
+        next.zones.add(next.clock.activeSeconds(at: now) - next.zones.seconds.reduce(0, +), zone: zone(next, at: now))
+        body = next
+        showPreview()
+        let worth: RunPreviewFigures? = if case .figures(let figures) = preview { figures } else { nil }
+        body?.reachRace(at: now, isLooking: signal.map { $0 != .refused } ?? false, worth: worth)
+        if next.clock.activeSeconds(at: now) - writtenAt >= 10 { write() }
+    }
+
+    /// The zone the heart is in now, 1 to 5. Nil with no fresh reading.
+    var heartZone: Int? { body.flatMap { zone($0, at: now) } }
+
+    private func zone(_ body: RunBody, at now: Date) -> Int? {
+        guard let heart, heart.isFresh(at: now), let reference = services.heartReference() else { return nil }
+        let version = body.figures.flatMap { ScoringVersion.supported(id: $0.scoringVersion) } ?? .current
+        return HeartZones.zone(beats: heart.beats, reference: reference, constants: version.cardio)
+    }
+
+    private func showPreview() {
+        guard let body else { return }
+        preview = RunPreview.read(body, at: now)
+        if !isFinishing, case .figures(let figures) = preview { self.body?.keep(figures) }
+    }
+
+    /// The race clock goes on. Only the time shown, and paid, stands still.
+    func pause() {
+        guard body?.clock.isPaused == false else { return }
+        stand(.paused)
+    }
+
+    private func stand(_ event: TrialEvent.Session) {
+        guard body != nil, !isFinishing else { return }
+        tick()
+        let at = now
+        body?.clock.pause(at: at)
+        body?.pauseRace(at: at)
+        // From here to `resume` the track is level.
+        if let metres = body?.metres { body?.reach(metres, at: at) }
+        if event == .finished {
+            body?.finishPressedAt = at
+            body?.save = .finished
+        }
+        write()
+        services.recorder.pause(at: at)
+        distance?.pause(at: at)
+        services.trial?.add(.session(event), at: at)
+    }
+
+    func resume() {
+        guard body?.clock.isPaused == true, !isFinishing else { return }
+        goOn(.resumed)
+    }
+
+    private func goOn(_ event: TrialEvent.Session) {
+        let at = now
+        body?.clock.resume(at: at)
+        body?.resumeRace(at: at)
+        if let metres = body?.metres { body?.reach(metres, at: at) }
+        write()
+        services.recorder.resume(at: at)
+        distance?.resume(at: at)
+        services.trial?.add(.session(event), at: at)
+        showPreview()
+    }
+
+    /// Somebody else to run with. They wait just ahead until Resume.
+    func race(_ ghost: Ghost) {
+        guard !isFinishing else { return }
+        body?.race(ghost, at: now)
+        write()
+    }
+
+    /// The ghost a step slower or faster.
+    func stepGhost(isFaster: Bool) {
+        guard !isFinishing else { return }
+        body?.stepRace(isFaster: isFaster, at: now)
+        write()
+    }
+
+    // MARK: - The finish
+
+    /// Finish. Reading the page is a pause, so Keep going costs only the race.
+    func finish() async {
+        guard body != nil, !isFinishing else { return }
+        if let last = lastDistanceAt { services.trial?.add(.age(.distance, seconds: Int(now.timeIntervalSince(last))), at: now) }
+        stand(.finished)
+        showPreview()
+        await readFigures()
+    }
+
+    func keepGoing() {
+        guard isFinishing else { return }
+        body?.finishPressedAt = nil
+        body?.typedMetres = nil
+        body?.save = .running
+        // Its sources are gone if the app was closed on the finish.
+        if let body, distance == nil, listening.isEmpty {
+            listen(body)
+            let at = now
+            Task {
+                await distance?.start(from: body.metres ?? 0, at: at)
+                // Where it went since Finish was a pause.
+                distance?.pause(at: at)
+                distance?.resume(at: at)
+            }
+        }
+        goOn(.keptGoing)
+    }
+
+    /// How far it went, from the player, where nothing measured it.
+    func type(metres: Double?) {
+        guard isFinishing, body?.metres == nil else { return }
+        body?.typedMetres = metres.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+        body?.distanceSource = .typed
+        write()
+        showPreview()
+    }
+
+    /// Saves it. It is on the disk as what is to be sent before it is gone as
+    /// the run in hand, and from then another workout can start. It returns
+    /// once this run has an answer, or none can be had now.
+    func save() async {
+        guard var run = body, run.finishPressedAt != nil else { return }
+        run.save = .saving
+        do {
+            try services.files.writeUnsent(RunDraft(deviceID: deviceID, revision: revision + 1, updatedAt: now, body: run), scope: scope)
+        } catch {
+            problem = .couldNotWrite
+            return
+        }
+        // One left behind is taken away when the disk is next read (`load`).
+        try? services.files.removeDraft(scope: scope)
+        ending = run
+        saved = .sending
+        forget()
+        readUnsent()
+        await sender.send()
+        settle()
+    }
+
+    /// The question comes first, on the screen.
+    func discard() async {
+        guard let run = body else { return }
+        do { try services.files.removeDraft(scope: scope) } catch {
+            // It would be back at the next opening, so it is not gone.
+            problem = .couldNotWrite
+            return
+        }
+        services.trial?.add(.session(.discarded), at: now)
+        forget()
+        try? FileManager.default.removeItem(at: services.files.routeFile(run.runID, scope: scope))
+        await services.recorder.discard()
+    }
+
+    private func forget() {
+        stopListening()
+        body = nil
+        revision = 0
+        writtenAt = 0
+        problem = nil
+        preview = .noDistance
+    }
+
+    /// The player is done with the finish, whatever became of the run.
+    func leaveFinish() {
+        ending = nil
+        saved = nil
+        if let claimed { services.release(claimed) }
+        claimed = nil
+    }
+
+    // MARK: - Sending
+
+    func sendUnsent() async {
+        guard services.canRecord else { return }
+        await sender.send()
+        settle()
+    }
+
+    private func willSend(_ runID: UUID, _ activityID: String) {
+        services.recorded.add(activityID)
+        guard ending?.runID == runID else { return }
+        claimed = activityID
+        services.claim(activityID)
+    }
+
+    private func received(_ runID: UUID, _ receipt: HealthActivityReceiptPayload) {
+        guard ending?.runID == runID else { return }
+        if receipt.linkState == .pending {
+            // No result is coming for it.
+            if let claimed { services.release(claimed) }
+            claimed = nil
+            saved = .asked(receipt)
+        } else {
+            saved = .accepted(activityID: receipt.activityID)
+        }
+    }
+
+    /// What the finish says of a run the server has given no answer about.
+    private func settle() {
+        guard let ending, saved == .sending || saved == .waitingForSignal else { return }
+        saved = unsent.first { $0.runID == ending.runID }?.setAsideReason.map(Saved.setAside) ?? .waitingForSignal
+    }
+
+    /// The figures it is paid by, now or at Finish. With no answer the ones from before stand.
+    private func readFigures() async {
+        guard let run = body, let client = services.client() else { return }
+        let asked = scope
+        guard let figures = try? await client.trainPlayerFigures(startedAt: run.clock.startedAt, at: run.end(at: now)),
+              asked == scope, body?.runID == run.runID else { return }
+        body?.figures = figures
+        write()
+        showPreview()
+    }
+
+    /// Another player, or another server. What was in hand is on the disk under
+    /// its own player, and is there when they come back.
+    func accountChanged() async {
+        let next = services.scope()
+        guard next != scope else { return }
+        if body != nil {
+            tick()
+            write()
+        }
+        forget()
+        leaveFinish()
+        scope = next
+        unsent = []
+        await load()
+    }
+
+    /// The scene has gone to the back, or has come to the front.
+    func went(away: Bool) {
+        guard body != nil else { return }
+        services.trial?.add(.app(away ? .asleep : .awake), at: now)
+        tick()
+        if away { write() }
+    }
+}

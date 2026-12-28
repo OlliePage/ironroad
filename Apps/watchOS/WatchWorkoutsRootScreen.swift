@@ -5,6 +5,8 @@ struct WatchWorkoutsRootScreen: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var notifications: WatchNotificationCoordinator
     @ObservedObject var hub: WatchWorkoutHub
+    /// Whether TRAIN stands among the cells.
+    var showsTrain = false
     let onConnect: () -> Void
 
     var body: some View {
@@ -13,7 +15,8 @@ struct WatchWorkoutsRootScreen: View {
                 VStack(spacing: 0) {
                 ZStack(alignment: .topLeading) {
                     WatchDashboardOverview(skills: hub.skills, results: hub.results,
-                        notifications: notifications, size: CGSize(width: proxy.size.width, height: max(150, proxy.size.height - 39)))
+                        notifications: notifications, size: CGSize(width: proxy.size.width, height: max(150, proxy.size.height - 39)),
+                        showsTrain: showsTrain)
                     brand.font(IronroadStyle.gameFont(size: 12))
                         .padding(.leading, 11).padding(.top, 7)
                 }
@@ -41,7 +44,7 @@ struct WatchWorkoutsRootScreen: View {
                                 .accessibilityIdentifier("watch.workouts.settings")
                         } else {
                             WatchDashboardOverview(skills: hub.skills, results: hub.results,
-                                notifications: notifications, size: proxy.size)
+                                notifications: notifications, size: proxy.size, showsTrain: showsTrain)
                             WatchResourceIsland(settings: settings, character: hub.character, skills: hub.skills, expanded: true)
                         }
                     }
@@ -71,6 +74,7 @@ private struct WatchDashboardOverview: View {
     @ObservedObject var results: WatchResultStore
     @ObservedObject var notifications: WatchNotificationCoordinator
     let size: CGSize
+    let showsTrain: Bool
 
     var body: some View {
         ZStack {
@@ -89,7 +93,8 @@ private struct WatchDashboardOverview: View {
         WatchWorkoutDashboard(size: CGSize(width: size.width,
             height: size.height + (status == nil
                 ? WatchLauncherGeometry(size: size).statusHeight : 0)),
-            headline: skills.hasLoadedOnce ? skills.headline : nil, unseenCount: results.unseenCount)
+            headline: skills.hasLoadedOnce ? skills.headline : nil, unseenCount: results.unseenCount,
+            showsTrain: showsTrain)
             .frame(width: size.width, height: size.height, alignment: .top)
             .clipped()
     }
@@ -109,10 +114,12 @@ struct WatchWorkoutsListScreen: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var notifications: WatchNotificationCoordinator
     @ObservedObject var hub: WatchWorkoutHub
+    var train: WatchTrain?
     let onWorkout: (String) -> Void
 
     var body: some View {
         WatchMasterScreen(title: "History") {
+            if let train { WatchKeptLifts(train: train) }
             WatchHistoryOutings(store: hub.outings)
             WatchDatedWorkouts(settings: settings, history: hub.history, onWorkout: onWorkout)
             if let message = notifications.receiptSyncMessage { Text(message) }

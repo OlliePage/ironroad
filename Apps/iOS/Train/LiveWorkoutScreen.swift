@@ -21,6 +21,7 @@ struct LiveWorkoutScreen: View {
     @State private var setsHeight: CGFloat = 0
     @Environment(\.workoutMoment) private var moment
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.displayScale) private var displayScale
     @Environment(\.celebrationFeedback) private var feedback
 
     private var page: LiveWorkoutPresentation { LiveWorkoutPresentation(workout: workout, reading: store.reading, road: store.road) }
@@ -64,19 +65,21 @@ struct LiveWorkoutScreen: View {
         // The road fades in over the sets, and only then are they gone.
         .opacity(showsRoad ? 0 : 1)
         .animation(showsRoad ? .linear(duration: 0.01).delay(TrainPlace.roadFadeTime) : nil, value: showsRoad)
+        .overlay { recordPopUp }
         .overlay { road }
         .overlay { holdScreen }
         .overlayPreferenceValue(PanelAnchorKey.self) { anchor in panels(anchor) }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
         .task(id: store.hit?.id) { await followHit() }
-        .task(id: RoadTurn(workout: workout, isBlocked: place.panel != nil, isPad: isPad)) { await followRest() }
+        .task(id: RoadTurn(workout: workout, isBlocked: place.panel != nil, waits: store.roadWaitsUntil, isPad: isPad)) { await followRest() }
         .task(id: restEnd) { await goOnWhenRestEnds() }
         .task(id: workout.hold) { await followHold() }
         .task(id: workout.unpriced) { await priceNew() }
         .onChange(of: isInFront && scenePhase == .active, initial: true) { _, isLooking in
             // A phone on the bench must not go dark between two sets.
             UIApplication.shared.isIdleTimerDisabled = isLooking
+            if !isLooking, moment == nil { store.endAnnouncements() }
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
@@ -97,24 +100,25 @@ struct LiveWorkoutScreen: View {
 
     /// What the road opens or closes by, but for the time.
     private struct RoadTurn: Equatable {
-        let rest: LiveWorkout.Rest?, face: RestFace?, isBlocked: Bool, isPad: Bool
+        let rest: LiveWorkout.Rest?, face: RestFace?, isBlocked: Bool, waits: Date?, isPad: Bool
 
-        init(workout: LiveWorkout, isBlocked: Bool, isPad: Bool) {
-            (rest, face, self.isBlocked, self.isPad) = (workout.rest, workout.restFace, isBlocked, isPad)
+        init(workout: LiveWorkout, isBlocked: Bool, waits: Date?, isPad: Bool) {
+            (rest, face, self.isBlocked, self.waits, self.isPad) = (workout.rest, workout.restFace, isBlocked, waits, isPad)
         }
     }
 
     /// At once, and then at each moment of the rest that can change it.
     private func followRest() async {
-        place.followRest(workout, now: store.now, isPad: isPad)
+        func follow() { place.followRest(workout, now: store.now, isPad: isPad, isBlocked: store.roadWaitsUntil.map { $0 > store.now } ?? false) }
+        follow()
         guard moment == nil, let rest = workout.rest else { return }
-        let turns = [rest.startedAt.addingTimeInterval(RestRoad.secondsBeforeOpening), rest.endsAt,
-                     rest.endsAt.addingTimeInterval(RestRoad.secondsReady)]
+        let turns = [rest.startedAt.addingTimeInterval(RestRoad.secondsBeforeOpening), store.roadWaitsUntil, rest.endsAt,
+                     rest.endsAt.addingTimeInterval(RestRoad.secondsReady)].compactMap(\.self).sorted()
         for turn in turns {
             let left = turn.timeIntervalSince(store.now)
             guard left > 0 else { continue }
             do { try await Task.sleep(for: .seconds(left + 0.02)) } catch { return }
-            place.followRest(workout, now: store.now, isPad: isPad)
+            follow()
         }
     }
 
@@ -410,7 +414,7 @@ struct LiveWorkoutScreen: View {
     private var typing: some View {
         if let panel = footPanel {
             panel
-                .frame(height: 88, alignment: .top)
+                .frame(height: WeightPanel.footHeight(footBarScale), alignment: .top)
                 .background(alignment: .top) { footGround(line: TrainPalette.quietEdge) }
                 .transition(.move(edge: .bottom))
         }
@@ -478,22 +482,31 @@ struct LiveWorkoutScreen: View {
 
     private var footPanel: AnyView? {
         switch place.panel {
-        case .weight, .entry: panelContent(isCard: false)
+        case .weight, .entry: panelContent(isCard: false, barScale: footBarScale)
         default: nil
         }
     }
 
     // MARK: - Panels
 
+    /// What goes on the bar at the weight in the open panel. Nil where no bar is drawn.
+    private var barLoad: PlateRule.Load? {
+        guard case .weight(let row)? = place.panel, let block = workout.block(row.block) else { return nil }
+        return page.barLoad(block, workout.row(row)?.set.weightKilograms)
+    }
+    private var drawsBar: Bool { barLoad.map { !$0.isLighterThanBar } ?? false }
+    /// The number keys take the bar's room, or they would push the set off the page.
+    private var footBarScale: CGFloat? { drawsBar && place.typed == nil ? 2 : nil }
+
     /// The weight, a typed distance or time, by what is open.
-    private func panelContent(isCard: Bool) -> AnyView? {
+    private func panelContent(isCard: Bool, barScale: CGFloat? = nil) -> AnyView? {
         guard let panel = place.panel, let row = panel.row, let block = workout.block(row.block), let set = workout.row(row)?.set else {
             return nil
         }
         switch panel {
         case .weight:
             return AnyView(WeightPanel(kilograms: set.weightKilograms, kind: page.kind(block), mark: page.figures(block)?.mark, place: place,
-                                       isCard: isCard) { kilograms in
+                                       isCard: isCard, load: barLoad, barScale: barScale) { kilograms in
                 let following = place.following ?? workout.following(row)
                 place.following = following
                 store.change { $0.setWeight(kilograms, row, following: following) }
@@ -521,17 +534,22 @@ struct LiveWorkoutScreen: View {
     @ViewBuilder
     private func panels(_ anchor: Anchor<CGRect>?) -> some View {
         if isPad {
-            if let anchor, let content = panelContent(isCard: true), let panel = place.panel {
+            if let anchor, let panel = place.panel {
                 GeometryReader { proxy in
+                    // As large as there is room for over the button, which the card must leave in view.
+                    let room = proxy[anchor].minY - 12 - WeightPanel.cardSize(nil).height
+                    let barScale = drawsBar ? LoadedBarLayout.scale(in: room, displayScale: displayScale) : nil
                     let isKind = if case .kind = panel { true } else { false }
                     let isEntry = if case .entry = panel { true } else { false }
                     if isKind {
                         Color.black.opacity(0.6).ignoresSafeArea().contentShape(Rectangle()).onTapGesture { place.panel = nil }
                             .accessibilityIdentifier("train.panel.scrim")
                     }
-                    PadPanelCard(anchor: proxy[anchor], page: proxy.size,
-                                 size: isKind ? SetKindPanel.cardSize : isEntry ? TypedEntryPanel.cardSize : WeightPanel.cardSize,
-                                 side: isKind ? .beside : .above) { content }
+                    if let content = panelContent(isCard: true, barScale: barScale) {
+                        PadPanelCard(anchor: proxy[anchor], page: proxy.size,
+                                     size: isKind ? SetKindPanel.cardSize : isEntry ? TypedEntryPanel.cardSize : WeightPanel.cardSize(barScale),
+                                     side: isKind ? .beside : .above) { content }
+                    }
                 }
             }
         } else {
@@ -573,6 +591,24 @@ struct LiveWorkoutScreen: View {
                 let from = proxy[row]
                 HitPlate(hit: hit, row: places[.row] == nil ? CGRect(x: from.minX, y: from.minY, width: from.width, height: 42) : from,
                          total: proxy[total], sizes: plateSizes(proxy.size))
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
+    /// A record: over the title and Finish on iPhone, and beside the figures at
+    /// the top of a wide iPad, over the sets' own column.
+    @ViewBuilder
+    private var recordPopUp: some View {
+        if let record = store.announcements.first {
+            GeometryReader { proxy in
+                let layout = TrainPageLayout.make(size: CGSize(width: proxy.size.width - 2 * (isPad ? contentPadding : 6), height: proxy.size.height))
+                let width = min(RecordPopUp.size.width, proxy.size.width - 24)
+                let column = contentPadding + layout.work.minX - 10, middle = (proxy.size.width - width) / 2
+                RecordPopUp(announcement: record, width: width) { store.announcementEnded(record.id) }
+                    .id(record.id)
+                    .offset(x: layout.columns == 1 ? middle : max(12, min(column, proxy.size.width - width - 12)),
+                            y: isPad ? 38 - proxy.frame(in: .global).minY : -10)
             }
             .allowsHitTesting(false)
         }

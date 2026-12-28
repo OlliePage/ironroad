@@ -320,7 +320,7 @@ struct RoutineSets: View {
                     .font(IronroadStyle.gameFont(size: 26))
                     .foregroundStyle(IronroadStyle.cream)
                     .accessibilityIdentifier("train.routine.rest")
-                Text(WorkoutLogCopy.restHead)
+                Text(WorkoutLogCopy.restLabel)
                     .font(IronroadStyle.gameFont(size: 17))
                     .foregroundStyle(IronroadStyle.muted)
             }

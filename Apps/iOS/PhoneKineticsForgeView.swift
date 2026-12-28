@@ -18,6 +18,8 @@ struct PhoneKineticsForgeView: View {
     /// The scene beside the words, or above them, in a panel that has its own
     /// Close and Skip. Everything else, the engine with it, is the same forge.
     let isWide: Bool
+    /// The page before has counted the XP, so the hammer starts by itself.
+    let startsAtFirstBlow: Bool
     let close: () -> Void
     let skip: () -> Void
     @Environment(\.scenePhase) private var scenePhase
@@ -29,7 +31,8 @@ struct PhoneKineticsForgeView: View {
     @GestureState private var isPressing = false
 
     init(awards: [WorkoutOutcomeSkillAward], totalXP: Double, receipt: KineticsForgeReceipt, onContinue: @escaping () -> Void,
-         doneTitle: String = "View rewards", previewTime: Double? = nil, isWide: Bool = false, close: @escaping () -> Void = {}, skip: @escaping () -> Void = {}) {
+         doneTitle: String = "View rewards", previewTime: Double? = nil, isWide: Bool = false,
+         startsAtFirstBlow: Bool = false, close: @escaping () -> Void = {}, skip: @escaping () -> Void = {}) {
         self.awards = awards
         self.totalXP = totalXP
         self.receipt = receipt
@@ -37,10 +40,11 @@ struct PhoneKineticsForgeView: View {
         self.doneTitle = doneTitle
         self.previewTime = previewTime
         self.isWide = isWide
+        self.startsAtFirstBlow = startsAtFirstBlow
         self.close = close
         self.skip = skip
         _forge = StateObject(wrappedValue: ForgeEngine(blows: ForgeBlow.blows(xp: awards.map(\.xpAwarded), receipt: receipt),
-                                                       receipt: receipt))
+                                                       receipt: receipt, startsAtFirstBlow: startsAtFirstBlow))
         _art = State(initialValue: previewTime == nil ? nil : ForgeArt.shared)
     }
 
@@ -79,6 +83,7 @@ struct PhoneKineticsForgeView: View {
             if runs {
                 forge.senses = feedback
                 feedback.start(sounds: soundsEnabled)
+                if startsAtFirstBlow { forge.begin() }
             } else {
                 forge.pause()
             }

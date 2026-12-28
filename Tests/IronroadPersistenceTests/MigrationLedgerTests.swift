@@ -112,7 +112,8 @@ struct MigrationLedgerTests {
         "v95-logged-workout",
         "v96-decay-speed",
         "v97-activity-track",
-        "v98-train-routine"
+        "v98-workout-sources",
+        "v99-train-routine"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {

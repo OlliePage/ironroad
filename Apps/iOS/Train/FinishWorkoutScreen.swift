@@ -301,7 +301,7 @@ private struct FinishPour<List: View>: View {
 }
 
 /// iPhone: a question that rises from the foot, as `SetKindPanel` does.
-private struct FinishSheet<Content: View>: View {
+struct FinishSheet<Content: View>: View {
     let isOpen: Bool
     let putAway: () -> Void
     @ViewBuilder let content: Content
@@ -343,21 +343,31 @@ private struct FinishSheet<Content: View>: View {
 
 /// "Discard 16 sets?"
 struct DiscardQuestion: View {
-    let count: Int
+    let title: String, detail: String, keepWords: String
     let isCard: Bool
     let keep: () -> Void
     let discard: () -> Void
+
+    init(title: String, detail: String, keepWords: String, isCard: Bool, keep: @escaping () -> Void, discard: @escaping () -> Void) {
+        (self.title, self.detail, self.keepWords) = (title, detail, keepWords)
+        (self.isCard, self.keep, self.discard) = (isCard, keep, discard)
+    }
+
+    init(count: Int, isCard: Bool, keep: @escaping () -> Void, discard: @escaping () -> Void) {
+        self.init(title: WorkoutLogCopy.discard(sets: count), detail: WorkoutLogCopy.cannotBeBroughtBack(count), keepWords: WorkoutLogCopy.keep(count),
+                  isCard: isCard, keep: keep, discard: discard)
+    }
 
     static let cardSize = CGSize(width: 380, height: 206)
 
     var body: some View {
         VStack(spacing: 0) {
-            Text(WorkoutLogCopy.discard(sets: count))
+            IronroadStyle.wordsText(title, size: isCard ? 32 : 30)
                 .font(IronroadStyle.gameFont(size: isCard ? 32 : 30))
                 .foregroundStyle(IronroadStyle.cream)
                 .frame(height: isCard ? 32 : 34)
                 .padding(.top, isCard ? 26 : 12)
-            Text(WorkoutLogCopy.cannotBeBroughtBack(count))
+            Text(detail)
                 .font(IronroadStyle.gameFont(size: isCard ? 21 : 20))
                 .foregroundStyle(IronroadStyle.muted)
                 .frame(height: 24)
@@ -382,7 +392,7 @@ struct DiscardQuestion: View {
     }
 
     private var keepButton: some View {
-        Button(WorkoutLogCopy.keep(count), action: keep).accessibilityIdentifier("train.discard.keep")
+        Button(keepWords, action: keep).accessibilityIdentifier("train.discard.keep")
     }
     private var discardButton: some View {
         Button(WorkoutLogCopy.discard, action: discard).accessibilityIdentifier("train.discard.discard")
@@ -477,7 +487,7 @@ struct FinishDangerButtonStyle: ButtonStyle {
 }
 
 /// The two of the iPhone's Discard question, as the Watch's question has them.
-private struct FinishQuestionButtonStyle: ButtonStyle {
+struct FinishQuestionButtonStyle: ButtonStyle {
     let isDanger: Bool
 
     func makeBody(configuration: Configuration) -> some View {

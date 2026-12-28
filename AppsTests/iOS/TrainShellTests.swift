@@ -156,6 +156,30 @@ struct TrainShellTests {
         #expect(shell.place.train.isWorkoutOpen && shell.inbox.presentedDetail == nil && !PhoneWorkoutRouter.shared.pending)
     }
 
+    @Test("A tap on the Lock Screen's panel opens the workout, and a second one leaves it open")
+    func panelLink() async throws {
+        let shell = try await Self.shell(width: 402, page: .home)
+        defer { shell.host.close() }
+        for _ in 1...2 {
+            #expect(PhoneWorkoutRouter.shared.open(TrainPanelLink.url))
+            try await Self.settle()
+            #expect(shell.place.train.isWorkoutOpen)
+        }
+    }
+
+    @Test("With the workout gone, the same tap opens TRAIN")
+    func panelLinkWithNoWorkout() async throws {
+        let shell = try await Self.shell(width: 402, page: .home)
+        defer { shell.host.close() }
+        shell.store.discard()
+        try await Self.settle()
+        #expect(try !PageReading(shell.host.window).text.contains("push a"))
+        #expect(PhoneWorkoutRouter.shared.open(TrainPanelLink.url))
+        try await Self.settle()
+        #expect(!shell.place.train.isWorkoutOpen)
+        #expect(try PageReading(shell.host.window).text.contains("push a"))
+    }
+
     @Test("On a small iPad a long routine name is whole beside a clock that has gone past the hour")
     func longName() async throws {
         let start = TrainFixture.start

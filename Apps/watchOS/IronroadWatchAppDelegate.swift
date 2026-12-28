@@ -7,6 +7,9 @@ import WatchKit
 final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
     @preconcurrency UNUserNotificationCenterDelegate
 {
+    /// The workout, for the system's own calls. Set as the app starts.
+    static weak var train: WatchTrain?
+
     private static var notificationCoordinator: WatchNotificationCoordinator {
         #if DEBUG
         if WatchCelebrationNotificationProof.isRequested {
@@ -36,6 +39,11 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
             await Self.notificationCoordinator
                 .refreshAuthorizationAndRegistration()
         }
+    }
+
+    /// The app closed in the middle of a workout, and Apple's session went on without it.
+    func handleActiveWorkoutRecovery() {
+        Task { @MainActor in await Self.train?.recoverSession() }
     }
 
     func didRegisterForRemoteNotifications(withDeviceToken deviceToken: Data) {
@@ -99,6 +107,11 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         #if DEBUG
         guard !WatchCelebrationOutcomeProof.isRequested && !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { completionHandler([]); return }
         #endif
+        if notification.request.content.categoryIdentifier == RestAlert.category {
+            // The rest's own page is in front, and it taps the wrist.
+            completionHandler([])
+            return
+        }
         if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory
             || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.bonusWeekend.rawValue
             || notification.request.content.categoryIdentifier == WorkoutOutcomeCategoryIdentifier.planNudge.rawValue {
@@ -132,6 +145,11 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         #endif
         guard response.actionIdentifier != UNNotificationDismissActionIdentifier else {
             completionHandler()
+            return
+        }
+        if response.notification.request.content.categoryIdentifier == RestAlert.category {
+            completionHandler()
+            Task { @MainActor in WatchRestSelection.shared.tappedAt = Date() }
             return
         }
         if response.notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory

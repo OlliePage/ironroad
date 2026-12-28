@@ -181,6 +181,7 @@ public enum WebhookRouter {
         // it is off.
         train: TrainService? = nil,
         activityTracks: (any ActivityTrackStore)? = nil,
+        workoutSources: (any WorkoutSourceStore)? = nil,
         // The seed is issued here, never chosen by the phone, so luck cannot
         // be rerolled. Injected so tests and the QA server are deterministic.
         seedGenerator: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) },
@@ -242,6 +243,7 @@ public enum WebhookRouter {
         registerTrainRoutes(on: players, service: train, ingest: ingest, workoutOutcomes: workoutOutcomes, now: now, logger: logger)
         registerActivityTrackRoutes(on: players, service: train, tracks: activityTracks, now: now, logger: logger)
         registerOwnRoutineRoutes(on: players, service: train, now: now, logger: logger)
+        registerWorkoutSourceRoutes(on: players, sources: workoutSources, now: now, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
         @Sendable func syncStatus(for user: UserID) async throws -> WorkoutSyncPayload {
@@ -460,10 +462,11 @@ public enum WebhookRouter {
                 }
                 if request.uri.queryParameters["history"] == "original" || workout.frozenOriginal == true {
                     // Current record evidence cannot describe a frozen earlier set trace.
-                    workout.newBests = nil
+                    (workout.newBests, workout.records) = (nil, nil)
                 } else if let liftRecords {
                     let bests = try await liftRecords.newBests(workoutIDs: [workoutID], historyEnabled: liftHistoryEnabled, for: user)
                     workout.newBests = bests[workoutID]
+                    workout.records = try await liftRecords.workoutRecords(workoutIDs: [workoutID], historyEnabled: liftHistoryEnabled, for: user)[workoutID]
                 }
                 workout.resultID = try await workoutOutcomes?.resultID(ofWorkout: workoutID, for: user)
                 var buffer = ByteBuffer()
@@ -1110,7 +1113,8 @@ public enum WebhookRouter {
             workoutHistory, equipment, equipmentDiscoveries, bodyMass, decayPause, decaySpeed, derivedAwards,
             healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
             workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
-            drinking, lamps, journey, shop, randomEvents, diaries, content, train, activityTracks, train?.ownRoutines
+            drinking, lamps, journey, shop, randomEvents, diaries, content, train, activityTracks,
+            workoutSources, train?.ownRoutines
         ]
         let writeStoresReady = writeStores.allSatisfy { $0 != nil } && (xpForecast != nil || !xpForecastEnabled)
 

@@ -35,7 +35,7 @@ struct TrainPayloadTests {
                     templateID: "press", title: "Press", entryKind: .weighted, activity: .init(type: .running, countsDistance: true),
                     shares: [.init(skill: "chest", share: 1)],
                     rollingBest: .init(exerciseID: "press", peak: 100, referenceValue: 100, lastObservation: instant),
-                    modifiers: [.init(exerciseID: "press", skill: "chest", multiplier: 1.05)], lastSets: [set], lastDoneAt: instant, marks: .init())]),
+                    modifiers: [.init(exerciseID: "press", skill: "chest", multiplier: 1.05)], lastSets: [set], lastDoneAt: instant, marks: .init(standing: LiftRecordMarks(group: "chest|press", sets: [.init(type: "normal", weightKilograms: 80, repetitions: 8)])))]),
             lastXP: 900)
         #expect(try APIJSONCoding.decode(TrainHomePayload.self, from: Self.withMore(home)) == home)
         #expect(try APIJSONCoding.decode(TrainStartPayload.self, from: Self.withMore(start)) == start)

@@ -21,6 +21,17 @@ struct LiveWorkoutPresentationTests {
         Array(repeating: LoggedSet(kind: kind, weightKilograms: kilograms, repetitions: repetitions), count: count)
     }
 
+    @Test("Only a lift with a plate on each side has a bar to load", arguments: [
+        (Lift("A", mark: "BB", sets: []), true), (Lift("A", sets: []), true), (Lift("A", mark: "DB", sets: []), false),
+        (Lift("A", mark: "SM", sets: []), false), (Lift("923874CA", mark: "BB", sets: []), false),
+        (Lift("A", .weightedBodyweight, mark: "BB", sets: []), false),
+    ])
+    private func barLoads(lift: Lift, hasBar: Bool) throws {
+        let page = try Self.page([lift]), block = page.workout.blocks[0]
+        #expect((page.barLoad(block, 82.5) != nil) == hasBar)
+        #expect(page.barLoad(block, nil) == nil)
+    }
+
     private static func page(_ lifts: [Lift], bodyMass: Double? = 82, coreXP: Double? = nil, _ change: (inout LiveWorkout) throws -> Void = { _ in }) throws -> LiveWorkoutPresentation {
         var workout = LiveWorkout(TrainStartPayload(
             schemaVersion: 1, routineID: "r", title: "Push A",
@@ -56,6 +67,18 @@ struct LiveWorkoutPresentationTests {
         // Fives of seconds, and never past the end of the strip.
         #expect(try aim(LoggedSet(kind: "normal", durationSeconds: 45), .timed) == 9)
         #expect(try aim(Self.sets(1, 80, 400)[0]) == 30 && aim(Self.sets(1, nil, 400)[0], .bodyweight) == 100)
+    }
+
+    @Test("A count changed on the Lock Screen is what the strip opens on, whatever the routine or last time says")
+    func changedAims() throws {
+        for target in [Self.sets(1), Self.sets(1, 80, nil)] {
+            var page = try Self.page([Lift("a", sets: target, last: Self.sets(2, 80, 11))])
+            let row = try #require(page.workout.current), before = page.aim(row)
+            page = try Self.page([Lift("a", sets: target, last: Self.sets(2, 80, 11))]) { workout in
+                if let row = workout.current { workout.setRepetitions(before + 1, row) }
+            }
+            #expect(page.aim(try #require(page.workout.current)) == before + 1)
+        }
     }
 
     @Test("A weight is typed with a comma or a full stop, and a quarter of a kilogram is the finest")

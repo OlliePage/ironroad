@@ -136,14 +136,20 @@ final class ForgeEngine: ObservableObject {
     private var seed: UInt32 = 77
     private var lastDate: Date?
 
-    init(blows: [ForgeBlow], receipt: KineticsForgeReceipt, isPreview: Bool = false) {
+    /// - Parameter startsAtFirstBlow: the XP was counted on the page before, so it is not counted again.
+    init(blows: [ForgeBlow], receipt: KineticsForgeReceipt, isPreview: Bool = false, startsAtFirstBlow: Bool = false) {
         self.blows = blows
         self.forged = receipt.forged
         self.isPreview = isPreview
         gauge = Gauge(fill: Double(receipt.remainderBefore) / Double(Kinetics.unitsPerCoin),
                       xp: Double(receipt.remainderBefore) / Double(Kinetics.unitsPerXP))
         pouch = Pouch(count: receipt.balanceAfter - receipt.forged)
-        run(countUp())
+        if startsAtFirstBlow {
+            effortAlpha = 0
+            phase = .ready
+        } else {
+            run(countUp())
+        }
     }
 
     // MARK: The clock

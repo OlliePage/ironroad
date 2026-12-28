@@ -94,7 +94,11 @@ extension WebhookRouter {
         }
 
         // Scoring one replays the player's history (`PlayerRouteAccessTests`).
-        players.post("/train/workouts", .appWrite, cost: .replay) { request, _, caller -> Response in
+        // A Watch's key may send one: `LoggedWorkouts.validate` holds every
+        // sender to the last 30 days and to 24 hours, so a Watch needs no
+        // stricter rule. `lift` decides, for a Watch too, never `watch`: that
+        // one only hides the Watch's screens, and a lift done stays sendable.
+        players.post("/train/workouts", .appWrite, cost: .replay, watch: .replay) { request, _, caller -> Response in
             let (service, refusal) = open([.lift], to: caller)
             guard let service else { return refusal }
             guard let buffer = try? await request.body.collect(upTo: LoggedWorkoutLimits.bodyBytes) else {

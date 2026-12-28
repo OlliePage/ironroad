@@ -65,9 +65,12 @@ public struct TrainPlayerFigures: Codable, Sendable, Equatable {
     }
 }
 
-/// The records a set could beat (`in-train-records`). Empty until then.
+/// The records a set could beat.
 public struct TrainRecordMarks: Codable, Sendable, Equatable {
-    public init() {}
+    /// Nil from a server that did not know them yet.
+    public let standing: LiftRecordMarks?
+
+    public init(standing: LiftRecordMarks?) { self.standing = standing }
 }
 
 public struct TrainExerciseFigures: Codable, Sendable, Equatable {
@@ -104,6 +107,8 @@ public struct TrainExerciseFigures: Codable, Sendable, Equatable {
     public let lastDoneAt: Date?
     /// The rest the player's routines give it.
     public let restSeconds: Int?
+    /// Nil for a lift never done before, one with no weight of its own, and
+    /// while the older history is still being read.
     public let marks: TrainRecordMarks?
 
     public init(templateID: String, title: String, shortName: String? = nil, mark: String? = nil, entryKind: LiftEntryKind,

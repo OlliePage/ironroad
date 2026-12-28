@@ -114,6 +114,8 @@ enum AccountTableManifest {
         .account("gear_drop_roll"),
         .special("grdb_migrations", "The migrations this database has had. An export names the last one; an erase leaves them all.",
                  columns: ["identifier"]),
+        .account("hevy_source_change"),
+        .account("hevy_workout_left_out"),
         .account("ingest"),
         .account("item_drink_operation"),
         .account("item_drink_source"),

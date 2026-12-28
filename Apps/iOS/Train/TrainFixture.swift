@@ -13,8 +13,11 @@ import UserNotifications
 /// says what becomes of a saved workout. `--ironroad-train-state <board>`
 /// opens the real screen with that board's figures and its clocks standing, for
 /// the contract's photographs, and `--ironroad-train-moment <milliseconds>`
-/// holds what moves there at that time after the tap. None of them exists in a
-/// release build.
+/// holds what moves there at that time after the tap, which is on
+/// `--ironroad-train-tap <count>` where the board has none of its own. A `Lock` board begins the
+/// app's own real panel, whose clock runs: its figures are those of the launch,
+/// or of so many milliseconds after it, which leaves time to lock the screen.
+/// None of them exists in a release build.
 enum TrainFixture {
     /// The boards that can be opened, by the names they have in the contract.
     enum Board: String, CaseIterable {
@@ -26,7 +29,7 @@ enum TrainFixture {
         case padPlan = "PadPlan", shrunkOnHome = "Home", shrunkOnLog = "PadTrainShrunk"
         case logRow = "LogRowIronroad", logDetail = "LogDetailIronroad"
         case workout = "Main", workoutUpright = "PadTrainPortrait", workoutNarrow = "PadTrainNarrow", padSet = "PadSet"
-        case hit = "Hit", kind = "Kind", load = "Load", loadAdded = "LoadAdded", loadAssist = "LoadAssist"
+        case hit = "Hit", best = "Best", kind = "Kind", load = "Load", loadAdded = "LoadAdded", loadAssist = "LoadAssist"
         case loadDumbbell = "LoadDumbbell", loadMachine = "LoadMachine", dumbbell = "SetsDumbbell", padDumbbell = "PadSetsDumbbell"
         case cable = "SetsCable", padCable = "PadSetsCable", hold = "SetsHold", bodyweight = "SetsBody"
         case firstTime = "SetsFirst", firstTimeSum = "SetsFirstSum", lastOfExercise = "SetsLastOfExercise", outOfOrder = "SetsOutOfOrder"
@@ -47,7 +50,25 @@ enum TrainFixture {
         case holdFirstTime = "HoldFirstTime", holdNoPicture = "HoldNoPicture", stretch = "Stretch"
         case padHoldBefore = "PadHoldBefore", padHoldGetReady = "PadHoldGetReady", padHolding = "PadHolding", padHoldLonger = "PadHoldLonger"
         case swap = "Swap", swapLong = "SwapLong", pick = "RoutinePick", noRoutine = "TrainNoRoutine"
+        case choice = "Choice"
         case padHoldFirstTime = "PadHoldFirstTime", padHoldNoPicture = "PadHoldNoPicture"
+        case lock = "LockScreen", lockRestOver = "LockRestOver", lockNoRest = "LockNoRest", lockAllDone = "LockAllDone"
+        case lockWaiting = "LockWaiting", lockHold = "LockHold", lockLongName = "LockLongName", lockBodyWeight = "LockBodyWeight"
+
+        /// On the Lock Screen, where the system keeps the time.
+        var isLock: Bool { rawValue.hasPrefix("Lock") }
+        // Their figures are in `RunProof`.
+        case runPick = "RunPick", runPickKind = "RunPickKind", runPickNone = "RunPickNone", runPickRefused = "RunPickRefused"
+        case runPlain = "RunPlain", runBare = "RunBare", runLooking = "RunLooking", runClock = "RunClock", runHeld = "RunHeld"
+        case runDoneRun = "RunDoneRun", runDoneWalk = "RunDoneWalk", runDoneAsk = "RunDoneAsk", runDoneNoSignal = "RunDoneNoSignal"
+        case runDoneSame = "RunDoneSame", runDoneDiscard = "RunDoneDiscard", runSavedRun = "RunSavedRun", runSavedWalk = "RunSavedWalk", runDonePlain = "RunDonePlain"
+        // Theirs are in `WrittenRace`.
+        case run = "Run", runBehind = "RunBehind", runFar = "RunFar", runPass = "RunPass", runPause = "RunPause", runGhost = "RunGhost"
+        case pickDone = "PickDone", pickFast = "PickFast", pickHistory = "PickHist", pickNear = "PickNear", pickPace = "PickPace"
+        case pickNobody = "PickNobody", pickRun = "PickRun"
+        case padRunPick = "PadRunPick", padRunPlain = "PadRunPlain", padRunHeart = "PadRunHeart", padRunTall = "PadRunTall"
+        case padRunNarrow = "PadRunNarrow", padRunHeld = "PadRunHeld", padRunDone = "PadRunDone", padRunDoneAsk = "PadRunDoneAsk"
+        case padRunDoneNoSignal = "PadRunDoneNoSignal", padRunDoneSame = "PadRunDoneSame", padRunSaved = "PadRunSaved"
     }
 
     private static let arguments = ProcessInfo.processInfo.arguments
@@ -59,10 +80,14 @@ enum TrainFixture {
     /// 18:04 on the day the boards are drawn for, 18:31 when all is done, and
     /// 18:32 at its finish. The empty one was finished at 17:43.
     static let instant: Date = {
+        if board?.isLock == true { return Date(timeIntervalSinceNow: moment ?? 0) }
         let seconds: TimeInterval = switch board {
         case .allDone, .padAllDone: 1_798_396_260
         case .finishEmpty: 1_798_393_380
+        // The Saturday the Log is drawn for, after its Push A.
+        case .choice: 1_797_100_440
         case .some(let board) where board.isFinish: 1_798_396_320
+        case .some(let board) where board.isRun: board.runInstant
         default: 1_798_394_640
         }
         return Date(timeIntervalSince1970: seconds)
@@ -77,27 +102,55 @@ enum TrainFixture {
            let milliseconds = Double(arguments[index + 1]) { return milliseconds / 1_000 }
         return switch board {
         case .hit: 0.435
+        // The light has just met its tail: 1.76 of the pill's own seconds.
+        case .best: 2.82
         case .firstTimeSum: 0.35
         // Of the pour: 1,529 into Chest, its banner in place, and 3,437 into Triceps.
         case .rush, .padRush: 0.75
         case .padRushUp: 2.6
         case .rushUp: 4.3
-        case .some(let board) where board.isPaid: 60
+        // As dark as it gets, and long after the two presses.
+        case .runPause: 0.4
+        case .runGhost: 42
+        case .some(let board) where board.isRace && !board.setsUpRun: 0
+        case .some(let board) where board.isPaid || board.isRun: 60
         default: nil
         }
     }()
+
+    static let tapped = arguments.firstIndex(of: "--ironroad-train-tap").flatMap { arguments.indices.contains($0 + 1) ? Int(arguments[$0 + 1]) : nil }
 
     static var openingPage: ShellDestination? {
         switch board {
         case nil: nil
         case .shrunkOnHome: .home
         case .shrunkOnLog, .logRow, .logDetail, .logRowWaiting: .adventureLog
+        case .choice: .settings
         default: .train
         }
     }
 
+    /// `--ironroad-train-run [metres a second]`: a run that goes by itself.
+    private static let runSpeed: Double? = arguments.firstIndex(of: "--ironroad-train-run").map {
+        arguments.indices.contains($0 + 1) ? Double(arguments[$0 + 1]) ?? 3 : 3
+    }
+
     @MainActor
     static func arrange(_ place: TrainPlace) {
+        if let board, board.isRun {
+            place.run.source = board.isRace ? WrittenRace(board, at: instant, moment: moment ?? 0) : RunProof(board, at: instant)
+            // The boards of the numbers are the slice before the road's.
+            place.run.showsRoad = board.isRace && board != .runPlain
+            place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest][board]
+            place.run.isChoosing = board == .runDoneDiscard
+            if board.setsUpRun {
+                var aim = RunAim()
+                aim.kilometres = board == .runPickNone ? nil : 6
+                place.run.show(aim, isChoosing: board == .runPickKind)
+            }
+        } else if board == nil || board == .train, let speed = runSpeed ?? (board == .train ? 3 : nil) {
+            place.run.source = RunProof(speed: speed)
+        }
         switch board {
         case .padPick: place.chosenRoutineID = "pull-b"
         case .padPlan, .routine, .routineEdit, .routineLoad, .routineStart, .padRoutine, .padRoutineSets:
@@ -129,7 +182,7 @@ enum TrainFixture {
         let defaults = UserDefaults(suiteName: "ironroad-train-fixture")!
         defaults.removePersistentDomain(forName: "ironroad-train-fixture")
         let store = LiveWorkoutStore(.init(client: { client }, scope: { "fixture" }, energy: { nil },
-                                           now: { board == nil ? Date() : instant }, isReady: true,
+                                           now: { board == nil || board?.isLock == true ? Date() : instant }, isReady: true,
                                            canLog: true, defaults: defaults,
                                            files: LiveWorkoutFiles(directory: folder()),
                                            restAlert: hasAlerts ? LocalRestAlert() : nil, askForAlerts: {
@@ -305,7 +358,8 @@ enum TrainFixture {
                                  skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]))
         }
         return TrainHomePayload(
-            schemaVersion: 1, parts: .init([.lift]),
+            schemaVersion: 1, parts: .init(board?.isLock == true ? [.lift, .lockScreen]
+                                           : board == .train || board?.isRun == true || runSpeed != nil ? [.lift, .run] : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),
                                            .init(skill: Skill.triceps.rawValue, from: 50, to: 51)]),
             routines: routines, problem: nil, fetchedAt: instant)

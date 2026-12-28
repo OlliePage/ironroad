@@ -206,9 +206,12 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
     /// server is passed over. Missing from an older server and older kept pages.
     public let badge: String?
     public var logBadge: LogBadge? { badge.flatMap(LogBadge.init(rawValue:)) }
+    /// The exercise whose picture stands for this entry where it is listed.
+    /// Missing from an older server, and where nothing in the entry has one.
+    public let pictureTemplateID: String?
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusWeekend, comeback, drinks, bonusAttributions, historyAdjustments, badge
+        case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusWeekend, comeback, drinks, bonusAttributions, historyAdjustments, badge, pictureTemplateID
         case newBest = "hasNewBest"
     }
 
@@ -227,7 +230,8 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         drinks: [WorkoutDrinkPayload]? = nil,
         bonusAttributions: [WorkoutXPAttributionPayload]? = nil,
         historyAdjustments: [WorkoutHistoryAdjustmentPayload]? = nil,
-        badge: String? = nil
+        badge: String? = nil,
+        pictureTemplateID: String? = nil
     ) {
         self.newBest = nil
         self.id = id
@@ -246,6 +250,7 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         self.bonusAttributions = bonusAttributions
         self.historyAdjustments = historyAdjustments
         self.badge = badge
+        self.pictureTemplateID = pictureTemplateID
     }
 }
 
@@ -262,6 +267,8 @@ public struct WorkoutListPayload: Codable, Sendable, Equatable {
 /// historical set XP is never fabricated or recalculated.
 public struct WorkoutDetailPayload: Codable, Sendable, Equatable, Identifiable {
     public var newBests: [WorkoutNewBestPayload]?
+    /// All four kinds, of which `newBests` is the first. Nil from an older server.
+    public var records: [WorkoutRecordPayload]?
     /// The result this workout or activity came to, read or not, for
     /// `GET /outcomes/<id>`. The list of unread ones holds the oldest first and
     /// only so many, so today's may be on no page of it.

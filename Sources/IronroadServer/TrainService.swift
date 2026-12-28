@@ -19,12 +19,15 @@ public struct TrainService: Sendable {
     private let templates: PlayerExerciseTemplates
     private let library: (any TrainExerciseStore)?
     private let countsHistory: Bool
+    private let records: (any LiftRecordsStore)?
+    private let historyEnabled: Bool
     let on: Set<TrainPart>
     private let now: @Sendable () -> Date
 
     public init(forecasts: XPForecastService, workouts: any LoggedWorkoutStore, history: any WorkoutHistoryStore,
                 templates: PlayerExerciseTemplates, library: (any TrainExerciseStore)? = nil, countsHistory: Bool = false,
                 parts: Set<TrainPart>, ownRoutines: (any OwnRoutineStore)? = nil,
+                records: (any LiftRecordsStore)? = nil, historyEnabled: Bool = false,
                 now: @escaping @Sendable () -> Date = Date.init) {
         self.forecasts = forecasts
         self.workouts = workouts
@@ -33,6 +36,8 @@ public struct TrainService: Sendable {
         self.templates = templates
         self.library = library
         self.countsHistory = countsHistory
+        self.records = records
+        self.historyEnabled = historyEnabled
         on = parts
         self.now = now
     }
@@ -268,6 +273,7 @@ public struct TrainService: Sendable {
         -> TrainFiguresPayload {
         let (player, scoring) = try await forecasts.scoringFigures(for: ids, templates: templates, startedAt: startedAt, at: instant,
                                                                    energy: energy, for: user)
+        let marks = try await records?.recordMarks(templateIDs: Set(ids), historyEnabled: historyEnabled, for: user) ?? [:]
         return TrainFiguresPayload(player: player, exercises: ids.map { id in
             // An exercise nobody can look up is kept, with nothing to score it by.
             let template = templates[id]
@@ -281,7 +287,8 @@ public struct TrainService: Sendable {
                 shares: scoring.exercises.first { $0.id == id }?.attribution ?? [],
                 rollingBest: scoring.rollingBests.first { $0.exerciseID == id },
                 modifiers: scoring.modifiers.filter { $0.exerciseID == id },
-                lastSets: last[id]?.sets ?? [], lastDoneAt: last[id]?.doneAt, restSeconds: rests[id])
+                lastSets: last[id]?.sets ?? [], lastDoneAt: last[id]?.doneAt, restSeconds: rests[id],
+                marks: marks[id].map { TrainRecordMarks(standing: $0) })
         })
     }
 

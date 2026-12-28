@@ -36,7 +36,7 @@ struct WatchKeyRouteTests {
         "POST /equipment-discoveries/{id}/action", "POST /bag/drink", "POST /activities/questions/{recordID}/answer",
         "POST /activities/health", "POST /events/{eventID}/complete", "POST /diaries/outings", "POST /diaries/seen",
         "POST /diaries/{diary}/{tier}/claim", "POST /body-mass", "PUT /notification-preferences",
-        "POST /forecast/routines/refresh"
+        "POST /forecast/routines/refresh", "POST /train/workouts"
     ]
 
     /// The routes that are nobody's as a player.
@@ -124,7 +124,7 @@ struct WatchKeyRouteTests {
                 store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }),
                 templates: set.exerciseTemplates, fetchLibrary: { HevyRoutineLibrary(routines: [], folders: [], fetchedAt: $0) },
                 connection: "test", configuredBodyMassKilograms: 80, now: { clock.now }),
-            xpForecastEnabled: true, mixingEnabled: true, logger: home.log.logger)
+            xpForecastEnabled: true, trainParts: [.lift], mixingEnabled: true, logger: home.log.logger)
         let (routes, runner) = (composition.router.routes.map(Route.init), composition.runner)
         try await Application(router: composition.router).test(.router) { client in
             try await body(Server(home: home, client: client, runner: runner, routes: routes))
@@ -133,7 +133,7 @@ struct WatchKeyRouteTests {
 
     // MARK: The list
 
-    @Test("A live Watch key opens these fifteen routes, is told that every other player's route is not for it, and is no key at all anywhere else",
+    @Test("A live Watch key opens these sixteen routes, is told that every other player's route is not for it, and is no key at all anywhere else",
           arguments: [true, false])
     func exactlyTheList(bySignIn: Bool) async throws {
         let home = try await Home()
@@ -154,7 +154,7 @@ struct WatchKeyRouteTests {
                 }
             }
             #expect(opened == Self.openToAWatch)
-            #expect(opened.count == 15)
+            #expect(opened.count == 16)
 
             #expect(Set(server.routes.map(\.description)).isSuperset(of: Self.otherRoutes))
             for route in server.routes where Self.otherRoutes.contains(route.description) {
@@ -168,7 +168,7 @@ struct WatchKeyRouteTests {
         }
     }
 
-    @Test("The shared app-write key still opens the fifteen, and on a server without one they say 503 to it, not 401")
+    @Test("The shared app-write key still opens the sixteen, and on a server without one they say 503 to it, not 401")
     func theIPhonesKeyIsAsItWas() async throws {
         let home = try await Home()
         try await withServer(home) { server in
@@ -296,7 +296,7 @@ struct WatchKeyRouteTests {
                 #expect(answer.status == .notFound)
                 #expect(!answer.isStored)
             }
-            #expect(server.playerRoutes.count == 102)
+            #expect(server.playerRoutes.count == 104)
         }
         try await withServer(home) { server in
             let works = try await server.opens(await given.key)

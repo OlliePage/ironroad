@@ -160,17 +160,34 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
                 raise UpdateError('Missing exempt-encryption metadata: ' + identifier)
             if info.get('IronroadSourceRevision') != revision or info.get('IronroadAPSEnvironment') != 'production':
                 raise UpdateError('Release source/push metadata mismatch: ' + identifier)
+        if relative == '' and info.get('NSSupportsLiveActivities') is not True:
+            raise UpdateError('Lock Screen panel is not switched on in the app: NSSupportsLiveActivities is missing.')
         if relative == 'Watch/Ironroad.app' and (info.get('WKCompanionAppBundleIdentifier') != MAIN_ID
                                                 or info.get('WKApplication') is not True):
             raise UpdateError('Watch companion metadata differs.')
+        # Without it a lift on the wrist goes to sleep. Apple refuses it on an iPhone (error 90112).
+        keeps_awake = [key for key in ('WKBackgroundModes', 'UIBackgroundModes') if 'workout-processing' in info.get(key, [])]
+        if relative == 'Watch/Ironroad.app' and keeps_awake != ['WKBackgroundModes']:
+            raise UpdateError('Watch workouts are not switched on in the app.')
+        if not relative.startswith('Watch/') and keeps_awake:
+            raise UpdateError('Only a Watch app may have workout-processing: ' + identifier)
         if not relative.startswith('Watch/') and info.get('UIDeviceFamily') != [1, 2]:
             raise UpdateError('Not built for both iPhone and iPad: ' + identifier)
         if identifier in (MAIN_ID, MAIN_ID + '.watch'):
             for key in ('NSHealthShareUsageDescription', 'NSHealthUpdateUsageDescription'):
                 if not isinstance(info.get(key), str) or not info[key].strip():
                     raise UpdateError(f'Missing Health purpose string: {identifier} {key}')
-        if identifier == MAIN_ID and 'only reads' in info['NSHealthUpdateUsageDescription']:
-            raise UpdateError('The Health purpose string says Ironroad only reads, and it saves lifts.')
+        if identifier == MAIN_ID:
+            if any(words in info['NSHealthUpdateUsageDescription'] for words in ('only reads', 'never changes your records')):
+                raise UpdateError('The Health purpose string says Ironroad only reads, and it saves lifts and runs.')
+            if not str(info.get('NSLocationWhenInUseUsageDescription') or '').strip():
+                raise UpdateError('Missing location purpose string: NSLocationWhenInUseUsageDescription')
+            modes = info.get('UIBackgroundModes') or []
+            # Without it a run stops being measured when the iPhone locks.
+            if 'location' not in modes:
+                raise UpdateError('Background mode missing: location')
+            if 'workout-processing' in modes:
+                raise UpdateError('workout-processing is a background mode of the Watch alone.')
         ent = signed(bundle)
         if (ent.get('application-identifier') != TEAM + '.' + identifier
                 or ent.get('com.apple.developer.team-identifier') != TEAM):

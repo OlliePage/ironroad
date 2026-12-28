@@ -15,6 +15,7 @@ struct UnsentWorkoutRows: View {
     }
 
     var body: some View {
+        UnsentRunRows(insets: insets)
         if let store {
             ForEach(Self.shown(store.unsent, logged: logged.map(\.id))) { unsent in
                 UnsentWorkoutRow(unsent: unsent, store: store).listRowInsets(insets)

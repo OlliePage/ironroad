@@ -369,6 +369,11 @@ public struct ServerComposition {
                 try await stores.loggedWorkouts?.markRepeat(
                     workoutID: workoutID, sharing: interval, sets: sets, at: now(), for: player) ?? false
             },
+            leavesOut: { workoutID, endedAt in
+                guard let sources = stores.workoutSources, try await !sources.hevy(for: player).wasOn(at: endedAt) else { return false }
+                try await sources.leaveOut(workoutID: workoutID, endedAt: endedAt, at: now(), for: player)
+                return true
+            },
             clueScrollRules: settings.clueScrollRules,
             mixingEnabled: mixingEnabled,
             outfits: outfits,
@@ -473,7 +478,8 @@ public struct ServerComposition {
             let user = try currentUser.user(origin: .backgroundService)
             liftHistoryImport = LiftHistoryImportService(
                 store: liftHistoryImportStore, user: user, fetchPage: fetchWorkouts,
-                fetchWorkout: fetchWorkout, now: now, meter: meter, logger: logger
+                fetchWorkout: fetchWorkout, now: now, meter: meter,
+                rescans: { try await stores.workoutSources?.hevy(for: user).isOn ?? true }, logger: logger
             )
         } else {
             liftHistoryImport = nil
@@ -494,7 +500,8 @@ public struct ServerComposition {
         if let xpForecast, let loggedWorkouts = stores.loggedWorkouts {
             train = TrainService(forecasts: xpForecast, workouts: loggedWorkouts, history: stores.workoutHistory,
                                  templates: stores.playerTemplates, library: stores.trainExercises,
-                                 countsHistory: settings.liftHistoryImportEnabled, parts: trainParts, ownRoutines: stores.ownRoutines, now: now)
+                                 countsHistory: settings.liftHistoryImportEnabled, parts: trainParts, ownRoutines: stores.ownRoutines,
+                                 records: stores.liftRecords, historyEnabled: settings.liftHistoryImportEnabled, now: now)
         }
 
         let router = WebhookRouter.build(
@@ -563,6 +570,7 @@ public struct ServerComposition {
             xpForecastEnabled: xpForecastEnabled,
             train: train,
             activityTracks: stores.activityTracks,
+            workoutSources: stores.workoutSources,
             now: now,
             logger: logger
         )
@@ -663,6 +671,7 @@ public struct ServerComposition {
                 interval: settings.workoutReconciliationInterval,
                 now: now,
                 meter: meter,
+                hevy: { try await stores.workoutSources?.hevy(for: player) ?? HevySwitch() },
                 logger: logger
             )
             services.append(reconciliationService)

@@ -65,55 +65,21 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
 
     public func history(kind: ActivityType, limit: Int, before: String?, for user: UserID) async throws -> RunHistoryPayload? {
         try await database.writer.read { db in
-            var arguments: StatementArguments = [user.rawValue, kind.rawValue]
+            var efforts = try readPastEfforts(kind, in: db, for: user)[...]
             if let before {
                 // One deleted since the last page still marks the place.
-                guard let start = try Double.fetchOne(db, sql: """
-                    SELECT paying.window_start FROM activity
-                    JOIN activity_record paying ON paying.user_id = activity.user_id AND paying.record_id = activity.scored_record_id
-                    WHERE activity.user_id = ? AND activity.activity_id = ?
-                    """, arguments: [user.rawValue, before]) else { return nil }
-                arguments += [start, before]
+                guard let place = efforts.firstIndex(where: { $0.id == before }) else { return nil }
+                efforts = efforts[(place + 1)...]
             }
-            arguments += [limit + 1]
-            // One row for each activity, by the record that pays it. The track may
-            // be another's: Ironroad's own run, answered "Same" to a copy that
-            // came first and still pays.
-            let rows = try Row.fetchAll(db, sql: """
-                SELECT activity.activity_id, activity.scored_record_id, entry.title,
-                       paying.window_start, paying.active_seconds, paying.distance_metres,
-                       -- Start to end, pauses and all. Hevy says only how long an
-                       -- exercise took, so Health's copy of it is asked first.
-                       MAX(paying.active_seconds, COALESCE(
-                           CASE WHEN paying.source = 'health' THEN paying.window_end - paying.window_start END,
-                           (SELECT MIN(health.window_end - health.window_start) FROM activity_record health
-                            WHERE health.user_id = activity.user_id AND health.activity_id = activity.activity_id
-                              AND health.source = 'health' AND health.link_state <> 'pending'), 0)) AS race_seconds,
-                       COALESCE(
-                           (SELECT record_id FROM activity_track track
-                            WHERE track.user_id = activity.user_id AND track.record_id = activity.scored_record_id
-                              AND track.metres_json <> '[]'),
-                           (SELECT MIN(track.record_id) FROM activity_track track
-                            JOIN activity_record own ON own.user_id = track.user_id AND own.record_id = track.record_id
-                            WHERE track.user_id = activity.user_id AND own.activity_id = activity.activity_id
-                              AND own.link_state <> 'pending' AND track.metres_json <> '[]')) AS tracked_record_id
-                FROM activity
-                JOIN activity_record paying ON paying.user_id = activity.user_id AND paying.record_id = activity.scored_record_id
-                JOIN workout_log entry ON entry.user_id = activity.user_id AND entry.workout_id = activity.activity_id
-                WHERE activity.user_id = ? AND activity.activity_type = ? AND entry.deleted_at IS NULL
-                  AND paying.active_seconds > 0 AND paying.distance_metres > 0
-                  \(before == nil ? "" : "AND (paying.window_start, activity.activity_id) < (?, ?)")
-                ORDER BY paying.window_start DESC, activity.activity_id DESC LIMIT ?
-                """, arguments: arguments)
-            let items = try rows.prefix(limit).map { row in
-                let id: String = row["activity_id"], tracked: String? = row["tracked_record_id"]
-                return RunHistoryItem(
-                    id: id, recordID: tracked ?? row["scored_record_id"], title: row["title"] ?? ActivityDisplayCopy.title(for: kind),
-                    startedAt: Date(timeIntervalSince1970: row["window_start"]), activeSeconds: row["active_seconds"],
-                    raceSeconds: row["race_seconds"], distanceMetres: row["distance_metres"], hasTrack: tracked != nil,
-                    source: try logBadge(ofEntry: id, in: db, for: user).rawValue)
+            let runs = efforts.lazy.filter { !$0.isDeleted }.prefix(limit + 1)
+            let items = try runs.prefix(limit).map { run in
+                RunHistoryItem(id: run.id, recordID: run.recordID, title: run.title, startedAt: Date(timeIntervalSince1970: run.startedAt),
+                               activeSeconds: run.activeSeconds, raceSeconds: run.raceSeconds, distanceMetres: run.metres, hasTrack: run.hasTrack,
+                               // An older outing is Health's own, and in no Log to ask.
+                               source: run.id.hasPrefix("outing-") ? LogBadge.health.rawValue
+                                   : try logBadge(ofEntry: run.workoutID, in: db, for: user).rawValue)
             }
-            return RunHistoryPayload(items: items, next: rows.count > limit ? items.last?.id : nil)
+            return RunHistoryPayload(items: items, next: runs.count > limit ? items.last?.id : nil)
         }
     }
 }

@@ -104,6 +104,7 @@ struct OperatorSummaryTests {
                 templates: set.stores.playerTemplates, parts: [.lift, .run],
                 ownRoutines: wired("ownRoutines", set.ownRoutines), now: { instant })),
             activityTracks: wired("activityTracks", set.activityTracks),
+            workoutSources: wired("workoutSources", set.workoutSources),
             now: { instant })
         return (router, writeStores)
     }

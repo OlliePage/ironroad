@@ -80,6 +80,9 @@ struct LiveWorkoutFiles {
 
     func write(_ draft: LiveWorkoutDraft, scope: String) throws { try write(draft.data(), "draft.json", scope) }
 
+    /// A run lies in the same file, so a device has one live workout.
+    func write(_ draft: RunDraft, scope: String) throws { try write(draft.data(), "draft.json", scope) }
+
     func removeDraft(scope: String) throws { try remove("draft.json", scope) }
 
     /// A damaged one is kept beside where it was, so that it can still be looked into.
@@ -142,6 +145,33 @@ struct LiveWorkoutFiles {
     func write(_ routine: RoutineSaves, id: String, scope: String) throws { try write(JSONEncoder().encode(routine), "routine-\(id).json", scope) }
 
     func removeRoutine(id: String, scope: String) throws { try remove("routine-\(id).json", scope) }
+
+    // MARK: - Runs that are finished, and not sent yet
+
+    /// The oldest first. One this app cannot read stays where it is.
+    func unsentRuns(scope: String) throws -> [RunDraft] {
+        let names: [String]
+        do {
+            names = try FileManager.default.contentsOfDirectory(atPath: folder(scope).path)
+        } catch CocoaError.fileReadNoSuchFile {
+            return []
+        } catch {
+            throw Problem.notReadableYet
+        }
+        return try names.filter { $0.hasPrefix("run-") }.compactMap { name in
+            guard let data = try read(name, scope), case .run(let run) = LiveWorkoutDraft.read(data) else { return nil }
+            return run
+        }.sorted { $0.body.clock.startedAt < $1.body.clock.startedAt }
+    }
+
+    func writeUnsent(_ run: RunDraft, scope: String) throws { try write(run.data(), Self.name(run.body.runID), scope) }
+
+    func removeUnsentRun(_ runID: UUID, scope: String) throws { try remove(Self.name(runID), scope) }
+
+    private static func name(_ runID: UUID) -> String { "run-\(runID.uuidString.lowercased()).json" }
+
+    /// Where a run's route is kept while Apple Health does not have it.
+    func routeFile(_ runID: UUID, scope: String) -> URL { url("route-\(runID.uuidString.lowercased()).jsonl", scope) }
 
     // MARK: - Sent, and not in Apple Health yet
 
