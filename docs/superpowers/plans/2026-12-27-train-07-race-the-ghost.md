@@ -158,7 +158,8 @@ public enum GhostScale {
 `activityByTemplateID`, never a name) and Apple Health outings in `diary_outing`. Their `id` is `set-<workout>-<n>` or
 `outing-<uuid>`, and they have no `recordID`, which slice 6's app already allows. The same run in two tables is one row: starts
 and ends within 2 s, and distances within 5% when both have one; `activity_record` wins, then Hevy, then the diary. No route is
-added and no migration.
+added and no migration. Two devices' copies of one run are two rows in `diary_outing` itself, under different IDs, and are one effort by the
+same rule (medals plan, Task 2b): otherwise one run takes gold and silver.
 
 The read behind it is `readActivityEfforts(kind: MedalKind, in: Database, for: UserID) throws -> [MedalEffort]`, every effort of that kind, which medals use
 too; the route pages it. A Hevy workout of several sets gives one effort for each set, never their sum: five 1 km intervals are not a 5 km run.
