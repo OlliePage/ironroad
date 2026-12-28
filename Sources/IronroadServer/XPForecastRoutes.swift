@@ -201,10 +201,10 @@ extension WebhookRouter {
             guard let service else { return unavailable() }
             do {
                 let data = try await collectXPForecastBody(request)
-                // A routine, a past session (`tf-planner-repeat`) or an exercise by
-                // itself. `createPlan` refuses none of them, and more than one.
+                // A routine, a past session (`tf-planner-repeat`), an exercise by
+                // itself or a lift. `createPlan` refuses none of them, and more than one.
                 let body = try decodeExactJSON(XPForecastPlanCreateRequest.self, from: data, keys: ["plannedAt", "timeZone"],
-                                               optionalKeys: ["routineID", "pastSessionID", "exercise"])
+                                               optionalKeys: ["routineID", "pastSessionID", "exercise", "templateID"])
                 let user = caller.user
                 return try apiJSONResponse(.created, try await service.createPlan(body, for: user))
             } catch { return failure(error, "plan create") }

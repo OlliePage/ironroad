@@ -894,14 +894,18 @@ public struct XPForecastPlanListPayload: Codable, Sendable, Equatable {
     }
 }
 
-/// Exactly one of `routineID`, `pastSessionID` and `exercise`. The routine-only
-/// shape older clients send decodes unchanged; a past session is sent without a
-/// `routineID` key, which servers that predate past sessions refuse, and an
-/// exercise only to a server that says `takesExercises`.
+/// Exactly one of `routineID`, `pastSessionID`, `exercise` and `templateID`. The
+/// routine-only shape older clients send decodes unchanged; a past session is
+/// sent without a `routineID` key, which servers that predate past sessions
+/// refuse, an exercise only to a server that says `takesExercises`, and a
+/// lift only to one that says `takesLifts`.
 public struct XPForecastPlanCreateRequest: Codable, Sendable, Equatable {
     public let routineID: String?
     public let pastSessionID: String?
     public let exercise: PlannedExercisePayload?
+    /// One lift by itself, as `TrainExerciseListing` names it. The server gives
+    /// it last time's sets.
+    public let templateID: String?
     public let plannedAt: Date
     public let timeZone: String
 
@@ -909,6 +913,7 @@ public struct XPForecastPlanCreateRequest: Codable, Sendable, Equatable {
         self.routineID = routineID
         self.pastSessionID = nil
         exercise = nil
+        templateID = nil
         self.plannedAt = plannedAt
         self.timeZone = timeZone
     }
@@ -917,6 +922,7 @@ public struct XPForecastPlanCreateRequest: Codable, Sendable, Equatable {
         self.routineID = nil
         self.pastSessionID = pastSessionID
         exercise = nil
+        templateID = nil
         self.plannedAt = plannedAt
         self.timeZone = timeZone
     }
@@ -925,6 +931,16 @@ public struct XPForecastPlanCreateRequest: Codable, Sendable, Equatable {
         routineID = nil
         pastSessionID = nil
         self.exercise = exercise
+        templateID = nil
+        self.plannedAt = plannedAt
+        self.timeZone = timeZone
+    }
+
+    public init(templateID: String, plannedAt: Date, timeZone: String) {
+        routineID = nil
+        pastSessionID = nil
+        exercise = nil
+        self.templateID = templateID
         self.plannedAt = plannedAt
         self.timeZone = timeZone
     }
@@ -1026,11 +1042,14 @@ public struct XPForecastRoutineLibraryPayload: Codable, Sendable, Equatable {
     /// True where an exercise may be planned by itself. Nil from an older server,
     /// and for a player who may not lift in TRAIN.
     public let takesExercises: Bool?
+    /// The same of a lift.
+    public let takesLifts: Bool?
 
     public init(fetchedAt: Date?, problem: XPForecastLibraryProblem?, folders: [XPForecastRoutineFolderPayload],
                 weekXP: Double?, weekKinetics: Int64?, weekKineticsRemainderXP: Double? = nil, update: RoutineUpdate? = nil,
-                takesExercises: Bool? = nil) {
+                takesExercises: Bool? = nil, takesLifts: Bool? = nil) {
         self.takesExercises = takesExercises
+        self.takesLifts = takesLifts
         self.update = update
         self.fetchedAt = fetchedAt
         self.problem = problem

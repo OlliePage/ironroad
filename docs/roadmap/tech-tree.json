@@ -6451,6 +6451,21 @@
       "updated": "2026-12-28"
     },
     {
+      "id": "sh-plan-one-lift",
+      "area": "shell",
+      "title": "One lift in the week",
+      "status": "active",
+      "size": "S",
+      "summary": "Plan a single lift for a day from All exercises, with last time's sets.",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-plan-one-lift — server's part first, then All exercises while planning",
+      "depends": [
+        "sh-plan-exercises"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "sh-watch-progression-items",
       "area": "shell",
       "title": "Native Watch reward and equipment actions",

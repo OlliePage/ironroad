@@ -251,7 +251,9 @@ public struct TrainService: Sendable {
             let changes = RoutinePlanAdapter.overrides(plan.overrides, movedFrom: plan.snapshot, to: entry.routine)
             return try await start(entry, changes: changes, planID: plan.id, rests: rests, energy: energy, for: user)
         }
-        let source = plan.kind == .pastSession ? try await routine(ofPast: plan.routineID, title: plan.snapshot.title, in: all, for: user) : nil
+        // A lift by itself is no routine's, though one may have its name.
+        let source = plan.kind == .pastSession && plan.pastSession?.templateID == nil
+            ? try await routine(ofPast: plan.routineID, title: plan.snapshot.title, in: all, for: user) : nil
         return try await start(Self.copy(plan.snapshot, countingAs: source), countingAs: source, changes: plan.overrides, planID: plan.id,
                                rests: rests, energy: energy, for: user)
     }

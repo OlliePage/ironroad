@@ -207,13 +207,14 @@ struct XPForecastSecondPlayerTests {
 private func service(_ database: IronroadDatabase, source: LibrarySource, connection: String = "conn-a", bodyMass: Double? = 80,
                      user: UserID = .owner, clock: TestClock = TestClock(now), version: ScoringVersion = .current,
                      outfits: OutfitLadder? = nil, bonusWeekends: (any BonusWeekendStore)? = nil,
-                     mixing: Bool = false, templates: any ExerciseTemplateProviding = FixedTemplates()) -> XPForecastService {
+                     mixing: Bool = false, templates: any ExerciseTemplateProviding = FixedTemplates(),
+                     workouts: (any LoggedWorkoutStore)? = nil) -> XPForecastService {
     XPForecastService(
         store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in bodyMass }, mixingEnabled: mixing),
         templates: templates,
         fetchLibrary: { try await source.read(at: $0) },
         connection: connection, configuredBodyMassKilograms: 80, scoringVersion: version, outfits: outfits,
-        now: { clock.read() }, bonusWeekends: bonusWeekends)
+        now: { clock.read() }, bonusWeekends: bonusWeekends, workouts: workouts)
 }
 
 /// Drinks a creatine shake from the bag, as the phone does.
@@ -1964,6 +1965,67 @@ struct XPForecastExerciseTests {
         #expect(left([run], after: "SQUAT", "243710DE").isEmpty)
         #expect(left([lift, road], after: "SQUAT", from: "road") == ["lift"], "The plan it was started from is the one it was")
     }
+
+    @Test("One lift stands on its day with last time's sets, which can be changed; one never done has three sets of ten")
+    func oneLift() async throws {
+        let database = try await seededDatabase()
+        let forecast = service(database, source: LibrarySource(routines: []), workouts: SQLiteLoggedWorkoutStore(database: database))
+        func page(_ planID: String) async throws -> [XPForecastRoutineSetPayload] {
+            let page = try await forecast.routineDetail(routineID: nil, planID: planID, plannedAt: nil, timeZone: london, energy: .normal, for: .owner)
+            #expect(page.exercises.count == 1)
+            return page.exercises.first?.sets ?? []
+        }
+        let bench = try await forecast.createPlan(.init(templateID: "BENCH", plannedAt: days(1), timeZone: london), for: .owner)
+        #expect(bench.routineTitle == "Bench Press (Barbell)" && bench.source == .current)
+        // An older app takes it for a past session, and it says nothing of a day it was done on.
+        #expect(bench.kind == .pastSession && bench.sourceDate == nil && bench.exercise == nil)
+        #expect(try await page(bench.id).map(\.weightKilograms) == [80, 80, 80, 80])
+        #expect(try await page(bench.id).map(\.repetitions) == [8, 8, 8, 8])
+        let session = try #require(try await week(forecast).sessions.first)
+        #expect(session.planID == bench.id && session.xp > 0 && session.exercises.map(\.title) == ["Bench Press (Barbell)"])
+        _ = try await forecast.updatePlan(id: bench.id, .init(
+            plannedAt: bench.plannedAt, timeZone: london,
+            overrides: [.init(exerciseIndex: 0, setIndex: 0, weightKilograms: 100, repetitions: 8)], refreshSource: false), for: .owner)
+        let heavier = try #require(try await week(forecast).sessions.first)
+        #expect(heavier.xp > session.xp)
+
+        let body = try await database.writer.read { try String.fetchOne($0, sql: "SELECT body_json FROM xp_forecast_plan") }
+        let older = try APIJSONCoding.decode(OlderPlanRecord.self, from: Data(try #require(body).utf8))
+        #expect(older.kind == .pastSession && older.pastSession?.source == .workout && older.snapshot.exercises?.count == 1)
+
+        let new = service(try IronroadDatabase.inMemory(), source: LibrarySource(routines: []))
+        let squat = try await new.createPlan(.init(templateID: "SQUAT", plannedAt: days(1), timeZone: london), for: .owner)
+        let sets = try await new.routineDetail(routineID: nil, planID: squat.id, plannedAt: nil, timeZone: london, energy: .normal, for: .owner)
+            .exercises.first?.sets ?? []
+        #expect(sets.map(\.repetitions) == [10, 10, 10] && sets.allSatisfy { $0.weightKilograms == nil })
+        for id in ["", "NOBODY", String(repeating: "x", count: 129)] {
+            await #expect(throws: XPForecastServiceError.invalidRequest("templateID")) {
+                try await new.createPlan(.init(templateID: id, plannedAt: days(1), timeZone: london), for: .owner)
+            }
+        }
+        #expect(try await new.plans(timeZone: nil, for: .owner).plans.map(\.id) == [squat.id])
+    }
+
+    @Test("A workout of one lift settles that lift's plan before a routine's, and a longer workout the day's first")
+    func aLiftSettlesItsOwnPlan() {
+        func gym(_ templates: [String]) -> HevyRoutine {
+            HevyRoutine(id: "gym", title: "Gym", exercises: templates.map { HevyRoutineExercise(exerciseTemplateID: $0, sets: []) })
+        }
+        func plan(_ id: String, hour: Double, _ templates: [String], isLift: Bool = false) -> XPForecastPlanRecord {
+            XPForecastPlanRecord(
+                id: id, routineID: id, folderTitle: nil, snapshot: gym(templates), plannedAt: now.addingTimeInterval(hour * 3_600), timeZone: london,
+                overrides: [], createdAt: now, updatedAt: now, kind: isLift ? .pastSession : .routine,
+                pastSession: isLift ? .init(source: .workout, occurredAt: now, activity: nil, templateID: templates[0]) : nil)
+        }
+        let plans = [plan("push", hour: 1, ["BENCH", "SQUAT"]), plan("bench", hour: 2, ["BENCH"], isLift: true)]
+        func left(after templates: String...) -> [String] {
+            let done = XPForecastPastSession(id: "workout:gym", title: "Gym", occurredAt: now.addingTimeInterval(36_000), content: .workout(gym(templates)))
+            return XPForecastService.waiting(plans, after: [done]).map(\.id)
+        }
+        #expect(left(after: "BENCH") == ["push"])
+        #expect(left(after: "BENCH", "SQUAT") == ["bench"])
+        #expect(left(after: "SQUAT") == ["bench"])
+    }
 }
 
 @Suite("XP forecast routes")
@@ -2071,6 +2133,7 @@ struct XPForecastRouteTests {
             "activity=running&indoor=true&seconds=900&metres=5000", "activity=running&indoor=true&seconds=900&plannedAt=monday"
         ]
         let sound = body("running", #"{"seconds":{"_0":900}}"#)
+        func lift(_ keys: String) -> String { #"{\#(keys),"plannedAt":"2026-10-12T17:00:00Z","timeZone":"Europe/London"}"# }
         try await Application(router: router(try await seededDatabase(), enabled: true)).test(.router) { client in
             func send(_ body: String) async throws -> (status: HTTPResponse.Status, body: Data) {
                 try await client.execute(uri: "/forecast/plans", method: .post, headers: [.authorization: "write", .contentType: "application/json"],
@@ -2082,6 +2145,10 @@ struct XPForecastRouteTests {
                 }
             }
             for body in bodies { #expect(try await send(body).status == .badRequest, "\(body)") }
+            for keys in [#""templateID":"NOBODY""#, #""templateID":"BENCH","routineID":"push""#] {
+                #expect(try await send(lift(keys)).status == .badRequest, "\(keys)")
+            }
+            #expect(try await send(lift(#""templateID":"BENCH""#)).status == .created)
             for query in queries { #expect(try await ask(query).status == .badRequest, "\(query)") }
 
             let estimated = try await ask("activity=running&indoor=true&seconds=900&plannedAt=2026-10-12T17:00:00Z&timeZone=Europe/London&energy=normal")

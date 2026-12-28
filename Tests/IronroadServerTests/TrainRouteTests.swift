@@ -353,6 +353,23 @@ struct TrainRouteTests {
         }
     }
 
+    @Test("One lift planned for today is started from its plan, with last time's sets, and is no routine's")
+    func plannedLift() async throws {
+        try await withServer { server in
+            let library = try await server.ask(.get, "/forecast/routines?timeZone=UTC")
+            #expect(try APIJSONCoding.decode(XPForecastRoutineLibraryPayload.self, from: library.body).takesLifts == true)
+            let made = try await server.ask(.post, "/forecast/plans", APIJSONCoding.encode(XPForecastPlanCreateRequest(
+                templateID: "train-press", plannedAt: Self.now.addingTimeInterval(600), timeZone: "UTC")))
+            let plan = try APIJSONCoding.decode(XPForecastPlanPayload.self, from: made.body).id
+            let home = try APIJSONCoding.decode(TrainHomePayload.self, from: await server.ask(.get, "/train?timeZone=UTC").body)
+            let told = try #require(home.planned?.first)
+            #expect(told.planID == plan && told.exercise == nil && told.routineID == nil && told.pastSessionID?.hasPrefix("workout:") == true)
+            let start = try APIJSONCoding.decode(TrainStartPayload.self, from: await server.ask(.get, "/train/plans/\(plan)").body)
+            #expect(start.planID == plan && start.routineID.isEmpty && start.exercises.map(\.templateID) == ["train-press"])
+            #expect(start.exercises.first?.targets.map(\.repetitions) == [10, 10, 10])
+        }
+    }
+
     @Test("The list of exercises has the player's own first, with what they last did")
     func exercises() async throws {
         try await withServer { server in

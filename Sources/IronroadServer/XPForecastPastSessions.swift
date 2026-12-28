@@ -98,6 +98,9 @@ public struct XPForecastPastSession: Sendable, Equatable {
         return activityID("exercise-\(exercise.kind.activity.rawValue)-\(exercise.kind.isIndoor ? "indoor" : "outdoor")\(target)")
     }
 
+    /// The same for a lift planned by itself.
+    static func liftID(_ templateID: String) -> String { workoutID("exercise-\(templateID)") }
+
     public var source: XPForecastPastSessionSource {
         if case .activity = content { return .activity }
         return .workout
@@ -147,10 +150,17 @@ public struct XPForecastPastSessionSnapshot: Codable, Sendable, Equatable {
     /// not indoors or out, nor whether the time or the distance was set. An
     /// older server passes over the key.
     public let exercise: PlannedExercisePayload?
+    /// Set for a lift planned by itself, whose sets are the plan's routine copy.
+    /// An older server takes it for a workout already done.
+    public let templateID: String?
+
+    /// Nothing is repeated, so it has no day that it was done on.
+    var isByItself: Bool { exercise != nil || templateID != nil }
 
     public init(source: XPForecastPastSessionSource, occurredAt: Date, activity: XPForecastPastActivity?,
-                exercise: PlannedExercisePayload? = nil) {
+                exercise: PlannedExercisePayload? = nil, templateID: String? = nil) {
         self.exercise = exercise
+        self.templateID = templateID
         self.source = source
         self.occurredAt = occurredAt
         self.activity = activity
