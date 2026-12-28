@@ -257,8 +257,8 @@ public enum NearbyParcel {                                         // CryptoKit'
   Bluetooth. Off deletes the key. The iPad looks only while a key is there, so nobody else is ever asked for Bluetooth.
 - The iPhone advertises one service of our own, with no name, and `bluetooth-peripheral` joins its `UIBackgroundModes` so that it is
   found in a pocket.
-  `NSBluetoothAlwaysUsageDescription`: "Ironroad passes your Watch's heart rate to your own iPad during a workout." Slice 14 adds
-  its own mode and words.
+  `NSBluetoothAlwaysUsageDescription`, one sentence for this and for slices 14 and 15: "Ironroad uses Bluetooth to pass your Watch's heart
+  rate from your iPhone to your own iPad, and to read the gym machine you pick." Slice 14 adds its own mode and leaves the words.
 - An iPad's state makes the relay `ask` the Watch as for a workout of the iPhone's own. It answers nothing while the iPhone or the
   Watch has a
   workout of its own, and lets the iPad go when one starts. Each pulse is passed on with its own time, so the 10-second rule holds.
@@ -274,8 +274,8 @@ public enum NearbyParcel {                                         // CryptoKit'
     Its state is said again every five minutes, for a long set. The iPhone asks a silent Watch again once a minute at most.
   - An iPad out of reach keeps the Watch for two minutes. The iPhone then ends that workout with its own ID, and asks again when the iPad is back.
   - The switch counts only on the iPhone where it was turned on. It is `NearbyHeart`; its row stands under the Lock Screen's.
-  - **For Task 5:** the row is hidden while `NearbyHeart.isShown` is false. Make it true in the change that shows the reading on the iPad, make the
-    iPad's link with `PadBesideLink.make(settings:)`, and add the line to What's new.
+  - The row is shown since `sh-train-pad-heart-shown` (28 December 2026), which also drew it: boards `SettingsHeartOff`, `SettingsHeartOn` and
+    `SettingsHeartRefused`. An iPad that is looking when the switch goes off stops within a second of the key going.
 - [ASSUMPTION] An iPhone woken by Bluetooth in the background may open the Watch app (`startWatchApp`). No simulator has Bluetooth, so the
   hands-on list proves it. If it may not, the row's second line says "Keep Ironroad open on your iPhone."
 - [ ] Failing `NearbyParcelTests`: a message of 1,024 bytes in pieces of 180 joins again; out of order too; a piece lost gives nothing and
@@ -325,7 +325,7 @@ public enum NearbyParcel {                                         // CryptoKit'
 - [ ] On a paired iPhone 17 Pro and Watch simulator with simulated heart rate, against the practice server: a lift with three
   rests, the Watch app ended in the second; a run with a pause, the iPhone app ended and opened again. After each: **one** workout
   in Health, **one** on the server, and none on the Watch.
-- [ ] Privacy policy and audit: the Watch sends heart rate to your own iPhone during a workout, and the iPhone passes it to your own
+- [x] Privacy policy and audit: the Watch sends heart rate to your own iPhone during a workout, and the iPhone passes it to your own
   iPad if you
   turn that on. It is kept on neither and never goes to the server.
 - [ ] Add to slice 8's dated note under decision 25: "The same two taps, and one for passing the ghost, come while the Watch helps a

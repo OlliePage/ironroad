@@ -13737,12 +13737,13 @@
         "sh-train-records"
       ],
       "evidence": [
+        "AppsTests/iOS/TrainPanelViewTests.swift",
         "Tests/IronroadAppOrchestrationTests/TrainPanelRunTests.swift",
         "docs/superpowers/plans/2026-12-27-train-11-the-locked-phone.md"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/pl-train-mends"
+      "branch": "claude/nt-train-panel-width"
     },
     {
       "id": "sh-small-faults-releases",
@@ -13976,6 +13977,21 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-small-things",
+      "area": "shell",
+      "title": "Train's small faults, mended",
+      "status": "active",
+      "size": "S",
+      "summary": "The small faults left on Train's list: the Lock Screen panel going stale in a run, warm-ups counted as sets, the bell after a workout, the iPad's rush bar, and older outings from Health never paid twice.",
+      "session": "claude/sh-train-small-things — mending them one by one",
+      "depends": [
+        "sh-train-in-ironroad"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "Part of an addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-watch-reasons",
@@ -14437,7 +14453,7 @@
       "id": "sh-train-machines",
       "area": "shell",
       "title": "Row a boat with a real rowing machine",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Join a Concept2 rower and row the river against the ghost. Not finished until it has worked on a real machine.",
       "depends": [
@@ -14446,8 +14462,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-machines — the Bluetooth link, the list of machines, the race on the machine's distance and the iPad"
     },
     {
       "id": "sh-train-treadmill-bike",
@@ -14477,6 +14494,7 @@
       ],
       "evidence": [
         "design/concepts/train/map-proof/levels-city-blocks.png",
+        "docs/handover/2026-12-28-train/README.md",
         "docs/superpowers/plans/2026-12-27-train-16-the-inked-map.md"
       ],
       "updated": "2026-12-28",
@@ -14836,6 +14854,22 @@
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
       "session": "claude/sh-train-pad-beside — The iPad gets the Watch's heart rate through the iPhone nearby, sealed"
+    },
+    {
+      "id": "sh-train-pad-heart-shown",
+      "area": "shell",
+      "title": "Turn on your Watch's heart rate for your iPad",
+      "status": "active",
+      "size": "S",
+      "summary": "A switch in the iPhone's Settings, off until you turn it on, and the privacy pages that say what it does.",
+      "session": "claude/sh-train-pad-heart-shown — Showing the switch, the privacy pages and one Bluetooth sentence",
+      "depends": [
+        "sh-train-pad-beside",
+        "sh-train-watch-beside"
+      ],
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "evidence": [],
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-train-pad-rows",

@@ -68,6 +68,8 @@ extension TrainFixture.Board {
         case .logDetail: ["log", "plain", "workout", "0"]
         case .shrunkOnLog: ["log", "plain", "workout", "2", "exercise", "0"]
         case .choice: ["settings", "cardio", "sample"]
+        // Sleep has no page of its own on an iPhone, so the list itself is open.
+        case .heartSwitchOff, .heartSwitchOn, .heartSwitchRefused: ["settings", "sleep", "sample"]
         case .liftPage, .liftPageOnce: ["log", "lifts"]
         case .padLiftPage: ["log", "lifts", "0"]
         default: nil

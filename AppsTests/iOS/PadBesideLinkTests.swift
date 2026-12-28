@@ -60,6 +60,19 @@ struct PadBesideLinkTests {
         #expect(pad.radio.starts == 0 && pad.link.state == .none)
     }
 
+    @Test("Turned off on the iPhone during a workout, the iPad looks no longer")
+    func turnedOff() async throws {
+        var isOn = true
+        let radio = ScriptedRadio()
+        let link = PadBesideLink(radio: radio, key: { [bench] in isOn ? bench.key : nil }, now: { [bench] in bench.now })
+        await link.ask(bench.lift())
+        link.tick()
+        #expect(radio.isOn)
+        isOn = false
+        link.tick()
+        #expect(!radio.isOn && link.state == .none)
+    }
+
     @Test("With no iPhone near nothing waits and nothing shows, and one that comes later is still heard")
     func nobodyNear() async throws {
         let pad = bench.pad(bench.key)

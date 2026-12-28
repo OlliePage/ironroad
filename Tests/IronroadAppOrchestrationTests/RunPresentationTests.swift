@@ -372,6 +372,31 @@ struct RunPresentationTests {
         #expect(RunFinish.metres("3.2", .running) == 3_200 && RunFinish.metres("2000", .running) == nil && RunFinish.metres("", .rowing) == nil)
     }
 
+    @Test("A row on a machine: whole metres, the pace for 500 m and the strokes, and with the link gone the race waits")
+    func machineRow() throws {
+        var body = RunBody(runID: UUID(), activity: .rowing, isIndoor: true, plannedMetres: 5_000, startedAt: Self.start, distanceSource: .machine)
+        body.race = RaceState(activity: .rowing, plannedMetres: 5_000, ghost: .init(kind: .lastTime, name: "Last time", raceSeconds: 1_370, distanceMetres: 5_000,
+                                                                                    headStartMetres: 0))
+        for second in stride(from: 10.0, through: 950, by: 10) {
+            body.reach(second * 3_483.6 / 950, at: at(second))
+            body.reachRace(at: at(second))
+        }
+        var reading = RunReading(body: body, now: at(950), signal: .good)
+        reading.cadence = 28.4
+        var page = RunNumbers(reading)
+        #expect(page.distance == "3,483" && page.distanceHead == "m" && page.pace == "2:16" && page.paceHead == "Pace /500 m" && page.cadence == "28")
+        #expect(page.splits.map(\.kilometre) == [1, 2, 3] && page.splits.allSatisfy { $0.time == "2:16" })
+        let gap = try #require(page.gap)
+        #expect(gap.name == "Last time" && gap.isInFront)
+        // Ten seconds later nothing has been heard, and nobody has come nearer.
+        body.race?.cutOff()
+        page = RunNumbers(RunReading(body: body, now: at(960), signal: .lost))
+        #expect(page.isReconnecting && page.gap?.name == "Reconnecting" && page.gap?.words == gap.words && page.distance == "3,483")
+        body.finishPressedAt = at(960)
+        let end = RunFinish(.init(body: body, now: at(960), signal: .lost))
+        #expect(end.figures.first?.words == "3,483" && end.figures.first?.caption == "m")
+    }
+
     @Test("A swim with no distance is saved, and shows what its time is worth")
     func aSwimWithNoDistanceIsSaved() {
         var body = run(.swimming, isIndoor: true, planned: nil, metres: nil, seconds: 0)

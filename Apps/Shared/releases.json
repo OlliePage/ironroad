@@ -5,7 +5,12 @@
       "date": "2026-12-28",
       "label": "Server v54",
       "notes": [
+        "As a skill levels up after a workout, its new bar starts with a sliver of green, not empty.",
+        "Finish a workout in Train and the bell no longer counts the result you have just watched.",
+        "A workout's page from Home now counts its sets without the warm-ups, as Train does.",
+        "When Hevy isn't answering, Refresh on your routines now says so in about ten seconds.",
         "With your Watch on, your iPhone shows heart rate and your wrist feels rest end.",
+        "Turn on Heart rate on your iPad in Settings, and your iPhone sends it what your Watch reads.",
         "Log set on the Lock Screen now logs one set for one press, with the reps you last chose.",
         "Start one exercise by itself: run, walk, cycle, swim or row, outdoors or in the gym.",
         "Run or walk for a time as well as a distance, on iPhone, iPad and Watch.",

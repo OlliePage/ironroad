@@ -132,6 +132,7 @@ struct PhoneClaimedResultTests {
         #expect(inbox.claimedResult == nil)
         if !itHadCome { await inbox.refresh() }
         #expect(inbox.banner?.id == result.id && inbox.unseenCount == 1)
+        #expect(inbox.unreadNotificationCount == 1)
     }
 
     @Test func closingAfterItWasShownGivesNone() async throws {
@@ -144,6 +145,8 @@ struct PhoneClaimedResultTests {
         inbox.releaseClaim(workoutID: workout)
         await inbox.refresh()
         #expect(inbox.banner == nil && inbox.presentedDetail == nil && inbox.unseenCount == 0)
+        // Still in the bell to open again, and not counted there.
+        #expect(inbox.notifications.map(\.id) == [result.id] && inbox.unreadNotificationCount == 0)
     }
 
     @Test func anotherAccountEndsTheClaim() async throws {
