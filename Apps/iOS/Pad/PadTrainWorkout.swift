@@ -71,7 +71,7 @@ struct PadExerciseRow: View {
                     .fixedSize()
             }
         }
-        .padding(EdgeInsets(top: 6, leading: isUpright ? 2 : 4, bottom: 6, trailing: 12))
+        .padding(EdgeInsets(top: 5, leading: isUpright ? 2 : 4, bottom: 5, trailing: 12))
         .frame(minHeight: isUpright ? 84 : height)
         .background {
             let shape = RoundedRectangle(cornerRadius: 8)
