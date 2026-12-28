@@ -8,9 +8,10 @@
  "checkedOn": "2026-12-28",
  "results": {
   "rail-and-page": {
-   "verdict": "differs",
+   "verdict": "agreed",
    "note": "As drawn but for the frame, which is the app's own on every tab: its rail is 96 wide, not 92, and the page stands about 9 in and 7 down from the drawn one, with the dungeon behind it. The same as on PadTrainHome. Ollie to say.",
-   "asked": "The page sits inside the app's own frame: the rail of drawn tabs down the left (92 wide), then one framed page to its right with a 2 point bronze border (#C8A452). TRAIN is the lit tab, yellow, and its border joins the page."
+   "asked": "The page sits inside the app's own frame: the rail of drawn tabs down the left (92 wide), then one framed page to its right with a 2 point bronze border (#C8A452). TRAIN is the lit tab, yellow, and its border joins the page.",
+   "ollieSaid": "28 December 2026, asked \"Shall I accept these five Train screens as they are built?\": \"Yes, accept them\""
   },
   "train-icon-drawn": {
    "verdict": "match",
