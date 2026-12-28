@@ -1,18 +1,18 @@
 import IronroadCore
 import SwiftUI
 
-/// The forge on iPad. The scene, its clock and its strikes are the iPhone's;
-/// the words stand clear of the metal instead of over it.
+/// The forge on iPad. The scene and everything that happens in it are the
+/// iPhone's; the words stand clear of the metal instead of over it.
 extension PhoneKineticsForgeView {
     private static let ground = Color(red: 0.055, green: 0.047, blue: 0.031)
 
-    func padComposition(time: Double, window: CGSize) -> some View {
-        let motion = ForgeMotion(time: time, makesCoins: receipt.forged > 0)
+    func padComposition(window: CGSize) -> some View {
         let panel = CGSize(width: window.width - 16, height: window.height - 10)
         let layout = ForgeSceneLayout.make(panel: panel, skillCount: awards.count)
+        forge.places = layout.places
         return ZStack(alignment: .topLeading) {
-            padScene(motion, layout: layout, isBeside: panel.width > panel.height)
-            padWords(motion, layout: layout)
+            padScene(layout: layout, isBeside: panel.width > panel.height)
+            padWords(layout: layout)
                 .frame(width: layout.wordsWidth)
                 .frame(width: layout.words.width, height: layout.words.height)
                 .offset(x: layout.words.minX, y: layout.words.minY)
@@ -26,8 +26,9 @@ extension PhoneKineticsForgeView {
                 .strokeBorder(PadPanes.outline, lineWidth: PadPanes.outlineWidth)
                 .allowsHitTesting(false)
         }
+        .simultaneousGesture(hold)
         .frame(width: window.width, height: window.height)
-        .padMainKeys(displayedStage != .forging) { advance() }
+        .padMainKeys(forge.phase != .forging) { advance() }
         .padCloseKey(action: close)
     }
 
@@ -50,68 +51,79 @@ extension PhoneKineticsForgeView {
         .frame(width: width, height: ForgeSceneLayout.barHeight)
     }
 
-    private func padScene(_ motion: ForgeMotion, layout: ForgeSceneLayout, isBeside: Bool) -> some View {
-        let clear = Self.ground.opacity(0)
+    private func padScene(layout: ForgeSceneLayout, isBeside: Bool) -> some View {
+        let clear = Self.ground.opacity(0), scale = layout.scale, contact = layout.contact
         // Upright, the picture is narrower than the panel and fades at its own sides.
-        let side = layout.picture.minX / layout.scene.width, fade = layout.picture.width / layout.scene.width * 0.16
+        let side = max(0, layout.picture.minX / layout.scene.width), fade = layout.picture.width / layout.scene.width * 0.16
         return ZStack {
-            Image("KineticsForgeDie").resizable().interpolation(.none)
-                .frame(width: layout.picture.width, height: layout.picture.height)
-                .position(x: layout.picture.midX, y: layout.picture.midY)
-            LinearGradient(stops: isBeside
-                ? [.init(color: Self.ground.opacity(0.85), location: 0), .init(color: clear, location: 0.16),
-                   .init(color: clear, location: 0.84), .init(color: Self.ground, location: 1)]
-                : [.init(color: Self.ground, location: 0), .init(color: clear, location: 0.24),
-                   .init(color: clear, location: 0.68), .init(color: Self.ground, location: 0.98)],
-                startPoint: .top, endPoint: .bottom)
-            LinearGradient(stops: isBeside
-                ? [.init(color: clear, location: 0.78), .init(color: Self.ground, location: 1)]
-                : [.init(color: Self.ground, location: side), .init(color: clear, location: side + fade),
-                   .init(color: clear, location: 1 - side - fade), .init(color: Self.ground, location: 1 - side)],
-                startPoint: .leading, endPoint: .trailing)
-            work(motion, contact: layout.contact, scale: layout.scale,
-                 sourceY: max(40, layout.contact.y - 262 * layout.scale), energyScale: layout.scale)
+            scene(moment: forge.realTime, contact: contact, scale: scale, ground: Self.ground, fadesIntoPage: false)
+            Group {
+                LinearGradient(stops: isBeside
+                    ? [.init(color: Self.ground.opacity(0.85), location: 0), .init(color: clear, location: 0.16),
+                       .init(color: clear, location: 0.84), .init(color: Self.ground, location: 1)]
+                    : [.init(color: Self.ground, location: 0), .init(color: clear, location: 0.24),
+                       .init(color: clear, location: 0.82), .init(color: Self.ground, location: 1)],
+                    startPoint: .top, endPoint: .bottom)
+                LinearGradient(stops: isBeside
+                    ? [.init(color: clear, location: 0.78), .init(color: Self.ground, location: 1)]
+                    : [.init(color: Self.ground, location: side), .init(color: clear, location: side + fade),
+                       .init(color: clear, location: 1 - side - fade), .init(color: Self.ground, location: 1 - side)],
+                    startPoint: .leading, endPoint: .trailing)
+            }
+            .allowsHitTesting(false)
+            skillWords(layout.place(_:), scale: scale)
+            pouchWords(at: layout.place(forge.places.pouch), scale: scale)
         }
         .frame(width: layout.scene.width, height: layout.scene.height)
-        .offset(y: motion.impact * 3)
         .clipped()
-        .allowsHitTesting(false)
     }
 
     // MARK: The words
 
-    private func padWords(_ motion: ForgeMotion, layout: ForgeSceneLayout) -> some View {
-        let reveal = shown(motion)
-        return VStack(spacing: 0) {
+    private var headline: String {
+        switch forge.phase {
+        case .counting, .ready: "Your effort, ready to forge"
+        case .forging: "Effort, made metal"
+        case .done: receipt.forged > 0 ? "Made to carry you" : "Every spark counts"
+        }
+    }
+
+    private func padWords(layout: ForgeSceneLayout) -> some View {
+        VStack(spacing: 0) {
             VStack(spacing: 12) {
-                Text(headline).font(IronroadStyle.gameFont(size: 36)).foregroundStyle(IronroadStyle.cream)
+                IronroadStyle.wordsText(headline, size: 36).foregroundStyle(IronroadStyle.cream)
                     .lineLimit(1).minimumScaleFactor(0.7)
-                Text(subheadline).font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.muted)
+                Text(forge.phase == .forging ? "At the forge" : "Workout complete")
+                    .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.muted)
             }
             .frame(height: ForgeSceneLayout.headlineHeight, alignment: .top)
-            ZStack(alignment: .top) {
-                padEffort(motion, grid: layout.skills, room: layout.sharedHeight - ForgeSceneLayout.effortHeight)
-                    .opacity(1 - motion.effortFade)
-                    .offset(y: motion.effortFade * 30)
-                padForged
-                    .opacity(reveal)
-                    .offset(y: (1 - reveal) * 10)
+            ZStack {
+                padEffort(grid: layout.skills, room: layout.sharedHeight - ForgeSceneLayout.effortHeight)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .opacity(1 - forge.resultAlpha)
+                result.opacity(forge.resultAlpha)
             }
             .frame(height: layout.sharedHeight, alignment: .top)
             .padding(.vertical, ForgeSceneLayout.gap)
-            Button(displayedStage.actionTitle, action: advance)
-                .buttonStyle(PadMomentButtonStyle(width: .infinity, height: ForgeSceneLayout.buttonHeight, size: 24))
-                .disabled(displayedStage == .forging)
-                .accessibilityIdentifier("phone.forge.advance")
+            ZStack {
+                holdPrompt
+                Button(actionTitle, action: advance)
+                    .buttonStyle(PadMomentButtonStyle(width: .infinity, height: ForgeSceneLayout.buttonHeight, size: 24))
+                    .modifier(ForgeActionFade(isShown: forge.phase != .forging))
+                    .accessibilityIdentifier("phone.forge.advance")
+            }
         }
         .multilineTextAlignment(.center)
     }
 
-    private func padEffort(_ motion: ForgeMotion, grid: ForgeSkillGrid, room: CGFloat) -> some View {
+    /// The skills stay while the hammer works, and each is marked as it strikes.
+    private func padEffort(grid: ForgeSkillGrid, room: CGFloat) -> some View {
         let fits = grid.height <= room
+        let struck = Set(forge.blows.prefix(forge.strikes).compactMap(\.award))
+        let now = forge.current.flatMap { forge.blows[$0.blow].award }
         return VStack(spacing: 0) {
             VStack(spacing: 10) {
-                IronroadStyle.numberText(XPFormat.whole(totalXP * motion.countUp), size: 64)
+                IronroadStyle.numberText(XPFormat.whole(totalXP * forge.counted), size: 64)
                     .foregroundStyle(IronroadStyle.figure)
                 Text("workout XP earned").font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.cream)
             }
@@ -125,10 +137,15 @@ extension PhoneKineticsForgeView {
                         }
                         Text(award.skill.displayName).font(IronroadStyle.gameFont(size: 17))
                             .foregroundStyle(IronroadStyle.muted).lineLimit(1).minimumScaleFactor(0.7)
-                        IronroadStyle.numberText("+\(XPFormat.whole(award.xpAwarded * motion.skillCountUp(index)))", size: 22)
+                        IronroadStyle.numberText("+\(XPFormat.whole(award.xpAwarded * countUp(index)))", size: 22)
                             .foregroundStyle(IronroadStyle.figure).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .padding(.horizontal, 3)
+                    .opacity(1 - forge.rowAlpha * (struck.contains(index) || now == index ? 0 : 0.6))
+                    .overlay(alignment: .bottom) {
+                        Rectangle().fill(IronroadStyle.progress).frame(width: 28, height: 3).offset(y: 7)
+                            .opacity(struck.contains(index) ? 1 : 0)
+                    }
                 }
                 .frame(height: grid.height)
             }
@@ -137,23 +154,15 @@ extension PhoneKineticsForgeView {
             .allowsHitTesting(!fits)
         }
     }
+}
 
-    private var padForged: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 0).frame(maxHeight: 30)
-            if receipt.forged > 0 {
-                IronroadStyle.numberText("+\(CountFormat.whole(receipt.forged))", size: 88)
-                    .foregroundStyle(IronroadStyle.figure).lineLimit(1).minimumScaleFactor(0.6)
-                Text(Self.forgedCaption).font(IronroadStyle.gameFont(size: 28)).foregroundStyle(IronroadStyle.cream)
-                    .padding(.top, 10)
-            } else {
-                Text(Self.nothingForged.title).font(IronroadStyle.gameFont(size: 32)).foregroundStyle(IronroadStyle.figure)
-                Text(Self.nothingForged.line).font(IronroadStyle.gameFont(size: 19)).foregroundStyle(IronroadStyle.muted)
-                    .padding(.top, 12)
-            }
-            Spacer(minLength: 20)
-            walletSummary
-        }
+private extension ForgeSceneLayout {
+    func place(_ point: CGPoint) -> CGPoint { CGPoint(x: contact.x + point.x * scale, y: contact.y + point.y * scale) }
+
+    /// The skill hangs clear of Close.
+    var places: ForgePlaces {
+        let top = (Self.barHeight + 62 * scale - contact.y) / scale
+        return ForgePlaces(skill: CGPoint(x: -95, y: max(-358, top)), lastSkill: CGPoint(x: -79, y: max(-354, top)))
     }
 }
 

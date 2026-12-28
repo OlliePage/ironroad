@@ -6639,7 +6639,8 @@
         "sh-kinetic-forge-redesign"
       ],
       "evidence": [
-        "design/concepts/2026-12-28-forge-muscle-blows/05-built-iphone.jpg"
+        "design/concepts/2026-12-28-forge-muscle-blows/05-built-iphone.jpg",
+        "design/concepts/2026-12-28-forge-muscle-blows/06-built-ipad-upright.jpg"
       ],
       "updated": "2026-12-28",
       "branch": "claude/forge-muscle-blows"

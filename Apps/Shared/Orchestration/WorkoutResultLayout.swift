@@ -184,6 +184,7 @@ public struct ForgeSceneLayout: Equatable, Sendable {
     static let pictureRatio: CGFloat = 1.5
     /// The iPhone's scene is drawn at this width; every size in it follows.
     static let drawnWidth: CGFloat = 402
+    static let roomAboveDie: CGFloat = 330, roomBelowDie: CGFloat = 200
 
     public var scale: CGFloat { picture.width / Self.drawnWidth }
 
@@ -215,8 +216,10 @@ public struct ForgeSceneLayout: Equatable, Sendable {
         let shared = max(leastShared, effortHeight + skills.height)
         let wordsHeight = shared + foot + fixedHeight
         let sceneHeight = panel.height - wordsHeight
-        let width = min(panel.width, sceneHeight * 1.12)
-        let contactY = sceneHeight * 0.70
+        // As on the iPhone: the coin rises above the die, and the pouch stands
+        // below it, so the picture is only as large as leaves room for both.
+        let width = min(panel.width, sceneHeight * drawnWidth / (roomAboveDie + roomBelowDie))
+        let contactY = sceneHeight * roomAboveDie / (roomAboveDie + roomBelowDie)
         let picture = CGRect(x: (panel.width - width) / 2, y: contactY - width * pictureRatio * contactShare,
                              width: width, height: width * pictureRatio)
         return Self(scene: CGRect(x: 0, y: 0, width: panel.width, height: sceneHeight + 16), picture: picture,
