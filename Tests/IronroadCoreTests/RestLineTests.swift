@@ -3,6 +3,8 @@ import Testing
 
 @testable import IronroadCore
 
+private func best(_ kilograms: Double) -> LoggedSet { LoggedSet(kind: "normal", weightKilograms: kilograms, repetitions: 8) }
+
 struct RestLineTests {
     private static let facts: [RestFact] = [
         .init(id: "t1", muscle: .triceps, text: "One."), .init(id: "any", muscle: nil, text: "Any."),
@@ -62,5 +64,40 @@ struct RestLineTests {
         try log(5)
         #expect(workout.restLine?.id == "t1")
         #expect(workout.linesShown == ["note:Elbows in.", "c1", "t1"])
+    }
+
+    @Test("The player's own past, by the days since and by what the last time was", arguments: [
+        (365, 62.5, .yearAgo(best(62.5), isToday: true)), (363, 62.5, .yearAgo(best(62.5), isToday: false)), (369, 62.5, .longGap(days: 369)),
+        (365, nil, .longGap(days: 365)), (28, 80, .longGap(days: 28)), (27, 80, .lastTime(best(80))), (3, nil, nil),
+    ] as [(Int, Double?, RestHistory?)])
+    func ownPast(days: Int, kilograms: Double?, expected: RestHistory?) throws {
+        let workout = try Self.workout(doneDaysAgo: days, kilograms: kilograms)
+        #expect(workout.restHistory(of: workout.blocks[0], timeZone: .gmt) == expected)
+    }
+
+    @Test("It is said once of an exercise, before any fact, and a long gap only before its first set")
+    func ownPastInAWorkout() throws {
+        var workout = try Self.workout(doneDaysAgo: 43, kilograms: 80)
+        #expect(workout.restHistory(of: workout.blocks[0], timeZone: .gmt) == .longGap(days: 43))
+        func rest(_ minute: Double) throws -> RestLine? {
+            try workout.log(.repetitions(8), at: Self.six + minute * 60)
+            workout.chooseRestLine(facts: Self.facts, timeZone: .gmt) { $0 == .lastTime(best(80)) ? "Last time." : "Not this." }
+            return workout.restLine
+        }
+        #expect(try rest(0) == RestLine(id: "history:a", kind: .history, text: "Last time."))
+        #expect(try rest(3)?.id == "any")
+        #expect(try rest(6) == nil)
+    }
+
+    private static let six = Date(timeIntervalSince1970: 1_798_394_400)
+
+    /// One lift of five sets, last done so long ago: a warm-up, a set of eight and a lighter one.
+    private static func workout(doneDaysAgo days: Int, kilograms: Double?) throws -> LiveWorkout {
+        let last = kilograms.map { [LoggedSet(kind: "warmup", weightKilograms: 100, repetitions: 5), best($0), best($0 - 20)] } ?? []
+        let sample = TrainSample.start([.init("a", sets: 5, rest: 90, kilograms: 80)])
+        let figures = TrainExerciseFigures(templateID: "a", title: "a", entryKind: .weighted, shares: [], lastSets: last,
+                                           lastDoneAt: six.addingTimeInterval(-Double(days) * 86_400))
+        return LiveWorkout(TrainStartPayload(schemaVersion: 1, routineID: "r", title: "A", exercises: sample.exercises,
+                                             figures: .init(player: sample.figures.player, exercises: [figures]), lastXP: nil), id: UUID(), at: six)
     }
 }

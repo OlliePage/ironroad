@@ -73,6 +73,8 @@ struct WatchTrainButtonStyle: ButtonStyle {
     let width: CGFloat, height: CGFloat
     var corner: CGFloat = 13
     var text: CGFloat = 20
+    /// Its size under the finger.
+    var pressed: CGFloat = 0.96
 
     private var colours: (top: UInt32, foot: UInt32, edge: UInt32, words: UInt32) {
         switch look {
@@ -92,7 +94,7 @@ struct WatchTrainButtonStyle: ButtonStyle {
                 .shadow(color: .black.opacity(0.7), radius: 3, y: 2))
             .overlay { shape.strokeBorder(Color(hex: colours.edge), lineWidth: look == .gold ? 2 : 1) }
             .brightness(configuration.isPressed ? 0.12 : 0)
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .scaleEffect(configuration.isPressed ? pressed : 1)
             .contentShape(shape)
     }
 }

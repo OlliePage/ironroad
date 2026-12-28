@@ -303,6 +303,8 @@ private struct FinishPour<List: View>: View {
 /// iPhone: a question that rises from the foot, as `SetKindPanel` does.
 struct FinishSheet<Content: View>: View {
     let isOpen: Bool
+    /// On iPad: how wide it stands in the middle of the foot, edged at its sides too.
+    var width: CGFloat?
     let putAway: () -> Void
     @ViewBuilder let content: Content
     @Environment(\.workoutMoment) private var moment
@@ -319,14 +321,14 @@ struct FinishSheet<Content: View>: View {
                     .modifier(TapsOnceStill())
                     .transition(.opacity)
                 VStack(spacing: 0) {
-                    Capsule().fill(TrainPalette.quietEdge).frame(width: 44, height: 5).padding(.top, 12)
+                    Capsule().fill(TrainPalette.quietEdge).frame(width: 44, height: 5).padding(.top, 12).opacity(width == nil ? 1 : 0)
                     content.padding(.horizontal, 16).padding(.bottom, 6)
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: width ?? .infinity)
                 .background {
-                    let shape = UnevenRoundedRectangle(topLeadingRadius: 22, topTrailingRadius: 22)
+                    let shape = UnevenRoundedRectangle(topLeadingRadius: width == nil ? 22 : 14, topTrailingRadius: width == nil ? 22 : 14)
                     shape.fill(IronroadStyle.phoneBronze)
-                        .overlay { shape.fill(TrainPalette.foot).padding(.top, 2) }
+                        .overlay { shape.fill(TrainPalette.foot).padding(.top, 2).padding(.horizontal, width == nil ? 0 : 2) }
                         .ignoresSafeArea(edges: .bottom)
                 }
                 .offset(y: 390 * below)
@@ -345,12 +347,15 @@ struct FinishSheet<Content: View>: View {
 struct DiscardQuestion: View {
     let title: String, detail: String, keepWords: String
     let isCard: Bool
+    /// A run's buttons are flat, as `RunDoneDiscard` draws them.
+    let isFlat: Bool
     let keep: () -> Void
     let discard: () -> Void
 
-    init(title: String, detail: String, keepWords: String, isCard: Bool, keep: @escaping () -> Void, discard: @escaping () -> Void) {
+    init(title: String, detail: String, keepWords: String, isCard: Bool, isFlat: Bool = false,
+         keep: @escaping () -> Void, discard: @escaping () -> Void) {
         (self.title, self.detail, self.keepWords) = (title, detail, keepWords)
-        (self.isCard, self.keep, self.discard) = (isCard, keep, discard)
+        (self.isCard, self.isFlat, self.keep, self.discard) = (isCard, isFlat, keep, discard)
     }
 
     init(count: Int, isCard: Bool, keep: @escaping () -> Void, discard: @escaping () -> Void) {
@@ -377,6 +382,11 @@ struct DiscardQuestion: View {
                     HStack(spacing: 12) {
                         keepButton.buttonStyle(TrainQuietButtonStyle(height: 64, text: 26))
                         discardButton.buttonStyle(FinishDangerButtonStyle(height: 64, text: 26))
+                    }
+                } else if isFlat {
+                    VStack(spacing: 12) {
+                        discardButton.buttonStyle(FinishDangerButtonStyle(height: 60, text: 24))
+                        keepButton.buttonStyle(TrainQuietButtonStyle(height: 60, text: 24))
                     }
                 } else {
                     VStack(spacing: 12) {

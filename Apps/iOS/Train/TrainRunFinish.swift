@@ -17,6 +17,8 @@ enum RunSaved: Equatable {
 /// iPhone, `PadRunDone` on iPad.
 struct RunFinishSizes {
     let picture: CGFloat, name: CGFloat
+    /// The figures the player types, in a box 54 high.
+    let typed: CGFloat
     let figure: CGFloat, figureLine: CGFloat, figureCaption: CGFloat, figureGap: CGFloat
     let both: CGFloat
     let total: CGFloat, totalLine: CGFloat, totalTop: CGFloat, caption: CGFloat, captionTop: CGFloat, skillsTop: CGFloat
@@ -26,19 +28,19 @@ struct RunFinishSizes {
     let card: CGFloat, cardTitle: CGFloat, cardWords: CGFloat, coin: CGFloat, chest: CGFloat
 
     static let phone = RunFinishSizes(
-        picture: 318, name: 24, figure: 32, figureLine: 30, figureCaption: 16, figureGap: 4, both: 16,
+        picture: 318, name: 24, typed: 40, figure: 32, figureLine: 30, figureCaption: 16, figureGap: 4, both: 16,
         total: 62, totalLine: 50, totalTop: 26, caption: 20, captionTop: 4, skillsTop: 10,
         rows: rows(row: 40, gap: 12, icon: 32, name: 21, nameWidth: 138, bar: 13, gain: 66),
         save: 60, saveText: 24, keep: 50, keepText: 21, button: 60,
         side: 22, buttonSide: 16, foot: 18, card: 62, cardTitle: 24, cardWords: 16, coin: 42, chest: 76)
     static let pad = RunFinishSizes(
-        picture: 340, name: 34, figure: 48, figureLine: 46, figureCaption: 22, figureGap: 6, both: 22,
+        picture: 340, name: 34, typed: 50, figure: 48, figureLine: 46, figureCaption: 22, figureGap: 6, both: 22,
         total: 96, totalLine: 80, totalTop: 26, caption: 26, captionTop: 6, skillsTop: 18,
         rows: rows(row: 52, gap: 16, icon: 44, name: 26, nameWidth: 176, bar: 18, gain: 76),
         save: 72, saveText: 30, keep: 62, keepText: 26, button: 72,
         side: 28, buttonSide: 28, foot: 34, card: 78, cardTitle: 30, cardWords: 20, coin: 54, chest: 96)
     static let wide = RunFinishSizes(
-        picture: 554, name: 34, figure: 66, figureLine: 62, figureCaption: 26, figureGap: 8, both: 24,
+        picture: 554, name: 34, typed: 50, figure: 66, figureLine: 62, figureCaption: 26, figureGap: 8, both: 24,
         total: 104, totalLine: 84, totalTop: 62, caption: 26, captionTop: 6, skillsTop: 30,
         rows: rows(row: 66, gap: 11, icon: 50, name: 26, nameWidth: 176, bar: 22, gain: 76),
         save: 72, saveText: 30, keep: 62, keepText: 26, button: 72,
@@ -112,10 +114,7 @@ struct TrainRunFinish: View {
                 // Over either way to stand, so that turning an iPad does not begin it again.
                 if let win, let kind = MedalKind(reading.body.activity, isIndoor: reading.body.isIndoor) {
                     MedalClimbView(climb: MedalClimb(win: win), kind: kind, picture: pictureFrame, figuresFoot: figuresFoot,
-                                   isOver: !isClimbing && (!owesClimb || pour != nil)) {
-                        isClimbing = false
-                        begin()
-                    }
+                                   isOver: !isClimbing && (!owesClimb || pour != nil)) { isClimbing = false }
                 }
             }
             if isForging { forge.transition(.opacity) }
@@ -134,6 +133,9 @@ struct TrainRunFinish: View {
         .onChange(of: scenePhase) { _, phase in if phase != .active { pour?.chest?.leave() } }
         .onChange(of: win, initial: true) { _, _ in begin() }
         .onChange(of: result?.outcome.id, initial: true) { _, _ in begin() }
+        // Asked here, and not by the climb itself: it goes on with the page as it
+        // was when it began, which still owed a climb and knew of no XP.
+        .onChange(of: isClimbing) { _, climbs in if !climbs { begin() } }
         // The forge's pictures take a moment to make. By the time it opens they are there.
         .task(id: result?.outcome.id) {
             guard result?.outcome.kinetics != nil else { return }
@@ -262,7 +264,7 @@ struct TrainRunFinish: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 TextField("", text: Binding(get: { typed ?? kept }, set: { if isTyping { change($0) } }),
                           prompt: Text(kept.isEmpty ? "0" : kept).foregroundStyle(IronroadStyle.figure.opacity(0.45)))
-                    .font(IronroadStyle.gameFont(size: sizes.figure + 8))
+                    .font(IronroadStyle.gameFont(size: sizes.typed))
                     .foregroundStyle(IronroadStyle.figure)
                     .tint(IronroadStyle.figure)
                     .multilineTextAlignment(.trailing)
@@ -558,19 +560,17 @@ struct TrainRunFinish: View {
     @ViewBuilder
     private var questions: some View {
         let asked: ActivityQuestionPayload? = if case .asks(let question) = saved { question } else { nil }
-        FinishSheet(isOpen: isDiscarding || asked != nil, putAway: { if isDiscarding { isDiscarding = false } else { actions.leave() } }) {
-            Group {
-                if isDiscarding {
-                    DiscardQuestion(title: RunCopy.discard(reading.body.activity), detail: WorkoutLogCopy.cannotBeBroughtBack(1),
-                                    keepWords: RunCopy.keepIt, isCard: false, keep: { isDiscarding = false }, discard: {
-                                        isDiscarding = false
-                                        actions.discard()
-                                    })
-                } else if let asked {
-                    RunSameActivityQuestion(question: asked, answer: answer, later: actions.leave)
-                }
+        FinishSheet(isOpen: isDiscarding || asked != nil, width: isPad ? 520 : nil,
+                    putAway: { if isDiscarding { isDiscarding = false } else { actions.leave() } }) {
+            if isDiscarding {
+                DiscardQuestion(title: RunCopy.discard(reading.body.activity), detail: WorkoutLogCopy.cannotBeBroughtBack(1),
+                                keepWords: RunCopy.keepIt, isCard: false, isFlat: true, keep: { isDiscarding = false }, discard: {
+                                    isDiscarding = false
+                                    actions.discard()
+                                })
+            } else if let asked {
+                RunSameActivityQuestion(question: asked, answer: answer, later: actions.leave)
             }
-            .frame(maxWidth: 520)
         }
     }
 }
@@ -627,9 +627,9 @@ private struct RunSameActivityQuestion: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 10)
-            Button(question.sameLabel) { answer(.same) }.buttonStyle(FinishQuestionButtonStyle(isDanger: false))
+            Button(question.sameLabel) { answer(.same) }.buttonStyle(TrainQuietButtonStyle(height: 60, text: 24))
                 .accessibilityIdentifier("activity-question-same")
-            Button(question.separateLabel) { answer(.separate) }.buttonStyle(FinishQuestionButtonStyle(isDanger: false))
+            Button(question.separateLabel) { answer(.separate) }.buttonStyle(TrainQuietButtonStyle(height: 60, text: 24))
                 .accessibilityIdentifier("activity-question-separate")
             Button(action: later) {
                 Text(RunCopy.later).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.muted)

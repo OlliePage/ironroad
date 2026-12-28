@@ -5,6 +5,7 @@ import SwiftUI
 struct WatchRoutineListScreen: View {
     let train: WatchTrain
     @State private var turn = 0.0
+    @State private var presses = 0
 
     var body: some View {
         WatchTrainPage { scale in
@@ -88,12 +89,20 @@ struct WatchRoutineListScreen: View {
     }
 
     private func refreshButton(_ scale: WatchBoardScale) -> some View {
-        Button { Task { await train.refreshFromHevy() } } label: {
+        Button {
+            presses += 1
+            Task { await train.refreshFromHevy() }
+        } label: {
             WatchTrainTurning().stroke(Color(hex: 0xFFE7B0), style: .init(lineWidth: scale(2.4), lineJoin: .miter))
                 .frame(width: scale(17), height: scale(17))
                 .rotationEffect(.degrees(turn))
         }
-        .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 38, height: 38, corner: 19))
+        .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 38, height: 38, corner: 19, pressed: 1))
+        // The whole of the dip is seen, however short the touch was.
+        .keyframeAnimator(initialValue: 1.0, trigger: presses) { $0.scaleEffect($1) } keyframes: { _ in
+            CubicKeyframe(0.86, duration: 0.15)
+            CubicKeyframe(1, duration: 0.3)
+        }
         .placed(scale, 157, 200, 38, 38)
         .accessibilityIdentifier("watch.train.refresh")
         .task(id: train.refresh) {

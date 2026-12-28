@@ -110,8 +110,7 @@ final class LiveRunSource: RunSource {
                 do { try await Task.sleep(for: .seconds(5)) } catch { return }
             }
         case .asked(let receipt):
-            let detail = try? await client()?.workout(id: receipt.activityID)
-            question = detail?.activities?.compactMap(\.question).first
+            question = await client()?.question(about: receipt)
             hasWaited = true
         default: break
         }

@@ -138,7 +138,9 @@ struct SQLiteMedalsTests {
         var log = Duration.seconds(9), history = Duration.seconds(9)
         for _ in 0..<5 {
             log = min(log, try await clock.measure { _ = try await world.store.medals(among: ids, for: .owner) })
-            history = min(history, try await clock.measure { #expect(try await world.history().items.count == 200) })
+            var count = 0
+            history = min(history, try await clock.measure { count = try await world.history().items.count })
+            #expect(count == 200)
         }
         print("medals with 600 runs: the Log \(log), History \(history)")
         // Not optimised here, and the server is.

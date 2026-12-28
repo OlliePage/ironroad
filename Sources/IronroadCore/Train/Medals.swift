@@ -171,6 +171,13 @@ public struct Medals: Sendable, Equatable {
                           prompt: withMedals.isEmpty ? (isHere ? .again(metres: distance) : .anyTwice) : nil)
     }
 
+    /// The quickest at the distance set, medal or none, or else at the nearest that anybody has done.
+    /// With no distance set it is the one in `offer`.
+    public func best(planned metres: Double?) -> (distance: Double, effort: MedalEffort)? {
+        guard let planned = metres.flatMap(kind.distance(of:)) else { return offer(planned: metres).map { ($0.distance, $0.best) } }
+        return nearest(to: planned, in: Array(places.keys)).flatMap { distance in ranked(at: distance).first.map { (distance, $0) } }
+    }
+
     private func nearest(to metres: Double, in distances: [Double]) -> Double? {
         distances.min { (abs($0 - metres), $0) < (abs($1 - metres), $1) }
     }

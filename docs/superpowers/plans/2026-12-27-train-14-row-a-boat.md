@@ -128,6 +128,23 @@ and `tools/qa/practice_world.py`;
 - [ ] Claim `in-train-machine-bytes`, open the draft pull request, draw the pictures. Tasks 2 to 5 do not wait for them.
 - [ ] Before 14b: slice 13 is on master. Read `JourneyScene`, `JourneyFrame` and `WatchRunRoadPage` again as it left them.
 
+**Read again on 28 December 2026, for 14a only** (`claude/in-train-machine-bytes`, which stands on `claude/pl-train-join`). Tasks 2 to 5 are
+written, and their boxes stay open until their tests have run:
+
+- Medals already made the history read every kind (`readPastEfforts`), so Task 5 needed no new server code, only its tests. No migration.
+  The route's tests are in `TrainRouteTests`; there is no `ActivityTrackRouteTests`.
+- The overlap question (`ActivityMatching.sameSourceDouble`) treats rowing like running. `machines` is a part in `TrainPart`, and off by default.
+- The race clock never stops for a pause, and a track goes by it (`raceSeconds`). Where Task 9 says "active seconds" for the points of a
+  back-dated row, read race seconds.
+- The gym: Concept2 rowers at Long Ashton and Westbury, likely at Emersons Green; WaterRowers too, which will be typed.
+- Concept2's document (revision 0.34) agrees with every layout below. It lays `0032` and `0033` out differently inside the shared message
+  `0080`, which is never listened to. The Bluetooth SIG lists resistance as one byte today and version 1.0 of the service had two.
+- Give the odometer every reading, not only the merged ones: a machine that shares no distance never makes a merged one.
+- `startRadio` must be answered with `ready` or `blocked` every time. `reconnecting(since:)` is when the machine was last asked for, which is
+  again every ten seconds. Closing the list leaves a join under way to finish. To change machine, send `letGo`, then `open`.
+- Still open, for 14b and 14c: whether `HKWorkout.totalDistance` is filled for a row, the recorder's start in the past, and all the pictures.
+- For the gym: a piece somebody else left unfinished may still read as "moving" on the monitor, and would then be taken as ours by rule 1.
+
 ### Task 2: The machine's bytes
 **Produces:**
 ```swift

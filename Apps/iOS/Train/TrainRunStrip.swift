@@ -51,6 +51,8 @@ struct TrainGapChart: View {
     var reaches = 1.0
     /// Thin lines in their own metals. The scale is yours alone, and a medal beyond it waits at the edge.
     var medals: [MedalLine] = []
+    /// Your own pace, in seconds a kilometre: held evenly it is a small wave.
+    var isPace = false
 
     private static let ghost = Color(hex: 0x9FB4C9)
     @Environment(\.displayScale) private var displayScale
@@ -58,7 +60,7 @@ struct TrainGapChart: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Canvas { context, size in draw(context, size) }.frame(minHeight: 60, maxHeight: 131)
-            Text(verbatim: caption).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(Self.ghost)
+            IronroadStyle.wordsText(caption, size: 17).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(Self.ghost)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("train.run.chart.caption")
         }
@@ -66,7 +68,8 @@ struct TrainGapChart: View {
     }
 
     private func draw(_ context: GraphicsContext, _ size: CGSize) {
-        let middle = size.height * 0.56, scale = GapChart.scale(points.map(\.value)), room = min(middle, size.height - middle) - 9
+        let middle = size.height * 0.56, room = min(middle, size.height - middle) - 9
+        let scale = GapChart.scale(points.map(\.value), least: isPace ? 120 : 20)
         let now = max(points.last?.raceSeconds ?? 0, 1), width = (size.width - 8) * min(max(reaches, 0.02), 1)
         func drawn(_ points: [GapPoint]) -> [CGPoint] {
             points.map { CGPoint(x: $0.raceSeconds / now * width, y: middle - min(max($0.value / scale, -1), 1) * room) }

@@ -197,9 +197,11 @@ public struct TrainService: Sendable {
         LiftRecordRules.inReach((entry.routine.exercises ?? []).enumerated().flatMap { index, exercise -> [LiftRecordRules.PlannedSet] in
             guard let id = exercise.exerciseTemplateID, let own = marks[id] else { return [] }
             let title = movement(id, templates[id])?.name ?? exercise.title ?? templates[id]?.title ?? "Exercise"
-            return OfferedSets.targets(exercise, own: entry.document?.exercises[index], kind: OfferedSets.kind(templates[id]), last: last[id]?.offered).compactMap { set in
+            let kind = OfferedSets.kind(templates[id])
+            guard let load = kind.recordLoad else { return [] }
+            return OfferedSets.targets(exercise, own: entry.document?.exercises[index], kind: kind, last: last[id]?.offered).compactMap { set in
                 guard !set.isWarmUp, let weight = set.weightKilograms, let count = set.repetitions else { return nil }
-                return .init(templateID: id, title: title, weightKilograms: weight, repetitions: count, marks: own)
+                return .init(templateID: id, title: title, weightKilograms: weight, repetitions: count, load: load, marks: own)
             }
         })
     }

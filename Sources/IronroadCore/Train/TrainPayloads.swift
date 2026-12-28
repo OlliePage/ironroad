@@ -107,8 +107,9 @@ public struct TrainExerciseFigures: Codable, Sendable, Equatable {
     public let lastDoneAt: Date?
     /// The rest the player's routines give it.
     public let restSeconds: Int?
-    /// Nil for a lift never done before, one with no weight of its own, and
-    /// while the older history is still being read.
+    /// Nil for a lift never done before, one with no weight, one done with the
+    /// body by a player who has given no weight, and while the older history is
+    /// still being read.
     public let marks: TrainRecordMarks?
 
     public init(templateID: String, title: String, shortName: String? = nil, mark: String? = nil, entryKind: LiftEntryKind,
@@ -204,8 +205,11 @@ public struct TrainRecordInReach: Codable, Sendable, Equatable {
     public let title: String
     public let weightKilograms: Double
     public let repetitions: Int
+    /// Nil for a plain weight.
+    public let loadKind: LiftLoadKind?
 
-    public init(templateID: String, title: String, weightKilograms: Double, repetitions: Int) {
+    public init(templateID: String, title: String, weightKilograms: Double, repetitions: Int, load: LiftLoadKind = .load) {
+        loadKind = load == .load ? nil : load
         self.templateID = templateID
         self.title = title
         self.weightKilograms = weightKilograms

@@ -183,7 +183,9 @@ struct EmptyWorkoutCard: View {
                 .buttonStyle(TrainStartButtonStyle(height: sizes.start, text: sizes.startText))
                 .accessibilityIdentifier("train.start.empty")
         }
-        .padding(sizes.cardPadding)
+        // With no line under START, as much room there as over the title.
+        .padding(.horizontal, sizes.cardPadding.leading)
+        .padding(.vertical, sizes.cardPadding.top)
         .background {
             RoundedRectangle(cornerRadius: 8).fill(TrainPalette.card.opacity(0.93))
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.edge) }
@@ -374,13 +376,7 @@ struct TrainScreen: View {
                             .id(Self.card)
                         TrainInReach(levels: chosen.inReach, record: chosen.recordInReach, snapshots: snapshots, sizes: sizes)
                     }
-                    if run != nil || openList != nil {
-                        HStack(spacing: sizes.tileGap) {
-                            if let run { TrainRunTile(isPad: sizes.start > 62, open: run) }
-                            if let openList { TrainRoutinesTile(isPad: sizes.start > 62, open: openList) }
-                        }
-                        .padding(.top, chosen == nil ? 0 : sizes.tileGap)
-                    }
+                    if chosen != nil { tiles }
                     let others = home.routines.filter { $0.routineID != chosen?.routineID }
                     TrainRoutineList(routines: others, newIDs: newIDs, chosenID: nil, isEmpty: home.routines.isEmpty, sizes: sizes) { id in
                         choose(id)
@@ -388,9 +384,22 @@ struct TrainScreen: View {
                         withAnimation(.easeInOut(duration: 0.28)) { scroll.scrollTo(Self.card, anchor: .top) }
                     }
                     .padding(.top, chosen == nil ? 0 : 9)
+                    // With no routine, where they come from stands by the card, as drawn, and the tiles follow.
+                    if chosen == nil { tiles }
                 }
             }
             .scrollIndicators(.hidden)
+        }
+    }
+
+    @ViewBuilder
+    private var tiles: some View {
+        if run != nil || openList != nil {
+            HStack(spacing: sizes.tileGap) {
+                if let run { TrainRunTile(isPad: sizes.start > 62, open: run) }
+                if let openList { TrainRoutinesTile(isPad: sizes.start > 62, open: openList) }
+            }
+            .padding(.top, sizes.tileGap)
         }
     }
 }

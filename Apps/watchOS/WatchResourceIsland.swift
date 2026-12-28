@@ -16,6 +16,8 @@ struct WatchResourceIsland: View {
     @ObservedObject var skills: SkillGridViewModel
     var expanded = false
     var linksEnabled = true
+    /// On the launcher, which has it over the cells: small, and clear of the screen's round corners.
+    var screenWidth: CGFloat?
 
     var facts: [WatchResourceFact] {
         let state = character.value
@@ -61,6 +63,8 @@ struct WatchResourceIsland: View {
 
                 }
             }
+        } else if let screenWidth {
+            strip(screenWidth, share: max(0.85, screenWidth / 208))
         } else {
             GeometryReader { proxy in
                 ZStack {
@@ -82,7 +86,6 @@ struct WatchResourceIsland: View {
                     }
                 }.accessibilityIdentifier("watch.resources.island")
             }.frame(height: 44)
-
         }
     }
     private func destination(_ fact: WatchResourceFact) -> WatchOutcomeDestination {
@@ -101,6 +104,46 @@ struct WatchResourceIsland: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
+
+    /// As wide as its figures need. The board has it on a screen 208 points across.
+    private func strip(_ screenWidth: CGFloat, share: CGFloat) -> some View {
+        ViewThatFits(in: .horizontal) {
+            row(screenWidth, share).fixedSize().padding(.horizontal, 5 * share).frame(minWidth: 156 * share)
+            row(screenWidth, share).padding(.horizontal, 5 * share)
+        }
+        .background {
+            Capsule().fill(Color(hex: 0x1F2118)).overlay { Capsule().strokeBorder(Color(hex: 0x6D5628)) }.frame(height: 23 * share)
+        }
+        .frame(maxWidth: screenWidth - 32 * share)
+        .accessibilityIdentifier("watch.resources.island")
+    }
+
+    @ViewBuilder
+    private func row(_ screenWidth: CGFloat, _ share: CGFloat) -> some View {
+        // A finger needs more than the strip's own height, and on a small Watch the whole of it.
+        if screenWidth >= 194 {
+            HStack(spacing: 0) {
+                ForEach(facts) { fact in
+                    NavigationLink(value: destination(fact)) { small(fact, share).padding(.horizontal, 3).frame(height: 34).contentShape(Rectangle()) }
+                        .buttonStyle(.plain)
+                }
+            }
+        } else {
+            NavigationLink(value: WatchOutcomeDestination.resources) {
+                HStack(spacing: 6) { ForEach(facts) { small($0, share) } }.frame(height: 34).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func small(_ fact: WatchResourceFact, _ share: CGFloat) -> some View {
+        HStack(spacing: 3) {
+            WatchMasterIcon(name: fact.icon, size: 12 * share)
+            IronroadStyle.numberText(fact.value, size: 13 * share).lineLimit(1).minimumScaleFactor(0.65)
+        }
+        .foregroundStyle(fact.debt ? IronroadStyle.decay : WatchMasterStyle.cream)
+    }
+
     private func compactFact(_ fact: WatchResourceFact) -> some View {
         HStack(spacing: 2) {
             WatchMasterIcon(name: fact.icon, size: 17)

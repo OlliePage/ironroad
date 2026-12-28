@@ -20,6 +20,8 @@ enum TrainBoards {
         var targets: [LoggedSet]
         /// Last time's sets, where they were not the targets.
         var last: [LoggedSet]?
+        /// The day of them, for a rest that says something of it.
+        var lastDoneAt: Date?
         var superset: Int?
         /// Without them no set of it is a record.
         var hasMarks = true
@@ -134,10 +136,22 @@ enum TrainBoards {
     }
     static let finishGains: [Skill: Double] = [.chest: 4_078, .triceps: 5_155, .shoulders: 3_217]
 
+    private static let bodyKilograms = 82.0
+
+    /// Of a lift done with the body, what it asks for is all that was ever done: `best` has the body in it.
+    private static func marks(_ lift: Lift) -> TrainRecordMarks? {
+        guard lift.hasMarks, let load = lift.kind.recordLoad, let best = lift.record ?? lift.best else { return nil }
+        let single = load == .load ? [LoggedSet(kind: "normal", weightKilograms: best, repetitions: 1)] : []
+        let sets = (single + lift.targets).map { set in
+            LiftRecordSet(type: set.kind, weightKilograms: set.weightKilograms, repetitions: set.repetitions.map(Double.init), load: load)
+        }
+        return TrainRecordMarks(standing: LiftRecordMarks(group: lift.id, sets: sets, bodyKilograms: load == .load ? nil : bodyKilograms))
+    }
+
     static func payload(_ lifts: [Lift], title: String = "Push A", lastXP: Double? = 11_571, trainingMultiplier: Double? = nil,
-                        levels: [(skill: Skill, level: Int, xpLeft: Int)] = levels) -> TrainStartPayload {
+                        levels: [(skill: Skill, level: Int, xpLeft: Int)] = levels, recentSeconds: [Double]? = nil) -> TrainStartPayload {
         let player = TrainPlayerFigures(
-            schemaVersion: 1, scoringVersion: 9, instant: TrainFixture.instant, bodyMassKilograms: 82, energyMultiplier: 1,
+            schemaVersion: 1, scoringVersion: 9, instant: TrainFixture.instant, bodyMassKilograms: bodyKilograms, energyMultiplier: 1,
             trainingMultiplier: trainingMultiplier, comebackMultiplier: nil, drinkMultiplier: nil,
             totalsBefore: levels.map { level in
                 .init(skill: level.skill.rawValue, earned: Double(LevelCurve.xp(forLevel: level.level + 1) - level.xpLeft),
@@ -153,13 +167,8 @@ enum TrainBoards {
                       needsWeight: lift.kind == .weighted, shares: lift.shares.map { .init(skill: $0.skill.rawValue, share: $0.share) },
                       rollingBest: lift.best.map { .init(exerciseID: lift.id, peak: $0, referenceValue: $0,
                                                          lastObservation: TrainFixture.instant.addingTimeInterval(-86_400)) },
-                      lastSets: lift.last ?? lift.targets,
-                      marks: lift.kind == .weighted && lift.hasMarks ? (lift.record ?? lift.best).map { best in
-                          TrainRecordMarks(standing: LiftRecordMarks(group: lift.id, sets: ([.init(kind: "normal", weightKilograms: best, repetitions: 1)] + lift.targets).map {
-                              LiftRecordSet(type: $0.kind, weightKilograms: $0.weightKilograms, repetitions: $0.repetitions.map(Double.init))
-                          }))
-                      } : nil)
-            }), lastXP: lastXP)
+                      lastSets: lift.last ?? lift.targets, lastDoneAt: lift.lastDoneAt, marks: marks(lift))
+            }), lastXP: lastXP, recentSeconds: recentSeconds)
     }
 
     /// One exercise of every sort a player logs, for the UI tests.
@@ -174,6 +183,7 @@ enum TrainBoards {
 
     /// What `Swap`, `SwapLong` and `RoutinePick` have on them.
     static let exerciseList: [TrainExerciseListing] = {
+        // The fewer of its muscles one shares, the later a swap offers it.
         func one(_ id: String, _ title: String, _ main: Skill, _ other: [Skill], days: Double? = nil, _ kilograms: Double? = nil, _ count: Int = 10,
                  kind: LiftEntryKind = .weighted) -> TrainExerciseListing {
             TrainExerciseListing(id: id, title: title, entryKind: kind, mainSkills: [main], otherSkills: other, last: days.map {
@@ -187,11 +197,16 @@ enum TrainBoards {
             one("07B38369", "Incline Press", .chest, press, days: 12, 28), one("D53F2886", "Floor Press", .chest, press),
             one("12017185", "Chest Fly", .chest, [.shoulders], days: 20, 14, 12),
             one("914F3A96", "Chest Supported Incline Row (Dumbbell)", .back, pull, days: 8, 24),
-            one("6A6C31A5", "Lat Pulldown", .back, pull, days: 3, 60), one("55E6546F", "Bent Over Row (Barbell)", .back, pull, days: 4, 70, 8),
-            one("1B2B1E7C", "Pull Up", .back, pull, days: 5, nil, 8, kind: .bodyweight), one("F1E57334", "Dumbbell Row", .back, pull, days: 6, 30, 9),
-            one("C3BCABB3", "Seated Cable Row - Bar Wide Grip", .back, pull, days: 7, 55), one("6A8D3193", "Chest Supported T Bar Row", .back, pull),
+            one("6A6C31A5", "Lat Pulldown", .back, [], days: 3, 60), one("55E6546F", "Bent Over Row (Barbell)", .back, [], days: 4, 70, 8),
+            one("1B2B1E7C", "Pull Up", .back, [], days: 5, nil, 8, kind: .bodyweight), one("F1E57334", "Dumbbell Row", .back, [.biceps], days: 6, 30, 9),
+            one("C3BCABB3", "Seated Cable Row - Bar Wide Grip", .back, pull, days: 7, 55),
+            one("23E92538", "Bent Over Row (Dumbbell)", .back, pull, days: 7.5, 24), one("6A8D3193", "Chest Supported T Bar Row", .back, pull),
         ]
     }()
+
+    /// `RoutinePick` has five for the back and then the way to make one, with two of them ticked.
+    static let exercisesToPick = exerciseList.filter { !["914F3A96", "23E92538", "6A8D3193"].contains($0.id) }
+    static let picked = ["6A6C31A5", "55E6546F"]
 
     // MARK: An exercise of the player's own
 
@@ -224,7 +239,8 @@ enum TrainBoards {
     }
 
     static let pushA = payload([bench, incline(), overhead(), lateral(), rope])
-    static let planned = payload([bench(0.9999), incline(2_340.0 / 2_253), overhead(1_740.0 / 1_661), lateral(642.0 / 625), rope])
+    /// It took 52 minutes the last time, as its pages say.
+    static let planned = payload([bench(0.9999), incline(2_340.0 / 2_253), overhead(1_740.0 / 1_661), lateral(642.0 / 625), rope], recentSeconds: [3_120])
 
     /// The same as one of the player's own, whose page the boards draw.
     static func own(_ start: TrainStartPayload, id: String? = nil) -> TrainStartPayload {
@@ -246,7 +262,7 @@ enum TrainBoards {
         func lift(_ id: String, _ name: String, _ count: Int, _ skills: [Skill]) -> Lift {
             Lift(id: id, name: name, shares: skills.enumerated().map { ($1, 1 / Double($0 + 1)) }, targets: sets(count, nil, 10), last: [])
         }
-        return payload([lift("6A6C31A5", "Lat Pulldown", 3, [.back, .biceps]), lift("55E6546F", "Bent Over Row (Barbell)", 4, [.back, .biceps]),
+        return payload([lift("6A6C31A5", "Lat Pulldown", 3, [.back, .biceps, .forearms]), lift("55E6546F", "Bent Over Row (Barbell)", 4, [.back, .biceps, .forearms]),
                         lift("BE640BA0", "Face Pull", 3, [.shoulders]), lift("37FCC2BB", "Bicep Curl (Dumbbell)", 3, [.biceps, .forearms])],
                        title: "Pull", lastXP: nil)
     }()
@@ -288,20 +304,27 @@ enum TrainBoards {
     // MARK: The rest road
 
     private static func restScene(for board: TrainFixture.Board) -> Scene? {
+        /// Last done a year ago to the day, which the road says and the table would show.
+        func aYearAgo(_ lift: Lift) -> Lift {
+            var lift = lift
+            lift.last = sets(4, 62.5, 8)
+            lift.lastDoneAt = TrainFixture.instant.addingTimeInterval(-365 * 86_400)
+            return lift
+        }
         let push = [bench, incline(), overhead(), lateral(), rope], onBench = [started + [Done(9)]]
-        let ownBest = "A year ago today your best here was 62.5 kg × 8."
         func rest(_ workout: LiveWorkout, _ line: String? = nil, next kilograms: Double? = nil) -> Scene {
             var workout = workout
             if let kilograms, let current = workout.current { workout.setWeight(kilograms, current) }
             workout.restFace = [.restTableReady, .padRestTable].contains(board) ? .table : .road
             // `-ironroad-train-fact <id>` puts one of the app's own facts on the strip, for its photograph.
             let fact = RestFacts.builtIn.first { $0.id == UserDefaults.standard.string(forKey: "ironroad-train-fact") }
-            workout.chooseRestLine(facts: (fact?.text ?? line).map { [RestFact(id: "board", muscle: nil, text: $0)] } ?? [], timeZone: .gmt)
+            workout.chooseRestLine(facts: (fact?.text ?? line).map { [RestFact(id: "board", muscle: nil, text: $0)] } ?? [], timeZone: .gmt,
+                                   history: { fact == nil ? WorkoutLogCopy.history($0) : nil })
             return Scene(workout: workout)
         }
         /// `rested` is how much of the 2:30 has gone.
-        func benched(_ rested: TimeInterval, _ line: String?) -> Scene {
-            rest(make(push, onBench, rested: rested, for: board), line, next: 82.5)
+        func benched(_ rested: TimeInterval, hasPast: Bool = true) -> Scene {
+            rest(make([hasPast ? aYearAgo(bench) : bench] + push.dropFirst(), onBench, rested: rested, for: board), next: 82.5)
         }
         func dumbbells(_ rested: TimeInterval, _ lift: Lift) -> Scene {
             rest(make([bench, noted(lift), overhead(), lateral(), rope], [benchDone, [Done(10)]], rested: rested, for: board))
@@ -311,10 +334,10 @@ enum TrainBoards {
                  "Your heart rate falls fastest in the first minute of rest.")
         }
         switch board {
-        case .restStart, .padRestStart: return benched(13, ownBest)
-        case .restMid, .restTableReady, .padRestTable, .padRestTall, .padRestNarrow, .restNoLine:
-            return benched(board == .restTableReady ? 150 : 54, board == .restNoLine ? nil : ownBest)
-        case .restEnd, .padRestReady: return benched(150, ownBest)
+        case .restStart, .padRestStart: return benched(13)
+        case .restMid, .padRestTall, .padRestNarrow: return benched(54)
+        case .restTableReady, .padRestTable, .restNoLine: return benched(board == .restTableReady ? 150 : 54, hasPast: false)
+        case .restEnd, .padRestReady: return benched(150)
         case .restDumbbell: return dumbbells(62, incline())
         case .padRestMid: return dumbbells(88, incline())
         case .restNoPicture:
@@ -328,7 +351,7 @@ enum TrainBoards {
         case .padRestEnd: return sprinting(124)
         case .restFirstSet:
             let fresh = Lift(id: bench.id, name: bench.name, mark: bench.mark, best: bench.best, shares: bench.shares, targets: sets(4, 80, 8))
-            return rest(make([incline(), fresh, overhead(), lateral(), rope], [three(10)], rested: 40, for: board), ownBest, next: 82.5)
+            return rest(make([incline(), aYearAgo(fresh), overhead(), lateral(), rope], [three(10)], rested: 40, for: board), next: 82.5)
         default: return nil
         }
     }
@@ -433,7 +456,7 @@ enum TrainBoards {
                            targets: sets(3, 24, 10))
             let workout = make([row, lateral(), rope], [], rested: nil)
             return Scene(workout: workout, panel: workout.blocks.first.map { .swap($0.id) })
-        case .pick, .padOwnTall: return Scene(workout: make(push, [started]), panel: .addExercises)
+        case .padOwnTall: return Scene(workout: make(push, [started]), panel: .addExercises)
         case .padOwnWorkout: return Scene(workout: make(push, [started], rested: nil), panel: .addExercises)
         case .kind:
             let workout = make(push, [started + [Done(9)]])
