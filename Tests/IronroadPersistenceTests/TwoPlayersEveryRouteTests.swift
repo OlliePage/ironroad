@@ -215,9 +215,9 @@ struct TwoPlayersEveryRouteTests {
             clock.advance(by: 1)
             var headers: HTTPFields = [.authorization: step.key(of: keys).text]
             for name in ["Decay-Forecast", "Decay-Ledger", "Decay-Digest", "Kinetics", "Outcome-Extras", "Encounters"] {
-                headers[try #require(HTTPField.Name("X-Ironroad-\(name)"))] = "1"
+                headers[.init("X-Ironroad-\(name)")!] = "1"
             }
-            headers[try #require(HTTPField.Name(CombatRules.clientVersionHeader))] = "\(CombatRules.default.schemaVersion)"
+            headers[.init(CombatRules.clientVersionHeader)!] = "\(CombatRules.default.schemaVersion)"
             let response = try await client.execute(uri: uri, method: step.method, headers: headers,
                                                     body: body.map { ByteBuffer(bytes: $0) })
             await runner.drain()
