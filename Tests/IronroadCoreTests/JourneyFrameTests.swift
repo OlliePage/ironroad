@@ -114,6 +114,19 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(near(ride(60).ghosts.first?.middle, 201 + GhostScale.offset(gap: 13.5, width: 402)))
     }
 
+    /// Boards `Ride`, `RideGhost`, `RideBehind` and `RideLevel`; and `PadRide`, whose road holds more.
+    @Test func aBicycleOffTheRoadIsAMarkerAtItsSide() {
+        func ride(_ gap: Double, width: Double = 402, height: Double = 318) -> JourneyFrame {
+            var instant = RaceInstant(you: 11_000)
+            instant.ghosts = [.init(metres: 11_000 - gap, isMain: true)]
+            return JourneyFrame(instant, kit: .cycling, width: width, height: height)
+        }
+        for gap in [54.0, -40, 100] { #expect(ride(gap).ghosts.count == 1 && ride(gap).edges.isEmpty) }
+        #expect(ride(-124).ghosts.isEmpty && ride(-124).edges.first?.side == .ahead)
+        #expect(ride(184).ghosts.isEmpty && ride(184).edges.first?.side == .behind)
+        #expect(ride(184, width: 1_194, height: 417).ghosts.count == 1 && ride(200, width: 1_194, height: 417).edges.count == 1)
+    }
+
     @Test func dustIsOnlyKickedUpByFeet() {
         #expect(frame(50, standing: true).dust.isEmpty && frame(0).dust.isEmpty)
         #expect(stride(from: 50, to: 52.2, by: 0.1).contains { !frame($0).dust.isEmpty })
