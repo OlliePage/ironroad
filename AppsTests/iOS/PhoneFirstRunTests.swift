@@ -45,6 +45,25 @@ struct PhoneFirstRunTests {
         #expect(PhoneFirstRunHost.start(waitingWords: ["amber", "otter"]) == .waiting)
     }
 
+    @Test("A weight is asked for only when the server says it has none, never because it could not be asked")
+    func weightNeeded() async {
+        let fixture = MassModelFixture()
+        defer { fixture.close() }
+        #expect(!fixture.model.hasNoneRecorded)
+        for error in [BodyMassClientError.transport, .unavailable, .unauthorised] {
+            await fixture.api.failRead(error)
+            await fixture.model.refresh()
+            #expect(!fixture.model.hasNoneRecorded)
+        }
+        await fixture.api.failRead(.neverGiven)
+        await fixture.model.refresh()
+        #expect(fixture.model.hasNoneRecorded)
+        await fixture.api.failRead(nil)
+        await fixture.api.setReadState(massStateFixture(latestKg: 82.4))
+        await fixture.model.refresh()
+        #expect(!fixture.model.hasNoneRecorded)
+    }
+
     @Test("A weight the server takes moves on")
     func weightSaved() async {
         let fixture = MassModelFixture()
