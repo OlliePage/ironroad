@@ -2767,6 +2767,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v109-fight-leg") { db in
             try db.execute(sql: "ALTER TABLE fight ADD COLUMN leg INTEGER")
         }
+        // `it-achievements`: the ranks reached with achievement points
+        // (`SQLiteDiaryStore`). They fill from the ticks at the next reading.
+        migrator.registerMigration("v113-achievement-rank") { db in
+            try migrateAchievementRanks(in: db)
+        }
         return migrator
     }
 }
