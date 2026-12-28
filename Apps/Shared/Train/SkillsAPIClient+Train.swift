@@ -38,6 +38,16 @@ extension SkillsAPIClient {
         ], energy: energy)
     }
 
+    /// Which apps' workouts count for this player.
+    func workoutSources() async throws -> WorkoutSourcesPayload {
+        try await read(["workout-sources"], [], energy: nil)
+    }
+
+    func setHevy(isOn: Bool) async throws -> WorkoutSourcesPayload {
+        try await sendAPI(try writeRequest(path: ["workout-sources"], method: "PUT", body: WorkoutSourcesRequest(hevyIsOn: isOn)),
+                          as: WorkoutSourcesPayload.self)
+    }
+
     /// Sends a finished workout as the exact bytes it was kept as, so that a
     /// second try is the same workout to the server.
     func saveLoggedWorkout(body: Data) async throws -> LoggedWorkoutReceipt {

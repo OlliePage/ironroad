@@ -27,6 +27,7 @@ final class PadSettingsSamples {
     private let prayer: PrayerAwardStore
     private let decay: PhoneDecayPauseStore
     private let fading: PhoneFadingSpeedStore
+    private let hevy: PhoneHevySwitchStore
     private let sleep: RecoveryEnergyStore
     private let sync: PhoneWorkoutSyncStatusViewModel
     private var hasStarted = false
@@ -47,6 +48,7 @@ final class PadSettingsSamples {
                                   submitAward: { _, _, _, _ in throw SampleServer.Closed() })
         decay = PhoneDecayPauseStore(settings: settings, cache: .decayPause(rootURL: folder), clientProvider: { server })
         fading = PhoneFadingSpeedStore(settings: settings, cache: .fadingSpeed(rootURL: folder), clientProvider: { server })
+        hevy = PhoneHevySwitchStore(settings: settings, cache: .workoutSources(rootURL: folder), clientProvider: { server })
         sleep = .preview(snapshot: RecoveryEnergyPreviewFixtures.moonRestoration)
         sync = PhoneWorkoutSyncStatusViewModel(settings: settings, cache: .syncStatus(rootURL: folder), request: { _, _ in
             WorkoutSyncPayload(configured: true, connectedAt: moment.addingTimeInterval(-90 * 86_400),
@@ -64,7 +66,8 @@ final class PadSettingsSamples {
                            await sync.refresh()
                        },
                        onClose: {}, onConnected: screen.onConnected, form: form, cardioStore: cardio, prayerStore: prayer,
-                       decayPauseStore: decay, fadingSpeedStore: fading)
+                       decayPauseStore: decay, fadingSpeedStore: fading, hevySwitch: hevy,
+                       workoutHistory: screen.workoutHistory, logsHere: screen.logsHere)
     }
 
     func start() async {
@@ -79,6 +82,7 @@ final class PadSettingsSamples {
         await sync.refresh()
         await decay.refresh()
         await fading.refresh()
+        await hevy.refresh()
         await weighIns.start()
         await cardio.start()
         await prayer.start()
@@ -146,11 +150,12 @@ private final class SampleHealth: CardioHealthReading, MindfulHealthReading, Bod
     }
 }
 
-private actor SampleServer: BodyMassAPI, DecayPauseAPI, FadingSpeedAPI {
+private actor SampleServer: BodyMassAPI, DecayPauseAPI, FadingSpeedAPI, WorkoutSourcesAPI {
     struct Closed: Error {}
     let moment: Date
     private var pausedAt: Date?
     private var fadingSpeed = SkillDecay.Speed.initial
+    private var hevy = WorkoutSourcesPayload.Hevy(isOn: true, changedAt: nil)
 
     init(moment: Date) {
         self.moment = moment
@@ -168,6 +173,12 @@ private actor SampleServer: BodyMassAPI, DecayPauseAPI, FadingSpeedAPI {
     func choose(_ speed: SkillDecay.Speed) async throws -> DecaySpeedPayload {
         fadingSpeed = speed
         return .init(speed: speed, startsAt: Date())
+    }
+
+    func workoutSources() async throws -> WorkoutSourcesPayload { .init(hevy: hevy) }
+    func setHevy(isOn: Bool) async throws -> WorkoutSourcesPayload {
+        hevy = .init(isOn: isOn, changedAt: Date())
+        return .init(hevy: hevy)
     }
 
     func state() async throws -> DecayPauseStatePayload { pause }

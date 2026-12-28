@@ -770,6 +770,17 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.navigation.settings")
         bring("phone.settings.decay.toggle", on: Self.settings)
         read("phone.settings.decay.toggle", "== '0'", of: "value")
+
+        // Hevy and Apple Health are switched off and on: their workouts dim, and none goes.
+        open("--ironroad-train-state", "Choice")
+        see("phone.settings.cardio.screen", 20)
+        let dimmed = app.descendants(matching: .any).matching(identifier: "settings.sources.workout.off")
+        let bright = app.descendants(matching: .any).matching(identifier: "settings.sources.workout.on")
+        XCTAssertTrue(button("phone.settings.hevy.toggle").waitForExistence(timeout: 10))
+        for (app, off) in [("hevy", 1), ("cardio", 2), ("hevy", 1), ("cardio", 0)] {
+            tap("phone.settings.\(app).toggle", until: dimmed.count == off)
+            XCTAssertEqual(bright.count, 4 - off, "A workout has gone from the list")
+        }
     }
 
     // MARK: - Steps

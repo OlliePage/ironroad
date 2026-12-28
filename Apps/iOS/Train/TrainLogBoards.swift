@@ -9,6 +9,7 @@ extension TrainFixture.Board {
         switch self {
         case .logRow, .logDetail: [TrainLogBoards.pushA, TrainLogBoards.swim, TrainLogBoards.pullB]
         case .logRowWaiting: [TrainLogBoards.swim, TrainLogBoards.pullB]
+        case .choice: [TrainLogBoards.pushA, TrainLogBoards.swim(named: "Swim, 1.2 km"), TrainLogBoards.run, TrainLogBoards.pullB]
         // The board's Home has read its Log and found it empty.
         case .shrunkOnHome: []
         case .shrunkOnLog: [TrainLogBoards.swim, TrainLogBoards.run, TrainLogBoards.pullB]
@@ -63,6 +64,7 @@ extension TrainFixture.Board {
         case .logRow, .logRowWaiting: ["log", "plain"]
         case .logDetail: ["log", "plain", "workout", "0"]
         case .shrunkOnLog: ["log", "plain", "workout", "2", "exercise", "0"]
+        case .choice: ["settings", "cardio", "sample"]
         default: nil
         }
     }
@@ -75,7 +77,8 @@ enum TrainLogBoards {
         var row = WorkoutSummaryPayload(
             id: detail.id, title: detail.title, startedAt: detail.startedAt, endedAt: detail.endedAt,
             exerciseCount: detail.exercises.count, attributions: detail.attributions, detailsAvailable: detail.detailsAvailable,
-            recoveryEnergyDebit: detail.recoveryEnergyDebit, recoveryEnergyXP: detail.recoveryEnergyXP, badge: detail.badge)
+            recoveryEnergyDebit: detail.recoveryEnergyDebit, recoveryEnergyXP: detail.recoveryEnergyXP, badge: detail.badge,
+            pictureTemplateID: detail.exercises.first?.templateID ?? pictures[detail.id])
         row.hasNewBest = detail.newBests?.isEmpty == false
         return row
     }
@@ -202,8 +205,15 @@ enum TrainLogBoards {
             badge: LogBadge.ironroad.rawValue)
     }()
 
-    static let swim = workout("activity-health-swim", "Swimming", .health, ended: ended(11, 12, 46), minutes: 28,
-                              xp: [.init(skill: .endurance, xp: 6_240)])
+    /// What the server says of an entry with no exercises in it.
+    private static let pictures = [swim.id: ActivityType.swimming, run.id: .running].compactMapValues(\.pictureTemplateID)
+
+    static let swim = swim(named: "Swimming")
+
+    static func swim(named title: String) -> WorkoutDetailPayload {
+        workout("activity-health-swim", title, .health, ended: ended(11, 12, 46), minutes: 28,
+                xp: [.init(skill: .endurance, xp: 6_240)])
+    }
 
     static let run = workout("activity-health-run", "Run, 6 km", .ironroad, ended: ended(10, 7, 21), minutes: 33,
                              xp: [.init(skill: .endurance, xp: 15_702)]

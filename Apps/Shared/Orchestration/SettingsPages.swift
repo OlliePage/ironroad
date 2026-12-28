@@ -8,7 +8,7 @@ import CoreGraphics
 public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
     case bodyWeight = "body-mass"
     case sleep
-    case workoutsFromHealth = "cardio"
+    case everyWorkoutCounts = "cardio"
     case mindfulness
     case fadingSpeed = "fading-speed"
     case decay
@@ -33,7 +33,7 @@ public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
         switch self {
         case .bodyWeight: "Body weight"
         case .sleep: "Sleep recovery"
-        case .workoutsFromHealth: "Workouts from Health"
+        case .everyWorkoutCounts: WorkoutLogCopy.everyWorkoutCounts
         case .mindfulness: "Mindfulness from Health"
         case .fadingSpeed: "Atrophy speed"
         case .decay: "Pause atrophy"
@@ -51,7 +51,7 @@ public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
         switch self {
         case .bodyWeight: "scalemass"
         case .sleep: "moon"
-        case .workoutsFromHealth: "heart"
+        case .everyWorkoutCounts: "figure.run"
         case .mindfulness: "sparkles"
         case .fadingSpeed: "hourglass"
         case .decay: "pause.circle"
@@ -92,7 +92,7 @@ public struct SettingsList: Equatable, Sendable {
         }
         sections = [
             Section(title: "YOUR PREFERENCES", rows: present([
-                .page(.bodyWeight), .page(.sleep), .page(.workoutsFromHealth), .page(.mindfulness),
+                .page(.bodyWeight), .page(.sleep), .page(.everyWorkoutCounts), .page(.mindfulness),
                 .page(.fadingSpeed), .page(.decay), .page(.notifications), .sound
             ])),
             Section(title: "CONNECTION & SUPPORT", rows: present([

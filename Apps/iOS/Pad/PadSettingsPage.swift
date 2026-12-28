@@ -49,11 +49,13 @@ struct PadSettingsPage: View {
         .task(id: isActive) {
             guard isActive else { return }
             await screen.fadingSpeedStore?.refresh()
+            await screen.hevySwitch?.refresh()
             await screen.decayPauseStore?.refresh()
         }
         .padRefreshes(isActive) {
             await screen.readAlerts()
             await screen.fadingSpeedStore?.refresh()
+            await screen.hevySwitch?.refresh()
             await screen.decayPauseStore?.refresh()
         }
         .onChange(of: isActive) { if !isActive { form.putAway() } }

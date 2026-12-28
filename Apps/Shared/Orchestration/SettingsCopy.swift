@@ -3,7 +3,7 @@ import IronroadCore
 /// What Settings says, kept once so the iPhone's rows and the iPad's panes say the same.
 public enum SettingsCopy {
     public static let bodyWeightDetail = "Measurements used for your training"
-    public static let workoutsDetail = "Apple Health & cardio XP"
+    public static let workoutsDetail = "Ironroad, Apple Health and Hevy"
     public static let mindfulnessDetail = "Apple Health & Prayer XP"
     public static let notificationsDetail = "Choose your workout alerts"
     public static let diagnosticsDetail = "Sync status & last update"
@@ -74,10 +74,8 @@ public enum SettingsCopy {
         return days == 1 ? "1 day left this year" : "\(days) days left this year"
     }
 
-    // MARK: Workouts from Health
+    // MARK: Every workout counts
 
-    public static let cardio = "Cardio"
-    public static let recordedWorkouts = "Recorded workouts"
     public static let maximumHeartRate = "Maximum heart rate"
     public static let maximumField = "Set a maximum in bpm"
     public static let maximumReset = "Use Health's figure instead"

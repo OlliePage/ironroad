@@ -18,6 +18,7 @@ struct PhoneRootScreen: View {
     @StateObject private var bodyMassHealthSync: BodyMassHealthSyncStore
     @StateObject private var decayPause: PhoneDecayPauseStore
     @StateObject private var fadingSpeed: PhoneFadingSpeedStore
+    @StateObject private var hevySwitch: PhoneHevySwitchStore
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
@@ -207,6 +208,7 @@ struct PhoneRootScreen: View {
         _bodyMassHealthSync = StateObject(wrappedValue: bodyMassHealthSync ?? BodyMassHealthSyncStore(settings: settings))
         _decayPause = StateObject(wrappedValue: pauseStore?() ?? PhoneDecayPauseStore(settings: settings))
         _fadingSpeed = StateObject(wrappedValue: PhoneFadingSpeedStore(settings: settings))
+        _hevySwitch = StateObject(wrappedValue: PhoneHevySwitchStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: randomEvents ?? PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
@@ -1564,13 +1566,20 @@ struct PhoneRootScreen: View {
                 cardioStore: cardioStore,
                 prayerStore: prayerStore,
                 decayPauseStore: decayPause,
-                fadingSpeedStore: fadingSpeed
+                fadingSpeedStore: fadingSpeed,
+                hevySwitch: hevySwitch,
+                workoutHistory: workoutHistory,
+                logsHere: showsTrain
             )
             if shellLayout.style == .pad {
                 PadSettingsPage(screen: screen, form: form, presentation: settingsPresentationID,
                                 isActive: shell.openDestination == .settings)
             } else {
+                #if DEBUG
+                (form.samples?.screen(in: screen, form: form) ?? screen).id(settingsPresentationID).task { await form.samples?.start() }
+                #else
                 screen.id(settingsPresentationID)
+                #endif
             }
         case .home:
             HomePage(

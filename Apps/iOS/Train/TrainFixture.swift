@@ -42,6 +42,7 @@ enum TrainFixture {
         case holdBefore = "HoldBefore", holdGetReady = "HoldGetReady", holding = "Holding", holdLonger = "HoldLonger"
         case holdFirstTime = "HoldFirstTime", holdNoPicture = "HoldNoPicture", stretch = "Stretch"
         case padHoldBefore = "PadHoldBefore", padHoldGetReady = "PadHoldGetReady", padHolding = "PadHolding", padHoldLonger = "PadHoldLonger"
+        case choice = "Choice"
         case padHoldFirstTime = "PadHoldFirstTime", padHoldNoPicture = "PadHoldNoPicture"
     }
 
@@ -57,6 +58,8 @@ enum TrainFixture {
         let seconds: TimeInterval = switch board {
         case .allDone, .padAllDone: 1_798_396_260
         case .finishEmpty: 1_798_393_380
+        // The Saturday the Log is drawn for, after its Push A.
+        case .choice: 1_797_100_440
         case .some(let board) where board.isFinish: 1_798_396_320
         default: 1_798_394_640
         }
@@ -87,6 +90,7 @@ enum TrainFixture {
         case nil: nil
         case .shrunkOnHome: .home
         case .shrunkOnLog, .logRow, .logDetail, .logRowWaiting: .adventureLog
+        case .choice: .settings
         default: .train
         }
     }

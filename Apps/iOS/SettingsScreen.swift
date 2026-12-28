@@ -9,6 +9,10 @@ struct SettingsScreen: View {
     let prayerStore: PrayerAwardStore?
     let decayPauseStore: PhoneDecayPauseStore?
     let fadingSpeedStore: PhoneFadingSpeedStore?
+    let hevySwitch: PhoneHevySwitchStore?
+    let workoutHistory: PhoneAdventureLogViewModel?
+    /// False for a player who has no TRAIN yet.
+    let logsHere: Bool
     let bodyMassStore: PhoneBodyMassStore?
     let bodyMassHealthSyncStore: BodyMassHealthSyncStore?
     let skillModel: SkillGridViewModel?
@@ -45,7 +49,10 @@ struct SettingsScreen: View {
         cardioStore: CardioAwardStore? = nil,
         prayerStore: PrayerAwardStore? = nil,
         decayPauseStore: PhoneDecayPauseStore? = nil,
-        fadingSpeedStore: PhoneFadingSpeedStore? = nil
+        fadingSpeedStore: PhoneFadingSpeedStore? = nil,
+        hevySwitch: PhoneHevySwitchStore? = nil,
+        workoutHistory: PhoneAdventureLogViewModel? = nil,
+        logsHere: Bool = true
     ) {
         self.settings = settings
         self.energyStore = energyStore
@@ -53,6 +60,9 @@ struct SettingsScreen: View {
         self.prayerStore = prayerStore
         self.decayPauseStore = decayPauseStore
         self.fadingSpeedStore = fadingSpeedStore
+        self.hevySwitch = hevySwitch
+        self.workoutHistory = workoutHistory
+        self.logsHere = logsHere
         self.bodyMassStore = bodyMassStore
         self.bodyMassHealthSyncStore = bodyMassHealthSyncStore
         self.skillModel = skillModel
@@ -90,7 +100,7 @@ struct SettingsScreen: View {
         var missing: Set<SettingsPage> = []
         if bodyMassStore == nil { missing.insert(.bodyWeight) }
         if energyStore == nil { missing.insert(.sleep) }
-        if cardioStore == nil { missing.insert(.workoutsFromHealth) }
+        if cardioStore == nil { missing.insert(.everyWorkoutCounts) }
         if prayerStore == nil { missing.insert(.mindfulness) }
         if decayPauseStore == nil { missing.insert(.decay) }
         if fadingSpeedStore == nil || skillModel == nil { missing.insert(.fadingSpeed) }
@@ -179,7 +189,7 @@ struct SettingsScreen: View {
     func detail(of page: SettingsPage) -> String {
         switch page {
         case .bodyWeight: SettingsCopy.bodyWeightDetail
-        case .workoutsFromHealth: SettingsCopy.workoutsDetail
+        case .everyWorkoutCounts: logsHere ? SettingsCopy.workoutsDetail : WorkoutLogCopy.appleHealth
         case .notifications: SettingsCopy.notificationsDetail
         case .connection:
             SettingsCopy.connectionDetail(
@@ -199,11 +209,14 @@ struct SettingsScreen: View {
                 PhoneBodyMassScreen(store: bodyMassStore, healthSync: bodyMassHealthSyncStore,
                                     refresh: refreshWorkoutProgress, entry: form.weight)
             }
-        case .workoutsFromHealth:
+        case .everyWorkoutCounts:
             if let cardioStore {
-                PhoneSettingsPage(title: page.title, identifier: "phone.settings.cardio.screen") {
+                PhoneSettingsPage(title: page.title, identifier: "phone.settings.cardio.screen", isTitleLarge: true) {
+                    EveryWorkoutCounts(health: cardioStore, hevy: hevySwitch, log: workoutHistory, logsHere: logsHere)
+                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
                     SettingsCardioSection(store: cardioStore, entry: form.cardio)
                 }
+                .contentMargins(.horizontal, 18, for: .scrollContent)
             }
         case .fadingSpeed:
             if let fadingSpeedStore, let skillModel { PhoneFadingSpeedScreen(store: fadingSpeedStore, skills: skillModel) }
@@ -809,29 +822,6 @@ struct SettingsCardioSection: View {
     var body: some View {
         @Bindable var entry = givenEntry ?? ownEntry
         Section {
-            Toggle(
-                isOn: Binding(
-                    get: { store.enabled },
-                    set: { enabled in
-                        Task { await store.setEnabled(enabled) }
-                    }
-                )
-            ) {
-                HStack(spacing: 10) {
-                    IconAsset(.heart)
-                        .frame(width: 30, height: 30)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(SettingsCopy.recordedWorkouts)
-                            .foregroundStyle(IronroadStyle.cream)
-                        IronroadStyle.numberText(store.state.title, size: 14)
-                            .lineLimit(2, reservesSpace: true)
-                            .foregroundStyle(IronroadStyle.muted)
-                    }
-                }
-            }
-            .tint(IronroadStyle.progress)
-            .accessibilityIdentifier("phone.settings.cardio.toggle")
-
             if store.enabled {
                 LabeledContent(SettingsCopy.maximumHeartRate) {
                     Text(Self.maximumDescription(store))
@@ -912,7 +902,7 @@ struct SettingsCardioSection: View {
                 .settingsRowButton(.quiet)
             }
         } header: {
-            Text(SettingsCopy.cardio).font(IronroadStyle.gameFont(size: 17))
+            Text(WorkoutLogCopy.appleHealth).font(IronroadStyle.gameFont(size: 17))
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 Text(store.state.detail).lineLimit(3...)
@@ -1033,6 +1023,8 @@ extension View {
 struct PhoneSettingsPage<Content: View>: View {
     let title: String
     let identifier: String
+    /// Centred over the page in the size of the boards, rather than beside Back.
+    var isTitleLarge = false
     @ViewBuilder let content: () -> Content
     @Environment(\.dismiss) private var dismiss
     @State private var keyboardFrame = CGRect.null
@@ -1054,13 +1046,22 @@ struct PhoneSettingsPage<Content: View>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("phone.panel.back")
-                IronroadStyle.numberText(title.uppercased(), size: 21).lineLimit(2)
+                if !isTitleLarge { IronroadStyle.numberText(title.uppercased(), size: 21).lineLimit(2) }
                 Spacer(minLength: 0)
             }
             .foregroundStyle(IronroadStyle.figure)
             .padding(.horizontal, 14)
             ScrollViewReader { scroll in
-                Form { content() }
+                Form {
+                    if isTitleLarge {
+                        IronroadStyle.numberText(title.uppercased(), size: 36)
+                            .foregroundStyle(IronroadStyle.figure)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                            .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+                    }
+                    content()
+                }
                     .font(IronroadStyle.font(.body, size: 17))
                     .foregroundStyle(IronroadStyle.cream)
                     .listSectionSpacing(14)
