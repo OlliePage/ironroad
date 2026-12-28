@@ -446,15 +446,16 @@ machine that runs it is on the Mac's own disk, in `~/.colima/_lima/colima-ironro
 run `colima stop ironroad`, and keep the profile for the next release.
 
 On the Mac with the 1 TB drive, first run these in both terminals. They say where Docker
-keeps its files, and name a folder on the Mac's own disk for the apps that are tested on
-simulators, which hang on an app that was built on that drive. That folder may be
-deleted after a release; the next one then compiles the apps from nothing:
+keeps its files:
 
 ```sh
 export COLIMA_HOME=/Volumes/1TB_SSD_Storage/MacOffload/Development/Tools/colima
 export COLIMA_CACHE_HOME=/Volumes/1TB_SSD_Storage/MacOffload/Development/Cache/colima
-export IRONROAD_APP_CHECK_BUILD="$HOME/Library/Caches/ironroad-app-check"
 ```
+
+The apps that are tested on simulators there go to `~/Library/Caches/ironroad-app-check`
+by themselves, because a test hangs on an app that was built on that drive. That folder
+may be deleted after a release; the next one then compiles the apps from nothing.
 
 Then start Docker in one of them, with one processor ("Signal 4" in section 3 says why):
 

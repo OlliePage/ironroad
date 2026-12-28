@@ -3844,10 +3844,11 @@
         "pl-release-1224",
         "pl-release-1225",
         "pl-app-check-reads-once",
-        "pl-release-1227"
+        "pl-release-1227",
+        "pl-release-1228"
       ],
       "evidence": [],
-      "updated": "2026-12-27"
+      "updated": "2026-12-28"
     },
     {
       "id": "go-devices",
@@ -13395,6 +13396,24 @@
         "teardown 2026-12-27: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktrees and build output of this work were removed by hand after the release"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "pl-release-1228",
+      "area": "platform",
+      "title": "Train's joined release of 28 December",
+      "status": "branch",
+      "size": "S",
+      "summary": "Mend the two checks that stopped the app release of 28 December, let a release from the M4 Mac mini find its own build folder, and put the joined Train parts on TestFlight.",
+      "depends": [
+        "pl-train-release-route"
+      ],
+      "evidence": [
+        "AppsTests/iOS/LiveWorkoutPresentationTests.swift",
+        "Tests/iOSUITests/IronroadJourneyTests.swift",
+        "scripts/tests/test_app_check.py"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/pl-release-1228"
     },
     {
       "id": "pl-train-capabilities",

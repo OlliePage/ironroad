@@ -98,10 +98,11 @@ Watch unit test and two journeys through the app, on simulators) beside a generi
 Release archive. The app check makes two simulators the first time, "Ironroad
 release check" and "Ironroad release check Watch"; `IRONROAD_PHONE_SIMULATOR` and
 `IRONROAD_WATCH_SIMULATOR` name others. `make app-check-full` also makes "Ironroad
-release check iPad" (`IRONROAD_PAD_SIMULATOR`) and runs `IronroadPadTests` and `IronroadTrainTests` on it. On a Mac whose simulators hang when an app
-opens a file on an external drive, as the 1 TB one's do, set
-`IRONROAD_APP_CHECK_BUILD` to a folder on the internal one, with 10 GiB free (15 the
-first time, for the two simulators, which always go on the Mac's own disk). If the
+release check iPad" (`IRONROAD_PAD_SIMULATOR`) and runs `IronroadPadTests` and `IronroadTrainTests` on it. Simulators hang when an app
+opens a file on the 1 TB drive, so there the compiled apps go to
+`~/Library/Caches/ironroad-app-check`, with 10 GiB free (15 the
+first time, for the two simulators, which always go on the Mac's own disk).
+`IRONROAD_APP_CHECK_BUILD` names another folder. If the
 simulators themselves are broken, `upload --skip-app-check "<reason>"` leaves it
 out and records why; give it again on a resume. Never use that for a failing test. The
 tests and the archive

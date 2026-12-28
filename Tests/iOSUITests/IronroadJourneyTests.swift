@@ -212,15 +212,16 @@ final class IronroadJourneyTests: XCTestCase {
         try await server.check(ironroad: 0, hevy: 0, shown: 0)
 
         // Hevy is switched off on the server, not only on the page, and comes back on.
-        let isOff = NSPredicate(format: "label BEGINSWITH 'Off since'")
+        let isOff = NSPredicate(format: "label CONTAINS 'Off since'")
         for off in [true, false] {
             open("--ironroad-home-first")
+            let hevy = app.switches["phone.settings.hevy.toggle"].firstMatch
             tap("phone.navigation.settings")
             bring("phone.settings.cardio", on: Self.settings)
             tap("phone.settings.cardio")
             see("phone.settings.hevy.toggle", 20)
-            XCTAssertEqual(app.staticTexts.matching(isOff).count, off ? 0 : 1, "The server did not keep the switch")
-            tap("phone.settings.hevy.toggle", until: app.staticTexts.matching(isOff).count == (off ? 1 : 0))
+            XCTAssertEqual(isOff.evaluate(with: hevy), !off, "The server did not keep the switch")
+            flip("phone.settings.hevy.toggle", on: "phone.settings.cardio.screen", until: isOff.evaluate(with: hevy) == off)
         }
     }
 
@@ -770,11 +771,7 @@ final class IronroadJourneyTests: XCTestCase {
         // Paused in Settings, and resumed from the curtain.
         open("--ironroad-pause-curtain-shell-proof")
         tap("phone.navigation.settings")
-        bring("phone.settings.decay.toggle", on: Self.settings)
-        // The label and the switch are one control, and only the switch turns it.
-        let pause = app.switches["phone.settings.decay.toggle"].firstMatch
-        if !isLost { pause.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
-        read("phone.settings.decay.toggle", "== '1'", of: "value")
+        flip("phone.settings.decay.toggle", on: Self.settings, until: app.switches["phone.settings.decay.toggle"].firstMatch.value as? String == "1")
         tap("phone.navigation.settings")
         see("phone.pause-curtain.resume")
         touch(button("phone.pause-curtain.resume"), "Resume")
@@ -788,9 +785,8 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.settings.cardio.screen", 20)
         let dimmed = app.descendants(matching: .any).matching(identifier: "settings.sources.workout.off")
         let bright = app.descendants(matching: .any).matching(identifier: "settings.sources.workout.on")
-        XCTAssertTrue(button("phone.settings.hevy.toggle").waitForExistence(timeout: 10))
         for (app, off) in [("hevy", 1), ("cardio", 2), ("hevy", 1), ("cardio", 0)] {
-            tap("phone.settings.\(app).toggle", until: dimmed.count == off)
+            flip("phone.settings.\(app).toggle", on: "phone.settings.cardio.screen", until: dimmed.count == off)
             XCTAssertEqual(bright.count, 4 - off, "A workout has gone from the list")
             photograph("sources-\(app)-\(off)")
         }
@@ -1039,6 +1035,17 @@ final class IronroadJourneyTests: XCTestCase {
             while Date() < end { if isDone() { return } }
         }
         check(false, "\(identifier) does nothing", line: line)
+    }
+
+    /// The label and the switch are one control, and only the switch, at its end, turns it.
+    private func flip(_ identifier: String, on page: String, until isDone: @autoclosure () -> Bool, line: UInt = #line) {
+        bring(identifier, on: page, line: line)
+        for _ in 0..<4 where !isLost {
+            app.switches[identifier].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+            let end = Date().addingTimeInterval(2)
+            while Date() < end { if isDone() { return } }
+        }
+        check(false, "\(identifier) does not turn", line: line)
     }
 
     private func nextExercise(line: UInt = #line) {
