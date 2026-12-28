@@ -82,9 +82,10 @@ struct WatchMorningEnergyOverlay: View {
         #endif
         let snapshot = settings.recoveryEnergySnapshot
         guard snapshot.storeInstanceID != "uninitialised" else { return nil }
-        return .latest(
+        return MorningEnergyMoment.latest(
             in: snapshot.entries, readsSleep: snapshot.sleepState != .notEnabled && snapshot.sleepState != .unavailable,
-            lastShownAt: MorningEnergyMemory.lastShownAt(account: settings.accountScope, in: .standard), now: Date())
+            lastShownAt: MorningEnergyMemory.lastShownAt(account: settings.accountScope, in: .standard),
+            asOf: snapshot.refreshedAt, now: Date())
     }
 
     private var held: TimeInterval? {

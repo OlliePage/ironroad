@@ -709,8 +709,15 @@ struct PhoneEnergyLifecycleTests {
         await store.start()
         #expect(store.latestMaterialEntry?.kind == .sleep) // Counted at once, and shown later.
         #expect(store.morning == nil)
+        let early = store.deviceSnapshot
         fixture.clock.value = woke.addingTimeInterval(61 * 60)
         await store.refresh()
+        // The Watch gets one new copy, which says the night is whole, and no more.
+        let settled = store.deviceSnapshot
+        #expect(settled.canReplace(early) && settled.refreshedAt == fixture.clock.value)
+        fixture.clock.value = woke.addingTimeInterval(62 * 60)
+        await store.refresh()
+        #expect(store.deviceSnapshot == settled)
         let moment = try #require(store.takeMorning())
         #expect(moment.slept == "7h 42m asleep")
         #expect(moment.balanceAfter - moment.balanceBefore == moment.restored)

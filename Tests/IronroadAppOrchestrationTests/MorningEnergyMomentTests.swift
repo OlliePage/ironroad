@@ -29,8 +29,9 @@ struct MorningEnergyMomentTests {
         try RecoveryEnergyLedger.replay([workout(costing: cost, hoursAfterWaking: -12)] + events).entries
     }
     private func look(_ entries: [RecoveryEnergyLedgerEntry], readsSleep: Bool = true, shown: Date? = nil,
-                      minutesAfterWaking minutes: Double) -> MorningEnergyMoment? {
-        .latest(in: entries, readsSleep: readsSleep, lastShownAt: shown, now: woke.addingTimeInterval(minutes * 60))
+                      asOf: Date? = nil, minutesAfterWaking minutes: Double) -> MorningEnergyMoment? {
+        let now = woke.addingTimeInterval(minutes * 60)
+        return MorningEnergyMoment.latest(in: entries, readsSleep: readsSleep, lastShownAt: shown, asOf: asOf ?? now, now: now)
     }
 
     @Test("A measured night shows from an hour after waking until the morning is over")
@@ -106,6 +107,13 @@ struct MorningEnergyMomentTests {
         #expect(MorningEnergyCopy.line(moment) == "+27 Energy")
         #expect(MorningEnergyCopy.topUp(moment) == "+3 Sleep bonus")
         #expect(MorningEnergyCopy.balance(moment) == "Energy: 65 → 95")
+    }
+
+    @Test("The Watch waits for a copy sent after the night settled: an older one may hold half of it")
+    func anOldCopy() throws {
+        let entries = try entries([night(14)])
+        #expect(look(entries, asOf: woke.addingTimeInterval(10 * 60), minutesAfterWaking: 240) == nil)
+        #expect(look(entries, asOf: woke.addingTimeInterval(60 * 60), minutesAfterWaking: 240) != nil)
     }
 
     @Test("Each account has its own memory, of the showing and not of the waking")

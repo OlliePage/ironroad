@@ -313,13 +313,24 @@ final class RecoveryEnergyStore: ObservableObject {
     /// the first half of one, from a reading taken before the player got up.
     private func lookForMorning() {
         guard permitsWork, nightsAreRead, let activeScope, activeScope == currentScope else { return }
-        morning = latestMorning(of: activeScope)
+        morning = latestMorning(of: activeScope, asOf: now())
     }
 
-    private func latestMorning(of account: String) -> MorningEnergyMoment? {
+    private func latestMorning(of account: String, asOf: Date) -> MorningEnergyMoment? {
         guard let entries = try? document.replay().entries else { return nil }
-        return .latest(in: entries, readsSleep: document.sleepRecoveryEnabled,
-                       lastShownAt: MorningEnergyMemory.lastShownAt(account: account, in: preferences), now: now())
+        return MorningEnergyMoment.latest(
+            in: entries, readsSleep: document.sleepRecoveryEnabled,
+            lastShownAt: MorningEnergyMemory.lastShownAt(account: account, in: preferences), asOf: asOf, now: now())
+    }
+
+    /// The Watch can only tell how old its copy of Energy is, not that the
+    /// night in it was read again and is whole. So once a night has settled,
+    /// one new copy goes out, even with nothing in it changed.
+    private func sendSettledNight() async {
+        guard nightsAreRead, let activeScope,
+              latestMorning(of: activeScope, asOf: deviceSnapshot.refreshedAt) == nil,
+              latestMorning(of: activeScope, asOf: now()) != nil else { return }
+        try? await commit(document)
     }
 
     /// Gives the morning to the screen about to show it, and not to this
@@ -329,7 +340,7 @@ final class RecoveryEnergyStore: ObservableObject {
         guard let found = morning else { return nil }
         morning = nil
         guard let activeScope else { return found } // Only a review has no account open.
-        guard let current = latestMorning(of: activeScope) else { return nil }
+        guard let current = latestMorning(of: activeScope, asOf: now()) else { return nil }
         MorningEnergyMemory.record(at: now(), account: activeScope, in: preferences)
         return current
     }
@@ -370,6 +381,8 @@ final class RecoveryEnergyStore: ObservableObject {
             publishCurrentDocument(at: now())
             return
         }
+        await sendSettledNight()
+        guard permitsWork else { return }
         if document.carriedStart?.standing == .claiming {
             // Without all of its evidence this device would hand the player a
             // worse figure than the one it means to take over from.

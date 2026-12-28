@@ -403,7 +403,7 @@ Built on iPhone, iPad and Apple Watch (`en-polish`; decision D55):
 - **Once:** each device shows a night once. A night that is lengthened or replaced within six hours of being shown is the same night. The device remembers when it showed one, never when the player woke.
 - **Where:** over the top of Home on iPhone and iPad, after a visitor, a finished diary or a result; over the launcher on the Watch. It goes after six seconds, on a tap, or when the player leaves Home. Never over a workout.
 - **The top-up:** a Deep sleep bonus has its own line, and the figures and the ring include it.
-- **The Watch:** the iPhone never sends how long the player slept, so the Watch shows the points alone.
+- **The Watch:** the iPhone never sends how long the player slept, so the Watch shows the points alone. It waits for a copy of Energy sent after the night had settled, because an older one may hold half a night. The iPhone sends one new copy at its first look after that hour, even with nothing in it changed.
 - **A device that follows another's Energy** has no night of its own to show, so it shows no moment.
 
 The morning notification and measuring a night against the player's usual sleep are not built. They are questions 58 and 59 in the [questions for Ollie](2026-12-22-questions-for-ollie.md).

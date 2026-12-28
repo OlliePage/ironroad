@@ -53,9 +53,11 @@ public struct MorningEnergyMoment: Sendable, Equatable, Identifiable {
     public static let sameMorning: TimeInterval = 6 * 60 * 60
 
     /// The night to show now, if there is one. `entries` run from oldest to
-    /// newest. `readsSleep`: Apple Health may still send a night.
+    /// newest. `readsSleep`: Apple Health may still send a night. `asOf`: when
+    /// the entries were true, which on the Watch is when the iPhone sent them.
+    /// A copy older than the settled night may hold only the first half of it.
     public static func latest(in entries: [RecoveryEnergyLedgerEntry], readsSleep: Bool,
-                              lastShownAt: Date?, now: Date) -> Self? {
+                              lastShownAt: Date?, asOf: Date, now: Date) -> Self? {
         guard let place = entries.lastIndex(where: { $0.kind == .sleep && !isTopUp($0) }) else { return nil }
         let night = entries[place]
         let since = entries[(place + 1)...]
@@ -64,7 +66,7 @@ public struct MorningEnergyMoment: Sendable, Equatable, Identifiable {
 
         let age = now.timeIntervalSince(night.effectiveAt)
         let settles = readsSleep || !night.isAssumedNight ? RecoveryEnergyCarryOver.nightSettles : 0
-        guard age >= settles, age < lasts else { return nil }
+        guard min(asOf, now).timeIntervalSince(night.effectiveAt) >= settles, age < lasts else { return nil }
         if let lastShownAt, night.effectiveAt < lastShownAt.addingTimeInterval(sameMorning) { return nil }
 
         let extra = since.first.flatMap { isTopUp($0) && $0.id.hasPrefix(night.id) ? $0 : nil }
