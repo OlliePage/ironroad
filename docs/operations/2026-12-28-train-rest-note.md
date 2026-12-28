@@ -1,8 +1,8 @@
 # Rest on the road: a note to Ollie
 
 **What is new.** Two seconds after you log a set, a road at night opens by itself, and the light comes up as you rest. By the
-time you are due to lift it is day and the clock says Ready. What lies on the road is what the next set needs: a loaded bar, a
-pair of dumbbells, or nothing. On your iPhone the next set waits under the road, so one tap logs it without leaving. Its corner
+time you are due to lift it is day and the clock says Ready. What lies on the road is what the next set needs: a bar with that
+set's plates on it, a pair of dumbbells, or nothing. On your iPhone the next set waits under the road, so one tap logs it without leaving. Its corner
 says what to do to the bar, such as "Add 1.25 each side". On your iPad the road fills the screen, and the sets come back by
 themselves when rest is over.
 
