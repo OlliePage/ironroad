@@ -14,6 +14,21 @@ public struct WorkoutRecordingKind: Codable, Sendable, Hashable {
     }
 }
 
+/// What a run is set to before START. It fills the line and never ends the run.
+public enum WorkoutTarget: Codable, Sendable, Equatable {
+    case metres(Double), seconds(Double), none
+
+    public var metres: Double? {
+        guard case .metres(let metres) = self else { return nil }
+        return metres
+    }
+
+    public var seconds: Double? {
+        guard case .seconds(let seconds) = self else { return nil }
+        return seconds
+    }
+}
+
 /// A workout as Apple Health now holds it.
 public struct SavedWorkout: Codable, Sendable, Equatable {
     /// Health's own, in lower case, as `HealthActivitySubmission.workoutUUID` is.
