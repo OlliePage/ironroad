@@ -20,8 +20,8 @@ struct PowerAverageTests {
         return power
     }
 
-    private static func piece(_ watts: Double, seconds: Double, phase: MachinePhase = .moving) -> MachineReading {
-        MachineReading(kind: .cycling, phase: phase, machineSeconds: seconds, averageWatts: watts)
+    private static func piece(_ watts: Double, seconds: Double) -> MachineReading {
+        MachineReading(kind: .cycling, phase: .moving, machineSeconds: seconds, averageWatts: watts)
     }
 
     private func isNear(_ one: Double?, _ other: Double) -> Bool { one.map { abs($0 - other) < 1e-6 } ?? false }
@@ -52,16 +52,18 @@ struct PowerAverageTests {
         #expect(isNear(power.averageWatts, 105))
     }
 
-    @Test("Concept2's average of each piece counts by the piece's length, and the last person's not at all")
+    @Test("Concept2's average of each piece counts by the piece's length, and what the last person left not at all")
     func concept2() {
         var power = PowerAverage()
-        power.take(Self.piece(201, seconds: 600), at: Self.start, paused: false)
-        power.take(Self.piece(150, seconds: 1), at: Self.start + 2, paused: false)
-        power.take(Self.piece(150, seconds: 300), at: Self.start + 301, paused: false)
+        power.take(Self.piece(0, seconds: 0), at: Self.start, paused: false)
+        power.take(Self.piece(201, seconds: 600), at: Self.start + 600, paused: false)
+        power.take(Self.piece(150, seconds: 1), at: Self.start + 602, paused: false)
+        power.take(Self.piece(150, seconds: 300), at: Self.start + 901, paused: false)
         #expect(isNear(power.averageWatts, 184))
 
+        // One left unfinished still says that it is under way.
         var after = PowerAverage()
-        after.take(Self.piece(320, seconds: 900, phase: .finished), at: Self.start, paused: false)
+        after.take(Self.piece(320, seconds: 900), at: Self.start, paused: false)
         #expect(after.averageWatts == nil)
         after.take(Self.piece(180, seconds: 5), at: Self.start + 9, paused: false)
         after.take(Self.piece(180, seconds: 60), at: Self.start + 64, paused: false)

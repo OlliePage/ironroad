@@ -40,11 +40,11 @@ public struct PowerAverage: Codable, Equatable, Sendable {
             moment = paused ? nil : Moment(at: now, watts: max(0, watts))
         } else if tens.isEmpty && moment == nil || isByPiece, let average = reading.averageWatts, let seconds = reading.machineSeconds {
             isByPiece = true
-            // What a monitor nobody is riding still shows is the last person's.
-            var old = piece ?? (reading.isMoving ? Stretch() : Stretch(joules: average * seconds, seconds: seconds))
+            let new = Stretch(joules: average * seconds, seconds: seconds)
+            // What stood on the monitor before may be the last person's.
+            var old = piece ?? new
             // It began again.
             if seconds < old.seconds { old = Stretch() }
-            let new = Stretch(joules: average * seconds, seconds: seconds)
             guard piece == nil || seconds > old.seconds else { return }
             piece = new
             if !paused { add(Stretch(joules: new.joules - old.joules, seconds: new.seconds - old.seconds), at: now) }

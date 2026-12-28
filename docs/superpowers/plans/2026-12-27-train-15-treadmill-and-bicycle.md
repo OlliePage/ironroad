@@ -117,7 +117,8 @@ rides); `scripts/prepare_testflight.py` if it checks those words; the two privac
 - The function is `GhostChoices.offers(from:plannedMetres:activity:isIndoor:pace:picked:now:calendar:)`. `GhostChoices.among(_:isIndoor:)` keeps the
   rides of one sort for the History list and the medals as well.
 - `PowerAverage.samples(to: end)` takes the end of the workout, so that no sample is longer than it. A Concept2's samples all have the average,
-  because its monitor sends no watts of the moment. The first figure of a monitor nobody is riding is the last person's, and is left out.
+  because its monitor sends no watts of the moment. What stands on its monitor at the first word may be the last person's, also when it says that it is
+  under way, and is left out: the average is of what is ridden from there.
 - The history's distance for a ride paid without one comes from its track, else its outing, else the one set Hevy logged for it. That
   last covers a gym bike that a Watch recorded without a distance and Hevy with one: it was in no list before.
 - `isIndoor` is left out of the answer, not sent as null, where nothing says it.
