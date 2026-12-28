@@ -57,7 +57,7 @@ struct RunBodyTests {
         var body = Self.body()
         body.reach(101.5, at: at(33))
         body.zones.add(33, zone: 3)
-        body.highestXP = [.endurance: 120.5]
+        body.keep(.init(total: 120.5, bySkill: [.endurance: 120.5], lead: .endurance, nextLevel: nil))
         body.save = .healthAnswered(.saved(.init(id: "a", start: start, end: at(33))))
         let data = try RunDraft(deviceID: "d", revision: 3, updatedAt: at(33), body: body).data()
         var back = try JSONDecoder().decode(RunDraft.self, from: data)
