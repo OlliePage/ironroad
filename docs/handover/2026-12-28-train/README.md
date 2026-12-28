@@ -12,6 +12,9 @@ The app was still being released when this was written, from master `f62b5b58b` 
 - Log: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/release-train-all/release4.log`
 - It uploads by itself if its tests pass. If it stopped, read the last `[ERROR]` in the newest
   `Scratch/ironroad/testflight/runs/*/upload.log`.
+- At 17:11 `LiveRunTests` line 196 failed on rounding alone (-9.000000000000028 against -9). A script of the lead session
+  resumes the run by itself, twice at most, if that is the only failure. Its logs are `release5-1.log` and `release5-2.log`
+  beside the first. The test is mended on master for later releases.
 - Resume an unchanged run from `Worktrees/ironroad/release-app`:
   `python3 scripts/prepare_testflight.py upload --resume <run folder>`. A code change needs a merge, then `make update-after-server`.
 - Earlier attempts stopped on: a Python lane that ran out of time while the 2 TB drive was on slow USB; the drive being
