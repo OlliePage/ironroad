@@ -15,6 +15,7 @@ public struct TrainService: Sendable {
     private let forecasts: XPForecastService
     let workouts: any LoggedWorkoutStore
     let ownRoutines: (any OwnRoutineStore)?
+    let ownExercises: (any OwnExerciseStore)?
     private let history: any WorkoutHistoryStore
     private let templates: PlayerExerciseTemplates
     private let library: (any TrainExerciseStore)?
@@ -26,12 +27,13 @@ public struct TrainService: Sendable {
 
     public init(forecasts: XPForecastService, workouts: any LoggedWorkoutStore, history: any WorkoutHistoryStore,
                 templates: PlayerExerciseTemplates, library: (any TrainExerciseStore)? = nil, countsHistory: Bool = false,
-                parts: Set<TrainPart>, ownRoutines: (any OwnRoutineStore)? = nil,
+                parts: Set<TrainPart>, ownRoutines: (any OwnRoutineStore)? = nil, ownExercises: (any OwnExerciseStore)? = nil,
                 records: (any LiftRecordsStore)? = nil, historyEnabled: Bool = false,
                 now: @escaping @Sendable () -> Date = Date.init) {
         self.forecasts = forecasts
         self.workouts = workouts
         self.ownRoutines = ownRoutines
+        self.ownExercises = ownExercises
         self.history = history
         self.templates = templates
         self.library = library
@@ -320,7 +322,9 @@ public struct TrainService: Sendable {
     // MARK: Small things
 
     private static func movement(_ id: String, _ template: HevyExerciseTemplate?) -> LiftMovement? {
-        CanonicalLiftMovements.entry(for: id)?.movement ?? template?.title.map { LiftMovement.parse(title: $0, templateType: template?.type) }
+        // Nothing is read out of a name the player typed.
+        if OwnExerciseID.isOwn(id) { return nil }
+        return CanonicalLiftMovements.entry(for: id)?.movement ?? template?.title.map { LiftMovement.parse(title: $0, templateType: template?.type) }
     }
 
     /// A weight and its repetitions, for a type nobody has taught the app.

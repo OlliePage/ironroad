@@ -60,6 +60,20 @@ struct SQLiteTrainExerciseStoreTests {
         #expect(try await Self.list(database, for: Self.friend).keys.sorted() == ["bench", "gone", "plank"])
     }
 
+    @Test("One made in Ironroad is the player's own, with what was last done of it, until it is removed")
+    func own() async throws {
+        let database = try await Self.database(), store = SQLiteOwnExerciseStore(database: database)
+        let mine = OwnExercise(name: "Bench Press (Barbell)", main: .core, others: [.back], counted: .weightAndRepetitions)
+        _ = try await store.save(mine, at: Self.day(4), for: .owner)
+        try await Self.counted(database, "old", mine.id, on: Self.day(5), page: 1, sets: [.init(index: 0, setType: "normal", weightKilograms: 60, repetitions: 8)])
+        let listing = try #require(try await Self.list(database)[mine.id])
+        #expect(listing.title == mine.name && listing.shortName == nil && listing.madeAt == Self.day(4) && listing.own == mine)
+        #expect(listing.last?.at == Self.day(5) && listing.lastBest?.weightKilograms == 60)
+        #expect(try await Self.list(database, for: Self.friend)[mine.id] == nil)
+        _ = try await store.remove(id: mine.id, at: Self.day(6), for: .owner)
+        #expect(try await Self.list(database)[mine.id] == nil)
+    }
+
     @Test("The whole library is small enough to send in one piece")
     func size() throws {
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

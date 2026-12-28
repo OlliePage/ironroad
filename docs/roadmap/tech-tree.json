@@ -12862,33 +12862,39 @@
       "id": "in-train-resplit",
       "area": "ingest",
       "title": "Scoring again never stops on a missing exercise",
-      "status": "designed",
+      "status": "branch",
       "size": "S",
       "summary": "An exercise that no longer exists keeps the XP it earned.",
       "depends": [
         "sh-train-routines"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/LiftingReattributionTests.swift",
         "docs/superpowers/plans/2026-12-27-train-10-your-own-exercise.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-own-exercise"
     },
     {
       "id": "in-train-own-exercise",
       "area": "ingest",
       "title": "The server keeps your own exercises",
-      "status": "designed",
+      "status": "branch",
       "size": "M",
       "summary": "An exercise you made pays the muscles you chose for it.",
       "depends": [
         "in-train-resplit"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/OwnExerciseScoringTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteOwnExerciseStoreTests.swift",
+        "Tests/IronroadServerTests/OwnExerciseRouteTests.swift",
         "docs/superpowers/plans/2026-12-27-train-10-your-own-exercise.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-own-exercise"
     },
     {
       "id": "in-train-machine-bytes",
@@ -14201,7 +14207,7 @@
       "id": "sh-train-own-exercise",
       "area": "shell",
       "title": "Your own exercise",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Make an exercise that is not in the list and have it pay the right muscles.",
       "depends": [
@@ -14210,8 +14216,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-10-your-own-exercise.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-own-exercise — the page that makes an exercise of your own, on iPhone and iPad"
     },
     {
       "id": "sh-train-watch-beside",

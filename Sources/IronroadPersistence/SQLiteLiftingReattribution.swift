@@ -96,6 +96,9 @@ public struct LiftingReattributionReport: Codable, Equatable, Sendable {
     /// changed them in Hevy to something with none. Reading the workout from
     /// Hevy again settles them. Nil only in a report stored before this list.
     public let customsToReadAgain: [LiftingReattributionOffender]?
+    /// Exercises the `exercise_template` cache no longer has, which kept their
+    /// old split. Nil only in a report stored before this list.
+    public let templatesMissing: [LiftingReattributionOffender]?
 
     public func printableJSON() throws -> Data {
         let encoder = JSONEncoder()
@@ -196,6 +199,7 @@ extension SQLiteProjectionStore {
         let templates = try readCachedExerciseTemplates(ids: Set(exercises.compactMap(\.templateID)), in: db)
         var offenders: [LiftingReattributionOffender] = []
         var customsToReadAgain: [LiftingReattributionOffender] = []
+        var templatesMissing: [LiftingReattributionOffender] = []
         var replacements: [Int: [Skill: Double]] = [:]
         for (position, exercise) in exercises.enumerated() {
             func entry(_ reason: String) -> LiftingReattributionOffender {
@@ -203,7 +207,15 @@ extension SQLiteProjectionStore {
             }
             func refuse(_ reason: String) { offenders.append(entry(reason)) }
             guard let templateID = exercise.templateID else { refuse("exercise has no Hevy template id"); continue }
-            guard let template = templates[templateID] else { refuse("template is missing from the exercise_template cache"); continue }
+            // The player may have changed its muscles since, and that is for
+            // the workouts after it.
+            guard !OwnExerciseID.isOwn(templateID) else { replacements[position] = exercise.shares; continue }
+            guard let template = templates[templateID] else {
+                // One old exercise must not hold up the rest of the account.
+                templatesMissing.append(entry("template is missing from the exercise_template cache; its old split is kept"))
+                replacements[position] = exercise.shares
+                continue
+            }
             let shares = rule(template)
             guard shares.values.allSatisfy({ $0.isFinite && $0 >= 0 }) else { refuse("new attribution has an invalid share"); continue }
             let kept = shares.filter { $0.value > 0 }
@@ -264,7 +276,8 @@ extension SQLiteProjectionStore {
             exercisesChanged: reportByWorkout.reduce(0) { $0 + $1.exercises.filter(\.changed).count },
             skills: skills,
             workouts: reportByWorkout.map { .init(workoutID: $0.id, title: $0.title, exercises: $0.exercises) },
-            rebasedWorkouts: rebased, notRebased: skipped, customsToReadAgain: customsToReadAgain)
+            rebasedWorkouts: rebased, notRebased: skipped, customsToReadAgain: customsToReadAgain,
+            templatesMissing: templatesMissing)
         return (report, before)
     }
 }

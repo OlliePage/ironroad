@@ -173,7 +173,16 @@
    "MedalNew.dc.html": "21792e340c1c2494ba5f5799845158a4201e0d2c2d3e363c68382d5cccf0c8f6",
    "MedalRun.dc.html": "221f08ab8b3800589d498199d756c30b4a5002392f22341f65a213127c06b48d",
    "MedalNumbers.dc.html": "b96d3891cc3913ed529806507883aba0e646293ee2888658f1fd892183a2ebfb",
-   "MedalPause.dc.html": "6a1ee38485e592cb5eb1b828cf3021e643beea74f145b3fe44b3956cdf51655f"
+   "MedalPause.dc.html": "6a1ee38485e592cb5eb1b828cf3021e643beea74f145b3fe44b3956cdf51655f",
+   "OwnBlank.dc.html": "21f31e0a55c29accb14727c1198c55b6d014ce269291cf6c02ba8cb624535111",
+   "OwnTyping.dc.html": "6c603d110b4805a69c81d582f0ed911fd7c84712d0935418ef2ebea32fded8d7",
+   "OwnFull.dc.html": "77a717133d151d8e8feba2e6308f3e6ce2b1c9f0b223133f1fbd1f8a26f5f927",
+   "OwnNoSignal.dc.html": "b347eb5916d6fdc18a8dcd6cf01452ce72913bb23ce687771770d6df87919aed",
+   "OwnCorrect.dc.html": "55fd8debb6f4f2eacb681ccf326f3b5068fe5365a9b5c8854afc742efdb9771d",
+   "OwnRow.dc.html": "babca90c6dbf2a2b3aa3101ae3f282c0a6ea6bcb64385350bf03e6ce23ac8839",
+   "OwnUndo.dc.html": "221708d6b3112516a31b2a132dab9212a87121b102e5a7908de7fda65e352676",
+   "PadOwnWorkout.dc.html": "b21031e3f2a4aede3417ef1f0181d77096c907ef046168dc6246456cbfa2ef86",
+   "PadOwnTall.dc.html": "4218ad40646cd830fdea5de7f8888f57c431cd622f948c6643b9884b2e0876eb"
   },
   "notScreens": [
    "Count.dc.html",
@@ -11472,6 +11481,206 @@
      "id": "empty",
      "kind": "behaviour",
      "text": "A place with no medal is a dark coin, \"To win\". With no medals at all there is no row."
+    }
+   ]
+  },
+  "OwnBlank": {
+   "board": "OwnBlank",
+   "device": "iphone",
+   "slice": "10",
+   "picture": "3d8bb7ee80e3d128607733f3f74d1d2ee0f9728ed9953e616c98688f4a4b682f",
+   "title": "Making an exercise: nothing chosen yet",
+   "figures": "Opened from the list with nothing searched for.",
+   "must": [
+    {
+     "id": "waits",
+     "kind": "look",
+     "text": "The name box says 'Name', no muscle is lit and 'kg and reps' is. ADD is faded and does nothing."
+    },
+    {
+     "id": "nothing-moves",
+     "kind": "layout",
+     "text": "Everything stands where it does on RoutineOwn."
+    }
+   ]
+  },
+  "OwnTyping": {
+   "board": "OwnTyping",
+   "device": "iphone",
+   "slice": "10",
+   "picture": "e5d1818b921f0871fc5a064f93d7b71443c8b8d57d131ab40ded58d079c170a7",
+   "title": "Making an exercise: typing its name",
+   "figures": "'Zerch' typed so far, no muscle yet.",
+   "must": [
+    {
+     "id": "keyboard-over",
+     "kind": "behaviour",
+     "text": "The keyboard comes over the foot of the page and moves nothing. Its last key says done."
+    },
+    {
+     "id": "name-in-sight",
+     "kind": "layout",
+     "text": "The name being typed and the muscles are both in sight above it."
+    },
+    {
+     "id": "muscle-closes",
+     "kind": "behaviour",
+     "text": "A tap on a muscle puts the keyboard away."
+    }
+   ]
+  },
+  "OwnFull": {
+   "board": "OwnFull",
+   "device": "iphone",
+   "slice": "10",
+   "picture": "32523b2ad73cafbab7b22a507116de6a5eb84c0b64a5891310ccd58f4a988bff",
+   "title": "Making an exercise: five others chosen",
+   "figures": "Core main; Back, Biceps, Shoulders, Forearms and Quads second.",
+   "must": [
+    {
+     "id": "five-others",
+     "kind": "look",
+     "text": "Five muscles have the bronze border and one the bright gold."
+    },
+    {
+     "id": "rest-dimmed",
+     "kind": "behaviour",
+     "text": "The other five are dimmed and a tap on one does nothing, until one that is chosen is tapped out."
+    }
+   ]
+  },
+  "OwnNoSignal": {
+   "board": "OwnNoSignal",
+   "device": "iphone",
+   "slice": "10",
+   "picture": "9d72a789c22690b578549c7e810f4742a45133a85daa53337040c8fc1f60d237",
+   "title": "Making an exercise with no signal",
+   "figures": "RoutineOwn after ADD with no signal.",
+   "must": [
+    {
+     "id": "says-why",
+     "kind": "words",
+     "text": "Over ADD, in the middle: 'That needs a signal. Nothing here is lost.'"
+    },
+    {
+     "id": "all-stays",
+     "kind": "behaviour",
+     "text": "The name, the muscles and what is counted all stay, and ADD can be pressed again."
+    }
+   ]
+  },
+  "OwnCorrect": {
+   "board": "OwnCorrect",
+   "device": "iphone",
+   "slice": "10",
+   "picture": "a7d32cee98758b3ae7cbafaf74ca0955af010ab9ffc96f87af4944599065fc06",
+   "title": "Correcting an exercise of your own",
+   "figures": "Zercher Carry as it was made: Core main, Back and Biceps second, kg and reps.",
+   "must": [
+    {
+     "id": "save",
+     "kind": "words",
+     "text": "The same page with SAVE at the foot in place of ADD."
+    },
+    {
+     "id": "count-fixed",
+     "kind": "behaviour",
+     "text": "Under 'What do you count?' stands 'kg and reps' as plain words. It cannot be changed."
+    },
+    {
+     "id": "remove",
+     "kind": "words",
+     "text": "Below it, in red: 'Remove exercise'. It asks nothing first."
+    }
+   ]
+  },
+  "OwnRow": {
+   "board": "OwnRow",
+   "device": "iphone",
+   "slice": "10",
+   "picture": "fb3869b37c6770a36ae5c21c7725f753ea5dd4ce8c7d3639beb7d26976db418b",
+   "title": "An exercise of your own in the list",
+   "figures": "Zercher Carry, just made, first in the list. Push A is the routine.",
+   "must": [
+    {
+     "id": "own-row",
+     "kind": "look",
+     "text": "Its row is like any other, with the drawn dumbbell for its picture and 'New to you' under its name."
+    },
+    {
+     "id": "pencil",
+     "kind": "behaviour",
+     "text": "A small pencil stands before its ring. The pencil opens the page that corrects it; the rest of the row chooses it."
+    },
+    {
+     "id": "only-own",
+     "kind": "look",
+     "text": "No other row has a pencil."
+    }
+   ]
+  },
+  "OwnUndo": {
+   "board": "OwnUndo",
+   "device": "iphone",
+   "slice": "10",
+   "picture": "784957c66282cf65f97df6a2641188b64b35cca515da8dfd212a6e6bc6619deb",
+   "title": "An exercise of your own removed",
+   "figures": "Zercher Carry has just been removed.",
+   "must": [
+    {
+     "id": "gone",
+     "kind": "behaviour",
+     "text": "Its row is out of the list."
+    },
+    {
+     "id": "undo",
+     "kind": "words",
+     "text": "Along the foot: 'Exercise removed' with 'Undo' at its right, in the strip a routine's own Undo has. It goes by itself."
+    }
+   ]
+  },
+  "PadOwnWorkout": {
+   "board": "PadOwnWorkout",
+   "device": "ipad",
+   "slice": "10",
+   "picture": "1707683bc358ef8d73be4657005004659aca3e2093beefa95c67a9b05536aad2",
+   "title": "Making an exercise beside a workout",
+   "figures": "Push A, 26:10, as on PadSet. Zercher Carry, Core main and Back second.",
+   "must": [
+    {
+     "id": "workout-stays",
+     "kind": "layout",
+     "text": "The workout stays down the left as on PadSet, with Swap and Finish under it. Only its sets give way to the page."
+    },
+    {
+     "id": "six-across",
+     "kind": "art",
+     "text": "The muscles stand six across."
+    },
+    {
+     "id": "no-scroll",
+     "kind": "layout",
+     "text": "The three questions and ADD all fit without scrolling."
+    }
+   ]
+  },
+  "PadOwnTall": {
+   "board": "PadOwnTall",
+   "device": "ipad-mini",
+   "slice": "10",
+   "picture": "4463a7a01d842f0f80b664bea0570203cdd1115eaa3eb5aa63067de186c10204",
+   "title": "Making an exercise on a small upright iPad",
+   "figures": "744 x 1133. Push A, 24:10, resting with 1:36 left, as on PadTrainNarrow. Zercher Carry, Core main and Back second.",
+   "must": [
+    {
+     "id": "one-column",
+     "kind": "layout",
+     "text": "The page takes the place of the sets in one column, with the muscles six across and ADD at its foot."
+    },
+    {
+     "id": "rest-stays",
+     "kind": "layout",
+     "text": "The rest clock with its two buttons stays under it."
     }
    ]
   }

@@ -27,6 +27,14 @@ enum TrainFixture {
         case routine = "RoutinePage", routineEdit = "RoutineEdit", routineLoad = "RoutineLoad", routineStart = "RoutineStart"
         case routines = "Routines", firstRoutines = "RoutineFirst", padRoutines = "PadRoutineList"
         case padRoutine = "PadRoutine", padRoutineSets = "PadRoutineSets"
+        case own = "RoutineOwn", ownBlank = "OwnBlank", ownTyping = "OwnTyping", ownFull = "OwnFull", ownNoSignal = "OwnNoSignal"
+        case ownCorrect = "OwnCorrect", ownRow = "OwnRow", ownUndo = "OwnUndo"
+        case padOwn = "PadRoutineOwn", padOwnWorkout = "PadOwnWorkout", padOwnTall = "PadOwnTall"
+
+        /// An exercise of the player's own, made or corrected from a routine.
+        var isOwnInRoutine: Bool {
+            [.own, .ownBlank, .ownTyping, .ownFull, .ownNoSignal, .ownCorrect, .ownRow, .ownUndo, .padOwn].contains(self)
+        }
         case padPlan = "PadPlan", shrunkOnHome = "Home", shrunkOnLog = "PadTrainShrunk"
         case logRow = "LogRowIronroad", logDetail = "LogDetailIronroad"
         case workout = "Main", workoutUpright = "PadTrainPortrait", workoutNarrow = "PadTrainNarrow", padSet = "PadSet"
@@ -185,11 +193,16 @@ enum TrainFixture {
             if board == .routineLoad, let set = open.sets.first(where: { !$0.set.isWarmUp }) {
                 place.panel = .weight(.init(block: open.id, row: set.id))
             }
+        case .some(let board) where board.isOwnInRoutine:
+            place.isRoutineOpen = true
+            if board != .padOwn { place.panel = .addExercises }
+            place.ownExercise = TrainBoards.form(for: board)
         case .routines, .firstRoutines, .padRoutines: place.isRoutineListOpen = true
         case .shrunkOnHome, .shrunkOnLog: break
         default:
             place.isWorkoutOpen = scene != nil
             place.panel = scene?.panel
+            place.ownExercise = board.flatMap(TrainBoards.form)
             if let workout = scene?.workout, workout.restFace == .road { place.showRoad(after: workout.rest?.after) }
         }
     }
@@ -214,7 +227,8 @@ enum TrainFixture {
                                                return (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
                                            }, resultWait: .seconds(2)))
         guard let board else { return store }
-        store.exerciseList.adopt(TrainBoards.exerciseList)
+        store.exerciseList.adopt((board == .ownRow || board == .ownCorrect ? [TrainBoards.carry] : []) + TrainBoards.exerciseList,
+                                 removed: board == .ownUndo ? TrainBoards.carry : nil)
         store.asDrawn = TrainBoards.drawn
         store.skillsAsDrawn = board.isFinish ? TrainBoards.finishGains : nil
         store.adopt(home: home, routine: routine, workout: scene?.workout,
@@ -265,6 +279,7 @@ enum TrainFixture {
         let path = url.path.split(separator: "/").map(String.init)
         if request.httpMethod == "POST", path == ["train", "workouts"] { return try save(request, url) }
         if path.count >= 3, path.prefix(2) == ["train", "routines"], request.httpMethod != "GET" { return try keep(request, url) }
+        if path.count == 3, path.prefix(2) == ["train", "exercises"] { return try keepExercise(request, url) }
         if path == ["train", "figures"], board != .noRoutine { return try figures(url) }
         let body: Data? = switch (request.httpMethod ?? "GET", path.count) {
         case ("GET", 1) where path == ["train"]: try APIJSONCoding.encode(home)
@@ -278,6 +293,7 @@ enum TrainFixture {
     static let routine: TrainStartPayload? = switch board {
     case .padPlan: TrainBoards.planned
     case .routine, .routineEdit, .routineLoad, .padRoutine, .padRoutineSets: TrainBoards.own(TrainBoards.planned)
+    case .some(let board) where board.isOwnInRoutine: TrainBoards.own(TrainBoards.planned)
     case .routineStart: TrainBoards.own(TrainBoards.starter)
     default: nil
     }
@@ -291,11 +307,29 @@ enum TrainFixture {
         let known = TrainBoards.planned.figures
         let read = TrainFiguresPayload(player: known.player, exercises: ids.compactMap { id in
             if let own = known.exercises.first(where: { $0.templateID == id }) { return own }
+            if let own = made.withLock({ $0[id] }) {
+                let shares: [(Skill, Double)] = [(own.main, 1)] + own.others.map { ($0, 0.33) }
+                return TrainExerciseFigures(templateID: id, title: own.name, entryKind: own.counted.entryKind, needsWeight: false,
+                                            shares: shares.map { .init(skill: $0.0.rawValue, share: $0.1) }, lastSets: [])
+            }
             guard let listing = TrainBoards.exerciseList.first(where: { $0.id == id }) else { return nil }
             return TrainExerciseFigures(templateID: id, title: listing.title, entryKind: listing.entryKind, needsWeight: listing.entryKind == .weighted,
                                         shares: listing.mainSkills.map { .init(skill: $0.rawValue, share: 1) }, lastSets: listing.last?.sets ?? [])
         })
         return (try APIJSONCoding.encode(read), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+
+    /// The exercises made here, as a server would have them.
+    private static let made = Mutex<[String: OwnExercise]>([:])
+
+    private static func keepExercise(_ request: URLRequest, _ url: URL) throws -> (Data, URLResponse) {
+        if board == .ownNoSignal { throw URLError(.notConnectedToInternet) }
+        guard request.httpMethod == "PUT" else {
+            return (Data(), HTTPURLResponse(url: url, statusCode: 204, httpVersion: nil, headerFields: nil)!)
+        }
+        let sent = try APIJSONCoding.decode(OwnExercisePayload.self, from: request.httpBody ?? Data())
+        made.withLock { $0[sent.exercise.id] = sent.exercise }
+        return (try APIJSONCoding.encode(sent), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
     }
 
     /// What the server says to a change, and to the end, of a routine.

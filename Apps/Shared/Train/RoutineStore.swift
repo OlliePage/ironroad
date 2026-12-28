@@ -241,6 +241,9 @@ final class RoutineStore {
         }
     }
 
+    /// The player has given an exercise of their own another name.
+    func call(exercise templateID: String, _ name: String) { edit { $0 = $0.calling([templateID: name]) } }
+
     func addSet(to exercise: UUID) -> UUID? {
         var made: UUID?
         edit { document in

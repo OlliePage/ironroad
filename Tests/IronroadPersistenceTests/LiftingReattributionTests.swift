@@ -210,19 +210,60 @@ struct LiftingReattributionTests {
         #expect(folded.count == 1)
     }
 
-    @Test("A template missing from the cache refuses the whole run, naming every exercise")
-    func missingTemplateRefuses() async throws {
+    private func shares(_ database: IronroadDatabase, of templateID: String) async throws -> [[String: Double]] {
+        try await database.writer.read { db in
+            let rows = try Row.fetchAll(db, sql: """
+                SELECT a.workout_id || ' ' || a.exercise_index AS place, a.skill, a.share
+                FROM workout_exercise_attribution a
+                JOIN workout_exercise e ON e.workout_id = a.workout_id AND e.exercise_index = a.exercise_index
+                WHERE e.template_id = ?
+                """, arguments: [templateID])
+            return Dictionary(grouping: rows) { $0["place"] as String }.sorted { $0.key < $1.key }.map { _, rows in
+                Dictionary(uniqueKeysWithValues: rows.map { ($0["skill"] as String, $0["share"] as Double) })
+            }
+        }
+    }
+
+    @Test("A template missing from the cache keeps its split and is listed, and the rest is divided again")
+    func missingTemplateKeepsItsSplit() async throws {
         let database = try IronroadDatabase.inMemory()
         try await history(database, templates: Self.oldTemplates)
         try await cache(["bench": Self.evidenceBench], in: database)
-        let before = try await everyTable(database)
-        await #expect(throws: LiftingReattributionError.refused([
-            .init(workoutID: "first", exerciseIndex: 1, templateID: "row", reason: "template is missing from the exercise_template cache"),
-            .init(workoutID: "second", exerciseIndex: 1, templateID: "row", reason: "template is missing from the exercise_template cache")
-        ])) {
-            try await store(database).reattributeLifting(operationID: "evidence-split", now: at, dryRun: false, for: .owner)
+        let rows = try await shares(database, of: "row")
+        #expect(rows.count == 2)
+        func run(dryRun: Bool = false) async throws -> LiftingReattributionReport {
+            try await store(database).reattributeLifting(operationID: "evidence-split", now: at, dryRun: dryRun, for: .owner)
         }
-        #expect(try await everyTable(database) == before)
+        #expect(try await run(dryRun: true).templatesMissing?.count == 2, "The operator sees it before anything is written")
+        let report = try await run()
+        #expect(try await shares(database, of: "bench") == Array(repeating: ["chest": 1.0, "triceps": 0.33, "shoulders": 0.33], count: 3))
+        #expect(try await shares(database, of: "row") == rows)
+        #expect(report.templatesMissing?.map(\.workoutID) == ["first", "second"])
+        #expect(report.templatesMissing?.map(\.exerciseIndex) == [1, 1] && report.templatesMissing?.map(\.templateID) == ["row", "row"])
+
+        // A report stored before there was a list still reads.
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE lifting_reattribution_operation SET report_json = json_remove(report_json, '$.templatesMissing')")
+        }
+        #expect(try await run().templatesMissing == nil)
+    }
+
+    @Test("An exercise made in Ironroad is never looked up: it keeps the split its workout was paid with")
+    func ownExerciseKeepsItsSplit() async throws {
+        let id = "own-3f2504e0-4f89-41d3-9a0c-0305e82c33aa"
+        let database = try IronroadDatabase.inMemory()
+        var old = Self.oldTemplates
+        old[id] = HevyExerciseTemplate(id: id, title: "Zercher Carry", type: "weight_reps", primaryMuscleGroup: .abdominals,
+                                       secondaryMuscleGroups: [.lats], isCustom: false)
+        try await process(database, id: "own", at: at.addingTimeInterval(-86_400), templates: old, exercises: [
+            HevyExercise(title: "Bench", exerciseTemplateID: "bench", sets: [HevySet(type: .normal, weightKg: 80, reps: 8)]),
+            HevyExercise(title: "Zercher Carry", exerciseTemplateID: id, sets: [HevySet(type: .normal, weightKg: 60, reps: 8)])
+        ])
+        try await cache(Self.newTemplates, in: database)
+        let report = try await store(database).reattributeLifting(operationID: "own", now: at, dryRun: false, for: .owner)
+        #expect(try await shares(database, of: "bench") == [["chest": 1.0, "triceps": 0.33, "shoulders": 0.33]])
+        #expect(try await shares(database, of: id) == [["core": 1.0, "back": 0.33]])
+        #expect(report.templatesMissing == [])
     }
 
     @Test("An empty new split for a scored exercise refuses the whole run")

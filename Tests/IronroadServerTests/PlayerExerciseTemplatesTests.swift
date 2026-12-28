@@ -46,7 +46,7 @@ struct PlayerExerciseTemplatesTests {
         #expect(await library.asked.isEmpty)
     }
 
-    @Test("Until players can make exercises, one that is unknown is simply absent")
+    @Test("One that is unknown is simply absent")
     func unknown() async throws {
         let library = Library()
         #expect(try await PlayerExerciseTemplates(library: library).templates(forIDs: ["own-1", "NEW"], for: .owner).isEmpty)
