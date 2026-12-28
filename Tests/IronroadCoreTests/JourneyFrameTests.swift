@@ -128,6 +128,19 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
 
 /// A whole run, told a reading a second.
 @Suite struct RaceStateTests {
+    @Test("Until the first fix you stand still, and then the road runs up to you")
+    func looking() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var body = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: nil, startedAt: start, distanceSource: .gps)
+        body.race = RaceState(activity: .running, plannedMetres: nil, ghost: .pace(360, kit: .running))
+        for second in 1...5 { body.reachRace(at: start + Double(second), isLooking: true) }
+        #expect(body.race?.instant(atRaceSeconds: 5).you == 0 && body.race?.instant(atRaceSeconds: 5).isStanding == true)
+        body.reach(15, at: start + 5)
+        body.reachRace(at: start + 5)
+        let first = body.race?.instant(atRaceSeconds: 5.1).you ?? 99, settled = body.race?.instant(atRaceSeconds: 6).you ?? 0
+        #expect(first < 3 && settled >= 15 && body.race?.gap(at: 5) != nil)
+    }
+
     private let last = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 2_000, distanceMetres: 6_000, headStartMetres: 9)
 
     /// `speed` is by the second, for as many as there are.

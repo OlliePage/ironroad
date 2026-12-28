@@ -3,9 +3,12 @@ import Foundation
 /// The race of a run, by the run's own clock and distance. Whoever moves the
 /// run on calls these beside `reach`, `clock.pause` and `clock.resume`.
 extension RunBody {
-    /// After every reading, and once a second where nothing measures it.
+    /// After every reading, and once a second where nothing measures it. While
+    /// the first fix is awaited you stand on the road, so that the race begins
+    /// where you are and does not jump there.
     @discardableResult
-    public mutating func reachRace(at now: Date, ahead: [LevelAhead] = [], reached: [(skill: Skill, level: Int)] = []) -> [LevelPassed] {
+    public mutating func reachRace(at now: Date, isLooking: Bool = false, ahead: [LevelAhead] = [], reached: [(skill: Skill, level: Int)] = []) -> [LevelPassed] {
+        guard metres != nil || !isLooking else { return [] }
         let metres = metres, seconds = clock.raceSeconds(at: now), active = clock.activeSeconds(at: now)
         let speed = pace.pace.map { 1_000 / $0 } ?? JourneyKit.kit(for: activity).usualSpeed
         return race?.read(metres: metres, raceSeconds: seconds, activeSeconds: active, speed: speed, ahead: ahead, reached: reached) ?? []
@@ -13,8 +16,8 @@ extension RunBody {
 
     /// The same, with the levels by the XP on screen.
     @discardableResult
-    public mutating func reachRace(at now: Date, worth: RunPreviewFigures?) -> [LevelPassed] {
-        guard let worth, let metres else { return reachRace(at: now) }
+    public mutating func reachRace(at now: Date, isLooking: Bool, worth: RunPreviewFigures?) -> [LevelPassed] {
+        guard let worth, let metres else { return reachRace(at: now, isLooking: isLooking) }
         let ahead = worth.nextLevel.map { [LevelAhead(skill: $0.skill, level: $0.level, atMetres: metres + $0.metresAway)] } ?? []
         let reached = (figures?.totalsBefore ?? []).compactMap { row -> (skill: Skill, level: Int)? in
             guard let skill = Skill(rawValue: row.skill), let xp = worth.bySkill[skill] else { return nil }

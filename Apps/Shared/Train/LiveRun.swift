@@ -294,7 +294,8 @@ final class LiveRun {
         next.zones.add(next.clock.activeSeconds(at: now) - next.zones.seconds.reduce(0, +), zone: zone(next, at: now))
         body = next
         showPreview()
-        if case .figures(let figures) = preview { body?.reachRace(at: now, worth: figures) } else { body?.reachRace(at: now) }
+        let worth: RunPreviewFigures? = if case .figures(let figures) = preview { figures } else { nil }
+        body?.reachRace(at: now, isLooking: signal.map { $0 != .refused } ?? false, worth: worth)
         if next.clock.activeSeconds(at: now) - writtenAt >= 10 { write() }
     }
 
