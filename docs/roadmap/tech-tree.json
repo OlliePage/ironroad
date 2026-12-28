@@ -12618,7 +12618,7 @@
       "id": "in-train-track",
       "area": "ingest",
       "title": "A run's distance over time is kept",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Every ten seconds of a run is kept, so it can be raced later. No location and no heart rate.",
       "depends": [
@@ -12630,7 +12630,8 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/in-train-track"
+      "branch": "claude/in-train-track",
+      "session": "claude/in-train-track — the race clock joined: a kept run holds its pauses"
     },
     {
       "id": "in-train-true-ghost",
