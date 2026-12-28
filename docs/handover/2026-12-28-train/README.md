@@ -100,7 +100,6 @@ Smaller things still to do:
 - Larger iPad paintings for the closed gate and lamp stone; iPad road photographs.
 - The empty bar on the iPad rush screen.
 - The Log's bell count after a Train workout.
-- "20 sets" counting warm-ups on the workout Ironroad holds. TRAIN's cards leave them out since `d40ce71a0`.
 - `RestRoadScreenTests` flaking at width 402; `PhoneResultsOnTwoDevicesTests` using a fixed 15 January 2027 time.
 
 Smaller things that were on this list and are done:
@@ -109,6 +108,7 @@ Smaller things that were on this list and are done:
 - ~~Records at the finish, and a "record in reach" tile~~: `fce53f459`.
 - ~~The run panel going stale after 30 seconds~~: `226bac0da` made it two minutes, the soonest that iOS allows.
 - ~~The routine picker's Refresh waiting three times ten seconds~~: a try that ran out of time is not made again (`Sources/HevyKit/HevyClient.swift`).
+- ~~"20 sets" counting warm-ups~~: `d40ce71a0` on TRAIN's cards, and now on a workout's page from Home (`XPForecastText.setCount`).
 - ~~Sending older outings with real Health history now runs are on~~: read through on 28 December, and a run saved in Ironroad cannot
   be paid twice this way. What pays leaves out Ironroad's own workouts by who wrote them (`e038619cb`). An older outing goes only to
   the diaries (`0ba551618`), where nothing pays XP and an old one ticks nothing. Only a real phone can show the sending itself.
