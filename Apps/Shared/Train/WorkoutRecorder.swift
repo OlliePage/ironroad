@@ -32,6 +32,17 @@ protocol RaceDistanceSource: AnyObject {
     func pause(at: Date)
     func resume(at: Date)
     func stop()
+
+    /// How far, and for how long, the player had gone before START. Only a
+    /// machine knows, and only the player can say that it was them.
+    var beforeStart: MachineFigures? { get }
+    /// What to keep with the run, so that it goes on after the app was closed.
+    var toKeep: SavedMachine? { get }
+}
+
+extension RaceDistanceSource {
+    var beforeStart: MachineFigures? { nil }
+    var toKeep: SavedMachine? { nil }
 }
 
 @MainActor

@@ -67,7 +67,8 @@ public struct RecordedFigures: Sendable, Equatable {
 }
 
 public struct DistanceReading: Sendable, Equatable {
-    public enum Signal: String, Codable, Sendable { case looking, good, lost, refused }
+    /// `notShared`: a machine is joined and moves, and never says how far.
+    public enum Signal: String, Codable, Sendable { case looking, good, lost, refused, notShared }
 
     /// The total since START.
     public let metres: Double

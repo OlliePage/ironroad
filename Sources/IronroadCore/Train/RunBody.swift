@@ -35,6 +35,8 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var race: RaceState?
     /// Read at START and again at Finish. Nil while neither got through.
     public var figures: TrainPlayerFigures?
+    /// The machine this row is joined to, and its running total (`SavedMachine`). Nil without one.
+    public var machine: SavedMachine?
     /// Race time at the last reading.
     private var reachedSeconds = 0.0
     /// The same by the reading's own time, on the Watch, which has it a few seconds late.
