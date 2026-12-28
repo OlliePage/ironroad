@@ -1,12 +1,37 @@
 import Foundation
 import IronroadCore
 
+/// Why an exercise of the player's own is not kept yet. What was typed stays on
+/// the page through all of them.
+enum OwnExerciseProblem: CaseIterable { case noSignal, serverBusy, tooMany, refused }
+
 /// The words of the exercise list. By themselves, because `WorkoutLogCopy` also goes into the Lock Screen panel.
 extension WorkoutLogCopy {
     static let swap = "Swap", swapExercise = "Swap exercise", cancel = "Cancel", sameMuscles = "Works the same muscles"
     static let allExercises = "All exercises", addExercises = "Add exercises", search = "Search", laterToday = "Later today: do it now"
-    static let inThisRoutine = "In this routine", newToYou = "New to you", workout = "Workout", emptyWorkout = "EMPTY WORKOUT", nothingFound = "No exercise has that name"
+    static let inThisRoutine = "In this routine", newToYou = "New to you", workout = "Workout", emptyWorkout = "EMPTY WORKOUT"
     static func add(_ count: Int) -> String { "ADD \(count)" }
+
+    /// One of the player's own: the way to it at the end of the list, and its page.
+    static let makeOwn = "Make your own", notHere = "If yours is not here", makeThisOwn = "Make this your own exercise"
+    static let ownExercise = "Your own exercise", name = "Name", whatItWorks = "What does it work?", whatYouCount = "What do you count?"
+    static let mainOneFirst = "Tap the main one first, then any others.", addOne = "ADD", saveOne = "SAVE", removeExercise = "Remove exercise"
+    static func counted(_ counted: OwnExercise.Counted) -> String {
+        switch counted {
+        case .weightAndRepetitions: "kg and reps"
+        case .repetitions: "Reps"
+        case .time: "Time"
+        }
+    }
+    static func ownExerciseProblem(_ problem: OwnExerciseProblem) -> String {
+        switch problem {
+        case .noSignal: "That needs a signal. Nothing here is lost."
+        case .serverBusy: "\(serverBusy). Nothing here is lost."
+        case .tooMany: "You have \(OwnExercise.maximumKept) of your own. Remove one to make another."
+        case .refused: "Ironroad could not keep that. Nothing here is lost."
+        }
+    }
+
     static func lastTimeWas(_ words: String) -> String { "Last time \(words)" }
 
     /// "Last done 12 May", with its year where that is another.
@@ -33,8 +58,10 @@ extension WorkoutLogCopy {
     }
 
     static var exerciseList: [String] {
-        [swap, swapExercise, cancel, sameMuscles, allExercises, addExercises, search, laterToday, inThisRoutine, newToYou, workout, emptyWorkout, nothingFound, add(2),
+        [swap, swapExercise, cancel, sameMuscles, allExercises, addExercises, search, laterToday, inThisRoutine, newToYou, workout, emptyWorkout, add(2),
+         makeOwn, notHere, makeThisOwn, ownExercise, name, whatItWorks, whatYouCount, mainOneFirst, addOne, saveOne, removeExercise,
          lastDone(Date(timeIntervalSince1970: 1_798_394_400), now: Date(timeIntervalSince1970: 0), calendar: .current)]
+            + OwnExercise.Counted.allCases.map(counted) + OwnExerciseProblem.allCases.map(ownExerciseProblem)
             + LiftEntryKind.allCases.compactMap { kind in
                 best(.init(kind: "normal", weightKilograms: 12.5, repetitions: 8, durationSeconds: 45, distanceMetres: 1_200), kind: kind).map(lastTimeWas)
             }

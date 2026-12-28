@@ -6,12 +6,17 @@ import SwiftUI
 /// own exercises stay beside it.
 struct ExerciseListScreen: View {
     let list: ExerciseListPresentation
+    /// Where the player's own are kept, and the page that is open on one.
+    let store: TrainExerciseListStore
+    let place: TrainPlace
     let isPad: Bool
     let cancel: () -> Void
     let remove: () -> Void
     let choose: ([TrainExerciseListing]) -> Void
     /// iPad, beside a routine: a tap puts the exercise in at once, or takes it out, and there is no ADD.
     var toggle: ((TrainExerciseListing) -> Void)?
+    /// One of the player's own has another name or other muscles now.
+    var corrected: (TrainExerciseListing) -> Void = { _ in }
 
     @State private var search = ""
     @State private var skill: Skill?
@@ -23,9 +28,22 @@ struct ExerciseListScreen: View {
 
     private var isSwap: Bool { list.leaving != nil }
     private var isAlike: Bool { isSwap && !showsAll && !list.alike.isEmpty }
+    private var words: String { search.trimmingCharacters(in: .whitespaces) }
     private var shown: [TrainExerciseListing] { isAlike ? list.alike : list.matching(search, skill: skill) }
 
     var body: some View {
+        if let form = place.ownExercise {
+            // Its field may write once more as the page goes, which must not open it again.
+            OwnExercisePage(store: store, form: Binding { place.ownExercise ?? form } set: { if place.ownExercise?.id == $0.id { place.ownExercise = $0 } },
+                            isPad: isPad, cancel: { place.ownExercise = nil }, kept: kept, removed: { place.ownExercise = nil })
+                // Another exercise is another page.
+                .id(form.id)
+        } else {
+            everyExercise
+        }
+    }
+
+    private var everyExercise: some View {
         VStack(spacing: 0) {
             if toggle == nil { heading }
             if !isAlike { finder }
@@ -49,11 +67,54 @@ struct ExerciseListScreen: View {
             .padding(.bottom, isPad ? keyboardRoom : 0)
             foot
         }
+        .overlay(alignment: .bottom) {
+            NoticeStrip(notice: store.removed.map { removed in
+                .init(id: removed.id, words: WorkoutLogCopy.routineNotice(.exerciseRemoved), undo: { Task { await store.undoRemove() } })
+            })
+            .padding(.horizontal, 16)
+            .padding(.bottom, isAlike || !chosen.isEmpty ? 84 : 12)
+        }
         .padKeyboardRoom($keyboardRoom)
         .contentShape(Rectangle())
         // A tap between the rows is not a tap on the page beneath, which closes what is open.
         .onTapGesture { isSearching = false }
         .containerIdentifier("train.list")
+    }
+
+    // MARK: - One of the player's own
+
+    private func make() {
+        isSearching = false
+        place.ownExercise = OwnExerciseForm(search: search, skill: skill)
+    }
+
+    private func correct(_ own: OwnExercise) {
+        isSearching = false
+        place.ownExercise = OwnExerciseForm(correcting: own)
+    }
+
+    /// A new one does what a tap on its row would have done.
+    private func kept(_ listing: TrainExerciseListing) {
+        guard let form = place.ownExercise, form.id == listing.id else { return }
+        place.ownExercise = nil
+        guard form.kept == nil else { return corrected(listing) }
+        search = ""
+        skill = nil
+        if isSwap { choose([listing]) } else if let toggle { toggle(listing) } else { chosen.append(listing.id) }
+    }
+
+    /// Beside the row it is on, so that neither takes the other's tap.
+    @ViewBuilder
+    private func pencil(_ listing: TrainExerciseListing) -> some View {
+        if let own = listing.own {
+            Button { correct(own) } label: {
+                RoutinePencil().fill(TrainPalette.heads).frame(width: 18, height: 18)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("train.list.correct")
+        }
     }
 
     private var heading: some View {
@@ -155,16 +216,10 @@ struct ExerciseListScreen: View {
 
     @ViewBuilder
     private func rows(columns: Int) -> some View {
-        let shown = shown
-        if shown.isEmpty {
-            Text(WorkoutLogCopy.nothingFound)
-                .font(IronroadStyle.gameFont(size: 20))
-                .foregroundStyle(IronroadStyle.muted)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 32)
-        }
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9, alignment: .top), count: columns), spacing: 9) {
             ForEach(shown) { row($0) }
+            // What works the same muscles is not every exercise there is.
+            if !isAlike { MakeOwnExercise(search: words, isTile: false, make: make) }
         }
     }
 
@@ -199,7 +254,9 @@ struct ExerciseListScreen: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("train.list.card")
+                .overlay(alignment: .topLeading) { pencil(listing) }
             }
+            MakeOwnExercise(search: words, isTile: true, make: make)
         }
     }
 
@@ -212,6 +269,8 @@ struct ExerciseListScreen: View {
             HStack(spacing: 12) {
                 TrainExerciseArt(templateID: listing.id).frame(width: picture, height: picture)
                 words(listing.title, list.line(listing), size: isAlike ? 26 : 23)
+                // Room for its pencil, which is a button of its own.
+                if listing.own != nil { Color.clear.frame(width: 44, height: 44) }
                 if !isSwap { marker(place, isHere: isHere) }
             }
             .padding(EdgeInsets(top: 6, leading: 8, bottom: 6, trailing: 14))
@@ -223,6 +282,7 @@ struct ExerciseListScreen: View {
         .buttonStyle(.plain)
         .allowsHitTesting(!isHere)
         .accessibilityIdentifier("train.list.exercise")
+        .overlay(alignment: .trailing) { pencil(listing).padding(.trailing, isSwap ? 14 : 58) }
     }
 
     private func words(_ name: String, _ line: String, size: CGFloat) -> some View {
@@ -331,7 +391,7 @@ extension LiveWorkoutScreen {
     }
 
     func exerciseList(_ list: ExerciseListPresentation) -> some View {
-        ExerciseListScreen(list: list, isPad: isPad, cancel: { place.panel = nil }, remove: {
+        ExerciseListScreen(list: list, store: store.exerciseList, place: place, isPad: isPad, cancel: { place.panel = nil }, remove: {
             place.panel = nil
             if let leaving = list.leaving { store.remove(block: leaving.id) }
         }, choose: { chosen in
