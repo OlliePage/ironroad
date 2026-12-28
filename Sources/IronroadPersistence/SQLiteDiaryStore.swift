@@ -340,7 +340,7 @@ public struct SQLiteDiaryStore: DiaryStore {
         let refreshedStates = try readNoticeStates(in: db, for: user)
         let claims = try readStoredClaims(in: db, for: user)
         let evidenceSince = try readEvidenceSince(in: db, for: user)
-        let library = try readLibraryTemplates(in: db)
+        let library = try readLibraryTemplates(in: db, for: user)
         let payload = DiaryBook.payload(catalogue: snapshot.catalogue, catalogueVersion: snapshot.version,
             standings: standings, strikes: strikes, noticeStates: refreshedStates, claims: claims,
             evidenceSince: evidenceSince, library: library,
@@ -455,11 +455,12 @@ private func readSets(in db: Database, for user: UserID) throws -> [DiarySetEvid
 /// towards" rule — every template ever cached, not only the ones a set has
 /// used (the same house form `SQLiteLiftRecordsStore.readTemplates` reads),
 /// so an untrained variant of an already-trained lift can still be matched.
-private func readLibraryTemplates(in db: Database) throws -> [DiaryLibraryTemplate] {
+/// Never one that somebody else made up.
+private func readLibraryTemplates(in db: Database, for user: UserID) throws -> [DiaryLibraryTemplate] {
     try Row.fetchAll(db, sql: """
         SELECT id, title, type, primary_muscle_group, COALESCE(is_custom, 0) AS is_custom
-        FROM exercise_template ORDER BY id
-        """).map { row in
+        FROM exercise_template WHERE \(SQLiteLiftRecordsStore.isVisibleTemplate) ORDER BY id
+        """, arguments: SQLiteLiftRecordsStore.visibleTemplateArguments(for: user)).map { row in
         DiaryLibraryTemplate(
             id: row["id"], title: row["title"] ?? row["id"], type: row["type"],
             primaryMuscleGroup: row["primary_muscle_group"], isCustom: row["is_custom"])
