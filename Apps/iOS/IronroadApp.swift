@@ -21,9 +21,9 @@ struct IronroadApp: App {
     @State private var liveRun: LiveRun?
     @StateObject private var watchGrantKeeper: WatchGrantKeeper
     private let lockScreenPanel: TrainPanelHost
-    /// The Watch as a helper. No screen asks it yet. Nil where there can be none.
-    private let watchBeside: BesideHost?
-    /// Passes the Watch's heart rate to the player's own iPad. Nil on an iPad, and while no screen shows it.
+    /// The Watch as a helper. Nil where there can be none.
+    private let watchBeside: WatchBeside?
+    /// Passes the Watch's heart rate to the player's own iPad. Nil on an iPad, and until `NearbyHeart.isShown`.
     private let nearbyHeart: NearbyHeart?
     @State private var keyboard = ShellKeyboard()
     private let runsLiveRefreshes: Bool
@@ -216,6 +216,7 @@ struct IronroadApp: App {
         _lampSpends = StateObject(wrappedValue: lampSpends)
         // Rest ends once: on the Lock Screen's panel, or by an ordinary notice.
         let lockScreen = TrainPanelController(panels: TrainPanelActivities(), defaults: .standard)
+        let restEnd = RestEndAnnouncer(notice: LocalRestAlert(), panel: lockScreen, awake: AppAwake())
         let trainServices = LiveWorkoutStore.Services(
             client: {
                 settings.configuration.map {
@@ -225,21 +226,25 @@ struct IronroadApp: App {
             scope: { settings.accountScope },
             energy: { energyStore.isKnown ? RecoveryEnergyXPCalculator.tier(for: energyStore.balance) : nil },
             isReady: TrainBuild.isReady && !isUISmokeTest,
-            restAlert: RestEndAnnouncer(notice: LocalRestAlert(), panel: lockScreen, awake: AppAwake()),
+            restAlert: restEnd,
             askForAlerts: {
                 await notifications.requestPermissionFromUser()
                 return notifications.authorizationState.permitsDelivery
             },
             areAlertsAllowed: { await SystemPhoneNotificationCenter().authorizationState().permitsDelivery },
-            health: isUISmokeTest ? nil : LiftHealthWriter())
+            health: isUISmokeTest ? nil : LiftHealthWriter(),
+            trial: .shared)
         #if DEBUG
         let liveWorkout = TrainFixture.makeStore() ?? LiveWorkoutStore(trainServices)
         #else
         let liveWorkout = LiveWorkoutStore(trainServices)
         #endif
+        restEnd.said = { [weak liveWorkout] in liveWorkout?.note($0, ofRest: $1) }
         _liveWorkout = State(initialValue: liveWorkout)
+        let runHeart = WatchFirstHeart()
         let liveRun = isUISmokeTest ? nil : RunRecording.make(
-            settings: settings, cardio: cardioStore, inbox: notifications.inbox, askForAlerts: { await notifications.requestPermissionFromUser() })
+            settings: settings, cardio: cardioStore, inbox: notifications.inbox, heart: runHeart,
+            askForAlerts: { await notifications.requestPermissionFromUser() })
         _liveRun = State(initialValue: liveRun)
         #if DEBUG
         let panelledRun: (any PanelledRun)? = RunLockProof.make() ?? liveRun
@@ -252,9 +257,10 @@ struct IronroadApp: App {
         TrainPanelBridge.handler = { action, pressedAt in await lockScreenHost.press(action, at: pressedAt) }
         lockScreenPanel = lockScreenHost
         // A Watch that was helping when the app closed may be what has started it again.
-        let watchBeside = isUISmokeTest ? nil : BesideHost.make(settings: settings, store: liveWorkout, run: liveRun)
-        self.watchBeside = watchBeside
-        nearbyHeart = watchBeside.flatMap { NearbyHeart.make(settings: settings, store: liveWorkout, run: liveRun, watch: $0.link) }
+        let beside = WatchBeside.make(settings: settings, store: liveWorkout, run: liveRun, heart: runHeart, restEnd: restEnd, panel: lockScreenHost,
+                                      permitsWork: !isUISmokeTest)
+        watchBeside = beside
+        nearbyHeart = isUISmokeTest ? nil : beside.flatMap { NearbyHeart.make(settings: settings, store: liveWorkout, run: liveRun, watch: $0.link) }
 
         // The same for the Watch asking for its own key.
         let watchGrantKeeper = WatchGrantKeeper(settings: settings, permitsWork: { !isUISmokeTest })
@@ -443,6 +449,7 @@ struct IronroadApp: App {
             .environmentObject(settings)
             .environment(\.watchGrantKeeper, watchGrantKeeper)
             .environment(\.lockScreenPanel, lockScreenPanel)
+            .environment(\.watchBeside, watchBeside)
             .modifier(PhoneSignInUpkeep(settings: settings, isOn: runsLiveRefreshes))
             .modifier(RunUpkeep(run: liveRun, settings: settings))
             .modifier(NearbyHeartUpkeep(heart: nearbyHeart, settings: settings))

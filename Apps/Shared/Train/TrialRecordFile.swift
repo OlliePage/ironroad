@@ -5,48 +5,79 @@ import IronroadCore
 /// here is worth an error.
 @MainActor
 final class TrialRecordFile {
+    nonisolated static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Ironroad/Train", isDirectory: true)
+
     /// The app's one. A second would write over what the first has written.
     static let shared = TrialRecordFile()
 
     let url: URL
     private var record: TrialRecord
-    private var startedAt: Date
 
-    init(directory: URL? = nil) {
-        let directory = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Ironroad/Train", isDirectory: true)
+    init(directory: URL = TrialRecordFile.folder) {
         url = directory.appendingPathComponent("Ironroad trial record.txt")
         record = TrialRecord((try? String(contentsOf: url, encoding: .utf8)) ?? "")
-        // The app was closed during a run: its times still count from START.
-        startedAt = record.startedAt ?? Date()
     }
 
     /// Nil until something has been written.
     var toShare: URL? { record.lines.isEmpty ? nil : url }
+    /// What the file holds.
+    var text: String { record.text }
 
     func begin(kind: String, startedAt: Date) {
-        self.startedAt = startedAt
         record.begin(TrialRecordHeader(
             build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "", device: Self.model,
             system: ProcessInfo.processInfo.operatingSystemVersionString, kind: kind, startedAt: startedAt))
         write()
     }
 
-    func add(_ event: TrialEvent, at now: Date) {
-        record.add(event, seconds: now.timeIntervalSince(startedAt))
+    /// Under the workout that began at `start`.
+    func add(_ event: TrialEvent, at now: Date, of start: Date) {
+        record.add(event, at: now, of: start)
         write()
     }
 
     /// The same for something that writes beside a run, or where nothing else
     /// does: a workout with no header yet has one first.
-    func add(_ event: TrialEvent, kind: String, startedAt: Date, at now: Date) {
-        if abs(self.startedAt.timeIntervalSince(startedAt)) > 1 || record.lines.isEmpty { begin(kind: kind, startedAt: startedAt) }
-        add(event, at: now)
+    func add(_ event: TrialEvent, kind: String, at now: Date, of start: Date) { add([(at: now, event: event)], kind: kind, of: start) }
+
+    /// What came of one change is one writing.
+    func add(_ events: [(at: Date, event: TrialEvent)], kind: String, of start: Date) {
+        guard !events.isEmpty else { return }
+        if !record.has(workoutFrom: start) { begin(kind: kind, startedAt: start) }
+        for made in events { record.add(made.event, at: made.at, of: start) }
+        write()
     }
 
-    private func write() {
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? Data(record.text.utf8).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    private func write() { try? Self.write(Data(record.text.utf8), to: url) }
+
+    nonisolated static func write(_ data: Data, to url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        // It leaves this device when the player sends it, and not in a backup. Each writing makes a new file.
+        var url = url, values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try url.setResourceValues(values)
+    }
+
+    // MARK: - The Watch's own, on its iPhone
+
+    nonisolated static func fromTheWatch(in directory: URL = TrialRecordFile.folder) -> URL {
+        directory.appendingPathComponent("Ironroad trial record from the Watch.txt")
+    }
+
+    /// Keeps what the Watch sent in place of what it sent before. It is done
+    /// when this returns, because the system then takes `file` away.
+    nonisolated static func keep(fromTheWatch file: URL, in directory: URL = TrialRecordFile.folder) {
+        guard let data = try? Data(contentsOf: file), data.count <= TrialRecord.mostBytes,
+              !TrialRecord(String(decoding: data, as: UTF8.self)).lines.isEmpty else { return }
+        try? write(data, to: fromTheWatch(in: directory))
+    }
+
+    /// What "Send trial record" sends: this device's own, and the Watch's where it has sent one.
+    nonisolated static func toShare(own: URL?, in directory: URL = TrialRecordFile.folder) -> [URL] {
+        let watch = fromTheWatch(in: directory)
+        return (own.map { [$0] } ?? []) + (FileManager.default.fileExists(atPath: watch.path) ? [watch] : [])
     }
 
     /// "iPhone18,1". Not the device's own name, which can be its owner's.

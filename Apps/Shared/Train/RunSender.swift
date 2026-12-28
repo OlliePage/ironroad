@@ -84,7 +84,7 @@ final class RunSender {
             routeFile: FileManager.default.fileExists(atPath: route.path) ? route : nil)
         let recorder = services.recorder
         let answer = await Self.first(within: services.healthWait) { await recorder.finish(figures, at: end) } ?? .noAnswer
-        note(.health, { switch answer { case .saved: .ok; case .refused: .refused; case .noAnswer: .noAnswer } }())
+        note(.health, { switch answer { case .saved: .ok; case .refused: .refused; case .noAnswer: .noAnswer } }(), of: body)
         _ = write(run, .healthAnswered(answer), scope)
     }
 
@@ -117,22 +117,22 @@ final class RunSender {
                     let receipt = try await client.submitHealthActivity(body: bytes)
                     // Another copy of this run came first, and the result is under its name.
                     if receipt.activityID != activityID, receipt.linkState != .pending { services.willSend(run.body.runID, receipt.activityID) }
-                    note(.submission, receipt.linkState == .pending ? .asked : receipt.duplicate ? .duplicate : .ok)
+                    note(.submission, receipt.linkState == .pending ? .asked : receipt.duplicate ? .duplicate : .ok, of: run.body)
                     guard let next = write(run, .accepted(recordID: sent.submissionID), scope) else { return true }
                     run = next
                     if services.scope() == scope { services.received(run.body.runID, receipt) }
                 } catch SkillsAPIError.conflict {
                     // The server has this record as somebody else's, or as another outing.
-                    note(.submission, .refused)
+                    note(.submission, .refused, of: run.body)
                     return setAside(run, Self.conflict, scope)
                 } catch SkillsAPIError.invalidRequest where services.now().timeIntervalSince(run.body.end(at: services.now())) > Self.longestWait {
-                    note(.submission, .refused)
+                    note(.submission, .refused, of: run.body)
                     return setAside(run, Self.invalid, scope)
                 } catch SkillsAPIError.transport {
-                    note(.submission, .noSignal)
+                    note(.submission, .noSignal, of: run.body)
                     return false
                 } catch {
-                    note(.submission, .serverError)
+                    note(.submission, .serverError, of: run.body)
                     // It may be this one that the server falls over on, and the others would wait behind it for ever.
                     return true
                 }
@@ -140,14 +140,14 @@ final class RunSender {
                 guard let client = services.client() else { return false }
                 do {
                     try await client.saveActivityTrack(Self.track(run.body, recordID: recordID))
-                    note(.track, .ok)
+                    note(.track, .ok, of: run.body)
                 } catch is TrackRefused {
-                    note(.track, .dropped)
+                    note(.track, .dropped, of: run.body)
                 } catch SkillsAPIError.transport {
-                    note(.track, .noSignal)
+                    note(.track, .noSignal, of: run.body)
                     return false
                 } catch {
-                    note(.track, .serverError)
+                    note(.track, .serverError, of: run.body)
                     return true
                 }
                 guard let next = write(run, .trackSent, scope) else { return true }
@@ -158,12 +158,12 @@ final class RunSender {
                 if let client = services.client(), let outing = Self.outing(run.body) {
                     do {
                         _ = try await client.diarySubmitOutings([outing])
-                        note(.diary, .ok)
+                        note(.diary, .ok, of: run.body)
                     } catch SkillsAPIError.transport {
-                        note(.diary, .noSignal)
+                        note(.diary, .noSignal, of: run.body)
                         return false
                     } catch {
-                        note(.diary, .dropped)
+                        note(.diary, .dropped, of: run.body)
                     }
                 }
                 guard let next = write(run, .done, scope) else { return true }
@@ -191,7 +191,10 @@ final class RunSender {
         return next
     }
 
-    private func note(_ step: TrialEvent.Step, _ answer: TrialEvent.Answer) { services.trial?.add(.save(step, answer), at: services.now()) }
+    /// Under its own run, for another can have begun since.
+    private func note(_ step: TrialEvent.Step, _ answer: TrialEvent.Answer, of body: RunBody) {
+        services.trial?.add(.save(step, answer), at: services.now(), of: body.clock.startedAt)
+    }
 
     // MARK: - What is sent
 

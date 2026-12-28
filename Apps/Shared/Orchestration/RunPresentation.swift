@@ -240,7 +240,7 @@ public struct RunReading: Equatable, Sendable {
     /// Nil where nothing measures how far it goes.
     public var signal: DistanceReading.Signal?
     public var heart: HeartRateReading?
-    /// 1 to 5, by the player's own figures.
+    /// 1 to 5, by the player's own figures. Nil without a fresh heart rate, and until their highest is known.
     public var heartZone: Int?
     /// Nil while its XP cannot be known.
     public var worth: RunWorth?
@@ -317,7 +317,7 @@ public struct RunNumbers: Equatable, Sendable {
     public let xp: String?
     public let next: String?
     public let beats: String?
-    /// Empty with no fresh heart rate.
+    /// Empty with no fresh heart rate, and until the player's highest is known.
     public let zones: [Zone]
     public let splits: [Split]
 
@@ -356,7 +356,7 @@ public struct RunNumbers: Equatable, Sendable {
         if let heart = reading.heart, heart.isFresh(at: reading.now) {
             beats = String(Int(heart.beats.rounded()))
             let seconds = body.zones.seconds, most = max(1, seconds.max() ?? 1)
-            zones = seconds.enumerated().map { index, time in
+            zones = reading.heartZone == nil ? [] : seconds.enumerated().map { index, time in
                 Zone(number: index + 1, time: WorkoutLogCopy.clock(time), share: time / most, isNow: reading.heartZone == index + 1, isEmpty: time < 0.5)
             }
         } else {

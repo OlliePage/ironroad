@@ -12,10 +12,10 @@ struct RestEndAnnouncerTests {
     private static let six = PanelBench.six
 
     /// The first of `sets` logged at 18:00:00, so that rest ends at 18:02:30. The app is in front, its panel drawn.
-    private func resting(sets: Int = 4) async throws -> (PanelBench, PanelBench.App) {
+    private func resting(sets: Int = 4, link: ScriptedBesideLink? = nil) async throws -> (PanelBench, PanelBench.App) {
         let bench = try PanelBench()
         try bench.plant(sets: sets) { try $0.log(.repetitions(8), at: Self.six) }
-        return (bench, await bench.openInFront())
+        return (bench, await bench.openInFront(link: link))
     }
 
     private func row(_ app: PanelBench.App) throws -> UUID { try #require(app.store.workout?.current?.row) }
@@ -79,6 +79,31 @@ struct RestEndAnnouncerTests {
         await bench.rest()
         #expect(bench.notice.shown == nil && bench.panels.alerts.isEmpty && !bench.awake.isHeld)
         #expect(bench.panels.all.isEmpty == (way == "save" || way == "discard"))
+    }
+
+    @Test("A Watch heard just before the end taps alone. Lost after that, or never heard, it leaves the end to the iPhone", arguments: ["heard", "lost", "silent"])
+    func besideAWatch(_ way: String) async throws {
+        let link = ScriptedBesideLink(.helping), (bench, app) = try await resting(link: link)
+        link.say(140, at: bench.now)
+        app.store.isAway = true
+        await bench.rest()
+        // That it helps now does not say that it will at the end, and by then the app may be asleep.
+        #expect(bench.notice.shown?.endsAt == Self.six + 150)
+        bench.now += 141
+        if way != "silent" {
+            link.say(118, at: bench.now)
+            await bench.until { bench.notice.shown == nil }
+            #expect(bench.notice.shown == nil && !bench.awake.isHeld)
+        }
+        if way == "lost" {
+            link.state = .lost
+            await bench.until { bench.awake.isHeld }
+        }
+        bench.restEnds(at: Self.six + 150)
+        await bench.until { !bench.awake.isHeld }
+        await bench.rest()
+        #expect(bench.panels.alerts.count == (way == "lost" ? 1 : 0))
+        #expect((bench.notice.shown != nil) == (way == "silent"))
     }
 
     @Test("A panel swiped away while the app waited leaves it to the notice")

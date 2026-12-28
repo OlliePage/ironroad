@@ -14010,23 +14010,38 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-watch-record",
+      "area": "shell",
+      "title": "A Watch run can be looked into",
+      "status": "active",
+      "size": "S",
+      "summary": "What the Watch wrote down about its runs goes to your own iPhone, and is sent with the iPhone's when you press Send trial record.",
+      "session": "claude/sh-train-watch-record — The Watch's trial record goes to its iPhone, and a late save line goes under its own run",
+      "depends": [
+        "qa-train-replay",
+        "sh-train-watch-run"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-map-proof",
       "area": "shell",
       "title": "Proof that a run can become a drawn map",
-      "status": "blocked",
+      "status": "done",
       "size": "S",
       "summary": "A trial, outside the app, that turns real-looking routes into the inked map on the boards.",
       "depends": [],
       "evidence": [
         "design/concepts/train/map-proof/sheet.png",
         "docs/superpowers/plans/2026-12-27-train-00-clear-the-road.md",
-        "tools/art/run_map_layout.py",
         "teardown 2026-12-27: freed 0.0 GB; worktree kept (worktree holds ignored files that are not build output: .pytest_cache/, .venv/, assets/character/previews/dev_body.png, tools/art/.pytest_cache/, tools/character/.pytest_cache/ …)",
-        "teardown 2026-12-27: freed 4.6 GB; worktree removed"
+        "teardown 2026-12-27: freed 4.6 GB; worktree removed",
+        "tools/art/run_map_layout.py"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
-      "blocker": "Ollie: do the run maps look like maps somebody drew?"
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-medal-climb",
@@ -14187,6 +14202,21 @@
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
       "branch": "claude/pl-train-mends"
+    },
+    {
+      "id": "sh-train-lift-record",
+      "area": "shell",
+      "title": "A lift can be looked into",
+      "status": "active",
+      "size": "S",
+      "summary": "The trial record says when each set was logged and from where, when a rest or a hold began and ended, and what saving answered. No weights, reps or names, and only you send it.",
+      "session": "claude/sh-train-lift-record — A lift writes to the trial record: its sets, rests, holds, refused presses and what saving answered",
+      "depends": [
+        "sh-train-watch-record"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-any-exercise",
@@ -14373,7 +14403,7 @@
       "id": "sh-train-watch-beside",
       "area": "shell",
       "title": "Watch and iPhone together",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Heart rate and zones on the iPhone from the Watch, and the end of rest felt on the wrist.",
       "depends": [
@@ -14382,8 +14412,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-12-watch-beside-iphone.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-watch-beside — What the iPhone shows of the Watch's heart rate, and the Watch's page while it helps"
     },
     {
       "id": "sh-train-watch-run",
@@ -14444,9 +14475,10 @@
         "sh-train-map-painter"
       ],
       "evidence": [
+        "design/concepts/train/map-proof/levels-city-blocks.png",
         "docs/superpowers/plans/2026-12-27-train-16-the-inked-map.md"
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
@@ -14774,7 +14806,7 @@
       "id": "sh-train-finished-list",
       "area": "shell",
       "title": "Finished exercises stay on the list",
-      "status": "designed",
+      "status": "active",
       "size": "S",
       "summary": "On iPhone, an exercise you have finished stays at the bottom of the workout in green, with its XP and a tick. A tap opens it again, to fix a weight or add a set. Ollie chose this on 28 December 2026.",
       "depends": [
@@ -14784,7 +14816,8 @@
         "design/canvas/train/DoneListed.dc.html"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie chose on 28 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie chose on 28 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-finished-list — The finished exercises at the foot of the iPhone's workout, opened again with a tap"
     },
     {
       "id": "sh-train-pad-beside",
@@ -14908,7 +14941,7 @@
       "id": "sh-train-map-layout",
       "area": "shell",
       "title": "Where a run goes on the map",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Turns a route into roads, land and levels that never jump as it grows.",
       "depends": [
@@ -14920,7 +14953,8 @@
         "docs/superpowers/plans/2026-12-27-train-16-the-inked-map.md"
       ],
       "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-map-layout — the road, land and progress of the run map in pure Swift, from the approved proof"
     },
     {
       "id": "sh-train-map-painter",

@@ -243,7 +243,7 @@ final class PhoneBesideLink: BesideLink {
 
     private func note(_ event: TrialEvent) {
         guard let workout else { return }
-        services.trial?.add(event, kind: "helped " + workout.kind.rawValue, startedAt: workout.startedAt, at: now)
+        services.trial?.add(event, kind: "helped " + workout.kind.rawValue, at: now, of: workout.startedAt)
     }
 }
 

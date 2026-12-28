@@ -14,10 +14,11 @@ enum RunRecording {
     /// An iPad is propped up beside a treadmill, not carried.
     static var measures: Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
-    static func make(settings: ConnectionSettings, cardio: CardioAwardStore, inbox: PhoneOutcomeInbox,
+    static func make(settings: ConnectionSettings, cardio: CardioAwardStore, inbox: PhoneOutcomeInbox, heart: WatchFirstHeart,
                      askForAlerts: @escaping () async -> Void) -> LiveRun? {
         guard #available(iOS 26.0, *) else { return nil }
-        let heart = SessionHeartRateSource(), recorder = AppleWorkoutRecorder(heart: heart)
+        let strap = SessionHeartRateSource(), recorder = AppleWorkoutRecorder(heart: strap)
+        heart.strap = strap
         let run = LiveRun(.init(
             client: { settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) } },
             scope: { settings.accountScope },
@@ -69,15 +70,14 @@ struct RunUpkeep: ViewModifier {
     }
 }
 
-/// "Send trial record", in Settings while runs are switched on.
+/// "Send trial record", in Settings while lifts or runs are switched on.
 struct TrialRecordRow: View {
     @Environment(LiveWorkoutStore.self) private var train: LiveWorkoutStore?
     @Environment(LiveRun.self) private var run: LiveRun?
 
     var body: some View {
-        // A list, because the Watch keeps one of its own.
-        let files = [run?.trialRecord].compactMap { $0 }
-        if train?.home?.parts[.run] == true, !files.isEmpty {
+        let files = TrialRecordFile.toShare(own: run?.trialRecord)
+        if let parts = train?.home?.parts, parts[.lift] || parts[.run], !files.isEmpty {
             ShareLink(items: files) { Text(SettingsCopy.sendTrialRecord) }
                 .buttonStyle(SettingsButtonStyle(weight: .quiet))
                 .accessibilityIdentifier("phone.settings.trial-record")

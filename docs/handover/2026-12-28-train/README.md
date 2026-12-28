@@ -122,7 +122,8 @@ Written on [the page of four questions](https://claude.ai/artifact/RNXY5Yw94aiLn
 1. The small muscle marks on the XP line: "A". **They stay.** (Claude had recommended removing them.)
 2. Finished exercises on the iPhone screen: "B". **They are listed at the bottom, in green.** Card `sh-train-finished-list`.
 3. What to build next: "All of it in parallel."
-4. The maps: **not answered, so slice 16 is not approved.** Ollie asked how the red mountains scale. See slice 16's plan, "Held".
+4. The maps: at first not answered. At about 20:46, shown the twenty maps again, Ollie answered "Yes": **their look is approved and slice 16 is
+   being built.** How the red mountains scale, which Ollie asked, is still open. See the top of slice 16's plan.
 
 Before Train opens to anyone but Ollie, a decision on what it stores about other people is owed.
 

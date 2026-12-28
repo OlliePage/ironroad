@@ -183,6 +183,24 @@ struct WatchRunTests {
         #expect(practice.claims.isEmpty && run.page == nil)
     }
 
+    @Test("Its trial record goes to the iPhone once it is saved and never during it, with what became of it")
+    func trialRecord() async throws {
+        let practice = WatchTrainPractice(), (train, run) = try await started(practice)
+        await go(run, practice, 60, metres: { $0 * 3 })
+        train.wentAway()
+        await train.becameActive()
+        await run.finish()
+        #expect(practice.records.isEmpty)
+        practice.hasSignal = false
+        await save(run, practice)
+        let first = try #require(practice.records.last)
+        #expect(first.contains("60.0, session finished") && first.contains("save submission noSignal"))
+        practice.hasSignal = true
+        await train.becameActive()
+        await eventually { practice.records.last?.contains("save track ok") == true }
+        #expect(practice.records.last?.contains("save submission ok") == true)
+    }
+
     @Test("With no answer from Health no outing is sent, because its own copy may still come")
     func noAnswer() async throws {
         let practice = WatchTrainPractice(), (_, run) = try await started(practice)
