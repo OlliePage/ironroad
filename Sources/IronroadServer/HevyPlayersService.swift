@@ -107,8 +107,10 @@ actor HevyPlayersService: Service {
 
     private func start(_ user: UserID, line: HevyLine?, _ work: @escaping @Sendable () async throws -> Void) {
         let task = Task {
+            var finished = false
             do {
                 try await work()
+                finished = true
             } catch is CancellationError {
                 // The key went, or the server is stopping.
             } catch {
@@ -117,7 +119,7 @@ actor HevyPlayersService: Service {
                     "account": .string(user.rawValue), "errorType": .string(String(reflecting: type(of: error)))
                 ])
             }
-            ended(user)
+            ended(user, finished: finished)
         }
         running[user] = Running(line: line, task: task)
     }
@@ -128,9 +130,11 @@ actor HevyPlayersService: Service {
         now.task.cancel()
     }
 
-    private func ended(_ user: UserID) {
-        // Only one that was told to stop has somebody waiting to start.
-        if running.removeValue(forKey: user)?.isStopping == true { connections.lookAgain() }
+    private func ended(_ user: UserID, finished: Bool) {
+        guard let was = running.removeValue(forKey: user) else { return }
+        // One that was told to stop, or that found Hevy takes the key again, may
+        // have a reader waiting to start.
+        if was.isStopping || (was.line == nil && finished) { connections.lookAgain() }
     }
 }
 

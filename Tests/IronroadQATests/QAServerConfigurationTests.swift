@@ -447,6 +447,17 @@ struct QAServerConfigurationTests {
         #expect(real.webhookSecret == strongSecret)
     }
 
+    @Test("What seals players' own Hevy keys is not even looked at, so this server takes nobody's")
+    func takesNoPlayersHevyKey() throws {
+        // Production does not start with a secret that is not one.
+        let extra = ["HEVY_KEY_ENCRYPTION_KEY_BASE64": "not a secret"]
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: extra.merging(["HEVY_API_KEY": "hevy-key"]) { $1 }))
+        }
+        let configuration = try QAServerConfiguration.fromEnvironment(environment(extra: extra), fileExists: alwaysExists)
+        #expect(configuration.webhookSecret == strongSecret)
+    }
+
     @Test("HOST is not configurable")
     func hostIsNotConfigurable() throws {
         let configuration = try QAServerConfiguration.fromEnvironment(

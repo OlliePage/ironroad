@@ -269,4 +269,13 @@ struct HevyErrorTests {
         #expect(error.isRetryable == false)
         #expect(error.demandsAttention)
     }
+
+    /// An error's words are logged and kept in the database.
+    @Test("An error says how much Hevy answered and never what", arguments: [
+        HevyError.serverError(status: 502, body: "echo of a key"), .badRequest(status: 404, body: "echo of a key"),
+        .decodingFailed(underlying: "no value at workouts.0.id", body: "echo of a key")
+    ])
+    func neverRepeatsHevysWords(error: HevyError) {
+        #expect(!"\(error)".contains("echo"))
+    }
 }
