@@ -204,6 +204,19 @@ struct PadPlacesTests {
         #expect(next.serverURLString == address)
     }
 
+    @Test("Somebody the welcome could not let in finds Connection open at the setup code, with the reason",
+          arguments: [ShellLayout.Style.phone, .pad])
+    func turnedAway(style: ShellLayout.Style) {
+        let place = SettingsPlace(), settings = Self.settings(), presentation = UUID()
+        place.form(for: presentation, on: style, opensConnection: true, settings: settings)
+            .openSetupCode(for: .production, saying: SignInProblem.notOpenYet.message)
+        let shown = place.form(for: presentation, on: style, opensConnection: true, settings: settings)
+        #expect(shown.chosen == .connection && shown.showsDeveloperSettings)
+        #expect(shown.worldToSignInTo == .production && shown.signIn.problem == SignInProblem.notOpenYet.message)
+        place.wasFoldedAway()
+        #expect(shown.signIn.problem == nil && !shown.showsDeveloperSettings)
+    }
+
     @Test("The weight box empties for its own reading, and keeps what was typed since for another's")
     func weightConfirmed() {
         let entry = WeightEntry()
