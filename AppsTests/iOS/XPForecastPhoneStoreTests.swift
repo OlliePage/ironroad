@@ -1172,7 +1172,7 @@ struct XPForecastPhoneStoreRereadTests {
 @Suite("XP forecast phone store: the iPad's page")
 @MainActor
 struct XPForecastPadPlanTests {
-    @Test("The first Save waits for what is still being added, which its forecast would play over; no later one does")
+    @Test("The first forecast waits for what is still being added, which it would play over; no later way out does")
     func firstSaveWaits() async throws {
         let server = DrivenServer(), subject = store(server), plan = PlanPlace()
         await subject.refreshWeek()
@@ -1180,13 +1180,13 @@ struct XPForecastPadPlanTests {
         await server.hold(.save)
         let adding = Task { await plan.save(.adding(routineIDs: ["push"], pastSessionIDs: []), to: fixedNow, in: subject) }
         try await server.waitUntilHeld(.save)
-        #expect(!plan.canSave(in: subject))
+        #expect(!plan.canPlayForecast(in: subject))
         subject.hasSeenReveal = true
-        #expect(plan.canSave(in: subject))
+        #expect(plan.canPlayForecast(in: subject))
         subject.hasSeenReveal = false
         await server.letGo(.save)
         #expect(await adding.value)
-        #expect(plan.canSave(in: subject))
+        #expect(plan.canPlayForecast(in: subject))
     }
 
     @Test("What the iPhone's list could not add is told though the window was made wide meanwhile, and a search on iPad stays")
@@ -1239,7 +1239,7 @@ struct XPForecastPadPlanTests {
         #expect(await adding.value)
     }
 
-    @Test("The first forecast is for an account that has never planned, until its first Save here")
+    @Test("The first forecast is for an account that has never planned, until it has played here")
     func revealOnASecondDevice() async throws {
         let server = DrivenServer(), defaults = freshDefaults()
         await server.startWithNoPlan()
@@ -1252,14 +1252,14 @@ struct XPForecastPadPlanTests {
         await first.showWeek(offset: 1)
         await server.letGo(.save)
         #expect(await adding.value == nil)
-        #expect(first.showsRevealOnSave)
+        #expect(first.showsFirstForecast)
         // The app is opened again before anything was saved.
         let again = store(server, defaults: defaults)
         await again.refreshWeek()
-        #expect(again.showsRevealOnSave)
+        #expect(again.showsFirstForecast)
         let second = store(server)
         await second.refreshWeek()
-        #expect(!second.plans.isEmpty && !second.showsRevealOnSave)
+        #expect(!second.plans.isEmpty && !second.showsFirstForecast)
     }
 
     @Test("A routine ticked while it is being saved from a drag stays ticked, and one ticked before does not", arguments: [false, true])
