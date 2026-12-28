@@ -1,0 +1,36 @@
+{
+ "board": "4167d410e1429caaa8f7911fc71b6dbe487d22a83d9b975f48bdc561964cd0f6",
+ "source": "84325bf77402d866c48b642b347562a1d0fe467f7143c6b6e35e90e74e760417",
+ "photo": "4b30a0e9298fad1b896945869c295912001a67d692b2bb44ac28eb15578cd83c",
+ "commit": "3e6b81d2bacb75d5920503fd51b9c1ad51a6b0a3",
+ "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height",
+ "checkedBy": "the lead alone, who changed nothing on this screen",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-table-ready-word": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The bar along the foot reads 'Ready' in yellow at 58 points where the clock stood. Never 'Rest over' and never 0:00."
+  },
+  "rest-table-ready-line": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The amber line above the bar is empty."
+  },
+  "rest-table-ready-buttons": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "−15 and +15 keep their places, 74 by 52 each."
+  },
+  "rest-table-ready-back": {
+   "verdict": "match",
+   "note": "Used by the practice journey: a tap on the clock opens the road.",
+   "asked": "Tapping Ready opens the road again. Nothing opens by itself."
+  },
+  "rest-table-ready-same": {
+   "verdict": "match",
+   "note": "As drawn. Swap comes with slice 5 and the rosettes with slice 4.",
+   "asked": "Everything else matches the table behind RestRoadMid."
+  }
+ }
+}

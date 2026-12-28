@@ -1056,6 +1056,9 @@ routine (`/hevy/copy`), and ask that the server is right (`/check`): how many wo
 come into the Log from Ironroad and from Hevy, that the health report says `ok`, and that
 the skills gained the XP the app showed, to 1 XP.
 
+`--routines qa/practice/short-rests.json` sends that file's routines in place of the eight, whose rests last a
+minute or more. `IronroadJourneyTests/testRestsOnTheRoad` needs it.
+
 Run the iPhone's with `--routine r-legs-a`. It connects in Settings, logs every set of
 the routine, saves, and closes the result. Hevy's own copy is then
 sent and must change nothing, and deleting the workout from the Log must take its XP back.

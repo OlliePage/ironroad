@@ -5,6 +5,7 @@
       "date": "2026-12-28",
       "label": "Server v50",
       "notes": [
+        "Resting between sets in Train now shows a road that grows lighter. It is still being tried out.",
         "A workout saved in Train now pours its XP into your skills. Train is still being tried out.",
         "Train can now log your sets and save the workout. It is being tried out before everyone gets it.",
         "A first look at Train, the new place for routines, is being tried out. Logging sets comes next."

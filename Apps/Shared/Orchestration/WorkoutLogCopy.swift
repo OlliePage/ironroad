@@ -33,9 +33,24 @@ public enum WorkoutLogCopy {
     public static let normalSet = "Normal set", failureSet = "Failure set", dropSet = "Drop set", removeSet = "Remove set"
     /// Under the weight, whose own unit is beside it.
     public static let eachHand = "each hand", added = "added", ofHelp = "of help"
-    public static let restOver = "Rest over"
+    /// Where the clock stood, once a rest has ended.
+    public static let ready = "Ready"
+    public static let lastSet = "Last set"
     /// The alert when a rest ends on a locked screen.
     public static let restIsOver = "Rest is over"
+
+    /// At the head of the line on the rest road.
+    public static func heading(_ kind: RestLine.Kind) -> String { kind == .note ? "Your note" : "Did you know?" }
+    /// Beside the weight on the rest road: what to do before the next set.
+    public static func advice(_ advice: PlateRule.Advice) -> String {
+        switch advice {
+        case .eachSide(let plates): "\(plates.map(number).joined(separator: " + ")) each side"
+        case .add(let kilograms): "Add \(number(kilograms)) each side"
+        case .takeOff(let kilograms): "Take off \(number(kilograms)) each side"
+        case .justTheBar: "Just the bar"
+        case .inEachHand(let kilograms): "\(number(kilograms)) in each hand"
+        }
+    }
 
     public static func rest(_ clock: String) -> String { "Rest \(clock)" }
     public static func last(_ figure: String) -> String { "Last \(figure)" }
@@ -162,6 +177,13 @@ public enum WorkoutLogCopy {
         }
     }
 
+    /// The set to come, on the iPad's road: "82.5 kg × 8", "400 m", "45 s".
+    static func next(_ set: LoggedSet, aim: Int, kind: LiftEntryKind) -> String? {
+        target(LoggedSet(kind: set.kind, weightKilograms: set.weightKilograms, repetitions: aim,
+                         durationSeconds: kind == .timed ? Double(aim * LiveWorkoutScorer.holdStep) : set.durationSeconds,
+                         distanceMetres: set.distanceMetres), kind: kind)
+    }
+
     private static func reps(_ count: Int) -> String { count == 1 ? "1 rep" : "\(count) reps" }
 
     /// As the set table writes them: weight added has a plus, help a minus, and
@@ -182,13 +204,15 @@ public enum WorkoutLogCopy {
         [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp, sessionPays,
          finish, finishAll, allSetsDone, nextExercise, addSet, startNow, done, firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
-         eachHand, added, ofHelp, restOver, restIsOver, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
+         eachHand, added, ofHelp, ready, lastSet, restIsOver, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
          size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),
          updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone"),
          updateToSend(on: "iPhone"), unsentCouldNotBeRead(on: "iPhone"), saveWorkout, keepGoing, keepGoingAlone, discard, noSetsYet, xpOnItsWay,
          saved, saved(on: "iPhone"), sendsWithSignal, alreadyInLog, keepOne, keepBoth, waitingToBeSent, remove, understood, refusedAsInvalid,
          refusedAsTooLarge, refusedAsConflict, discard(sets: 1), discard(sets: 16), cannotBeBroughtBack(1), cannotBeBroughtBack(16),
-         keep(1), keep(16), minutes(3_100), xp, moreThanLastTime("879"), bestOneRepMax, struck, beatLastTime, best(104), newBests(2),
+         keep(1), keep(16), minutes(3_100), heading(.note), heading(.fact), advice(.eachSide([20, 10, 1.25])), advice(.add(1.25)),
+         advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),
+         xp, moreThanLastTime("879"), bestOneRepMax, struck, beatLastTime, best(104), newBests(2),
          kinetics(3), openTheChest,
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]
     }
