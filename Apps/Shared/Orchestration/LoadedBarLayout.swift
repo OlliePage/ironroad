@@ -79,9 +79,16 @@ struct WeightCardPlace: Equatable {
 extension LiveWorkoutPresentation {
     /// What goes on the bar for a set. Nil for a lift with no bar, and until it has a weight.
     func barLoad(_ block: LiveWorkout.Block, _ kilograms: Double?) -> PlateRule.Load? {
-        guard let kilograms, kind(block) == .weighted,
-              LiftKit.of(templateID: block.templateID, title: block.title, mark: figures(block)?.mark, entryKind: .weighted) == .barbell
+        PlateRule.load(kilograms, templateID: block.templateID, title: block.title, mark: figures(block)?.mark, entryKind: kind(block))
+    }
+}
+
+extension PlateRule {
+    /// What goes on the bar for a lift, in a workout or in a routine. Nil for one with no bar, and until it has a weight.
+    static func load(_ kilograms: Double?, templateID: String, title: String, mark: String?, entryKind: LiftEntryKind) -> Load? {
+        guard let kilograms, entryKind == .weighted,
+              LiftKit.of(templateID: templateID, title: title, mark: mark, entryKind: .weighted) == .barbell
         else { return nil }
-        return PlateRule.load(kilograms)
+        return load(kilograms)
     }
 }

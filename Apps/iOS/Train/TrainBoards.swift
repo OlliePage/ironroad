@@ -19,7 +19,7 @@ enum TrainBoards {
         /// Its best one-rep max, where that is not `best`.
         var record: Double?
         var shares: [(skill: Skill, share: Double)] = []
-        let targets: [LoggedSet]
+        var targets: [LoggedSet]
         /// Last time's sets, where they were not the targets.
         var last: [LoggedSet]?
         /// The day of them, for a rest that says something of it.
@@ -250,11 +250,19 @@ enum TrainBoards {
     static let planned = payload([bench(0.9999), incline(2_340.0 / 2_253), overhead(1_740.0 / 1_661), lateral(642.0 / 625), rope], recentSeconds: [3_120])
 
     /// The same as one of the player's own, whose page the boards draw.
-    static func own(_ start: TrainStartPayload) -> TrainStartPayload {
+    static func own(_ start: TrainStartPayload, id: String? = nil) -> TrainStartPayload {
         let made = start.routine
-        return start.carrying(RoutineDocument(id: "ir-00000000-0000-4000-8000-000000000001", title: made.title, titleIsTyped: true, revision: 1,
+        return start.carrying(RoutineDocument(id: "ir-00000000-0000-4000-8000-000000000001", sourceRoutineID: id, title: made.title, titleIsTyped: true, revision: 1,
                                               createdAt: TrainFixture.instant, exercises: made.exercises))
     }
+
+    /// Hevy's newer version of it: a set more of the first, and other exercises at the end.
+    static let hevys: TrainStartPayload = {
+        var first = bench(0.9999)
+        first.targets.append(first.targets[first.targets.count - 1])
+        return payload([first, incline(2_340.0 / 2_253), overhead(1_740.0 / 1_661),
+                        Lift(id: "37FCC2BB", name: "Bicep Curl (Dumbbell)", shares: [(.biceps, 1)], targets: sets(3, 14, 12), last: []), rope])
+    }()
 
     /// A ready-made routine before any weight of it is known.
     static let starter: TrainStartPayload = {

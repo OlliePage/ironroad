@@ -962,6 +962,11 @@ struct PhoneRootScreen: View {
                 Task { await energyStore?.refresh() }
             }
             xpForecast.follow(workoutCoordinator)
+            xpForecast.onUpdate = { [weak liveWorkout] library in
+                liveWorkout?.updated(library)
+                Task { await liveWorkout?.refreshHome() }
+            }
+            liveWorkout.onUpdate = { [weak xpForecast] in xpForecast?.updated($0) }
             bagStore.onPayChanged = { [weak xpForecast] in Task { await xpForecast?.refreshShown() } }
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
@@ -1493,7 +1498,7 @@ struct PhoneRootScreen: View {
             if place.train.isRoutineOpen {
                 let name = place.train.routineTitle(liveWorkout)
                 return PhoneShellTitle(text: name, field: AnyView(
-                    RoutineName(store: liveWorkout.routines, title: name, size: size ?? 30) { place.train.closeRoutine(liveWorkout) }
+                    RoutineName(store: liveWorkout.routines, title: name, size: size ?? 30, isPad: true) { place.train.closeRoutine(liveWorkout) }
                         .frame(maxWidth: 560)))
             }
             if place.train.isRoutineListOpen {

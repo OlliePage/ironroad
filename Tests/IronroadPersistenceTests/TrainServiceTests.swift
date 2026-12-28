@@ -166,8 +166,7 @@ struct TrainServiceTests {
         // The same routine with those weights typed in Hevy.
         let templates = Dictionary(uniqueKeysWithValues: Self.templates.map { ($0.id!, $0) })
         let typedAndWritten = try await world.forecasts.levelsInReach(
-            [(routine: Self.routine("push", [last]), overrides: []),
-             (routine: Self.routine("push", [Self.exercise("BENCH", [Self.set(60, 10, .warmup), Self.set(20, 8)])]), overrides: [])],
+            [Self.routine("push", [last]), Self.routine("push", [Self.exercise("BENCH", [Self.set(60, 10, .warmup), Self.set(20, 8)])])],
             templates: templates, at: Self.now, energy: nil, for: .owner)
         let typed = typedAndWritten[0], written = typedAndWritten[1]
         #expect(levels == Array(typed.prefix(2)) && levels != Array(written.prefix(2)))

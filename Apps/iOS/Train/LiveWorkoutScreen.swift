@@ -561,7 +561,7 @@ struct LiveWorkoutScreen: View {
                 store.change { $0.removeSet(row) }
             }))
         // The strip is in the set's own place.
-        case .typedHold, .discard, .swap, .addExercises:
+        case .typedHold, .discard, .swap, .addExercises, .folders, .hevysVersion:
             return nil
         }
     }

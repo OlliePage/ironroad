@@ -86,6 +86,7 @@ struct PadPlanRoutines: View {
                 XPForecastPickerSearch(store: store, search: $plan.search, day: day, height: 44, focus: isSearching)
                 if !isBeside { addButton.frame(width: 130, height: 44) }
             }
+            if store.updateWords != nil { XPForecastUpdateLine(store: store) }
             folders
             if isBeside { addButton.frame(height: 50) }
         }
