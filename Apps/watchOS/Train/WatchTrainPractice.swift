@@ -159,12 +159,13 @@ final class WatchTrainPractice {
         if path == ["train"] { return try reply(200, APIJSONCoding.encode(home)) }
         if path.count == 3, path[1] == "routines" { return try reply(200, APIJSONCoding.encode(start(path[2]))) }
         if path == ["train", "exercises"] { return try reply(200, APIJSONCoding.encode(TrainExerciseListPayload(schemaVersion: 1, exercises: exercises))) }
-        if path == ["train", "figures"] {
-            let ids = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "ids" }?.value?.split(separator: ",").map(String.init)
-            let asked = exercises.filter { ids?.contains($0.id) == true }
+        // A run asks for the player's alone, and names no exercise. The run's own answers have those.
+        if path == ["train", "figures"],
+           let ids = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "ids" })?.value?.split(separator: ",").map(String.init) {
+            let asked = exercises.filter { ids.contains($0.id) }
             // The finish asks for all of the workout's own, and one left out has no XP there.
             let own = start("push-a").figures.exercises.filter { lift in
-                ids?.contains(lift.templateID) == true && !asked.contains { $0.id == lift.templateID }
+                ids.contains(lift.templateID) && !asked.contains { $0.id == lift.templateID }
             }
             return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: player, exercises: asked.map(figures) + own)))
         }
