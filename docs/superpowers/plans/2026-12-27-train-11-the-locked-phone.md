@@ -109,7 +109,7 @@ New in 11a:
 - `Apps/iOS/Train/`: `TrainPanelController.swift`, `TrainPanelHost.swift` (joins the store, the panel and the buttons),
   `TrainPanelActivities.swift` (the ActivityKit adapter), `RestEndAnnouncer.swift`, `SettingsLockScreenPanelRow.swift`
 - Tests of the same names in `Tests/IronroadCoreTests/` and `AppsTests/iOS/`, but `TrainPanelStateTests` in
-  `Tests/IronroadAppOrchestrationTests/`; `Tests/iOSUITests/IronroadTrainPanelTests.swift`
+  `Tests/IronroadAppOrchestrationTests/`; `AppsTests/iOS/TrainPanelBench.swift`, the scripted iPhone that the app's three share; `Tests/iOSUITests/IronroadTrainPanelTests.swift`
 
 New in 11b: `Sources/IronroadCore/Train/RunPanelPacing.swift`, its test, `Apps/iOS/Resources/TrainPanelSilent.caf` (0.1 s of silence).
 
@@ -146,6 +146,10 @@ Changed:
   - "Permissions for Train" in `docs/operations/testflight.md`: what slice 0's throwaway archive proved about this key.
     *Apple accepted `NSSupportsLiveActivities` and a plain Live Activity in the `IronroadSkillsWidget` extension.*
 - [x] Commit the corrected plan. The whole script is not run first: since 28 December 2026 the fast tests run once, before the release.
+
+**Where it stands, 28 December 2026.** Tasks 3 to 6, without Task 6's experiment, are written with their tests and read by the compiler's
+parser only: a release held the Mac. Nothing of them has been compiled or run, so their boxes stay open until their tests have passed. The
+new files are not in the Xcode project yet.
 
 ### Task 2: The pictures
 - [ ] Draw the 11a states on the canvas, add each to `contract.json` under slice 11a, run `python3 tools/art/validate_art.py`, add the
@@ -289,9 +293,12 @@ public enum RestEndVoice: Equatable, Sendable {
 @MainActor final class RestEndAnnouncer: RestAlerting {}       // takes LocalRestAlert's place in the store's Services, and owns it
 ```
 Active, no rest, or rest already over: `.none`. Panel shown and awake for the time left plus 2 seconds: `.panel`. Otherwise `.notice`.
+The store calls `set` only while the player is away, so the announcer never has to ask whether the app is active. iOS says there is no end
+to the time it gives until an app has once asked for some, so `AwakeHolding` never answers more than 30 seconds.
 For `.panel` the ordinary alert is cancelled first, the app is held awake, and at `endsAt` the panel gets `isOver` with a `TrainPanelAlert`
 in slice 1's own words ("Rest is over", then the exercise and set) and sound. If iOS takes the time back early, the ordinary alert is set
-again before letting go. A press on the panel with the app away calls `set` itself, since no scene changes then.
+again before letting go. A press on the panel with the app away calls `set` itself, since no scene changes then (`followPress`, Task 4). With
+notifications refused neither voice speaks, as the line the player was shown says.
 - [ ] Failing `RestEndVoiceTests`, rest ending 18:02:30 and awake for 30 s: at 18:00:00 `.notice`; at 18:02:01 `.notice`; at 18:02:02
   `.panel`; at 18:02:05 with no panel `.notice`; in the app `.none`; at 18:02:30 `.none`.
 - [ ] Failing `RestEndAnnouncerTests`, scripted alert, panel and hold: a press with 150 s of rest cancels the old alert and sets one for the
