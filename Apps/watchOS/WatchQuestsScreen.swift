@@ -37,9 +37,8 @@ struct WatchQuestsScreen: View {
             .task { await visits.refresh() }
     }
     private func refreshAll() async {
-        async let visitors: Void = visits.refresh()
         await refresh()
-        await visitors
+        await visits.refresh()
     }
     private func notice(_ visitor: RandomEventGlance) -> some View {
         WatchMasterPanel {

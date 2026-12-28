@@ -124,14 +124,15 @@ enum WatchMasterProof {
                     skill: nil, target: 12, progress: 8, issuedAt: date.addingTimeInterval(-86_400), completedAt: nil,
                     completedWorkoutID: nil, reward: [.init(itemID: "casket", quantity: 1)])], completed: [])
             })
+        let arrival = Date().addingTimeInterval(-86_400), departure = Date().addingTimeInterval(300_000)
+        let visitor = RandomEventPayload(id: 1, visitorID: .roadwarden, templateID: .distanceOuting,
+            params: RandomEventParameters(skill: .endurance, target: 8_000), conditionText: "Cover 8 km in one outing",
+            pitch: .atLevel, targetLevel: 40, lampGrade: .standard, cosmeticAlreadyOwned: false,
+            arrivedAt: arrival, departsAt: departure, completedAt: nil, reward: [], rewardWorkoutID: nil)
         let visits = WatchScopedRead(settings: settings,
             cache: ReadSnapshotCache<RandomEventsPayload>.init(kind: "visits", rootURL: root, validate: WatchResourceValidation.visits),
             validate: WatchResourceValidation.visits, now: { date }, request: { _, _ in
-                .init(enabled: true, active: .init(id: 1, visitorID: .roadwarden, templateID: .distanceOuting,
-                    params: .init(skill: .endurance, target: 8_000), conditionText: "Cover 8 km in one outing",
-                    pitch: .atLevel, targetLevel: 40, lampGrade: .standard, cosmeticAlreadyOwned: false,
-                    arrivedAt: Date().addingTimeInterval(-86_400), departsAt: Date().addingTimeInterval(3.5 * 86_400),
-                    completedAt: nil, reward: [], rewardWorkoutID: nil), completed: [])
+                RandomEventsPayload(enabled: true, active: visitor, completed: [])
             })
         let results = WatchResultStore(settings: settings, rootURL: root, request: { _, _ in
             if let inbox = try await WatchOutingProof.inbox { return inbox }
