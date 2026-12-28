@@ -58,7 +58,8 @@ struct AccountScopeScanTests {
     }
 
     private static func meansEverybody(_ statement: String, _ tables: Set<String>) -> Bool {
-        guard !statement.contains("user_id"), statement.contains(#/\b(?:SELECT|INSERT|UPDATE|DELETE|REPLACE|WITH)\b/#)
+        guard ["FROM ", "JOIN ", "INTO ", "UPDATE "].contains(where: { statement.contains($0) }),
+              !statement.contains("user_id"), statement.contains(#/\b(?:SELECT|INSERT|UPDATE|DELETE|REPLACE|WITH)\b/#)
         else { return false }
         // A table named by a value could be any of them.
         return statement.matches(of: #/\b(?:FROM|JOIN|INTO|UPDATE)\s+(?:"?(\w+)|\\\()/#).contains { match in
