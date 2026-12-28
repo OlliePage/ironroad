@@ -10,7 +10,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
     case measured, estimated
     case recordedInHevy, recordedInHealth, recordedInBoth
     case recordedInIronroad, recordedInIronroadAndHealth
-    case hevy, appleHealth
+    case ironroad, hevy, appleHealth
     case revisedLinked, revisedConfirmedSame, revisedSeparated, revisedCorrection, revisedAfterDeletion
     case revisedFullerReading
     case questionPrompt, questionDetail, questionDetailIronroad, questionDetailTwoApps, answerSame, answerSeparate
@@ -29,6 +29,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .recordedInBoth: "Recorded in Hevy and Apple Health, and counted once"
         case .recordedInIronroad: "Recorded in Ironroad"
         case .recordedInIronroadAndHealth: "Recorded in Ironroad and Apple Health, and counted once"
+        case .ironroad: "Ironroad"
         case .hevy: "Hevy"
         case .appleHealth: "Apple Health"
         case .revisedLinked: "Updated when the other app's recording of this activity arrived"
@@ -307,8 +308,9 @@ public enum ActivityReceipts {
     }
 
     /// The app's name alone, for a row too narrow for `recordedLine`.
-    public static func appName(for app: ActivitySource) -> String {
+    public static func appName(for app: LogBadge) -> String {
         switch app {
+        case .ironroad: ActivityReceiptCopy.ironroad.message
         case .hevy: ActivityReceiptCopy.hevy.message
         case .health: ActivityReceiptCopy.appleHealth.message
         }
