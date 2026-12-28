@@ -1,7 +1,8 @@
-import importlib.util, json, os, subprocess, tempfile, unittest
+import importlib.util, json, shutil, subprocess, tempfile, unittest
 from pathlib import Path
 
 # By its path: the standard library has a `queue` of its own.
+ROOT = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location('build_queue', Path(__file__).resolve().parents[1] / 'queue.py')
 build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build)
@@ -13,18 +14,43 @@ class QueueCase(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         self.queue = build.Queue(self.folder / 'queue')
-        self.queue.log = lambda line: self.lines.append(line)
         self.lines = []
+        self.queue.log = self.lines.append
         self.origin, self.work = self.folder / 'origin.git', self.folder / 'work'
         subprocess.run(['git', 'init', '-q', '--bare', '-b', 'base', self.origin], check=True)
         subprocess.run(['git', 'clone', '-q', self.origin, self.work], check=True, capture_output=True)
         self.git('config', 'user.name', 'Claude'), self.git('config', 'user.email', 'noreply@anthropic.com')
         self.git('checkout', '-q', '-b', 'base')
-        self.commit({'Sources/A.swift': 'struct A {}\n'})
+        (self.work / 'tools/roadmap').mkdir(parents=True), (self.work / 'scripts').mkdir()
+        shutil.copy(ROOT / 'tools/roadmap/merge_graph.py', self.work / 'tools/roadmap')
+        # As XcodeGen does: the project lists every file there is.
+        script = self.work / 'scripts/regenerate-project.sh'
+        script.write_text('#!/bin/sh\nls Sources > Ironroad.xcodeproj/project.pbxproj\n')
+        script.chmod(0o755)
+        self.commit({'Sources/A.swift': 'struct A {\n    func old() {}\n}\n', build.PROJECT + 'project.pbxproj': 'A.swift\n', build.TREE: self.tree('Work'),
+                     build.RELEASES: self.releases('Older.')})
         self.git('push', '-q', 'origin', 'base')
+        self.queue.settings = {'repository': str(self.work), 'remote': 'origin', 'base': 'base', 'worktree': str(self.folder / 'joining')}
 
     def git(self, *arguments):
         return build.git(self.work, *arguments)
+
+    @staticmethod
+    def releases(*notes):
+        return json.dumps({'version': 1, 'releases': [{'date': '2026-12-28', 'notes': list(notes)}]}, indent=2) + '\n'
+
+    @staticmethod
+    def tree(state, card='sh-one'):
+        nodes = [{'id': 'sh-one', 'state': 'Work'}, {'id': 'sh-two', 'state': 'Work'}]
+        next(node for node in nodes if node['id'] == card)['state'] = state
+        return json.dumps({'meta': {'asOf': '2026-12-28'}, 'nodes': nodes}, indent=2) + '\n'
+
+    def print(self, text, name='app.log'):
+        (self.folder / name).write_text(text)
+        return [self.folder / name]
+
+    def done(self, branch):
+        return self.queue.read(self.queue.home / 'done' / self.queue.name(branch))
 
     def commit(self, files):
         for name, text in files.items():
@@ -59,6 +85,107 @@ class HandingInTests(QueueCase):
         self.git('checkout', '-q', '-b', 'claude/batch-3')
         with self.assertRaises(build.Stop):
             build.submit(self.queue, self.work, {})
+
+
+class JoiningTests(QueueCase):
+    def test_what_clashes_every_time_is_joined_by_rule(self):
+        self.branch('claude/one', {'Sources/One.swift': '1\n', build.PROJECT + 'project.pbxproj': 'A.swift\nOne.swift\n', build.RELEASES: self.releases('Older.', 'One.'),
+                                   build.TREE: self.tree('Tested', 'sh-one')})
+        self.branch('claude/two', {'Sources/Two.swift': '2\n', build.PROJECT + 'project.pbxproj': 'A.swift\nTwo.swift\n', build.RELEASES: self.releases('Older, mended.', 'Two.'),
+                                   build.TREE: self.tree('Tested', 'sh-two')})
+        batch = build.make(self.queue)
+        self.assertEqual((batch['name'], self.queue.waiting()), ('claude/batch-1', []))
+        self.assertEqual(self.git('ls-remote', 'origin', 'refs/heads/claude/batch-1').split()[0], batch['commit'])
+
+        def held(path):
+            return self.git('show', f'{batch["commit"]}:{path}')
+        self.assertEqual(held(build.PROJECT + 'project.pbxproj'), 'A.swift\nOne.swift\nTwo.swift')
+        self.assertEqual(json.loads(held(build.RELEASES))['releases'][0]['notes'], ['One.', 'Older, mended.', 'Two.'])
+        self.assertEqual([node['state'] for node in json.loads(held(build.TREE))['nodes']], ['Tested', 'Tested'])
+
+    def test_a_card_that_two_changed_is_its_own_branchs(self):
+        def told(state, branch):
+            return json.dumps({'meta': {'asOf': '2026-12-28'}, 'nodes': [{'id': 'sh-two', 'state': state, 'branch': branch}]}, indent=2)
+        joined = build.tree(told('Work', 'master'), told('Paused', 'master'), told('Tested', 'claude/two'), 'claude/two', build.merge_tool(ROOT))
+        self.assertEqual(joined['nodes'][0]['state'], 'Tested')
+        joined = build.tree(told('Work', 'master'), told('Paused', 'master'), told('Tested', 'claude/two'), 'claude/three', build.merge_tool(ROOT))
+        self.assertEqual(joined['nodes'][0]['state'], 'Paused')
+
+    def test_a_clash_is_named_and_put_aside_and_the_rest_goes_on(self):
+        self.branch('claude/one', {'Sources/A.swift': 'struct A { var one = 1 }\n'})
+        self.branch('claude/two', {'Sources/A.swift': 'struct A { var two = 2 }\n'})
+        self.branch('claude/three', {'Sources/Three.swift': '3\n'})
+        batch = build.make(self.queue)
+        self.assertEqual([entry['branch'] for entry in batch['joined']], ['claude/one', 'claude/three'])
+        self.assertEqual(self.done('claude/two')['says'], 'claude/two clashes in Sources/A.swift with claude/one')
+        self.assertEqual(self.queue.waiting(), [])
+
+    def test_one_that_is_in_the_base_or_in_another_is_no_trouble(self):
+        self.branch('claude/one', {'Sources/One.swift': '1\n'})
+        self.git('checkout', '-q', '-b', 'claude/on-top'), self.commit({'Sources/Two.swift': '2\n'}), self.git('push', '-q', 'origin', 'claude/on-top')
+        build.submit(self.queue, self.work, {})
+        self.git('checkout', '-q', '-b', 'claude/old', 'base'), self.git('push', '-q', 'origin', 'claude/old')
+        build.submit(self.queue, self.work, {})
+        self.assertEqual(len(build.make(self.queue)['joined']), 2)
+        self.assertEqual(self.done('claude/old')['state'], 'in the base')
+
+
+class ResultTests(QueueCase):
+    well = '** TEST BUILD SUCCEEDED **\n'
+
+    def three(self):
+        self.branch('claude/one', {'Sources/One.swift': 'struct One {\n    var a: Itn\n}\n'}, package=['OneTests'])
+        self.branch('claude/two', {'Sources/A.swift': 'struct A {\n    func new() {}\n}\n'}, package=['TwoTests'])
+        self.branch('claude/three', {'Sources/Three.swift': 'func three() { A().old() }\n', 'Tests/ThreeTests.swift': '@Suite("Of three")\nstruct ThreeTests {\n}\n'},
+                    package=['ThreeTests'])
+        return build.make(self.queue)
+
+    def test_an_error_goes_to_its_branch_and_the_rest_is_compiled_again(self):
+        self.three()
+        batch = build.result(self.queue, 1, self.print(
+            "/elsewhere/ironroad/x/Sources/One.swift:2:12: error: cannot find type 'Itn' in scope\n    var a: Itn\n" * 2 + '** TEST BUILD FAILED **\n'))
+        self.assertEqual([(error['file'], error['line']) for error in self.done('claude/one')['errors']], [('Sources/One.swift', 2)])
+        self.assertEqual((batch['name'], [entry['branch'] for entry in batch['joined']], batch['tests']['package']),
+                         ('claude/batch-1-2', ['claude/two', 'claude/three'], ['TwoTests', 'ThreeTests']))
+        self.assertIn(batch['commit'], self.git('ls-remote', 'origin', 'refs/heads/claude/batch-1-2'))
+        self.assertNotIn('Sources/One.swift', self.git('ls-tree', '-r', '--name-only', batch['commit']))
+        self.assertEqual(build.result(self.queue, 1, self.print(self.well))['state'], 'to test')
+        build.result(self.queue, 1, self.print('✔ Suite "Of three" passed\n✔ Test run with 4 tests in 1 suite passed after 1 seconds.\n'), is_test=True)
+        self.assertEqual((self.done('claude/three')['untested'], self.done('claude/two')['untested']), ([], ['TwoTests']))
+
+    def test_two_are_to_blame_where_one_took_away_what_the_other_uses(self):
+        self.three()
+        build.result(self.queue, 1, self.print("/x/Sources/Three.swift:1:20: error: value of type 'A' has no member 'old'\n"))
+        self.assertEqual([self.done(f'claude/{name}') is None for name in ('one', 'two', 'three')], [True, False, False])
+        self.assertEqual(self.done('claude/two')['errors'][0]['with'], ['claude/three'])
+
+    def test_what_nobody_wrote_blames_nobody(self):
+        self.three()
+        self.assertIn('stuck', build.result(self.queue, 1, self.print("/x/Sources/A.swift:1:1: error: odd\nerror: no such module 'B'\n".split('\n', 1)[1]))['state'])
+
+    def test_a_log_that_stopped_or_ran_nothing_is_no_success(self):
+        self.three()
+        for text in ('CompileSwift normal\n', self.well + '** TEST FAILED **\n'):
+            with self.assertRaises(build.Stop):
+                build.result(self.queue, 1, self.print(text))
+        build.result(self.queue, 1, self.print(self.well))
+        with self.assertRaises(build.Stop):
+            build.result(self.queue, 1, self.print('** TEST EXECUTE SUCCEEDED **\nTest run with 0 tests passed\n'), is_test=True)
+
+    def test_a_failing_test_goes_to_whoever_asked_and_the_others_are_not_run_again(self):
+        self.three()
+        build.result(self.queue, 1, self.print(self.well))
+        batch = build.result(self.queue, 1, self.print('✘ Test "Three" recorded an issue at ThreeTests.swift:3:9: Expectation failed: 1 == 2\n✔ Test OneTests, TwoTests\n'), is_test=True)
+        self.assertEqual(self.done('claude/three')['errors'][0]['file'], 'Tests/ThreeTests.swift')
+        self.assertEqual((batch['state'], any(batch['tests'].values())), ('to compile', False))
+        self.assertEqual(build.result(self.queue, 1, self.print(self.well))['state'], 'passed')
+        self.assertEqual(self.done('claude/one')['state'], 'passed')
+
+    def test_an_error_in_a_macro_is_where_the_macro_is_written(self):
+        found = build.errors("macro expansion #expect:1:22: error: errors thrown from here are not handled\n`- /x/Tests/ThreeTests.swift:3:131: note: expanded code originates here\n"
+                             "\x1b[1m/x/Tests/ThreeTests.swift:9:1: \x1b[31merror: switch must be exhaustive\n  |- note: add missing case: '.gone'\n", {'Tests/ThreeTests.swift'})
+        self.assertEqual([(error['file'], error['line']) for error in found], [('Tests/ThreeTests.swift', 3), ('Tests/ThreeTests.swift', 9)])
+        self.assertIn('.gone', found[1]['more'])
 
 
 if __name__ == '__main__':

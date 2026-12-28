@@ -5,15 +5,29 @@
         From your worktree: puts your branch in the queue as it is pushed now, with the tests it wants. Handing in a newer
         commit replaces the older one and keeps your place. Then go on writing: nobody waits, and nobody builds.
   queue.py status
-        Who waits, what runs, what failed and where.
+        Who waits, what is with the builder, what failed and where.
+  queue.py batch
+        Joins everything that waits into one commit and pushes it as claude/batch-<n>. A branch that clashes in its text is put
+        aside with the clash named.
+  queue.py result <n> <log> [<log> ...] [--tests]
+        Reads what the builder's compile printed, or with --tests what its tests did. Each error goes to the branch that brought
+        it. Those branches are taken out and the rest is pushed as claude/batch-<n>-2, to be compiled again.
 
 The queue is a folder of small files: waiting/<branch>.json, done/<branch>.json, and one line for each thing that happened in
 LOG.md. `settings.json` beside them, or IRONROAD_QUEUE for another folder, is what differs from one Mac to the next."""
-import argparse, contextlib, datetime, fcntl, json, os, re, subprocess, sys
+import argparse, contextlib, datetime, fcntl, importlib.util, json, os, re, subprocess, sys
 from pathlib import Path
 
 HOME = Path(os.environ.get('IRONROAD_QUEUE', '/Volumes/1TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/builders/queue'))
 KINDS = ('package', 'iphone', 'watch', 'journeys')
+SETTINGS = {
+    'repository': '/Users/olliepage/Developer/ironroad', 'remote': 'origin', 'base': 'claude/pl-train-next',
+    # The queue's own, where the branches are joined. Nobody else works in it.
+    'worktree': '/Volumes/1TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/build-queue',
+}
+BY = {'GIT_AUTHOR_NAME': 'Claude', 'GIT_AUTHOR_EMAIL': 'noreply@anthropic.com', 'GIT_COMMITTER_NAME': 'Claude', 'GIT_COMMITTER_EMAIL': 'noreply@anthropic.com'}
+SIGNED = '\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>'
+RELEASES, TREE, PROJECT = 'Apps/Shared/releases.json', 'docs/roadmap/tech-tree.json', 'Ironroad.xcodeproj/'
 
 
 class Stop(Exception):
@@ -21,7 +35,7 @@ class Stop(Exception):
 
 
 def git(where, *arguments, check=True, text=True):
-    done = subprocess.run(['git', '-C', str(where), *arguments], capture_output=True, text=text)
+    done = subprocess.run(['git', '-C', str(where), *arguments], capture_output=True, text=text, env={**os.environ, **BY})
     if check and done.returncode:
         raise Stop(f'git {" ".join(arguments[:3])}: {(done.stderr or done.stdout).strip()}')
     return done.stdout.strip() if text and check else done
@@ -36,12 +50,16 @@ class Queue:
         self.home = Path(home)
         for name in ('waiting', 'done', 'batches'):
             (self.home / name).mkdir(parents=True, exist_ok=True)
+        self.settings = {**SETTINGS, **(self.read(self.home / 'settings.json') or {})}
 
     @contextlib.contextmanager
-    def lock(self):
+    def lock(self, name='lock', waits=True):
         # The system lets go of it when the process ends, however it ends.
-        with open(self.home / 'lock', 'w') as file:
-            fcntl.flock(file, fcntl.LOCK_EX)
+        with open(self.home / name, 'w') as file:
+            try:
+                fcntl.flock(file, fcntl.LOCK_EX | (0 if waits else fcntl.LOCK_NB))
+            except BlockingIOError:
+                raise Stop('somebody else is at it') from None
             yield
 
     @staticmethod
@@ -64,6 +82,12 @@ class Queue:
 
     def waiting(self):
         return sorted((self.read(file) for file in (self.home / 'waiting').glob('[!.]*.json')), key=lambda entry: entry['since'])
+
+    def batches(self):
+        return sorted((self.read(file) for file in (self.home / 'batches').glob('[!.]*.json')), key=lambda batch: batch['number'])
+
+    def finish(self, entry, state, **more):
+        self.write(self.home / 'done' / self.name(entry['branch']), {**entry, 'state': state, 'at': now(), **more})
 
     def log(self, line):
         with open(self.home / 'LOG.md', 'a') as file:
@@ -93,8 +117,365 @@ def submit(queue, where, tests, remote='origin'):
         queue.write(path, {'branch': branch, 'commit': commit, 'tests': {kind: filters(tests.get(kind)) for kind in KINDS},
                            'since': older['since'] if older else datetime.datetime.now().isoformat()})
         queue.log(f'{branch} {commit[:9]} waits' + (f', in place of {older["commit"][:9]}' if older and older['commit'] != commit else ''))
+        (queue.home / 'done' / queue.name(branch)).unlink(missing_ok=True)
     if changed:
         print('Not in it, because it is not committed:\n' + changed)
+
+
+# Joining
+
+def releases(fork, ours, theirs):
+    """Both sides' lines, each under its own date."""
+    fork, ours, theirs = json.loads(fork), json.loads(ours), json.loads(theirs)
+    before = {entry['date']: entry for entry in fork['releases']}
+    here = {entry['date']: entry for entry in ours['releases']}
+    was, told = ({note for entry in file['releases'] for note in entry['notes']} for file in (fork, ours))
+    for entry in theirs['releases']:
+        old, mine = before.get(entry['date'], {'notes': []}), here.setdefault(entry['date'], {'date': entry['date'], 'notes': []})
+        gone = set(old['notes']) - set(entry['notes'])
+        mine['notes'] = [note for note in mine['notes'] if note not in gone] + [note for note in entry['notes'] if note not in was | told]
+        if entry.get('label') != old.get('label'):
+            mine['label'] = entry['label']
+    rows = [{'date': row['date'], **({'label': row['label']} if row.get('label') else {}), 'notes': row['notes']} for row in here.values() if row['notes']]
+    return {**ours, 'releases': sorted(rows, key=lambda row: row['date'], reverse=True)}
+
+
+def tree(fork, ours, theirs, branch, tool):
+    """The map's own tool joins it. Where two changed one card and it stops, a branch is believed about its own card, and the batch about the rest."""
+    fork, ours, theirs = json.loads(fork), json.loads(ours), json.loads(theirs)
+
+    def agree(old, mine, yours, path, own):
+        try:
+            tool.merge(old, mine, yours, path)
+            return mine, yours
+        except ValueError:
+            chosen = yours if own or mine is tool.MISSING else mine
+            return chosen, chosen
+
+    for key in (ours.keys() | theirs.keys()) - {'nodes'}:
+        sides = agree(*(side.get(key, tool.MISSING) for side in (fork, ours, theirs)), f'graph.{key}', False)
+        for side, value in zip((ours, theirs), sides):
+            if value is not tool.MISSING:
+                side[key] = value
+    rows = [{node['id']: node for node in side['nodes']} for side in (fork, ours, theirs)]
+    for node in rows[1].keys() | rows[2].keys():
+        theirs_now = rows[2].get(node) or {}
+        own = theirs_now.get('branch') == branch or theirs_now.get('session', '').startswith(branch + ' ')
+        for side, value in zip(rows[1:], agree(*(side.get(node, tool.MISSING) for side in rows), f'nodes.{node}', own)):
+            if value is not tool.MISSING:
+                side[node] = value
+    ours['nodes'], theirs['nodes'] = list(rows[1].values()), list(rows[2].values())
+    # Its order is that of the side it calls theirs.
+    return tool.merge(fork, theirs, ours)
+
+
+def by_rule(where, commit, branch):
+    """The files that clash every time. The project is made again from the whole when everything is in."""
+    fork = git(where, 'merge-base', 'HEAD', commit)
+    unmerged = git(where, 'diff', '--name-only', '--diff-filter=U').splitlines()
+    for path in (RELEASES, TREE):
+        sides = [git(where, 'show', f'{ref}:{path}', check=False) for ref in (fork, 'HEAD', commit)]
+        if any(side.returncode for side in sides) or len({side.stdout for side in sides}) < 3:
+            continue
+        texts = [side.stdout for side in sides]
+        joined = releases(*texts) if path == RELEASES else tree(*texts, branch, merge_tool(where))
+        (where / path).write_text(json.dumps(joined, ensure_ascii=False, indent=2) + '\n')
+        git(where, 'add', path)
+    for path in unmerged:
+        if path.startswith(PROJECT):
+            git(where, 'checkout', '--ours', '--', path), git(where, 'add', path)
+    return git(where, 'diff', '--name-only', '--diff-filter=U').splitlines()
+
+
+def merge_tool(where):
+    spec = importlib.util.spec_from_file_location('merge_graph', where / 'tools/roadmap/merge_graph.py')
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    return tool
+
+
+def changed(where, base, commit):
+    return set(git(where, 'diff', '--name-only', f'{base}...{commit}').splitlines())
+
+
+def place(queue):
+    where = Path(queue.settings['worktree'])
+    if not where.exists():
+        print(f'Making {where}, once', flush=True)
+        git(queue.settings['repository'], 'worktree', 'add', '-q', '--detach', where)
+    return where
+
+
+def join(queue, entries, name, base):
+    """One commit of them all, one after another, and who could not be joined."""
+    where, joined, clashes = place(queue), [], []
+    git(where, 'reset', '-q', '--hard'), git(where, 'checkout', '-q', '--detach', base)
+    for entry in entries:
+        branch, commit = entry['branch'], entry['commit']
+        if not git(where, 'merge-base', '--is-ancestor', commit, 'HEAD', check=False).returncode:
+            joined.append(entry)
+            continue
+        merging = git(where, 'merge', '-q', '--no-ff', '--no-commit', commit, check=False)
+        if git(where, 'rev-parse', '-q', '--verify', 'MERGE_HEAD', check=False).returncode:
+            raise Stop(f'{branch}: {(merging.stderr or merging.stdout).strip()}')
+        files = by_rule(where, commit, branch)
+        if files:
+            git(where, 'merge', '--abort')
+            others = [other['branch'] for other in joined if changed(where, base, other['commit']) & set(files)]
+            clashes.append((entry, files, others))
+            continue
+        git(where, 'commit', '-q', '-m', f'Join {branch} ({commit[:9]}) for {name}{SIGNED}')
+        joined.append(entry)
+    script = where / 'scripts/regenerate-project.sh'
+    if joined and script.exists():
+        made = subprocess.run([script], cwd=where, capture_output=True, text=True)
+        if made.returncode:
+            raise Stop(f'the project could not be made again: {(made.stderr or made.stdout).strip()}')
+        if git(where, 'status', '--porcelain', '--', PROJECT):
+            git(where, 'add', '--', PROJECT)
+            git(where, 'commit', '-q', '-m', f'The project, made again for {name}{SIGNED}')
+    return joined, clashes, git(where, 'rev-parse', 'HEAD')
+
+
+def asked_for(entries):
+    return {kind: list(dict.fromkeys(word for entry in entries for word in entry['tests'][kind])) for kind in KINDS}
+
+
+def put_aside(queue, entry, files, others, name):
+    line = f'{entry["branch"]} clashes in {", ".join(files)} with {" and ".join(others) or queue.settings["base"]}'
+    queue.finish(entry, 'clash', batch=name, files=files, others=others, says=line)
+    queue.log(f'{line}. Put aside: join {" and ".join(others) or queue.settings["base"]}, push and hand it in again')
+
+
+def push(queue, batch):
+    where = Path(queue.settings['worktree'])
+    git(where, 'push', '-q', queue.settings['remote'], f'{batch["commit"]}:refs/heads/{batch["name"]}')
+    queue.write(queue.home / 'batches' / f'{batch["number"]}.json', batch)
+
+
+def make(queue):
+    entries, remote = queue.waiting(), queue.settings['remote']
+    if not entries:
+        print('Nobody waits')
+        return None
+    where = place(queue)
+    git(where, 'fetch', '-q', remote, queue.settings['base'])
+    base = git(where, 'rev-parse', 'FETCH_HEAD')
+    for entry in entries:
+        if git(where, 'cat-file', '-e', entry['commit'], check=False).returncode:
+            git(where, 'fetch', '-q', remote, entry['branch'])
+    taken = re.findall(r'refs/heads/claude/batch-(\d+)', git(where, 'ls-remote', remote, 'refs/heads/claude/batch-*'))
+    number = max([0, *map(int, taken), *(batch['number'] for batch in queue.batches())]) + 1
+    name = f'claude/batch-{number}'
+    fresh = [entry for entry in entries if git(where, 'merge-base', '--is-ancestor', entry['commit'], base, check=False).returncode]
+    joined, clashes, commit = join(queue, fresh, name, base)
+    batch = {'number': number, 'round': 1, 'name': name, 'base': base, 'commit': commit, 'joined': joined, 'tests': asked_for(joined),
+             'state': 'to compile', 'made': now()}
+    if joined:
+        push(queue, batch)
+    with queue.lock():
+        for entry in entries:
+            path = queue.home / 'waiting' / queue.name(entry['branch'])
+            # One handed in meanwhile stays, for the next.
+            if queue.read(path) == entry:
+                path.unlink()
+    for entry in entries:
+        if entry not in fresh:
+            queue.finish(entry, 'in the base', says=f'{entry["branch"]} is already in {queue.settings["base"]}')
+            queue.log(f'{entry["branch"]} is already in {queue.settings["base"]}')
+    for clash in clashes:
+        put_aside(queue, *clash, name)
+    if joined:
+        queue.log(f'{name} {commit[:9]} holds {", ".join(entry["branch"] for entry in joined)}')
+        return batch
+
+
+# What the builder printed
+
+COLOUR = re.compile(r'\x1b\[[0-9;]*m')
+PLACED = re.compile(r'^(/[^:]+):(\d+):(?:(\d+):)? (?:fatal )?error: (.*)')
+MACRO = re.compile(r'^macro expansion [^:]+:\d+:\d+: (?:fatal )?error: (.*)')
+EXPANDED = re.compile(r'^\s*`- (/[^:]+):(\d+):\d+: note: expanded code originates here')
+ISSUE = re.compile(r'(?:Test|Suite) (.+?) recorded an issue.*? at ([^\s:/]+\.swift):(\d+):\d+: (.*)')
+CRASH = re.compile(r'([^\s:]+\.swift):(\d+): (Fatal error: .*)')
+LOOSE = re.compile(r'^(?:xcodebuild: |ld: |clang: )?(?:fatal )?error: (?!fatalError|Build failed|emit-module command failed)(.*)|^(Undefined symbols.*|Multiple commands produce.*)')
+WELL = re.compile(r'\*\* (?:TEST )?BUILD SUCCEEDED \*\*|Build complete!|\*\* TEST(?: EXECUTE)? SUCCEEDED \*\*|✔ Test run with [1-9]\d* tests?|Executed [1-9]\d* tests?, with 0 failures')
+BADLY = re.compile(r'\*\* [A-Z ]*FAILED \*\*|✘ Test run with|^error: Build failed|Executed \d+ tests?, with [1-9]\d* failure', re.M)
+RAN = re.compile(r'Test run with ([1-9]\d*) tests?|Executed ([1-9]\d*) tests?')
+
+
+def errors(text, files):
+    """[{file, line, says, more}], each once. `more` are the notes under it, which name what is missing. `files` are the batch's own."""
+    found, names = {}, {}
+    for name in files:
+        names.setdefault(name.rsplit('/', 1)[-1], []).append(name)
+
+    def own(path):
+        parts = path.split('/')
+        return next((name for name in ('/'.join(parts[index:]) for index in range(len(parts))) if name in files), None)
+
+    def add(path, line, says, more=''):
+        if '/' in path:
+            path = own(path)
+        else:
+            path = names[path][0] if len(names.get(path, [])) == 1 else None
+        found.setdefault((path, line, says), {'file': path, 'line': line, 'says': says, 'more': more})
+
+    lines = [COLOUR.sub('', line) for line in text.splitlines()]
+    for index, line in enumerate(lines):
+        if match := PLACED.match(line):
+            notes = []
+            for later in lines[index + 1:index + 16]:
+                if PLACED.match(later) or MACRO.match(later):
+                    break
+                notes += re.findall(r'note: (.*)', later)
+            add(match[1], int(match[2]), match[4], ' '.join(notes))
+        elif match := MACRO.match(line):
+            spot = next((EXPANDED.match(later) for later in lines[index + 1:index + 4] if EXPANDED.match(later)), None)
+            add(*(spot[1], int(spot[2])) if spot else ('', 0), match[1])
+        elif match := ISSUE.search(line):
+            add(match[2], int(match[3]), f'{match[1]}: {match[4]}')
+        elif match := CRASH.search(line):
+            add(match[1], int(match[2]), match[3])
+        elif match := LOOSE.match(line):
+            add('', 0, match[1] or match[2])
+    return list(found.values())
+
+
+DECLARED = re.compile(r'\b(?:func|var|let|case|class|struct|enum|actor|protocol|typealias)\s+`?(\w+)')
+LABEL = re.compile(r'\b(\w+)(?:\s+\w+)?:\s')
+
+
+class Blame:
+    """Whose an error is: whoever wrote the line, and whoever changed what the error names."""
+
+    def __init__(self, where, batch):
+        self.where, self.batch = where, batch
+        self.commits, self.declared = {}, {}
+        for entry in batch['joined']:
+            own = f'{batch["base"]}..{entry["commit"]}'
+            self.commits[entry['branch']] = set(git(where, 'rev-list', own).splitlines())
+            names = set()
+            for line in git(where, 'diff', '-U0', own.replace('..', '...'), '--', '*.swift').splitlines():
+                if line[:1] in '+-' and line[:3] not in ('+++', '---'):
+                    names.update(DECLARED.findall(line))
+                    if re.search(r'\b(?:func|init|case)\b', line) or re.match(r'[+-]\s*\w+(?: \w+)?: .*[,)]$', line):
+                        names.update(LABEL.findall(line))
+            self.declared[entry['branch']] = names
+
+    def whose(self, error, is_test=False):
+        branches = [entry['branch'] for entry in self.batch['joined']]
+        if not error['file']:
+            return []
+        written = git(self.where, 'blame', '-l', '-s', '--porcelain', '-L', f'{error["line"]},{error["line"]}', self.batch['commit'], '--', error['file'], check=False)
+        writer = written.stdout.split(' ')[0] if not written.returncode else ''
+        whose = [branch for branch in branches if writer in self.commits[branch]]
+        if is_test:
+            test, says = error['file'].rsplit('/', 1)[-1].removesuffix('.swift'), error['says']
+            asked = [entry['branch'] for entry in self.batch['joined']
+                     if any(word.rsplit('/', 1)[-1] in says or test in word.split('/') for words in entry['tests'].values() for word in words)]
+            whose = whose or asked
+        else:
+            words = {word for quoted in re.findall(r"'([^']+)'", error['says'] + ' ' + error['more']) for word in re.findall(r'[A-Za-z_]\w+', quoted)}
+            whose += [branch for branch in branches if branch not in whose and words & self.declared[branch]]
+        return whose or [entry['branch'] for entry in self.batch['joined'] if error['file'] in changed(self.where, self.batch['base'], entry['commit'])]
+
+
+def told(error):
+    return (f'{error["file"]}:{error["line"]} ' if error['file'] else '') + error['says']
+
+
+def unseen(where, commit, words, text):
+    """The tests that somebody asked for and no log names. A test is printed by its title, where it has one."""
+    missing = []
+    for word in words:
+        name = word.rstrip('()').rsplit('/', 1)[-1]
+        found = git(where, 'grep', '-h', '-B4', '-w', '-E', f'(struct|class|enum|actor|func) {name}', commit, '--', '*.swift', check=False).stdout
+        titles = re.findall(r'@(?:Suite|Test)\("([^"]+)"', found)
+        if not any(title in text for title in [name, *titles[-1:]]):
+            missing.append(word)
+    return missing
+
+
+def result(queue, number, logs, is_test=False):
+    batch = queue.read(queue.home / 'batches' / f'{number}.json')
+    if not batch:
+        raise Stop(f'there is no batch {number}')
+    where, name = place(queue), batch['name']
+    if batch['state'] != ('to test' if is_test else 'to compile'):
+        raise Stop(f'{name} is not {"to test" if is_test else "to compile"}: {batch["state"]}')
+    texts = {str(log): Path(log).read_text(errors='replace') for log in logs}
+    files = set(git(where, 'ls-tree', '-r', '--name-only', batch['commit']).splitlines())
+    found = list({told(error): error for text in texts.values() for error in errors(text, files)}.values())
+    unclear = [log for log, text in texts.items() if BADLY.search(text) or not WELL.search(text)]
+    if not found and unclear:
+        raise Stop(f'{", ".join(unclear)}: no error that I can read, and no word that all went well. Look at it, and at whether it ended')
+    if is_test and not found and not all(RAN.search(text) for text in texts.values()):
+        raise Stop('a log in which no test ran')
+    if found:
+        return failed(queue, batch, where, found, '\n'.join(texts.values()) if is_test else None)
+    if is_test:
+        everything = '\n'.join(texts.values())
+        for entry in batch['joined']:
+            missing = unseen(where, batch['commit'], [word for kind in KINDS for word in entry['tests'][kind]], everything)
+            untested = f', and did not run: {" ".join(missing)}' if missing else ''
+            queue.finish(entry, 'passed', batch=name, says=f'passed in batch {number}{untested}', untested=missing)
+            queue.log(f'{entry["branch"]} {entry["commit"][:9]} passed in batch {number}{untested}')
+        batch['state'] = 'passed'
+    else:
+        batch['state'] = 'to test' if any(batch['tests'].values()) else 'passed'
+        for entry in batch['joined']:
+            has_tests = any(entry['tests'].values())
+            says = f'compiles in batch {number}' + (', its tests are next' if has_tests else ', and its tests passed before' if entry.get('tested') else ', and asked for no tests')
+            queue.finish(entry, 'passed' if entry.get('tested') and not has_tests else 'compiles', batch=name, says=says)
+            queue.log(f'{entry["branch"]} {entry["commit"][:9]} {says}')
+    queue.write(queue.home / 'batches' / f'{number}.json', batch)
+    queue.log(f'{name} {batch["commit"][:9]}: {batch["state"]}')
+    return batch
+
+
+def failed(queue, batch, where, found, tested):
+    blame, number = Blame(where, batch), batch['number']
+    theirs, nobodys = {}, []
+    for error in found:
+        whose = blame.whose(error, tested is not None)
+        for branch in whose:
+            theirs.setdefault(branch, []).append({'file': error['file'], 'line': error['line'], 'says': error['says'], 'with': [other for other in whose if other != branch]})
+        if not whose:
+            nobodys.append(told(error))
+    for error in nobodys:
+        queue.log(f'{batch["name"]}, and nobody in it wrote it: {error}')
+    if not theirs:
+        batch['state'] = 'stuck: ' + nobodys[0]
+        queue.write(queue.home / 'batches' / f'{number}.json', batch)
+        queue.log(f'{batch["name"]} is stuck. The base may be broken by itself, or it is the join')
+        return batch
+    for entry in batch['joined']:
+        if mine := theirs.get(entry['branch']):
+            queue.finish(entry, 'failed', batch=batch['name'], errors=mine, says=told(mine[0]) + (f', and {len(mine) - 1} more' if len(mine) > 1 else ''))
+            queue.log(f'{entry["branch"]} {entry["commit"][:9]} failed in batch {number}: ' + '; '.join(told(error) for error in mine[:3])
+                      + (f'; and {len(mine) - 3} more in done/{queue.name(entry["branch"])}' if len(mine) > 3 else ''))
+    rest = [entry for entry in batch['joined'] if entry['branch'] not in theirs]
+    if not rest:
+        batch.update(state='nobody left', joined=[])
+        queue.write(queue.home / 'batches' / f'{number}.json', batch)
+        return batch
+    if tested is not None:
+        # What passed is not run again. Only what no log named is still to be run.
+        rest = [{**entry, 'tested': True, 'tests': {kind: unseen(where, batch['commit'], entry['tests'][kind], tested) for kind in KINDS}} for entry in rest]
+    turn = batch['round'] + 1
+    name = f'claude/batch-{number}-{turn}'
+    joined, clashes, commit = join(queue, rest, name, batch['base'])
+    # One that stood on another's lines cannot be joined without them.
+    for clash in clashes:
+        put_aside(queue, *clash, name)
+    batch.update(round=turn, name=name, commit=commit, joined=joined, tests=asked_for(joined), state='to compile' if joined else 'nobody left')
+    if joined:
+        push(queue, batch)
+        queue.log(f'{name} {commit[:9]} is to be compiled again, without {", ".join(theirs)}')
+    else:
+        queue.write(queue.home / 'batches' / f'{number}.json', batch)
+    return batch
 
 
 def status(queue):
@@ -103,6 +484,20 @@ def status(queue):
     for entry in waiting:
         asked = '; '.join(f'{kind} {" ".join(entry["tests"][kind])}' for kind in KINDS if entry['tests'][kind])
         print(f'  {entry["branch"]} {entry["commit"][:9]}, since {entry["since"][11:16]}: {asked or "no tests asked for"}')
+    for batch in queue.batches():
+        if batch['state'] not in ('passed', 'nobody left'):
+            print(f'{batch["name"]} {batch["commit"][:9]}, {batch["state"]}: {", ".join(entry["branch"] for entry in batch["joined"])}')
+            if batch['state'] == 'to test':
+                print(''.join(f'  {kind}: {"|".join(words)}\n' for kind, words in batch['tests'].items() if words), end='')
+    done = [queue.read(file) for file in sorted((queue.home / 'done').glob('[!.]*.json'))]
+    for entry in done:
+        if entry['state'] in ('failed', 'clash'):
+            print(f'{entry["state"]}: {entry["branch"]} {entry["commit"][:9]}')
+            print(''.join(f'  {told(error)}{" (with " + ", ".join(error["with"]) + ")" if error["with"] else ""}\n' for error in entry.get('errors', []))
+                  or f'  {entry["says"]}\n', end='')
+    passed = [entry['branch'] for entry in done if entry['state'] == 'passed']
+    if passed:
+        print('passed: ' + ', '.join(passed))
 
 
 def main(arguments):
@@ -112,10 +507,18 @@ def main(arguments):
     for kind in KINDS:
         handing.add_argument(f'--{kind}', action='append', default=[])
     verbs.add_parser('status')
+    verbs.add_parser('batch')
+    telling = verbs.add_parser('result')
+    telling.add_argument('number', type=int)
+    telling.add_argument('logs', nargs='+')
+    telling.add_argument('--tests', action='store_true')
     asked = parser.parse_args(arguments)
     queue = Queue()
     if asked.verb == 'submit':
         submit(queue, Path.cwd(), {kind: getattr(asked, kind) for kind in KINDS})
+    elif asked.verb in ('batch', 'result'):
+        with queue.lock('joining', waits=False):
+            make(queue) if asked.verb == 'batch' else result(queue, asked.number, asked.logs, asked.tests)
     else:
         status(queue)
 
