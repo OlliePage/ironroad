@@ -472,8 +472,8 @@ private extension PadLogWorkoutCard {
             .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(IronroadStyle.figure)
             .shadow(color: .black, radius: 0, x: 1, y: 1)
-            .padding(.trailing, showsRosette ? 34 : 0)
-            .overlay(alignment: .trailing) { rosette }
+            .padding(.trailing, showsRosette && workout.medal != nil ? 66 : showsRosette || workout.medal != nil ? 34 : 0)
+            .overlay(alignment: .trailing) { marks }
     }
 
     /// The figure stands on the title's line and its caption on the date's, so
@@ -486,10 +486,12 @@ private extension PadLogWorkoutCard {
 
     var showsRosette: Bool { PhoneNewBestPresentation.approvedArtworkAvailable && workout.hasNewBest }
 
-    /// Laid over the title's end, so that the row is no taller for it.
-    @ViewBuilder
-    var rosette: some View {
-        if showsRosette { PhoneNewBestRosette(size: 26) }
+    /// Laid over the title's end, so that the row is no taller for them.
+    var marks: some View {
+        HStack(spacing: 6) {
+            if showsRosette { PhoneNewBestRosette(size: 26) }
+            if let holder = workout.medal { MedalMark(medal: holder.medal, isCoin: true, size: 26) }
+        }
     }
 }
 

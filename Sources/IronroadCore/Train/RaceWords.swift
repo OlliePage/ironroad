@@ -5,6 +5,8 @@ public enum RaceWords {
     public static let lastTime = "Last time", usual = "Your usual", setPace = "Set a pace", nobody = "Nobody", justAhead = "Just ahead"
     public static let history = "History", runWith = "Run with", walkWith = "Walk with", justTheRoad = "Just the road"
     public static let inFront = "You're in front", withYou = "With you", stepsOfPace = "5 seconds at a time"
+    /// Over the medals that can run along, and in the place of one that nobody holds yet.
+    public static let alsoOnTheRoad = "Also on the road", toWin = "To win"
     /// The four choices while paused, which share one row.
     public static let usualShort = "Usual", bestShort = "Best"
     public static let slower = "Slower", faster = "Faster"
@@ -14,6 +16,7 @@ public enum RaceWords {
 
     /// Every sentence there is, for the check on what the app says.
     public static let all = [lastTime, usual, setPace, nobody, justAhead, history, runWith, walkWith, justTheRoad, inFront, withYou, stepsOfPace,
+                             alsoOnTheRoad, toWin,
                              usualShort, bestShort, slower, faster, newest, fastest, nearest(6_000), gap(14), gap(-9), kilometre(4),
                              finish(pace: 330, metres: 6_000), count(47, activity: .running), last(10, activity: .walking), best(6_000, kind: .running),
                              caption(ghost: nil, average: 341, unit: .perKilometre)]
@@ -68,6 +71,34 @@ public enum RaceWords {
         let plain = "\(calendar.component(.day, from: date)) \(style(calendar).month(.wide).format(date))"
         let year = calendar.component(.year, from: date)
         return year == calendar.component(.year, from: now) ? plain : "\(plain) \(year)"
+    }
+
+    /// "23 Jul", where there is only room for that.
+    public static func shortDay(_ date: Date, calendar: Calendar) -> String {
+        "\(calendar.component(.day, from: date)) \(style(calendar).month(.abbreviated).format(date).prefix(3))"
+    }
+
+    /// Which distance the medals are at: "6 km", or "From 12 km" where the one that was set has none.
+    public static func medalsAt(_ offer: MedalOffer, kind: MedalKind) -> String {
+        let distance = MedalWords.distance(offer.distance, kind: kind)
+        guard offer.isElsewhere else { return distance }
+        return "From " + (distance.first?.isNumber == true ? distance : distance.lowercased())
+    }
+
+    /// How the first medal of all is won: "Run 6 km again", "The faster of the two wins gold".
+    public static func firstMedal(_ prompt: MedalOffer.Prompt, activity: ActivityType, kind: MedalKind) -> (first: String, second: String) {
+        let (verb, noun) = switch activity {
+        case .walking: ("Walk", "walk")
+        case .rowing: ("Row", "row")
+        case .swimming: ("Swim", "swim")
+        case .cycling: ("Ride", "ride")
+        default: ("Run", "run")
+        }
+        return switch prompt {
+        case .again(let metres):
+            ("\(verb) \(MedalWords.inSentence(metres, kind: kind)) again", "The faster of the two wins gold")
+        case .anyTwice: ("\(verb) any distance twice", "Your faster \(noun) wins gold")
+        }
     }
 
     /// "Tuesday" within the last week, or else the day by its date.

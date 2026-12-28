@@ -141,6 +141,8 @@ public struct ServerStores: Sendable {
     public let activityTracks: (any ActivityTrackStore)?
     /// The routines a player made in Ironroad (`TrainService`).
     public let ownRoutines: (any OwnRoutineStore)?
+    /// The exercises a player made in Ironroad. Nil serves their routes as 503.
+    public let ownExercises: (any OwnExerciseStore)?
     /// Every exercise for a workout to choose from. Nil serves its route as 503.
     public let trainExercises: (any TrainExerciseStore)?
     /// `GET` and `PUT /workout-sources`. Nil serves both as 503, and Hevy is on.
@@ -211,6 +213,7 @@ public struct ServerStores: Sendable {
         loggedWorkouts: (any LoggedWorkoutStore)? = nil,
         activityTracks: (any ActivityTrackStore)? = nil,
         ownRoutines: (any OwnRoutineStore)? = nil,
+        ownExercises: (any OwnExerciseStore)? = nil,
         trainExercises: (any TrainExerciseStore)? = nil,
         workoutSources: (any WorkoutSourceStore)? = nil
     ) {
@@ -228,6 +231,7 @@ public struct ServerStores: Sendable {
         self.loggedWorkouts = loggedWorkouts
         self.activityTracks = activityTracks
         self.ownRoutines = ownRoutines
+        self.ownExercises = ownExercises
         self.trainExercises = trainExercises
         self.workoutSources = workoutSources
         self.collectionLog = collectionLog

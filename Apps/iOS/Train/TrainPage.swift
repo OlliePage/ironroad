@@ -111,10 +111,10 @@ struct TrainPage: View {
         if let page = store.routines.page {
             let shelf = RoutineShelf(store.home, page.document)
             if layout.columns == 2 {
-                PadTrainRoutine(store: store.routines, place: place, page: page, shelf: shelf, exercises: store.exerciseList.exercises, layout: layout,
+                PadTrainRoutine(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: shelf, exercises: store.exerciseList.exercises, layout: layout,
                                 start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
             } else {
-                RoutinePage(store: store.routines, place: place, page: page, shelf: shelf, exercises: store.exerciseList.exercises, showsName: false, margin: 0,
+                RoutinePage(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: shelf, exercises: store.exerciseList.exercises, showsName: false, margin: 0,
                             start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
             }
         }

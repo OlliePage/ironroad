@@ -86,6 +86,26 @@ struct RunsToRaceTests {
         #expect(open().pace == 325 && open().ghost?.name == "5:25 /km")
     }
 
+    @Test("Medals run along once they are switched on, for this player and this kind alone")
+    func medals() async {
+        // The quickest is the newest, and the only one with a track.
+        server.runs = [Self.run(1, tracked: true), Self.run(4), Self.run(9), Self.run(20)]
+        let runs = open()
+        await runs.refresh()
+        #expect(runs.medals?.holders.map(\.effort.id) == ["run-1", "run-4", "run-9"] && runs.medalGhosts.isEmpty)
+        runs.set(medals: [.silver, .gold])
+        #expect(runs.medalGhosts.map(\.medal) == [.gold, .silver])
+        #expect(runs.medalGhosts.first?.ghost.track.count == 200 && runs.medalGhosts.last?.ghost.track.isEmpty == true)
+        #expect(open().medalsOn == [.gold, .silver] && open(as: "somebody else").medalsOn.isEmpty)
+        #expect(RunsToRace(activity: .walking, plannedMetres: 6_000, services: .init(client: { nil }, scope: { "me" }, directory: folder,
+                                                                                    defaults: defaults)).medalsOn.isEmpty)
+        // With nothing at this distance they come from the nearest, and START has them just the same.
+        runs.plannedMetres = 9_000
+        #expect(runs.medals?.isElsewhere == true && runs.medalGhosts.count == 2)
+        runs.set(medals: [])
+        #expect(open().medalsOn.isEmpty)
+    }
+
     @Test("An older run is found in Apple Health by the ID it has there")
     func olderRuns() {
         let id = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f301"

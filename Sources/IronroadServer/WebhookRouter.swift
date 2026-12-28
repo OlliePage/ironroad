@@ -242,8 +242,10 @@ public enum WebhookRouter {
         let fadingNotices = decayDigest.map { FadingNotices(decay: $0, forecasts: xpForecastEnabled ? xpForecast : nil, now: now) }
         registerTrainRoutes(on: players, service: train, ingest: ingest, workoutOutcomes: workoutOutcomes, now: now, logger: logger)
         registerActivityTrackRoutes(on: players, service: train, tracks: activityTracks, now: now, logger: logger)
+        let medals = MedalReplies(train: train, medals: activityTracks, logger: logger)
         registerOwnRoutineRoutes(on: players, service: train, now: now, logger: logger)
         registerRoutineLibraryRoutes(on: players, service: train, now: now, logger: logger)
+        registerOwnExerciseRoutes(on: players, service: train, now: now, logger: logger)
         registerWorkoutSourceRoutes(on: players, sources: workoutSources, now: now, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
@@ -408,6 +410,7 @@ public enum WebhookRouter {
                         for index in workouts.indices { workouts[index].hasNewBest = shown.contains(workouts[index].id) }
                     }
                 }
+                await medals.add(to: &workouts, for: caller)
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts))
                 return Response(
@@ -469,6 +472,7 @@ public enum WebhookRouter {
                     workout.newBests = bests[workoutID]
                     workout.records = try await liftRecords.workoutRecords(workoutIDs: [workoutID], historyEnabled: liftHistoryEnabled, for: user)[workoutID]
                 }
+                if request.uri.queryParameters["history"] != "original" { await medals.add(to: &workout, for: caller) }
                 workout.resultID = try await workoutOutcomes?.resultID(ofWorkout: workoutID, for: user)
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(workout)
@@ -1115,7 +1119,7 @@ public enum WebhookRouter {
             healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
             workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
             drinking, lamps, journey, shop, randomEvents, diaries, content, train, activityTracks,
-            workoutSources, train?.ownRoutines
+            workoutSources, train?.ownRoutines, train?.ownExercises
         ]
         let writeStoresReady = writeStores.allSatisfy { $0 != nil } && (xpForecast != nil || !xpForecastEnabled)
 
@@ -2824,10 +2828,8 @@ public enum WebhookRouter {
                 }
                 let user = caller.user
                 switch try await healthActivities.record(submission, record: record, receivedAt: receivedAt, for: user) {
-                case .recorded(let receipt):
-                    return try apiJSONResponse(.ok, receipt)
-                case .duplicate(let receipt):
-                    return try apiJSONResponse(.ok, receipt)
+                case .recorded(let receipt), .duplicate(let receipt):
+                    return try apiJSONResponse(.ok, await medals.added(to: receipt, submission.activity, for: caller))
                 case .conflict:
                     return apiError(.conflict, code: "health_activity_conflict",
                         message: "This submission id was already recorded with a different body.")

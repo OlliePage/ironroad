@@ -262,6 +262,20 @@ struct TrainServiceTests {
         }
     }
 
+    @Test("A routine's card has the record its sets come near, by the movement's name, once all the history is read")
+    func recordInReach() async throws {
+        let world = try await World([
+            HevyRoutine(id: "push", title: "Push", folderID: 1, exercises: [
+                Self.exercise("DIP", [Self.set(10, 8)]), Self.exercise("BENCH", [Self.set(80, 10, .warmup), Self.set(80, 8), Self.set(80, 8)])]),
+            HevyRoutine(id: "easy", title: "Easy", folderID: 1, exercises: [Self.exercise("OWN-PRESS", [Self.set(40, 8)])])])
+        try await world.done("Before", [Self.exercise("BENCH", [Self.set(80, 8), Self.set(80, 8)])], at: Self.days(-3))
+        func reach(_ id: String) async throws -> TrainRecordInReach? { try await world.home().routines.first { $0.routineID == id }?.recordInReach }
+        #expect(try await reach("push") == nil)
+        try await SQLiteLiftHistoryImportStore(database: world.database).complete(at: Self.now, for: .owner)
+        #expect(try await reach("push") == .init(templateID: "BENCH", title: "Bench Press", weightKilograms: 80, repetitions: 9))
+        #expect(try await reach("easy") == nil)
+    }
+
     @Test("Exercises of the player's own: one reviewed only as loaded work, one refused, one nobody knows")
     func ownExercises() async throws {
         let figures = try await World(outfits: .live).figures(["OWN-PRESS", "OWN-FLOW", "nobody", "OWN-PRESS"]).exercises

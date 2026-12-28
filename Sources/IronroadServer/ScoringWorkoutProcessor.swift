@@ -573,6 +573,9 @@ public enum ScoringWorkoutProcessorError: Error, Sendable, Equatable {
     case missingOrInvalidTimestamp(workoutID: String)
     case inconsistentSetTrace(exerciseID: String, setIndex: Int)
     case workoutHistoryDoesNotReconcile(skill: Skill)
+    /// The workout stays as it was sent, and is tried again later. Without this
+    /// it would be scored with nothing for the exercise, once and for all.
+    case ownExerciseMissing(workoutID: String, templateID: String)
 }
 
 /// Fetches a Hevy workout, adapts it, scores it and commits the result.
@@ -762,6 +765,9 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             fetchedExercises.compactMap(\.exerciseTemplateID)
         ))
         let templatesByID = try await templates.templates(forIDs: templateIDs)
+        if let missing = templateIDs.sorted().first(where: { OwnExerciseID.isOwn($0) && templatesByID[$0] == nil }) {
+            throw ScoringWorkoutProcessorError.ownExerciseMissing(workoutID: workoutID, templateID: missing)
+        }
 
         // Asked inside the scoring gate, so a lift logged here and Hevy's copy of
         // it cannot both be on their way through, and after the last read of Hevy,

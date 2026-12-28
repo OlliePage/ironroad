@@ -930,7 +930,11 @@ public struct XPForecastService: Sendable {
                 kept = kept.taking(cached.library, own: []).library
             }
         }
-        let own = try await ownRoutines?.live(for: user) ?? []
+        let live = try await ownRoutines?.live(for: user) ?? []
+        // An exercise the player made is called what they call it now.
+        let made = Set(live.flatMap { $0.exercises.map(\.templateID) }).filter(OwnExerciseID.isOwn).sorted()
+        let names = try await made.isEmpty ? [:] : templates.knownTemplates(forIDs: made, for: user).compactMapValues(\.title)
+        let own = live.map { $0.calling(names) }
         guard kept.takenAt != nil || !own.isEmpty else { return nil }
         return CurrentLibrary(library: kept.library(own: own.map(OwnRoutineAdapter.routine), documents: own), kept: kept,
                               own: Dictionary(own.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }), standing: kept.standing(own: own))

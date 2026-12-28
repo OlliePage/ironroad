@@ -5,6 +5,7 @@ import SwiftUI
 /// and START at the left, and the sets of the chosen one at the right.
 struct PadTrainRoutine: View {
     let store: RoutineStore
+    let own: TrainExerciseListStore
     let place: TrainPlace
     let page: RoutineStore.Page
     let shelf: RoutineShelf
@@ -25,14 +26,15 @@ struct PadTrainRoutine: View {
             left.frame(width: layout.exercises?.width)
             ZStack {
                 if case .swap = place.panel, let list = RoutineList.presentation(page, place, exercises) {
-                    RoutineList(store: store, place: place, page: page, list: list, isPad: true, close: close)
+                    RoutineList(store: store, own: own, place: place, page: page, list: list, isPad: true, close: close)
                 } else if let over = RoutineOver(store: store, place: place, page: page, shelf: shelf, margin: 0) {
                     over
                 } else if let chosen {
                     sets(chosen).id(chosen.id)
                 } else if !exercises.isEmpty {
-                    ExerciseListScreen(list: .init(choice: .add, workout: page.plan.workout, exercises: exercises, isRoutine: true), isPad: true,
-                                       cancel: {}, remove: {}, choose: { _ in }, toggle: toggle)
+                    ExerciseListScreen(list: .init(choice: .add, workout: page.plan.workout, exercises: exercises, isRoutine: true),
+                                       store: own, place: place, isPad: true,
+                                       cancel: {}, remove: {}, choose: { _ in }, toggle: toggle, corrected: { store.call(exercise: $0.id, $0.title) })
                         // Its own margin is the page's here.
                         .padding(.horizontal, -16)
                 }

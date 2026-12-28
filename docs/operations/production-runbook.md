@@ -250,10 +250,13 @@ changed workout so its pages show the corrected split rather than a
    ```
 
    A dry run builds the full report and rolls everything back. Exit 65 means
-   it refused: stderr lists every workout/exercise whose template is missing
-   from the cache or, for one of Hevy's own exercises, whose new split is empty.
-   Nothing was written; refresh the template cache rather than editing shares by
-   hand. A player's own (custom) exercise with no new split never refuses the run.
+   it refused: stderr lists every one of Hevy's own exercises whose new split is
+   empty. Nothing was written; the fault is in the table. A player's custom
+   exercise with no new split never refuses the run, and one made in Ironroad
+   (`own-`) always keeps the split its workouts were paid with. Nor does an
+   exercise the cache no longer has: it keeps its old split and is listed in
+   `templatesMissing`. If that list is not empty, refresh the cache and rehearse
+   again before applying; an empty cache lists every exercise there.
 2. Read the report (JSON on stdout): `skills` gives each skill's XP and level
    before and after; `workouts` lists every exercise's old and new shares;
    `rebasedWorkouts` lists redrawn display copies with their per-skill totals

@@ -36,7 +36,7 @@ struct WatchKeyRouteTests {
         "POST /equipment-discoveries/{id}/action", "POST /bag/drink", "POST /activities/questions/{recordID}/answer",
         "POST /activities/health", "POST /events/{eventID}/complete", "POST /diaries/outings", "POST /diaries/seen",
         "POST /diaries/{diary}/{tier}/claim", "POST /body-mass", "PUT /notification-preferences",
-        "POST /forecast/routines/refresh", "POST /train/workouts"
+        "POST /forecast/routines/refresh", "POST /train/workouts", "POST /activities/track"
     ]
 
     /// The routes that are nobody's as a player.
@@ -124,7 +124,7 @@ struct WatchKeyRouteTests {
                 store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }),
                 templates: set.exerciseTemplates, fetchLibrary: { HevyRoutineLibrary(routines: [], folders: [], fetchedAt: $0) },
                 connection: "test", configuredBodyMassKilograms: 80, now: { clock.now }),
-            xpForecastEnabled: true, trainParts: [.lift], mixingEnabled: true, logger: home.log.logger)
+            xpForecastEnabled: true, trainParts: [.lift, .watchRun], mixingEnabled: true, logger: home.log.logger)
         let (routes, runner) = (composition.router.routes.map(Route.init), composition.runner)
         try await Application(router: composition.router).test(.router) { client in
             try await body(Server(home: home, client: client, runner: runner, routes: routes))
@@ -133,7 +133,7 @@ struct WatchKeyRouteTests {
 
     // MARK: The list
 
-    @Test("A live Watch key opens these sixteen routes, is told that every other player's route is not for it, and is no key at all anywhere else",
+    @Test("A live Watch key opens these seventeen routes, is told that every other player's route is not for it, and is no key at all anywhere else",
           arguments: [true, false])
     func exactlyTheList(bySignIn: Bool) async throws {
         let home = try await Home()
@@ -154,7 +154,7 @@ struct WatchKeyRouteTests {
                 }
             }
             #expect(opened == Self.openToAWatch)
-            #expect(opened.count == 16)
+            #expect(opened.count == 17)
 
             #expect(Set(server.routes.map(\.description)).isSuperset(of: Self.otherRoutes))
             for route in server.routes where Self.otherRoutes.contains(route.description) {
@@ -168,7 +168,7 @@ struct WatchKeyRouteTests {
         }
     }
 
-    @Test("The shared app-write key still opens the sixteen, and on a server without one they say 503 to it, not 401")
+    @Test("The shared app-write key still opens the seventeen, and on a server without one they say 503 to it, not 401")
     func theIPhonesKeyIsAsItWas() async throws {
         let home = try await Home()
         try await withServer(home) { server in
@@ -296,7 +296,7 @@ struct WatchKeyRouteTests {
                 #expect(answer.status == .notFound)
                 #expect(!answer.isStored)
             }
-            #expect(server.playerRoutes.count == 104)
+            #expect(server.playerRoutes.count == 106)
         }
         try await withServer(home) { server in
             let works = try await server.opens(await given.key)
@@ -423,6 +423,7 @@ struct WatchKeyRouteTests {
     /// score by its distance is refused whatever the label says.
     @Test("A Watch may send a recent outing of a believable length that was measured by its distance. An iPhone is held to none of that", arguments: [
         Outing(description: "today's", refusal: nil),
+        Outing(description: "on a treadmill, 5 km typed at the end", metres: 5_000, refusal: nil),
         Outing(description: "30 days old", ended: 30 * day, refusal: nil),
         Outing(description: "over 30 days old", ended: 30 * day + 1, refusal: "ended_too_long_ago"),
         Outing(description: "48 hours long", lasted: 48 * hour, refusal: nil),
@@ -452,6 +453,34 @@ struct WatchKeyRouteTests {
             let iPhone = try await server.send(.post, "/activities/health", Self.appWriteKey, body)
             #expect(iPhone.status == .ok)
             #expect(iPhone.body.contains(#""duplicate":true"#) == (outing.refusal == nil), "a refused outing was not kept")
+        }
+    }
+
+    /// The track pays nothing, but it is what is raced against ever after.
+    @Test("A Watch may send how its own run went, once, and nothing of anybody else's run")
+    func tracks() async throws {
+        let home = try await Home()
+        try await withServer(home, .friends) { server in
+            let watch = try await server.watchKey(home.signIn()), friend = try await home.signIn(Self.friend)
+            func track(_ outing: HealthActivitySubmission, metres: Double = 4_000) throws -> ByteBuffer {
+                ByteBuffer(data: try APIJSONCoding.encode(ActivityTrackSubmission(
+                    recordID: outing.submissionID, runID: outing.workoutUUID, activity: .running, startedAt: outing.startedAt, endedAt: outing.endedAt,
+                    activeSeconds: outing.activeSeconds, distanceMetres: metres, isIndoor: false, distanceSource: .watch,
+                    metres: (1...120).map { Double($0) * metres / 120 })))
+            }
+            let run = Outing(description: "", refusal: nil).submission(home.clock.now)
+            #expect(try await server.send(.post, "/activities/track", watch, track(run)).status == .notFound)
+            #expect(try await server.send(.post, "/activities/health", watch, ByteBuffer(data: APIJSONCoding.encode(run))).status == .ok)
+            #expect(try await server.send(.post, "/activities/track", watch, track(run)).status == .created)
+            #expect(try await server.send(.post, "/activities/track", watch, track(run)).status == .ok)
+            #expect(try await server.send(.post, "/activities/track", watch, track(run, metres: 3_990)).status == .conflict)
+            let kept = try await home.database.writer.read { try String.fetchAll($0, sql: "SELECT distance_source FROM activity_track") }
+            #expect(kept == ["watch"])
+
+            let theirs = Outing(description: "", ended: 3 * Self.hour, refusal: nil).submission(home.clock.now)
+            #expect(try await server.send(.post, "/activities/health", friend, ByteBuffer(data: APIJSONCoding.encode(theirs))).status == .ok)
+            let refused = try await server.send(.post, "/activities/track", watch, track(theirs))
+            #expect(refused.status == .notFound && Self.reason(refused) == "record_not_found ")
         }
     }
 

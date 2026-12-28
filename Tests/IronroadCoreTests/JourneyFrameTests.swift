@@ -113,7 +113,7 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(stones.end == 2_300)
         _ = stones.update(metres: 2_420, ahead: [ahead[0]], reached: [(.calves, 50)])
         #expect(stones.end == 5_000)
-        let open = RunStrip(you: 2_500, ghost: 9_000, plannedMetres: nil, stones: stones)
+        let open = RunStrip(you: 2_500, ghosts: [.init(metres: 9_000, isMain: true)], plannedMetres: nil, stones: stones)
         #expect(open.end == 5_000 && open.you == 0.5 && open.ghost == 1 && !open.hasFlag)
         #expect(open.levels.map(\.isPassed) == [true, false] && open.kilometres == [0.2, 0.4, 0.6, 0.8])
     }
@@ -174,6 +174,33 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
             }
         }
         #expect(told.count == 1 && told[0] >= 0 && told[0] < 0.6)
+    }
+
+    /// The wrist measures every five seconds. In between you have not stopped.
+    @Test func readingsFarApartAreJudgedWhereTheyWereTaken() {
+        func passes(isSteady: Bool = false, _ gap: (Int) -> Double) -> (count: Int, least: Double, most: Double) {
+            var race = RaceState(activity: .running, plannedMetres: nil, ghost: last), count = 0, passedAt: Double?, gaps: [Double] = []
+            var told = 0.0
+            for second in 1...200 {
+                if second % 5 == 0 { told = Double(second) }
+                race.read(metres: max(0, 3 * told + gap(Int(told))), raceSeconds: Double(second), activeSeconds: Double(second), speed: 3, measuredAt: told)
+                if let passed = race.passedAt, passed != passedAt { (passedAt, count) = (passed, count + 1) }
+                if second > 20 {
+                    let instant = race.instant(atRaceSeconds: Double(second))
+                    gaps.append(instant.gap)
+                    if isSteady { #expect(near(instant.ghost.map { instant.you - $0 }, instant.gap, 0.6), "the picture and the figure at \(second)") }
+                }
+            }
+            return (count, gaps.min() ?? 0, gaps.max() ?? 0)
+        }
+        let behind = passes(isSteady: true) { _ in -8 }
+        #expect(behind.count == 0 && near(behind.least, -8, 0.6) && near(behind.most, -8, 0.6))
+        #expect(passes { $0 < 100 ? -8 : 4 }.count == 1)
+        #expect(passes { $0 < 100 ? -8 : $0 % 10 == 0 ? 2 : -2 }.count == 1)
+        // Ten seconds with nothing new: you may be standing still.
+        var race = RaceState(activity: .running, plannedMetres: nil, ghost: last)
+        for second in 1...30 { race.read(metres: Double(min(second, 20)) * 3, raceSeconds: Double(second), activeSeconds: Double(second), speed: 3, measuredAt: Double(min(second, 20))) }
+        #expect(near(race.instant(atRaceSeconds: 30).gap, -30))
     }
 
     @Test func whileYouStandTheGhostRunsOn() {

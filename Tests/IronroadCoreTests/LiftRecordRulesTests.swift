@@ -60,6 +60,24 @@ struct LiftRecordRulesTests {
         marks.take(set(80, 9))
         #expect(LiftRecordRules.rosetteRepetitions(weightKilograms: kilograms, marks: marks, through: 30) == expected)
     }
+
+    @Test("The record in reach is at most two repetitions past the routine's, never under three, and the nearest one")
+    func inReach() {
+        var marks = prior
+        marks.take(set(80, 9))
+        func planned(_ id: String, _ kilograms: Double, _ count: Int) -> LiftRecordRules.PlannedSet {
+            .init(templateID: id, title: id, weightKilograms: kilograms, repetitions: count, marks: marks)
+        }
+        func reach(_ sets: LiftRecordRules.PlannedSet...) -> TrainRecordInReach? { LiftRecordRules.inReach(sets) }
+        // The mark is 104: 80 kg takes ten.
+        #expect(reach(planned("a", 80, 8)) == .init(templateID: "a", title: "a", weightKilograms: 80, repetitions: 10))
+        #expect(reach(planned("a", 80, 7)) == nil)
+        // One repetition is a day of its own.
+        #expect(reach(planned("a", 105, 1)) == nil)
+        #expect(reach(planned("a", 80, 8), planned("b", 80, 9))?.templateID == "b")
+        #expect(reach(planned("a", 80, 9), planned("b", 80, 9))?.templateID == "a")
+        #expect(reach() == nil)
+    }
 }
 
 /// The records of a workout as it goes on: a barbell, then the dumbbells of the

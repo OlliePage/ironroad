@@ -61,7 +61,7 @@ extension SkillsAPIClient {
         do { return try APIJSONCoding.decode(RoutinePayload.self, from: data).routine } catch { throw SkillsAPIError.malformedResponse }
     }
 
-    private func send(_ request: URLRequest) async throws -> (Int, Data) {
+    func send(_ request: URLRequest) async throws -> (Int, Data) {
         let data: Data, response: URLResponse
         do { (data, response) = try await transport(request) } catch { throw SkillsAPIError.transport }
         guard let http = response as? HTTPURLResponse else { throw SkillsAPIError.malformedResponse }

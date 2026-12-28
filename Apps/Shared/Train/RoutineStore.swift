@@ -118,7 +118,9 @@ final class RoutineStore {
                 routineID: own.id, title: own.title, folderTitle: card.folderTitle, source: "ironroad", exerciseCount: own.exercises.count,
                 setCount: own.workingSetCount, minutes: RoutineEdits.minutes(own.exercises, recentSeconds: card.minutes.map { [Double($0) * 60] } ?? []),
                 lastXP: card.lastXP, lastDoneAt: card.lastDoneAt, skills: card.skills, templateIDs: own.exercises.map(\.templateID),
-                inReach: card.inReach, isFromHevy: card.isFromHevy ?? (card.source == "hevy"), isNewerInHevy: card.isNewerInHevy, folderID: card.folderID)
+                inReach: card.inReach,
+                recordInReach: card.recordInReach.flatMap { record in own.exercises.contains { $0.templateID == record.templateID } ? record : nil },
+                isFromHevy: card.isFromHevy ?? (card.source == "hevy"), isNewerInHevy: card.isNewerInHevy, folderID: card.folderID)
         }
         return TrainHomePayload(schemaVersion: home.schemaVersion, parts: home.parts, suggested: home.suggested.flatMap(card),
                                 routines: home.routines.compactMap(card), problem: home.problem, fetchedAt: home.fetchedAt, folders: home.folders)
@@ -250,6 +252,9 @@ final class RoutineStore {
             $0.titleIsTyped = true
         }
     }
+
+    /// The player has given an exercise of their own another name.
+    func call(exercise templateID: String, _ name: String) { edit { $0 = $0.calling([templateID: name]) } }
 
     func addSet(to exercise: UUID) -> UUID? {
         var made: UUID?

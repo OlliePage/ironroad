@@ -272,7 +272,7 @@ Multiple lamp variants (echo, banked echo, focused, amplified, best-session, ave
 | Permadeath or hardcore mode | Unrecoverable loss in a training app means the user deletes it. |
 | A "cooler biome" ban | Would have forbidden variety itself. Variety is not a hierarchy. |
 | A god-mode toggle or a second QA app | A toggle writes cheat rows into an append-only ledger of real training; a second app does not help because the server owns the state. Replay reaches every state legitimately. |
-| Live Activities and active-workout tracking | Ironroad receives no trustworthy start event; nothing to show. Reversed for cardio on the Watch (decision 25); lifting has no start event and stays out. |
+| Live Activities and active-workout tracking | Ironroad receives no trustworthy start event; nothing to show. Reversed for cardio on the Watch (decision 25; since 28 December 2026 a run there counts live and taps the wrist as you pass the ghost); lifting has no start event and stays out. |
 | The map on the Watch | The wrist is the wrong place to make a spending decision. |
 | Cloudflare Workers | Swift cannot run there; a second language means a second implementation of the maths, and drift is permanent. |
 | Interlocks between items | The good strategies are the ones the developers did not plan for. |

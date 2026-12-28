@@ -4,7 +4,7 @@ import Foundation
 /// it moves but its own clock, so each state has to stay true if it is never
 /// updated again.
 public struct TrainPanelState: Codable, Hashable, Sendable {
-    public enum Body: Codable, Hashable, Sendable { case lift(Lift) }
+    public enum Body: Codable, Hashable, Sendable { case lift(Lift), run(Run) }
 
     /// The draft's own, so that one sent late never takes the place of a newer one.
     public let revision: Int
@@ -81,8 +81,26 @@ public struct TrainPanelState: Codable, Hashable, Sendable {
     public struct Answer: Codable, Hashable, Sendable {
         /// Nil is "XP waiting", never nought.
         public let xp: Int?
+        /// The one it beat. Nil in a panel drawn by an older build.
+        public let record: Record?
 
-        public init(xp: Int?) { self.xp = xp }
+        public init(xp: Int?, record: Record? = nil) {
+            self.xp = xp
+            self.record = record
+        }
+    }
+
+    /// What the pop-up says in the app. There a rosette stands before it, and
+    /// here the lift's name, because the panel may have gone on to the next.
+    public struct Record: Codable, Hashable, Sendable {
+        public let name: String
+        /// "Best one-rep max, 104 kg".
+        public let text: String
+
+        public init(name: String, text: String) {
+            self.name = name
+            self.text = text
+        }
     }
 
     // MARK: - The clock
@@ -100,10 +118,13 @@ public struct TrainPanelState: Codable, Hashable, Sendable {
         return .counting(min(rest.startedAt, rest.endsAt)...rest.endsAt)
     }
 
-    /// When a lift's rest ends. Nil when there is no more to come.
+    /// When a lift's rest ends, and when a run's figures are too old to be shown.
+    /// Nil when what is there stays true.
     public var staleAt: Date? {
-        guard case .lift(let lift) = body, let rest = lift.rest, rest.phase == .running else { return nil }
-        return rest.endsAt
+        switch body {
+        case .lift(let lift): lift.rest.flatMap { $0.phase == .running ? $0.endsAt : nil }
+        case .run(let run): run.hasPassingFigures ? run.writtenAt.addingTimeInterval(RunPanelPacing.secondsUntilStale) : nil
+        }
     }
 
     /// The same, at the moment its rest ends. Nil where there is none to end.
@@ -119,9 +140,12 @@ public struct TrainPanelState: Codable, Hashable, Sendable {
 public struct TrainPanelAlert: Equatable, Sendable {
     public let title: String
     public let body: String
+    /// Silent, and only felt, while the player has Ironroad's own Sound switch off.
+    public let obeysSoundSwitch: Bool
 
-    public init(title: String, body: String) {
+    public init(title: String, body: String, obeysSoundSwitch: Bool = false) {
         self.title = title
         self.body = body
+        self.obeysSoundSwitch = obeysSoundSwitch
     }
 }

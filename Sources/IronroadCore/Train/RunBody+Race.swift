@@ -11,7 +11,8 @@ extension RunBody {
         guard metres != nil || !isLooking else { return [] }
         let metres = metres, seconds = clock.raceSeconds(at: now), active = clock.activeSeconds(at: now)
         let speed = pace.pace.map { 1_000 / $0 } ?? JourneyKit.kit(for: activity).usualSpeed
-        return race?.read(metres: metres, raceSeconds: seconds, activeSeconds: active, speed: speed, ahead: ahead, reached: reached) ?? []
+        return race?.read(metres: metres, raceSeconds: seconds, activeSeconds: active, speed: speed, measuredAt: measuredAt, ahead: ahead,
+                          reached: reached) ?? []
     }
 
     /// The same, with the levels by the XP on screen.
@@ -34,6 +35,8 @@ extension RunBody {
 
     public mutating func resumeRace(at now: Date) {
         let seconds = clock.raceSeconds(at: now)
+        // You stood still, so the last figure is true until now.
+        if measuredAt != nil { measuredAt = seconds }
         race?.resume(atRaceSeconds: seconds)
     }
 
@@ -56,5 +59,18 @@ extension RunBody {
         return race.race.ghost.map { $0.kind != .justAhead } ?? false
             ? GapChart.points(yours: track, you: metres, raceSeconds: seconds, race: race.race)
             : GapChart.paces(yours: track, raceSeconds: seconds, average: clock.activeSeconds(at: now) / metres * 1_000)
+    }
+
+    /// Which medals run along from now on.
+    public mutating func race(medals: [MedalGhost]) { race?.race(medals: medals) }
+
+    /// Each medal's line in that chart, gold first. None where the chart has no
+    /// ghost to measure by, and none for a medal that the ghost itself holds.
+    public func medalLines(at now: Date) -> [MedalLine] {
+        guard let race, let metres, metres > 0, let main = race.race.ghost, main.kind != .justAhead else { return [] }
+        let seconds = clock.raceSeconds(at: now)
+        return race.medals.filter { $0.medal != race.medalWithYou }.map {
+            MedalLine(medal: $0.medal, points: GapChart.points(of: $0.ghost, yours: track, you: metres, raceSeconds: seconds, race: race.race))
+        }
     }
 }

@@ -51,7 +51,7 @@ struct WorkoutPourScreenTests {
         #expect(model.detail == nil && model.startedAt != nil)
         #expect(model.tiles == [.kinetics(3)])
         await model.load { TrainLogBoards.pushA }
-        #expect(model.tiles == [.best(name: "Bench Press", kilograms: 104), .kinetics(3)])
+        #expect(model.tiles == [.record(name: "Bench Press", kind: .oneRepMax, figure: 104, weightKilograms: 80), .kinetics(3)])
         #expect(model.caption == "XP, 879 more than last time")
     }
 

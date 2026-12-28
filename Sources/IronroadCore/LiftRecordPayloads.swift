@@ -105,6 +105,35 @@ public struct LiftNextMilestonePayload: Codable, Sendable, Equatable {
     }
 }
 
+/// One of the four records a lift has now. The kind is text, so an app that
+/// does not know a later one leaves it out rather than losing the page.
+public struct LiftStandingRecordPayload: Codable, Sendable, Equatable {
+    public let kind: String
+    /// Kilograms, or repetitions for `mostReps`.
+    public let figure: Double
+    /// The set it came from.
+    public let weightKilograms: Double
+    public let repetitions: Double
+    /// The end of the workout that first reached it.
+    public let reachedAt: Date
+    public let workoutID: String
+    /// What stood before that workout. Nil when it has stood since the first time.
+    public let previousFigure: Double?
+
+    public init(kind: String, figure: Double, weightKilograms: Double, repetitions: Double, reachedAt: Date, workoutID: String,
+                previousFigure: Double?) {
+        self.kind = kind
+        self.figure = figure
+        self.weightKilograms = weightKilograms
+        self.repetitions = repetitions
+        self.reachedAt = reachedAt
+        self.workoutID = workoutID
+        self.previousFigure = previousFigure
+    }
+
+    public var knownKind: LiftRecordKind? { LiftRecordKind(rawValue: kind) }
+}
+
 /// One lift's full record: every equipment variant folded into a single
 /// count, the best estimate, lifetime volume and its milestone history.
 public struct LiftRecordPayload: Codable, Sendable, Equatable, Identifiable {
@@ -123,6 +152,10 @@ public struct LiftRecordPayload: Codable, Sendable, Equatable, Identifiable {
     public let milestones: [LiftMilestonePayload]
     /// Nil when `sessions == 0`.
     public let nextMilestone: LiftNextMilestonePayload?
+    /// In order of importance. Empty after one workout, since a first time wins
+    /// nothing. Nil for a lift that can have none or was never done, while the
+    /// older history is still being read, and from a server that predates it.
+    public let standingRecords: [LiftStandingRecordPayload]?
 
     public init(
         key: String,
@@ -136,7 +169,8 @@ public struct LiftRecordPayload: Codable, Sendable, Equatable, Identifiable {
         lifetimeVolumeKilograms: Double,
         firstLoggedAt: Date?,
         milestones: [LiftMilestonePayload],
-        nextMilestone: LiftNextMilestonePayload?
+        nextMilestone: LiftNextMilestonePayload?,
+        standingRecords: [LiftStandingRecordPayload]? = nil
     ) {
         self.key = key
         self.name = name
@@ -150,6 +184,7 @@ public struct LiftRecordPayload: Codable, Sendable, Equatable, Identifiable {
         self.firstLoggedAt = firstLoggedAt
         self.milestones = milestones
         self.nextMilestone = nextMilestone
+        self.standingRecords = standingRecords
     }
 }
 

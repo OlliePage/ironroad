@@ -205,6 +205,8 @@ struct UnconfiguredWriteRouteTests {
         (.post, "/train/routines/ir-3f2504e0-4f89-41d3-9a0c-0305e82c33aa/restore", .appWrite),
         (.put, "/train/routines/push/folder", .appWrite),
         (.put, "/train/routines/push/hevy", .appWrite),
+        (.put, "/train/exercises/own-3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
+        (.delete, "/train/exercises/own-3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
         (.put, "/workout-sources", .appWrite)
     ]
 

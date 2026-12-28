@@ -20,12 +20,13 @@ public enum LiftKit: String, Codable, Sendable {
 
     public static func of(templateID: String, title: String, mark: String?, entryKind: LiftEntryKind) -> LiftKit {
         guard entryKind != .distance else { return .stretching }
-        guard !oneEndOnly.contains(templateID) else { return .clear }
+        // What the player loads their own exercise with is not known, whatever its name.
+        guard !oneEndOnly.contains(templateID), !OwnExerciseID.isOwn(templateID) else { return .clear }
         switch mark {
         case "BB": return .barbell
         case "DB": return .dumbbells
         case nil:
-            // The player's own exercise has only its name to go by.
+            // One the player made in Hevy has only its name to go by.
             if title.range(of: "barbell", options: .caseInsensitive) != nil { return .barbell }
             return title.range(of: "dumbbell", options: .caseInsensitive) != nil ? .dumbbells : .clear
         default: return .clear

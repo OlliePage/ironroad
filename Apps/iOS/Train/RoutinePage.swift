@@ -95,7 +95,7 @@ private struct RoutineBack: Shape {
 }
 
 /// The boards' pencil, one step to a point.
-private struct RoutinePencil: Shape {
+struct RoutinePencil: Shape {
     func path(in rect: CGRect) -> Path {
         Path { path in
             func bar(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat) { path.addRect(CGRect(x: x, y: y, width: width, height: 1)) }
@@ -231,6 +231,7 @@ struct RoutineCards<Card: View>: View {
 /// kept as it is made.
 struct RoutinePage: View {
     let store: RoutineStore
+    let own: TrainExerciseListStore
     let place: TrainPlace
     let page: RoutineStore.Page
     let shelf: RoutineShelf
@@ -246,7 +247,7 @@ struct RoutinePage: View {
 
     var body: some View {
         if let list = RoutineList.presentation(page, place, exercises) {
-            RoutineList(store: store, place: place, page: page, list: list, isPad: !showsName, close: close)
+            RoutineList(store: store, own: own, place: place, page: page, list: list, isPad: !showsName, close: close)
         } else if let over = RoutineOver(store: store, place: place, page: page, shelf: shelf, margin: margin) {
             over
         } else {
@@ -339,6 +340,7 @@ struct RoutinePage: View {
 /// in the place of one.
 struct RoutineList: View {
     let store: RoutineStore
+    let own: TrainExerciseListStore
     let place: TrainPlace
     let page: RoutineStore.Page
     let list: ExerciseListPresentation
@@ -357,7 +359,7 @@ struct RoutineList: View {
     }
 
     var body: some View {
-        ExerciseListScreen(list: list, isPad: isPad, cancel: {
+        ExerciseListScreen(list: list, store: own, place: place, isPad: isPad, cancel: {
             place.panel = nil
             // Nothing was put in it, so there is no routine to show.
             if page.document.exercises.isEmpty, page.document.revision == 0 { close() }
@@ -372,7 +374,7 @@ struct RoutineList: View {
                 place.routineSet = nil
                 place.routineExercise = new
             }
-        })
+        }, corrected: { store.call(exercise: $0.id, $0.title) })
         .id(list.leaving?.id)
     }
 }
@@ -573,7 +575,7 @@ struct RoutineHost: ViewModifier {
                 if isPhone, place.isRoutineOpen {
                     ZStack(alignment: .top) {
                         if let page = store.routines.page {
-                            RoutinePage(store: store.routines, place: place, page: page, shelf: RoutineShelf(store.home, page.document),
+                            RoutinePage(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: RoutineShelf(store.home, page.document),
                                         exercises: store.exerciseList.exercises, showsName: true, margin: 16,
                                         start: { place.startRoutine(store) }, close: { place.closeRoutine(store) })
                         } else {
