@@ -67,6 +67,15 @@ class PlacedWidgetIdentityTests(unittest.TestCase):
                     self.assertIn(line, source,
                                   'Changing a kind blanks every placed widget or complication; see this file.')
 
+    def test_the_iphone_extension_starts_one_bundle_of_both_widgets(self):
+        # Two starts do not build. One widget left out of the bundle does, and vanishes from the phone.
+        folders = [ROOT / 'Apps' / name for name in ('SkillsWidgets', 'SkillsWidgetSupport')]
+        source = '\n'.join(path.read_text() for folder in folders for path in sorted(folder.rglob('*.swift')))
+        starts = re.findall(r'^@main\s+struct (\w+): (\w+) \{(.*?)^\}', source, re.M | re.S)
+        self.assertEqual(len(re.findall(r'^\s*@main\b', source, re.M)), 1)
+        self.assertEqual([(name, kind) for name, kind, _ in starts], [('IronroadWidgets', 'WidgetBundle')])
+        self.assertEqual(re.findall(r'(\w+)\(\)', starts[0][2]), ['IronroadSkillsWidget', 'TrainLiveActivity'])
+
     def test_both_install_routes_audit_the_frozen_identifiers(self):
         self.assertEqual(tf.BUNDLES['PlugIns/IronroadSkillsWidget.appex'], EXTENSIONS['IronroadSkillsWidget'])
         self.assertEqual(tf.BUNDLES['Watch/Ironroad.app/PlugIns/IronroadComplications.appex'],

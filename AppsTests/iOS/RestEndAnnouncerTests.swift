@@ -44,7 +44,7 @@ struct RestEndAnnouncerTests {
         bench.restEnds(at: Self.six + 150)
         await bench.until { !bench.awake.isHeld }
         #expect(bench.panels.alerts == [.init(title: "Rest is over", body: "Press\nSet 2 of 4")])
-        #expect(bench.notice.sets == 0 && !bench.awake.isHeld && bench.panels.lift?.rest?.isOver == true)
+        #expect(bench.notice.sets == 0 && !bench.awake.isHeld && bench.panels.lift?.rest?.phase == .over)
     }
 
     @Test("Called back early by the system, the app hands it to the notice before it sleeps")

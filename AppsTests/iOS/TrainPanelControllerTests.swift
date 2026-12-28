@@ -25,7 +25,7 @@ struct TrainPanelControllerTests {
     }
 
     nonisolated private static func state(_ revision: Int, xp: Int? = nil, rest: TrainPanelState.Rest? = nil) -> TrainPanelState {
-        .init(revision: revision, body: .lift(.init(next: nil, rest: rest, answer: .init(xp: xp))))
+        .init(revision: revision, body: .lift(.init(next: nil, rest: rest, answer: .init(xp: xp), picture: nil)))
     }
 
     private let mine = UUID(), another = UUID()
@@ -166,12 +166,12 @@ struct TrainPanelControllerTests {
     @Test("The end of rest is said on the panel that is there, and by somebody else when it is not")
     func restIsOver() async {
         let phone = Phone(), alert = TrainPanelAlert(title: "Rest is over", body: "Press\nSet 2 of 4")
-        let rest = TrainPanelState.Rest(startedAt: PanelBench.six, endsAt: PanelBench.six + 150, isOver: false)
+        let rest = TrainPanelState.Rest(startedAt: PanelBench.six, endsAt: PanelBench.six + 150, phase: .running)
         #expect(await !phone.keeper.restIsOver(alert))
         let resting = Self.state(1, rest: rest)
         await phone.keeper.synchronise((mine, PanelBench.six, resting), partIsOn: true, appIsActive: true)
         #expect(await phone.keeper.restIsOver(alert))
-        #expect(phone.panels.alerts == [alert] && phone.panels.lift?.rest?.isOver == true)
+        #expect(phone.panels.alerts == [alert] && phone.panels.lift?.rest?.phase == .over)
         phone.panels.swipeAway()
         #expect(await !phone.keeper.restIsOver(alert))
         #expect(phone.panels.alerts.count == 1)

@@ -56,8 +56,8 @@ struct TrainPanelStateTests {
         let state = Self.state(Self.workout()), lift = Self.lift(state), next = try #require(lift.next)
         #expect(lift.rest == nil && lift.answer == nil && state.staleAt == nil && state.revision == 3)
         #expect(TrainPanelState.clock(lift.rest, isStale: false) == .none)
-        #expect(next.name == "press" && next.setLabel == "Warm-up set" && next.load == "40 kg" && next.repetitions == 8)
-        #expect(next.action == .log && next.picture == "Picture-press" && next.mostRepetitions == 30)
+        #expect(next.name == "press" && next.setLabel == "Warm-up set" && next.count == nil && next.load == "40 kg" && next.repetitions == 8)
+        #expect(next.action == .log && lift.picture == "Picture-press" && next.mostRepetitions == 30)
     }
 
     @Test("At zero it reads 0:00 whether or not anything has drawn it again")
@@ -78,7 +78,7 @@ struct TrainPanelStateTests {
 
     @Test("With the phone's clock put back the range still runs forwards")
     func clockPutBack() {
-        let rest = TrainPanelState.Rest(startedAt: Self.six + 60, endsAt: Self.six, isOver: false)
+        let rest = TrainPanelState.Rest(startedAt: Self.six + 60, endsAt: Self.six, phase: .running)
         #expect(TrainPanelState.clock(rest, isStale: false) == .counting(Self.six...Self.six))
     }
 
@@ -87,15 +87,15 @@ struct TrainPanelStateTests {
         var workout = Self.workout()
         for index in 0..<4 { try workout.log(.repetitions(8), at: Self.six + Double(index) * 60) }
         let last = try #require(Self.lift(workout).next)
-        #expect(last.setLabel == "Set 4 of 4" && last.load == "80 kg" && last.repetitions == 8)
+        #expect(last.setLabel == "Set 4 of 4" && last.count == "4/4" && last.load == "80 kg" && last.repetitions == 8)
 
         try workout.log(.repetitions(8), at: Self.six + 240)
         let hold = try #require(Self.lift(workout).next)
-        #expect(hold.name == "hold" && hold.action == .open && hold.repetitions == nil && hold.load == "60 s")
+        #expect(hold.name == "hold" && hold.action == .open && hold.repetitions == nil && hold.load == "1:00" && hold.count == "1/1")
 
         try workout.log(.hold(seconds: 60), at: Self.six + 400)
         let done = Self.lift(workout)
-        #expect(done.next == nil && done.rest == nil && (done.answer?.xp ?? 0) > 0)
+        #expect(done.next == nil && done.rest == nil && (done.answer?.xp ?? 0) > 0 && done.picture == "Picture-hold")
     }
 
     @Test("During a hold it shows what comes after, with a rest that starts by itself")
@@ -104,10 +104,13 @@ struct TrainPanelStateTests {
         workout.startHold(targetSeconds: 60, at: Self.six)
         let end = try #require(workout.hold?.endsAt), state = Self.state(workout, at: Self.six + 20), lift = Self.lift(state)
         #expect(lift.next?.name == "press" && lift.next?.rowID == workout.blocks[1].rows[0].id && lift.answer == nil)
-        #expect(TrainPanelState.clock(lift.rest, isStale: false) == .counting(end...end + 150) && state.staleAt == end + 150)
+        // It stands until the hold ends. The system draws it again then, and it runs.
+        #expect(TrainPanelState.clock(lift.rest, isStale: false) == .standing(150) && state.staleAt == end)
+        #expect(TrainPanelState.clock(lift.rest, isStale: true) == .counting(end...end + 150))
         // It is what the app says once the hold has logged itself.
         workout.settleHold(now: end + 40)
-        #expect(Self.lift(workout, at: end + 40).next == lift.next && Self.lift(workout, at: end + 40).rest == lift.rest)
+        let after = Self.lift(workout, at: end + 40)
+        #expect(after.next == lift.next && TrainPanelState.clock(after.rest, isStale: false) == .counting(end...end + 150))
     }
 
     @Test("The workout's last hold stays itself: nothing is done until it is")
@@ -152,9 +155,10 @@ struct TrainPanelStateTests {
     @Test("The longest there can be is within the system's limit, and comes back the same")
     func fits() throws {
         let state = TrainPanelState(revision: 9_999, body: .lift(.init(
-            next: .init(rowID: UUID(), name: String(repeating: "🏋", count: 100), setLabel: "Set 50 of 50", load: "+1000 kg", repetitions: 1_000,
-                        mostRepetitions: 100, picture: String(repeating: "P", count: 60), action: .log),
-            rest: .init(startedAt: Self.six + 0.123, endsAt: Self.six + 150.456, isOver: false), answer: .init(xp: 1_000_000))))
+            next: .init(rowID: UUID(), name: String(repeating: "🏋", count: 100), setLabel: "Set 50 of 50", count: "50/50", load: "+1000 kg", repetitions: 1_000,
+                        mostRepetitions: 100, action: .log),
+            rest: .init(startedAt: Self.six + 0.123, endsAt: Self.six + 150.456, phase: .running), answer: .init(xp: 1_000_000),
+            picture: String(repeating: "P", count: 60))))
         let data = try JSONEncoder().encode(state)
         #expect(data.count <= 2_048)
         #expect(try JSONDecoder().decode(TrainPanelState.self, from: data) == state)

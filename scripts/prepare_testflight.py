@@ -160,6 +160,8 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
                 raise UpdateError('Missing exempt-encryption metadata: ' + identifier)
             if info.get('IronroadSourceRevision') != revision or info.get('IronroadAPSEnvironment') != 'production':
                 raise UpdateError('Release source/push metadata mismatch: ' + identifier)
+        if relative == '' and info.get('NSSupportsLiveActivities') is not True:
+            raise UpdateError('Lock Screen panel is not switched on in the app: NSSupportsLiveActivities is missing.')
         if relative == 'Watch/Ironroad.app' and (info.get('WKCompanionAppBundleIdentifier') != MAIN_ID
                                                 or info.get('WKApplication') is not True):
             raise UpdateError('Watch companion metadata differs.')

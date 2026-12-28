@@ -36,6 +36,8 @@ class PreparationTests(unittest.TestCase):
             if relative in ('', 'Watch/Ironroad.app'):
                 info.update(NSHealthShareUsageDescription='Read Health records for game progress.',
                             NSHealthUpdateUsageDescription='Ironroad does not write Health records.')
+            if relative == '':
+                info.update(NSSupportsLiveActivities=True)
             if relative == 'Watch/Ironroad.app':
                 info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True)
             (bundle / 'Info.plist').write_bytes(plistlib.dumps(info))
@@ -175,6 +177,22 @@ class PreparationTests(unittest.TestCase):
                     with self.subTest(app=relative, key=key, value=value), self.assertRaisesRegex(tf.UpdateError, key):
                         tf.audit(app, SHA, '3000', signed=self.entitlements)
             path.write_bytes(original)
+        tf.audit(app, SHA, '3000', signed=self.entitlements)
+
+    def test_a_release_without_the_lock_screen_panel_is_refused(self):
+        # Without the key iOS refuses every panel, and nothing in the app says so.
+        app = self.package()
+        path = app / 'Info.plist'
+        original = path.read_bytes()
+        for value in (None, False, 'YES'):
+            info = plistlib.loads(original)
+            if value is None: info.pop('NSSupportsLiveActivities')
+            else: info['NSSupportsLiveActivities'] = value
+            path.write_bytes(plistlib.dumps(info))
+            with self.subTest(value=value), self.assertRaisesRegex(tf.UpdateError, 'Lock Screen panel is not switched on in the app'):
+                tf.audit(app, SHA, '3000', signed=self.entitlements)
+        path.write_bytes(original)
+        self.assertNotIn('NSSupportsLiveActivities', plistlib.loads((app / 'Watch/Ironroad.app/Info.plist').read_bytes()))
         tf.audit(app, SHA, '3000', signed=self.entitlements)
 
     def test_the_iphone_and_the_watch_each_need_their_health_entitlement(self):

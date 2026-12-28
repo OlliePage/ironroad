@@ -6,8 +6,8 @@ import IronroadCore
 /// `workoutLog`, which may name an exercise, a load and a set, because logging
 /// one has to; the rest of the app may not.
 public enum WorkoutLogCopy {
-    public static let title = ShellDestination.train.title
-    public static let compactTitle = ShellDestination.train.compactTitle
+    /// The tab's own (`ShellDestination.train`). The Lock Screen's extension has this file and not that one.
+    public static let title = "Train", compactTitle = "TRAIN"
     public static let start = "START"
     public static let inReach = "IN REACH TODAY"
     public static let noRoutines = "Your routines show here"
@@ -45,7 +45,7 @@ public enum WorkoutLogCopy {
     public static let restIsOver = "Rest is over"
 
     /// The Lock Screen's panel, beside `allSetsDone`, `finish` and `xpWaiting`.
-    public static let restHead = "Rest", logSet = "Log set", open = "Open", fifteenMore = "+15 s", oneMoreRep = "+1 rep"
+    public static let restHead = "Rest", logSet = "Log set", open = "Open", fifteenMore = "+15 s", oneRepFewer = "−1", oneRepMore = "+1"
     /// Its row in Settings.
     public static let lockScreenPanel = "Lock Screen panel", whileLocked = "Your workout while the screen is locked."
     public static let liveActivitiesOff = "Live Activities are off for Ironroad in the Settings app."
@@ -195,6 +195,18 @@ public enum WorkoutLogCopy {
                          distanceMetres: set.distanceMetres), kind: kind)
     }
 
+    /// The Lock Screen's: "80 kg × 8", or whichever of the two there is.
+    static func aim(load: String?, repetitions: Int?) -> String? {
+        guard let load else { return repetitions.map(reps) }
+        return load + (repetitions.map { " × \($0)" } ?? "")
+    }
+
+    /// Of the last set done: "+1,747 XP".
+    static func earned(_ xp: Int?) -> String { xp.map { "\(XPFormat.signed(Double($0))) XP" } ?? xpWaiting }
+
+    /// The same set in the Dynamic Island: "1/4".
+    static func count(_ number: Int, of count: Int) -> String { "\(number)/\(count)" }
+
     private static func reps(_ count: Int) -> String { count == 1 ? "1 rep" : "\(count) reps" }
 
     /// As the set table writes them: weight added has a plus, help a minus, and
@@ -217,7 +229,7 @@ public enum WorkoutLogCopy {
          firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
          eachHand, added, ofHelp, ready, lastSet, restIsOver,
-         restHead, logSet, open, fifteenMore, oneMoreRep, lockScreenPanel, whileLocked, liveActivitiesOff, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
+         restHead, logSet, open, fifteenMore, oneRepFewer, oneRepMore, aim(load: "80 kg", repetitions: 8) ?? "", count(1, of: 4), earned(1_747), lockScreenPanel, whileLocked, liveActivitiesOff, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
          size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),
          updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone"),
          updateToSend(on: "iPhone"), unsentCouldNotBeRead(on: "iPhone"), saveWorkout, keepGoing, keepGoingAlone, discard, noSetsYet, xpOnItsWay,
