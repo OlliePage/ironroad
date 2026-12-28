@@ -66,4 +66,12 @@ struct HoldRingTests {
             }
         }
     }
+
+    /// The room each is given, and the largest whole-pixel size that stays in it.
+    @Test("Beside a name a picture is a size down: an iPad's exercise cards, the workouts that count, the swap cards", arguments: [
+        (112, 2, 96), (54, 3, 128.0 / 3), (76, 3, 64), (76, 2, 64),
+    ] as [(CGFloat, CGFloat, CGFloat)])
+    func besideAName(room: CGFloat, displayScale: CGFloat, side: CGFloat) {
+        #expect(abs(WholePixelImage.side(within: room, grid: 64, displayScale: displayScale, most: WholePixelImage.inside) - side) < 1e-6)
+    }
 }
