@@ -297,6 +297,23 @@ struct MachineSessionTests {
         #expect(run.ending?.clock.activeSeconds(at: gym.now) == (isOurs == true ? 375 : 371))
     }
 
+    @Test("Metres that prove to be the player's stand before the distance that was only filled in")
+    func theMachinesOwnBeforeTheField() async {
+        let gym = Gym(), run = gym.open()
+        gym.join()
+        #expect(await run.start(Self.rowing, target: .metres(5_000), against: Self.ghost))
+        // Two strokes, which is no distance yet.
+        await gym.row(run, for: 2)
+        await gym.standAlone(run)
+        await gym.row(run, for: 5)
+        await run.finish()
+        #expect(run.unclaimed == 20 && run.body?.metres == 8 && run.asksHowFar)
+        // As the page does when it opens.
+        run.type(metres: 5_000)
+        run.say(isOurs: true)
+        #expect(run.body?.distance == 28 && run.body?.distanceSource == .machine && !run.asksHowFar)
+    }
+
     @Test("RESUME over the question goes on, and what came before it is still asked about")
     func resumedOverTheQuestion() async {
         let gym = Gym(), run = await aMinute(gym)

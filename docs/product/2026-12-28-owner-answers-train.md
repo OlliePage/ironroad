@@ -35,6 +35,16 @@ Four more, asked without pictures:
 12. **Should gear wear out as it is used, and need repairing?** "Yes, it wears out": gear loses strength with use and is repaired at a
     campfire once the world opens. Its rules are still to be designed. No gear wears before it can be repaired.
 
+13. **The longer prologue of the old plan, beside the welcome of four screens?** "No, the welcome is enough". The prologue is off the
+    plan; the welcome is switched on with Sign in with Apple.
+14. **Achievement points, beside the lamps?** "Yes, add points": each task is worth points towards a score. What the points are for is
+    brought to Ollie before it is built.
+
+Also asked for by Ollie, at 23:04: "Can we make a copy of Heavy's library of exercises so that when we're doing our own and me run them
+natively, we have a copy of what exercises we want to add if we want to build our own routines, for example. We'll need to have a library
+of options to build routines from." Built as the card `in-exercise-library`: names and muscles are kept, with Ironroad's own drawings,
+and none of Hevy's pictures or instructions.
+
 Asked whether Sign in with Apple should go live straight after the Train release, Ollie answered: "yes, release Sign in with Apple
 straight after".
 
