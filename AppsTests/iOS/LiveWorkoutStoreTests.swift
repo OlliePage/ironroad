@@ -19,6 +19,8 @@ struct LiveWorkoutStoreTests {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lift-\(UUID().uuidString)", isDirectory: true)
         let defaults = UserDefaults(suiteName: "lift-\(UUID().uuidString)")!
         var scope = "one", now = six, server = Server.answers, version = 9
+        /// How long the last question was given.
+        var waited: TimeInterval?
         var files: LiveWorkoutFiles { LiveWorkoutFiles(directory: folder) }
 
         func store(canLog: Bool = true) -> LiveWorkoutStore {
@@ -30,6 +32,7 @@ struct LiveWorkoutStoreTests {
             let server = server, version = version
             return SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", transport: { request in
                 let url = request.url!
+                await MainActor.run { self.waited = request.timeoutInterval }
                 func answer(_ status: Int, _ body: Data) -> (Data, URLResponse) {
                     (body, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
                 }
@@ -360,6 +363,15 @@ struct LiveWorkoutStoreTests {
         store.accountChanged()
         #expect(store.home == nil)
         await #expect(throws: SkillsAPIError.self) { try await store.start(routineID: "push-a") }
+    }
+
+    @Test("On a weak signal START soon goes by what was kept, and waits longer only with nothing kept")
+    func weakSignal() async throws {
+        let device = Device(), store = device.store()
+        await store.read(routineID: "push-a")
+        let usual = try #require(device.waited)
+        try await store.start(routineID: "push-a")
+        #expect(device.waited == 5 && usual > 5)
     }
 
     @Test("A routine deleted in Hevy, or lifting switched off, is not started from what was kept",

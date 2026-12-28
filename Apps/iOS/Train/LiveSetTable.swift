@@ -344,6 +344,7 @@ private struct CurrentSetPanel: View {
                 .padding(.leading, sizes.panelPadding.leading)
                 Spacer(minLength: 0)
                 RepStrip(xp: store.strip, step: kind == .timed ? LiveWorkoutScorer.holdStep : 1, aim: page.aim(row.id), sizes: sizes, log: log)
+                    .modifier(TapsOnceStill())
                     // Another set starts its own strip, at its own aim. A new weight does not.
                     .id(row.id)
             }
@@ -437,6 +438,7 @@ private struct DistanceCard: View {
                 if isTimed { store.logDistance(row) } else { store.change { $0.startClock(at: store.now) } }
             }
             .buttonStyle(TrainStartButtonStyle(height: sizes.button, text: sizes.buttonText))
+            .modifier(TapsOnceStill())
             .accessibilityIdentifier(isTimed ? "train.done" : "train.start-now")
         }
         .modifier(SetPanel(sizes: sizes))

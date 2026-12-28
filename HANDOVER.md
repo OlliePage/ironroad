@@ -58,6 +58,9 @@ since the tap: the live screen and `--ironroad-train-moment <ms>` both draw from
 `--ironroad-train-state <board>` opens every board (`TrainBoards`; names in `design/contract/train/contract.json`).
 `LiveWorkoutStore.followRest` is the one place the rest's alert is set, moved and taken away. Finish opens
 `FinishWorkoutScreen`; Save hands the workout to `WorkoutOutbox`, which has it on disk before the draft goes, and sends it.
+A set's strip and START NOW take no tap for 0.4 s after they appear (`TapsOnceStill`), because the next one comes up
+under the finger that logged the last. The sets that follow a weight are those that held it when its panel opened, not
+those it passes on the way. An exercise opened by hand keeps its place in front of its superset until a set is logged.
 
 **A LIFT LOGGED IN IRONROAD, 2026-12-27 (`in-train-log`).** The server can take a lifting
 workout made in the app. `IRONROAD_TRAIN_PARTS` in `fly.toml` says which parts of Train are on. It has

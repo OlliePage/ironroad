@@ -35,7 +35,8 @@ struct TrainShellTests {
 
     /// Never the app's own folder, which on this simulator may hold a real workout.
     private static func files() -> LiveWorkoutFiles {
-        LiveWorkoutFiles(directory: FileManager.default.temporaryDirectory.appendingPathComponent("shell-\(UUID().uuidString)"))
+        LiveWorkoutFiles(directory: FileManager.default.temporaryDirectory
+            .appendingPathComponent("train-shell-\(UUID().uuidString)", isDirectory: true))
     }
 
     private static func store(_ client: SkillsAPIClient?) -> LiveWorkoutStore {
@@ -141,6 +142,18 @@ struct TrainShellTests {
                 }
             }
         }
+    }
+
+    @Test("The rest's alert, tapped, brings the workout in front of a result left open")
+    func tappedAlert() async throws {
+        let shell = try await Self.shell(width: 402, page: .home)
+        defer { shell.host.close() }
+        shell.inbox.presentedDetail = .canonical(try phoneOutcomeFixture())
+        try await Self.settle()
+        #expect(shell.inbox.presentedDetail != nil)
+        PhoneWorkoutRouter.shared.pending = true
+        try await Self.settle()
+        #expect(shell.place.train.isWorkoutOpen && shell.inbox.presentedDetail == nil && !PhoneWorkoutRouter.shared.pending)
     }
 
     @Test("On a small iPad a long routine name is whole beside a clock that has gone past the hour")

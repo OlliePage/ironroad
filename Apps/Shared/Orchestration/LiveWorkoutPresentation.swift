@@ -123,9 +123,13 @@ struct LiveWorkoutPresentation {
     // MARK: - The others
 
     /// Those still to do, in the routine's order, without the one in hand and
-    /// the one offered next.
+    /// the one offered next. A superset's partner stays with all its sets done,
+    /// because its last set is off the page the moment it is logged.
     var stillToCome: [LiveWorkout.Block] {
-        workout.blocks.filter { $0.loggedCount < $0.rows.count && $0.id != workout.inHand && $0.id != workout.next }
+        let partners = Set(workout.superset(of: workout.inHand).map(\.id))
+        return workout.blocks.filter {
+            ($0.loggedCount < $0.rows.count || partners.contains($0.id)) && $0.id != workout.inHand && $0.id != workout.next
+        }
     }
 
     /// "3 sets, 45 kg", and "Set 2 of 3, 28 kg" for one begun. The one in hand
@@ -272,6 +276,13 @@ enum SetHitMotion {
         time < landing ? 0 : min(1, (((time - landing) / countStep).rounded(.down)) / Double(steps))
     }
 
+    /// The total as it is drawn while a set's XP joins it: by whole XP, and
+    /// never past the workout's own figure, or it would fall as it comes to rest.
+    static func total(_ before: Double, gain: Double, at time: Double) -> Double {
+        let part = counted(time)
+        return part < 1 ? before + min(gain, (gain * part).rounded()) : before + gain
+    }
+
     /// The total swells as the plate lands on it.
     static func swell(_ time: Double) -> Double {
         let part = (time - landing) / swellTime
@@ -295,6 +306,9 @@ enum SetHitMotion {
     /// A strip opens 150 points to the right of its place and slides in.
     static let rollTime = 0.52
     static func roll(_ time: Double) -> Double { pow(1 - min(1, max(0, time / rollTime)), 3) }
+    /// From here each count is where it is seen to be, and a second touch of the
+    /// finger that logged the last set is over.
+    static let still = 0.4
 
     /// A panel from the foot: 1 out of sight, 0 in place.
     static let riseTime = 0.26
