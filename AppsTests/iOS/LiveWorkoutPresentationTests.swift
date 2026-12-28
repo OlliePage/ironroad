@@ -78,7 +78,8 @@ struct LiveWorkoutPresentationTests {
     }
 
     /// Two warm-ups and four sets would leave the button half under the rest clock.
-    @Test("The next exercise is whole above the rest clock, with the one after it, and the page still says which was finished")
+    @Test("The next exercise is whole above the rest clock, with the one after it, and the page still says which was finished",
+          .enabled("An iPhone's page, which is never another size than it opened at") { await UIDevice.current.userInterfaceIdiom == .phone })
     func nextExerciseInView() async throws {
         let host = try Self.page(.lastOfExercise)
         defer { host.close() }

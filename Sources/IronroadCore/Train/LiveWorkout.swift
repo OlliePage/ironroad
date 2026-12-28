@@ -332,6 +332,9 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         if end > now { rest?.endsAt = end } else { rest = nil }
     }
 
+    /// How long the rest was to be, whatever has since been put on it or taken off.
+    public var restLength: TimeInterval? { rest.flatMap { block($0.after.block) }.map { TimeInterval($0.restSeconds) } }
+
     public mutating func endRest() { rest = nil }
 
     // MARK: - Finishing

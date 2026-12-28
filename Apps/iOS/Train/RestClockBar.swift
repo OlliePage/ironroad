@@ -6,6 +6,8 @@ import SwiftUI
 /// when it ends, so it is right after the app has been away.
 struct RestClockBar: View {
     let rest: LiveWorkout.Rest
+    /// How long it was to be. The line is a share of this, so a fifteen shows on it.
+    let length: TimeInterval
     let isPad: Bool
     /// Under 760 points the iPad's two buttons are narrower.
     let isNarrow: Bool
@@ -19,11 +21,10 @@ struct RestClockBar: View {
     var body: some View {
         TimelineView(.periodic(from: rest.startedAt, by: 1)) { timeline in
             let left = max(0, rest.endsAt.timeIntervalSince(still ?? timeline.date)).rounded(.up)
-            let whole = max(1, rest.endsAt.timeIntervalSince(rest.startedAt))
             VStack(spacing: 0) {
                 GeometryReader { proxy in
                     TrainPalette.rest
-                        .frame(width: proxy.size.width * min(1, left / whole))
+                        .frame(width: proxy.size.width * min(1, left / max(1, length)))
                         .animation(still == nil ? .linear(duration: 1) : nil, value: left)
                 }
                 .frame(height: isPad ? 5 : 4)

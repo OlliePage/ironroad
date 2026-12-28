@@ -298,7 +298,7 @@ struct LiveWorkoutScreen: View {
                 .background(alignment: .top) { footGround(line: TrainPalette.quietEdge) }
                 .transition(.move(edge: .bottom))
         } else if let rest = workout.rest {
-            RestClockBar(rest: rest, isPad: isPad, isNarrow: isPad && contentPadding < 20,
+            RestClockBar(rest: rest, length: workout.restLength ?? 0, isPad: isPad, isNarrow: isPad && contentPadding < 20,
                          notice: store.saysAlertsAreOff ? WorkoutLogCopy.alertsOff(on: DeviceWords.kind) : nil) { seconds in
                 store.change { $0.moveRest(by: seconds, now: store.now) }
                 // Below nought it is over, and what waited for it goes on.

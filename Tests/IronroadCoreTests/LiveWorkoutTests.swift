@@ -41,10 +41,13 @@ struct LiveWorkoutTests {
         try workout.log(.repetitions(8), at: at(0))
         workout.moveRest(by: 15, now: at(0, 10))
         #expect(workout.rest?.endsAt == at(1, 45))
+        // What the line above the clock is a share of, so a fifteen shows on it.
+        #expect(workout.restLength == 90)
         workout.moveRest(by: -15, now: at(1, 10))
         #expect(workout.rest?.endsAt == at(1, 30))
         workout.moveRest(by: -15, now: at(1, 10))
         #expect(workout.rest?.endsAt == at(1, 15))
+        #expect(workout.restLength == 90)
         workout.moveRest(by: -15, now: at(1, 10))
         #expect(workout.rest == nil)
     }
