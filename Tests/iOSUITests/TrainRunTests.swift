@@ -173,6 +173,32 @@ final class TrainRunTests: XCTestCase {
         collect()
     }
 
+    /// On either device nothing measures a row, so the river goes by the clock and the metres are typed.
+    func testARowHasItsMetresTyped() throws {
+        openRun()
+        tap("train.run.kind")
+        tap("train.run.kind.4")
+        photograph("30 How far to row")
+        tap("train.run.start")
+        if app.buttons["train.run.show-road"].waitForExistence(timeout: 10) { app.buttons["train.run.show-road"].tap() }
+        see("train.run.road")
+        XCTAssertFalse(element("train.run.distance").exists, "Nothing can say how far it is")
+        sleep(3)
+        photograph("31 On the river")
+        tap("train.run.finish")
+        let field = app.textFields["train.run.typed"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let before = element("train.finish.total").label
+        field.tap()
+        field.typeText("3000\n")
+        // The number keys have no return on iPhone, so the name above the field is touched.
+        if app.keyboards.firstMatch.exists { element("train.run.name").tap() }
+        XCTAssertEqual(field.value as? String, "3000")
+        XCTAssertNotEqual(element("train.finish.total").label, before, "The XP did not follow what was typed")
+        photograph("32 A row's finish")
+        collect()
+    }
+
     // MARK: - With the real recorder and a real server
 
     /// Recorded by the iPhone's own GPS and Apple Health, closed on the way, saved with

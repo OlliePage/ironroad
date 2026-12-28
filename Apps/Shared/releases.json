@@ -5,6 +5,9 @@
       "date": "2026-12-28",
       "label": "Server v53",
       "notes": [
+        "Row by itself in Train: press Run, pick Rowing machine, and type how far you went at the end.",
+        "Start a row inside a routine and you now pull a boat down the river while the clock runs.",
+        "Start a run or walk inside a routine and the moving road now opens, not just a clock.",
         "On a run, a level you reach now says it is waiting, and your best is for the distance you set.",
         "Lifting on your Watch: a page when you beat a record, and you can add or swap an exercise.",
         "Dips and pull-ups with added weight, or with help, can now win records too.",

@@ -56,6 +56,8 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var averageWatts: Double? { power?.averageWatts }
 
     public var kind: WorkoutRecordingKind { .init(activity: activity, isIndoor: isIndoor) }
+    /// The road, or the river.
+    public var ground: JourneyKit.Ground { JourneyKit.kit(for: activity).ground }
 
     /// The whole kilometres so far.
     public var splits: [RunSplit] { pace.done }

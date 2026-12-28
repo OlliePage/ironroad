@@ -24,7 +24,7 @@ enum RunRecording {
             heart: { heart },
             heartReference: { cardio.maximumHeartRate.map { .init(maximumHeartRate: $0, restingHeartRate: cardio.restingHeartRate) } },
             prepare: { kind in
-                await recorder.ask()
+                await recorder.ask(for: kind.activity)
                 if !kind.isIndoor, measures { await GPSDistanceSource.ask() }
             },
             claim: { inbox.claimResult(workoutID: $0) }, release: { inbox.releaseClaim(workoutID: $0) },

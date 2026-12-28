@@ -79,6 +79,22 @@ final class TrainPlace {
     /// The set whose rest it has opened in: by itself it does so once in each.
     private var roadOpenedAfter: LiveWorkout.RowReference?
 
+    /// The exercise whose moving road the player shrank to the set's card. Its
+    /// next set stays there too, and another exercise opens on its road.
+    private var shrunkSetRoad: UUID?
+
+    func shrinkSetRoad(_ clock: LiveWorkout.DistanceClock) {
+        panel = nil
+        shrunkSetRoad = clock.row.block
+    }
+
+    func openSetRoad() {
+        panel = nil
+        shrunkSetRoad = nil
+    }
+
+    func isShrunk(_ clock: LiveWorkout.DistanceClock) -> Bool { shrunkSetRoad == clock.row.block }
+
     /// A run, from its set-up to its end.
     let run = RunDesk()
 
@@ -90,6 +106,7 @@ final class TrainPlace {
         isWorkoutOpen = false
         isRoadOpen = false
         roadOpenedAfter = nil
+        shrunkSetRoad = nil
         panel = nil
         typed = nil
         showsRoutineList = false

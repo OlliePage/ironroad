@@ -12612,7 +12612,9 @@
         "sh-train-log-badge",
         "sh-train-lift-page",
         "sh-train-medals-road",
-        "sh-train-boxed-pictures"
+        "sh-train-routine-road",
+        "sh-train-boxed-pictures",
+        "sh-train-row"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-17-tried-and-mended.md"
@@ -14269,6 +14271,21 @@
       "releaseExemption": "Part of Your own routines, an addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-row",
+      "area": "shell",
+      "title": "Start a row from TRAIN",
+      "status": "active",
+      "size": "M",
+      "summary": "A row recorded by itself, timed on the river, with the distance typed at the end, saved to Apple Health and paid.",
+      "session": "claude/sh-train-row — adding the rowing machine to the kinds before START",
+      "depends": [
+        "sh-train-river"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-own-exercise",
       "area": "shell",
       "title": "Your own exercise",
@@ -14325,7 +14342,7 @@
       "size": "L",
       "summary": "Join a Concept2 rower and row the river against the ghost. Not finished until it has worked on a real machine.",
       "depends": [
-        "sh-train-river"
+        "sh-train-row"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md"
@@ -14635,21 +14652,6 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
-      "id": "sh-train-boxed-pictures",
-      "area": "shell",
-      "title": "Characters stay inside their boxes",
-      "status": "active",
-      "size": "S",
-      "summary": "Exercise pictures in a bordered box on TRAIN are drawn a size down, so nobody breaks the edge, on iPhone and iPad.",
-      "session": "claude/iron-road-testflight-feedback-1ea6fc — drawing boxed pictures a size down",
-      "depends": [
-        "sh-train-log-iphone"
-      ],
-      "evidence": [],
-      "updated": "2026-12-28",
-      "releaseExemption": "Part of an addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
-    },
-    {
       "id": "sh-train-drawn-bar",
       "area": "shell",
       "title": "The bar, loaded for you",
@@ -14722,19 +14724,50 @@
       "id": "sh-train-river",
       "area": "shell",
       "title": "The boat and the river",
-      "status": "designed",
+      "status": "active",
       "size": "M",
-      "summary": "Rowing on the river, with the distance typed in until a machine is joined.",
+      "summary": "A row in a routine is a boat on the river while its clock runs, on iPhone and iPad.",
       "depends": [
-        "in-train-machine-bytes",
-        "sh-train-watch-beside",
-        "sh-train-watch-run"
+        "sh-train-ghost",
+        "sh-train-routine-road"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-river — drawing the river and the boat for a row in a routine"
+    },
+    {
+      "id": "sh-train-boxed-pictures",
+      "area": "shell",
+      "title": "Characters stay inside their boxes",
+      "status": "active",
+      "size": "S",
+      "summary": "Exercise pictures in a bordered box on TRAIN are drawn a size down, so nobody breaks the edge, on iPhone and iPad.",
+      "session": "claude/iron-road-testflight-feedback-1ea6fc — drawing boxed pictures a size down",
+      "depends": [
+        "sh-train-log-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "Part of an addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-routine-road",
+      "area": "shell",
+      "title": "The road opens from a routine",
+      "status": "active",
+      "size": "M",
+      "summary": "A run or a walk inside a routine opens the moving road while its clock runs, on iPhone and iPad, and shrinks to the set's card.",
+      "session": "claude/sh-train-routine-road — opening the road for a run or walk in a routine",
+      "depends": [
+        "sh-train-log-iphone",
+        "sh-train-ghost"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "Part of an addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-treadmill",

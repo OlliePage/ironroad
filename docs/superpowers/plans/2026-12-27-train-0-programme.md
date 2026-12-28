@@ -173,7 +173,7 @@ one cell left and two rows down; the canvas already reaches that far, and the sh
 | Which skill a run shows | The one its planned finish time will pay. With no distance and no ghost, Conditioning until 10:00, then Endurance |
 | Menus | The app's own panels, never system sheets: a guard test forbids new ones |
 | Two levels at once in one skill | The bar runs through both, then one banner names the last, as today |
-| Runs and rows inside a lifting workout | As drawn on the Sprints board: the distance and START NOW. Pressing it runs a clock in the same card, and DONE logs the time. The distance and the time can be tapped and typed. No GPS and no ghost here: a race starts from Run |
+| Runs and rows inside a lifting workout | The distance and START NOW, as drawn on the Sprints board. Pressing it on a run or a walk opens the moving road, with the clock, the distance and DONE under it. A chevron shrinks the road to the clock in the set's card, and the card's road button opens it again. DONE logs the time. The distance and the time can be tapped and typed. Nothing measures the distance here, so there is no ghost and no figure is taken from the road. A row opens the river the same way. Asked for by Ollie on 28 December 2026 ("open the road from routines"); until then the clock ran in the card alone |
 | Activities that can be started | Run and walk in 6; row in 14; bike in 15, indoors and out. Stairs and swims still arrive from Apple Health |
 | One workout on two devices | Each device keeps its own. "Carry on here" is version 2 |
 | Who saves when Watch and iPhone are both there | Only the device it was started on. The helper throws its own Health session away, or Health would hold two |

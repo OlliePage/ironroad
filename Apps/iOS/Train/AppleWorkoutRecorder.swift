@@ -4,7 +4,7 @@ import HealthKit
 import IronroadCore
 import Observation
 
-/// Records a run or a walk with Apple Health on this iPhone. Health holds the
+/// Records a run, a walk or a row with Apple Health on this iPhone. Health holds the
 /// session, the heart rate and the calories; the distance and the route are
 /// Ironroad's, so Health shows the figure the player saw.
 @available(iOS 26.0, *)
@@ -17,7 +17,9 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     @ObservationIgnored private var session: HKWorkoutSession?
     @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
 
-    private static let distance = HKQuantityType(.distanceWalkingRunning)
+    nonisolated private static func distance(_ activity: ActivityType) -> HKQuantityType {
+        HKQuantityType(activity == .rowing ? .distanceRowing : .distanceWalkingRunning)
+    }
 
     init(heart: SessionHeartRateSource) {
         self.heart = heart
@@ -27,10 +29,11 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     /// Asks for what a run writes, and for the heart rate other devices put there.
     /// Its own workouts and routes an app may always read back, and Health shows
     /// its sheet only for what it has not asked about.
-    func ask() async {
+    /// A row's distance is asked for when a row is first started, and not before.
+    func ask(for activity: ActivityType) async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         try? await store.requestAuthorization(
-            toShare: [.workoutType(), HKSeriesType.workoutRoute(), Self.distance, HKQuantityType(.activeEnergyBurned)],
+            toShare: [.workoutType(), HKSeriesType.workoutRoute(), Self.distance(activity), HKQuantityType(.activeEnergyBurned)],
             read: [SessionHeartRateSource.type])
     }
 
@@ -57,7 +60,11 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
 
     private static func configuration(_ kind: WorkoutRecordingKind) -> HKWorkoutConfiguration {
         let configuration = HKWorkoutConfiguration()
-        configuration.activityType = kind.activity == .walking ? .walking : .running
+        configuration.activityType = switch kind.activity {
+        case .walking: .walking
+        case .rowing: .rowing
+        default: .running
+        }
         configuration.locationType = kind.isIndoor ? .indoor : .outdoor
         return configuration
     }
@@ -69,7 +76,7 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     private func take(_ session: HKWorkoutSession, _ builder: HKLiveWorkoutBuilder) {
         let source = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: session.workoutConfiguration)
         // Ours goes in at the end. With both, Health would add them together.
-        source.disableCollection(for: Self.distance)
+        source.disableCollection(for: HKQuantityType(session.workoutConfiguration.activityType == .rowing ? .distanceRowing : .distanceWalkingRunning))
         builder.dataSource = source
         builder.delegate = heart
         session.delegate = self
@@ -163,9 +170,9 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     /// One for each ten seconds that went anywhere. Together they are the whole distance.
     private static func samples(_ figures: RecordedFigures, _ end: Date) -> [HKSample]? {
         guard let metres = figures.metres, metres > 0 else { return nil }
-        let start = figures.clock.startedAt, step = Double(ActivityTrackSubmission.stepSeconds)
+        let start = figures.clock.startedAt, step = Double(ActivityTrackSubmission.stepSeconds), type = distance(figures.kind.activity)
         func sample(_ metres: Double, _ from: Date, _ to: Date, _ metadata: [String: Any]? = nil) -> HKSample {
-            HKQuantitySample(type: distance, quantity: HKQuantity(unit: .meter(), doubleValue: metres), start: from, end: to, metadata: metadata)
+            HKQuantitySample(type: type, quantity: HKQuantity(unit: .meter(), doubleValue: metres), start: from, end: to, metadata: metadata)
         }
         guard !figures.track.isEmpty else { 
             return [sample(metres, start, end, end.timeIntervalSince(start) < step ? nil : [HKMetadataKeyWasUserEntered: true])]

@@ -54,6 +54,31 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(drawing(0) == 0 && drawing(1) == 14 && drawing(2.34) == 33 && drawing(2.4) == nil)
     }
 
+    /// The board changes drawing at 22, 38 and 60 hundredths of a stroke.
+    @Test func aStrokeReachesPullsLeansBackAndComesForward() {
+        func river(_ strokes: Double, standing: Bool = false) -> JourneyFrame {
+            var instant = RaceInstant(you: strokes * JourneyKit.rowing.metresPerCycle)
+            instant.isStanding = standing
+            instant.ghosts = [.init(metres: instant.you, isMain: true)]
+            return JourneyFrame(instant, kit: .rowing, width: 402, height: 318)
+        }
+        let poses = [0, 0.21, 0.23, 0.39, 0.61, 1].map { river($0).you }
+        #expect(poses == [.stride(0), .stride(0), .stride(1), .stride(2), .stride(3), .stride(0)])
+        // The pull pushes the boat on by 8 points and up by 2, and it eases back.
+        #expect(near(river(0.45).yourMiddle - river(0).yourMiddle, 8) && near(river(0.45).yourTop - river(0).yourTop, 1))
+        #expect(near(river(0.999).yourMiddle, river(0).yourMiddle))
+        // 85 m is ten strokes, and the water goes by as the road does.
+        #expect(near(85 / JourneyKit.rowing.metresPerCycle, 10, 1e-9) && near(river(10 / 8.5).ground, 290 - 268))
+        #expect(river(0.3, standing: true).you == .standing && river(0.3).dust.isEmpty)
+        #expect(river(0.3).ghosts.first?.pose != river(0.3).you)
+    }
+
+    @Test func aRowsPaceIsForFiveHundredMetres() {
+        #expect(PaceUnit.per500Metres.words(274) == "2:17 /500 m")
+        #expect(PaceUnit.per500Metres.stepped(274, isFaster: true) == 272 && PaceUnit.per500Metres.stepped(150, isFaster: true) == 150)
+        #expect(JourneyKit.kit(for: .rowing) == .rowing && abs(PaceUnit.per500Metres.metresPerSecond(300) - JourneyKit.rowing.usualSpeed) < 1e-9)
+    }
+
     @Test func dustIsOnlyKickedUpByFeet() {
         #expect(frame(50, standing: true).dust.isEmpty && frame(0).dust.isEmpty)
         #expect(stride(from: 50, to: 52.2, by: 0.1).contains { !frame($0).dust.isEmpty })

@@ -8,34 +8,41 @@ public struct RunAim: Codable, Equatable, Sendable {
     public static let kinds: [WorkoutRecordingKind] = [
         .init(activity: .running, isIndoor: false), .init(activity: .running, isIndoor: true),
         .init(activity: .walking, isIndoor: false), .init(activity: .walking, isIndoor: true),
+        .init(activity: .rowing, isIndoor: true),
     ]
     public static let furthest = 42
     static let first = 5
 
     public var kind = kinds[0]
-    /// Whole kilometres by kind. 0 is "No distance".
+    /// By kind, in steps of its own: whole kilometres, or 500 m of a row. 0 is "No distance".
     private var kilometresByKind: [String: Int] = [:]
 
     public init() {}
 
     private var key: String { "\(kind.activity.rawValue).\(kind.isIndoor ? "indoor" : "outdoor")" }
 
-    /// Nil for "No distance".
-    public var kilometres: Int? {
-        get {
-            let kept = min(Self.furthest, max(0, kilometresByKind[key] ?? Self.first))
-            return kept == 0 ? nil : kept
-        }
-        set { kilometresByKind[key] = min(Self.furthest, max(0, newValue ?? 0)) }
+    private var isRow: Bool { kind.activity == .rowing }
+    private var stepMetres: Double { isRow ? 500 : 1_000 }
+    /// 42 km in either.
+    private var mostSteps: Int { isRow ? Self.furthest * 2 : Self.furthest }
+    private var steps: Int {
+        get { min(mostSteps, max(0, kilometresByKind[key] ?? (isRow ? Self.first * 2 : Self.first))) }
+        set { kilometresByKind[key] = min(mostSteps, max(0, newValue)) }
     }
-    public var plannedMetres: Double? { kilometres.map { Double($0) * 1_000 } }
-    public var words: String { kilometres.map(RunCopy.kilometres) ?? RunCopy.noDistance }
-    public var canGoNearer: Bool { kilometres != nil }
-    public var canGoFurther: Bool { kilometres != Self.furthest }
+
+    /// Nil for "No distance". On foot it is set in whole kilometres.
+    public var kilometres: Int? {
+        get { steps == 0 ? nil : Int(Double(steps) * stepMetres / 1_000) }
+        set { steps = Int(Double(newValue ?? 0) * 1_000 / stepMetres) }
+    }
+    public var plannedMetres: Double? { steps == 0 ? nil : Double(steps) * stepMetres }
+    public var words: String { plannedMetres.map { isRow ? RunCopy.metres($0) : RunCopy.kilometres(Int($0 / 1_000)) } ?? RunCopy.noDistance }
+    public var canGoNearer: Bool { steps > 0 }
+    public var canGoFurther: Bool { steps < mostSteps }
     /// The app's location is only ever asked for where there is a way to measure.
     public var usesLocation: Bool { !kind.isIndoor }
 
-    public mutating func step(_ by: Int) { kilometres = (kilometres ?? 0) + by }
+    public mutating func step(_ by: Int) { steps += by }
 
     // MARK: Kept on this device
 
@@ -133,6 +140,8 @@ public struct RunNumbers: Equatable, Sendable {
     public let distance: String?
     public let isLooking: Bool
     public let clock: String
+    /// "5,000 m", as it was set before START. Nil for "No distance".
+    public let planned: String?
     /// "Paused 0:48". Nil while it goes.
     public let paused: String?
     public let pace: String?
@@ -149,8 +158,13 @@ public struct RunNumbers: Equatable, Sendable {
 
     public init(_ reading: RunReading) {
         let body = reading.body, active = body.clock.activeSeconds(at: reading.now)
-        title = body.activity == .walking ? RunCopy.walk : RunCopy.run
+        title = switch body.activity {
+        case .walking: RunCopy.walk
+        case .rowing: RunCopy.rowingMachine
+        default: RunCopy.run
+        }
         clock = WorkoutLogCopy.clock(active)
+        planned = body.plannedMetres.map { body.activity == .rowing ? RunCopy.metres($0) : RunCopy.kilometres(Int($0 / 1_000)) }
         paused = body.clock.pausedFor(at: reading.now).map { RunCopy.paused(WorkoutLogCopy.clock($0)) }
         let metres = reading.isMeasured ? body.metres : nil
         isLooking = reading.isMeasured && metres == nil
@@ -205,18 +219,18 @@ extension RunNumbers {
 /// The finish of a run before Save. A run has no sets, so nothing here is about them.
 public struct RunFinish: Equatable, Sendable {
     public enum Figure: Equatable, Sendable {
-        case distance(String), time(String), pace(String), lastTime(String, isAhead: Bool)
+        case distance(String), time(String), pace(String, per: PaceUnit = .perKilometre), lastTime(String, isAhead: Bool)
 
         public var words: String {
             switch self {
-            case .distance(let words), .time(let words), .pace(let words), .lastTime(let words, _): words
+            case .distance(let words), .time(let words), .pace(let words, _), .lastTime(let words, _): words
             }
         }
         public var caption: String {
             switch self {
             case .distance: RunCopy.kilometresHead
             case .time: RunCopy.time
-            case .pace: RunCopy.pace
+            case .pace(_, let unit): unit == .perKilometre ? RunCopy.pace : RunCopy.rowPace
             case .lastTime: RunCopy.lastTime
             }
         }
@@ -238,6 +252,8 @@ public struct RunFinish: Equatable, Sendable {
     public let asksHowFar: Bool
     /// What the field shows until something is typed.
     public let suggested: String?
+    /// Beside the field. A row is told in metres.
+    public let unit: String
     /// Nil where it cannot be known: "XP waiting" then stands alone.
     public let total: String?
     public let skills: [SkillRow]
@@ -245,6 +261,15 @@ public struct RunFinish: Equatable, Sendable {
     public let canSave: Bool
     /// Under the total, and alone where there is none.
     public let caption: String?
+
+    /// As the field has it. No comma, which some keyboards have for a point.
+    public static func typed(_ metres: Double, _ activity: ActivityType) -> String {
+        activity == .rowing ? "\(Int(metres.rounded()))" : RunCopy.distance(metres)
+    }
+    /// Metres. Nil for what is no distance, or is further than anybody goes.
+    public static func metres(_ typed: String, _ activity: ActivityType) -> Double? {
+        DistanceEntry.metres(typed).map { activity == .rowing ? $0 : $0 * 1_000 }.flatMap { $0 <= 1_000_000 ? $0 : nil }
+    }
 
     /// A pause shorter than this says nothing about the run.
     private static let leastPause = 1.0
@@ -254,14 +279,16 @@ public struct RunFinish: Equatable, Sendable {
         let active = body.clock.activeSeconds(at: end), all = body.clock.raceSeconds(at: end)
         name = RunCopy.name(body.kind)
         asksHowFar = body.metres == nil
-        suggested = body.metres == nil ? body.plannedMetres.map(RunCopy.distance) : nil
+        suggested = body.metres == nil ? body.plannedMetres.map { Self.typed($0, body.activity) } : nil
+        unit = body.activity == .rowing ? RunCopy.metresHead : RunCopy.kilometresHead
         let metres = body.distance
         canSave = (metres ?? 0) > 0
         var figures: [Figure] = []
         if let metres, body.metres != nil { figures.append(.distance(RunCopy.distance(metres))) }
         figures.append(.time(WorkoutLogCopy.clock(active)))
         if let metres, metres > 0 {
-            figures.append(.pace(RunCopy.pace(active / metres * 1_000)))
+            let unit = JourneyKit.kit(for: body.activity).pace
+            figures.append(.pace(unit.figure(active / metres * 1_000), per: unit))
             // Both by race time, which is what a ghost and a medal go by.
             if let before = reading.before, before.distanceMetres > 0, before.raceSeconds > 0 {
                 // Raced against it, the gap is the one the road showed, by how that run went and not by its average.

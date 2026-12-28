@@ -686,6 +686,7 @@
 		90D93CA030C939C02F1713BF /* RouteFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C73D0E0F9DC89D3DFC1A093 /* RouteFile.swift */; };
 		90ECF255D27A4EC8704ED13F /* HealthKitMindfulClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F9885E5F5F7AC5B91F2AF9F /* HealthKitMindfulClient.swift */; };
 		90EF16BF5CC09F7CA4F02063 /* PadNotices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 900665C97A99CF142655E240 /* PadNotices.swift */; };
+		90FD484F42809F02BCA4B83A /* SetRoadScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6B9968E439089A2714DF61C /* SetRoadScreen.swift */; };
 		9101E58D67DC3A1715ABB179 /* PadSettingsSamples.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335966939697076EC9505840 /* PadSettingsSamples.swift */; };
 		910857EBA3EA1D3780C81ED7 /* BagInventoryProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7133DEC9EE81BFFCCA69FD39 /* BagInventoryProjection.swift */; };
 		917E87C41E8C53D81B508B8D /* SetupCodeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D4CF1D878C2866DA39990B1 /* SetupCodeTests.swift */; };
@@ -2061,6 +2062,7 @@
 		D57E05DBB7FC442F15E2584D /* WatchCelebrationHostAcceptanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCelebrationHostAcceptanceTests.swift; sourceTree = "<group>"; };
 		D627C5F870898F1CCFAF25DF /* AvatarProofConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarProofConfiguration.swift; sourceTree = "<group>"; };
 		D6602237B8480FF810BB1FE2 /* PhoneOutcomeInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneOutcomeInbox.swift; sourceTree = "<group>"; };
+		D6B9968E439089A2714DF61C /* SetRoadScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetRoadScreen.swift; sourceTree = "<group>"; };
 		D6D03B8D3190C9260AC17416 /* WatchWhatsNewScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWhatsNewScreen.swift; sourceTree = "<group>"; };
 		D79B21E33C59EE959985E6BD /* WatchOutcomeReducerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchOutcomeReducerTests.swift; sourceTree = "<group>"; };
 		D7A04E4EAE436D8C14B1F518 /* LiftsToHealthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftsToHealthTests.swift; sourceTree = "<group>"; };
@@ -3052,6 +3054,7 @@
 				B4C473DC7E9BA31A20A9E9B8 /* SessionHeartRateSource.swift */,
 				9223E001DF01C58F1E3E5B65 /* SessionRoad.swift */,
 				204BDA6CB51B73C9E434615E /* SetKindPanel.swift */,
+				D6B9968E439089A2714DF61C /* SetRoadScreen.swift */,
 				F28192F980292D04FC04889E /* SetTableSizes.swift */,
 				9CF79F04424DD88A8F92ECC8 /* SettingsLockScreenPanelRow.swift */,
 				645A7082B7191BA74EB2FB27 /* TrainBoards.swift */,
@@ -5005,6 +5008,7 @@
 				AA60CF28B6E164D94030ED69 /* SessionHeartRateSource.swift in Sources */,
 				661A59AD1CF72141C708E3CE /* SessionRoad.swift in Sources */,
 				1383BD24086E7DA850B0F709 /* SetKindPanel.swift in Sources */,
+				90FD484F42809F02BCA4B83A /* SetRoadScreen.swift in Sources */,
 				4C00D58D8426AB5DF820408C /* SetTableSizes.swift in Sources */,
 				4D5B109920DCAE5728B26250 /* SettingsBodyMassHealthSyncSection.swift in Sources */,
 				0CC18AF5F26FA5C7391EC2A6 /* SettingsCopy.swift in Sources */,
@@ -5549,7 +5553,7 @@
 				INFOPLIST_FILE = Apps/iOS/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ironroad;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your workouts, heart rate, resting heart rate, active energy, cycling power, date of birth, sleep, mindful minutes and weight from Apple Health to work out XP and Energy. Your server gets the results, a summary of each workout and your weight, but never your heart-rate readings, date of birth or sleep times. For a run you record here your server also gets your distance every ten seconds, never your route.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Ironroad saves the lifts, runs and walks you record in it to Apple Health. It never changes or deletes anything already there.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Ironroad saves the lifts, runs, walks and rows you record in it to Apple Health. It never changes or deletes anything already there.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Ironroad uses your location while you record an outdoor run or walk, to measure how far you have gone and draw your route. The route stays in Apple Health and is never sent to your server.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -5616,7 +5620,7 @@
 				INFOPLIST_FILE = Apps/iOS/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ironroad;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Ironroad reads your workouts, heart rate, resting heart rate, active energy, cycling power, date of birth, sleep, mindful minutes and weight from Apple Health to work out XP and Energy. Your server gets the results, a summary of each workout and your weight, but never your heart-rate readings, date of birth or sleep times. For a run you record here your server also gets your distance every ten seconds, never your route.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Ironroad saves the lifts, runs and walks you record in it to Apple Health. It never changes or deletes anything already there.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Ironroad saves the lifts, runs, walks and rows you record in it to Apple Health. It never changes or deletes anything already there.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Ironroad uses your location while you record an outdoor run or walk, to measure how far you have gone and draw your route. The route stays in Apple Health and is never sent to your server.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;

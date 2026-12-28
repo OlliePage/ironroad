@@ -42,7 +42,7 @@ struct TrainRunRacePages: View {
                          turn: { turn($0) }, showsRoad: $showsRoad, actions: actions, race: race)
         } else if read(.now).body.clock.isPaused {
             TrainRunPaused(read: read, isPad: isPad, actions: actions)
-                .overlay(alignment: .topTrailing) { TrainRunViewSwitch(showsRoad: $showsRoad).padding(.top, isPad ? 24 : 8).padding(.trailing, isPad ? 28 : 14) }
+                .overlay(alignment: .topTrailing) { TrainRunViewSwitch(showsRoad: $showsRoad, ground: read(.now).body.ground).padding(.top, isPad ? 24 : 8).padding(.trailing, isPad ? 28 : 14) }
         } else {
             TrainRunNumbers(read: read, isPad: isPad, actions: actions, showsRoad: $showsRoad)
         }
@@ -73,7 +73,7 @@ struct TrainRunRace: View {
                     TrainRunRoad(race: race, clock: reading.body.clock)
                         .frame(height: isPad ? 460 : 318)
                         .overlay(alignment: .topTrailing) {
-                            TrainRunViewSwitch(showsRoad: $showsRoad).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
+                            TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
                         }
                 }
                 IronroadStyle.phoneBronze.frame(height: 4)
@@ -133,20 +133,54 @@ struct TrainRunRace: View {
         }
     }
 
+    /// The clock is all there is to tell, so it is nearly as wide as the page: boards `RowClock` and `PadRowClock`.
+    @ViewBuilder
     private func unmeasured(_ page: RunNumbers) -> some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                if page.isLooking {
-                    Text(RunCopy.lookingForYou).font(IronroadStyle.gameFont(size: 44)).foregroundStyle(IronroadStyle.figure)
-                        .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("train.run.looking")
+        let clock = RunBigFigure(words: page.clock, size: isPad ? 200 : 180, id: "train.run.clock")
+            .foregroundStyle(IronroadStyle.figure).darkEdge(2).frame(height: isPad ? 168 : 151)
+        if isPad {
+            HStack(alignment: .top, spacing: 24) {
+                clock
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 6) {
+                    unmeasuredName(page, size: 32)
+                    planned(page, size: 32)
                 }
-                RunBigFigure(words: page.clock, size: 92, id: "train.run.clock").foregroundStyle(IronroadStyle.figure).frame(height: 78)
-                Text(RunCopy.time).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+                TrainRunPaused.heart(page)
             }
-            Spacer(minLength: 0)
-            TrainRunPaused.heart(page)
+            .padding(.top, 48)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top, spacing: 8) {
+                    unmeasuredName(page, size: 30)
+                    Spacer(minLength: 0)
+                    TrainRunPaused.heart(page)
+                }
+                .frame(height: 78, alignment: .top)
+                clock.padding(.top, 46)
+                planned(page, size: 30).padding(.top, 14)
+            }
+            .padding(.top, 16)
         }
-        .padding(.top, 34)
+    }
+
+    @ViewBuilder
+    private func unmeasuredName(_ page: RunNumbers, size: CGFloat) -> some View {
+        if page.isLooking {
+            Text(RunCopy.lookingForYou).font(IronroadStyle.gameFont(size: 44)).foregroundStyle(IronroadStyle.figure)
+                .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("train.run.looking")
+        } else {
+            IronroadStyle.wordsText(page.title, size: size).font(IronroadStyle.gameFont(size: size)).foregroundStyle(IronroadStyle.cream)
+                .accessibilityIdentifier("train.run.title")
+        }
+    }
+
+    @ViewBuilder
+    private func planned(_ page: RunNumbers, size: CGFloat) -> some View {
+        if let words = page.planned {
+            IronroadStyle.numberText(words, size: size).font(IronroadStyle.gameFont(size: size)).foregroundStyle(IronroadStyle.muted)
+                .accessibilityIdentifier("train.run.planned")
+        }
     }
 
     /// Seconds a kilometre, from START, without the pauses.

@@ -12,6 +12,8 @@ enum TrainBoards {
         let id: String, name: String
         var mark: String?
         var kind = LiftEntryKind.weighted
+        /// Where its sets are of a distance.
+        var activity = ActivityType.running
         /// What its sets are measured against. Nil for one never done before.
         var best: Double?
         /// Its best one-rep max, where that is not `best`.
@@ -92,6 +94,11 @@ enum TrainBoards {
              last: [91, 92, 92, 92, 93, 94].prefix(count).map { LoggedSet(kind: "normal", durationSeconds: $0, distanceMetres: 400) })
     }
 
+    /// The machine Ollie rowed on in a routine on 28 December 2026.
+    private static let rowing = Lift(id: "0222DB42", name: "Rowing Machine", kind: .distance, activity: .rowing,
+                                     targets: Array(repeating: LoggedSet(kind: "normal", distanceMetres: 1_000), count: 3),
+                                     last: [282, 285, 288].map { LoggedSet(kind: "normal", durationSeconds: $0, distanceMetres: 1_000) })
+
     /// The boards' own figure for a set, by count from the first one drawn.
     static func drawn(_ templateID: String, _ kilograms: Double?, _ count: Int) -> Double? {
         let templateID = templateID == noPictureID ? "07B38369" : templateID == noPictureHoldID ? plank.id : templateID
@@ -163,7 +170,7 @@ enum TrainBoards {
                                          targets: $0.targets) },
             figures: .init(player: player, exercises: lifts.map { lift in
                 .init(templateID: lift.id, title: lift.name, shortName: lift.name, mark: lift.mark, entryKind: lift.kind,
-                      activity: lift.kind == .distance ? .init(type: .running, countsDistance: true) : nil,
+                      activity: lift.kind == .distance ? .init(type: lift.activity, countsDistance: true) : nil,
                       needsWeight: lift.kind == .weighted, shares: lift.shares.map { .init(skill: $0.skill.rawValue, share: $0.share) },
                       rollingBest: lift.best.map { .init(exerciseID: lift.id, peak: $0, referenceValue: $0,
                                                          lastObservation: TrainFixture.instant.addingTimeInterval(-86_400)) },
@@ -356,10 +363,12 @@ enum TrainBoards {
         typealias Board = TrainFixture.Board
         // On an iPad on its side the boards are two minutes later.
         let gone: TimeInterval = [Board.padSet, .padCable, .padDumbbell, .padSprint, .padRestTable, .padHoldBefore, .padHoldGetReady, .padHolding, .padHoldLonger,
-                                  .padHoldFirstTime, .padHoldNoPicture, .padOwnWorkout].contains(board) ? 1_570
+                                  .padHoldFirstTime, .padHoldNoPicture, .padOwnWorkout, .padSetRoad, .padSetRiver].contains(board) ? 1_570
             : [.allDone, .padAllDone].contains(board) ? 3_080 : board == .finishEmpty ? 180 : board.isFinish ? 3_100 : 1_450
         var workout = LiveWorkout(payload ?? Self.payload(lifts), id: UUID(), at: TrainFixture.instant.addingTimeInterval(-gone))
         var left = done.joined().count
+        // One whose clock runs was started just after the last set's rest.
+        let lastSet: TimeInterval = [Board.sprintRunning, .setRoad, .padSetRoad].contains(board) ? 80 : rested ?? 160
         for (block, sets) in zip(workout.blocks, done) {
             workout.bringForward(block.id)
             for set in sets {
@@ -372,7 +381,7 @@ enum TrainBoards {
                 case .distance: .distance(metres: 400, seconds: Double(set.count))
                 default: .repetitions(set.count)
                 }
-                try? workout.log(entry, at: TrainFixture.instant.addingTimeInterval(-(board == .sprintRunning ? 80 : rested ?? 160) - Double(100 * left)))
+                try? workout.log(entry, at: TrainFixture.instant.addingTimeInterval(-lastSet - Double(100 * left)))
             }
         }
         if rested == nil { workout.endRest() }
@@ -485,10 +494,14 @@ enum TrainBoards {
             return Scene(workout: workout)
         case .allDone, .padAllDone:
             return Scene(workout: make(push, [started + [Done(9), Done(7)], three(10), three(8), three(15), three(12)]))
-        case .sprint, .padSprint, .sprintRunning:
+        case .sprint, .padSprint, .sprintRunning, .setRoad, .padSetRoad:
             var workout = make([], [[Done(90), Done(91), Done(92)]],
                                payload: intervals)
-            if board == .sprintRunning { workout.startClock(at: TrainFixture.instant.addingTimeInterval(-74)) }
+            if [.sprintRunning, .setRoad, .padSetRoad].contains(board) { workout.startClock(at: TrainFixture.instant.addingTimeInterval(-74)) }
+            return Scene(workout: workout)
+        case .setRiver, .padSetRiver:
+            var workout = make([], [], payload: payload([rowing], title: "Rowing", lastXP: 14_570))
+            workout.startClock(at: TrainFixture.instant.addingTimeInterval(-74))
             return Scene(workout: workout)
         case .shrunkOnHome, .shrunkOnLog: return Scene(workout: make(push, [started + [Done(8)]]))
         case .save, .finishEmpty, .finishDiscard, .finishNoSignal, .finishWaiting, .finishTwice, .padFinish, .padFinishDiscard,
