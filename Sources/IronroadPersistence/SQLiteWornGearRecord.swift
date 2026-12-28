@@ -91,3 +91,34 @@ func readWornGear(at date: Date, in db: Database, for user: UserID) throws -> Eq
         """, arguments: [user.rawValue, date.timeIntervalSince1970])
         .map { try APIJSONCoding.decode(EquipmentStateSnapshot.self, from: Data($0.utf8)) }
 }
+
+/// What `user` had on at any moment, read once for a whole replay. It answers
+/// as `readWornGear` does, for the bag's gear alone, and is empty for a
+/// migration that replays before v83.
+struct WornGearHistory {
+    /// The last first.
+    private var rows: [(recordedAt: Double, wornJSON: String)]
+    private var read: [Int: [WornSlot: ItemID]] = [:]
+
+    init(in db: Database, for user: UserID) throws {
+        guard try db.tableExists("worn_gear_record") else {
+            rows = []
+            return
+        }
+        rows = try Row.fetchAll(db, sql: """
+            SELECT worn_json, recorded_at FROM worn_gear_record WHERE user_id = ? ORDER BY id DESC
+            """, arguments: [user.rawValue]).map { ($0["recorded_at"], $0["worn_json"]) }
+    }
+
+    mutating func worn(at date: Date) throws -> [WornSlot: ItemID] {
+        guard let index = rows.firstIndex(where: { $0.recordedAt <= date.timeIntervalSince1970 }) else { return [:] }
+        if let known = read[index] { return known }
+        let snapshot = try APIJSONCoding.decode(EquipmentStateSnapshot.self, from: Data(rows[index].wornJSON.utf8))
+        var worn: [WornSlot: ItemID] = [:]
+        for piece in snapshot.generic {
+            if let slot = WornSlot(rawValue: piece.slot) { worn[slot] = ItemID(rawValue: piece.itemID) }
+        }
+        read[index] = worn
+        return worn
+    }
+}
