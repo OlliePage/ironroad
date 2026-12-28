@@ -23,7 +23,7 @@ final class WrittenRace: RunSource {
     /// Of a ride of 20 km on a gym's bike, against 30.0 km/h.
     private static let rideGaps: [(km: Double, metres: Double)] = [(0, 0), (2, -40), (5, -85), (8, -160), (10, -152), (10.7, -132), (11.4, -112.5), (13.5, 1.5),
                                                                   (14.2, 80.6), (14.75, 187), (15.3, 181), (20, 232), (21, 232)]
-    private static let runClock = clock(gaps, secondsPerKilometre: 338), rideClock = clock(rideGaps, secondsPerKilometre: 120)
+    private static let runClock = paced(clock(gaps, secondsPerKilometre: 338)), rideClock = clock(rideGaps, secondsPerKilometre: 120)
 
     /// Seconds at each metre.
     private static func clock(_ gaps: [(km: Double, metres: Double)], secondsPerKilometre: Double) -> [Double] {
@@ -34,6 +34,16 @@ final class WrittenRace: RunSource {
             let gap = from.metres + (to.metres - from.metres) * part * part * (3 - 2 * part)
             return (km - gap / 1_000) * secondsPerKilometre
         }
+    }
+    /// The boards' own paces, which the page takes from the last thirty seconds. The time at each place stays.
+    private static func paced(_ clock: [Double]) -> [Double] {
+        var paced = clock
+        for (place, pace) in [(2_600, 0.354), (3_620, 0.332)] {
+            let from = place - Int((30 / pace).rounded()), late = clock[place] - Double(place - from) * pace - clock[from]
+            for metre in from - 80..<from { paced[metre] += late * Double(metre - from + 80) / 80 }
+            for metre in from..<place { paced[metre] = clock[place] - Double(place - metre) * pace }
+        }
+        return paced
     }
     /// Where a ride's next level is.
     private static let rideLevel = 14_650.0
