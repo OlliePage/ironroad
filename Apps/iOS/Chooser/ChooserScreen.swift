@@ -29,7 +29,7 @@ struct ChooserScreen<Exercises: View>: View {
                 ChooserSearch(search: $search, look: look, focus: $isSearching, refresh: actions.refresh)
                 if let words = look.updateWords { ChooserUpdateLine(words: words) }
                 rows
-                if !isTyping { ChooserButton(model: model, isBusy: look.isBusy, press: actions.press) }
+                if !isTyping { ChooserButton(model: model, isBusy: look.isBusy, height: look.isTight ? 60 : 56, press: actions.press) }
             }
         }
         // Its button stands under the rows, so they end at it.
@@ -184,7 +184,7 @@ struct ChooserNotices: View {
 struct ChooserButton: View {
     let model: ChooserModel
     let isBusy: Bool
-    var height: CGFloat = 60
+    let height: CGFloat
     let press: () -> Void
 
     var body: some View {
@@ -195,7 +195,7 @@ struct ChooserButton: View {
                     .accessibilityIdentifier("chooser.cannot")
             }
             Button(model.button, action: press)
-                .buttonStyle(TrainStartButtonStyle(height: height, text: height < 60 ? 22 : 26))
+                .buttonStyle(TrainStartButtonStyle(height: height, text: 26))
                 .opacity(model.canPress && !isBusy ? 1 : 0.45)
                 .disabled(!model.canPress || isBusy)
                 .accessibilityIdentifier("chooser.press")
