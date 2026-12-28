@@ -51,6 +51,8 @@ struct JourneyScene: View {
     @Environment(\.displayScale) private var displayScale
 
     static let ghostName = Color(hex: 0xCFE0EE)
+    /// As TRAIN's quiet buttons are edged on iPhone. The Watch draws this road too.
+    private static let tabEdge = Color(hex: 0x6D5A38)
 
     var body: some View {
         Canvas { context, size in
@@ -198,7 +200,7 @@ struct JourneyScene: View {
                                            bottomTrailingRadius: isBehind ? 14 : 0, topTrailingRadius: isBehind ? 14 : 0)
         let outline = shape.path(in: CGRect(x: isBehind ? -4 : box.minX + 0.5, y: box.minY, width: width + 3.5, height: height))
         context.fill(outline, with: .color(Color(hex: 0x10161B).opacity(0.9)))
-        context.stroke(outline, with: .color(TrainPalette.quietEdge), lineWidth: 1)
+        context.stroke(outline, with: .color(Self.tabEdge), lineWidth: 1)
         /// Points in from the edge of the screen.
         func inward(_ far: Double) -> CGFloat { isBehind ? box.minX + far : box.maxX - far }
         let middle = box.midY, back = inward(16)

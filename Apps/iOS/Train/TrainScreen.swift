@@ -53,12 +53,14 @@ enum TrainPalette {
 /// plain weight when it has none.
 struct TrainExerciseArt: View {
     let templateID: String?
+    /// Close to a border or a name it is drawn a size down sooner than touch it.
+    var staysInside = false
 
     var body: some View {
         if let name = ExercisePicture.assetName(templateID: templateID) {
-            ExercisePictureImage(assetName: name)
+            ExercisePictureImage(assetName: name, most: staysInside ? WholePixelImage.inside : 1.2)
         } else {
-            WholePixelImage(assetName: "NavTrain", grid: 50, most: 1.1)
+            WholePixelImage(assetName: "NavTrain", grid: 50, most: staysInside ? WholePixelImage.inside : 1.1)
         }
     }
 }
@@ -150,7 +152,7 @@ struct TrainRoutineBigCard: View {
             ForEach(0..<5, id: \.self) { index in
                 if index > 0 { Spacer(minLength: 4) }
                 let isShown = index < card.templateIDs.count
-                TrainExerciseArt(templateID: isShown ? card.templateIDs[index] : nil)
+                TrainExerciseArt(templateID: isShown ? card.templateIDs[index] : nil, staysInside: true)
                     .padding(sizes.pictureInset)
                     // Smaller where five would not fit, as on an iPad held upright.
                     .frame(maxWidth: sizes.picture)
@@ -329,7 +331,7 @@ private struct TrainRecordTile: View {
     /// As wide as its longest word at the least, so that none is broken.
     private var name: some View {
         ZStack(alignment: .topLeading) {
-            line(record.title.split(separator: " ").max { $0.count < $1.count }.map(String.init) ?? "").fixedSize().hidden()
+            line(record.title.components(separatedBy: " ").max { $0.count < $1.count } ?? "").fixedSize().hidden()
             line(record.title).fixedSize(horizontal: false, vertical: true)
                 .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
         }
