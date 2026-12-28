@@ -1,0 +1,41 @@
+{
+ "board": "9910353e7ab7e40d63401839e4f91ada858bc6e3e15e399558be32e26bb3c132",
+ "source": "86ab80273ac1b75b09831e3058bc41333b039e755b1f460bc2d1bf4e59396d8c",
+ "photo": "9777648c29af468defd34c6f27c4e92d9b78dc6341339620feb1aec894995974",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "badge-in-heading": {
+   "verdict": "match",
+   "note": "As drawn. EXERCISES begins under the pill, a short scroll down.",
+   "asked": "In the card at the top, Ironroad's badge, about 28 points, stands at the right under '+12,450' and 'XP', lined up with their right edge. The card is still about 94 high."
+  },
+  "badge-once": {
+   "verdict": "match",
+   "note": "Once. A test draws each source in the same place.",
+   "asked": "The badge appears once on the page, and no words such as 'Recorded in Ironroad' are added. A workout from Hevy or Apple Health shows its own badge in the same place."
+  },
+  "heading-words": {
+   "verdict": "match",
+   "note": "As drawn. EXERCISES begins under the pill, a short scroll down.",
+   "asked": "The card reads 'WORKOUT', 'PUSH A' in gold, the date and time it ended on one line and '52 MIN' beneath. None of them is cut or runs into the XP."
+  },
+  "rest-as-today": {
+   "verdict": "match",
+   "note": "As drawn. EXERCISES begins under the pill, a short scroll down.",
+   "asked": "Everything else is the app's workout page as it is today, in this order: Back, the card, NEW BEST, the Energy line, XP GAINED with a stone tile for each skill, then EXERCISES."
+  },
+  "sums-match": {
+   "verdict": "match",
+   "note": "On the practice server, on iPhone and iPad: the finish showed 10,004 and the skills gained 10,004.",
+   "asked": "The skill tiles add up to the XP in the card, and both equal what the finish showed."
+  },
+  "exact-weights": {
+   "verdict": "match",
+   "note": "Used in the running app: Bench Press opened on its sets, 80 kg × 9 first.",
+   "asked": "Tapping an exercise shows its sets with the weights and reps that were logged."
+  }
+ }
+}

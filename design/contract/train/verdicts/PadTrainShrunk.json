@@ -1,0 +1,51 @@
+{
+ "board": "8841a71484e9e96f1bb48da44c606736c440e69cc56d341e649ebd81172dcb46",
+ "source": "f05e59c1a297bd86ee1e13eaa0b1ccd264d177a662c25bca0ed29c06d8ec6ebf",
+ "photo": "531e3bc687dda8a851c689effa575fbdf3be67a6870dd6e8efec66dad6ada7c5",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "bar-under-the-page": {
+   "verdict": "match",
+   "note": "58 high under a page 64 shorter; 1,083 wide, as the app's page is.",
+   "asked": "The bar is 1084 wide and 58 high with round ends, along the foot under the framed page and to the right of the rail. The page is 64 shorter, so the bar covers nothing."
+  },
+  "bar-words": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The bar shows the exercise's picture (48), 'Bench Press' in yellow, 'Set 4 of 4' in cream and 1:36 in 40 point yellow at the right. Nothing else is on it."
+  },
+  "bar-look": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Brown (#241d13) with a 2 point bronze border (#8B6A35), the same bar as on the iPhone's Home board."
+  },
+  "bar-on-every-page": {
+   "verdict": "match",
+   "note": "Used in the running app: Home, Log and Settings, and one tap back to the same sets.",
+   "asked": "The bar stays in the same place on Home, Log and every other page while a workout is running. Tapping it, or TRAIN, opens the workout where it was left."
+  },
+  "rest-keeps-running": {
+   "verdict": "match",
+   "note": "Used in the running app: 2:17, 2:13, 2:09 from tab to tab.",
+   "asked": "The rest clock keeps counting on the bar. With no rest running the bar shows the exercise and set only."
+  },
+  "page-behind-unchanged": {
+   "verdict": "match",
+   "note": "The app's own Log, with Pull B open and the list moved to it. It sets the skills three in a row where the board has two.",
+   "asked": "The page behind is the ordinary one, here the Log with LOG lit, its three panes and the iPad's green XP. Each pane ends above the bar and scrolls inside itself."
+  },
+  "log-badges": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Each workout in the list has the 28 point badge of the app it came from, before its arrow: Apple Health on the swim, Ironroad on the run, Hevy on Pull B, the same as on the board Choice."
+  },
+  "unsaved-not-in-log": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The workout in progress is not in the Log's list until it is saved."
+  }
+ }
+}

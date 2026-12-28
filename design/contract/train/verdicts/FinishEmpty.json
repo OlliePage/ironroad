@@ -1,0 +1,46 @@
+{
+ "board": "89a0a321648e9f22575abc0f619c0b28b9197fd888ce93486c7d2e3453579ed6",
+ "source": "227a2cfa129b9b7335a84df475e5e948cb4f92fcdabed5ebca6d8c36e7fca371",
+ "photo": "e7f10a789617315654fa7a92c59775b7fb89d075f7072f31d304b1251e13c43a",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "heading-line": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "One muted line at the top reads 'Push A, 3 min', in the same place and size (20) as the finish before saving (Save). It does not say '0 sets'."
+  },
+  "no-sets-yet": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "'No sets yet' stands where the total stands on Save, centred, about 52 points, gold #FFE93F with a hard dark shadow. No '0', no 'XP waiting' and no skill rows are shown."
+  },
+  "dumbbell": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The game's own drawn iron dumbbell with the leather grip, the TRAIN tab's picture, stands alone in the middle, about 150 wide, with crisp pixels. It is the only picture."
+  },
+  "two-buttons": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Only two buttons stand at the foot: KEEP GOING, about 68 high with 28-point gold capitals and a gold border, and Discard beneath it, exactly where Discard stands on Save. There is no SAVE WORKOUT, not even greyed."
+  },
+  "discard-red": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Discard is plain red text (#ff8a73), 26 points, with no filled ground."
+  },
+  "keep-going": {
+   "verdict": "match",
+   "note": "The same Keep going as on Save, which returns to the workout and its clock.",
+   "asked": "KEEP GOING returns to the workout exactly as it was, with the clock still counting from the start."
+  },
+  "discard-at-once": {
+   "verdict": "match",
+   "note": "Used in the running app: gone at one tap with no question, no bar, and nothing on the disk when opened again.",
+   "asked": "Discard ends the workout at once with no question, because no set would be lost. Nothing goes in the Log and no XP is paid."
+  }
+ }
+}

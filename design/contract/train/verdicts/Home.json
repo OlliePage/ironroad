@@ -1,10 +1,10 @@
 {
  "board": "a1fc32533670bd3e526aa611e9addf57a47447b353691d58703cc1beabb90c0c",
  "source": "32a7fb9afd23cee9416d36a90459f315fd141d3f009ab431229a79033665a188",
- "photo": "5c520d1f5e8aa341f86e16480dd704b70446da7a0bebc04333f3bbdedb8ca1da",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "e5e92d53a94e9dfc54077bef7d905df90a6699ff48da991ceb8a75a79c0677e4",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
  "checkedOn": "2026-12-28",
  "results": {
   "bar-place": {
@@ -39,7 +39,7 @@
   },
   "home-untouched": {
    "verdict": "match",
-   "note": "Home is the app's own and this work does not touch it. It heads its tiles RECENT PROGRESS when there is some, so the photo says that where the board says STRONGEST SKILLS.",
+   "note": "Nothing changed or gone, in the order it has today. Photographed on a clean start, with STRONGEST SKILLS as drawn.",
    "asked": "Nothing else on Home has changed or gone: YOUR PROGRESS, POWER LEVEL, XP FORECAST, ENERGY, STRONGEST SKILLS and LATEST WORKOUT stand in the order they have today."
   },
   "tabs-as-train": {
@@ -51,6 +51,11 @@
    "verdict": "match",
    "note": "Home reads the server's levels; a workout under way is only on the device.",
    "asked": "Home's levels, bars and XP are the ones held before the workout began. Logging sets, shrinking the workout and looking at Home changes none of them."
+  },
+  "on-every-page": {
+   "verdict": "match",
+   "note": "Used in the running app: Train, Log and Settings, and gone from every tab once saved.",
+   "asked": "The bar is also there on Train, Log and Settings, and goes when the workout is saved or discarded."
   }
  }
 }

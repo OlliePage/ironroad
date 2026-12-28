@@ -1,0 +1,36 @@
+{
+ "board": "d80118b9d9eefa14029ba2648b1584a2247d3fbfeff687031888250bc593e733",
+ "source": "0654a413bd414f68079cc575773da04ebba656970a3619272c3f0d6239a03bc4",
+ "photo": "7d68de6c004227de5db4367059306d9490d8f2167f33c2ecfeee4bba45fd3391",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "saved-on-this-ipad": {
+   "verdict": "match",
+   "note": "The ground before DONE was 14 points and is now 24. The book stands closer under the last bar than drawn, because the app's page is lower than the board's.",
+   "asked": "Under the skills: the drawn Log book (80), 'Saved on this iPad' in 30 point cream and 'Sends when there is signal' in brown-grey, with clear ground of about 25 points before DONE. There is no error, warning colour or code."
+  },
+  "xp-still-waiting": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The total still says 'XP waiting', and the levels and bars are the ones from before saving."
+  },
+  "only-done": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "DONE, 600 x 76, is the only button. Save, Keep going and Discard are gone, because the workout is already saved."
+  },
+  "nothing-else-moves": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The list, the total and the skills are in exactly the same places as on PadFinish."
+  },
+  "sends-itself": {
+   "verdict": "match",
+   "note": "The same sending as on iPhone, proved there on the practice server.",
+   "asked": "The workout is sent by itself when signal returns, once only, with nothing to tap."
+  }
+ }
+}

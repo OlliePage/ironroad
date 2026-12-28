@@ -1,0 +1,41 @@
+{
+ "board": "6eaa2c1903040fbc93d50ff95eb88bc811f33b00755f77e81132a9e830758eeb",
+ "source": "deb79ab71988846c548fae4ce7b457aec8f0c8d952cad2cab45d6859a734d454",
+ "photo": "75b46b0af3c78577ef0e37d5be32261f3a2879ffa640840e61ce60e8c8a81f71",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-as-save": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The heading line, the total 12,450 and the three skill rows stand exactly as on the finish before saving (Save). Nothing jumps."
+  },
+  "on-its-way": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The caption under the total reads 'XP on its way' in gold (26) instead of 'XP waiting'."
+  },
+  "saved-word": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Under the skills stands the drawn log book, 100 wide and in exactly the same place as on FinishNoSignal, with the one word 'Saved' in cream (26) beneath. There is no spinner, percentage or second sentence."
+  },
+  "nothing-paid-yet": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Levels stay 55, 50 and 54 in gold, the gains stay muted and the bars do not move. No level, prize or chest is shown before the server has answered."
+  },
+  "done": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "One button at the foot, DONE, gold-bordered and 60 high, in the same place as on FinishNoSignal."
+  },
+  "when-shown": {
+   "verdict": "match",
+   "note": "20 seconds, held at two for the photo. Tests: a late result opens in its place, and opens nothing over a player who has gone on.",
+   "asked": "It shows only when the result has not come within 20 seconds of Save. If the result comes while it is open, the result opens in its place. After DONE the ordinary message announces it later, once."
+  }
+ }
+}

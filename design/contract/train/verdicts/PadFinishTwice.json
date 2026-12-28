@@ -1,0 +1,36 @@
+{
+ "board": "4d877d4c7bed19f06dc293ca85983c01f661931b9c121f2f13052fe01afe7b47",
+ "source": "f15791cb38ac463f00dce10324fd868ffd1813b7a035af6f6e366bce54d193f7",
+ "photo": "3125720195537e9a18fb1eec9117a01db96b95db4dec1df33f07e58aea779a46",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "card-at-save": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "A card 620 x 346 opens above SAVE WORKOUT with a notch pointing at its middle. It is a little wider than the button and covers the three skill rows completely, with no part of a word or bar showing at its sides. The page behind is dimmed."
+  },
+  "already-words": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "It reads 'Already in your Log' in 32 point cream, then the Log's own entry: the drawn book, 'Push A' in yellow and 'Today, 18:31', the time it ended, as its Log row shows."
+  },
+  "two-answers": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "'KEEP ONE' is the yellow-bordered button, 70 high, and 'Keep both' is the plain one under it, 60 high. The words are the same as on the iPhone."
+  },
+  "neither-is-lost": {
+   "verdict": "match",
+   "note": "Used in the running app: a tap beside it closed it, and SAVE WORKOUT asked again.",
+   "asked": "A tap outside the card closes it with the workout still unsaved. Nothing is saved, joined or thrown away until one of the two is tapped."
+  },
+  "paid-once": {
+   "verdict": "match",
+   "note": "On the practice server, on iPhone and iPad: KEEP ONE paid nothing, Keep both was its own entry.",
+   "asked": "'KEEP ONE' keeps the one in the Log and pays no XP for this copy. 'Keep both' saves this one as its own entry."
+  }
+ }
+}

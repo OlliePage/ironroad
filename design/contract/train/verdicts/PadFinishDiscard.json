@@ -1,0 +1,31 @@
+{
+ "board": "dde4b3b5e2f108dcada782beb3694fbe9ba4371f18358d32a7adb42372ce56e1",
+ "source": "c79ddd69853c3afc284121927c643d58b09b48e77276ebf203faac4694c445f2",
+ "photo": "48bedee4fa98094c82383baa333388562226e99ec5473f33636dd594fa8a0bdb",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "card-at-the-button": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "A card 380 x 206 opens just above the Discard button with a notch pointing at it. It does not rise from the foot of the screen, and the page behind is dimmed."
+  },
+  "discard-words": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The card reads 'Discard 16 sets?' in 32 point cream, 'They can't be brought back.' and two buttons, 'Keep them' and 'Discard'. The number is the real number of sets done."
+  },
+  "red-on-the-right": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "'Keep them' is cream at the left and 'Discard' is red at the right, equal in size and 64 high, in the same order as the buttons under the card."
+  },
+  "asks-once": {
+   "verdict": "match",
+   "note": "Used in the running app: a tap beside it closed it and changed nothing; Discard returned to TRAIN.",
+   "asked": "'Keep them', or a tap outside the card, closes it and changes nothing. 'Discard' throws the workout away and returns to TRAIN. It asks once only."
+  }
+ }
+}

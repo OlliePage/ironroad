@@ -1,0 +1,46 @@
+{
+ "board": "f2d5e3d0584f51c012de0e48f345a712baec47bfda6ad53613b8c2d923673891",
+ "source": "5770b9dcce0dcc372cffeafc346d4277d64fa413b3649c8f02beed31871c9077",
+ "photo": "145b4349b2e7871050b31bc6251a80e98063cfe90f5dd929c3b87048e88b5879",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "list-left-xp-right": {
+   "verdict": "match",
+   "note": "The list is 320 wide and stands where the workout has it.",
+   "asked": "The exercises stay down the left, 320 wide, exactly where they were in the workout. The XP, the skills and the buttons are at the right."
+  },
+  "title-line": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The title is 'Push A' in 34 point cream with '52 min, 16 sets' beside it in brown-grey. It is not said again on the page."
+  },
+  "xp-waiting": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "12,450 is the largest thing on the page (112 points, yellow, hard black shadow) with 'XP waiting' under it."
+  },
+  "skills-each-a-bar": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Each skill has its drawn picture (66), its name, its level in yellow, a green bar 18 high and its gain in brown-grey. No bar touches a picture."
+  },
+  "levels-not-yet": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Before saving, the levels are the old ones: Chest 55, Triceps 50, Shoulders 54. Nothing says a level has gone up."
+  },
+  "three-buttons": {
+   "verdict": "match",
+   "note": "SAVE WORKOUT is 600 x 76, the two under it 64.",
+   "asked": "SAVE WORKOUT, 600 x 76 with a yellow border, then 'Keep going' and a red 'Discard' side by side under it, 64 high."
+  },
+  "keep-going-returns": {
+   "verdict": "match",
+   "note": "Used in the running app: every set and the clock were there.",
+   "asked": "'Keep going' returns to the same workout with every set and the clock as they were."
+  }
+ }
+}

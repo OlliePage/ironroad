@@ -1,0 +1,46 @@
+{
+ "board": "bc2658c91ade4e9af1fe4486a601b0f0d745b99ebc2e45e4f9b4000d87c5b52c",
+ "source": "c06f93ac7e7a5fa634a237f6c9d67d393af515518de0aa983a94d423a2b2cdf7",
+ "photo": "9921f75156266a8286ba201e9f52945be63a77c5b5db57e02a4a7a322fc25f8d",
+ "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "builtBy": "finish and Save builder",
+ "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "sheet": {
+   "verdict": "match",
+   "note": "As drawn, the sheet under a point lower.",
+   "asked": "A sheet about 290 high rises from the foot in the style of Kind: dark brown #1c170f, round top corners (22), a 2-point bronze top edge #8B6A35 and a small handle. It is not a grey iPhone alert."
+  },
+  "question": {
+   "verdict": "match",
+   "note": "As drawn, the sheet under a point lower.",
+   "asked": "The question is 'Discard 16 sets?' in cream, centred, about 30 points, with 'They can't be brought back.' beneath in muted 20. With one set it reads 'Discard 1 set?' and 'It can't be brought back.' No other words, and no exercise or routine name in it."
+  },
+  "two-equal-buttons": {
+   "verdict": "match",
+   "note": "As drawn, the sheet under a point lower.",
+   "asked": "Two equal buttons, 370 by 60 with 24-point words: 'Discard' in dark red above, 'Keep them' in dark brown below. Neither is gold. This is the same pair and order as the Watch's question (WatchDiscard)."
+  },
+  "page-dimmed": {
+   "verdict": "match",
+   "note": "As drawn, the sheet under a point lower.",
+   "asked": "The finish page stays in place behind, unchanged and darkened to about a quarter of its brightness."
+  },
+  "keep-them": {
+   "verdict": "match",
+   "note": "Used in the running app: both the button and a tap on the dark part.",
+   "asked": "'Keep them', or a tap on the darkened part, closes the sheet and leaves the finish page exactly as it was."
+  },
+  "asks-once": {
+   "verdict": "match",
+   "note": "Used in the running app: gone at one tap, with the bar, and nothing on the disk when opened again.",
+   "asked": "'Discard' ends the workout at once with no second question. No XP is paid, it is not in the Log, and the bar above the tabs goes."
+  },
+  "slides-up": {
+   "verdict": "match",
+   "note": "Held at 0, 130 and 260 ms: out of sight, part way up, still.",
+   "asked": "The sheet slides up from the foot. Photograph at 0, 130 and 260 ms: out of sight, part way up, still."
+  }
+ }
+}
