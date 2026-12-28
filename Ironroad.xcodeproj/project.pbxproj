@@ -1044,6 +1044,7 @@
 		DFFB5AA15B6C9A078E47C89C /* FadingArrow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1019FE70849767031C161BC1 /* FadingArrow.swift */; };
 		E0058B6BF15DA6A2D5D12357 /* DiaryCelebrationLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = C86B5F27627899BC5CF967BD /* DiaryCelebrationLayout.swift */; };
 		E0364326E8A9FCDD2B510BC2 /* PadLogParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0777E87B50211F3AF1A31180 /* PadLogParts.swift */; };
+		E0484903206EDFF9537B632C /* IronroadTrainOwnExerciseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 781B8D783AAEEDDA7DE8096D /* IronroadTrainOwnExerciseTests.swift */; };
 		E087CB223350EE71D0FEF0DC /* ForgeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D81AB2848B0E7252A8CA92 /* ForgeEngine.swift */; };
 		E09A35CD914F90C64C80C23B /* PadFirstRunTour.swift in Sources */ = {isa = PBXBuildFile; fileRef = C17515B736897BA5CD0A9576 /* PadFirstRunTour.swift */; };
 		E09AF0F7EB323A506AAF0C6A /* DiaryCelebrationTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEAC3E0EEFB58F83512701DD /* DiaryCelebrationTimeline.swift */; };
@@ -1706,6 +1707,7 @@
 		77ED3CA474AB15EBCA53030C /* FirstRunFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunFlow.swift; sourceTree = "<group>"; };
 		77EEEE264C83ED008530BEFB /* PhoneDiaryOutingLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneDiaryOutingLedger.swift; sourceTree = "<group>"; };
 		77FA7973D684502B0956F852 /* LiveWorkoutFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveWorkoutFiles.swift; sourceTree = "<group>"; };
+		781B8D783AAEEDDA7DE8096D /* IronroadTrainOwnExerciseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadTrainOwnExerciseTests.swift; sourceTree = "<group>"; };
 		7845187294CC2FECB6374952 /* BodyMassClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyMassClientTests.swift; sourceTree = "<group>"; };
 		78852B52CEE160772DA4337A /* RoadwardenCloth.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = RoadwardenCloth.metal; sourceTree = "<group>"; };
 		788F2C8E5FB8E12F8B665F3E /* TrainPlace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainPlace.swift; sourceTree = "<group>"; };
@@ -3012,6 +3014,7 @@
 				F0AB2F7C0B408114F4F343F4 /* IronroadJourneyTests.swift */,
 				B5773AB8C7E0622B71BECE85 /* IronroadNotificationSurfaceAcceptanceTests.swift */,
 				96F0483ADF15A8C53317C00B /* IronroadPadTests.swift */,
+				781B8D783AAEEDDA7DE8096D /* IronroadTrainOwnExerciseTests.swift */,
 				34D2D40B4508E41CF53E3E7C /* IronroadTrainPanelTests.swift */,
 				9AC8BE50B96A43561C349D3E /* IronroadTrainRoutineTests.swift */,
 				555D1F93BA46FFDD443734AE /* IronroadTrainTests.swift */,
@@ -3839,6 +3842,7 @@
 				60230B2F501EF731EB64439A /* IronroadJourneyTests.swift in Sources */,
 				48F4398B012143F95DA88647 /* IronroadNotificationSurfaceAcceptanceTests.swift in Sources */,
 				B5E3261FE3BE293EBAF09209 /* IronroadPadTests.swift in Sources */,
+				E0484903206EDFF9537B632C /* IronroadTrainOwnExerciseTests.swift in Sources */,
 				2E7ECB17391A9D2F5ADCC7DC /* IronroadTrainPanelTests.swift in Sources */,
 				75683E3AB58F944DBEDDF662 /* IronroadTrainRoutineTests.swift in Sources */,
 				9F85263D445FB1E1DC20D08B /* IronroadTrainTests.swift in Sources */,

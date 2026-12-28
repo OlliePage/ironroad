@@ -90,14 +90,15 @@ in `boards/`.
 
 ## Files
 New: `Sources/IronroadCore/Train/OwnExerciseID.swift`, `OwnExercise.swift` · `Sources/HevyKit/OwnExerciseTemplate.swift` ·
-`Sources/IronroadPersistence/SQLiteOwnExerciseStore.swift` · `Sources/IronroadServer/OwnExerciseRoutes.swift` ·
+`Sources/IronroadPersistence/SQLiteOwnExerciseStore.swift` · `Sources/IronroadServer/OwnExerciseStore.swift`, `OwnExerciseRoutes.swift` ·
+`Apps/Shared/Train/SkillsAPIClient+OwnExercises.swift` ·
 `Apps/iOS/Train/OwnExercisePage.swift` · `Apps/Shared/Orchestration/OwnExerciseForm.swift` · the tests each task names.
 
 Changed: `SQLiteLiftingReattribution.swift`, `EquipmentExerciseTags.swift`, `SQLiteLiftRecordsStore.swift` (`readTemplates`),
 `ScoringWorkoutProcessor.swift` (one check), slice 1's `PlayerExerciseTemplates` and `TrainService`, `Database.swift`,
 `AccountTableManifest.swift`, `ServerStores.swift`, `SQLiteStoreSet.swift`, `WebhookRouter.swift`, slice 5's
 `TrainExerciseList.swift`, `TrainExerciseStore.swift`, `SQLiteTrainExerciseStore.swift`, `ExerciseListScreen.swift` and
-`ExerciseListPresentation.swift`, `LiftKit.swift`, `SkillsAPIClient+Train`, `WorkoutLogCopy`, `docs/operations/production-runbook.md`, `releases.json`,
+`ExerciseListCopy.swift`, `LiftKit.swift`, `TrainExerciseListStore.swift`, `UndoStrip.swift`, `TrainPlace.swift`, `docs/operations/production-runbook.md`, `releases.json`,
 the guard tests in task 5.
 
 `N` is the node in hand and `S` is `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`. `PKG <pattern>` is
@@ -189,7 +190,7 @@ CREATE TABLE own_exercise(user_id TEXT NOT NULL REFERENCES account(user_id), own
 
 ### Task 4: Every place that looks an exercise up
 **Files:** `ServerStores.swift`, `ScoringWorkoutProcessor.swift`, `EquipmentExerciseTags.swift`, `LiftKit.swift`,
-`SQLiteLiftRecordsStore.swift`; `Tests/IronroadPersistenceTests/OwnExerciseScoringTests.swift`, `OwnExerciseConsumerTests.swift`.
+`SQLiteLiftRecordsStore.swift`; `Tests/IronroadPersistenceTests/OwnExerciseScoringTests.swift`, which has the consumers' test too.
 
 | Place | What it does with an own exercise |
 |---|---|
@@ -218,7 +219,7 @@ CREATE TABLE own_exercise(user_id TEXT NOT NULL REFERENCES account(user_id), own
 
 ### Task 5: Routes and the list
 **Files:** `OwnExerciseRoutes.swift`, `WebhookRouter.swift`, `TrainExerciseList.swift`, `SQLiteTrainExerciseStore.swift`,
-`TrainService.swift`, `SkillsAPIClient+Train.swift`; `Tests/IronroadCoreTests/TrainExerciseListTests.swift`,
+`TrainService.swift`, `SkillsAPIClient+OwnExercises.swift`; `Tests/IronroadCoreTests/TrainExerciseListTests.swift`,
 `Tests/IronroadServerTests/OwnExerciseRouteTests.swift`. **Produces:**
 
 ```
@@ -245,8 +246,8 @@ Both: 503 service_unavailable while `lift` is off or the store is missing, then 
   pull request 2.
 
 ### Task 6: The page
-**Files:** `Apps/iOS/Train/OwnExercisePage.swift`, `ExerciseListScreen.swift`, `ExerciseListPresentation.swift`,
-`WorkoutLogCopy.swift`; `AppsTests/iOS/OwnExercisePageTests.swift`.
+**Files:** `Apps/iOS/Train/OwnExercisePage.swift`, `ExerciseListScreen.swift`, `OwnExerciseForm.swift`, `ExerciseListCopy.swift`;
+`Tests/IronroadAppOrchestrationTests/OwnExerciseFormTests.swift`, `AppsTests/iOS/OwnExercisePageTests.swift`.
 
 **Produces:** a pure `OwnExerciseForm { name: String; muscles: [Skill]; counted: OwnExercise.Counted; mutating func tap(_ skill:
 Skill); var exercise: OwnExercise? }`.

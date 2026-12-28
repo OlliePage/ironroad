@@ -221,7 +221,7 @@ struct OwnExercisePage: View {
         .padding(.vertical, 8)
     }
 
-    private func ask(_ question: @escaping () async -> Void) {
+    private func ask(_ question: @escaping @MainActor () async -> Void) {
         guard !isAsking else { return }
         isAsking = true
         form.problem = nil
