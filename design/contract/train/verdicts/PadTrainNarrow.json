@@ -8,9 +8,10 @@
  "checkedOn": "2026-12-28",
  "results": {
   "one-column-with-rail": {
-   "verdict": "differs",
+   "verdict": "agreed",
    "note": "The app's own frame, the same on every tab: the rail is 96 wide and the column 589, not 602.",
-   "asked": "At 744 wide the rail stays (92) and the page is a single column 602 wide. There is no list at the side."
+   "asked": "At 744 wide the rail stays (92) and the page is a single column 602 wide. There is no list at the side.",
+   "ollieSaid": "28 December 2026, asked \"Shall I accept these five Train screens as they are built?\": \"Yes, accept them\""
   },
   "order-down-the-page": {
    "verdict": "match",
@@ -33,9 +34,10 @@
    "asked": "The strip shows seven whole rep counts, 5 to 11, with 8 in the middle in a yellow border, and fades at both edges."
   },
   "others-two-by-two": {
-   "verdict": "differs",
+   "verdict": "agreed",
    "note": "The cards are 74 high with 8 between, which was mended from 76. The app's page is lower than the board's by its own frame, so the last 8 points of the second pair are under Finish until the column is scrolled.",
-   "asked": "The other four exercises are cards in two columns, 74 high with 8 between them. With more exercises the column scrolls behind Finish and the rest bar."
+   "asked": "The other four exercises are cards in two columns, 74 high with 8 between them. With more exercises the column scrolls behind Finish and the rest bar.",
+   "ollieSaid": "28 December 2026, asked \"Shall I accept these five Train screens as they are built?\": \"Yes, accept them\""
   },
   "finish-over-rest": {
    "verdict": "match",
