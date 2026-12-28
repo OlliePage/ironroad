@@ -32,6 +32,8 @@ final class LiveRun {
         var release: (_ activityID: String) -> Void = { _ in }
         var recorded = RecordedRuns.shared
         var trial: TrialRecordFile?
+        /// Once a second and at every reading, with the run brought up to date.
+        var ticked: () -> Void = {}
         var healthWait: Duration = .seconds(10)
         /// False in a test, which moves the time on itself (`tick`).
         var followsTime = true
@@ -315,7 +317,11 @@ final class LiveRun {
         if next.clock.activeSeconds(at: now) - writtenAt >= 10 { write() }
         let tookTheLead = next.race?.lead.isInFront == false && body?.race?.lead.isInFront == true
         moved?(tookTheLead ? .tookTheLead : passed.isEmpty ? .tick : .turned)
+        services.ticked()
     }
+
+    /// Whether a zone can be told at all.
+    var knowsZones: Bool { services.heartReference() != nil }
 
     /// The zone the heart is in now, 1 to 5. Nil with no fresh reading.
     var heartZone: Int? { body.flatMap { zone($0, at: now) } }
@@ -428,9 +434,12 @@ final class LiveRun {
         goOn(.keptGoing)
     }
 
-    /// How far it went, from the player, where nothing measured it.
+    /// Nothing measures it, or something did and has stopped for good.
+    var asksHowFar: Bool { isFinishing && (body?.metres == nil || signal == .refused) }
+
+    /// How far it went, from the player, where nothing measured it to the end.
     func type(metres: Double?) {
-        guard isFinishing, body?.metres == nil else { return }
+        guard asksHowFar else { return }
         body?.typedMetres = metres.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
         body?.distanceSource = .typed
         write()

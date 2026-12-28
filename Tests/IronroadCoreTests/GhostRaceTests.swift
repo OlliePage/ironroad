@@ -48,6 +48,24 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
     }
 }
 
+@Suite struct CrownPaceTests {
+    @Test("The crown stops at the fives and at the ghost's own pace, on the way there and on the way back")
+    func stops() {
+        func way(_ from: Double, _ isFaster: Bool, _ count: Int, own: Double?) -> [String] {
+            var pace = from
+            return (0..<count).map { _ in
+                pace = PaceUnit.perKilometre.stepped(pace, isFaster: isFaster, stoppingAt: own)
+                return PaceUnit.perKilometre.figure(pace)
+            }
+        }
+        #expect(way(338, true, 3, own: 338) == ["5:35", "5:30", "5:25"])
+        #expect(way(325, false, 4, own: 338.3) == ["5:30", "5:35", "5:38", "5:40"])
+        #expect(way(345, true, 3, own: 338) == ["5:40", "5:38", "5:35"])
+        #expect(way(335, false, 2, own: 335) == ["5:40", "5:45"] && way(335, false, 1, own: nil) == ["5:40"])
+        #expect(way(155, true, 2, own: 338) == ["2:30", "2:30"] && way(895, false, 2, own: nil) == ["15:00", "15:00"])
+    }
+}
+
 @Suite struct GhostRaceTests {
     @Test func theOneYouHadIsNeverMovedByAPause() {
         var race = GhostRace(ghost: recorded())

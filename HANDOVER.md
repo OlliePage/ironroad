@@ -1955,7 +1955,8 @@ damage comes from the weapon's lifting skills and hit points from lifting
 and body mass; scrolls never expire; the collection log is a curated
 movement table; coins are deleted and Move Points are the currency; decay
 warnings are a weekly digest; corrections are a second notification; the
-Watch shows live cardio XP; friends see the grid and are ranked on total
+Watch shows live cardio XP (since 28 December 2026 with a live badge and three
+taps on the wrist, still silent); friends see the grid and are ranked on total
 level. The earn rate is a five-year max with `P` to ten; cardio is 50 a
 point, flat, pinned to lifting by a test; prayer and flexibility take `P`
 and decay steeply; the five prayers change kind and timing, never a number;

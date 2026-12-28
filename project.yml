@@ -319,10 +319,12 @@ targets:
             CFBundleURLSchemes: [ironroad]
         # D4 follow-up (Ollie, 25 Sep): lets a content-available quiet-hours
         # wake-up reach `didReceiveRemoteNotification(_:)` even when this
-        # app is backgrounded, not only foreground.
+        # app is backgrounded, not only foreground. Apple keeps a run's route
+        # going with the wrist down only for an app with `location` here.
         UIBackgroundModes:
           - remote-notification
-        # A lift keeps the app awake on the wrist (`WatchWorkoutSession`).
+          - location
+        # A lift or a run keeps the app awake on the wrist (`WatchWorkoutSession`).
         # Apple takes this key from a Watch app alone.
         WKBackgroundModes:
           - workout-processing
@@ -336,8 +338,9 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Ironroad
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: uk.co.ollie.ironroad
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: true
-        INFOPLIST_KEY_NSHealthShareUsageDescription: Ironroad shows your heart rate during a workout and reads the outings you record, to work out XP. Your server gets a summary, never your heart rate.
-        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Ironroad saves the workouts you record here to Apple Health, so they count towards your rings.
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Ironroad shows your heart rate and how far you run during a workout, and reads the outings you record, to work out XP. Your server gets a summary, never your heart rate.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Ironroad saves the workouts you record here and a run's route to Apple Health, so they count towards your rings.
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Ironroad uses your location while you record an outdoor run or walk, to draw your route. The route stays in Apple Health and is never sent to your server.
         TARGETED_DEVICE_FAMILY: 4
         SDKROOT: watchos
         SKIP_INSTALL: true

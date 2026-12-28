@@ -74,6 +74,8 @@ enum WatchOutcomeHaptic: Sendable, Equatable {
     case refused
     /// A rest between two sets is over.
     case restOver
+    /// You have just gone past the ghost.
+    case overtake
 
     /// The Watch's three taps for the three sizes of the celebrations design (3 October 2026).
     init(_ size: CelebrationSize) {
@@ -393,6 +395,7 @@ final class SystemWatchHaptics: WatchHapticPlaying {
         case .smallReward: WKInterfaceDevice.current().play(.click)
         case .refused: WKInterfaceDevice.current().play(.failure)
         case .restOver: WKInterfaceDevice.current().play(.start)
+        case .overtake: WKInterfaceDevice.current().play(.directionUp)
         case .diaryComplete:
             WKInterfaceDevice.current().play(.notification)
             Task { @MainActor in

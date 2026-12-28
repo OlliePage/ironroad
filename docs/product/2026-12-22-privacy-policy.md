@@ -1,6 +1,6 @@
 # Ironroad privacy policy
 
-**Last changed:** 27 December 2026 · **Draft, not published yet**
+**Last changed:** 28 December 2026 · **Draft, not published yet**
 
 Ironroad is a game that turns your training into experience points (XP). I run it as a hobby, for myself and
 friends I invite. I decide how your information is used and I am responsible for it. The law calls that the
@@ -27,14 +27,14 @@ You can switch Hevy off in Settings. Ironroad then keeps the day and time of eac
 finished while it was off only its id number and when it ended, so that it stays out.
 
 **From Apple Health:** only what you switch on. There are four switches, all off to begin with, and your iPhone
-or iPad asks you as well. Your Watch may ask too, when you let it look for your outings or start a lift on it.
+or iPad asks you as well. Your Watch may ask too, when you let it look for your outings, or start a lift, a run or a walk on it.
 
 **Into Apple Health:** if you allow it, the lifts you log in Ironroad, as a strength workout with its start and end, and
-the runs and walks you record in it, with their distance and route. A lift you do on your Watch keeps the heart rate and
+the runs and walks you record in it, with their distance and route. What you do on your Watch keeps the heart rate and
 active energy your Watch measured during it. Ironroad never changes or deletes anything already there.
 
 **A run or walk you record in Ironroad:** outdoors your iPhone uses your location while you are recording, to measure how far
-you have gone. My server gets what it was, when, how long, how far, and your distance at every ten seconds, so that you can
+you have gone. Your Watch uses it only for the route, because it measures the distance itself. My server gets what it was, when, how long, how far, and your distance at every ten seconds, so that you can
 race it again. It never gets your route, or any place, or your heart rate. The route is kept in Apple Health.
 While you run, your distance, pace and heart rate also show on your locked iPhone, where anybody who can see it can read
 them. The "Lock Screen panel" switch in Ironroad's Settings turns that off.
@@ -58,8 +58,10 @@ could give me a rough idea of how long and how well you slept.
   rides, swims, yoga and similar: to the first session that earned you XP, or 30 days if there is none yet.
 - **Weigh-ins:** 14 days. **Mindfulness:** not at all.
 - **On your Watch:** the workouts switch looks for finished runs, walks, hikes, swims and rides from the day you turned
-  it on there, and never reads your heart rate for that. During a lift you start on the Watch it shows your heart
-  rate on the page, and keeps and sends none of it. It saves the finished lift to Apple Health.
+  it on there, and never reads your heart rate for that. During a lift, a run or a walk you start on the Watch it shows
+  your heart rate on the page. For a run or a walk it also counts how long you spend in each of five heart-rate zones. Your
+  iPhone sends your highest and resting heart rates straight to your Watch for that. My server gets none of this.
+  Your Watch saves what you finished to Apple Health.
 - **On your iPhone and iPad, never on your Watch:** the workouts switch reads your heart rate during the past year's
   workouts, to find your highest. Sleep recovery reads your sleep since the day you first connected that device.
 
