@@ -2133,7 +2133,7 @@ struct XPForecastRouteTests {
             "activity=running&indoor=true&seconds=900&metres=5000", "activity=running&indoor=true&seconds=900&plannedAt=monday"
         ]
         let sound = body("running", #"{"seconds":{"_0":900}}"#)
-        func lift(_ keys: String) -> String { #"{\#(keys),"plannedAt":"2026-10-12T17:00:00Z","timeZone":"Europe/London"}"# }
+        @Sendable func lift(_ keys: String) -> String { #"{\#(keys),"plannedAt":"2026-10-12T17:00:00Z","timeZone":"Europe/London"}"# }
         try await Application(router: router(try await seededDatabase(), enabled: true)).test(.router) { client in
             func send(_ body: String) async throws -> (status: HTTPResponse.Status, body: Data) {
                 try await client.execute(uri: "/forecast/plans", method: .post, headers: [.authorization: "write", .contentType: "application/json"],

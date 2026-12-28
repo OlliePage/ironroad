@@ -309,7 +309,8 @@ struct TrainServiceTests {
         let week = try await world.forecasts.forecast(
             from: Self.days(-3), to: Self.days(4), timeZone: "Europe/London", energy: nil, for: .owner).sessions
         for (plan, session) in zip(planned, week) {
-            #expect(plan.planID == session.planID && abs(try #require(plan.xp) - session.xp) < 1e-6 && session.xp > 0)
+            let xp = try #require(plan.xp)
+            #expect(plan.planID == session.planID && abs(xp - session.xp) < 1e-6 && session.xp > 0)
         }
         try await world.done("push", [Self.benches(3)], at: Self.now)
         let after = try await world.home()
