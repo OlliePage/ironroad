@@ -38,8 +38,6 @@ tidewater_amulet
 lotus_band
 llama_wool_scarf
 stoker_gauntlets
-quarryman_ring
-ironbelly_sash
 willow_wreath
 
 # Coins are retired as an item (it-coins-removed): the bag draws the
