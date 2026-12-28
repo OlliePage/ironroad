@@ -124,7 +124,7 @@ struct WatchKeyRouteTests {
                 store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }),
                 templates: set.exerciseTemplates, fetchLibrary: { HevyRoutineLibrary(routines: [], folders: [], fetchedAt: $0) },
                 connection: "test", configuredBodyMassKilograms: 80, now: { clock.now }),
-            xpForecastEnabled: true, mixingEnabled: true, trainParts: [.lift], logger: home.log.logger)
+            xpForecastEnabled: true, trainParts: [.lift], mixingEnabled: true, logger: home.log.logger)
         let (routes, runner) = (composition.router.routes.map(Route.init), composition.runner)
         try await Application(router: composition.router).test(.router) { client in
             try await body(Server(home: home, client: client, runner: runner, routes: routes))

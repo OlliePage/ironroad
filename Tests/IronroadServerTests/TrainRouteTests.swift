@@ -170,7 +170,8 @@ struct TrainRouteTests {
             #expect(try await server.log().count == 1)
         }
         try await withServer(parts: [.run]) { server in
-            #expect(try await server.sendFromAWatch(Self.lift()).status == .serviceUnavailable)
+            let answer = try await server.sendFromAWatch(Self.lift())
+            #expect(answer.status == .serviceUnavailable)
             #expect(try await !server.kept())
         }
     }
