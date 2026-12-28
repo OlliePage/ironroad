@@ -224,7 +224,11 @@ struct LiveRunTests {
     @Test("Its panel is told of every second, of each turn, and once of going past the ghost")
     func moments() async {
         // Thirty metres behind at half a minute, and quicker from then on.
-        let device = Device(), run = device.open((1...60).map { .init(second: Double($0), metres: $0 <= 30 ? Double($0) * 2 : 60 + Double($0 - 30) * 5) })
+        let device = Device()
+        let run = device.open((1...60).map { second in
+            let metres: Double = second <= 30 ? Double(second) * 2 : 60 + Double(second - 30) * 5
+            return .init(second: Double(second), metres: metres)
+        })
         var told: [RunPanelPacing.Moment] = []
         run.moved = { told.append($0) }
         #expect(!run.hasLooked)
