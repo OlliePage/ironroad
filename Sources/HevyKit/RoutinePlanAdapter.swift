@@ -316,7 +316,8 @@ public enum RoutinePlanAdapter {
     /// exactly as a recorded one would be. A heart-rate score can only reuse
     /// its own recorded figure (the samples never leave the phone), so it
     /// carries `.heartRateEffortRepeated`. Evidence the scorer refuses, or a
-    /// version with no activity rules, is "not estimated" with its reason.
+    /// version with no activity rules, is "not estimated" with its reason; one
+    /// planned with neither a distance nor a time says that.
     public static func plannedSession(activity evidence: ActivityEvidence, title: String,
                                       context: Context) -> XPForecast.PlannedSession {
         var assumptions: [XPForecast.Assumption] = [context.energyAssumption]
@@ -328,9 +329,9 @@ public enum RoutinePlanAdapter {
             if score.method == .heartRateFallback { assumptions.append(.heartRateEffortRepeated) }
             if evidence.activity == .yoga || evidence.activity == .pilates { assumptions.append(.flexibilityFirstOfDay) }
         } else {
-            notEstimated.append(.init(exerciseTitle: title,
-                                      reason: score?.explanation.message ?? ActivityScoreCopy.noEvidenceRecorded.message,
-                                      sourceExerciseIndex: 0))
+            let explanation = score?.explanation
+            let reason = explanation == .noEvidenceRecorded ? noTarget : (explanation ?? .noEvidenceRecorded).message
+            notEstimated.append(.init(exerciseTitle: title, reason: reason, sourceExerciseIndex: 0))
         }
         return XPForecast.PlannedSession(
             id: context.sessionID, title: title, plannedAt: context.plannedAt, scoringVersion: context.version.id,
@@ -381,6 +382,9 @@ public enum RoutinePlanAdapter {
 
     /// The reason an exercise with no planned sets is not estimated.
     public static let noSetsPlanned = XPForecast.NotEstimated.Kind.noSetsPlanned.shortLine
+
+    /// The reason a run or a swim with no target is not estimated.
+    public static let noTarget = "No distance or time set"
 
     private struct Position: Hashable {
         let exercise: Int

@@ -6419,6 +6419,21 @@
       "updated": "2026-09-10"
     },
     {
+      "id": "sh-plan-exercises",
+      "area": "shell",
+      "title": "Exercises in the week",
+      "status": "active",
+      "size": "M",
+      "summary": "Plan a run, walk, cycle, swim or row for a day, by distance or time.",
+      "session": "claude/sh-plan-exercises — Task 9 of the one routine screen plan",
+      "depends": [
+        "sh-train-exercises",
+        "sh-one-routine-screen"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "sh-watch-progression-items",
       "area": "shell",
       "title": "Native Watch reward and equipment actions",

@@ -287,10 +287,16 @@ public struct TrainPlannedToday: Codable, Sendable, Equatable {
     public let xp: Double?
     /// So that a list kept since yesterday is not taken for today's.
     public let plannedAt: Date
-    /// The past session it repeats, as the list of those names it.
+    /// The past session it repeats, as the list of those names it. An exercise
+    /// has one that is in no list, by which an older app knows it for an
+    /// activity: look at `exercise` first.
     public let pastSessionID: String?
+    /// Set for an exercise planned by itself. Nil from an older server.
+    public let exercise: PlannedExercisePayload?
 
-    public init(planID: String, routineID: String?, title: String, xp: Double?, plannedAt: Date, pastSessionID: String? = nil) {
+    public init(planID: String, routineID: String?, title: String, xp: Double?, plannedAt: Date, pastSessionID: String? = nil,
+                exercise: PlannedExercisePayload? = nil) {
+        self.exercise = exercise
         self.planID = planID
         self.routineID = routineID
         self.title = title
@@ -302,7 +308,8 @@ public struct TrainPlannedToday: Codable, Sendable, Equatable {
     /// The same plan of a routine that goes by another name on this device, or
     /// that has been deleted here (nil).
     public func standing(under routineID: String?, title: String? = nil) -> TrainPlannedToday {
-        TrainPlannedToday(planID: planID, routineID: routineID, title: title ?? self.title, xp: xp, plannedAt: plannedAt, pastSessionID: pastSessionID)
+        TrainPlannedToday(planID: planID, routineID: routineID, title: title ?? self.title, xp: xp, plannedAt: plannedAt, pastSessionID: pastSessionID,
+                          exercise: exercise)
     }
 }
 

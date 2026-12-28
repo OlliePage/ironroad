@@ -56,6 +56,7 @@ struct TrainServiceTests {
         func deletePlan(id: String, for user: UserID) async throws -> Bool { try await store.deletePlan(id: id, for: user) }
         func cachedLibrary(for user: UserID) async throws -> XPForecastCachedLibrary? { try await store.cachedLibrary(for: user) }
         func storeLibrary(_ library: XPForecastCachedLibrary, for user: UserID) async throws { try await store.storeLibrary(library, for: user) }
+        func usualSpeed(of kind: WorkoutRecordingKind, for user: UserID) async throws -> Double? { try await store.usualSpeed(of: kind, for: user) }
         func pastSessions(from: Date, to: Date, for user: UserID) async throws -> [XPForecastPastSession] {
             try await store.pastSessions(from: from, to: to, for: user)
         }

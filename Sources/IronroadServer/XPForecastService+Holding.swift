@@ -87,7 +87,11 @@ extension XPForecastService {
     }
 
     private func skills(of done: XPForecastPastActivity) -> [Skill] {
-        let shares = skillShares(of: done.evidence())
+        var evidence = done.evidence()
+        // One planned with no target trains what it trains all the same: ten
+        // minutes of it, as for a routine that does not say how long.
+        if evidence.activeSeconds == nil, evidence.elapsedSeconds == nil { evidence.activeSeconds = 600 }
+        let shares = skillShares(of: evidence)
         return Skill.allCases.filter { (shares[$0] ?? 0) > 0 }
     }
 

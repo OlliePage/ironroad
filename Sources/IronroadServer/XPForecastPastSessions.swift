@@ -25,6 +25,27 @@ public struct XPForecastPastActivity: Codable, Sendable, Equatable {
         self.method = method
     }
 
+    /// What a planned exercise would leave behind, so that it is stored, shown
+    /// and priced as an activity already done. `usualSpeed` is the player's own
+    /// at that kind, in metres a second. Without it a time stands alone, and a
+    /// distance goes at the speed the scorer measures the activity by.
+    init(planning exercise: PlannedExercisePayload, usualSpeed: Double?) {
+        let activity = exercise.kind.activity, version = ScoringVersion.current
+        let seconds: Double?, metres: Double?
+        switch exercise.target {
+        case .seconds(let target): (seconds, metres) = (target, usualSpeed.map { ($0 * target).rounded() })
+        case .metres(let target):
+            let speed = usualSpeed ?? version.activity?.registry[activity]?.referenceSpeedMetresPerSecond
+            (seconds, metres) = (speed.map { (target / $0).rounded() }, target)
+        case .none: (seconds, metres) = (nil, nil)
+        }
+        // A gym bike is paid by its time, however far it says it went.
+        let paid = ActivityScoring.scoredDistance(metres, activity: activity, isIndoor: exercise.kind.isIndoor)
+        let evidence = ActivityEvidence(activity: activity, source: .health, activeSeconds: seconds, distanceMetres: paid)
+        self.init(activity: activity, activeSeconds: seconds, elapsedSeconds: nil, distanceMetres: paid, averageWatts: nil,
+                  heartRateBaseXP: nil, method: (try? ActivityScoring.score(evidence, version: version).method) ?? .insufficientEvidence)
+    }
+
     public var title: String { ActivityDisplayCopy.title(for: activity) }
 
     /// The scorer's own input, as `ActivityRecord.evidence()` builds it.
@@ -66,6 +87,17 @@ public struct XPForecastPastSession: Sendable, Equatable {
     public static func workoutID(_ workoutID: String) -> String { "workout:\(workoutID)" }
     public static func activityID(_ activityID: String) -> String { "activity:\(activityID)" }
 
+    /// The ID a planned exercise is stored under, which no session has: one for
+    /// each target, for two of the same kind are not the same workout.
+    static func exerciseID(_ exercise: PlannedExercisePayload) -> String {
+        let target = switch exercise.target {
+        case .metres(let metres): "-\(Int(metres.rounded()))m"
+        case .seconds(let seconds): "-\(Int(seconds.rounded()))s"
+        case .none: ""
+        }
+        return activityID("exercise-\(exercise.kind.activity.rawValue)-\(exercise.kind.isIndoor ? "indoor" : "outdoor")\(target)")
+    }
+
     public var source: XPForecastPastSessionSource {
         if case .activity = content { return .activity }
         return .workout
@@ -103,14 +135,22 @@ public struct XPForecastPastSession: Sendable, Equatable {
     }
 }
 
-/// The past session a plan repeats, kept on the plan as it was when planned.
+/// The past session a plan repeats, kept on the plan as it was when planned. An
+/// exercise planned by itself is kept as one that was done the moment it was
+/// planned, so that a server older than it reads, names and prices it too.
 public struct XPForecastPastSessionSnapshot: Codable, Sendable, Equatable {
     public let source: XPForecastPastSessionSource
     public let occurredAt: Date
     /// Activities only; a workout's exercises are the plan's routine copy.
     public let activity: XPForecastPastActivity?
+    /// What was planned, where nothing is repeated. The evidence cannot say it:
+    /// not indoors or out, nor whether the time or the distance was set. An
+    /// older server passes over the key.
+    public let exercise: PlannedExercisePayload?
 
-    public init(source: XPForecastPastSessionSource, occurredAt: Date, activity: XPForecastPastActivity?) {
+    public init(source: XPForecastPastSessionSource, occurredAt: Date, activity: XPForecastPastActivity?,
+                exercise: PlannedExercisePayload? = nil) {
+        self.exercise = exercise
         self.source = source
         self.occurredAt = occurredAt
         self.activity = activity
