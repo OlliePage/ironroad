@@ -65,7 +65,14 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
         _ submission: HealthActivitySubmission, record: ActivityRecord, receivedAt: Date, for user: UserID
     ) async throws -> HealthActivityRecordResult {
         try await database.writer.write { db in
+            if try isLeftOut(record.sourceWorkoutID, kind: .healthWorkouts, in: db, for: user) {
+                return .duplicate(Self.leftOut(submission, record: record))
+            }
             if let repeated = try answerToARepeat(submission, record: record, receivedAt: receivedAt, in: db, for: user) { return repeated }
+            // Another device's copy, which has an id of its own.
+            if try isLeftOut(record.sourceWorkoutID, endedAt: record.windowEnd, kind: .healthWorkouts, in: db, for: user) {
+                return .duplicate(Self.leftOut(submission, record: record))
+            }
             guard try !anotherPlayerSent(healthSample: record.sourceWorkoutID, than: user, in: db) else { return .conflict }
             let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
             let resolution = try resolveActivity(
@@ -111,6 +118,15 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
             return .recorded(try receipt(submissionID: submission.submissionID, activityID: activityID,
                                          linkState: linkState, duplicate: false, in: db, for: user))
         }
+    }
+
+    /// What the phone is told of an outing the player deleted from this server.
+    /// It is a repeat worth nothing, so the phone does not send it again.
+    private static func leftOut(_ submission: HealthActivitySubmission, record: ActivityRecord) -> HealthActivityReceiptPayload {
+        HealthActivityReceiptPayload(
+            submissionID: submission.submissionID, activityID: ActivityAwards.activityID(foundingRecordID: record.recordID),
+            linkState: .founding, method: submission.method, explanation: ActivityReceiptCopy.deletedByPlayer.message,
+            baseXP: [], duplicate: true)
     }
 
     /// What a second copy of an outing is told: from the same device after a
@@ -214,7 +230,8 @@ enum SQLiteHealthActivityStoreError: Error, Equatable {
 /// by either route. One phone can sign in as two people, and its Health history
 /// belongs to the first who sent it.
 func anotherPlayerSent(healthSample id: String, than user: UserID, in db: Database) throws -> Bool {
-    try Bool.fetchOne(db, sql: """
+    if try anotherPlayerDeleted(healthSample: id, than: user, in: db) { return true }
+    return try Bool.fetchOne(db, sql: """
         SELECT EXISTS (SELECT 1 FROM activity_record WHERE source = 'health' AND source_workout_id = ? AND user_id <> ?)
             OR EXISTS (SELECT 1 FROM derived_award WHERE award_id = ? AND user_id <> ?)
         """, arguments: [id, user.rawValue, DerivedAwardConstants.awardIDPrefix + id, user.rawValue]) ?? false

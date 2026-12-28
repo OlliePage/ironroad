@@ -575,6 +575,7 @@ public struct ServerComposition {
             train: train,
             activityTracks: stores.activityTracks,
             workoutSources: stores.workoutSources,
+            playerData: stores.playerData,
             now: now,
             logger: logger
         )

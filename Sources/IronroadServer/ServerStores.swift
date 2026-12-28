@@ -147,6 +147,8 @@ public struct ServerStores: Sendable {
     public let trainExercises: (any TrainExerciseStore)?
     /// `GET` and `PUT /workout-sources`. Nil serves both as 503, and Hevy is on.
     public let workoutSources: (any WorkoutSourceStore)?
+    /// Deleting one kind of a player's information. Nil serves its routes as 503.
+    public let playerData: (any PlayerDataStore)?
     public let signIns: (any SignInStore)?
     /// `POST` and `DELETE /watch/key`, and every request made with such a key.
     /// Without it a Watch has none, as with `WATCH_KEYS_ENABLED` off.
@@ -215,7 +217,8 @@ public struct ServerStores: Sendable {
         ownRoutines: (any OwnRoutineStore)? = nil,
         ownExercises: (any OwnExerciseStore)? = nil,
         trainExercises: (any TrainExerciseStore)? = nil,
-        workoutSources: (any WorkoutSourceStore)? = nil
+        workoutSources: (any WorkoutSourceStore)? = nil,
+        playerData: (any PlayerDataStore)? = nil
     ) {
         self.projection = projection
         self.bodyMass = bodyMass
@@ -234,6 +237,7 @@ public struct ServerStores: Sendable {
         self.ownExercises = ownExercises
         self.trainExercises = trainExercises
         self.workoutSources = workoutSources
+        self.playerData = playerData
         self.collectionLog = collectionLog
         self.liftRecords = liftRecords
         self.liftHistoryImport = liftHistoryImport

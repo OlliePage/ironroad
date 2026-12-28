@@ -3473,21 +3473,22 @@
       "id": "pl-data-deletion",
       "area": "platform",
       "title": "Export and deletion",
-      "status": "paused",
+      "status": "active",
       "size": "M",
-      "summary": "A user-facing export and deletion path for the ledger, the privacy audit's blocker; on the road since decision 26 put a second person on the server. Correcting or deleting one kind of information (weight, Health workouts, mindful XP, Energy or Hevy) is still missing, and the privacy policy promises it.",
+      "summary": "A user-facing export and deletion path for the ledger, the privacy audit's blocker; on the road since decision 26 put a second person on the server. A player can delete one kind of information (weigh-ins, Health workouts, mindful minutes, Energy readings or Hevy) in Settings, or one wrong weigh-in, once the release that carries it is out.",
       "depends": [
         "pl-privacy"
       ],
       "evidence": [
+        "Tests/IronroadPersistenceTests/PlayerDataDeletionTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteAccountErasureTests.swift",
         "docs/operations/account-data.md",
         "docs/product/2026-12-22-privacy-audit.md",
         "docs/superpowers/plans/2026-12-22-next-features/deleteaccount.md"
       ],
-      "updated": "2026-12-25",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "The operator's export and erase commands are live since Server v38 on 23 December 2026. On a copy of the production data the export ran in full and the erase as a dry run. The button in the app comes with sign-in (steps 22 to 24 of the sign-in design)."
+      "updated": "2026-12-28",
+      "branch": "claude/pl-data-deletion-kinds",
+      "session": "claude/pl-data-deletion-kinds — Deleting or putting right one kind of data: weight, Health workouts, mindful minutes, Energy or Hevy"
     },
     {
       "id": "pl-auth",

@@ -75,6 +75,7 @@ enum AccountTableManifest {
                 columns: ["version", "published_at", "sha256", "body_json"]),
         .account("correction_event"),
         .account("correction_push_delivery"),
+        .account("data_left_out"),
         .account("decay_digest_event"),
         .account("decay_digest_push_delivery"),
         .account("decay_pause"),

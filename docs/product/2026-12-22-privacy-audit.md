@@ -37,8 +37,8 @@ legal advice.
 - The apps contain no adverts, analytics, tracking or other companies' code.
 - Three companies handle players' data: Fly.io, Apple and Hevy. Two more hold some of the owner's own: GitHub, in
   the private repository, and Anthropic (Claude), which has been shown it while working on Ironroad.
-- The server keeps almost everything until somebody erases the whole account. Nothing yet corrects or erases
-  [one kind of data](#faults-found-for-other-work). The server is in London, but its daily copies and its
+- The server keeps almost everything until somebody erases the whole account, or the player deletes
+  [one kind of data](#deleting-one-kind-of-data) in Settings. The server is in London, but its daily copies and its
   logs are held in the United States.
 - There is one account and one shared set of keys today. Whoever has the keys sees the owner's record, so
   friends have to wait for sign-in.
@@ -297,6 +297,27 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
   `SQLiteRoutineLibrary.swift`). They are read when the player presses the button for it, and
   once by themselves for a player whose Hevy was never read. They are erased with the account.
 - **Who else:** nobody. It is never sent to Hevy, whose own routine stays as it was.
+
+## Deleting one kind of data
+
+Added 28 December 2026 (`pl-data-deletion`).
+
+- **The player does it,** in Settings on an iPhone or iPad: weigh-ins (all, or one that was wrong), Apple Health's
+  workouts, mindful minutes, Energy readings, or all that came from Hevy, while Hevy is switched off. The app says
+  first what would go and what the XP and levels would become. The server finds that out by deleting it and undoing
+  that, and refuses the real deletion if anything has changed since (`SQLitePlayerDataStore.swift`).
+- **Deleted:** the sessions, with their exercises, sets, figures, results and notices (`DeletedSessions.swift` lists every
+  table, and a test fails when a new one is on no list), and XP is worked out again without them. A session that two
+  apps recorded keeps the other app's half.
+- **Kept:** each one's id and end time, so that it is not counted again (`data_left_out`, `hevy_workout_left_out`); an entry in
+  `workout_log` with those and the title "Workout"; what it won and what it cost in Energy. Deleting every weigh-in
+  leaves one row that says so, and lifts of the body are then counted at 80 kg, or at the server's own `BODY_MASS_KG` for `owner`.
+- **Not touched:** what was recorded or made in Ironroad, plans, backups, and files in the webhook archive.
+- **Correcting** a weigh-in is deleting the wrong one and recording it again. One wrong workout is removed in the app, which
+  takes its XP away (entry 7).
+- **Two limits.** A copy from another device is known by its end time, to within two seconds, so a different session that
+  ended in the same two seconds would be left out as well. A run recorded in Ironroad is known by its track, so one whose
+  track has not arrived yet goes with Apple Health's.
 
 ## Exercises made in Ironroad
 
@@ -673,8 +694,8 @@ asks for them for TestFlight alone.
    information is used only to run and fix the game. So do not run `scripts/analyst_export.py`, which copies one
    account's training data out for analysis, on a friend's account, or change the policy first.
 8. **Make two promises real before anyone joins.** Release the export and erase commands and try them on real
-   data. Then build a way to correct or delete one kind of information, or write down how it will be done by
-   hand ([fault 12](#faults-found-for-other-work)).
+   data. Then release the way to correct or delete [one kind of information](#deleting-one-kind-of-data), which is
+   built.
 9. **Prepare for Apple's TestFlight review.** Friends need a build that is not internal-only, which
    `prepare_testflight.py:117` does not make yet (`pl-friend-build`). Apple asks for a description, a
    feedback email, a contact name, email and phone number, notes, and a way in for the reviewer, such as a
@@ -707,14 +728,16 @@ Swift, `project.yml` and the app spec were out of bounds for the audit, so these
    `NotificationHistory` out of backups, and moving the Energy list out of the settings, would settle it.
 7. **A damaged Energy file is set aside and never deleted** (`RecoveryEnergyPersistence.swift:178-187`).
    Any sleep samples in it survive turning Sleep recovery off.
-8. **Removing a workout only hides it** on the server (entry 7). The app should say so, or delete it.
+8. **Removing a workout only hides it** on the server (entry 7). The app should say so, or delete it. Deleting all that
+   came from Hevy or Apple Health clears the hidden ones too.
 9. **Hevy's error replies go into the logs and the database** as they came, up to 1,024 characters
    (`HevyClient.swift:270-280`, `HevyError.swift:61-64`, `WebhookIngestService.swift:258-265`).
 10. **The unconnected link to the test server** would send workout descriptions and notes, which the live
     server itself does not keep (`DevServerClient.swift:92-99`). Trim it before connecting it.
 11. **One committed test workout names real people** in its file name and title. Take it out before anyone
     else is given the repository.
-12. **Nothing corrects or erases one kind of data.** `account-erase` takes a whole account. The server's only
+12. *Fixed (`pl-data-deletion`); see [deleting one kind of data](#deleting-one-kind-of-data).* **Nothing corrected or erased one
+    kind of data.** `account-erase` takes a whole account. The server's only
     delete routes hide a workout, stop one device's notifications and remove a planned session
     (`WebhookRouter.swift:388,1898`, `XPForecastRoutes.swift:222`). It refuses a changed weigh-in
     (`SQLiteBodyMassStore.swift:89-95`), and nothing already counted is taken back when it is deleted in Health.

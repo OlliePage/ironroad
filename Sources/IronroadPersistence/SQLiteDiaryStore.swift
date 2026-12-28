@@ -92,6 +92,10 @@ public struct SQLiteDiaryStore: DiaryStore {
             var duplicates = 0
             var conflicts: [String] = []
             for outing in submission.outings {
+                if try isLeftOut(outing.id, endedAt: outing.endedAt, kind: .healthWorkouts, in: db, for: user) {
+                    duplicates += 1
+                    continue
+                }
                 let canonical = String(decoding: try APIJSONCoding.encode(outing), as: UTF8.self)
                 if let existing = try Row.fetchOne(db, sql: """
                     SELECT payload_json FROM diary_outing WHERE user_id = ? AND outing_id = ?

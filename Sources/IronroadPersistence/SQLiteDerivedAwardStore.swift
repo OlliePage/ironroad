@@ -138,6 +138,13 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         }
 
         return try await database.writer.write { db in
+            // One the player deleted from this server is worth nothing, and the
+            // phone is told so in place of a refusal, which it would send again.
+            let sample = String(submitted.awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count))
+            if try isLeftOut(sample, endedAt: submitted.occurredAt, kind: source.id == mindfulSource ? .mindfulness : .healthWorkouts,
+                             in: db, for: user) {
+                return .duplicate(try totals(for: submitted.skill, in: db, for: user), xp: 0)
+            }
             if let existing = try Row.fetchOne(
                 db,
                 sql: """
@@ -328,7 +335,7 @@ private func countedOnce(_ request: DerivedAwardRequest, in db: Database, for us
         startedAt: startedAt, creditedMinutes: payable.minutes, localDay: localDay)
 }
 
-private let mindfulSource = "healthkit.mindful-minutes"
+let mindfulSource = "healthkit.mindful-minutes"
 
 /// The rules `recordSessionRewards` needs beyond the context itself,
 /// bundled so a caller passes one value rather than three: `clueScrollRules`
