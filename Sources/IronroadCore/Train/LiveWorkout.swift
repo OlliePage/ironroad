@@ -271,6 +271,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         // not start the next one.
         if let lastLoggedAt, instant.timeIntervalSince(lastLoggedAt) < 1 { return }
         rest = nil
+        // Started from the rest road, it may be the exercise after the one in hand.
+        if let next { bringForward(next) }
         distanceClock = DistanceClock(row: current, startedAt: instant)
     }
 

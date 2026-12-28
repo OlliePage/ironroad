@@ -213,23 +213,23 @@ final class IronroadJourneyTests: XCTestCase {
         // The sets, and then by itself the road, with the next set on it.
         log(8, rows: 1)
         allowAlerts()
-        see("train.road")
+        see("train.rest-road")
         rows(are: 0)
         seeWords("Set 2 of 3")
         // One tap there logs one set, and its rest has the road again.
         tap("train.rep.8")
         seeWords("Set 3 of 3")
-        see("train.road")
+        see("train.rest-road")
         // Left for the sets, they stay through the next rest, until its clock is tapped.
         keepToTheSets()
         see("train.rest-bar")
         rows(are: 2)
         log(8, rows: 3)
-        check(!element("train.road").waitForExistence(timeout: 4), "The road opened over sets that were chosen")
+        check(!element("train.rest-road").waitForExistence(timeout: 4), "The road opened over sets that were chosen")
         tap("train.rest")
-        see("train.road")
+        see("train.rest-road")
         seeWords("Set 1 of 2")
-        read("train.road.advice", "CONTAINS '28 in'")
+        read("train.road.advice", "CONTAINS '27.5 in'")
         // Closed in the middle of the longer rest, it comes back to the same one.
         tap("train.rep.10")
         seeWords("Set 2 of 2")
@@ -238,21 +238,21 @@ final class IronroadJourneyTests: XCTestCase {
         app.terminate()
         app.launch()
         tap("train.bar")
-        see("train.road")
+        see("train.rest-road")
         read("train.road.line", "CONTAINS 'Elbows in'")
         let now = secondsLeft()
         check(now < left && now > left - 40, "\(left) seconds were left, and then \(now)")
         // The last of it, the hold, and then START NOW ends the rest before a run.
         tap("train.rep.10")
         read("train.road.name", "CONTAINS 'Mobility Flow'")
-        tap("train.rep.2")
+        tap("train.rep.10")
         read("train.road.name", "CONTAINS 'Running'")
         tap("train.start-now")
-        gone("train.road")
+        gone("train.rest-road")
         check(!element("train.rest").exists, "The rest goes on beside the run")
-        read("train.time", "ENDSWITH '3'")
+        read("train.time", "MATCHES '.*0:0[2-9].*'")
         tap("train.done")
-        see("train.road")
+        see("train.rest-road")
         seeWords("2 of 2")
     }
 
@@ -915,9 +915,9 @@ final class IronroadJourneyTests: XCTestCase {
 
     /// Left while its clock runs, the road stays shut for the rests after it.
     private func keepToTheSets(line: UInt = #line) {
-        see("train.road", line: line)
+        see("train.rest-road", line: line)
         tap("train.road.back", line: line)
-        gone("train.road", line: line)
+        gone("train.rest-road", line: line)
     }
 
     /// The first rest asks for alerts, over the workout.

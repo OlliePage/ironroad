@@ -286,6 +286,8 @@ struct LiveWorkoutTests {
         #expect(workout.rest != nil)
         workout.startClock(at: at(0))
         #expect(workout.rest == nil)
+        // The rest road offers it before NEXT EXERCISE is pressed.
+        #expect(workout.inHand == workout.blocks[1].id && workout.next == nil)
         let first = try #require(workout.distanceClock?.row)
         try workout.logDistance(first, at: at(1, 32.4))
         #expect(workout.row(first)?.set.distanceMetres == 400)

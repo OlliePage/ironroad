@@ -45,8 +45,10 @@ struct RestSetPanel<Foot: View>: View {
             TrainExerciseArt(templateID: block.templateID).frame(width: 42, height: 42)
             IronroadStyle.wordsText(page.name(block), size: 25)
                 .foregroundStyle(IronroadStyle.cream)
-                .closeLines(21)
+                .closeLines(21, size: 25)
                 .fixedSize(horizontal: false, vertical: true)
+                // A comma makes its line taller, and two lines must not push the road up.
+                .padding(.vertical, -3)
                 .accessibilityIdentifier("train.road.name")
             Spacer(minLength: 0)
             if let next = page.nextUp?.place {
@@ -75,8 +77,8 @@ struct RestSetPanel<Foot: View>: View {
             }
         }
         .padding(.horizontal, isNarrow ? 24 : 22)
-        .padding(.top, 6)
-        .frame(height: 22, alignment: .center)
+        .frame(height: 22)
+        .offset(y: 7)
     }
 
     /// Of this exercise.
@@ -96,7 +98,7 @@ struct RestAdvice: View {
             .font(IronroadStyle.gameFont(size: 20))
             .foregroundStyle(TrainPalette.advice)
             .multilineTextAlignment(.trailing)
-            .closeLines(17)
+            .closeLines(17, size: 20)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("train.road.advice")
     }

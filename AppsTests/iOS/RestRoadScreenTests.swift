@@ -128,6 +128,8 @@ struct RestRoadScreenTests {
         shell.store.asDrawn = TrainBoards.drawn
         shell.store.adopt(home: TrainFixture.home, opened: nil, workout: try #require(TrainBoards.scene(for: .padRestNarrow)).workout, problem: nil)
         shell.host.window.frame = CGRect(x: 0, y: 0, width: 507, height: 834)
+        // An iPad has less at its edges than the iPhone this runs on.
+        shell.host.window.rootViewController?.additionalSafeAreaInsets = UIEdgeInsets(top: -38, left: 0, bottom: -14, right: 0)
         try await Task.sleep(for: .seconds(1.6))
         try Self.photograph(shell, "PadRestNarrow")
     }

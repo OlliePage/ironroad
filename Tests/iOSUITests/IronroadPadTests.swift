@@ -167,7 +167,7 @@ final class IronroadPadTests: XCTestCase {
 
     /// Left while its clock runs, the road stays shut for the rests after it.
     private func keepToTheSets(line: UInt = #line) {
-        see(element("train.road"), "The road did not open")
+        see(element("train.rest-road"), "The road did not open")
         tap("train.road.back", line: line)
         isTrue("The road did not shut", line: line) { [app] in !app!.buttons["train.road.back"].exists }
     }

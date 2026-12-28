@@ -89,9 +89,9 @@ final class IronroadTrainTests: XCTestCase {
 
     /// Left while its clock runs, the road stays shut for the rests after it.
     private func keepToTheSets(line: UInt = #line) {
-        XCTAssertTrue(element("train.road").waitForExistence(timeout: 10), "The road did not open", line: line)
+        XCTAssertTrue(element("train.rest-road").waitForExistence(timeout: 10), "The road did not open", line: line)
         tap("train.road.back", line: line)
-        XCTAssertTrue(element("train.road").waitForNonExistence(timeout: 10), "The road did not shut", line: line)
+        XCTAssertTrue(element("train.rest-road").waitForNonExistence(timeout: 10), "The road did not shut", line: line)
     }
 
     private func exercise(is name: String, line: UInt = #line) {

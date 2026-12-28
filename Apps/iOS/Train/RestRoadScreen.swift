@@ -44,7 +44,7 @@ struct RestRoadScreen<Foot: View>: View {
                 }
             }
         }
-        .containerIdentifier("train.road")
+        .containerIdentifier("train.rest-road")
     }
 
     private func sky(now: Date, margin: CGFloat) -> some View {
@@ -98,6 +98,8 @@ struct RestClockFigure: View {
             .lineLimit(1)
             // Ten minutes, or a narrow window, makes it smaller and never cuts it.
             .minimumScaleFactor(0.3)
+            // Its line is taller than the row it stands in, and that must not shrink it.
+            .fixedSize(horizontal: false, vertical: true)
             .darkEdge(edge)
             .accessibilityIdentifier("train.rest")
     }
@@ -146,7 +148,7 @@ struct RestLineStrip: View {
                 IronroadStyle.wordsText(line.text, size: isWide ? 34 : 30)
                     .foregroundStyle(TrainPalette.roadWords)
                     .lineLimit(2)
-                    .closeLines(32)
+                    .closeLines(32, size: isWide ? 34 : 30)
                     .accessibilityIdentifier("train.road.line")
             }
             .padding(.horizontal, 34)
@@ -156,7 +158,7 @@ struct RestLineStrip: View {
                 .font(IronroadStyle.gameFont(size: 21))
                 .foregroundStyle(TrainPalette.roadWords)
                 .lineLimit(2)
-                .closeLines(23)
+                .closeLines(23, size: 21)
                 .padding(EdgeInsets(top: 7, leading: 16, bottom: 9, trailing: 16))
                 .accessibilityIdentifier("train.road.line")
         }
@@ -200,10 +202,11 @@ extension View {
             .shadow(color: edge.opacity(0.6), radius: 0, y: width)
     }
 
-    /// The house face has more room between two lines than the boards give them.
+    /// Lines as far apart as the boards have them. SwiftUI then sets the first a
+    /// whole letter's size down, and the boards in the middle of its line.
     @ViewBuilder
-    func closeLines(_ height: CGFloat) -> some View {
-        if #available(iOS 26, *) { lineHeight(.exact(points: height)) } else { self }
+    func closeLines(_ height: CGFloat, size: CGFloat) -> some View {
+        if #available(iOS 26, *) { lineHeight(.exact(points: height)).offset(y: height / 2 - size * 0.75) } else { self }
     }
 }
 

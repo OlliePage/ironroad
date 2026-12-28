@@ -27,6 +27,7 @@ struct PadTrainRest: View {
                         HStack(spacing: 0) {
                             fifteen("−15", id: "train.rest.less", by: -15, box: box, isWide: isWide)
                             RestClockFigure(rest: rest, now: now, size: isWide ? 290 : 230, readySize: 230, edge: 4)
+                                .padding(.horizontal, 12)
                                 .frame(maxWidth: .infinity)
                                 .allowsHitTesting(false)
                             fifteen("+15", id: "train.rest.more", by: 15, box: box, isWide: isWide)
@@ -60,7 +61,7 @@ struct PadTrainRest: View {
                 .clipped()
             }
         }
-        .containerIdentifier("train.road")
+        .containerIdentifier("train.rest-road")
     }
 
     /// "82.5 kg × 8", the exercise, and which set of it.
@@ -74,13 +75,14 @@ struct PadTrainRest: View {
                         .font(IronroadStyle.gameFont(size: 92))
                         .lineLimit(1)
                         .minimumScaleFactor(0.4)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(height: 80)
                         .darkEdge(4)
                         .padding(.bottom, 14)
                         .accessibilityIdentifier("train.road.set")
                 }
                 IronroadStyle.wordsText(page.name(block), size: 42)
-                    .closeLines(42)
+                    .closeLines(42, size: 42)
                     .fixedSize(horizontal: false, vertical: true)
                     .darkEdge(3)
                     .accessibilityIdentifier("train.road.name")
