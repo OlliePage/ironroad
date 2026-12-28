@@ -38,7 +38,7 @@ kinds. The page an indoor run has today, a clock with nothing to measure, serves
   metres, its pace for 500 m, its typed distance and the boat on the river. This plan starts from those once they are on master, and adds to them: it does not write them again. Release 2's
   list takes the place of the panel they add it to. Reading a rowing machine (`sh-train-machines`) joins whichever list is on master.
 - **What was last set is kept.** `RunAim.kilometresByKind` holds whole kilometres on foot, but steps of 500 m for a row, so a kept 10 is 5,000 m. The new `RunAim` reads both as they were
-  meant (task 2: `aKeptAimOpensAsItWas()`: running 10 → 10 km; rowing 10 → 5,000 m; 0 → No target).
+  meant (task 2, `anOldAimOpens`).
 - Builds, tests and waiting: 30 minutes for each release. Run only the filters named here. App code is built once, at the release's own check.
 - First opening of each, unless kept from last time:
 
@@ -143,7 +143,7 @@ An aim kept by today's app has only `kilometresByKind`: 0 becomes `No target`, a
 ```swift
 @Test func threeChoices()     // a run: .distance "5 km"; .time "15 min", step(1) "20 min", type("12") "12 min", step(1) "15 min", type("12") then step(-1) "10 min"
 @Test func eachKindKeepsItsOwn()   // outdoor run set to 15 min, treadmill run still "5 km"; kept and read again, both as they were
-@Test func anOldAimOpens()    // {"outdoor": 0} → .none; {"outdoor": 8} → .distance, "8 km"
+@Test func anOldAimOpens()    // {"outdoor": 0} → .none; {"outdoor": 8} → .distance, "8 km"; a row kept as 10 → "5,000 m"
 @Test func nonsenseIsRefused()     // type("") , type("0"), type("900") in minutes → false and unchanged; type("5.5") in km → "5.5 km"; type("5,5") the same
 @Test func aPaceForATime()    // offers(target: .seconds(900), pace: 330) → "Set a pace" says "2.7 km in 15 min"; with .metres(5_000) → "27:30 for 5 km"
 @Test func theClockLeads()    // RunNumbers of a 15 min run at 10:30: clock "10:30", ofTime "of 15 min", isTimed, distance "1.87"
