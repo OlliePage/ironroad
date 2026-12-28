@@ -107,8 +107,8 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         #if DEBUG
         guard !WatchCelebrationOutcomeProof.isRequested && !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { completionHandler([]); return }
         #endif
-        if notification.request.content.categoryIdentifier == RestAlert.category {
-            // The rest's own page is in front, and it taps the wrist.
+        if TrainAlert.categories.contains(notification.request.content.categoryIdentifier) {
+            // The rest's or the run's own page is in front, and it taps the wrist.
             completionHandler([])
             return
         }
@@ -147,7 +147,7 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
             completionHandler()
             return
         }
-        if response.notification.request.content.categoryIdentifier == RestAlert.category {
+        if TrainAlert.categories.contains(response.notification.request.content.categoryIdentifier) {
             completionHandler()
             Task { @MainActor in WatchRestSelection.shared.tappedAt = Date() }
             return
