@@ -276,6 +276,8 @@ struct TwoPlayersTests {
         for answer in [
             try await server.ask(.post, "/train/workouts", key: friend.keys.appWriteKey, body: lift(friend)),
             try await server.ask(.get, "/train/routines/push", key: friend.keys.readKey),
+            try await server.ask(.get, "/train/plans/any", key: friend.keys.readKey),
+            try await server.ask(.get, "/train/past/workout:any", key: friend.keys.readKey),
             try await server.ask(.get, "/train/figures", key: friend.keys.readKey),
             try await server.ask(.delete, "/train/routines/starter-push", key: friend.keys.appWriteKey),
             try await server.ask(.get, "/train/routines/push/hevy", key: friend.keys.readKey),

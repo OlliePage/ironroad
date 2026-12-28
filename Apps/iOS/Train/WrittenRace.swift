@@ -52,10 +52,14 @@ final class WrittenRace: RunSource {
     let runs: RunsToRace
     /// On a bicycle, and not on foot.
     private let isRide: Bool
+    /// On a gym's machine, which says how far.
+    private let isOnMachine: Bool
     private var clock: [Double] { isRide ? Self.rideClock : Self.runClock }
     /// Nil before START.
     private var body: RunBody?
     private var stood = 0.0
+    /// The boards of the map have another level than the road's.
+    private var calves = 49
     private var last = Date.distantPast
     private var started = Date.distantPast
 
@@ -63,11 +67,13 @@ final class WrittenRace: RunSource {
         // You go past at 4.00 km, and the words have come up half a second later.
         let moment = moment ?? (board == .runPass ? 0.5 : 0)
         let isRide = board.isRide
-        let written = isRide ? Self.pastRides(instant) : board.isOfMedals ? Self.ranked(Self.runs(of: board, instant)) : Self.pastRuns(instant)
+        let written = isRide ? Self.pastRides(instant) : board.isOfMedals ? Self.ranked(Self.runs(of: board, instant))
+            : Self.pastRuns(instant, isIndoor: board.isOnTreadmill)
         self.isRide = isRide
+        isOnMachine = isRide || board.isOnTreadmill
         runs = RunsToRace(activity: isRide ? .cycling : .running, target: .metres(isRide ? 20_000 : board == .medalNear ? 15_000 : 6_000),
                           written: written, now: instant)
-        runs.isIndoor = isRide && board != .ridePick
+        runs.isIndoor = isRide && board != .ridePick || board.isOnTreadmill
         runs.set(medals: board.isOfMedals ? Set(Medal.allCases) : [])
         switch board {
         case .pickNobody, .runLockPlain: runs.choose(.nobody)
@@ -78,6 +84,7 @@ final class WrittenRace: RunSource {
         }
         guard !board.setsUpRun else { return }
 
+        if board.isOnMap { calves = 47 }
         // A hair past it, or the metre is not quite run.
         let place = Self.at ?? Self.places[board.rawValue] ?? (isRide ? 13.93 : 4.18)
         let opened = clock[min(Int((place * 1_000).rounded()), clock.count - 1)] + 0.001
@@ -85,22 +92,29 @@ final class WrittenRace: RunSource {
         for second in stride(from: 1.0, to: opened, by: 1) { reach(started.addingTimeInterval(second)) }
         let here = started.addingTimeInterval(opened)
         reach(here)
-        if [.runPause, .runGhost, .runLockPause, .medalPause, .ridePause, .rideGhost].contains(board) { hold(at: here) }
+        if [.runPause, .runGhost, .runLockPause, .medalPause, .ridePause, .rideGhost, .padRunPause, .padRidePause].contains(board) { hold(at: here) }
         if board == .runGhost {
             body?.stepRace(isFaster: true, at: here.addingTimeInterval(1))
             body?.stepRace(isFaster: true, at: here.addingTimeInterval(1.1))
         }
         if board == .rideGhost { body?.stepRace(isFaster: true, at: here.addingTimeInterval(1)) }
+        // The two that are held on the map.
+        if [.runNear, .padRunGhost].contains(board) { hold(at: here) }
+        if board == .runNear { body?.race(.justAhead(kit: .running), at: here.addingTimeInterval(1)) }
+        if board == .padRunGhost {
+            body?.stepRace(isFaster: true, at: here.addingTimeInterval(1))
+            body?.stepRace(isFaster: true, at: here.addingTimeInterval(1.1))
+        }
         for second in stride(from: 1.0, through: moment, by: 1) { reach(here.addingTimeInterval(second)) }
         if Self.plays { Task { await play() } }
     }
 
-    static func pastRuns(_ instant: Date) -> [RunHistoryItem] {
+    static func pastRuns(_ instant: Date, isIndoor: Bool = false) -> [RunHistoryItem] {
         written.split(separator: " ").map { $0.split(separator: ":") }.map { part in
             let day = part[0].split(separator: "-").compactMap { Int($0) }
             let date = Calendar.current.date(from: DateComponents(year: 2026, month: day[1], day: day[0], hour: 8)) ?? instant
             return RunHistoryItem(id: String(part[0]), recordID: nil, title: "Run", startedAt: date, activeSeconds: Double(part[2]) ?? 0,
-                                  raceSeconds: Double(part[2]) ?? 0, distanceMetres: (Double(part[1]) ?? 0) * 1_000, hasTrack: false, source: "health")
+                                  raceSeconds: Double(part[2]) ?? 0, distanceMetres: (Double(part[1]) ?? 0) * 1_000, hasTrack: false, source: "health", isIndoor: isIndoor)
         }
     }
 
@@ -142,10 +156,11 @@ final class WrittenRace: RunSource {
 
     private func begin(at start: Date, against ghost: Ghost?, medals: [MedalGhost]) {
         (started, last, stood) = (start, start, 0)
-        var made = RunBody(runID: UUID(), activity: runs.activity, isIndoor: isRide, plannedMetres: runs.target.metres, startedAt: start,
-                           distanceSource: isRide ? .machine : .gps)
+        var made = RunBody(runID: UUID(), activity: runs.activity, isIndoor: isOnMachine, plannedMetres: runs.target.metres, startedAt: start,
+                           distanceSource: isOnMachine ? .machine : .gps)
         let levels: [Skill: Int] = isRide ? [.endurance: 61, .quads: 55, .glutes: 51] : [.endurance: 61, .calves: 49]
-        made.race = RaceState(activity: runs.activity, plannedMetres: runs.target.metres, ghost: ghost, medals: medals, levels: levels)
+        made.race = RaceState(activity: runs.activity, plannedMetres: runs.target.metres, ghost: ghost, medals: medals,
+                              levels: isRide ? levels : levels.merging([.calves: calves]) { $1 })
         if isRide { made.turns = TurnCount() }
         body = made
     }
@@ -174,8 +189,8 @@ final class WrittenRace: RunSource {
             body.turns?.take(93, at: now)
             body.reachRace(at: now, ahead: [LevelAhead(skill: .endurance, level: 62, atMetres: Self.rideLevel)], reached: [(.endurance, metres >= Self.rideLevel ? 62 : 61)])
         } else {
-            body.reachRace(at: now, ahead: [LevelAhead(skill: .endurance, level: 62, atMetres: 5_000), LevelAhead(skill: .calves, level: 50, atMetres: 2_300)],
-                           reached: [(.endurance, metres >= 5_000 ? 62 : 61), (.calves, metres >= 2_300 ? 50 : 49)])
+            body.reachRace(at: now, ahead: [LevelAhead(skill: .endurance, level: 62, atMetres: 5_000), LevelAhead(skill: .calves, level: calves + 1, atMetres: 2_300)],
+                           reached: [(.endurance, metres >= 5_000 ? 62 : 61), (.calves, metres >= 2_300 ? calves + 1 : calves)])
         }
         last = now
         self.body = body

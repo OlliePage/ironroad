@@ -17,6 +17,7 @@ final class WatchTrainPractice {
     var parts: TrainParts = .init([.lift, .watch])
     var titles = ["push-a": "Push A", "pull-a": "Pull A", "day-1": "Day 1: Upper (Strength)", "shoulders": "Shoulders"]
     var order = ["push-a", "pull-a", "day-1", "shoulders"]
+    var planned: [TrainPlannedToday]?
     var obstacle: WatchNotSent?
     var result: ProgressionInboxItem?
     var scope = "practice"
@@ -177,7 +178,7 @@ final class WatchTrainPractice {
                              setCount: 16, minutes: 52, lastXP: xp[id], lastDoneAt: nil, skills: [Skill.chest.rawValue],
                              templateIDs: templates[id] ?? [], inReach: [])
         }
-        return TrainHomePayload(schemaVersion: 1, parts: parts, suggested: cards.first, routines: cards, problem: nil, fetchedAt: now)
+        return TrainHomePayload(schemaVersion: 1, parts: parts, suggested: cards.first, routines: cards, problem: nil, fetchedAt: now, planned: planned)
     }
 
     /// What a workout may take besides its own.
@@ -306,7 +307,7 @@ enum WatchTrainProof {
     enum Page: String {
         case home = "WatchHome", homeDown = "WatchHomeDown", routines = "WatchRoutines", routinesNew = "WatchRoutinesNew", routinesTurn = "WatchRoutinesTurn"
         case overview = "WatchOverview", actions = "WatchActions", discard = "WatchDiscard", set = "WatchSet", long = "WatchLong"
-        case change = "WatchChange", removed = "WatchRemoved"
+        case change = "WatchChange", removed = "WatchRemoved", resting = "WatchSetResting"
         case strike = "WatchStrike", medal = "WatchMedal", swap = "WatchSwap", add = "WatchAdd", rest = "WatchRest", save = "WatchSave", saved = "WatchSaved"
         case play, undo, weight, ready, hold, holding, distance, running, bodyweight, waiting, twice, empty
 
@@ -421,9 +422,13 @@ enum WatchTrainProof {
             if state == .removed { train.removeSet() }
             if state == .weight { train.lit = .first; train.turn(by: 1) }
             if state == .medal { train.turn(by: 1) }
-            if [.strike, .medal, .rest, .ready].contains(state) { train.tick() }
+            if [.strike, .medal, .rest, .resting, .ready].contains(state) { train.tick() }
             if state == .medal { await practice.pass(WatchTrain.strikeSeconds + 0.1) }
             if state == .rest || state == .ready { await practice.pass(state == .rest ? 54 : 150.5) }
+            if state == .resting {
+                await practice.pass(54)
+                train.lookAtSet()
+            }
         }
         // The board of a record is as the light has gone.
         let strike = train.strike, record = train.record.map { WatchTrain.Record(line: $0.line, since: practice.now.addingTimeInterval(-2.95)) }

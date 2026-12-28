@@ -30,6 +30,13 @@ public enum RunCopy {
     /// Of a run that nobody kept the steps of.
     public static let evenPace = "At an even pace"
     public static let ghost = "Ghost", eachKilometre = "/km", each500 = "/500", towardsFaster = "faster"
+    /// Beside a pace on the wrist, where there is no room for "/500 m".
+    static func mark(_ unit: PaceUnit) -> String {
+        switch unit {
+        case .per500Metres: each500
+        case .perKilometre, .per100Metres, .kilometresPerHour: unit.unit
+        }
+    }
     /// Of the heart, 1 to 5.
     public static func zone(_ number: Int) -> String { "Zone \(number)" }
     /// The clock with the wrist down, when the screen is drawn once a minute.

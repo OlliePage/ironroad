@@ -93,6 +93,13 @@ public struct SceneryPiece: Hashable, Sendable {
 
     public var outline: [PagePoint] { MapDrawing.all[drawing].shape.map(place) }
     public var box: PageBox { PageBox(outline) }
+    /// Its picture's place on the page, which is a little more than its outline.
+    public var frame: PageBox {
+        let picture = MapDrawing.all[drawing].picture
+        return PageBox([place(PagePoint(x: picture.left, y: picture.top)), place(PagePoint(x: picture.right, y: picture.bottom))])
+    }
+    /// The line where a rock is worn into the ground, a point every three units or so.
+    public var wornFoot: [PagePoint] { MapGeometry.evenly(MapDrawing.all[drawing].foot.map(place), gap: 3.2) }
     public var summit: PagePoint { place(MapDrawing.all[drawing].summit) }
     /// Everywhere it meets the ground. A clump is several trees wide, so its middle alone will not do.
     var roots: [PagePoint] { [foot] + MapGeometry.edge(MapDrawing.all[drawing].roots.map(place)) }
