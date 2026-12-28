@@ -107,7 +107,7 @@ public struct JourneyFrame: Sendable, Equatable {
             let cycles = ghost.metres / kit.metresPerCycle + on, there = place(cycles, isStanding: ghost.isStanding)
             return Runner(ghost: ghost, pose: pose(cycles, isStanding: ghost.isStanding),
                           middle: width / 2 + GhostScale.offset(gap: gap / squeeze, width: width) + there.x,
-                          top: kit.figure.top.ghost + Self.further(ghost) + there.y)
+                          top: kit.figure.top.ghost + Self.further(ghost, kit) + there.y)
         }
         var rows: [Side: Int] = [:]
         let away: [Edge] = ghosts.reversed().filter { !GhostScale.isOnScreen(gap: $0.gap / squeeze) }.map { ghost, gap in
@@ -138,13 +138,15 @@ public struct JourneyFrame: Sendable, Equatable {
         width < widestWrist ? 1 : [2, 2.5].first { 188 * $0 >= height } ?? 3
     }
 
-    /// The medals run a little further up the road than the one you run with.
-    private static func further(_ ghost: JourneyGhost) -> Double {
+    /// The medals run a little further up the road than the one you run with. A boat is long and low, so on the river the quickest
+    /// is the furthest off, and the three do not hide each other's rowers.
+    private static func further(_ ghost: JourneyGhost, _ kit: JourneyKit) -> Double {
         guard !ghost.isMain else { return 0 }
+        let isAfloat = kit.figure == .boat
         return switch ghost.medal {
-        case .bronze: 11
-        case .silver: 7.5
-        case .gold, nil: 4
+        case .bronze: isAfloat ? 5 : 11
+        case .silver: isAfloat ? 9 : 7.5
+        case .gold, nil: isAfloat ? 16 : 4
         }
     }
 

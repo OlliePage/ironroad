@@ -50,9 +50,9 @@ public struct RunStrip: Sendable, Equatable {
 
     /// Where the medals stand on a line this long, kept off each other, off you
     /// and off the ghost by going up or down and never along.
-    public func places(width: Double) -> [PlacedMarker<Medal?>] {
+    public func places(width: Double, by steps: MarkerStack.Steps = .strip) -> [PlacedMarker<Medal?>] {
         var markers = medals.map { StripMarker<Medal?>(id: $0.medal, x: width * $0.at, gap: $0.gap) }
         if let ghost { markers.append(StripMarker(id: nil, x: width * ghost, gap: (you - ghost) * end)) }
-        return MarkerStack.place(markers, you: width * you, width: width, touching: 17).filter { $0.id != nil }
+        return MarkerStack.place(markers, you: width * you, width: width, by: steps).filter { $0.id != nil }
     }
 }

@@ -42,6 +42,18 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(race.edges.map(\.ghost.medal) == [.silver, .bronze] && race.edges.map(\.side) == [.ahead, .behind])
     }
 
+    /// Art pixels up from whoever you run with: boards `MedalRun` and `MedalRow`.
+    @Test func onTheRiverTheQuickestBoatIsTheFurthestOff() {
+        func further(_ kit: JourneyKit) -> [Medal: Double] {
+            var instant = RaceInstant(you: 1_000)
+            instant.ghosts = [.init(metres: 1_000, isMain: true, isStanding: true)] + Medal.allCases.map { .init(metres: 1_000, isMain: false, medal: $0, isStanding: true) }
+            let ghosts = JourneyFrame(instant, kit: kit, width: 402, height: 318).ghosts, main = ghosts.last?.top ?? 0
+            return Dictionary(uniqueKeysWithValues: ghosts.compactMap { ghost in ghost.ghost.medal.map { ($0, ghost.top - main) } })
+        }
+        #expect(further(.rowing) == [.gold: 16, .silver: 9, .bronze: 5])
+        #expect(further(.running) == [.gold: 4, .silver: 7.5, .bronze: 11])
+    }
+
     @Test func aStoneSlidesInFromTheRightAndOutAtTheLeft() {
         func middle(_ away: Double) -> Double? { frame(1_000) { $0.stones = [.init(skill: .endurance, level: 62, atMetres: 1_000 + away)] }.stones.first?.middle }
         #expect(middle(300) == nil && middle(-300) == nil && middle(0) == 201)

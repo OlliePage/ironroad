@@ -228,7 +228,7 @@ extension TrainFixture.Board {
     /// Its distance is typed.
     var isTypedRow: Bool { [.rowClock, .rowDoneAsk, .padRowClock].contains(self) }
     /// On a machine, and not at its end.
-    var isRowOnItsWay: Bool { [.row, .rowBehind, .rowPause, .rowGhost, .rowPlain, .rowMap, .padRow, .padRowPause, .padRowPlain, .padRowMap,
+    var isRowOnItsWay: Bool { [.row, .rowBehind, .rowPause, .rowGhost, .rowPlain, .rowMap, .medalRow, .padRow, .padRowPause, .padRowPlain, .padRowMap,
                                        .machineWho, .padMachineWho].contains(self) }
     /// On a bicycle: a gym's, but for `ridePick`.
     var isRide: Bool { rawValue.hasPrefix("Ride") || rawValue.hasPrefix("PadRide") }
@@ -239,7 +239,7 @@ extension TrainFixture.Board {
     var isRace: Bool {
         let raced: [Self] = [
             .runPick, .runPlain, .run, .runMap, .runNear, .runBehind, .runFar, .runPass, .runPause, .runGhost, .pickNobody, .pickRun, .padRunMap, .padRunGhost,
-            .medalRun, .medalNumbers, .medalPause,
+            .medalRun, .medalNumbers, .medalPause, .medalMap, .medalPad,
             .ridePick, .ride, .rideMap, .rideBehind, .rideLevel, .ridePause, .rideGhost, .ridePlain, .padRide, .padRidePause, .padRidePlain, .padRideMap,
         ]
         return raced.contains(self) || picksGhost || isOnTreadmill

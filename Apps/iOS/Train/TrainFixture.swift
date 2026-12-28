@@ -123,6 +123,8 @@ enum TrainFixture {
         case padMedalGold = "PadMedalGold", padMedalDone = "PadMedalDone"
         case medalPick = "MedalPick", medalTwo = "MedalTwo", medalOne = "MedalOne", medalNear = "MedalNear", medalNone = "MedalNone", medalNew = "MedalNew"
         case medalRun = "MedalRun", medalNumbers = "MedalNumbers", medalPause = "MedalPause"
+        /// The medals on the river, on a wide iPad's road and corner map, and on an iPhone's map.
+        case medalRow = "MedalRow", medalPad = "MedalPad", medalMap = "MedalMap"
 
         var isOnMap: Bool { rawValue.hasSuffix("Map") || [.runNear, .padRunGhost].contains(self) }
 
