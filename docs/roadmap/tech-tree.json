@@ -8354,7 +8354,7 @@
       "id": "qa-audit-closeout",
       "area": "quality",
       "title": "Close the 3 October audit: re-capture every screen and prove every finding fixed",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "The audit plan's closing step: keep the findings register current as each card lands (today it still says every finding is open), then re-run all 29 captures on a TestFlight build, put each after beside its before on the audit canvas, and make AppAuditRegisterTests require no open or unproven finding.",
       "depends": [
@@ -8374,9 +8374,9 @@
         "docs/qa/2026-12-22-october-testflight-reports.md",
         "https://github.com/OlliePage/ironroad/pull/335 (brief only; no code yet)"
       ],
-      "updated": "2026-12-23",
-      "branch": "claude/tf-october-reports",
-      "pauseReason": "Every finding that code could fix is closed, each with a test and a picture. F18 and F26 wait for Ollie's answer. The last step is the set of 29 captures on TestFlight build 3607, which needs a phone."
+      "updated": "2026-12-28",
+      "branch": "claude/qa-audit-closeout",
+      "session": "claude/qa-audit-closeout — Every finding checked against the code of 28 December; the 29 captures listed for the M5"
     },
     {
       "id": "qa-activity-receipt-demo-placement",
