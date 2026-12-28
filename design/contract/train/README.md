@@ -72,10 +72,13 @@ asking"; the server takes it). That is newer than `needs-one` of `RunDoneAsk`, `
 The three of slice 20 were made from the boards' own files on 28 December 2026 and are not on the canvas yet either: `WatchChange` and
 `WatchRemoved` from `WatchSet`, and `SetRemoved` from `SetsFirst` with the strip of `OwnUndo`.
 
-The two of slice 21 (`MedalWatch`, `MedalWatchWon`) are on the canvas and move, so their pictures are one moment of them, drawn from the
+The two of slice 23 (`MedalWatch`, `MedalWatchWon`) are on the canvas and move, so their pictures are one moment of them, drawn from the
 board's file with the app's own art: 4.30 km into the run, where gold is on the road, and the medal's page as its light has gone.
 `WatchSetResting` (a set looked at while the rest runs on, slice 8) was made the same day from `WatchSet`'s own file and is not on the canvas yet.
 The two dots of the rest's page are in its words, because the picture of `WatchRest` is older than they are.
+The three of slice 21 (`PadDoneListed`, `PadDoneListedTall`, `PadDoneListedNarrow`) were made that day from `PadSetsAllDone`, `PadTrainPortrait`
+and `PadTrainNarrow` with the figures of `PadSetsDumbbell`, and are not on the canvas yet. They are newer than every older iPad board that shows a
+finished exercise in brown (`PadSetsDumbbell`, `PadSetsCable`, `PadSetsAllDone` and others): there the finished rows are now green with a tick, as here.
 
 The eight rest screens and the twelve of a hold drawn on 28 December 2026 (AD-050 and AD-052 in the decision log), and the
 twenty of a run drawn that day for slice 6, the six of slice 4 (a lift's page, the finish with several records, the iPad's record

@@ -14983,6 +14983,21 @@
       "session": "claude/sh-train-pad-beside — The iPad gets the Watch's heart rate through the iPhone nearby, sealed"
     },
     {
+      "id": "sh-train-pad-finished",
+      "area": "shell",
+      "title": "Finished exercises stay green on the iPad",
+      "status": "active",
+      "size": "S",
+      "summary": "On the iPad a finished exercise is a green row with its tick and what it paid. A tap opens it to fix a weight or add a set.",
+      "session": "claude/sh-train-pad-finished — Drawing the board, then the iPad's green rows",
+      "depends": [
+        "sh-train-finished-list"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition to Train; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-pad-heart-shown",
       "area": "shell",
       "title": "Turn on your Watch's heart rate for your iPad",
