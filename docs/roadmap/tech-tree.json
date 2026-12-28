@@ -5300,6 +5300,20 @@
       "pauseReason": "On master: a repeated fight submission returns its stored result. Next: the other interruptions the summary lists"
     },
     {
+      "id": "qa-short-checks",
+      "area": "quality",
+      "title": "Testing takes minutes, not hours",
+      "status": "active",
+      "size": "S",
+      "summary": "Each piece gets one short check before release. Every screen test runs at most once a day, in the background.",
+      "session": "claude/unruffled-snyder-696a7e — cutting the repeated checks out of the plans",
+      "depends": [
+        "sh-train-log-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
+    },
+    {
       "id": "qa-economy-balance",
       "area": "quality",
       "title": "Full-career progression and economy rehearsal",
