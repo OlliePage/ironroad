@@ -258,22 +258,45 @@ struct PourSquares: View {
     }
 }
 
-/// "Your Chest level is now 56." on the game's parchment. It hides the total
-/// and no row.
+/// "Your Chest level is now 56." or "Chest pet found" on the game's parchment.
+/// It hides the total and no row.
 struct PourBanner: View {
-    let notice: LevelUpNotificationPreview
-    let isPad: Bool
+    private let subject: LevelUpSubject
+    private let title: String
+    private let words: String
+    /// The won pet it names, drawn at the foot of its skill.
+    private let pet: Skill?
+    private let isPad: Bool
+
+    init(notice: LevelUpNotificationPreview, isPad: Bool) {
+        subject = notice.subject
+        title = notice.title
+        words = notice.body
+        pet = nil
+        self.isPad = isPad
+    }
+
+    init(pet: Skill, isPad: Bool) {
+        subject = .skill(pet)
+        title = PetWinPresentation.title(pet)
+        words = PetWinPresentation.note(pets: 1)
+        self.pet = pet
+        self.isPad = isPad
+    }
 
     static func height(isPad: Bool) -> CGFloat { isPad ? 104 : 108 }
 
     var body: some View {
         let icon: CGFloat = isPad ? 76 : 66
         HStack(spacing: isPad ? 20 : 14) {
-            LevelUpSubjectIcon(subject: notice.subject).frame(width: icon, height: icon)
+            Group {
+                if let pet { PhonePetArt(skill: pet, owned: true, mark: 36) } else { LevelUpSubjectIcon(subject: subject) }
+            }
+            .frame(width: icon, height: icon)
             VStack(alignment: .leading, spacing: 0) {
-                IronroadStyle.wordsText(notice.title, size: isPad ? 36 : 28)
+                IronroadStyle.wordsText(title, size: isPad ? 36 : 28)
                     .font(IronroadStyle.gameFont(size: isPad ? 36 : 28)).foregroundStyle(Color(hex: 0x1410C8))
-                IronroadStyle.wordsText(notice.body, size: isPad ? 27 : 21)
+                IronroadStyle.wordsText(words, size: isPad ? 27 : 21)
                     .font(IronroadStyle.gameFont(size: isPad ? 27 : 21)).foregroundStyle(IronroadStyle.darkLabel)
                     .accessibilityIdentifier("train.pour.banner")
             }

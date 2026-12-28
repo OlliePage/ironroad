@@ -41,13 +41,13 @@ Release note for the pull request: "Winning a skill pet is now announced when th
 - A push notification for a pet? **Not now.** (The workout's own notification already brings the player to the result. The spec's line 339 allows one later.)
 - Report each of these under `decisions_applied`, so they can go on the decisions page.
 
-## Where this stopped (28 December 2026, set aside for the Train canvas)
+## Finished (28 December 2026)
 
-**Here:** the six boards; the workout's result lists a pet won by a run, ride or row inside it, with a test; the words (`PetWinPresentation`, with a test); the pour's timeline can name pets (`WorkoutPourPlan(pets:)`, `Frame.pet`, `petTime`, with tests). **No screen shows any of it yet**, so nothing has changed for a player except what the server lists.
+The screens are written, with their tests beside them. Nothing has been built yet, so the six boards still have to be photographed (`--ironroad-train-state` with the board's name, on iPhone, iPad and Watch) and compared.
 
-**Left, in this order:**
-1. `PhoneOutcomeInbox`: an in-memory set of results whose pets are still owed their feel. Fill it in `accept` where a forge is owed (`seenAt == nil`, has `petWins`, `previous.map { its petWins are empty } ?? !renderedEventIDs.contains(id)`); clear it wherever `setForge(_, waits: false)` means "seen elsewhere", and on a change of account. `celebratesPets(of:) -> Bool` takes the ID out and answers whether it was there. Add `petWins` to `changedFacts`. A `finishPour` that does `finishForge` and clears it, for the pour's three `ended:` closures and `TrainRunHost`; the Kinetics forge keeps plain `finishForge`, because the card comes after it.
-2. `PhoneLevelUpSequence`: a pet page once no level is left, kept by outcome and identity; `dismissNotice` answers true only when no pet is left. `PhoneOutcomeBanner`: `LevelUpNotice` with the pet glyph (24 points) laid over its icon, and the ring, rays and sparks taken out of `PhoneLevelUpBannerArt` as a modifier for both. The banner button keeps `phone.outcome.banner.open`.
-3. One card view for the result (iPhone and iPad), the finish and the run's finish. The result's asks `celebratesPets(of:)` when it first shows.
-4. `WorkoutPourModel`: pass `petWins` to both plans it makes; `isOver` at the start only when there are neither awards nor pets; `celebratesPets()` true once and only where it pours, asked at the first pet and again at the finished page. No figure while a page without rows is still pouring.
-5. The Watch's line in `finalSummary`; the app tests; the line in What's new.
+**Settled while writing**
+- The phone keeps, in memory only, which results still owe the feel of their pets (`PhoneOutcomeInbox.celebratesPets(of:)`). Whatever names the pet first takes it: the banner, the result's card, or a pour (`finishPour`). A result first seen on another device owes nothing. After a relaunch an unseen result is read again as a new one.
+- The forge of Kinetics names no pet, so it settles nothing: the card that comes after it gives the feel.
+- A run, ride or row has no board for a pet. Its banner is the pour's, and its card comes with the finished page, above the Kinetics and the chest, 44 points high in its art, because the page is full.
+- With several records on an iPhone the records keep the place at the chest's left. The pet's card is then as wide as the page, under the prizes.
+- Two pets or more have icons of 40 points, so that one card grows little.

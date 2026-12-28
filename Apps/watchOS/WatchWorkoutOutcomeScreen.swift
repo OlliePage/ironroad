@@ -335,6 +335,13 @@ struct WatchWorkoutOutcomeScreen: View {
                     .foregroundStyle(IronroadStyle.cream)
                     .multilineTextAlignment(.center)
             }
+            ForEach(outcome.petWins, id: \.self) { pet in
+                Text(PetWinPresentation.title(pet))
+                    .font(IronroadStyle.gameFont(size: 17))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("watch.outcome.pet")
+            }
             WatchSessionBonusLines(bonuses: outcome.bonuses)
             Text("Total level \(outcome.totalLevelAfter)")
                 .font(.system(size: 11, weight: .semibold))
