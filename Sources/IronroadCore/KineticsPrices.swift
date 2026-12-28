@@ -56,3 +56,23 @@ public enum KineticsPrices {
         return PileValue(thousandths: details.sellThousandths ?? borrowed ?? 0, sellPrice: item.sellPrice)
     }
 }
+
+/// How an amount of Kinetics is written where quarters matter: "0.25", "16" or
+/// "1,234.75", worked out in whole numbers. The pouch and the pill show whole
+/// Kinetics instead (`CountFormat`).
+public enum KineticsFormat {
+    /// The amount without its sign: a purchase is below zero in the ledger, and
+    /// the player reads what it cost.
+    public static func amount(_ thousandths: Int64) -> String {
+        let whole = CountFormat.whole(Int64(thousandths.magnitude / 1_000)), part = Int(thousandths.magnitude % 1_000)
+        guard part > 0 else { return whole }
+        var digits = String(String(1_000 + part).dropFirst())
+        while digits.last == "0" { digits.removeLast() }
+        return "\(whole).\(digits)"
+    }
+
+    /// "1 Kinetic", and "Kinetics" for any other amount.
+    public static func named(_ thousandths: Int64) -> String {
+        thousandths.magnitude == 1_000 ? "1 Kinetic" : "\(amount(thousandths)) Kinetics"
+    }
+}

@@ -99,12 +99,45 @@ public enum ShopTransactionKind: String, Codable, Sendable, Equatable {
     case buy
 }
 
-/// Why an item in the bag cannot be sold (Decision 3).
+/// Why something the player holds cannot be sold (Decision 3).
 public enum ShopSellRefusal: Error, Sendable, Equatable {
     case worn
+    /// The last Ironbound Barbell.
+    case lastOne
     case ledgerSide
+    /// A visitor's gift or a diary's reward.
+    case keepsake
     case unpriced
     case unknownItem
+    case insufficientHeld
+    case heldForOpenFight
+}
+
+/// How many of one item a player has, and what holds some of them back.
+public struct ShopHolding: Sendable, Equatable {
+    public let held: Int
+    /// One of them is being worn.
+    public let worn: Bool
+    /// Food or draughts that the open fight counts on.
+    public let packed: Int
+
+    public init(held: Int, worn: Bool = false, packed: Int = 0) {
+        self.held = held
+        self.worn = worn
+        self.packed = packed
+    }
+}
+
+/// The most a player may sell of one item now, and what the shop pays for one,
+/// in thousandths of a Kinetic.
+public struct ShopSale: Sendable, Equatable {
+    public let most: Int
+    public let thousandths: Int64
+
+    public init(most: Int, thousandths: Int64) {
+        self.most = most
+        self.thousandths = thousandths
+    }
 }
 
 /// A pure function of the user and the day (Decision 1): the same inputs
@@ -162,14 +195,30 @@ public enum ShopStock {
         !item.ledgerSide && item.soldInShop && KineticsPrices.sell(item.id) != nil
     }
 
-    /// Decision 3: a catalogue item may be sold unless it is worn, ledger-side
-    /// (lamps, fragments and the ledger potions are XP-shaped) or unpriced, as
-    /// coins are. What the shop pays for one, in thousandths of a Kinetic.
-    public static func sellable(_ itemID: ItemID, worn: Bool) -> Result<Int64, ShopSellRefusal> {
+    /// What visitors and diaries give. A diary pays once, so one sold by
+    /// mistake would be gone for good.
+    static let keepsakes = Set(RandomEventVisitors.all.map(\.cosmeticItemID))
+        .union(DiaryCatalogue.builtIn.document.rewards.map { ItemID(rawValue: $0.itemID) })
+
+    /// Whether `quantity` of an item can be sold. The list of what a player may
+    /// sell and the sale itself both ask this, so they cannot disagree.
+    ///
+    /// Lamps, fragments and the ledger's own potions are XP in another shape and
+    /// never sell. The Ironbound Barbell is on that side too, but spare copies
+    /// do sell, always leaving one. Of anything worn, one stays.
+    public static func sale(
+        of itemID: ItemID, quantity: Int = 1, from holding: ShopHolding
+    ) -> Result<ShopSale, ShopSellRefusal> {
         guard let item = ItemCatalog.item(itemID) else { return .failure(.unknownItem) }
-        guard !worn else { return .failure(.worn) }
-        guard !item.ledgerSide else { return .failure(.ledgerSide) }
+        guard quantity <= holding.held else { return .failure(.insufficientHeld) }
+        let isBarbell = EquipmentItemID(rawValue: itemID.rawValue) != nil
+        guard !item.ledgerSide || isBarbell else { return .failure(.ledgerSide) }
+        guard !keepsakes.contains(itemID) else { return .failure(.keepsake) }
         guard let price = KineticsPrices.sell(itemID) else { return .failure(.unpriced) }
-        return .success(price)
+        let stays = holding.worn || isBarbell ? 1 : 0
+        guard quantity <= holding.held - stays else { return .failure(holding.worn ? .worn : .lastOne) }
+        guard quantity <= holding.held - holding.packed else { return .failure(.heldForOpenFight) }
+        return .success(ShopSale(
+            most: min(holding.held - max(stays, holding.packed), ShopConstants.maximumTransactionQuantity), thousandths: price))
     }
 }

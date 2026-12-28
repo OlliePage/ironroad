@@ -2028,7 +2028,10 @@ public enum WebhookRouter {
 
         // A bag reply with what is worn adds to lifting, Prayer and Endurance
         // XP, so the app repeats what this server pays instead of working it out.
+        // Every bag the phone keeps comes through here, so this is also where it
+        // learns that the shop is open.
         @Sendable func withWornBoost(_ bag: BagPayload, for user: UserID) async throws -> BagPayload {
+            let bag = bag.withShopOpen(shop?.isOpen ?? false)
             guard let outfits else { return bag }
             let worn = bag.wornBySlot, levels = try await wearLevels(for: user)
             return bag.withLiftingXPMultiplier(outfits.wornPieces(worn, levelsBySkill: levels).liftingXPMultiplier)
@@ -2916,7 +2919,7 @@ public enum WebhookRouter {
         // Selling and buying share one request shape (Decision 5 of
         // `docs/superpowers/plans/2026-09-06-coins-and-shop.md`) and one
         // idempotency contract: the same `transactionID` and the same
-        // `{kind, itemID, quantity}` replays `200` with `duplicate: true`;
+        // `{kind, itemID, quantity, thousandths}` replays `200` with `duplicate: true`;
         // the same id under a different body is `409
         // shop_transaction_conflict`. Only the refusal-code mapping differs
         // between the two verbs (Decisions 3 and 4), so that alone is split
@@ -2927,7 +2930,7 @@ public enum WebhookRouter {
                 let data = try await collectShopBody(request)
                 let transaction = try decodeExactJSON(
                     ShopTransactionRequest.self, from: data,
-                    keys: ["transactionID", "itemID", "quantity"]
+                    keys: ["transactionID", "itemID", "quantity", "thousandths"]
                 )
                 guard matchesShopTransactionIDPattern(transaction.transactionID) else {
                     return apiError(.badRequest, code: "shop_request_invalid",
@@ -2965,7 +2968,7 @@ public enum WebhookRouter {
                 let data = try await collectShopBody(request)
                 let transaction = try decodeExactJSON(
                     ShopTransactionRequest.self, from: data,
-                    keys: ["transactionID", "itemID", "quantity"]
+                    keys: ["transactionID", "itemID", "quantity", "thousandths"]
                 )
                 guard matchesShopTransactionIDPattern(transaction.transactionID) else {
                     return apiError(.badRequest, code: "shop_request_invalid",
@@ -3234,6 +3237,14 @@ private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response 
     case .worn:
         return apiError(.conflict, code: "shop_refuses",
             message: "A worn item cannot be sold.", reason: "worn")
+    case .lastOne:
+        return apiError(.conflict, code: "shop_refuses",
+            message: "The last one cannot be sold.", reason: "last_one")
+    case .keepsake:
+        return apiError(.conflict, code: "shop_refuses",
+            message: "A reward cannot be sold.", reason: "keepsake")
+    case .priceChanged:
+        return shopPriceChangedResponse()
     case .ledgerSide:
         return apiError(.conflict, code: "shop_refuses",
             message: "This item cannot be sold.", reason: "ledger_side")
@@ -3262,8 +3273,13 @@ private func shopClosedResponse() -> Response {
     apiError(.conflict, code: "shop_closed", message: "The shop is closed.")
 }
 
-/// Decision 4's two named buy refusals. `.worn`, `.ledgerSide`, `.unpriced`
-/// and `.insufficientHeld` are sell-only and never reach here; an unrecognised
+/// The player agreed to another total, so nothing was traded.
+private func shopPriceChangedResponse() -> Response {
+    apiError(.conflict, code: "shop_price_changed", message: "The price has changed.")
+}
+
+/// Decision 4's two named buy refusals. The refusals listed last are sell-only
+/// and never reach here; an unrecognised
 /// item id is reported the same as one simply absent from today's stock, since
 /// both describe "you cannot buy that", the one buy-side question Decision 4
 /// asks.
@@ -3280,7 +3296,9 @@ private func buyRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response {
             message: "Not enough Kinetics for that purchase.")
     case .closed:
         return shopClosedResponse()
-    case .worn, .ledgerSide, .unpriced, .insufficientHeld, .heldForOpenFight:
+    case .priceChanged:
+        return shopPriceChangedResponse()
+    case .worn, .lastOne, .ledgerSide, .keepsake, .unpriced, .insufficientHeld, .heldForOpenFight:
         // Unreachable: `ShopStore.buy` never returns any of these
         // sell-only cases. Kept only so the switch stays exhaustive; the
         // reason is neutral rather than borrowing another case's meaning.
