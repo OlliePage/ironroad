@@ -5426,7 +5426,7 @@
       "id": "qa-session-recovery",
       "area": "quality",
       "title": "Interrupted and offline play recovery",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Fault-inject timeout after server commit, duplicate taps, network loss, background kill and restart during spends, fights, drops and equipping. Restore authoritative state without rerolls, double awards/spends or lost gear; distinguish cached from confirmed state. Reinstall recovers server-owned progress.",
       "depends": [
@@ -5439,10 +5439,10 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-12-24",
+      "updated": "2026-12-28",
       "releaseRequired": true,
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "On master: a repeated fight submission returns its stored result. Next: the other interruptions the summary lists"
+      "branch": "claude/qa-session-recovery-2",
+      "session": "claude/qa-session-recovery-2 — an outing left going is capped; a run carries its plan; stretches; a reinstall"
     },
     {
       "id": "qa-short-checks",

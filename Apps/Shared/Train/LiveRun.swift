@@ -243,7 +243,7 @@ final class LiveRun {
 
     /// START. False when a workout is going already, which is brought forward instead.
     func start(_ kind: WorkoutRecordingKind, target: WorkoutTarget, against ghost: Ghost? = nil, medals: [MedalGhost] = [],
-               stretches: StretchSession? = nil) async -> Bool {
+               planID: String? = nil, stretches: StretchSession? = nil) async -> Bool {
         guard services.canRecord, body == nil, !isStarting else { return false }
         isStarting = true
         defer { isStarting = false }
@@ -258,7 +258,7 @@ final class LiveRun {
         // What the player had done on a machine before START was done before START.
         let began = at.addingTimeInterval(-(source?.beforeStart?.seconds ?? 0))
         var started = RunBody(runID: runID, activity: kind.activity, isIndoor: kind.isIndoor, plannedMetres: target.metres,
-                              plannedSeconds: target.seconds, startedAt: began, distanceSource: .typed)
+                              plannedSeconds: target.seconds, startedAt: began, distanceSource: .typed, planID: planID)
         started.stretches = stretches
         listen(to: source)
         if let distance { started.distanceSource = distance.kind }
@@ -401,6 +401,7 @@ final class LiveRun {
             if isPaused { turns.pause(at: at) } else { turns.take(cadence, at: at) }
             next.turns = turns
         }
+        if !isPaused, (reading.cadence ?? 0) > 0 || (reading.watts ?? 0) > 0 { next.signs?.saw(at: at) }
         body = next
     }
 
@@ -436,6 +437,7 @@ final class LiveRun {
         let now = over.map { min($0, now) } ?? now
         next.clock.reach(now)
         next.zones.add(next.clock.activeSeconds(at: now) - next.zones.seconds.reduce(0, +), zone: zone(next, at: now))
+        if !next.clock.isPaused, isAtWork(next, at: now) { next.signs?.saw(at: now) }
         body = next
         showPreview()
         let worth: RunPreviewFigures? = if case .figures(let figures) = preview { figures } else { nil }
@@ -571,10 +573,14 @@ final class LiveRun {
         services.heartReference().map { HeartZones.zone(beats: beats, reference: $0, constants: ScoringVersion.current.cardio) }
     }
 
-    private func zone(_ body: RunBody, at now: Date) -> Int? {
+    private func zone(_ body: RunBody, at now: Date) -> Int? { read(body, at: now, HeartZones.zone) }
+
+    private func isAtWork(_ body: RunBody, at now: Date) -> Bool { read(body, at: now, HeartZones.isAtWork) ?? false }
+
+    private func read<Value>(_ body: RunBody, at now: Date, _ rule: (Double, CardioXP.HeartRateReference, CardioXP.Constants) -> Value) -> Value? {
         guard let heart, heart.isFresh(at: now), let reference = services.heartReference() else { return nil }
         let version = body.figures.flatMap { ScoringVersion.supported(id: $0.scoringVersion) } ?? .current
-        return HeartZones.zone(beats: heart.beats, reference: reference, constants: version.cardio)
+        return rule(heart.beats, reference, version.cardio)
     }
 
     private func showPreview() {
@@ -603,7 +609,10 @@ final class LiveRun {
     }
 
     /// A press that is no answer to the question.
-    private func isHere() { if distance?.isInDoubt != true { distance?.pressed(at: now) } }
+    private func isHere() {
+        body?.signs?.pressed(at: now)
+        if distance?.isInDoubt != true { distance?.pressed(at: now) }
+    }
 
     private func standStill(_ event: TrialEvent.Session, at: Date) {
         body?.clock.pause(at: at)
@@ -614,7 +623,7 @@ final class LiveRun {
         let last = event == .finished ? distance?.newest?.metres : nil
         if let metres = [body?.metres, last].compactMap({ $0 }).max() { body?.reach(metres, at: at) }
         if event == .finished {
-            body?.finishPressedAt = at
+            body?.finish(at: at)
             body?.save = .finished
         }
         // A belt's metres are put aside while the player is off it, and in doubt they are kept to ask about.
@@ -644,6 +653,7 @@ final class LiveRun {
 
     private func goOn(_ event: TrialEvent.Session) {
         let at = now
+        if let pausedAt = body?.clock.pausedAt { body?.signs?.waited(from: pausedAt, to: at) }
         body?.clock.resume(at: at)
         // Out of the pose for as long as it stood, and so back into place first.
         if let active = body?.clock.activeSeconds(at: at) { body?.stretches?.getReady(at: active) }
@@ -698,6 +708,7 @@ final class LiveRun {
 
     func keepGoing() {
         guard isFinishing, body?.stretches?.isOver != true else { return }
+        body?.takeBackTheEnd()
         // The page is read in a pause of its own, whatever is said of the one before it.
         if body?.unclaimed != nil, let end = body?.finishPressedAt { body?.clock.pauseAfresh(from: end) }
         body?.finishPressedAt = nil
@@ -749,6 +760,17 @@ final class LiveRun {
         showPreview()
     }
 
+    /// It was left going, and ended before Finish was pressed, or nobody can say whether it did.
+    var asksHowLong: Bool { isFinishing && body?.asksHowLong == true }
+
+    /// How long it took, from the player.
+    func type(seconds: Double) {
+        guard asksHowLong else { return }
+        body?.put(activeSeconds: seconds)
+        write()
+        showPreview()
+    }
+
     /// Saves it. It is on the disk as what is to be sent before it is gone as
     /// the run in hand, and from then another workout can start. It returns
     /// once this run has an answer, or none can be had now. One that needs a distance
@@ -757,6 +779,7 @@ final class LiveRun {
         guard var run = body, run.finishPressedAt != nil, !run.needsDistance else { return }
         run.save = .saving
         (run.machine, run.unclaimed) = (nil, nil)
+        run.cutToItsEnd()
         do {
             try services.files.writeUnsent(RunDraft(deviceID: deviceID, revision: revision + 1, updatedAt: now, body: run), scope: scope)
         } catch {
@@ -818,6 +841,14 @@ final class LiveRun {
         guard services.canRecord else { return }
         await sender.send()
         settle()
+    }
+
+    /// The player's own word, for one the server will never take. One that only waits is never taken away.
+    func removeUnsent(_ runID: UUID) {
+        guard unsent.contains(where: { $0.runID == runID && $0.setAsideReason != nil }),
+              (try? services.files.removeUnsentRun(runID, scope: scope)) != nil else { return }
+        try? FileManager.default.removeItem(at: services.files.routeFile(runID, scope: scope))
+        readUnsent()
     }
 
     private func willSend(_ runID: UUID, _ activityID: String) {

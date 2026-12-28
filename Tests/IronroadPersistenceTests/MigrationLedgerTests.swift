@@ -117,7 +117,8 @@ struct MigrationLedgerTests {
         "v100-own-exercise",
         "v101-routine-library",
         "v102-sign-in-devices",
-        "v103-friends"
+        "v103-friends",
+        "v112-planned-outing"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {

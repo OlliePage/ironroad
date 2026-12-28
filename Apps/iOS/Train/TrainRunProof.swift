@@ -127,7 +127,7 @@ final class RunProof: RunSource {
         (stage, body, result, win, owesClimb) = (nil, nil, nil, nil, false)
     }
 
-    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async {
         let isMeasured = aim.kind.isMeasured && measures
         body = RunBody(runID: UUID(), activity: aim.kind.activity, isIndoor: aim.kind.isIndoor, plannedMetres: aim.target.metres, plannedSeconds: aim.target.seconds,
                        startedAt: .now,
