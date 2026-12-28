@@ -193,7 +193,8 @@ struct LiveRunTests {
         // Another one waits just ahead, and sets off with you.
         again.race(.pace(300, kit: .running))
         again.resume()
-        #expect(again.body?.race?.gap(at: 70) == -9)
+        // Worked out from the time of day, so the last decimals differ from one minute to the next.
+        #expect(abs((again.body?.race?.gap(at: 70) ?? 0) + 9) < 0.001)
         await again.discard()
     }
 
