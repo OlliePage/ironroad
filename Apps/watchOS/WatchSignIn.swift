@@ -209,6 +209,7 @@ struct WatchSignInPanel: View {
                     Text(ConnectionCopy.signInWaiting)
                     Text(words.joined(separator: " ").uppercased())
                         .font(IronroadStyle.gameFont(size: 18)).foregroundStyle(WatchWorkoutStyle.gold)
+                        .lineLimit(1).minimumScaleFactor(0.6)
                         .accessibilityIdentifier("watch.connection.sign-in.words")
                 } else {
                     Text(ConnectionCopy.signInHintOnWatch).foregroundStyle(WatchWorkoutStyle.muted)
