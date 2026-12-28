@@ -31,9 +31,10 @@ final class TrainRunTests: XCTestCase {
     private func element(_ identifier: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: identifier).firstMatch }
 
     private func tap(_ identifier: String, line: UInt = #line) {
-        let button = app.buttons[identifier]
-        XCTAssertTrue(button.waitForExistence(timeout: 20), identifier, line: line)
-        button.tap()
+        let buttons = app.buttons.matching(identifier: identifier)
+        XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 20), identifier, line: line)
+        // A page that was left stays behind the one in front, and the list is on both Home and TRAIN.
+        (buttons.count > 1 ? buttons.allElementsBoundByIndex.first(where: \.isHittable) ?? buttons.firstMatch : buttons.firstMatch).tap()
     }
 
     private func see(_ identifier: String, line: UInt = #line) {
@@ -409,7 +410,7 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 20), "TRAIN does not have the lift")
         see("chooser.reason")
         photograph("plan-7 TRAIN has the lift")
-        XCTAssertTrue(app.buttons["chooser.press"].isEnabled)
+        XCTAssertTrue(app.buttons["chooser.press"].firstMatch.isEnabled)
     }
 
     /// On a machine that is not there (`ScriptedMachineLink`), rowed by itself at 4 m/s. Its link goes a minute after

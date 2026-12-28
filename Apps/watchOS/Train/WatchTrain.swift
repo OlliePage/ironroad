@@ -26,6 +26,8 @@ final class WatchTrain {
         var obstacle: () -> WatchNotSent? = { nil }
         /// Has the iPhone bring a key, where that is what is missing.
         var askForKey: () async -> Void = {}
+        /// How long Apple Health is given to begin a lift, or to give back the session of one.
+        var healthWait: Duration = .seconds(10)
     }
 
     /// The figures on the drums, before they are logged.
@@ -245,9 +247,16 @@ final class WatchTrain {
 
     private func takeUpSession(_ workout: LiveWorkout) async {
         let id = LiveWorkoutStore.sentID(workout)
-        if await session.recover(workoutID: id) { return }
-        guard store.workout?.id == workout.id, session.state == .idle else { return }
-        await session.start(workoutID: id, at: now)
+        await giveHealthTime { [self] in
+            if await session.recover(workoutID: id) { return }
+            guard store.workout?.id == workout.id, session.state == .idle else { return }
+            await session.start(workoutID: id, at: now)
+        }
+    }
+
+    /// Nothing here waits longer for Health than this. The session knows whose it is, whenever the answer comes.
+    private func giveHealthTime(_ work: @escaping @MainActor () async -> Void) async {
+        _ = await RunSender.first(within: services.healthWait, work)
     }
 
     /// Sends what waits, and tries again by itself for as long as the app is awake.
@@ -358,8 +367,9 @@ final class WatchTrain {
         skillsBefore = store.reading?.xpBySkill ?? [:]
         marked.remove(routineID)
         Task { await store.exerciseList.refresh() }
-        // On the disk already. Health may ask its question now, and nothing waits for the answer.
-        if session.state != .running { await session.start(workoutID: LiveWorkoutStore.sentID(workout), at: workout.startedAt) }
+        // On the disk already. Health may ask its question now, and the lift goes on without the answer.
+        guard session.state != .running else { return }
+        await giveHealthTime { [session] in await session.start(workoutID: LiveWorkoutStore.sentID(workout), at: workout.startedAt) }
     }
 
     // MARK: - Moving about
