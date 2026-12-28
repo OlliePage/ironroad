@@ -1,0 +1,65 @@
+import Foundation
+import IronroadCore
+
+/// The words of a run or a walk recorded in Ironroad. They register as
+/// `trainRun`, which may say how far and how fast, as TRAIN's own words may.
+public enum RunCopy {
+    public static let run = "Run", walk = "Walk"
+
+    // Before START.
+    public static let howFar = "How far", noDistance = "No distance"
+    public static func kilometres(_ whole: Int) -> String { "\(whole) km" }
+    /// "Outdoor run".
+    public static func name(_ kind: WorkoutRecordingKind) -> String {
+        (kind.isIndoor ? "Indoor " : "Outdoor ") + (kind.activity == .walking ? walk : run).lowercased()
+    }
+    public static func locationIsOff(on device: String) -> String { "Location is off for Ironroad, so this \(device) can't measure how far you go." }
+    public static let healthIsOff = "Apple Health is off for Ironroad, so this won't be in Health."
+
+    // On the way.
+    public static let kilometresHead = "km", time = "Time", pausedHead = "Paused", pace = "Pace /km", average = "Average"
+    public static let pause = "Pause", resume = "RESUME", finishGold = "FINISH", finish = "Finish"
+    public static let lookingForYou = "Looking for you", noPace = "–"
+    public static func paused(_ clock: String) -> String { "Paused \(clock)" }
+    public static func xp(_ figure: String) -> String { "\(figure) XP" }
+    /// "62 in 820 m": the next level, and how much further it is.
+    public static func next(level: Int, metres: Double) -> String {
+        let tens = (metres / 10).rounded(.up) * 10
+        return "\(level) in " + (tens < 1_000 ? "\(Int(tens)) m" : "\((metres / 100).rounded(.up) / 10) km")
+    }
+
+    // The finish.
+    public static let xpWaiting = WorkoutLogCopy.xpWaiting, lastTime = "Last time", howFarDidYouGo = "How far did you go?"
+    public static func ahead(_ metres: Int) -> String { metres == 0 ? "0 m" : (metres > 0 ? "+" : "−") + "\(XPFormat.whole(metres)) m" }
+    /// Both times of a run that was paused.
+    public static func bothTimes(_ activity: ActivityType, active: String, all: String) -> String {
+        "\(active) \(activity == .walking ? "walking" : "running"), \(all) in all"
+    }
+    public static func discard(_ activity: ActivityType) -> String { activity == .walking ? "Discard this walk?" : "Discard this run?" }
+    public static let keepIt = "Keep it"
+    public static let later = "Later"
+
+    // Kinetics.
+    public static let nextKinetic = "Next Kinetic", forge = "FORGE YOUR EFFORT", forgeTitle = "The Kinetic Forge", skip = "Skip"
+    public static func kinetics(_ count: Int64) -> String { count == 1 ? "1 Kinetic" : "\(CountFormat.whole(count)) Kinetics" }
+    public static func towards(_ xp: String) -> String { "\(xp) / \(XPFormat.whole(Kinetics.xpPerCoin)) XP" }
+
+    /// Seconds for a kilometre, "5:35".
+    static func pace(_ seconds: Double) -> String { WorkoutLogCopy.clock(seconds.rounded()) }
+
+    /// "4.18". Cut and not rounded, so that 5.00 is never shown before it is run.
+    static func distance(_ metres: Double) -> String {
+        let hundredths = Int((max(0, metres) / 10 + 1e-6).rounded(.down)), rest = hundredths % 100
+        return "\(hundredths / 100).\(rest < 10 ? "0" : "")\(rest)"
+    }
+
+    static var all: [String] {
+        RunAim.kinds.map(name) + [run, walk, howFar, noDistance, kilometres(6), locationIsOff(on: "iPhone"), healthIsOff,
+            kilometresHead, time, pausedHead, pace, average, pause, resume, finishGold, finish, lookingForYou, noPace, paused("0:48"), xp("25,377"),
+            next(level: 62, metres: 820), next(level: 62, metres: 1_240), xpWaiting, lastTime, howFarDidYouGo, ahead(58), ahead(-1_200), ahead(0),
+            bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking),
+            keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), pace(335), distance(4_180)]
+    }
+
+    public static func registerDisplayStrings() { DisplayCopyRegistry.register(context: "trainRun") { all } }
+}
