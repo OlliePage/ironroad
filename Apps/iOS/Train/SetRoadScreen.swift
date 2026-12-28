@@ -19,6 +19,8 @@ struct SetRoadScreen<Foot: View>: View {
     @ViewBuilder let foot: Foot
 
     var body: some View {
+        // Typing takes the room of the large clock.
+        let isLarge = !isPad && place.panel == nil
         VStack(spacing: 0) {
             SetRoadScene(road: road, startedAt: clock.startedAt)
                 .frame(height: isPad ? 380 : 318)
@@ -27,10 +29,10 @@ struct SetRoadScreen<Foot: View>: View {
                 .onTapGesture { place.panel = nil }
                 .overlay(alignment: .topLeading) { shrink }
                 .overlay(alignment: .bottom) { IronroadStyle.phoneBronze.frame(height: 4) }
-            DistanceFigures(place: place, page: page, row: clock.row, sizes: sizes, name: isPad ? nil : name)
+            DistanceFigures(place: place, page: page, row: clock.row, sizes: sizes, name: isPad ? nil : name, isLarge: isLarge)
                 .padding(.horizontal, isPad ? 4 : 22)
                 .padding(.top, isPad ? 24 : 20)
-            Spacer(minLength: 12)
+            Spacer(minLength: 12).frame(maxHeight: isLarge ? 12 : .infinity)
             if isPad || place.panel == nil {
                 Button(WorkoutLogCopy.done) {
                     place.panel = nil
