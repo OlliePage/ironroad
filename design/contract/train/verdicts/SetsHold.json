@@ -1,10 +1,10 @@
 {
  "board": "ee21ad5d07876defb7eae7ea6f6ba141f540d6ad69fea2cf595ce57562fee974",
  "source": "74ab6beb1cfccd4d46a35a8d45aed4992da4e08bd84112cab080975f698ba2d9",
- "photo": "b8cd400b2378f6edd19329465dd2e7139abd97d3ba55c6d0e467c187763b5f8e",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
+ "photo": "059fd358e421cb9c929beefb8451558cb7392953acaf258421392eecbc74b505",
+ "commit": "c52363fa52186462fa99e2331f1d74306630b578",
  "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "checkedBy": "the lead, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "seconds-head": {

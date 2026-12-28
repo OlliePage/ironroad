@@ -1,0 +1,46 @@
+{
+ "board": "29c2db92ab68442de32741223f3381525de5451bc0b4a51594742d535016f47f",
+ "source": "6c0f53ed255914e990864252a1bde04e9d4a8743b81c3298e09a3109e6e82671",
+ "photo": "e67f0ba59e39413757a0e65ab5a1ce7aa608bdfc45655831d5bbb3adf7ba82ee",
+ "commit": "c52363fa52186462fa99e2331f1d74306630b578",
+ "builtBy": "holds builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "ready-count": {
+   "verdict": "match",
+   "note": "3 as drawn; seen counting from 5 to 1 in the running app.",
+   "asked": "'3' stands in yellow at 96 points at the foot of the ring. It counts 5, 4, 3, 2, 1."
+  },
+  "ready-words": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "'Get into place' stands in cream at 44 points under the ring, where the XP comes."
+  },
+  "ready-ring": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "One ring, 420 across and 21 thick, in the middle of the sets' place, is not filled yet: a dark green track (#25301F). The pale mark is at eight ninths already."
+  },
+  "name": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Over the ring are 'Plank' at 44 points and 'Last time 0:40' at 26 under it."
+  },
+  "picture-inside": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Inside the ring is the drawn figure doing this very hold, 256 across, with the worked muscle in red."
+  },
+  "stop-alone": {
+   "verdict": "match",
+   "note": "As drawn. Pressed during the count in the running iPhone app: nothing was logged and START came back.",
+   "asked": "Only a plain 'Stop' stands at the foot, 698 by 76. Tapped now, it logs nothing and the ring before START comes back."
+  },
+  "list-stays": {
+   "verdict": "match",
+   "note": "As drawn, with the castle wall behind the page as on every page of the app.",
+   "asked": "The five exercises and Finish keep their places at the left, and the page's title and the player's figures theirs along the top. The hold's own line there is lit and reads 'Set 3 of 3' and 1,706. The hold stands where the sets were."
+  }
+ }
+}

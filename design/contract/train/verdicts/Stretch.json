@@ -1,0 +1,54 @@
+{
+ "board": "cdb1595a8ccf302308562e10be2b010ac0b621b17ed0591f1664c377569b7e45",
+ "source": "26cb32db17d7c37d598a8bf4394cccc7b9562d7e35ac27e7041435fa3dfdac97",
+ "photo": "7661cf17529cb1212a1fc748bce136da55b2ec1a36b89502e53c124f978c878a",
+ "commit": "c52363fa52186462fa99e2331f1d74306630b578",
+ "builtBy": "holds builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "ring": {
+   "verdict": "agreed",
+   "note": "320 across and 16 thick, not 280 and 14; centred, green over dark green, 62% filled. The level and what comes next go under it in the next piece, and there is room for both at this size.",
+   "ollieSaid": "28 December 2026, asked \"the ring on the iPhone is a little bigger than on the drawing you agreed: 320 across instead of 280, with a bigger clock, so you can read it from the floor. Shall I keep the bigger ring?\": \"If you can fit in all the other components and it looks nice, then fine, but you're comparing only half of what's been built. You haven't built the components that sit under the ring. As long as you can fit it all in, then by all means do what you want. Better to use a space than not use a space.\"",
+   "asked": "One big ring, about 280 across and 14 thick, is the largest thing on the screen, centred. It is green (#4CE887) over a dark green track (#25301F), and with 0:17 of 0:45 left it is about 62% filled."
+  },
+  "ring-fills": {
+   "verdict": "match",
+   "note": "Ten seconds filmed on the iPhone at 30 frames a second: the green grew by about the same small amount from frame to frame and never fell.",
+   "asked": "The ring fills clockwise from the top at an even pace. Photograph a 45-second hold at 0, 17 and 45 seconds: empty; a little over a third; closed."
+  },
+  "picture-inside": {
+   "verdict": "agreed",
+   "note": "The figure doing the stretch, hamstring in red, 192 across and not 176, with the bigger ring.",
+   "ollieSaid": "28 December 2026, asked \"the ring on the iPhone is a little bigger than on the drawing you agreed: 320 across instead of 280, with a bigger clock, so you can read it from the floor. Shall I keep the bigger ring?\": \"If you can fit in all the other components and it looks nice, then fine, but you're comparing only half of what's been built. You haven't built the components that sit under the ring. As long as you can fit it all in, then by all means do what you want. Better to use a space than not use a space.\"",
+   "asked": "Inside the ring is the drawn figure doing this very hold, about 176 across, with the worked muscle in red. It is not a stand-in or a symbol."
+  },
+  "time-left": {
+   "verdict": "agreed",
+   "note": "0:17 in yellow at the foot of the ring, 72 and not 62, with the bigger ring. Seen counting down.",
+   "ollieSaid": "28 December 2026, asked \"the ring on the iPhone is a little bigger than on the drawing you agreed: 320 across instead of 280, with a bigger clock, so you can read it from the floor. Shall I keep the bigger ring?\": \"If you can fit in all the other components and it looks nice, then fine, but you're comparing only half of what's been built. You haven't built the components that sit under the ring. As long as you can fit it all in, then by all means do what you want. Better to use a space than not use a space.\"",
+   "asked": "The time LEFT, 0:17, stands in yellow (62) at the foot of the ring and counts down."
+  },
+  "last-time-mark": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "A short pale mark across the ring shows how long the hold was last time. A first-time hold has none."
+  },
+  "xp-climbs": {
+   "verdict": "match",
+   "note": "+80 with the drawn legs. The rise is held by the scorer's tests, not watched live.",
+   "asked": "Under the ring are the main muscle's drawn icon and '+80'. The figure rises as the hold goes on and never falls. A hold done for the first time shows no figure."
+  },
+  "logs-itself": {
+   "verdict": "match",
+   "note": "Used on both devices: the ring closed, the set logged itself and rest began. Left and reopened on the iPad, the hold was still at the right second and logged itself. Closed altogether is held by a test.",
+   "asked": "When the ring closes the set logs itself with no touch, its row flashes green, and rest begins."
+  },
+  "hold-longer": {
+   "verdict": "match",
+   "note": "Stop and HOLD LONGER as drawn but for Skip, which is the guided list's. Used on both devices.",
+   "asked": "At the foot are two equal buttons about 60 high: plain 'Stop' at the left, which logs the seconds held so far, and gold 'HOLD LONGER' at the right, which gives the hold more time. The board's 'Skip' belongs to the guided list after 1.0."
+  }
+ }
+}

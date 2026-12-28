@@ -1,0 +1,46 @@
+{
+ "board": "ff1695e4df146f5a900368010f84c0fff0f87896edc36689eb25a776b82b18ef",
+ "source": "50677cc474af8264d20c6f8dd0663693a33561a2ebea2514f75abb9b5c59273f",
+ "photo": "f18eb49d525df18032a869e933a3e94e9f316b09f506ecf522240345f148cb84",
+ "commit": "c52363fa52186462fa99e2331f1d74306630b578",
+ "builtBy": "holds builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "panel-ring": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The set in hand is the same framed panel as for a lift, 206 high. At its left is a dark ring 174 across and 13 thick, not filled, with '0:45' in yellow at 58 points inside it."
+  },
+  "panel-mark": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "A pale mark 4 wide crosses the ring at eight ninths of the way round, for last time's 0:40."
+  },
+  "panel-words": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "At the ring's right are 'Last time 0:40' and a plain button 'Type it'. For a hold never done before there are no words and no mark."
+  },
+  "panel-start": {
+   "verdict": "match",
+   "note": "Used on both devices: five seconds, then the ring.",
+   "asked": "Under them is one gold START, 460 by 78. Tapped, the rest ends and there are five seconds to get into place."
+  },
+  "panel-type": {
+   "verdict": "match",
+   "note": "Used on both devices: the strip of fives came in the ring's place, 20 logged 20 and the rest began.",
+   "asked": "'Type it' puts the strip of seconds, in fives, in the ring's place; one tap on it logs the set. The next set has the ring again."
+  },
+  "panel-rows": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The two finished sets are green and read 45, 45 and 853 under Set, Last, seconds and XP."
+  },
+  "panel-rest": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The rest's clock, 1:36, goes on along the foot."
+  }
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "board": "fd9c585395c8abf0b3b193d297465a01711d753043bb57465d4fe1a21d7c6f75",
+ "source": "8a116993fec725de683ee26ba7df2f4a0981fb632b9b528b006c53475c5bd583",
+ "photo": "d3d7c5cca18004fd45d734c462eb1181e5539e30dfe699469d72d5c78ef1b9d4",
+ "commit": "c52363fa52186462fa99e2331f1d74306630b578",
+ "builtBy": "holds builder",
+ "checkedBy": "the lead, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "longer-ring": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The same ring is now a share of 60 seconds: 78% filled."
+  },
+  "last-time-mark": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "A pale mark (5 wide, #F2E6C9) crosses the ring at two thirds of the way round, and the green has passed it, where last time's 40 seconds ended."
+  },
+  "time-left": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "The time LEFT, '0:13', stands in yellow at 72 points at the foot of the ring, with a hard black shadow 3 points down and to the right."
+  },
+  "xp-so-far": {
+   "verdict": "match",
+   "note": "As drawn. The rise is held by the scorer's tests and by these photographs at two moments; not watched live, because the practice server was not reached.",
+   "asked": "Under the ring are the Core icon, 44 across, and '+897' in yellow at 38 points. The figure rises each second, never falls, and is the app's own sum for the seconds held."
+  },
+  "buttons": {
+   "verdict": "match",
+   "note": "As drawn. Used on both devices: HOLD LONGER took 0:08 to 0:23, Stop logged the 2 seconds held.",
+   "asked": "At the foot are two equal buttons, 179 by 60 with 12 between them: plain 'Stop' at the left, which logs the whole seconds held, and gold 'HOLD LONGER' at the right, which adds 15 seconds each time."
+  },
+  "longer-same": {
+   "verdict": "match",
+   "note": "As drawn.",
+   "asked": "Everything else matches the board Holding."
+  }
+ }
+}

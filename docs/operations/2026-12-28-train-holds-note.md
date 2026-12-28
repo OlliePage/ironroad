@@ -25,7 +25,8 @@ You are still the only player who can see it. Nothing you have saved is touched,
 - A locked phone tells you when the rest after a hold is over, and stays quiet when the hold itself ends. If the hold is the
   first set you do after opening Ironroad, it stays quiet for that rest too.
 - No sound or count of the last three seconds. Say if you miss one.
-- The screens were drawn for this and you have not seen them before. Say what you would change.
+- The space under the ring is still empty. Your level and what comes next go there in the next release, as you asked.
+- Most of these screens were drawn for this and you have not seen them before. Say what you would change.
 
 Tell me what you think here, or send it from TestFlight with a screenshot. What you find is mended before anything new
 is added.
