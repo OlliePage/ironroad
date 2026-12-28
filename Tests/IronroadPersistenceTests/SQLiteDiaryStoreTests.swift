@@ -550,6 +550,43 @@ struct SQLiteDiaryStoreTests {
         #expect(task(try await store.diaries(at: now, for: .owner), "run.easy.only")?.isComplete == true)
     }
 
+    @Test("A run from before Ironroad is kept and ticks nothing, and one that was recent when it came still counts",
+          arguments: [(firstDay.addingTimeInterval(-400 * 86_400), false), (firstDay.addingTimeInterval(-29 * 86_400), true), (firstDay, true)])
+    func olderOutingsTickNothing(endedAt: Date, ticks: Bool) async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "first", endedAt: firstDay.addingTimeInterval(0.7), exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try runCatalogueSource())
+        let run = outing(id: "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", kind: .running, endedAt: endedAt, distanceMetres: 5_000)
+
+        let receipt = try await store.recordOutings(DiaryOutingSubmission(outings: [run]), at: now, for: .owner)
+
+        #expect(receipt.recorded == 1)
+        #expect(receipt.newlyCompleted == (ticks ? ["run.easy.only"] : []))
+        #expect(task(try await store.diaries(at: now, for: .owner), "run.easy.only")?.isComplete == ticks)
+        if !ticks {
+            await #expect(throws: DiaryStoreError.tierIncomplete) {
+                _ = try await store.claimReward(diary: "run", tier: .easy, at: now, for: .owner)
+            }
+        }
+    }
+
+    @Test("Deleting the first workout takes no tick from a run that came after it")
+    func deletingTheFirstWorkoutKeepsTicks() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, pressLibrary)
+        try await seedWorkout(database, id: "first", endedAt: firstDay.addingTimeInterval(-90 * 86_400), exercises: [("press", [(100, 5, "normal")])])
+        try await seedWorkout(database, id: "second", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try runCatalogueSource())
+        let run = outing(id: "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", kind: .running,
+                         endedAt: firstDay.addingTimeInterval(-60 * 86_400), distanceMetres: 5_000)
+        _ = try await store.recordOutings(DiaryOutingSubmission(outings: [run]), at: now, for: .owner)
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE workout_log SET deleted_at = ? WHERE workout_id = 'first'", arguments: [now.timeIntervalSince1970])
+        }
+        #expect(task(try await store.diaries(at: now, for: .owner), "run.easy.only")?.isComplete == true)
+    }
+
     @Test("A second user's workout never ticks the first user's tasks, and their outings never cross either")
     func userIsolation() async throws {
         let database = try IronroadDatabase.inMemory()

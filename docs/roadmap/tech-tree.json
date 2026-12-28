@@ -12639,7 +12639,7 @@
       "id": "in-train-true-ghost",
       "area": "ingest",
       "title": "A ghost runs the run as it was run",
-      "status": "branch",
+      "status": "dark",
       "size": "S",
       "summary": "A past run is replayed with its sprints, slow stretches and stops, not at one even pace.",
       "depends": [
@@ -12650,7 +12650,7 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/distracted-diffie-9bfb1c"
+      "switchedOffBy": "nothing races a past run until the ghost on the road is built"
     },
     {
       "id": "in-train-run-history",
@@ -12767,6 +12767,25 @@
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
       "switchedOffBy": "Nothing asks for a medal until the Log shows them"
+    },
+    {
+      "id": "in-train-older-workouts",
+      "area": "ingest",
+      "title": "Older workouts to race",
+      "status": "dark",
+      "size": "S",
+      "summary": "Runs, rides, rows, walks and swims from before Ironroad count for ghosts and medals. They earn no XP and finish no diary goals.",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "depends": [
+        "in-train-medal-rules"
+      ],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift",
+        "docs/superpowers/plans/2026-12-28-train-medals.md",
+        "teardown 2026-12-28: freed 9.1 GB; worktree kept (no worktree at that path); simulators: 1 removed, 0 kept"
+      ],
+      "updated": "2026-12-28",
+      "switchedOffBy": "Running is not switched on yet"
     },
     {
       "id": "in-train-ride-history",

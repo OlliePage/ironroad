@@ -8,17 +8,27 @@ public struct DiariesPayload: Codable, Sendable, Equatable {
     public let evidenceSince: Date?
     public let diaries: [DiaryPayload]
     public let notices: [DiaryNoticePayload]
+    /// True when the server wants the outings from before `evidenceSince` too,
+    /// to race and rank. Missing from a server that would tick tasks with them.
+    public let wantsOlderOutings: Bool?
 
-    public init(catalogueVersion: Int, evidenceSince: Date?, diaries: [DiaryPayload], notices: [DiaryNoticePayload]) {
+    public init(catalogueVersion: Int, evidenceSince: Date?, diaries: [DiaryPayload], notices: [DiaryNoticePayload],
+                wantsOlderOutings: Bool? = nil) {
         self.catalogueVersion = catalogueVersion
         self.evidenceSince = evidenceSince
         self.diaries = diaries
         self.notices = notices
+        self.wantsOlderOutings = wantsOlderOutings
+    }
+
+    public func wantingOlderOutings() -> DiariesPayload {
+        DiariesPayload(catalogueVersion: catalogueVersion, evidenceSince: evidenceSince, diaries: diaries, notices: notices,
+                       wantsOlderOutings: true)
     }
 
     public func removingNotices(_ taskIDs: Set<String>) -> DiariesPayload {
         DiariesPayload(catalogueVersion: catalogueVersion, evidenceSince: evidenceSince, diaries: diaries,
-                       notices: notices.filter { !taskIDs.contains($0.taskID) })
+                       notices: notices.filter { !taskIDs.contains($0.taskID) }, wantsOlderOutings: wantsOlderOutings)
     }
 }
 
