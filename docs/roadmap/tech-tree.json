@@ -14094,7 +14094,7 @@
       "status": "active",
       "size": "M",
       "summary": "A list of all your routines, a new one made from nothing, and exercises added to one or swapped in it.",
-      "session": "claude/sh-train-routines-new — Written; not compiled yet, and waits for the joined test",
+      "session": "claude/sh-train-routines-new — Joined with everybody's Train parts; not compiled yet, goes into the shared build",
       "depends": [
         "sh-train-routines",
         "sh-train-swap"
