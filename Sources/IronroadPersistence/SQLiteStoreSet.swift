@@ -106,6 +106,9 @@ public struct SQLiteStoreSet: Sendable {
         clueScrollRules: ClueScrollRules = .default,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        // `it-random-events-health`'s `HEALTH_VISITORS_ENABLED`: the Floating
+        // Llama, the Stoker and the Willow. Independent of both gates beside it.
+        healthVisitorsEnabled: Bool = false,
         // `it-random-events-server`'s `LIFTING_VISITORS_ENABLED`: the
         // Quarryman and the Ironbelly in the Hevy score commit and on
         // `GET /events`. Independent of the Roadwarden's own gate above.
@@ -198,6 +201,7 @@ public struct SQLiteStoreSet: Sendable {
             liftingVisitorsEnabled: liftingVisitorsEnabled,
             randomEventsEnabled: randomEventsEnabled,
             randomEventRules: randomEventRules,
+            healthVisitorsEnabled: healthVisitorsEnabled,
             mixingEnabled: mixingEnabled
         )
         self.exerciseTemplates = SQLiteExerciseTemplateCache(
@@ -259,7 +263,7 @@ public struct SQLiteStoreSet: Sendable {
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMassProvider)
         self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            healthVisitorsEnabled: healthVisitorsEnabled, content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled)
         // Stage 3: built unconditionally, exactly like `derivedAwards` above;
         // `ACTIVITY_SCORING_ENABLED` gates the route, not construction, so an
@@ -267,21 +271,21 @@ public struct SQLiteStoreSet: Sendable {
         // wiring. Its roll closures go unused until stage 4.
         self.healthActivities = SQLiteHealthActivityStore(database: database, bodyMassResolver: datedBodyMassResolver,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            healthVisitorsEnabled: healthVisitorsEnabled, content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled, outfits: outfits)
         // Stage 4: built unconditionally, exactly like `healthActivities`
         // above; `ACTIVITY_SCORING_ENABLED` gates the answer route and the
         // settlement service, not construction.
         self.activityAnswers = SQLiteActivityAnswerStore(database: database,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            healthVisitorsEnabled: healthVisitorsEnabled, content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled, bodyMassResolver: datedBodyMassResolver)
         self.activitySettlement = SQLiteActivitySettlementStore(database: database,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            healthVisitorsEnabled: healthVisitorsEnabled, content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled, bodyMassResolver: datedBodyMassResolver)
         self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled,
-            liftingVisitorsEnabled: liftingVisitorsEnabled)
+            liftingVisitorsEnabled: liftingVisitorsEnabled, healthVisitorsEnabled: healthVisitorsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
         self.itemLog = SQLiteItemLogStore(database: database, mixingEnabled: mixingEnabled)
         self.sessionDrops = SQLiteSessionDropStore(database: database)

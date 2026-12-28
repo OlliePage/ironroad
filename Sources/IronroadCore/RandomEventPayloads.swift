@@ -83,11 +83,19 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
     /// existing cached document fails to load.
     public let departed: [RandomEventPayload]
     public let serverNow: Date?
+    /// Which of `RandomEventVisitors.healthMinutes` this server has switched
+    /// on, by raw visitor ID, and whether this account's phone has said it can
+    /// judge each. Nil, and left out of the reply, while they are switched off
+    /// and on every older server: a phone names no visitor to a server that has
+    /// not named it first, because an older server refuses the whole request.
+    public let healthVisitors: [String: Bool]?
     public init(
         enabled: Bool, active: RandomEventPayload?, completed: [RandomEventPayload],
-        departed: [RandomEventPayload] = [], serverNow: Date? = nil, liftingEnabled: Bool = false
+        departed: [RandomEventPayload] = [], serverNow: Date? = nil, liftingEnabled: Bool = false,
+        healthVisitors: [RandomEventVisitorID: Bool]? = nil
     ) {
         self.serverNow = serverNow
+        self.healthVisitors = healthVisitors.map { Dictionary(uniqueKeysWithValues: $0.map { ($0.key.rawValue, $0.value) }) }
         self.enabled = enabled
         self.liftingEnabled = liftingEnabled
         self.active = active
@@ -96,7 +104,7 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case enabled, active, completed, departed, serverNow, liftingEnabled
+        case enabled, active, completed, departed, serverNow, liftingEnabled, healthVisitors
     }
 
     public init(from decoder: Decoder) throws {
@@ -107,6 +115,21 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
         completed = try c.decode([RandomEventPayload].self, forKey: .completed)
         departed = try c.decodeIfPresent([RandomEventPayload].self, forKey: .departed) ?? []
         serverNow = try c.decodeIfPresent(Date.self, forKey: .serverNow)
+        healthVisitors = try c.decodeIfPresent([String: Bool].self, forKey: .healthVisitors)
+    }
+
+    /// Whether the server has this visitor switched on and needs the phone's
+    /// word that it can judge them.
+    public func offers(_ visitorID: RandomEventVisitorID) -> Bool { healthVisitors?[visitorID.rawValue] != nil }
+
+    /// Whether this account's visits by this visitor are shown: switched on,
+    /// and, for one judged on the phone, by a phone that said it can.
+    public func shows(_ visitorID: RandomEventVisitorID) -> Bool {
+        switch visitorID {
+        case .quarryman, .ironbelly: liftingEnabled
+        case .roadwarden: enabled
+        case .floatingLlama, .stoker, .willow: healthVisitors?[visitorID.rawValue] ?? false
+        }
     }
 }
 
@@ -126,9 +149,36 @@ public enum RandomEventArrivalContentV1 {
     }
 }
 
+/// Which visitors this phone can judge. A visitor left out keeps what was last
+/// said of them, so one can be answered for without touching another. An older
+/// phone sends `roadwardenHealth` alone, and an older server takes nothing else.
 public struct RandomEventCapabilityRequest: Codable, Equatable, Sendable {
-    public let roadwardenHealth: Bool
-    public init(roadwardenHealth: Bool) { self.roadwardenHealth = roadwardenHealth }
+    public let roadwardenHealth: Bool?
+    public let floatingLlamaHealth: Bool?
+    public let stokerHealth: Bool?
+    public let willowHealth: Bool?
+
+    public init(roadwardenHealth: Bool) { self.init([.roadwarden: roadwardenHealth]) }
+
+    public init(_ answers: [RandomEventVisitorID: Bool]) {
+        roadwardenHealth = answers[.roadwarden]
+        floatingLlamaHealth = answers[.floatingLlama]
+        stokerHealth = answers[.stoker]
+        willowHealth = answers[.willow]
+    }
+
+    /// The request's keys, as `POST /events/capability` accepts them.
+    public static let keys: Set<String> = ["roadwardenHealth", "floatingLlamaHealth", "stokerHealth", "willowHealth"]
+
+    /// What was said, visitor by visitor.
+    public var answers: [RandomEventVisitorID: Bool] {
+        var said: [RandomEventVisitorID: Bool] = [:]
+        said[.roadwarden] = roadwardenHealth
+        said[.floatingLlama] = floatingLlamaHealth
+        said[.stoker] = stokerHealth
+        said[.willow] = willowHealth
+        return said
+    }
 }
 
 /// Tells the server what this device has shown the player, so that no other
