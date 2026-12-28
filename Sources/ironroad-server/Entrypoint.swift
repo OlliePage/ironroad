@@ -422,6 +422,7 @@ struct Entrypoint {
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,
+            shopOpen: configuration.shopOpen,
             nodeRules: configuration.journeyNodeRules,
             monitoringThresholds: monitoringThresholds,
             workoutReconciliationIntervalSeconds: TimeInterval(

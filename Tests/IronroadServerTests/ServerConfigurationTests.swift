@@ -118,6 +118,14 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test func theShopIsShutUnlessToldOtherwise() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).shopOpen == false)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SHOP_OPEN": "true"])).shopOpen)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SHOP_OPEN": "yes"]))
+        }
+    }
+
     @Test func energyCheckCadence() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).energyCheckIntervalSeconds == 300)
         for seconds in [0, 1, 47, 300] {

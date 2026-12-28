@@ -576,8 +576,27 @@ public enum ContentChecker {
                 let rarities = ItemRarity.allCases.map(\.rawValue).joined(separator: ", ")
                 problems.append(problem("item", id, "rarity \"\(rarity)\" must be one of \(rarities), or blank"))
             }
+            if let price = row.sellThousandths, let kind {
+                problems += priceProblems(price, kind: kind, row: row)
+            }
         }
         return problems
+    }
+
+    /// The prices Ollie settled on 22 December 2026, and nothing between them.
+    private static func priceProblems(_ price: Int64, kind: ItemKind, row: ItemRow) -> [ContentProblem] {
+        let isGear = KineticsPrices.isGear(kind)
+        // Spare Ironbound Barbells are the one ledger-side thing that sells.
+        guard kind != .coin, !row.ledgerSide || kind == .weapon else {
+            return [problem("item", row.id, "sell_thousandths is filled, but the shop never trades \(kind == .coin ? "coins" : "a ledger_side item"); leave it blank")]
+        }
+        let allowed = isGear ? KineticsPrices.gear : KineticsPrices.junk.values.sorted()
+        guard allowed.contains(price) else {
+            let prices = allowed.map(String.init).joined(separator: ", ")
+            return [problem("item", row.id, "sell_thousandths \(price) must be one of \(prices) for \(isGear ? "a weapon or armour" : "anything but weapons and armour"), or blank")]
+        }
+        guard !isGear, let rarity = row.rarity.flatMap(ItemRarity.init(rawValue:)), let expected = KineticsPrices.junk[rarity], price != expected else { return [] }
+        return [problem("item", row.id, "sell_thousandths must be \(expected) when rarity is \(rarity.rawValue)")]
     }
 
     /// A broken lifting outfit would stop the server starting, so the rules

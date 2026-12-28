@@ -15450,6 +15450,7 @@ enum BuiltInContent {
           "requirementLevel" : 1,
           "requirementSkill" : "back",
           "sellPrice" : 12,
+          "sellThousandths" : 2000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15470,6 +15471,7 @@ enum BuiltInContent {
           "requirementLevel" : 1,
           "requirementSkill" : "forearms",
           "sellPrice" : 10,
+          "sellThousandths" : 2000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15490,6 +15492,7 @@ enum BuiltInContent {
           "requirementLevel" : 5,
           "requirementSkill" : "shoulders",
           "sellPrice" : 14,
+          "sellThousandths" : 2000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15510,6 +15513,7 @@ enum BuiltInContent {
           "requirementLevel" : 5,
           "requirementSkill" : "triceps",
           "sellPrice" : 10,
+          "sellThousandths" : 2000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15530,6 +15534,7 @@ enum BuiltInContent {
           "requirementLevel" : 25,
           "requirementSkill" : "back",
           "sellPrice" : 60,
+          "sellThousandths" : 4000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15550,6 +15555,7 @@ enum BuiltInContent {
           "requirementLevel" : 20,
           "requirementSkill" : "chest",
           "sellPrice" : 55,
+          "sellThousandths" : 4000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15570,6 +15576,7 @@ enum BuiltInContent {
           "requirementLevel" : 25,
           "requirementSkill" : "biceps",
           "sellPrice" : 60,
+          "sellThousandths" : 4000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15590,6 +15597,7 @@ enum BuiltInContent {
           "requirementLevel" : 30,
           "requirementSkill" : "shoulders",
           "sellPrice" : 65,
+          "sellThousandths" : 4000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15610,6 +15618,7 @@ enum BuiltInContent {
           "requirementLevel" : 55,
           "requirementSkill" : "quads",
           "sellPrice" : 220,
+          "sellThousandths" : 8000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15630,6 +15639,7 @@ enum BuiltInContent {
           "requirementLevel" : 50,
           "requirementSkill" : "glutes",
           "sellPrice" : 210,
+          "sellThousandths" : 8000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15650,6 +15660,7 @@ enum BuiltInContent {
           "requirementLevel" : 55,
           "requirementSkill" : "hamstrings",
           "sellPrice" : 220,
+          "sellThousandths" : 8000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15670,6 +15681,7 @@ enum BuiltInContent {
           "requirementLevel" : 60,
           "requirementSkill" : "calves",
           "sellPrice" : 240,
+          "sellThousandths" : 8000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15690,6 +15702,7 @@ enum BuiltInContent {
           "requirementLevel" : 1,
           "requirementSkill" : "chest",
           "sellPrice" : 40,
+          "sellThousandths" : 2000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : true
@@ -15712,6 +15725,7 @@ enum BuiltInContent {
           "requirementLevel" : 5,
           "requirementSkill" : "forearms",
           "sellPrice" : 10,
+          "sellThousandths" : 2000,
           "slot" : "weapon",
           "soldInShop" : false,
           "twoHanded" : false
@@ -15734,6 +15748,7 @@ enum BuiltInContent {
           "requirementLevel" : 15,
           "requirementSkill" : "forearms",
           "sellPrice" : 45,
+          "sellThousandths" : 2000,
           "slot" : "weapon",
           "soldInShop" : false,
           "twoHanded" : false
@@ -15756,6 +15771,7 @@ enum BuiltInContent {
           "requirementLevel" : 30,
           "requirementSkill" : "triceps",
           "sellPrice" : 180,
+          "sellThousandths" : 4000,
           "slot" : "weapon",
           "soldInShop" : false,
           "twoHanded" : false
@@ -15797,6 +15813,7 @@ enum BuiltInContent {
           "requirementLevel" : 1,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 8,
+          "sellThousandths" : 2000,
           "setID" : "leather",
           "slot" : "body",
           "soldInShop" : true,
@@ -15817,6 +15834,7 @@ enum BuiltInContent {
           "requirementLevel" : 1,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 5,
+          "sellThousandths" : 2000,
           "setID" : "leather",
           "slot" : "head",
           "soldInShop" : true,
@@ -15837,6 +15855,7 @@ enum BuiltInContent {
           "requirementLevel" : 5,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 6,
+          "sellThousandths" : 2000,
           "setID" : "leather",
           "slot" : "legs",
           "soldInShop" : true,
@@ -15857,6 +15876,7 @@ enum BuiltInContent {
           "requirementLevel" : 5,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 5,
+          "sellThousandths" : 2000,
           "setID" : "leather",
           "slot" : "hands",
           "soldInShop" : false,
@@ -15877,6 +15897,7 @@ enum BuiltInContent {
           "requirementLevel" : 25,
           "requirementSkill" : "endurance",
           "sellPrice" : 50,
+          "sellThousandths" : 4000,
           "setID" : "chain",
           "slot" : "body",
           "soldInShop" : true,
@@ -15897,6 +15918,7 @@ enum BuiltInContent {
           "requirementLevel" : 20,
           "requirementSkill" : "flexibility",
           "sellPrice" : 30,
+          "sellThousandths" : 4000,
           "setID" : "chain",
           "slot" : "head",
           "soldInShop" : true,
@@ -15917,6 +15939,7 @@ enum BuiltInContent {
           "requirementLevel" : 30,
           "requirementSkill" : "flexibility",
           "sellPrice" : 40,
+          "sellThousandths" : 4000,
           "setID" : "chain",
           "slot" : "legs",
           "soldInShop" : true,
@@ -15937,6 +15960,7 @@ enum BuiltInContent {
           "requirementLevel" : 20,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 80,
+          "sellThousandths" : 4000,
           "setID" : "ironbound",
           "slot" : "head",
           "soldInShop" : false,
@@ -15957,6 +15981,7 @@ enum BuiltInContent {
           "requirementLevel" : 35,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 160,
+          "sellThousandths" : 4000,
           "setID" : "ironbound",
           "slot" : "body",
           "soldInShop" : false,
@@ -15977,6 +16002,7 @@ enum BuiltInContent {
           "requirementLevel" : 25,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 90,
+          "sellThousandths" : 4000,
           "setID" : "ironbound",
           "slot" : "legs",
           "soldInShop" : false,
@@ -15997,6 +16023,7 @@ enum BuiltInContent {
           "requirementLevel" : 30,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 220,
+          "sellThousandths" : 4000,
           "setID" : "ironbound",
           "slot" : "hands",
           "soldInShop" : false,
@@ -16017,6 +16044,7 @@ enum BuiltInContent {
           "requirementLevel" : 40,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 240,
+          "sellThousandths" : 4000,
           "setID" : "ironbound",
           "slot" : "feet",
           "soldInShop" : false,
@@ -16037,6 +16065,7 @@ enum BuiltInContent {
           "requirementLevel" : 55,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 200,
+          "sellThousandths" : 8000,
           "setID" : "plate",
           "slot" : "body",
           "soldInShop" : true,
@@ -16057,6 +16086,7 @@ enum BuiltInContent {
           "requirementLevel" : 50,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 120,
+          "sellThousandths" : 8000,
           "setID" : "plate",
           "slot" : "head",
           "soldInShop" : true,
@@ -16077,6 +16107,7 @@ enum BuiltInContent {
           "requirementLevel" : 60,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 160,
+          "sellThousandths" : 8000,
           "setID" : "plate",
           "slot" : "legs",
           "soldInShop" : true,
@@ -16097,6 +16128,7 @@ enum BuiltInContent {
           "requirementLevel" : 50,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 100,
+          "sellThousandths" : 8000,
           "setID" : "plate",
           "slot" : "hands",
           "soldInShop" : false,
@@ -16117,6 +16149,7 @@ enum BuiltInContent {
           "requirementLevel" : 55,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 100,
+          "sellThousandths" : 8000,
           "setID" : "plate",
           "slot" : "feet",
           "soldInShop" : false,
@@ -16238,6 +16271,7 @@ enum BuiltInContent {
           "requirementLevel" : 1,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 8,
+          "sellThousandths" : 2000,
           "slot" : "feet",
           "soldInShop" : true,
           "twoHanded" : false
@@ -16290,6 +16324,7 @@ enum BuiltInContent {
           "position" : 260,
           "potionPercent" : 0,
           "sellPrice" : 2,
+          "sellThousandths" : 250,
           "soldInShop" : true,
           "twoHanded" : false
         },
@@ -16306,6 +16341,7 @@ enum BuiltInContent {
           "position" : 270,
           "potionPercent" : 0,
           "sellPrice" : 6,
+          "sellThousandths" : 250,
           "soldInShop" : true,
           "twoHanded" : false
         },
@@ -16322,6 +16358,7 @@ enum BuiltInContent {
           "position" : 280,
           "potionPercent" : 0,
           "sellPrice" : 15,
+          "sellThousandths" : 500,
           "soldInShop" : true,
           "twoHanded" : false
         },
@@ -16339,6 +16376,7 @@ enum BuiltInContent {
           "potion" : "strength",
           "potionPercent" : 20,
           "sellPrice" : 8,
+          "sellThousandths" : 250,
           "soldInShop" : true,
           "twoHanded" : false
         },
@@ -16356,6 +16394,7 @@ enum BuiltInContent {
           "potion" : "accuracy",
           "potionPercent" : 15,
           "sellPrice" : 8,
+          "sellThousandths" : 250,
           "soldInShop" : true,
           "twoHanded" : false
         },
@@ -16373,6 +16412,7 @@ enum BuiltInContent {
           "potion" : "defence",
           "potionPercent" : 20,
           "sellPrice" : 8,
+          "sellThousandths" : 250,
           "soldInShop" : true,
           "twoHanded" : false
         },
@@ -16405,6 +16445,7 @@ enum BuiltInContent {
           "position" : 330,
           "potionPercent" : 0,
           "sellPrice" : 3,
+          "sellThousandths" : 250,
           "slot" : "cape",
           "soldInShop" : true,
           "twoHanded" : false
@@ -16571,6 +16612,7 @@ enum BuiltInContent {
           "position" : 430,
           "potionPercent" : 0,
           "sellPrice" : 3,
+          "sellThousandths" : 500,
           "slot" : "neck",
           "soldInShop" : true,
           "twoHanded" : false
@@ -16589,6 +16631,7 @@ enum BuiltInContent {
           "position" : 440,
           "potionPercent" : 0,
           "sellPrice" : 3,
+          "sellThousandths" : 500,
           "slot" : "feet",
           "soldInShop" : true,
           "twoHanded" : false
@@ -16606,6 +16649,7 @@ enum BuiltInContent {
           "position" : 450,
           "potionPercent" : 0,
           "sellPrice" : 3,
+          "sellThousandths" : 500,
           "slot" : "hands",
           "soldInShop" : true,
           "twoHanded" : false
@@ -16623,6 +16667,7 @@ enum BuiltInContent {
           "position" : 460,
           "potionPercent" : 0,
           "sellPrice" : 3,
+          "sellThousandths" : 500,
           "slot" : "ring",
           "soldInShop" : true,
           "twoHanded" : false
@@ -16640,6 +16685,7 @@ enum BuiltInContent {
           "position" : 470,
           "potionPercent" : 0,
           "sellPrice" : 3,
+          "sellThousandths" : 500,
           "slot" : "cape",
           "soldInShop" : true,
           "twoHanded" : false
@@ -16657,6 +16703,7 @@ enum BuiltInContent {
           "position" : 480,
           "potionPercent" : 0,
           "sellPrice" : 3,
+          "sellThousandths" : 500,
           "slot" : "head",
           "soldInShop" : true,
           "twoHanded" : false

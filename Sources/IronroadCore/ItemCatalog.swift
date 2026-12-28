@@ -104,7 +104,8 @@ public enum ItemCatalog {
                     damageSkills: ContentList.split(row.damageSkills).map { decoded($0, "damage skill", as: Skill.self) },
                     logGroup: row.logGroup.map { decoded($0, "log group", as: ItemLogGroup.self) },
                     logWhenFound: row.logWhenFound, examine: row.examine,
-                    rarity: row.rarity.map { decoded($0, "rarity", as: ItemRarity.self) }
+                    rarity: row.rarity.map { decoded($0, "rarity", as: ItemRarity.self) },
+                    sellThousandths: row.sellThousandths
                 )
             }
     }

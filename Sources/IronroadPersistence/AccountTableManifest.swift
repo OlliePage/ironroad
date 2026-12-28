@@ -128,6 +128,7 @@ enum AccountTableManifest {
         .account("journey_node_event"),
         .account("journey_spend"),
         .account("kinetics_forge"),
+        .account("kinetics_ledger"),
         .shared("kinetics_policy", "When Kinetics was switched on for the server.", columns: ["id", "enabled_at"]),
         .account("lamp_spend"),
         .account("level_up_push_delivery"),
