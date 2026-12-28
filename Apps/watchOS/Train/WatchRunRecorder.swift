@@ -60,20 +60,25 @@ final class WatchRunRecorder: WorkoutRecorder {
 
     func finish(_ figures: RecordedFigures, at end: Date) async -> WorkoutRecorderSave {
         let id = figures.workoutID
-        defer { isPaused = false }
+        var ended: WatchEndedWorkout?
+        if await holds(id) {
+            isPaused = false
+            ended = session.letGo()
+        }
         do {
             // It may have been saved just before the app closed.
             if let there = try await session.find(workoutID: id) {
-                if session.workoutID == id { await session.discard() }
+                ended?.discard()
                 return .saved(there)
             }
         } catch {
             // It cannot say whether it has it, and must never have it twice.
+            ended?.discard()
             return .noAnswer
         }
         // With no session there is nothing that measured it, and Health goes without.
-        guard await holds(id) else { return .refused }
-        return switch await session.finish(at: end, route: figures.routeFile) {
+        guard let ended else { return .refused }
+        return switch await ended.save(end, figures.routeFile) {
         case .saved(let saved): .saved(saved)
         case .refused: .refused
         case .noAnswer: .noAnswer

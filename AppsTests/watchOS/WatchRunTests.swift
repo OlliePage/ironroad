@@ -213,6 +213,36 @@ struct WatchRunTests {
         #expect(practice.runs.runs.count == 1 && practice.runs.tracks.count == 1 && practice.runs.outings.isEmpty)
     }
 
+    enum Late: CaseIterable, Sendable { case savesItNow, hadIt, cannotSay }
+
+    @Test("Health that answers once the next run has begun leaves that one alone, and never has the first twice", arguments: Late.allCases)
+    func lateAnswer(_ late: Late) async {
+        let session = ScriptedWatchSession(), recorder = WatchRunRecorder(session: session), start = WatchTrainPractice.instant
+        let kind = WorkoutRecordingKind(activity: .running, isIndoor: false)
+        let first = RecordedFigures(workoutID: "one", kind: kind, clock: ActiveClock(startedAt: start), metres: 180, track: [], routeFile: nil)
+        await recorder.start(kind: kind, workoutID: "one", at: start)
+        session.hangs = true
+        let saving = Task { await recorder.finish(first, at: start + 60) }
+        await settle()
+        #expect(session.state == .idle)
+        await recorder.start(kind: kind, workoutID: "two", at: start + 90)
+        recorder.pause(at: start + 100)
+        let there = SavedWorkout(id: "health", start: start, end: start + 60)
+        if late == .hadIt { session.held = there }
+        session.cannotSay = late == .cannotSay
+        session.hangs = false
+        let answer = await saving.value
+        let expected: WorkoutRecorderSave = switch late {
+        case .savesItNow: .saved(SavedWorkout(id: ScriptedWatchSession.healthID, start: start, end: start + 60))
+        case .hadIt: .saved(there)
+        case .cannotSay: .noAnswer
+        }
+        #expect(answer == expected)
+        let isSaved = late == .savesItNow
+        #expect(session.finished == (isSaved ? 1 : 0) && session.discarded == (isSaved ? 0 : 1))
+        #expect(session.workoutID == "two" && recorder.state == .paused && session.isPaused)
+    }
+
     @Test("From every step it goes on to the same bytes")
     func everyStep() async throws {
         let practice = WatchTrainPractice(), (_, run) = try await started(practice)

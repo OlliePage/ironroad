@@ -543,6 +543,21 @@ struct LiveRunTests {
         #expect(device.server.outings.isEmpty)
     }
 
+    @Test("Health that answers once the next run has begun: nothing is sent a second time, and that run goes on")
+    func lateAnswer() async throws {
+        let device = Device(), run = await finished(device, healthWait: .milliseconds(20))
+        device.recorder.hangs = true
+        await run.save()
+        run.leaveFinish()
+        #expect(await run.start(Self.outdoors, target: .none))
+        let next = run.body?.runID
+        device.recorder.hangs = false
+        try await Task.sleep(for: .milliseconds(100))
+        await run.sendUnsent()
+        #expect(run.health == .running && run.body?.runID == next)
+        #expect(device.server.runs.count == 1 && device.server.outings.isEmpty && run.unsent.isEmpty)
+    }
+
     @Test("With no signal it waits, nothing waits for it, and it goes by itself")
     func anUnsentRunHoldsNothingUp() async throws {
         let device = Device(), first = await finished(device)
