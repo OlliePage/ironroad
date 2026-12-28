@@ -8,7 +8,7 @@ extension SkillLedgerEntryPayload {
         case SkillLedgerEntryKind.muscleMemory, SkillLedgerEntryKind.projectionAdjustment,
              SkillLedgerEntryKind.awardAdjustment, SkillLedgerEntryKind.decayAdjustment,
              SkillLedgerEntryKind.balanceAdjustment: return workoutTitle
-        case SkillLedgerEntryKind.decay: return "Decay"
+        case SkillLedgerEntryKind.decay: return "Atrophy"
         case "granted": return "Granted XP"
         default: break
         }

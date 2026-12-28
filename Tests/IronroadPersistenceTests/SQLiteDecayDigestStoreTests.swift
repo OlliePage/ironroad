@@ -298,7 +298,7 @@ struct SQLiteDecayDigestStoreTests {
         let payload = try #require(try await SQLiteGameEventStore(database: database).decayDigest(eventID: id, for: .owner))
         #expect(payload.skills.count == 2)
         #expect(payload.presentation.body == "Both are due to drop by Saturday unless you practise them.")
-        #expect(payload.presentation.title == "Endurance and Conditioning are fading")
+        #expect(payload.presentation.title == "Endurance and Conditioning are in atrophy")
         #expect(try await count(database, "decay_digest_push_delivery") == 1)
     }
 

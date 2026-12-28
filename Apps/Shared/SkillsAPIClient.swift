@@ -567,9 +567,15 @@ struct SkillsAPIClient: Sendable {
         return try await sendAPI(request, as: XPForecastPayload.self)
     }
 
-    /// `GET /forecast/holding`: the player's own workouts and the skills each keeps from fading.
-    func holdingWorkouts() async throws -> HoldingWorkoutsPayload {
-        try await sendAPI(readRequest(path: ["forecast", "holding"]), as: HoldingWorkoutsPayload.self)
+    /// `GET /forecast/holding`: the player's own workouts, the skills each keeps
+    /// from atrophy and the levels it would bring at `plannedAt`, and what is planned.
+    func holdingWorkouts(plannedAt: Date? = nil, timeZone: String = "UTC", energy: RecoveryEnergyXPTier? = nil) async throws -> HoldingWorkoutsPayload {
+        var items = [URLQueryItem(name: "timeZone", value: timeZone)]
+        if let plannedAt { items.append(URLQueryItem(name: "plannedAt", value: Self.forecastDate(plannedAt))) }
+        if let energy { items.append(URLQueryItem(name: "energy", value: energy.rawValue)) }
+        var request = readRequest(path: ["forecast", "holding"])
+        request.url = request.url?.appending(queryItems: items)
+        return try await sendAPI(request, as: HoldingWorkoutsPayload.self)
     }
 
     /// `GET /forecast/routines`, or with `refresh` the write-scoped

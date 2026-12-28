@@ -85,7 +85,7 @@ func readEnergyHistoryLedger(skill: Skill, limit: Int, includeDecay: Bool, after
             }
             for (component, label, entryKind) in [
                 ("muscleMemory", "Muscle memory · \(title)", SkillLedgerEntryKind.muscleMemory),
-                ("granted", title, "granted"), ("decay", "Nightly decay", SkillLedgerEntryKind.decay),
+                ("granted", title, "granted"), ("decay", "Nightly atrophy", SkillLedgerEntryKind.decay),
                 ("clamp", "Balance adjustment", SkillLedgerEntryKind.balanceAdjustment)
             ] {
                 if let xp = amounts[component], xp != 0 { entries.append(entry(component: component, xp: xp, label: label, entryKind: entryKind)) }

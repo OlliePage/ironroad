@@ -16,7 +16,7 @@ struct WatchFadingScreen: View {
         }
         .scrollIndicators(.hidden)
         .background(WatchMasterStyle.background.ignoresSafeArea())
-        .navigationTitle("Fading")
+        .navigationTitle("Atrophy")
         .containerBackground(WatchMasterStyle.background.gradient, for: .navigation)
         .accessibilityIdentifier("watch.fading.screen")
     }
@@ -100,7 +100,7 @@ struct WatchFadingRow: View {
 
     private func face(count: Int, best: HoldingWorkout, holds: Int) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text("\(count) FADING").font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.fadedLevel).lineLimit(1)
+            Text("\(count) IN ATROPHY").font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.fadedLevel).lineLimit(1)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(best.title).foregroundStyle(IronroadStyle.figure).minimumScaleFactor(0.6)
                 Text("holds \(holds)").foregroundStyle(IronroadStyle.progress).fixedSize()

@@ -319,6 +319,18 @@ final class LiveWorkoutStore {
         return xp
     }
 
+    /// The level that hold works towards, with its XP so far already counted.
+    func holdLevel(seconds: Int) -> LiveWorkoutPresentation.HoldLevel? {
+        guard let workout, let hold = workout.hold, let block = workout.block(hold.row.block) else { return nil }
+        var reading = self.reading
+        if holdXP(seconds: seconds) != nil, let scorer = LiveWorkoutScorer(workout.figures) {
+            var held = workout
+            held.stopHold(now: hold.startedAt.addingTimeInterval(Double(seconds)))
+            reading = (try? scorer.read(held, at: now)) ?? reading
+        }
+        return LiveWorkoutPresentation(workout: workout, reading: reading, road: nil).level(block)
+    }
+
     // MARK: - Ending it without the finish
 
     /// The player has ended it and wants none of it. The question comes first,

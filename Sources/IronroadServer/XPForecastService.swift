@@ -863,7 +863,7 @@ public struct XPForecastService: Sendable {
         return plannedSessions(upcoming, templates: try await templatesFor(upcoming.map(\.plan.snapshot), for: user), context: context)
     }
 
-    private func plannedSessions(_ upcoming: [UpcomingPlan], templates: [String: HevyExerciseTemplate],
+    func plannedSessions(_ upcoming: [UpcomingPlan], templates: [String: HevyExerciseTemplate],
                                  context: PlanningContext) -> [XPForecast.PlannedSession] {
         upcoming.map { next in
             let plan = next.plan

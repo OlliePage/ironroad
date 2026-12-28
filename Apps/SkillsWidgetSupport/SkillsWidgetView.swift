@@ -64,8 +64,8 @@ struct SkillsWidgetView: View {
                 .foregroundStyle(IronroadStyle.levelUp)
             Spacer(minLength: 6)
             if !snapshot.fadingSkills.isEmpty {
-                Text("\(snapshot.fadingSkills.count) FADING").font(IronroadStyle.gameFont(size: 20))
-                    .foregroundStyle(IronroadStyle.fadedLevel).lineLimit(1)
+                Text("\(snapshot.fadingSkills.count) IN ATROPHY").font(IronroadStyle.gameFont(size: 20))
+                    .foregroundStyle(IronroadStyle.fadedLevel).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 6)
             }
             let headline = snapshot.headline
@@ -107,7 +107,7 @@ struct SkillsWidgetView: View {
     private func fadingHeading(_ snapshot: SkillsWidgetSnapshot) -> some View {
         let rows = snapshot.fadingSkills
         return HStack(spacing: 6) {
-            Text("\(rows.count) FADING").font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.fadedLevel)
+            Text("\(rows.count) IN ATROPHY").font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.fadedLevel)
             Spacer(minLength: 4)
             // The reading may be days old: a drop already behind it is not news.
             if let first = rows.first(where: { ($0.fading?.dropsAt ?? .distantPast) > date }), let dropsAt = first.fading?.dropsAt {

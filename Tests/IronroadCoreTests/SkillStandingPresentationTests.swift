@@ -11,9 +11,9 @@ struct SkillStandingPresentationTests {
         let date = now.addingTimeInterval(86_401)
         let safe = make(date: date)
         #expect(safe.decay.value == "Safe")
-        #expect(safe.decay.caption == "2 days until decay")
+        #expect(safe.decay.caption == "2 days until atrophy")
         let decaying = make(date: now)
-        #expect(decaying.decay.value == "Decaying")
+        #expect(decaying.decay.value == "In atrophy")
         #expect(decaying.decay.caption == "1,234 XP lost")
     }
 

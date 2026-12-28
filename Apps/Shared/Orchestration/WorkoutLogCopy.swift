@@ -29,6 +29,11 @@ public enum WorkoutLogCopy {
     public static let getIntoPlace = "Get into place"
     public static let stop = "Stop"
     public static let holdLonger = "HOLD LONGER"
+    /// Under its ring: what follows it, and the level it works towards.
+    public static let then = "Then"
+    static let topLevel = "The top level"
+    static func toGo(_ xp: String) -> String { "\(xp) to go" }
+    static func levelAtSave(_ level: Int) -> String { "\(level) when you save" }
     public static let firstTime = "First time"
     public static let xpWaiting = "XP waiting"
     /// The heads of the set table.
@@ -225,7 +230,7 @@ public enum WorkoutLogCopy {
 
     static var all: [String] {
         [title, compactTitle, start, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp, sessionPays,
-         finish, finishAll, allSetsDone, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger,
+         finish, finishAll, allSetsDone, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger, then, topLevel, toGo("893"), levelAtSave(42),
          firstTime, xpWaiting, setHead, lastHead, xpHead,
          kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet,
          eachHand, added, ofHelp, ready, lastSet, restIsOver,

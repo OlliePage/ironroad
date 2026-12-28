@@ -15,7 +15,7 @@ struct PhoneSkillStandingRow: View {
             decayClockIsKnown: snapshot.decayClockIsKnown, isPaused: isPaused, now: now)
         HStack(alignment: .top, spacing: isPad ? 8 : 6) {
             box("PEAK", standing.peak)
-            box("DECAY", standing.decay)
+            box("ATROPHY", standing.decay)
             box("MEMORY", standing.memory)
         }
         .fixedSize(horizontal: false, vertical: isPad)

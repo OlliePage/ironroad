@@ -39,7 +39,7 @@ struct LiveWorkoutBar: View {
         Button(action: open) {
             HStack(spacing: isPad ? 14 : 10) {
                 TrainExerciseArt(templateID: block?.templateID)
-                    .frame(width: isPad ? 48 : 40, height: isPad ? 48 : 40)
+                    .frame(width: isPad ? 64 : 40, height: isPad ? 64 : 40)
                 VStack(alignment: .leading, spacing: 0) {
                     IronroadStyle.wordsText(name, size: isPad ? 24 : 20)
                         .foregroundStyle(IronroadStyle.figure)
@@ -76,11 +76,11 @@ struct LiveWorkoutBar: View {
             // 2 more than on the boards, whose insets start inside the border.
             .padding(.leading, isPad ? 18 : 10)
             .padding(.trailing, isPad ? 28 : 18)
-            .padding(.vertical, 3)
-            .frame(maxWidth: .infinity, minHeight: isPad ? 58 : 50)
+            .padding(.vertical, isPad ? 1 : 3)
+            .frame(maxWidth: .infinity, minHeight: isPad ? 66 : 50)
             .background {
                 // Round ends at its usual height, and the same corners when a long name makes it taller.
-                let shape = RoundedRectangle(cornerRadius: isPad ? 29 : 25)
+                let shape = RoundedRectangle(cornerRadius: isPad ? 33 : 25)
                 shape.fill(TrainPalette.bar).overlay { shape.strokeBorder(IronroadStyle.phoneBronze, lineWidth: 2) }
             }
             .contentShape(Rectangle())

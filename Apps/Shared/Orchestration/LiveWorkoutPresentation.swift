@@ -170,6 +170,47 @@ struct LiveWorkoutPresentation {
 
     func toCome(_ block: LiveWorkout.Block) -> String? { road?.blocks[block.id].map { XPFormat.whole(max(0, $0)) } }
 
+    // MARK: - Under a hold's ring
+
+    struct HoldLevel: Equatable {
+        let skill: Skill
+        let level: Int
+        /// How far through its level the skill is with this workout's XP, 0 to 1.
+        let progress: Double
+        /// "893 to go".
+        let xpToGo: String
+    }
+
+    /// The level the exercise works towards most, counted down by what the
+    /// workout has earned. The level itself stays as it is until Save.
+    func level(_ block: LiveWorkout.Block) -> HoldLevel? {
+        guard let skill = figures(block)?.mainSkill else { return nil }
+        let before = workout.figures.player.totalsBefore.first { $0.skill == skill.rawValue }
+        let totals = SkillTotals(skill: skill, earned: before?.earned ?? 0, granted: before?.granted ?? 0,
+                                 decayed: before?.decayed ?? 0, muscleMemory: before?.muscleMemory ?? 0)
+        let level = totals.level, now = totals.total + max(0, reading?.xpBySkill[skill] ?? 0)
+        guard level < LevelCurve.maximumLevel else { return HoldLevel(skill: skill, level: level, progress: 1, xpToGo: WorkoutLogCopy.topLevel) }
+        let from = Double(LevelCurve.xp(forLevel: level)), next = Double(LevelCurve.xp(forLevel: level + 1)), left = (next - now).rounded(.up)
+        guard left > 0 else {
+            let reached = LevelCurve.level(forXP: Int(min(now, 1e15)))
+            return HoldLevel(skill: skill, level: level, progress: 1, xpToGo: WorkoutLogCopy.levelAtSave(reached))
+        }
+        return HoldLevel(skill: skill, level: level, progress: min(1, max(0, (now - from) / (next - from))),
+                         xpToGo: WorkoutLogCopy.toGo(XPFormat.whole(left)))
+    }
+
+    /// What comes after the hold going on: "Set 3 of 3" and its length, or the
+    /// next exercise and its sets. Finish when there is nothing left.
+    var afterHold: (title: String, detail: String?)? {
+        guard let hold = workout.hold else { return nil }
+        var done = workout
+        done.settleHold(now: hold.endsAt)
+        guard let row = done.current, let block = done.block(row.block), let set = done.row(row) else { return (WorkoutLogCopy.finish, nil) }
+        let page = LiveWorkoutPresentation(workout: done, reading: nil, road: nil)
+        guard row.block == hold.row.block, let place = Self.place(in: block, kind: kind(block)) else { return (page.name(block), page.facts(block)) }
+        return (place, WorkoutLogCopy.clock(Double(HoldClock.target(set, last: page.last(row)))))
+    }
+
     // MARK: - The set in hand
 
     /// The count the strip opens on and rings: the set's own where it is not the
@@ -187,6 +228,11 @@ struct LiveWorkoutPresentation {
     }
 
     static let usualAim = 8
+}
+
+extension TrainExerciseFigures {
+    /// The one it trains most.
+    var mainSkill: Skill? { shares.max { $0.share < $1.share }.flatMap { Skill(rawValue: $0.skill) } }
 }
 
 /// A weight as it is typed and stepped.

@@ -13,11 +13,11 @@
    "FinishWaiting.dc.html": "deb79ab71988846c548fae4ce7b457aec8f0c8d952cad2cab45d6859a734d454",
    "Hit.dc.html": "493e55d6e9f94dfc5fc1630703febfd000be05806343f00a2306f4c34d5303bc",
    "HoldBefore.dc.html": "cfbd2c56dfb9e3d0dd21fcce9ad9736b27328b16d08ba936f4c08dda8291e542",
-   "HoldFirstTime.dc.html": "784819b1551af71cf310dcf05272c55a1db8dcb191f2b3e3b3b441543cdeddac",
-   "HoldGetReady.dc.html": "feef8ca1cdc11e6c5ba88c583aeca4ab6d1b24ae51a8e88e2e794dfae609c984",
-   "HoldLonger.dc.html": "8a116993fec725de683ee26ba7df2f4a0981fb632b9b528b006c53475c5bd583",
-   "HoldNoPicture.dc.html": "51983354adca37c11593b96e8aa9062f26a50f2ba0d223170da7382a22e0a50e",
-   "Holding.dc.html": "ca02e8c2a1f9daf86e75fd617ef2886dfe93bc0c2b78a6054a5bd143746b0ebd",
+   "HoldFirstTime.dc.html": "9e0a6fb743621134ad3f794da0f0bede4d162998ea3d7fa740900755401e303c",
+   "HoldGetReady.dc.html": "ebeb9623dfb356ddb0515856020eb22c3e64ed8a30d109f39139b58ab45fc868",
+   "HoldLonger.dc.html": "e64faf320057944bbfee69aab3b65ab08be764ddf4c23c5988c60a333d3e8b2c",
+   "HoldNoPicture.dc.html": "e10c8e685390652b36931ea9aa8acdd7b575ffa1d8529181be4e662e02729303",
+   "Holding.dc.html": "2b690d9f870d93d91701568ce795df0b29bdeaf0f45b5185488f117f47e11daf",
    "Home.dc.html": "32a7fb9afd23cee9416d36a90459f315fd141d3f009ab431229a79033665a188",
    "Kind.dc.html": "ad94cf2caeb3644104d3afde8509066ff6f8ebd97f22eed562cdadfa7b29ce19",
    "Load.dc.html": "22491c81fbb4ca3c4f692c34553a486293ec864abffe18b606a4cac368bfa8ef",
@@ -42,11 +42,11 @@
    "PadFinishNoSignal.dc.html": "0654a413bd414f68079cc575773da04ebba656970a3619272c3f0d6239a03bc4",
    "PadFinishTwice.dc.html": "f15791cb38ac463f00dce10324fd868ffd1813b7a035af6f6e366bce54d193f7",
    "PadHoldBefore.dc.html": "50677cc474af8264d20c6f8dd0663693a33561a2ebea2514f75abb9b5c59273f",
-   "PadHoldFirstTime.dc.html": "f7b0c5100f97b0b210de2de55fbbdc0217e21e1bff302aaa4736ad38f8ad6069",
-   "PadHoldGetReady.dc.html": "6c0f53ed255914e990864252a1bde04e9d4a8743b81c3298e09a3109e6e82671",
-   "PadHoldLonger.dc.html": "f7110a7de98fa2879cd35ec5ba655d589c6b4d5c0a175d4823bf8cc1a6266324",
-   "PadHoldNoPicture.dc.html": "d76dfe08f16917a8d8a19dbd5edb0ec4d876beddd8f7eb66f505a5016e96a6ae",
-   "PadHolding.dc.html": "ec775cf967adf84e44d745296e5b5bc264d27b9056e4fa3a51057874ab7998cf",
+   "PadHoldFirstTime.dc.html": "78bd34754e863cb333366cbafbb32322259ac6498e81475f394107fba4cffee2",
+   "PadHoldGetReady.dc.html": "71882ddc5464e6d3543b8a2b53fd32e8bb9771fdefa4622f67b212e5bdb5322e",
+   "PadHoldLonger.dc.html": "0debfbd56a2191ce9bf70cc4c46ef62eaf3db8463ba9ea9130567a1d4c9c82db",
+   "PadHoldNoPicture.dc.html": "1758f72513ddd6c9f5ad1b43c2d15616b13cf99294cae8909e30b45cc2614b1a",
+   "PadHolding.dc.html": "71353816fceea097612f0f7bce4eeb9ad9f029f47da19824bc15cc42efcee4a8",
    "PadPlan.dc.html": "b68426a6e1f5c558f1cbb8298d2e866cd3a443588e94653dce56eaaa68c26aec",
    "PadRest.dc.html": "1581147e2b6a60431ae896ce07e2575f2e83c74f44d1ead1e920467c789c4b1a",
    "PadRestNarrow.dc.html": "f4556b53bade5109f8a5ba548fd4dbda57534a6f60eefbc34c3614a7ebabb612",
@@ -148,7 +148,8 @@
   "3": [
    "sh-train-rest-road",
    "sh-train-holds",
-   "sh-train-rest-facts"
+   "sh-train-rest-facts",
+   "sh-train-hold-cards"
   ],
   "4": [
    "in-train-records",
@@ -770,7 +771,7 @@
    "board": "HoldFirstTime",
    "device": "iphone",
    "slice": "3",
-   "picture": "001a1c8d719f4731ba4fa49103ca59da4c0fd4c99a9cd7311755cd130acd2409",
+   "picture": "fac3f428b85654089a15100b4060ab7d293f3bb9e0a66eb8fe7bdf9e63cdf630",
    "title": "A hold never done before, iPhone",
    "figures": "Drawn at 402 by 874. Side Plank set 1 of 3, 12 of 30 seconds held, 0:18 left.",
    "must": [
@@ -787,7 +788,7 @@
     {
      "id": "first-no-xp",
      "kind": "words",
-     "text": "Under the ring there is no icon and no figure: what a first time pays is not known until the exercise is done."
+     "text": "Straight under the ring there is no icon and no XP figure: what a first time pays is not known until the exercise is done."
     },
     {
      "id": "time-left",
@@ -808,6 +809,26 @@
      "id": "whole-screen",
      "kind": "layout",
      "text": "The hold has the whole screen: no header, no sets and no rest clock. The light behind it goes from #2C3A2A in the middle to #141109."
+    },
+    {
+     "id": "level-card",
+     "kind": "look",
+     "text": "Under the XP is a stone tile 200 by 72, in the middle, with the Core icon, the level '40' in yellow and '3,947 to go' under it; its bar is empty. The words count down as the hold goes on, and the level itself does not change before Save."
+    },
+    {
+     "id": "then-card",
+     "kind": "layout",
+     "text": "Under that is a dark card 370 by 72: 'Then', 'Set 2 of 3' in cream and '0:30' at the right. It says what comes after this hold: its next set, else the next exercise, else Finish."
+    },
+    {
+     "id": "nothing-overlaps",
+     "kind": "layout",
+     "text": "The ring, the XP, the level, what comes next and the buttons stand apart; none covers another or is cut off."
+    },
+    {
+     "id": "even-pixels",
+     "kind": "art",
+     "text": "The figure's drawn pixels are all the same size, 9 by 9 of the screen's, with hard edges and no blur."
     }
    ]
   },
@@ -815,7 +836,7 @@
    "board": "HoldGetReady",
    "device": "iphone",
    "slice": "3",
-   "picture": "afbb83b0721dfec43c4d4e72b965b7c281af6de34b8bd8dc7f21df992c8b680d",
+   "picture": "7072326a7706a171ec0918fa7852965764c1e4ee288d0a58f7267d62846d4fc5",
    "title": "Getting into place for a hold, iPhone",
    "figures": "Drawn at 402 by 874. Plank for 0:45, two of the five seconds gone, so 3.",
    "must": [
@@ -832,7 +853,7 @@
     {
      "id": "ready-ring",
      "kind": "look",
-     "text": "One ring, 320 across and 16 thick, in the middle of the screen, is not filled yet: a dark green track (#25301F). The pale mark is at eight ninths already."
+     "text": "One ring, 320 across and 16 thick, under the name, is not filled yet: a dark green track (#25301F). The pale mark is at eight ninths already."
     },
     {
      "id": "name",
@@ -853,6 +874,26 @@
      "id": "whole-screen",
      "kind": "layout",
      "text": "The hold has the whole screen: no header, no sets and no rest clock. The light behind it goes from #2C3A2A in the middle to #141109."
+    },
+    {
+     "id": "level-card",
+     "kind": "look",
+     "text": "Under the XP is a stone tile 200 by 72, in the middle, with the Core icon, the level '40' in yellow and '2,241 to go' under it; the green bar along its foot is about 43% full. The words count down as the hold goes on, and the level itself does not change before Save."
+    },
+    {
+     "id": "then-card",
+     "kind": "layout",
+     "text": "Under that is a dark card 370 by 72: 'Then', 'Rope Pushdown' in cream and '3 sets, 27.5 kg' at the right. It says what comes after this hold: its next set, else the next exercise, else Finish."
+    },
+    {
+     "id": "nothing-overlaps",
+     "kind": "layout",
+     "text": "The ring, the XP, the level, what comes next and the buttons stand apart; none covers another or is cut off."
+    },
+    {
+     "id": "even-pixels",
+     "kind": "art",
+     "text": "The figure's drawn pixels are all the same size, 9 by 9 of the screen's, with hard edges and no blur."
     }
    ]
   },
@@ -860,7 +901,7 @@
    "board": "HoldLonger",
    "device": "iphone",
    "slice": "3",
-   "picture": "fd9c585395c8abf0b3b193d297465a01711d753043bb57465d4fe1a21d7c6f75",
+   "picture": "f7a90946ac051185b91d89da0985b78c263edac4c43c832d69cf8825589a0fbd",
    "title": "A hold made fifteen seconds longer, iPhone",
    "figures": "Drawn at 402 by 874. Plank, HOLD LONGER tapped once: 47 of 60 seconds held, 0:13 left, +897 XP.",
    "must": [
@@ -893,6 +934,26 @@
      "id": "longer-same",
      "kind": "look",
      "text": "Everything else matches the board Holding."
+    },
+    {
+     "id": "level-card",
+     "kind": "look",
+     "text": "Under the XP is a stone tile 200 by 72, in the middle, with the Core icon, the level '40' in yellow and '1,344 to go' under it; the green bar along its foot is about 66% full. The words count down as the hold goes on, and the level itself does not change before Save."
+    },
+    {
+     "id": "then-card",
+     "kind": "layout",
+     "text": "Under that is a dark card 370 by 72: 'Then', 'Rope Pushdown' in cream and '3 sets, 27.5 kg' at the right. It says what comes after this hold: its next set, else the next exercise, else Finish."
+    },
+    {
+     "id": "nothing-overlaps",
+     "kind": "layout",
+     "text": "The ring, the XP, the level, what comes next and the buttons stand apart; none covers another or is cut off."
+    },
+    {
+     "id": "even-pixels",
+     "kind": "art",
+     "text": "The figure's drawn pixels are all the same size, 9 by 9 of the screen's, with hard edges and no blur."
     }
    ]
   },
@@ -900,7 +961,7 @@
    "board": "HoldNoPicture",
    "device": "iphone",
    "slice": "3",
-   "picture": "f30e9509b8032e5aaadffbb4272277aa5f538f642e13627d8c284922ff09efc9",
+   "picture": "6036a6cf9ed94af23f52cf6e1bdf9f2e16108788e39e10da8179480e876ee880",
    "title": "A hold with a long name and no picture, iPhone",
    "figures": "Drawn at 402 by 874. Long Lever Plank with Feet on the Rings, 28 of 45 seconds held, 0:17 left, +496 XP.",
    "must": [
@@ -918,6 +979,21 @@
      "id": "bare-same",
      "kind": "look",
      "text": "Everything else matches the board Holding."
+    },
+    {
+     "id": "level-card",
+     "kind": "look",
+     "text": "Under the XP is a stone tile 200 by 72, in the middle, with the Core icon, the level '40' in yellow and '1,745 to go' under it; the green bar along its foot is about 56% full. The words count down as the hold goes on, and the level itself does not change before Save."
+    },
+    {
+     "id": "then-card",
+     "kind": "layout",
+     "text": "Under that is a dark card 370 by 72: 'Then', 'Rope Pushdown' in cream and '3 sets, 27.5 kg' at the right. It says what comes after this hold: its next set, else the next exercise, else Finish."
+    },
+    {
+     "id": "nothing-overlaps",
+     "kind": "layout",
+     "text": "The ring, the XP, the level, what comes next and the buttons stand apart; none covers another or is cut off."
     }
    ]
   },
@@ -925,14 +1001,14 @@
    "board": "Holding",
    "device": "iphone",
    "slice": "3",
-   "picture": "d2145fbc2a79ccfcfb031aba14bea8419ee16ae40b407d27cc98c63d56c02575",
+   "picture": "0e078975c4ddf4c79fb917dd0cc0b61f8c439abf10ea70e83fd194607ac5c086",
    "title": "A hold going on, iPhone",
    "figures": "Drawn at 402 by 874. Plank, 28 of 45 seconds held, 0:17 left, +496 XP.",
    "must": [
     {
      "id": "ring",
      "kind": "look",
-     "text": "One ring, 320 across and 16 thick, in the middle of the screen, is green (#4CE887) over a dark green track (#25301F). With 0:17 of 0:45 left it is 62% filled."
+     "text": "One ring, 320 across and 16 thick, under the name, is green (#4CE887) over a dark green track (#25301F). With 0:17 of 0:45 left it is 62% filled."
     },
     {
      "id": "ring-fills",
@@ -978,6 +1054,26 @@
      "id": "whole-screen",
      "kind": "layout",
      "text": "The hold has the whole screen: no header, no sets and no rest clock. The light behind it goes from #2C3A2A in the middle to #141109."
+    },
+    {
+     "id": "level-card",
+     "kind": "look",
+     "text": "Under the XP is a stone tile 200 by 72, in the middle, with the Core icon, the level '40' in yellow and '1,745 to go' under it; the green bar along its foot is about 56% full. The words count down as the hold goes on, and the level itself does not change before Save."
+    },
+    {
+     "id": "then-card",
+     "kind": "layout",
+     "text": "Under that is a dark card 370 by 72: 'Then', 'Rope Pushdown' in cream and '3 sets, 27.5 kg' at the right. It says what comes after this hold: its next set, else the next exercise, else Finish."
+    },
+    {
+     "id": "nothing-overlaps",
+     "kind": "layout",
+     "text": "The ring, the XP, the level, what comes next and the buttons stand apart; none covers another or is cut off."
+    },
+    {
+     "id": "even-pixels",
+     "kind": "art",
+     "text": "The figure's drawn pixels are all the same size, 9 by 9 of the screen's, with hard edges and no blur."
     }
    ]
   },
@@ -2078,7 +2174,7 @@
    "board": "PadHoldFirstTime",
    "device": "ipad",
    "slice": "3",
-   "picture": "05eafbb69b86efdc62ca5c336959b0b0a050eaeac744d16bdb3ade3c6a85c857",
+   "picture": "38382142b45d15029b7bf26ca73486f5cd966e19050cacabdd3b675bcd584d79",
    "title": "A hold never done before, iPad",
    "figures": "Drawn at 1194 by 834. Side Plank set 1 of 3, 12 of 30 seconds held, 0:18 left.",
    "must": [
@@ -2095,7 +2191,7 @@
     {
      "id": "first-no-xp",
      "kind": "words",
-     "text": "Under the ring there is no icon and no figure: what a first time pays is not known until the exercise is done."
+     "text": "At the ring's right there is no icon and no XP figure: what a first time pays is not known until the exercise is done."
     },
     {
      "id": "time-left",
@@ -2122,6 +2218,26 @@
      "kind": "layout",
      "text": "'Swap' stands beside Finish.",
      "slice": "5"
+    },
+    {
+     "id": "level-card",
+     "kind": "look",
+     "text": "Under the XP is a stone tile the width of the space beside the ring and 108 high, with the Core icon, the level '40' in yellow and '3,947 to go' under it; its bar is empty. The words count down as the hold goes on, and the level itself does not change before Save."
+    },
+    {
+     "id": "then-card",
+     "kind": "layout",
+     "text": "Under the ring, as wide as the buttons, is a dark card 698 by 80: 'Then', 'Set 2 of 3' in cream and '0:30' at the right. It says what comes after this hold: its next set, else the next exercise, else Finish."
+    },
+    {
+     "id": "nothing-overlaps",
+     "kind": "layout",
+     "text": "The ring, the XP, the level, what comes next and the buttons stand apart; none covers another or is cut off."
+    },
+    {
+     "id": "even-pixels",
+     "kind": "art",
+     "text": "The figure's drawn pixels are all the same size, 8 by 8 of the screen's, with hard edges and no blur."
     }
    ]
   },
@@ -2129,7 +2245,7 @@
    "board": "PadHoldGetReady",
    "device": "ipad",
    "slice": "3",
-   "picture": "29c2db92ab68442de32741223f3381525de5451bc0b4a51594742d535016f47f",
+   "picture": "23eac1aaa389d75191c8ad2072ce788d0285e22c3217e3ba427fddd54304d7b5",
    "title": "Getting into place for a hold, iPad",
    "figures": "Drawn at 1194 by 834. Plank for 0:45, two of the five seconds gone, so 3.",
    "must": [
@@ -2141,12 +2257,12 @@
     {
      "id": "ready-words",
      "kind": "words",
-     "text": "'Get into place' stands in cream at 44 points under the ring, where the XP comes."
+     "text": "'Get into place' stands in cream at 44 points at the ring's right, where the XP comes."
     },
     {
      "id": "ready-ring",
      "kind": "look",
-     "text": "One ring, 420 across and 21 thick, in the middle of the sets' place, is not filled yet: a dark green track (#25301F). The pale mark is at eight ninths already."
+     "text": "One ring, 410 across and 21 thick, at the left of the sets' place, is not filled yet: a dark green track (#25301F). The pale mark is at eight ninths already."
     },
     {
      "id": "name",
@@ -2173,6 +2289,26 @@
      "kind": "layout",
      "text": "'Swap' stands beside Finish.",
      "slice": "5"
+    },
+    {
+     "id": "level-card",
+     "kind": "look",
+     "text": "Under the XP is a stone tile the width of the space beside the ring and 108 high, with the Core icon, the level '40' in yellow and '2,241 to go' under it; the green bar along its foot is about 43% full. The words count down as the hold goes on, and the level itself does not change before Save."
+    },
+    {
+     "id": "then-card",
+     "kind": "layout",
+     "text": "Under the ring, as wide as the buttons, is a dark card 698 by 80: 'Then', 'Rope Pushdown' in cream and '3 sets, 27.5 kg' at the right. It says what comes after this hold: its next set, else the next exercise, else Finish."
+    },
+    {
+     "id": "nothing-overlaps",
+     "kind": "layout",
+     "text": "The ring, the XP, the level, what comes next and the buttons stand apart; none covers another or is cut off."
+    },
+    {
+     "id": "even-pixels",
+     "kind": "art",
+     "text": "The figure's drawn pixels are all the same size, 8 by 8 of the screen's, with hard edges and no blur."
     }
    ]
   },
@@ -2180,7 +2316,7 @@
    "board": "PadHoldLonger",
    "device": "ipad",
    "slice": "3",
-   "picture": "5732aca24e0c74238c819eaa620d04ca2638e0dd934af2c0cbafd61e719d52c3",
+   "picture": "2602078225b8f1fed8f869e9cb99dcc9b3da6f085485e20162d4f7890e4ff090",
    "title": "A hold made fifteen seconds longer, iPad",
    "figures": "Drawn at 1194 by 834. Plank, HOLD LONGER tapped once: 47 of 60 seconds held, 0:13 left, +897 XP.",
    "must": [
@@ -2202,7 +2338,7 @@
     {
      "id": "xp-so-far",
      "kind": "words",
-     "text": "Under the ring are the Core icon, 60 across, and '+897' in yellow at 52 points. The figure rises each second, never falls, and is the app's own sum for the seconds held."
+     "text": "At the ring's right are the Core icon, 60 across, and '+897' in yellow at 52 points. The figure rises each second, never falls, and is the app's own sum for the seconds held."
     },
     {
      "id": "buttons",
@@ -2213,6 +2349,26 @@
      "id": "longer-same",
      "kind": "look",
      "text": "Everything else matches the board PadHolding."
+    },
+    {
+     "id": "level-card",
+     "kind": "look",
+     "text": "Under the XP is a stone tile the width of the space beside the ring and 108 high, with the Core icon, the level '40' in yellow and '1,344 to go' under it; the green bar along its foot is about 66% full. The words count down as the hold goes on, and the level itself does not change before Save."
+    },
+    {
+     "id": "then-card",
+     "kind": "layout",
+     "text": "Under the ring, as wide as the buttons, is a dark card 698 by 80: 'Then', 'Rope Pushdown' in cream and '3 sets, 27.5 kg' at the right. It says what comes after this hold: its next set, else the next exercise, else Finish."
+    },
+    {
+     "id": "nothing-overlaps",
+     "kind": "layout",
+     "text": "The ring, the XP, the level, what comes next and the buttons stand apart; none covers another or is cut off."
+    },
+    {
+     "id": "even-pixels",
+     "kind": "art",
+     "text": "The figure's drawn pixels are all the same size, 8 by 8 of the screen's, with hard edges and no blur."
     }
    ]
   },
@@ -2220,7 +2376,7 @@
    "board": "PadHoldNoPicture",
    "device": "ipad",
    "slice": "3",
-   "picture": "5601135f239f1cecb531866550ba1e4328643baca703f83f2bf57aa08e30d2d0",
+   "picture": "40d0f65b80e205c77708a273ac8fde2b0813959221f0e94b6ae2d5845f5b0815",
    "title": "A hold with a long name and no picture, iPad",
    "figures": "Drawn at 1194 by 834. Long Lever Plank with Feet on the Rings, 28 of 45 seconds held, 0:17 left, +496 XP.",
    "must": [
@@ -2238,6 +2394,21 @@
      "id": "bare-same",
      "kind": "look",
      "text": "Everything else matches the board PadHolding."
+    },
+    {
+     "id": "level-card",
+     "kind": "look",
+     "text": "Under the XP is a stone tile the width of the space beside the ring and 108 high, with the Core icon, the level '40' in yellow and '1,745 to go' under it; the green bar along its foot is about 56% full. The words count down as the hold goes on, and the level itself does not change before Save."
+    },
+    {
+     "id": "then-card",
+     "kind": "layout",
+     "text": "Under the ring, as wide as the buttons, is a dark card 698 by 80: 'Then', 'Rope Pushdown' in cream and '3 sets, 27.5 kg' at the right. It says what comes after this hold: its next set, else the next exercise, else Finish."
+    },
+    {
+     "id": "nothing-overlaps",
+     "kind": "layout",
+     "text": "The ring, the XP, the level, what comes next and the buttons stand apart; none covers another or is cut off."
     }
    ]
   },
@@ -2245,14 +2416,14 @@
    "board": "PadHolding",
    "device": "ipad",
    "slice": "3",
-   "picture": "e89b08c080ae9ed57c46fb91ccd354f198d6cb7e75184988264e6aa066f81f62",
+   "picture": "4a58c06be2b6d5cad9c5d5d8c23b19cc6dd08036a98b2f71eca13ad6e9763edc",
    "title": "A hold going on, iPad",
    "figures": "Drawn at 1194 by 834. Plank, 28 of 45 seconds held, 0:17 left, +496 XP.",
    "must": [
     {
      "id": "ring",
      "kind": "look",
-     "text": "One ring, 420 across and 21 thick, in the middle of the sets' place, is green (#4CE887) over a dark green track (#25301F). With 0:17 of 0:45 left it is 62% filled."
+     "text": "One ring, 410 across and 21 thick, at the left of the sets' place, is green (#4CE887) over a dark green track (#25301F). With 0:17 of 0:45 left it is 62% filled."
     },
     {
      "id": "ring-fills",
@@ -2272,7 +2443,7 @@
     {
      "id": "xp-so-far",
      "kind": "words",
-     "text": "Under the ring are the Core icon, 60 across, and '+496' in yellow at 52 points. The figure rises each second, never falls, and is the app's own sum for the seconds held."
+     "text": "At the ring's right are the Core icon, 60 across, and '+496' in yellow at 52 points. The figure rises each second, never falls, and is the app's own sum for the seconds held."
     },
     {
      "id": "name",
@@ -2304,6 +2475,26 @@
      "kind": "layout",
      "text": "'Swap' stands beside Finish.",
      "slice": "5"
+    },
+    {
+     "id": "level-card",
+     "kind": "look",
+     "text": "Under the XP is a stone tile the width of the space beside the ring and 108 high, with the Core icon, the level '40' in yellow and '1,745 to go' under it; the green bar along its foot is about 56% full. The words count down as the hold goes on, and the level itself does not change before Save."
+    },
+    {
+     "id": "then-card",
+     "kind": "layout",
+     "text": "Under the ring, as wide as the buttons, is a dark card 698 by 80: 'Then', 'Rope Pushdown' in cream and '3 sets, 27.5 kg' at the right. It says what comes after this hold: its next set, else the next exercise, else Finish."
+    },
+    {
+     "id": "nothing-overlaps",
+     "kind": "layout",
+     "text": "The ring, the XP, the level, what comes next and the buttons stand apart; none covers another or is cut off."
+    },
+    {
+     "id": "even-pixels",
+     "kind": "art",
+     "text": "The figure's drawn pixels are all the same size, 8 by 8 of the screen's, with hard edges and no blur."
     }
    ]
   },

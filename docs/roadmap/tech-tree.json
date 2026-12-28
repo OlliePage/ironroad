@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Server v51, TestFlight build 3627",
-      "commit": "8f5b3690a / 7c918542e",
+      "label": "Server v51, TestFlight build 3628",
+      "commit": "4719ee555 / 7c918542e",
       "date": "2026-12-28"
     }
   },
@@ -4026,10 +4026,11 @@
         "tf-skill-tile-breakdown",
         "tf-activity-result-levels",
         "nt-outcome-extra-fields",
-        "in-indoor-ride-distance"
+        "in-indoor-ride-distance",
+        "sh-stone-drawer"
       ],
       "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28"
     },
     {
       "id": "go-collections",
@@ -4318,7 +4319,8 @@
         "pl-smaller-app",
         "en-standard-nights-return",
         "sh-forge-muscle-blows",
-        "sh-forge-again-in-log"
+        "sh-forge-again-in-log",
+        "sh-atrophy-plan"
       ],
       "evidence": [],
       "updated": "2026-12-27"
@@ -6633,7 +6635,7 @@
       "id": "sh-forge-again-in-log",
       "area": "shell",
       "title": "Watch the forge again from the Log",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A workout's page in the Log plays its forge again, from Workout details. It pays nothing.",
       "depends": [
@@ -7545,6 +7547,24 @@
         "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-02"
+    },
+    {
+      "id": "sh-atrophy-plan",
+      "area": "shell",
+      "title": "Atrophy on Home, joined to your plan",
+      "status": "branch",
+      "size": "M",
+      "summary": "Home's box is called Atrophy and shows only the skills that are in it. Pressing a workout opens it, says what it levels up and what it saves, and adds it to today or a later day.",
+      "depends": [
+        "sh-fading-home",
+        "pr-xp-forecast-screens"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/AtrophyBoardTests.swift",
+        "docs/superpowers/specs/2026-12-28-atrophy-plan-design.md"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/busy-bohr-cde168"
     },
     {
       "id": "sh-bag-menu-placement",
@@ -13537,6 +13557,24 @@
       "updated": "2026-12-25"
     },
     {
+      "id": "sh-stone-drawer",
+      "area": "shell",
+      "title": "Pages open like a stone drawer",
+      "status": "branch",
+      "size": "S",
+      "summary": "A pressed tab slides its whole framed page out from behind the bar and settles; pressing again slides it back. One tab to another moves the neck across. Replaces the bare crop box that grew over a still page.",
+      "depends": [
+        "sh-tab-overlays"
+      ],
+      "evidence": [
+        "Apps/iOS/WorldMap/PhoneShellOverlay.swift",
+        "AppsTests/iOS/PhoneShellLayoutTests.swift",
+        "design/concepts/navigation/2026-12-28-stone-drawer.md"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/determined-bardeen-b8159f"
+    },
+    {
       "id": "sh-watch-opens-boxes",
       "area": "shell",
       "title": "The Watch opens a loot box",
@@ -13944,6 +13982,21 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-hold-cards",
+      "area": "shell",
+      "title": "The level and what comes next, under a hold's ring",
+      "status": "active",
+      "size": "S",
+      "summary": "While a hold runs, a card counts down to the next level and another says what comes after it.",
+      "session": "claude/sh-train-hold-cards — The two cards under the ring, iPhone and iPad",
+      "depends": [
+        "sh-train-holds"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-watch",

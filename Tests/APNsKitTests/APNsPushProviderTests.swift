@@ -407,7 +407,7 @@ struct APNsPushProviderTests {
     @Test("Decay warning carries bundled artwork but none of the level-up-only fields (nt-decay-warning-ux, D2)", arguments: PushPlatform.allCases)
     func decayWarningCarriesBundledArtworkWithoutLevelUpFields(_ platform: PushPlatform) throws {
         let presentation = WorkoutOutcomePresentationPayload(contentVersion: 1, category: .decayWarning,
-            categoryIdentifier: .decayWarning, title: "Chest is fading",
+            categoryIdentifier: .decayWarning, title: "Chest is in atrophy",
             body: "Level 5 drops to 4 by Friday. Any effort that earns Chest XP holds it.",
             iconToken: .skill(.chest), actionIdentifier: .viewSkill, actionTitle: "View skills",
             route: .workoutOutcome)

@@ -439,7 +439,7 @@ struct SQLiteSkillLedgerStoreTests {
         // older 09-22 decay row.
         #expect(page.entries.map(\.kind) == ["decay", "earned", "earned", "decay"])
         #expect(page.entries.map(\.xp) == [-13, 100, 50, -4])
-        #expect(page.entries[0].workoutTitle == "Nightly decay")
+        #expect(page.entries[0].workoutTitle == "Nightly atrophy")
         #expect(page.entries[0].detailsAvailable == false)
         #expect(page.entries[0].exerciseIndex == nil)
         #expect(page.entries[0].occurredAt == newerNight)

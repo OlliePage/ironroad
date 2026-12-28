@@ -95,9 +95,11 @@ final class XPForecastPhoneStore {
     /// The last change sent. The next one waits for it.
     @ObservationIgnored private var lastChange: Task<Bool, Never>?
 
-    /// The player's own workouts and what each keeps from fading, for Home.
-    /// Empty until read, and when the server predates it.
-    private(set) var holding: [HoldingWorkout] = []
+    /// The player's own workouts with what each saves and levels up today, and
+    /// what is planned, for Home. Nil until read, and when the server predates it.
+    private(set) var holdingAnswer: HoldingWorkoutsPayload?
+    var holding: [HoldingWorkout] { holdingAnswer?.workouts ?? [] }
+    @ObservationIgnored private var holdingReads = 0
 
     // The routine picker, for the day being planned.
     private(set) var library: XPForecastRoutineLibraryPayload?
@@ -167,7 +169,7 @@ final class XPForecastPhoneStore {
         thisWeek = nil
         month = nil
         plans = []
-        holding = []
+        holdingAnswer = nil
         library = nil
         pickedRoutineIDs = []
         pastSessions = nil
@@ -189,12 +191,25 @@ final class XPForecastPhoneStore {
         hasSeenReveal = scope.map { defaults.bool(forKey: "ironroad.xpForecast.revealSeen.\($0)") } ?? true
     }
 
-    /// A read that fails keeps what was there: Home still shows what is fading.
+    /// A read that fails keeps what was there: Home still shows what is in
+    /// atrophy. Only the last one asked for is kept.
     func readHolding() async {
         guard let connection else { return }
-        let stamp = generation
-        guard let answer = try? await makeClient(connection).holdingWorkouts(), stamp == generation else { return }
-        holding = answer.workouts
+        holdingReads += 1
+        let stamp = (generation, holdingReads)
+        guard let answer = try? await makeClient(connection).holdingWorkouts(
+            plannedAt: plannedInstant(for: today), timeZone: timeZone.identifier, energy: energy), stamp == (generation, holdingReads) else { return }
+        holdingAnswer = answer
+    }
+
+    /// Once Home has asked for it, it follows the plan as the week does.
+    private func readHoldingAgain() async {
+        if holdingReads > 0 { await readHolding() }
+    }
+
+    /// One of the player's own workouts, or one that is only in the plan.
+    func holdingWorkout(id: String) -> HoldingWorkout? {
+        holding.first { $0.id == id } ?? holdingAnswer?.planned?.first { $0.workout.id == id }?.workout
     }
 
     // MARK: Per-player remembered state
@@ -457,6 +472,8 @@ final class XPForecastPhoneStore {
             nudgeDestination = nil
         }
         if everything, monthLoad != .idle { await readMonth() }
+        guard everything, stamp == generation else { return }
+        await readHoldingAgain()
     }
 
     /// Whether `answer` was worked out before the one held for its period.
@@ -691,7 +708,9 @@ final class XPForecastPhoneStore {
         if added {
             noteChange()
             let change = planChanges
+            async let holding: Void = readHoldingAgain()
             await readWeekOnShow()
+            await holding
             Task { await readTheRest(since: change) }
         } else {
             // Nothing to wait for, but the server may have taken more than it said.
@@ -815,7 +834,9 @@ final class XPForecastPhoneStore {
         // The plan on the server is not the one on show, or may not be.
         guard isSaved else { return await refreshShown() }
         let changes = planChanges
+        async let holding: Void = readHoldingAgain()
         await readWeekOnShow()
+        await holding
         await readTheRest(since: changes)
     }
 
@@ -848,10 +869,11 @@ final class XPForecastPhoneStore {
         }
     }
 
-    func routineDetail(routineID: String?, pastSessionID: String?, day: Date) async throws -> XPForecastRoutineDetailPayload {
+    /// With `planID` it is that plan, done on `day` in place of its own.
+    func routineDetail(routineID: String?, planID: String? = nil, pastSessionID: String?, day: Date) async throws -> XPForecastRoutineDetailPayload {
         guard let connection else { throw SkillsAPIError.notConfigured }
         return try await makeClient(connection).xpForecastRoutine(
-            routineID: routineID, planID: nil, pastSessionID: pastSessionID, plannedAt: plannedInstant(for: day),
+            routineID: routineID, planID: planID, pastSessionID: pastSessionID, plannedAt: plannedInstant(for: day),
             timeZone: timeZone.identifier, energy: energy)
     }
 
