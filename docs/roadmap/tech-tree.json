@@ -14040,6 +14040,7 @@
         "in-train-true-ghost"
       ],
       "evidence": [
+        "Sources/IronroadCore/Train/GhostGap.swift",
         "docs/superpowers/plans/2026-12-27-train-07-race-the-ghost.md",
         "teardown 2026-12-28: kept resources — Joined and released together from claude/train-all; cleared after the release"
       ],

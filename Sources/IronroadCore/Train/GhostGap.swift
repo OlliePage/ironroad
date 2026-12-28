@@ -86,6 +86,10 @@ public enum GapChart {
 
     private static func thinned(_ points: [GapPoint]) -> [GapPoint] {
         guard points.count > mostPoints, let last = points.last else { return points }
-        return (0..<(mostPoints - 1)).map { points[$0 * (points.count - 1) / (mostPoints - 1)] } + [last]
+        // In steps: the server's compiler gives up on it as one expression.
+        let steps: Int = mostPoints - 1, end: Int = points.count - 1
+        var kept: [GapPoint] = (0..<steps).map { step in points[step * end / steps] }
+        kept.append(last)
+        return kept
     }
 }
