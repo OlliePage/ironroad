@@ -304,18 +304,18 @@ struct TrainRunFinish: View {
         let kept = written(field), isOpen = typing == field, shape = RoundedRectangle(cornerRadius: 8)
         let words = isOpen ? typed ?? kept : kept, prompt = kept.isEmpty ? field == .watts ? RunCopy.noPace : "0" : kept
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
-            // The row is measured by these words, which are not seen. A field tells its own width late, and what stands after it was
-            // then placed by the width it had before, over its last figure.
+            // The figure is drawn here, and the field over it only takes what is typed. A field tells its own width late: what stands
+            // after it was then placed over its last figure, and it said "..." where it should have said "5.00".
             IronroadStyle.numberText(words.isEmpty ? prompt : words, size: sizes.typed)
                 .font(IronroadStyle.gameFont(size: sizes.typed))
+                .foregroundStyle(IronroadStyle.figure.opacity(words.isEmpty ? 0.45 : 1))
                 .fixedSize()
                 .frame(minWidth: 40, alignment: .trailing)
-                .hidden()
                 .overlay {
                     TextField("", text: Binding(get: { isOpen ? typed ?? kept : kept }, set: { if typing == field { change($0, field) } }),
-                              prompt: Text(prompt).foregroundStyle(IronroadStyle.figure.opacity(0.45)))
+                              prompt: Text(prompt).foregroundStyle(.clear))
                         .font(IronroadStyle.gameFont(size: sizes.typed))
-                        .foregroundStyle(IronroadStyle.figure)
+                        .foregroundStyle(.clear)
                         .tint(IronroadStyle.figure)
                         .multilineTextAlignment(.trailing)
                         .keyboardType(isPad ? .numbersAndPunctuation : field == .watts ? .numberPad : .decimalPad)
