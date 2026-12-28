@@ -265,6 +265,10 @@ files are `Apps/iOS/Train/JourneyScene.swift` (which has the road), `TrainRunStr
 the switches cross with the connection (`WatchMedalSwitches`), as the heart's figures do, and only a run or a walk that the Watch itself measures has medals. 14: `MedalRow`, the three as boats. 15: `MedalPad`, and indoor and outdoor rides apart.
 Rows and rides use the run's finish, so the climb and the forge come with it. 16: `MedalMap`, `MarkerStack` along the route.
 
+**Built on 28 December 2026** (`sh-train-medals-everywhere`, slice 22 of the contract): `MedalRow`, `MedalPad` and `MedalMap`. The boats lie further
+apart than runners (gold 16 art pixels up, silver 9, bronze 5), a coin and a name stand over the rower and not over the boat, and a road of 1,100
+points or more has everything written larger. Nothing in the medals themselves changed.
+
 ## Left for later
 
 Racing a swim. The fastest 5 km inside a longer run. "This one doesn't count". This year's medals only.

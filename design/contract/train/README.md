@@ -84,6 +84,11 @@ finished exercise in brown (`PadSetsDumbbell`, `PadSetsCable`, `PadSetsAllDone` 
 `WatchSetResting` (a set looked at while the rest runs on, slice 8) was made the same day from `WatchSet`'s own file and is not on the canvas yet.
 The two dots of the rest's page are in its words, because the picture of `WatchRest` is older than they are.
 
+The three of slice 22 (`MedalRow`, `MedalPad`, `MedalMap`) are on the canvas. Their pictures were drawn from the boards' own files with the app's
+art. The pictures the canvas has for the map could not be read, so the country under `MedalMap` and in the square of `MedalPad` is pieced together
+from the pictures of `RunMap`, `RowMap`, `PadRun` and `PadRunDone` here and `design/concepts/train/09c-medals-watch-and-ipad.png`. Judge the medals,
+the words and the places by them, and the drawing of the map by `RunMap`.
+
 The eight rest screens and the twelve of a hold drawn on 28 December 2026 (AD-050 and AD-052 in the decision log), and the
 twenty of a run drawn that day for slice 6, the six of slice 4 (a lift's page, the finish with several records, the iPad's record
 in reach), three of the medals (`MedalPage`, `PadMedalGold`, `PadMedalDone`), the nine of a player's own exercise for slice 10, the Watch's two lists of exercises for slice 8 (`WatchSwap`, `WatchAdd`) and the four of a run and a row inside a routine (`SetsRoad`, `SetsRiver` and the iPad's two) and the three of a row that nothing measures (`RowClock`, `RowDoneAsk` and `PadRowClock`) and the three of a ride (`RidePick`, `RideClock` and `RideDoneAsk`) and the six of joining a machine (`MachineList`, `MachineNone`, `MachineJoined`, `MachineWho`, `PadMachineList` and `PadMachineWho`) and the three of the switch in Settings for slice 12 (`SettingsHeartOff`, `SettingsHeartOn` and `SettingsHeartRefused`), are not on the canvas yet, so `live` calls them gone from it. Once they are there, take each one's file from the canvas and pin it again.
