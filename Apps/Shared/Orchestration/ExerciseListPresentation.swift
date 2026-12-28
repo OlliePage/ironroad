@@ -39,8 +39,19 @@ struct ExerciseListPresentation: Equatable {
     /// The muscles beside "Works the same muscles", the main ones first.
     var skills: [Skill] { leavingListing.map { Array(($0.mainSkills + $0.otherSkills).prefix(3)) } ?? [] }
 
-    /// What works the same muscles. One already done today is offered last time's way like any other.
-    var alike: [TrainExerciseListing] { leavingListing.map { TrainExerciseOrder.same(as: $0, in: exercises) } ?? [] }
+    /// Under its name: the set it is at, or its sets once they are all done.
+    var leavingLine: String {
+        guard let leaving, let listing = leavingListing else { return "" }
+        return LiveWorkoutPresentation.place(in: leaving, kind: listing.entryKind)
+            ?? LiveWorkoutPresentation(workout: workout, reading: nil, road: nil).facts(leaving)
+    }
+
+    /// The four nearest that work the same muscles. Every other is behind "All
+    /// exercises". One already done today is offered last time's way like any other.
+    var alike: [TrainExerciseListing] {
+        leavingListing.map { Array(TrainExerciseOrder.same(as: $0, in: exercises).prefix(Self.mostAlike)) } ?? []
+    }
+    static let mostAlike = 4
 
     func matching(_ search: String, skill: Skill?) -> [TrainExerciseListing] {
         TrainExerciseOrder.matching(search, skill: skill, in: exercises).filter { $0.id != leaving?.templateID }

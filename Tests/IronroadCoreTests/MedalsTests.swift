@@ -114,6 +114,16 @@ private func names(_ holders: [MedalHolder]) -> [String] { holders.map { "\($0.m
         #expect(try #require(Medals(runs, kind: .running).offer(planned: 11_000)).distance == 12_000)
     }
 
+    /// The medals look elsewhere then, and "Your best" does not.
+    @Test func theBestAtADistanceNeedsOnlyOneRun() throws {
+        let medals = Medals([effort("lone", day: 9, km: 6, seconds: 1_900), effort("a", day: 1, km: 4, seconds: 1_300), effort("b", day: 2, km: 4, seconds: 1_310)],
+                            kind: .running)
+        let here = try #require(medals.best(planned: 6_000)), near = try #require(medals.best(planned: 8_000))
+        #expect(here.distance == 6_000 && here.effort.id == "lone" && near.distance == 6_000)
+        #expect(medals.best(planned: nil)?.effort.id == "a" && medals.best(planned: 4_000)?.effort.id == "a")
+        #expect(Medals([], kind: .running).best(planned: 6_000) == nil)
+    }
+
     @Test func offerWithOneHereAndNoMedals() throws {
         let runs = [effort("a", day: 1, km: 6, seconds: 2_000), effort("b", day: 2, km: 10, seconds: 3_500)]
         let offer = try #require(Medals(runs, kind: .running).offer(planned: 6_000))

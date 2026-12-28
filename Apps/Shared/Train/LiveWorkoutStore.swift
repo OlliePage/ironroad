@@ -254,7 +254,7 @@ final class LiveWorkoutStore {
         try body(&after)
         guard after != before else { return }
         if after.rest?.after != before.rest?.after || after.rest?.startedAt != before.rest?.startedAt {
-            after.chooseRestLine(facts: services.restFacts, timeZone: .current)
+            after.chooseRestLine(facts: services.restFacts, timeZone: .current, history: WorkoutLogCopy.history)
         }
         let scorer = LiveWorkoutScorer(after.figures), reading = read(after, scorer)
         if let total = reading?.total {

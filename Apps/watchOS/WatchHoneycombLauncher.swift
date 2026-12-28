@@ -2,84 +2,44 @@ import IronroadCore
 import SwiftUI
 
 /// The Watch's slotted launcher canvas.
-/// Equal cells share complete faces. Native two-axis panning keeps generous
-/// targets, and the named centre anchor restores the launch position on return.
+/// Equal cells share complete faces and run to the screen's edges. The crown
+/// turns the list, which opens with its middle cell in the middle.
 struct WatchHoneycombCanvas<Content: View>: View {
     let geometry: WatchLauncherGeometry
-    var showsCentreControl = false
+    /// Turned all the way down, for a board's photograph.
+    var opensAtFoot = false
     @ViewBuilder let content: Content
     @Environment(\.scenePhase) private var scenePhase
-    @State private var isAwayFromHome = false
 
     var body: some View {
         ScrollViewReader { proxy in
-            ZStack {
-                ScrollView([.horizontal, .vertical]) {
-                    ZStack {
-                        Color.clear
-                            .frame(width: 1, height: 1)
-                            .background {
-                                GeometryReader { anchor in
-                                    Color.clear.preference(key: WatchHoneycombHomeLocation.self,
-                                        value: anchor.frame(in: .named("watch.honeycomb.viewport")))
-                                }
-                            }
-                            .position(geometry.point(for: .centre))
-                            .id(WatchLauncherScrollAnchor.home)
-                            .allowsHitTesting(false)
-                        content
-                    }
-                    .frame(width: geometry.contentWidth, height: geometry.contentHeight)
+            ScrollView {
+                ZStack {
+                    anchor(.home, geometry.point(for: .centre))
+                    anchor(.foot, geometry.point(for: .secondaryBottom))
+                    content
                 }
-                .scrollIndicators(.hidden)
-                .defaultScrollAnchor(.center, for: .initialOffset)
-                .frame(width: geometry.viewportWidth, height: geometry.viewportHeight)
-                .coordinateSpace(name: "watch.honeycomb.viewport")
-                .clipped()
-                .position(x: geometry.centreX, y: geometry.viewportY)
-                .onAppear { centreLauncher(proxy) }
-                .onChange(of: geometry.contentSize) { centreLauncher(proxy) }
-                .onChange(of: scenePhase) {
-                    if scenePhase == .active { centreLauncher(proxy) }
-                }
-                .onPreferenceChange(WatchHoneycombHomeLocation.self) { frame in
-                    guard let frame, geometry.viewportWidth > 0, geometry.viewportHeight > 0 else { return }
-                    isAwayFromHome = abs(frame.midX - geometry.viewportWidth / 2) > 12
-                        || abs(frame.midY - geometry.viewportHeight / 2) > 12
-                }
-                if showsCentreControl && isAwayFromHome {
-                    Button {
-                        withAnimation(.easeOut(duration: 0.2)) {
-                            centreLauncher(proxy)
-                        }
-                    } label: {
-                        Image(systemName: "scope")
-                            .font(.system(size: 19, weight: .medium))
-                            .foregroundStyle(WatchWorkoutStyle.gold)
-                            .frame(width: 44, height: 44)
-                            .background(Circle().fill(WatchWorkoutStyle.panel))
-                            .overlay(Circle().stroke(WatchWorkoutStyle.bronze, lineWidth: 1))
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("watch.navigation.recentre")
-                    .position(x: max(22, geometry.size.width - 27),
-                              y: max(22, geometry.viewportY + geometry.viewportHeight / 2 - 24))
-                }
+                .frame(width: geometry.contentWidth, height: geometry.contentHeight)
+            }
+            .scrollIndicators(.hidden)
+            .defaultScrollAnchor(UnitPoint(x: 0.5, y: geometry.homeShare), for: .initialOffset)
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .onAppear { centreLauncher(proxy) }
+            .onChange(of: geometry.contentSize) { centreLauncher(proxy) }
+            .onChange(of: scenePhase) {
+                if scenePhase == .active { centreLauncher(proxy) }
             }
         }
     }
 
+    private func anchor(_ place: WatchLauncherScrollAnchor, _ point: CGPoint) -> some View {
+        Color.clear.frame(width: 1, height: 1).position(point).id(place).allowsHitTesting(false)
+    }
+
     private func centreLauncher(_ proxy: ScrollViewProxy) {
         guard geometry.contentWidth > 0, geometry.contentHeight > 0 else { return }
-        proxy.scrollTo(WatchLauncherScrollAnchor.home, anchor: .center)
-    }
-}
-
-private struct WatchHoneycombHomeLocation: PreferenceKey {
-    static var defaultValue: CGRect? { nil }
-    static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
-        value = nextValue() ?? value
+        proxy.scrollTo(opensAtFoot ? WatchLauncherScrollAnchor.foot : .home,
+                       anchor: UnitPoint(x: 0.5, y: (opensAtFoot ? geometry.footY : geometry.homeY) / geometry.size.height))
     }
 }
 
@@ -98,7 +58,7 @@ struct WatchLauncherButtonStyle: ButtonStyle {
 }
 
 private enum WatchLauncherScrollAnchor: Hashable {
-    case home
+    case home, foot
 }
 
 /// A fitted regular point-top hexagon. Its apothem drives the path so all six
@@ -163,18 +123,19 @@ struct WatchLauncherGeometry {
     let badgeY: CGFloat
     let titleSize: CGFloat
     let titleX: CGFloat
-    let headerY: CGFloat
+    let titleY: CGFloat
     let contentWidth: CGFloat
     let contentHeight: CGFloat
-    let viewportWidth: CGFloat
-    let viewportHeight: CGFloat
-    let viewportY: CGFloat
-    let statusWidth: CGFloat
+    /// Of the strip along the foot, over the cells.
     let statusHeight: CGFloat
     let statusY: CGFloat
+    /// Where the middle cell stands as the launcher opens, and the last row with the list turned all the way down.
+    let homeY: CGFloat
+    let footY: CGFloat
+    /// How much of the list's whole turn the opening one is.
+    let homeShare: CGFloat
     private let mould: WatchHoneycombMetrics
 
-    var centreX: CGFloat { size.width / 2 }
     var contentSize: CGSize {
         CGSize(width: contentWidth, height: contentHeight)
     }
@@ -190,8 +151,8 @@ struct WatchLauncherGeometry {
         self.mould = mould
         destinationWidth = CGFloat(mould.tileWidth)
         destinationHeight = CGFloat(mould.tileHeight)
-        destinationIconSide = destinationWidth * 0.53
-        destinationLabelSize = 7.6 + 1.6 * sizeProgress
+        destinationIconSide = size.width * 30 / 208
+        destinationLabelSize = 8.4 + 1.6 * sizeProgress
         centreWidth = CGFloat(mould.tileWidth)
         centreHeight = CGFloat(mould.tileHeight)
         avatarWidth = 22 + 6 * sizeProgress
@@ -201,15 +162,14 @@ struct WatchLauncherGeometry {
         badgeSide = 17 + 3 * sizeProgress
         badgeX = destinationWidth * 0.70
         badgeY = destinationHeight * 0.36
-        titleSize = 11 + 2.5 * sizeProgress
-        titleX = max(33, size.width * 0.19)
-        headerY = 15.5 + 4.5 * sizeProgress
+        titleSize = 11 + 2 * sizeProgress
+        titleX = size.width * 24 / 208
+        titleY = size.width * 9 / 208
         contentWidth = CGFloat(mould.contentWidth)
         contentHeight = CGFloat(mould.contentHeight)
-        viewportWidth = CGFloat(mould.viewportWidth)
-        viewportHeight = CGFloat(mould.viewportHeight)
-        viewportY = CGFloat(mould.viewportTop) + viewportHeight / 2
-        statusWidth = max(0, min(184, size.width - 24))
+        homeY = CGFloat(mould.centreY - mould.homeOffset)
+        footY = CGFloat(mould.footRest)
+        homeShare = CGFloat(mould.homeOffset / max(1, mould.contentHeight - mould.viewportHeight))
         statusHeight = CGFloat(mould.statusHeight)
         statusY = CGFloat(mould.statusTop) + statusHeight / 2
     }

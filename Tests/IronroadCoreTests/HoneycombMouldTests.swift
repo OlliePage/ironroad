@@ -135,54 +135,23 @@ struct HoneycombMouldTests {
         #expect(adjacencyCount == 12)
     }
 
-    @Test(
-        "The honeycomb deliberately overflows but every tile can pan to centre",
-        arguments: referenceCanvases
-    )
-    func scrollCanvasMakesEveryCellReachable(
-        canvas: (width: Double, height: Double)
-    ) {
-        let metrics = WatchHoneycombMetrics(
-            canvasWidth: canvas.width,
-            canvasHeight: canvas.height
-        )
-        var centres = [
-            HoneycombMould.Point(x: metrics.centreX, y: metrics.centreY)
-        ]
-        centres += HoneycombMould.FaceDirection.allCases.map { direction in
-            let offset = metrics.offset(for: direction)
-            return HoneycombMould.Point(
-                x: metrics.centreX + offset.x,
-                y: metrics.centreY + offset.y
-            )
-        }
-
+    @Test("The cells run to the screen's edges, and the list turns until its first and last rows are whole",
+          arguments: referenceCanvases, [false, true])
+    func everyRowCanBeTurnedIntoView(canvas: (width: Double, height: Double), includesSecondaryCells: Bool) {
+        let metrics = WatchHoneycombMetrics(canvasWidth: canvas.width, canvasHeight: canvas.height,
+                                             includesSecondaryCells: includesSecondaryCells)
         #expect(metrics.clusterWidth > metrics.viewportWidth)
-        #expect(metrics.clusterHeight > metrics.viewportHeight)
-        #expect(
-            abs(metrics.clusterWidth - 3 * metrics.tileWidth) < tolerance
-        )
-        #expect(
-            abs(
-                metrics.clusterHeight
-                    - 5 * metrics.tileWidth / HoneycombMould.rootThree
-            ) < tolerance
-        )
-        #expect(metrics.contentWidth > metrics.clusterWidth)
-        #expect(metrics.contentHeight > metrics.clusterHeight)
-        #expect(metrics.viewportTop >= 0)
-        #expect(metrics.viewportTop + metrics.viewportHeight <= metrics.statusTop)
+        #expect(abs(metrics.clusterWidth - 3 * metrics.tileWidth) < tolerance)
+        #expect(metrics.viewportTop == 0 && metrics.viewportHeight == canvas.height && metrics.contentWidth == canvas.width)
 
-        let reachableMinimumX = metrics.viewportWidth / 2
-        let reachableMaximumX = metrics.contentWidth - reachableMinimumX
-        let reachableMinimumY = metrics.viewportHeight / 2
-        let reachableMaximumY = metrics.contentHeight - reachableMinimumY
-        for centre in centres {
-            #expect(centre.x >= reachableMinimumX - tolerance)
-            #expect(centre.x <= reachableMaximumX + tolerance)
-            #expect(centre.y >= reachableMinimumY - tolerance)
-            #expect(centre.y <= reachableMaximumY + tolerance)
-        }
+        let reach = (metrics.clusterHeight - metrics.tileHeight) / 2, furthest = metrics.contentHeight - metrics.viewportHeight
+        #expect(metrics.homeOffset >= 0 && metrics.homeOffset <= furthest)
+        // As it opens, the row beneath the middle one has its picture and its word above the strip.
+        #expect(metrics.centreY - metrics.homeOffset + metrics.tileWidth * HoneycombMould.rootThree / 2 + 22 < metrics.statusTop)
+        // Turned all the way up, the first row is below the name; all the way down, the last is above the strip.
+        #expect(metrics.centreY - reach - metrics.tileHeight / 2 >= 22)
+        #expect(abs(metrics.centreY + reach - furthest - metrics.footRest) < tolerance)
+        #expect(metrics.footRest + metrics.tileHeight / 2 < metrics.statusTop)
     }
 
     @Test("The reference layouts use regular sqrt(3)-to-2 hexagons")
@@ -223,9 +192,9 @@ struct HoneycombMouldTests {
         }
     }
 
-    @Test("The extended launcher shares eighteen full seams and every cell can pan to centre",
+    @Test("The extended launcher shares eighteen full seams",
           arguments: referenceCanvases)
-    func extendedLauncherSlotsAndReachability(canvas: (width: Double, height: Double)) {
+    func extendedLauncherSlots(canvas: (width: Double, height: Double)) {
         let metrics = WatchHoneycombMetrics(canvasWidth: canvas.width, canvasHeight: canvas.height,
                                              includesSecondaryCells: true)
         let original = WatchHoneycombMetrics(canvasWidth: canvas.width, canvasHeight: canvas.height)
@@ -240,12 +209,6 @@ struct HoneycombMouldTests {
         }
         var seams = 0
         for a in origins.indices {
-            let x = metrics.centreX + origins[a].x
-            let y = metrics.centreY + origins[a].y
-            #expect(x >= metrics.viewportWidth / 2 - tolerance)
-            #expect(x <= metrics.contentWidth - metrics.viewportWidth / 2 + tolerance)
-            #expect(y >= metrics.viewportHeight / 2 - tolerance)
-            #expect(y <= metrics.contentHeight - metrics.viewportHeight / 2 + tolerance)
             for b in origins.indices where b > a {
                 guard abs(distance(from: origins[a], to: origins[b]) - metrics.tileWidth) < tolerance else { continue }
                 seams += 1

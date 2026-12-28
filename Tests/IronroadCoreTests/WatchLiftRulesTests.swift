@@ -45,4 +45,16 @@ struct WatchLiftRulesTests {
         #expect(RoutineListChange.new(before: ["a"], now: ["b", "a"]) == ["b"])
         #expect(RoutineListChange.new(before: ["a", "b"], now: ["a"]).isEmpty)
     }
+
+    @Test("The shares beneath a set's XP add up to it, the most first")
+    func shares() {
+        let bench = SetXPShares.shown(total: 1_747, gains: [.triceps: 1.0844, .shoulders: 0.38849, .chest: 1.19911])
+        #expect(bench == [.init(skill: .chest, xp: 784), .init(skill: .triceps, xp: 709), .init(skill: .shoulders, xp: 254)])
+        // Each rounded alone would make 99.
+        #expect(SetXPShares.shown(total: 100, gains: [.back: 1, .biceps: 1, .forearms: 1]).map(\.xp) == [34, 33, 33])
+        let five = SetXPShares.shown(total: 1_003.4, gains: [.glutes: 3.3, .hamstrings: 2.7, .back: 2.2, .quads: 1.1, .core: 0.4])
+        #expect(five.count == 5 && five.reduce(0) { $0 + $1.xp } == 1_003)
+        #expect(SetXPShares.shown(total: 40, gains: [.chest: 40, .core: 0.1]) == [.init(skill: .chest, xp: 40)])
+        #expect(SetXPShares.shown(total: 12, gains: [:]).isEmpty && SetXPShares.shown(total: 0, gains: [.chest: 1]).isEmpty)
+    }
 }

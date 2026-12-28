@@ -183,6 +183,8 @@
    "OwnUndo.dc.html": "221708d6b3112516a31b2a132dab9212a87121b102e5a7908de7fda65e352676",
    "PadOwnWorkout.dc.html": "b21031e3f2a4aede3417ef1f0181d77096c907ef046168dc6246456cbfa2ef86",
    "PadOwnTall.dc.html": "4218ad40646cd830fdea5de7f8888f57c431cd622f948c6643b9884b2e0876eb",
+   "WatchSwap.dc.html": "cef91a08953da4480e1228025f87585d58852e117917d80a88be1ea134442e9c",
+   "WatchAdd.dc.html": "18a8130154c028f43df169a94301c2491bb32a84e6cbc1bc31b9be504642d457",
    "WatchRunRoutines.dc.html": "c4dc1620302f7ba756bcad0d949feef8a597d934f9acf9f2dde9db7af48a36cb",
    "WatchRunSetUp.dc.html": "b920541a96ef5fa4012c69783598cb60cc511dc351f1bf962f2ba6aa3d89265a",
    "WatchRunWith.dc.html": "4f1e059aff2d79e4a63ed633c236c70ba48741612ed21ddd32b89960c7d709ab",
@@ -11690,6 +11692,71 @@
      "id": "rest-stays",
      "kind": "layout",
      "text": "The rest clock with its two buttons stays under it."
+    }
+   ]
+  },
+  "WatchSwap": {
+   "board": "WatchSwap",
+   "device": "watch",
+   "slice": "8",
+   "picture": "6a5ade86fbdbfc07240f1e5c2b34981e8b5b7300dd49cb39af1df898bd1496d8",
+   "title": "Swap exercise: what may take its place",
+   "figures": "Clock 18:30. Bench Press leaves. Chest Press Machine, last time 65 kg ×10. Incline Press, which is in the workout still to do.",
+   "must": [
+    {
+     "id": "heading",
+     "kind": "layout",
+     "text": "A round button with an arrow back, \"Swap exercise\" under it in gold, then \"Works the same muscles\" in grey with the small pictures of those muscles at its right."
+    },
+    {
+     "id": "cards",
+     "kind": "layout",
+     "text": "One card for each exercise, as a routine's: its picture in a dark box, its name, and one grey line under it, \"Last time 65 kg ×10\"."
+    },
+    {
+     "id": "later-today",
+     "kind": "words",
+     "text": "One that is in the workout and not begun says \"Later today: do it now\". One never done says \"New to you\"."
+    },
+    {
+     "id": "one-tap",
+     "kind": "behaviour",
+     "text": "One tap swaps it and opens its first set. Nothing asks again."
+    },
+    {
+     "id": "all",
+     "kind": "behaviour",
+     "text": "After the last card stands one button, \"All exercises\". It opens the whole list, newest first. There is no search on the wrist."
+    }
+   ]
+  },
+  "WatchAdd": {
+   "board": "WatchAdd",
+   "device": "watch",
+   "slice": "8",
+   "picture": "e7f03057f0ef3e845b7864d7ef392a1ef8546c6c720bb32f466dd720fd6ee7fe",
+   "title": "Add exercise: every exercise, newest first",
+   "figures": "Clock 18:30. Lat Pulldown, last time 60 kg ×10. Bent Over Row (Barbell), 70 kg ×8. Pull Up, 8 reps.",
+   "must": [
+    {
+     "id": "heading",
+     "kind": "layout",
+     "text": "The same button back and \"Add exercise\" under it in gold. The cards follow at once, with no line about muscles."
+    },
+    {
+     "id": "order",
+     "kind": "behaviour",
+     "text": "Those done before come first, the newest at the top, and the rest by name."
+    },
+    {
+     "id": "here",
+     "kind": "look",
+     "text": "One that still has sets to do in this workout is half as bright and cannot be pressed."
+    },
+    {
+     "id": "one-tap",
+     "kind": "behaviour",
+     "text": "One tap adds it at the end of the workout and goes back to the workout's own page, turned to where it stands."
     }
    ]
   },
