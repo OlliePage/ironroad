@@ -13643,7 +13643,8 @@
       "evidence": [
         "docs/superpowers/specs/2026-12-28-medal-ghosts-design.md"
       ],
-      "updated": "2026-12-28"
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-log-iphone",
